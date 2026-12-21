@@ -19,15 +19,14 @@ pub struct ActivityEvent {
     pub correlation_id: Option<String>,
 }
 
+#[derive(Default)]
 pub struct ActivityRingBuffer {
     events: Mutex<VecDeque<ActivityEvent>>,
 }
 
 impl ActivityRingBuffer {
     pub fn new() -> Self {
-        Self {
-            events: Mutex::new(VecDeque::new()),
-        }
+        Self::default()
     }
 
     pub fn push(&self, event: ActivityEvent) {

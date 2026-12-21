@@ -114,7 +114,7 @@ pub(crate) async fn gitnexus_cli_json(
         let raw = String::from_utf8_lossy(&out.stdout);
         format!(
             "gitnexus_json_parse_failed: {e}; stdout_prefix={}",
-            &raw.chars().take(120).collect::<String>()
+            raw.chars().take(120).collect::<String>()
         )
     })?;
     if ttl_secs > 0 {
