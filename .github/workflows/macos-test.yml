@@ -23,6 +23,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          cache-on-failure: true
 
       - uses: oven-sh/setup-bun@v2
 
@@ -37,12 +38,16 @@ jobs:
       - name: Verify the application and disk image
         shell: bash
         run: |
-          bundle=src-tauri/target/universal-apple-darwin/release/bundle
-          app="$bundle/macos/BeadSpec.app"
-          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/beadspec"
-          codesign --verify --deep --strict "$app"
-          for image in "$bundle"/dmg/*.dmg; do
-            hdiutil verify "$image"
+          for image in src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg; do
+            (
+              hdiutil verify "$image"
+              mountpoint=$(mktemp -d)
+              trap 'hdiutil detach "$mountpoint" >/dev/null 2>&1 || true; rmdir "$mountpoint"' EXIT
+              hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" "$image"
+              app="$mountpoint/BeadSpec.app"
+              lipo "$app/Contents/MacOS/beadspec" -verify_arch arm64 x86_64
+              codesign --verify --deep --strict "$app"
+            )
           done
 
       - uses: actions/upload-artifact@v6
