@@ -23,6 +23,7 @@ See the [README](README.md#whats-new-in-020) for a full explanation. Items marke
 - OpenSpec validation and task import use the `openspec` and `bd` CLIs instead of Ruflo
 - Task import can be run again after an interruption without creating duplicates
 - Unified status colors, redesigned issue rows and progress bar, and accessibility and motion improvements *(upstream)*
+- macOS releases are Apple Silicon only
 - Git worktrees use Beads' built-in workspace discovery instead of symlinks
 
 ### Fixed

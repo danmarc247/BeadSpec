@@ -188,12 +188,15 @@ When `openspec` is installed, BeadSpec gains a dedicated **OpenSpec tab** and se
 
 ### Get BeadSpec 0.2.0
 
-There is no published 0.2.0 release yet. You can get it in two ways:
+Download the installer from the [Releases page](https://github.com/danmarc247/BeadSpec/releases):
 
-- **Apple Silicon Mac:** open the latest successful [macOS test build](https://github.com/danmarc247/BeadSpec/actions/workflows/macos-test.yml) while signed in to GitHub, and download **BeadSpec-macOS-apple-silicon**. The zip contains the `.dmg`. Builds are kept for 14 days.
-- **Linux, Windows or Intel Mac:** [build from source](#building-from-source).
+| Platform | File |
+|---|---|
+| macOS (Apple Silicon only) | `.dmg` |
+| Windows | `.msi` or `.exe` |
+| Linux | `.AppImage`, `.deb`, or `.rpm` |
 
-The [upstream releases](https://github.com/boardthatpowder/BeadSpec/releases) stop at 0.1.4 and don't include the changes described above.
+On an Intel Mac, [build from source](#building-from-source). The [upstream releases](https://github.com/boardthatpowder/BeadSpec/releases) stop at 0.1.4 and don't include the changes described above.
 
 ### Install Beads
 
@@ -201,7 +204,7 @@ The [upstream releases](https://github.com/boardthatpowder/BeadSpec/releases) st
 
 | Platform | Command |
 |---|---|
-| macOS | `brew install bd` |
+| macOS | `brew install beads` |
 | Linux | Download from the [Beads releases page](https://github.com/gastownhall/beads/releases) and add to `$PATH` |
 | Windows | Download `bd.exe` from the [Beads releases page](https://github.com/gastownhall/beads/releases) and add to `%PATH%` |
 
