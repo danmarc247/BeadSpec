@@ -36,34 +36,22 @@ obws_gate_validate() {
     return 1
   fi
 
-  local strict_flag=""
+  local args=(validate "$change_id" --type change --json --no-interactive)
   if [ "$strict" = "strict" ]; then
-    strict_flag="--strict"
-    echo "[obws] Validating OpenSpec change (strict): ${change_id}" >&2
-  else
-    echo "[obws] Validating OpenSpec change: ${change_id}" >&2
+    args+=(--strict)
   fi
 
-  local output exit_code
-  # shellcheck disable=SC2086
-  if output=$(openspec validate "$change_id" --json --no-interactive $strict_flag 2>&1); then
-    exit_code=0
-  else
-    exit_code=$?
-  fi
-
-  printf '%s\n' "$output"
-
-  if [ "$exit_code" -ne 0 ]; then
-    echo "[obws] ERROR: openspec validate failed for '${change_id}'. Fix spec errors before proceeding." >&2
+  local output
+  if ! output=$(openspec "${args[@]}"); then
+    printf '%s\n' "$output"
+    echo "[obws] ERROR: openspec validate failed for '${change_id}'." >&2
     return 1
   fi
-
-  # Also check for valid:false in items[] even when exit code is 0.
-  # openspec validate --json shape: {items:[{valid:bool,...}], summary, version}
-  # Root has no .valid field; iterate items[].valid.
-  if printf '%s' "$output" | jq -e '[.items[]?.valid] | all | not' > /dev/null 2>&1; then
-    echo "[obws] ERROR: openspec validate returned valid:false for '${change_id}'." >&2
+  printf '%s\n' "$output"
+  if ! jq -e --arg id "$change_id" '
+    .items | length == 1 and .[0].id == $id and .[0].valid == true
+  ' >/dev/null <<<"$output"; then
+    echo "[obws] ERROR: No passing validation result for '${change_id}'." >&2
     return 1
   fi
   echo "[obws] openspec validate passed." >&2
@@ -75,7 +63,7 @@ obws_gate_status() {
     echo "[obws] ERROR: obws_gate_status requires a change-id" >&2
     return 1
   fi
-  openspec status --change "$change_id" --json 2>&1
+  openspec status --change "$change_id" --json
 }
 
 # TODO: Set OBWS_UNIT_TEST_CMD in your project environment to override the default test command.
@@ -313,33 +301,13 @@ INSTRUCTION
 # Usage: obws_validate_main_specs
 obws_validate_main_specs() {
   echo "[obws] Validating main capability specs..." >&2
-  local spec_ids any_fail=0
-  # Use non-deprecated `openspec list --specs --json` (schema: {specs: [{id,...}]})
-  # instead of the deprecated `openspec spec list`.
-  # When no specs exist the CLI prints "No specs found." (non-JSON); jq ignores that gracefully.
-  # Use per-element .id // .name (not root-level //) so each item uses its own fallback.
-  spec_ids=$(openspec list --specs --json 2>/dev/null | jq -r '.specs[]? | (.id // .name)' 2>/dev/null)
-  if [ -z "$spec_ids" ]; then
-    echo "[obws] WARN: openspec list --specs returned no specs; skipping main spec validation" >&2
-    return 0
-  fi
-  local sid result
-  for sid in $spec_ids; do
-    # Use non-deprecated `openspec validate --type spec --strict` (mirrors change-side policy).
-    # openspec validate --json returns {items:[{valid:bool,issues:[{message}]}], summary, version}
-    # Root has no .valid field — check .items[].valid instead.
-    result=$(openspec validate "$sid" --type spec --json --no-interactive --strict 2>/dev/null)
-    if printf '%s' "$result" | jq -e '[.items[]?.valid] | all | not' > /dev/null 2>&1; then
-      local msg
-      msg=$(printf '%s' "$result" | jq -r '.items[0].issues[0].message // "unknown error"' 2>/dev/null)
-      echo "[obws] SPEC FAIL: ${sid}: ${msg}" >&2
-      any_fail=1
-    fi
-  done
-  if [ "$any_fail" -eq 0 ]; then
+  local result
+  if result=$(openspec validate --specs --json --no-interactive --strict) &&
+    jq -e '.items | type == "array" and all(.valid == true)' >/dev/null <<<"$result"; then
     echo "[obws] Main spec validation passed." >&2
   else
-    echo "[obws] WARN: one or more main specs failed validation. Review before resuming implementation." >&2
+    printf '%s\n' "$result" >&2
+    echo "[obws] WARN: main spec validation reported failures." >&2
   fi
   return 0  # advisory
 }
@@ -354,16 +322,14 @@ obws_session_close() {
     echo "[obws] ERROR: obws_session_close requires a change-id" >&2
     return 1
   fi
-  bd dolt commit -m "archive: ${change_id}" || echo "[obws] WARN: bd dolt commit failed; Beads change history may be incomplete"
-
-  # Push Beads only if a Dolt remote is configured. `bd dolt remote list` is non-empty when one exists.
-  if bd dolt remote list 2>/dev/null | grep -qE '[a-zA-Z0-9]'; then
-    if ! bd dolt push 2>&1; then
-      echo "[obws] ERROR: bd dolt push failed — Beads state is not synced to remote. Resolve before proceeding." >&2
-      return 1
+  local context remotes
+  context=$(bd context --json) || return 1
+  if jq -e '.backend == "dolt"' >/dev/null <<<"$context"; then
+    bd dolt commit -m "archive: ${change_id}" || return 1
+    remotes=$(bd dolt remote list --json) || return 1
+    if jq -e 'length > 0' >/dev/null <<<"$remotes"; then
+      bd dolt push || return 1
     fi
-  else
-    echo "[obws] No Dolt remote configured — skipping bd dolt push (local-only mode)." >&2
   fi
 
   # Push git only if an upstream is configured for the current branch.

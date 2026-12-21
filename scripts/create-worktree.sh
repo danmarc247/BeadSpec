@@ -5,8 +5,7 @@ usage() {
   cat <<'USAGE'
 Usage: scripts/create-worktree.sh <path> [--branch <branch>] [<commit-ish>]
 
-Creates a git worktree, then links its Beads runtime to the main checkout.
-Use this instead of raw `git worktree add` to ensure Beads is shared correctly.
+Creates a git worktree and verifies the Beads workspace that it resolves.
 USAGE
 }
 

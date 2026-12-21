@@ -18,7 +18,7 @@
 - **Stay in flow** — a global quick-capture shortcut and system tray let you log issues without switching apps.
 - **Spec-first** — BeadSpec is the only Beads GUI that surfaces [OpenSpec](https://github.com/gastownhall/openspec) change proposals alongside your task list. Browse in-flight specs, see which Beads issues were imported from a change, and validate implementation status — without leaving the app. If you use OpenSpec to drive development, BeadSpec closes the loop between "what we agreed to build" and "what's been built."
 
-BeadSpec is a frontend. The `bd` CLI remains the source of truth — BeadSpec uses the local Beads HTTP API for supported reads and writes, with native `bd` commands for embedded projects and operations that need hooks or command-side maintenance. Beads 1.3 or newer is required.
+BeadSpec is a frontend. The `bd` CLI remains the source of truth — BeadSpec uses the local Beads HTTP API for supported reads and writes, with native `bd` commands for embedded projects and operations that need hooks or command-side maintenance. Beads 1.3 or newer is required. For Gas City 1.5.3 rigs and Beads HTTP attachments, use Beads 1.4.1. OpenSpec validation uses the installed OpenSpec CLI and was verified with 2.4.2. See the [tool setup and rig workflow](docs/developers/openspec-beads-runbook.md#2-installation).
 
 ---
 

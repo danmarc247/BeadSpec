@@ -115,7 +115,7 @@ obws_import_graph() {
 
   if [ -n "$existing_epic" ]; then
     echo "[obws] Epic '${existing_epic}' already exists for '${change_id}'; checking for new nodes in .bd-graph.json..." >&2
-    _obws_create_missing_nodes "$change_id" "$graph_file"
+    _obws_create_missing_nodes "$change_id" "$graph_file" || return 1
   else
     echo "[obws] Creating atomic graph for change '${change_id}'..." >&2
     bd create --graph "$graph_file" --json || {
@@ -134,14 +134,14 @@ obws_import_graph() {
     echo "[obws] WARN: no issues found with label openspec:${change_id} after import" >&2
   else
     for id in $ids; do
-      obws_tag_context "$id"
+      obws_tag_context "$id" || return 1
     done
     echo "[obws] Context tags applied to $(printf '%s\n' "$ids" | wc -l | tr -d ' ') issues." >&2
   fi
 
   # Wire parent-child and task-to-task dep edges declared in the graph JSON.
   # bd create --graph creates nodes but ignores dep edge types.
-  _obws_wire_graph_deps "$change_id" "$graph_file"
+  _obws_wire_graph_deps "$change_id" "$graph_file" || return 1
 
   # F1: Register the epic as a bd swarm molecule so the change is discoverable
   # via `bd swarm list` and filterable via `bd ready --mol <epic-id>`.
@@ -205,7 +205,7 @@ _obws_wire_graph_deps() {
     return 0
   fi
 
-  local wired=0 skipped=0
+  local wired=0 skipped=0 failed=0
   # Collect non-parent-child dep-add lines for batching.
   > "${tmpdir}/batch.lines"
 
@@ -262,15 +262,16 @@ _obws_wire_graph_deps() {
           if bd update "$from_id" --parent="$to_id" 2>/dev/null; then
             wired=$((wired + 1))
           else
+            failed=$((failed + 1))
             echo "[obws] WARN: --parent failed: '${from_key}'(${from_id}) → '${to_key}'(${to_id})" >&2
           fi
           ;;
-        blocks|*)
+        *)
           # Idempotency: check if this edge already exists before queueing.
           # bd dep list <from> --json returns array of {id,type,...} dep targets.
           local already_linked
           already_linked=$(bd dep list "$from_id" --json 2>/dev/null | \
-            jq -e --arg t "$to_id" '.[] | select(.id == $t)' >/dev/null 2>&1 && echo yes || true)
+            jq -e --arg t "$to_id" --arg kind "$dep_type" '.[] | select(.id == $t and .dependency_type == $kind)' >/dev/null 2>&1 && echo yes || true)
           if [ "$already_linked" = "yes" ]; then
             skipped=$((skipped + 1))
             continue
@@ -289,28 +290,28 @@ _obws_wire_graph_deps() {
     local batch_count
     batch_count=$(wc -l < "${tmpdir}/batch.lines" | tr -d ' ')
     echo "[obws] Committing ${batch_count} dep-add edge(s) via bd batch..." >&2
-    if bd batch < "${tmpdir}/batch.lines" 2>&1; then
+    local context
+    context=$(bd context --json) || return 1
+    if jq -e '.backend != "http"' >/dev/null <<<"$context" &&
+      bd batch < "${tmpdir}/batch.lines"; then
       wired=$((wired + batch_count))
     else
-      echo "[obws] WARN: bd batch failed; falling back to per-call dep add" >&2
-      local _fb_wired=0
-      while read -r _cmd _sub _from _to _type_val; do
-        # line format: dep add <from> <to> [type]
-        if [ -n "$_type_val" ]; then
-          bd dep add "$_from" "$_to" --type="$_type_val" 2>/dev/null && _fb_wired=$((_fb_wired + 1)) \
-            || echo "[obws] WARN: fallback dep add failed: ${_from} → ${_to}" >&2
+      while read -r _cmd _sub from_id to_id dep_type; do
+        if bd dep add "$from_id" "$to_id" --type="$dep_type"; then
+          wired=$((wired + 1))
         else
-          bd dep add "$_from" "$_to" 2>/dev/null && _fb_wired=$((_fb_wired + 1)) \
-            || echo "[obws] WARN: fallback dep add failed: ${_from} → ${_to}" >&2
+          failed=$((failed + 1))
         fi
       done < "${tmpdir}/batch.lines"
-      wired=$((wired + _fb_wired))
     fi
   fi
 
   echo "[obws] Dep wiring complete: ${wired} edges applied, ${skipped} skipped." >&2
 
-  # Detect circular dependencies introduced by this wiring pass.
+  if [ "$failed" -ne 0 ]; then
+    echo "[obws] ERROR: ${failed} dependency edges failed; retry the import after resolving the errors." >&2
+    return 1
+  fi
   _obws_check_dep_cycles
 }
 

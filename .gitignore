@@ -35,7 +35,12 @@ ruvector.db
 .beads/embeddeddolt/.supervisor.pid
 
 # Agent tooling (machine-local state, hardcoded paths, runtime sessions)
-.agents/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/.openspec-target
+!/.agents/skills/openspec/
+!/.agents/skills/openspec-*/
 .claude-flow/
 .swarm/
 
@@ -86,3 +91,6 @@ tmp/
 # VitePress docs site build outputs
 docs-site/.vitepress/dist
 docs-site/.vitepress/cache
+
+# Beads creates this lock beside the workspace directory
+.beads.gate.lock

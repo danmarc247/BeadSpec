@@ -1,6 +1,6 @@
 # Agent Workflow Guide — BeadSpec
 
-BeadSpec is a Tauri 2.0 desktop application (Rust + React/TypeScript) for managing Beads issue-tracking projects. It reads Dolt SQL directly, writes via the `bd` CLI, and syncs in real time via `dolt_log()` polling.
+BeadSpec is a Tauri 2.0 desktop application (Rust + React/TypeScript) for managing Beads issue-tracking projects. It uses the Beads HTTP API and native `bd` commands, with live updates from the Beads event journal where supported.
 
 ## Working Agreements
 
@@ -15,7 +15,7 @@ BeadSpec is a Tauri 2.0 desktop application (Rust + React/TypeScript) for managi
 | Layer | Technology |
 |---|---|
 | App shell | Tauri 2.0 |
-| Backend | Rust (`sqlx`, `specta`, `tauri-specta`, `tokio`) |
+| Backend | Rust (`reqwest`, `specta`, `tauri-specta`, `tokio`) |
 | Frontend | React 19, TypeScript, Vite |
 | State | TanStack Query (server) + Zustand (UI) |
 | UI | Tailwind CSS, TipTap, React Flow / Cytoscape.js |
@@ -41,16 +41,11 @@ openspec validate <change-id>
 openspec status --change <change-id>
 ```
 
-## Skill family selection
+## OpenSpec skills
 
-Two parallel OpenSpec skill families exist. Prefer `openspec-*` unless directed otherwise:
-
-| Family | When to use |
-|--------|-------------|
-| `openspec-*` | Production path — stable, fully integrated with Beads + Ruflo memory |
-| `opsx:*` | Experimental variants — newer UX, same underlying workflow; use when the user explicitly invokes `/opsx:*` |
-
-Never mix families mid-change. If you start with `openspec-beads-work`, finish with `openspec-beads-complete`.
+Use the project-scoped OpenSpec 2 skills in `.agents/skills/` and the
+`openspec-beads-*` skills for changes already mapped into Beads. Refresh the
+upstream skills with `openspec update`.
 
 ## Parallelism: Agent tool vs ruflo-swarm
 
@@ -85,8 +80,9 @@ bd close <id>         # Complete work
 
 ### Worktree Setup
 
-- Create new worktrees with `scripts/create-worktree.sh <path> --branch <branch>` instead of raw `git worktree add`.
-- If a worktree was created manually, run `scripts/setup-worktree-beads.sh` before any `bd` command.
+- Beads 1.4 discovers shared storage through Git's common directory. Use
+  `bd worktree create` or `scripts/create-worktree.sh` when you need to specify a commit.
+- Verify a worktree's resolved workspace with `bd context --json`.
 
 ### MANDATORY: Tag every Beads issue with branch / worktree / repo
 
@@ -109,9 +105,9 @@ PREFIX=$(ruflo_key_prefix)
 BRANCH_LABEL=$(echo "$PREFIX"   | awk -F'|' '{print $1}')
 WORKTREE_LABEL=$(echo "$PREFIX" | awk -F'|' '{print $2}')
 REPO_LABEL=$(echo "$PREFIX"     | awk -F'|' '{print $3}')
-bd tag <new-issue-id> "$BRANCH_LABEL"
-bd tag <new-issue-id> "$WORKTREE_LABEL"
-bd tag <new-issue-id> "$REPO_LABEL"
+bd update <new-issue-id> --add-label "$BRANCH_LABEL"
+bd update <new-issue-id> --add-label "$WORKTREE_LABEL"
+bd update <new-issue-id> --add-label "$REPO_LABEL"
 ```
 
 ## Session Completion
@@ -126,7 +122,7 @@ bd tag <new-issue-id> "$REPO_LABEL"
 4. **PUSH TO REMOTE** — This is MANDATORY:
    ```bash
    git pull --rebase
-   bd dolt push
+   # Run bd dolt push when bd context reports Dolt and a Dolt remote is configured.
    git push
    git status  # MUST show "up to date with origin"
    ```

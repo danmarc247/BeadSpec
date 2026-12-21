@@ -34,8 +34,9 @@ bd close <id>         # Complete work
 
 ### Worktree Setup
 
-- Create new worktrees with `scripts/create-worktree.sh <path> --branch <branch>` instead of raw `git worktree add`.
-- If a worktree was created manually, run `scripts/setup-worktree-beads.sh` before any `bd` command. This links ignored Beads runtime files to the main checkout so all worktrees share the same Dolt database.
+- Beads 1.4 discovers shared storage through Git's common directory. Use
+  `bd worktree create` or `scripts/create-worktree.sh` when you need to specify a commit.
+- Verify a worktree's resolved workspace with `bd context --json`.
 
 ### MANDATORY: Tag every Beads issue with branch / worktree / repo
 
@@ -49,9 +50,9 @@ BRANCH_LABEL=$(echo "$PREFIX"   | awk -F'|' '{print $1}')
 WORKTREE_LABEL=$(echo "$PREFIX" | awk -F'|' '{print $2}')
 REPO_LABEL=$(echo "$PREFIX"     | awk -F'|' '{print $3}')
 
-bd tag <new-issue-id> "$BRANCH_LABEL"
-bd tag <new-issue-id> "$WORKTREE_LABEL"
-bd tag <new-issue-id> "$REPO_LABEL"
+bd update <new-issue-id> --add-label "$BRANCH_LABEL"
+bd update <new-issue-id> --add-label "$WORKTREE_LABEL"
+bd update <new-issue-id> --add-label "$REPO_LABEL"
 # Plus any domain-specific label (e.g., openspec:<change-id>) — never the only labels.
 ```
 
@@ -71,7 +72,7 @@ Filter by branch later: `bd list --label "branch:<name>"`.
 4. **PUSH TO REMOTE** — This is MANDATORY:
    ```bash
    git pull --rebase
-   bd dolt push
+   # Run bd dolt push when bd context reports Dolt and a Dolt remote is configured.
    git push
    git status  # MUST show "up to date with origin"
    ```
@@ -105,9 +106,8 @@ cargo clippy          # Rust lints
 BeadSpec is a Tauri 2.0 desktop app (Rust backend + React/TypeScript frontend) for managing Beads issue-tracking projects.
 
 ```
-React UI → Tauri IPC (specta bindings) → Rust commands → Dolt SQL (sqlx/mysql_async)
-                                                        ↕ bd CLI (write path)
-Real-time: dolt_log() poll every 2s → Tauri events → TanStack Query cache invalidation
+React UI → Tauri IPC (specta bindings) → Rust commands → Beads HTTP API / native bd
+Live updates: Beads event journal → Tauri events → TanStack Query cache invalidation
 ```
 
 Key directories: `src/` (React), `src-tauri/src/` (Rust), `openspec/` (specs + changes), `.beads/` (issue DB).
@@ -134,7 +134,7 @@ openspec status --change <id>    # Show detailed status of one change
 
 **DO NOT use `npx @anthropic-ai/openspec` or any other package prefix** — just use `openspec` directly.
 
-**Skill family rule:** Prefer the `openspec-*` skill family. Use `opsx:*` only when explicitly requested; do not mix skill families within the same change.
+Use the project-scoped OpenSpec 2 skills and the `openspec-beads-*` skills for changes already mapped into Beads.
 
 ## References
 

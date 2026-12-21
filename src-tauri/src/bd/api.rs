@@ -115,8 +115,18 @@ fn workspace_gate(path: &Path) -> Arc<Mutex<()>> {
     gate
 }
 
-async fn native(binary: &Path, project: &str, args: &[&str]) -> Result<String, String> {
-    let child = Command::new(binary)
+async fn native(
+    binary: &Path,
+    project: &str,
+    args: &[&str],
+    attached: bool,
+) -> Result<String, String> {
+    let mut command = Command::new(binary);
+    if attached {
+        // Beads 1.4 refuses to open an HTTP client with its local journal enabled.
+        command.env("BD_EVENTS_JOURNAL", "false");
+    }
+    let child = command
         .current_dir(project)
         .args(["-C", project])
         .args(args)
@@ -158,6 +168,10 @@ fn field<'a>(value: &'a Value, key: &str) -> &'a str {
     value.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
+fn uses_owned_server(context: &Value) -> bool {
+    field(context, "backend") != "http" && field(context, "dolt_mode") != "embedded"
+}
+
 impl BeadsDataSource {
     pub async fn connect(
         project_path: &str,
@@ -180,25 +194,36 @@ impl BeadsDataSource {
             .map_err(|e| format!("Invalid project directory: {e}"))?;
         let project_path = path.to_string_lossy().into_owned();
         let binary = find_bd(bd_override).ok_or("bd CLI not found — install Beads 1.3 or newer")?;
-        let version = native(&binary, &project_path, &["version"]).await?;
+        let version = native(&binary, &project_path, &["version"], false).await?;
         if !supported_version(&version) {
             return Err(format!(
                 "BeadSpec requires Beads 1.3 or newer; found {}",
                 version.trim()
             ));
         }
-        let context = parse_json(&native(&binary, &project_path, &["context", "--json"]).await?)?;
+        let context =
+            parse_json(&native(&binary, &project_path, &["context", "--json"], false).await?)?;
         let beads_dir = std::fs::canonicalize(field(&context, "beads_dir"))
             .map_err(|e| format!("Cannot resolve Beads workspace: {e}"))?;
-        let mode = field(&context, "dolt_mode");
-        let http = mode != "embedded";
+        let attached = field(&context, "backend") == "http";
+        let http = uses_owned_server(&context);
+        if attached {
+            // Let bd validate the remote identity and credentials before opening the project.
+            native(
+                &binary,
+                &project_path,
+                &["ready", "--limit", "1", "--json"],
+                true,
+            )
+            .await?;
+        }
         let client = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
             .connect_timeout(Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let token = match std::env::var_os("BEADS_SERVE_TOKEN_FILE") {
+        let token = match std::env::var_os("BEADS_SERVE_TOKEN_FILE").filter(|_| http) {
             Some(path) => Some(
                 std::fs::read_to_string(path)
                     .map_err(|_| "Cannot read Beads authentication token file")?
@@ -234,6 +259,8 @@ impl BeadsDataSource {
                     historical_coverage: HISTORY_COVERAGE.into(),
                     reason: if http {
                         None
+                    } else if attached {
+                        Some("Attached projects use the native Beads HTTP client; journal streaming is unavailable".into())
                     } else {
                         Some("Embedded projects use native Beads commands".into())
                     },
@@ -258,7 +285,7 @@ impl BeadsDataSource {
                     source.inner.status.write().await.reason = Some(error.to_string());
                 }
             }
-        } else if journal.as_deref() == Some("true") {
+        } else if !attached && journal.as_deref() == Some("true") {
             let mut status = source.inner.status.write().await;
             status.journal_enabled = true;
             status.live_update_mode = LiveUpdateMode::Polling;
@@ -267,7 +294,7 @@ impl BeadsDataSource {
     }
 
     pub fn is_http(&self) -> bool {
-        field(&self.inner.context, "dolt_mode") != "embedded"
+        uses_owned_server(&self.inner.context)
     }
     pub fn actor(&self) -> &str {
         &self.inner.actor
@@ -292,6 +319,8 @@ impl BeadsDataSource {
                 Err(FeedError::Disabled) => false,
                 Err(error) => return Err(error.to_string()),
             }
+        } else if field(&self.inner.context, "backend") == "http" {
+            false
         } else {
             self.config_value("events-journal", None).await.as_deref() == Some("true")
         };
@@ -318,7 +347,13 @@ impl BeadsDataSource {
         };
         let mut actor_args = vec!["--actor", self.actor()];
         actor_args.extend_from_slice(args);
-        native(&self.inner.binary, &self.project_path, &actor_args).await
+        native(
+            &self.inner.binary,
+            &self.project_path,
+            &actor_args,
+            field(&self.inner.context, "backend") == "http",
+        )
+        .await
     }
 
     async fn config_value(&self, key: &str, known: Option<&Value>) -> Option<String> {
@@ -625,6 +660,23 @@ impl BeadsDataSource {
         }
         rows(parse_json(&self.run_cli(&args).await?)?)
     }
+    async fn blocked_close_message(&self, id: &str) -> Option<String> {
+        let edges = self.dependencies(&[id.to_owned()]).await.ok()?;
+        let mut blockers = Vec::new();
+        for edge in edges {
+            if field(&edge, "issue_id") != id || field(&edge, "type") != "blocks" {
+                continue;
+            }
+            let target = field(&edge, "depends_on_id");
+            if let Ok(issue) = self.get_issue(target).await {
+                if field(&issue, "status") != "closed" {
+                    blockers.push(target.to_owned());
+                }
+            }
+        }
+        (!blockers.is_empty()).then(|| format!("blocked by open issues [{}]", blockers.join(", ")))
+    }
+
     pub async fn write(
         &self,
         args: &[&str],
@@ -639,7 +691,15 @@ impl BeadsDataSource {
             || self.relevant_hook(args).await
         {
             self.inner.status.write().await.write_transport = Transport::Cli;
-            return self.run_cli(args).await;
+            let result = self.run_cli(args).await;
+            if let (Err(error), ["close", id, ..]) = (&result, args) {
+                if error.contains("cannot close blocked issue") {
+                    if let Some(message) = self.blocked_close_message(id).await {
+                        return Err(message);
+                    }
+                }
+            }
+            return result;
         }
         if let Some(object) = body.as_object_mut() {
             if capability == "issues.addComment" {
@@ -664,25 +724,8 @@ impl BeadsDataSource {
                 && value.get("open_children").is_none()
             {
                 if let Some(id) = args.get(1) {
-                    if let Ok(edges) = self.dependencies(&[(*id).to_owned()]).await {
-                        let mut blockers = Vec::new();
-                        for edge in edges {
-                            if field(&edge, "type") != "blocks" {
-                                continue;
-                            }
-                            let target = field(&edge, "depends_on_id");
-                            if let Ok(issue) = self.get_issue(target).await {
-                                if field(&issue, "status") != "closed" {
-                                    blockers.push(target.to_owned());
-                                }
-                            }
-                        }
-                        if !blockers.is_empty() {
-                            return Err(format!(
-                                "blocked by open issues [{}]",
-                                blockers.join(", ")
-                            ));
-                        }
+                    if let Some(message) = self.blocked_close_message(id).await {
+                        return Err(message);
                     }
                 }
             }
@@ -877,6 +920,9 @@ impl BeadsDataSource {
         }
     }
     pub async fn enable_journal(&self) -> Result<ProjectBackendStatus, String> {
+        if field(&self.inner.context, "backend") == "http" {
+            return Err("The native Beads HTTP client does not support journal tailing".into());
+        }
         let _enable = self.inner.enable_gate.lock().await;
         self.run_cli(&["config", "set", "events-journal", "true"])
             .await?;

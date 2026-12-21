@@ -121,7 +121,11 @@ pub async fn run_ruflo_inner(
 
 /// Run a generic subprocess via `spawn_managed`. Returns `CommandOutput` regardless
 /// of exit status. Uses `kill_on_drop(true)` and a hard 10-second timeout.
-async fn run_subprocess(program: &std::path::Path, args: &[String], cwd: &str) -> CommandOutput {
+pub(crate) async fn run_subprocess(
+    program: &std::path::Path,
+    args: &[String],
+    cwd: &str,
+) -> CommandOutput {
     let cmd = program.to_string_lossy();
     let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
     let cwd_path = std::path::Path::new(cwd);
@@ -401,7 +405,7 @@ pub(crate) async fn derive_workspace_context(
     project_path: &str,
 ) -> Result<WorkspaceContext, String> {
     let cwd = std::path::Path::new(&project_path);
-    let args = ["-C", &project_path, "rev-parse", "--abbrev-ref", "HEAD"];
+    let args = ["-C", project_path, "rev-parse", "--abbrev-ref", "HEAD"];
     let out = spawn_managed("git", &args, cwd, Duration::from_secs(10), &[]).await;
 
     let branch = match out {

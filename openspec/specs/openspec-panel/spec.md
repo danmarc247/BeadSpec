@@ -1,5 +1,10 @@
 # OpenSpec Panel Specification
 
+## Purpose
+Connect a Beads issue to its corresponding OpenSpec change and surface artifact progress, validation results, and task status.
+
+## Requirements
+
 ### Requirement: OpenSpec panel visible when task has openspec label
 The task detail pane SHALL render an "OpenSpec" collapsible section when the open task has at least one label matching the pattern `openspec:<change-name>`. When no such label is present, the section SHALL not render (no empty placeholder).
 
@@ -42,7 +47,7 @@ The OpenSpec panel SHALL show the last-known `openspec validate` result for the 
 
 #### Scenario: Validate result shown
 - **WHEN** the user clicks "Re-validate" in the OpenSpec panel
-- **THEN** the app runs `openspec validate --change <name> --json`, displays "Valid" or a list of errors, and records the timestamp
+- **THEN** the app runs `openspec validate <name> --type change --json --no-interactive`, displays "Valid" or a list of errors, and records the timestamp
 
 #### Scenario: Validate result cached across navigation
 - **WHEN** the user navigates away from the task and back

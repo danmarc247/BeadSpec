@@ -183,36 +183,26 @@ fn change_info_for_dir(dir: &Path, is_archived: bool) -> Option<ChangeInfo> {
     })
 }
 
-/// Extract a `N.M` dotted-decimal prefix from a string (e.g. a Beads issue title like "3.1 some text").
-/// Returns `None` if the string doesn't start with a dotted-decimal prefix followed by a space.
+/// Extract an OpenSpec task number such as `1.2` or `1.2.3`.
 fn extract_task_num(s: &str) -> Option<String> {
-    let dot = s.find('.')?;
-    if dot == 0 || !s[..dot].bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    let after = &s[dot + 1..];
-    let num_end = after
-        .find(|c: char| !c.is_ascii_digit())
-        .unwrap_or(after.len());
-    if num_end == 0 {
-        return None;
-    }
-    let follows = &after[num_end..];
-    if !follows.is_empty() && !follows.starts_with(' ') {
-        return None;
-    }
-    Some(s[..dot + 1 + num_end].to_string())
+    let number = s.split(' ').next()?;
+    (number.contains('.')
+        && number
+            .split('.')
+            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit())))
+    .then(|| number.to_owned())
 }
 
-/// Parse a `tasks.md` checkbox line and return `(is_checked, task_num)`.
-/// Returns `None` for section headers, non-checkbox lines, or lines without a `N.M` prefix.
+/// Read a numbered markdown checkbox and its checked state.
 fn parse_task_line(line: &str) -> Option<(bool, String)> {
-    let t = line.trim_start();
-    if t.len() < 6 || !t.starts_with("- [") || &t[4..6] != "] " {
-        return None;
+    let line = line.trim_start();
+    if let Some(title) = line.strip_prefix("- [ ] ") {
+        return extract_task_num(title).map(|number| (false, number));
     }
-    let checked = matches!(t.as_bytes()[3], b'x' | b'X');
-    extract_task_num(&t[6..]).map(|n| (checked, n))
+    let title = line
+        .strip_prefix("- [x] ")
+        .or_else(|| line.strip_prefix("- [X] "))?;
+    extract_task_num(title).map(|number| (true, number))
 }
 
 /// Parse `tasks.md` and count tasks that the OpenSpec→Beads importer would
@@ -458,60 +448,178 @@ pub async fn get_change_dependencies(
     ))
 }
 
-/// Run `openspec validate <change>` via the `ruflo` CLI and parse the output.
+fn validate_change_id(change: &str) -> Result<(), String> {
+    if change.is_empty()
+        || change.starts_with('-')
+        || !change
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'-')
+    {
+        return Err("Invalid OpenSpec change ID".into());
+    }
+    Ok(())
+}
+
+/// Run OpenSpec directly and read its structured validation report.
 #[tauri::command]
 #[specta::specta]
 pub async fn run_openspec_validate(
     project_path: String,
     change: String,
-    settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
+    _settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<ValidationResult, String> {
-    use crate::commands::external::run_ruflo_inner;
-    let ruflo_path = settings.lock().unwrap().binary_paths.ruflo.clone();
-    let output = run_ruflo_inner(
-        project_path,
-        vec!["openspec".into(), "validate".into(), change],
-        &ruflo_path,
+    validate_change_id(&change)?;
+    let output = crate::commands::external::run_subprocess(
+        Path::new("openspec"),
+        &[
+            "validate".into(),
+            change,
+            "--type".into(),
+            "change".into(),
+            "--json".into(),
+            "--no-interactive".into(),
+        ],
+        &project_path,
     )
-    .await?;
+    .await;
 
-    if output.exit_code == 0 {
-        return Ok(ValidationResult {
-            valid: true,
-            errors: vec![],
-        });
-    }
-
-    // Parse error lines from stderr / stdout
-    let combined = format!("{}\n{}", output.stdout, output.stderr);
-    let errors: Vec<String> = combined
-        .lines()
-        .filter(|l| !l.trim().is_empty())
-        .map(|l| l.to_string())
-        .collect();
-
-    Ok(ValidationResult {
-        valid: false,
-        errors,
-    })
+    let report: Value = serde_json::from_str(&output.stdout)
+        .map_err(|_| format!("OpenSpec did not return a validation report. Check that the OpenSpec CLI is on PATH. {}", output.stderr.trim()))?;
+    let item = report["items"]
+        .as_array()
+        .and_then(|items| items.first())
+        .ok_or("OpenSpec did not return a result for this change")?;
+    let valid = item["valid"]
+        .as_bool()
+        .ok_or("OpenSpec returned a result without a validity status")?
+        && output.exit_code == 0;
+    let errors = if valid {
+        vec![]
+    } else {
+        item["issues"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|issue| issue["message"].as_str().map(str::to_owned))
+            .collect()
+    };
+    Ok(ValidationResult { valid, errors })
 }
 
-/// Shell out to `openspec-beads-import <change>` to import a change into Beads.
+/// Import unchecked OpenSpec tasks as children of a Beads epic.
 #[tauri::command]
 #[specta::specta]
 pub async fn import_change_to_beads(
     project_path: String,
     change: String,
-    settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
+    registry: tauri::State<'_, Arc<ProjectRegistry>>,
 ) -> Result<CommandOutput, String> {
-    use crate::commands::external::run_ruflo_inner;
-    let ruflo_path = settings.lock().unwrap().binary_paths.ruflo.clone();
-    run_ruflo_inner(
-        project_path,
-        vec!["openspec-beads-import".into(), change],
-        &ruflo_path,
+    validate_change_id(&change)?;
+    let source = registry.get(&project_path).await?;
+    let content =
+        std::fs::read_to_string(changes_dir(&project_path).join(&change).join("tasks.md"))
+            .map_err(|error| format!("Cannot read this change's tasks.md: {error}"))?;
+    let tasks = content
+        .lines()
+        .filter_map(|line| {
+            let title = line.trim_start().strip_prefix("- [ ] ")?;
+            Some((extract_task_num(title)?, title.trim_end()))
+        })
+        .collect::<Vec<_>>();
+    if tasks.is_empty() {
+        return Err("This change has no unchecked numbered tasks to import".into());
+    }
+    let mut refs = std::collections::HashSet::new();
+    if tasks.iter().any(|(task_ref, _)| !refs.insert(task_ref)) {
+        return Err("This change has duplicate unchecked task numbers".into());
+    }
+
+    // Keep retries and overlapping import clicks from creating duplicate issues.
+    static IMPORT_GATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _import = IMPORT_GATE.lock().await;
+    let label = format!("openspec:{change}");
+    let query = format!("label={label}");
+    let issues: Vec<Value> = serde_json::from_str(
+        &source
+            .run_cli(&["query", &query, "--limit", "0", "--json"])
+            .await?,
     )
-    .await
+    .map_err(|error| format!("Cannot read the existing import: {error}"))?;
+    let workspace = crate::commands::external::derive_workspace_context(&project_path).await?;
+    let labels = format!(
+        "{label},{},{},{}",
+        workspace.label_branch, workspace.label_worktree, workspace.label_repo
+    );
+    let epic = issues
+        .iter()
+        .find(|issue| issue["issue_type"] == "epic" && issue["status"] != "deleted");
+    let epic_id = if let Some(epic) = epic {
+        string_field(epic, "id")
+    } else {
+        let title = format!("OpenSpec: {change}");
+        let metadata =
+            serde_json::json!({"openspec_change": change, "local_key": "epic"}).to_string();
+        let created = source
+            .run_cli(&[
+                "create",
+                "--type",
+                "epic",
+                "--title",
+                &title,
+                "--labels",
+                &labels,
+                "--metadata",
+                &metadata,
+                "--json",
+            ])
+            .await?;
+        let issue: Value = serde_json::from_str(&created)
+            .map_err(|error| format!("Cannot read the created epic: {error}"))?;
+        string_field(&issue, "id")
+    };
+    if epic_id.is_empty() {
+        return Err("Beads did not return an ID for the import epic".into());
+    }
+
+    let mut created = 0;
+    for (task_ref, title) in tasks {
+        if issues.iter().any(|issue| {
+            issue["status"] != "deleted"
+                && (issue["metadata"]["task_ref"].as_str() == Some(task_ref.as_str())
+                    || extract_task_num(&string_field(issue, "title")).as_ref() == Some(&task_ref))
+        }) {
+            continue;
+        }
+        let metadata = serde_json::json!({
+            "openspec_change": change,
+            "task_ref": task_ref,
+            "local_key": format!("task-{}", task_ref.replace('.', "-")),
+        })
+        .to_string();
+        source
+            .run_cli(&[
+                "create",
+                "--type",
+                "task",
+                "--title",
+                title,
+                "--parent",
+                &epic_id,
+                "--labels",
+                &labels,
+                "--metadata",
+                &metadata,
+                "--json",
+            ])
+            .await?;
+        created += 1;
+    }
+
+    Ok(CommandOutput {
+        stdout: format!("Created {created} tasks under {epic_id}."),
+        stderr: String::new(),
+        exit_code: 0,
+    })
 }
 
 // ── Checkbox sync ─────────────────────────────────────────────────────────────

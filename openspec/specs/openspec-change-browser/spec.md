@@ -1,5 +1,10 @@
 # OpenSpec Change Browser Specification
 
+## Purpose
+Browse OpenSpec changes and connect their outstanding tasks to the project’s Beads ledger.
+
+## Requirements
+
 ### Requirement: Changes view as top-level navigation entry
 The app SHALL expose a "Changes" view accessible from the top navigation bar alongside the existing list/detail views, **only when the OpenSpec feature flag is enabled**. The view reads `openspec/changes/` in the current project root (resolved from `AppState::current_project()`). When no project is open, the view shows an empty state. When the OpenSpec feature flag is disabled, the Changes view and all related components are not mounted and make no Tauri IPC calls.
 
@@ -35,18 +40,18 @@ Each OpenSpec change SHALL be rendered as a card showing: change name, progress 
 - **THEN** the file opens in the system default editor
 
 ### Requirement: Import change to beads action
-Each change card SHALL include an "Import to beads" button. When clicked it SHALL shell `openspec-beads-import <change-name>` and show streaming output in a modal until the command exits. On success it SHALL show a "Done — N issues created" summary and navigate to the newly created epic in the task list. On failure it SHALL show the stderr output.
+Each change card SHALL include an "Import to beads" button. The app SHALL import unchecked numbered tasks using native Beads commands. On success the modal SHALL show the number of tasks created and offer navigation to the epic. On failure it SHALL show the error.
 
 #### Scenario: Successful import
 - **WHEN** the user clicks "Import to beads" on a change card
-- **THEN** a modal opens showing streaming output, and on completion the modal shows the count of issues created with a "Go to epic" button
+- **THEN** the modal shows import progress, then reports the count of tasks created with a "Go to epic" button
 
 #### Scenario: Import already run (epic exists)
 - **WHEN** the change already has a corresponding epic in beads (detected by `openspec:<change-name>` label on an existing epic)
-- **THEN** the button changes to "Already imported — view epic" and navigates to it on click
+- **THEN** the card links to the existing epic and offers to import missing tasks for an incomplete change
 
 #### Scenario: Import fails
-- **WHEN** `openspec-beads-import` exits with a non-zero code
+- **WHEN** a Beads import command fails
 - **THEN** the modal shows the stderr output with a "Retry" button
 
 ### Requirement: Archived changes section

@@ -129,19 +129,10 @@ pub async fn connect_project(
     watcher_registry: State<'_, Arc<WatcherRegistry>>,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<ProjectMeta, String> {
-    let beads_dir_raw = Path::new(&project_path).join(".beads");
-    // Canonicalize the .beads directory to resolve symlinks and relative segments.
-    // This prevents path aliases from creating duplicate pools, watchers, or sidecars.
-    let beads_dir = std::fs::canonicalize(&beads_dir_raw).map_err(|e| {
-        format!(
-            "invalid_project: cannot resolve .beads directory at {}: {e}",
-            beads_dir_raw.display()
-        )
-    })?;
-    // The canonical project root is the parent of the canonical .beads directory.
-    let canonical_project_path = beads_dir
-        .parent()
-        .ok_or_else(|| "invalid_project: .beads directory has no parent".to_string())?
+    // Keep the selected checkout as the project root. Beads resolves shared
+    // storage independently via bd context, including from linked worktrees.
+    let canonical_project_path = std::fs::canonicalize(&project_path)
+        .map_err(|error| format!("invalid_project: cannot resolve {project_path}: {error}"))?
         .to_string_lossy()
         .into_owned();
 

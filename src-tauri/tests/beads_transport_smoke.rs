@@ -1,4 +1,4 @@
-//! Opt-in checks against disposable Beads 1.3 workspaces, never the user's projects.
+//! Opt-in checks against disposable Beads workspaces, never the user's projects.
 use beadspec_lib::bd::api::{BeadsDataSource, Transport};
 use serde_json::json;
 #[tokio::test]
@@ -6,8 +6,10 @@ use serde_json::json;
 async fn real_beads_transport_round_trip() {
     let binary = std::env::var("BEADSPEC_TEST_BD").expect("isolated bd binary");
     let project = std::env::var("BEADSPEC_TEST_PROJECT").expect("disposable project");
+    let fixture = std::fs::canonicalize(&project).unwrap();
+    let temp = std::fs::canonicalize(std::env::temp_dir()).unwrap();
     assert!(
-        project.starts_with("/private/tmp/"),
+        fixture != temp && fixture.starts_with(temp),
         "only disposable fixtures"
     );
     let source = BeadsDataSource::connect(&project, &binary, "beadspec-smoke")
@@ -19,25 +21,23 @@ async fn real_beads_transport_round_trip() {
         Transport::Cli
     };
     assert_eq!(source.status().await.read_transport, expected);
+    let title = format!("transport smoke {}", std::process::id());
     let output = source
         .write(
-            &["create", "--title=transport smoke", "--type=task"],
+            &["create", "--title", &title, "--type=task"],
             "issues.create",
             "POST",
             "/issues",
-            json!({"actor":"beadspec-smoke","title":"transport smoke","issue_type":"task"}),
+            json!({"actor":"beadspec-smoke","title":title,"issue_type":"task"}),
         )
         .await
         .unwrap();
     let rows = source.list_issues().await.unwrap();
-    let issue = rows
-        .iter()
-        .find(|row| row["title"] == "transport smoke")
-        .unwrap();
+    let issue = rows.iter().find(|row| row["title"] == title).unwrap();
     let id = issue["id"].as_str().unwrap();
     assert!(output.contains(id), "create keeps the frontend ID contract");
     let detail = source.get_issue(id).await.unwrap();
-    assert_eq!(detail["title"], "transport smoke");
+    assert_eq!(detail["title"], title);
     let path = format!("/issues/{id}");
     source
         .write(
@@ -118,8 +118,19 @@ async fn real_beads_transport_round_trip() {
         )
         .await
         .unwrap();
-    source.enable_journal().await.unwrap();
-    assert!(source.status().await.journal_enabled);
+    let attachment = source.run_cli(&["context", "--json"]).await.unwrap();
+    let context: serde_json::Value = serde_json::from_str(&attachment).unwrap();
+    if context["backend"] == "http" {
+        assert!(source
+            .enable_journal()
+            .await
+            .unwrap_err()
+            .contains("does not support journal"));
+        assert!(!source.status().await.journal_enabled);
+    } else {
+        source.enable_journal().await.unwrap();
+        assert!(source.status().await.journal_enabled);
+    }
     if source.is_http() {
         let page = source.events_page(i64::MAX, 1).await.unwrap();
         assert!(page.records.is_empty());

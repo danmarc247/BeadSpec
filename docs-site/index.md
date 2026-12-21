@@ -22,7 +22,7 @@ features:
     details: Interactive visual graph of issue dependencies. Spot bottlenecks and critical paths at a glance.
   - icon: ⚡
     title: Real-time Sync
-    details: Polls dolt_log() for changes. Edits made in the terminal appear in BeadSpec immediately — no manual refresh.
+    details: Uses the Beads event journal for live updates where supported.
   - icon: 🗂️
     title: Workspace Tabs
     details: Open issues as tabs in a multi-pane workspace. Split panes side-by-side and drag tabs between them.

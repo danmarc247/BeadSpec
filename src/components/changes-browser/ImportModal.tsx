@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { importChangeToBeads } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
 import { useAppState } from '../../contexts/HashStateContext'
@@ -20,41 +21,38 @@ type ModalState =
   | { phase: 'running' }
   | { phase: 'success'; output: CommandOutput }
   | { phase: 'error'; output: CommandOutput }
-  | { phase: 'not_found' }
 
 export function ImportModal({ changeName, changeSlug, onClose, allTasks }: ImportModalProps) {
   const project = useActiveProject()
+  const queryClient = useQueryClient()
   const { setState } = useAppState()
   const [modalState, setModalState] = useState<ModalState>({ phase: 'running' })
 
   const runImport = useCallback(async () => {
     if (!project) {
-      setModalState({ phase: 'not_found' })
+      setModalState({ phase: 'error', output: { stdout: '', stderr: 'Open a Beads project first.', exit_code: -1 } })
       return
     }
     setModalState({ phase: 'running' })
     try {
       const output = await importChangeToBeads(project, changeName)
       if (output.exit_code === 0) {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['tasks', project] }),
+          queryClient.invalidateQueries({ queryKey: ['openspec-beads-progress', project, changeSlug] }),
+        ])
         setModalState({ phase: 'success', output })
       } else {
         setModalState({ phase: 'error', output })
       }
     } catch (err) {
       const msg = typeof err === 'string' ? err : String(err)
-      const isNotFound =
-        msg.toLowerCase().includes('not found') ||
-        msg.toLowerCase().includes('no such file')
-      if (isNotFound) {
-        setModalState({ phase: 'not_found' })
-      } else {
-        setModalState({
-          phase: 'error',
-          output: { stdout: '', stderr: msg, exit_code: -1 },
-        })
-      }
+      setModalState({
+        phase: 'error',
+        output: { stdout: '', stderr: msg, exit_code: -1 },
+      })
     }
-  }, [project, changeName])
+  }, [project, changeName, changeSlug, queryClient])
 
   useEffect(() => {
     runImport()
@@ -98,29 +96,7 @@ export function ImportModal({ changeName, changeSlug, onClose, allTasks }: Impor
           {modalState.phase === 'running' && (
             <div className="flex flex-col items-center gap-4 py-8">
               <span className="w-8 h-8 rounded-full border-2 border-blue-500 border-t-transparent animate-spin block" />
-              <p className="text-sm text-(--color-fg-muted)">Running openspec-beads-import…</p>
-            </div>
-          )}
-
-          {modalState.phase === 'not_found' && (
-            <div className="flex flex-col items-center gap-3 py-6">
-              <div className="w-10 h-10 rounded-full bg-amber-900/30 border border-amber-800/40 flex items-center justify-center">
-                <Icon name="AlertTriangle" size="lg" className="text-amber-400" />
-              </div>
-              <div className="text-center">
-                <p className="text-sm font-medium text-(--color-fg)">openspec-beads-import not found</p>
-                <p className="text-xs text-(--color-fg-subtle) mt-1">
-                  Run <code className="font-mono bg-(--color-surface-hi) px-1 rounded">openspec-beads-import {changeName}</code> from the terminal.
-                </p>
-              </div>
-              <Button
-                variant="secondary"
-                size="xs"
-                onClick={onClose}
-                className="mt-2"
-              >
-                Close
-              </Button>
+              <p className="text-sm text-(--color-fg-muted)">Creating Beads issues…</p>
             </div>
           )}
 

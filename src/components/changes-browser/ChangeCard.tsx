@@ -246,14 +246,14 @@ export function ChangeCard({ change, isReadOnly = false, allTasks, allChanges }:
           ))}
         </div>
 
-        {!isReadOnly && !importedEpicId && (
+        {!isReadOnly && changeStatus !== 'complete' && (
           <Button
             variant="secondary"
             size="xs"
             onClick={(e) => { e.stopPropagation(); setShowImportModal(true) }}
             className="whitespace-nowrap"
           >
-            Import to beads
+            {importedEpicId ? 'Import missing tasks' : 'Import to Beads'}
           </Button>
         )}
       </div>

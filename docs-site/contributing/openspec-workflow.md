@@ -50,7 +50,7 @@ When you use **Import to Beads** (via the OpenSpec Browser in BeadSpec, or the `
 If you hand-create follow-up issues or sub-tasks for an in-flight change — rather than importing them — apply the same label:
 
 ```bash
-bd tag <issue-id> openspec:<change-id>
+bd update <issue-id> --add-label openspec:<change-id>
 ```
 
 Issues without the label are invisible to the progress panel.

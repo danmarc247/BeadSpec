@@ -44,7 +44,7 @@ If you create additional issues manually — follow-ups, sub-bugs, or split task
 
 ## Importing a change to Beads
 
-Use the **Import** button on a change to create Beads issues from its `tasks.md` in one step. BeadSpec calls `bd create` for each task and links the created issues back to the change.
+Use the **Import** button on a change to create Beads issues from its `tasks.md` in one step. BeadSpec imports unchecked numbered tasks under a Beads epic, tags them with the change ID, and skips existing tasks on retry. Re-validate runs the installed OpenSpec CLI directly.
 
 ## Validating a change
 

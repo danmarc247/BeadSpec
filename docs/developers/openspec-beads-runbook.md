@@ -22,52 +22,46 @@ Together: OpenSpec owns **scope** → Beads owns **execution** → Ruflo owns **
 
 ### Prerequisites
 
-| Tool | Install |
-|---|---|
-| `bd` (Beads) | `brew install gastownhall/beads/bd` |
-| `openspec` | `npm install -g @fission-ai/openspec` |
-| `ruflo` | `npm install -g ruflo@ruflo` |
-| `jq` | `brew install jq` |
+| Tool | Verified release | Installation |
+|---|---|---|
+| Beads | [1.4.1](https://github.com/gastownhall/beads/releases/tag/v1.4.1) | `brew install beads` |
+| OpenSpec | [2.4.2](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2) | `npm install -g @fission-ai/openspec@2.4.2` |
+| Gas City (optional) | [1.5.3](https://github.com/gastownhall/gascity/releases/tag/v1.5.3) | Follow the Gas City release instructions |
+| jq | | `brew install jq` |
 
-### Project setup
+### Standalone checkout
 
-```bash
-# 1. Clone and enter the repo
-git clone <repo-url>
-cd <project>
+Run `bd context --json`, `bd prime`, and `openspec list` in the checkout.
+The repository includes Beads metadata and an issue snapshot. On a fresh
+checkout, Beads populates the embedded database from that snapshot on the
+first write. Follow your team's Dolt bootstrap instructions if it uses a
+shared remote.
 
-# 2. Install Beads runtime (creates .beads/ and wires the Dolt database)
-bd init
+OpenSpec skills are installed at project scope for Claude Code and Codex.
+Use `openspec update --dry-run` to inspect a refresh, then `openspec update`.
+OpenSpec 2 uses skill names such as `openspec-new-change` in place of the old
+`/opsx:*` command wrappers. Ruflo remains optional for validation history and memory.
 
-# 3. Link Beads runtime in this worktree (if using worktrees)
-scripts/setup-worktree-beads.sh
+Create a linked checkout with `bd worktree create <path> --branch <branch>`, or
+use `scripts/create-worktree.sh <path> --branch <branch> <commit>` for a specific
+base. Both use Beads' built-in workspace discovery. Verify it from the linked
+checkout with `bd context --json`.
 
-# 4. Initialize Ruflo memory and embeddings
-ruflo embeddings init
-ruflo memory init
+### Gas City rig
 
-# 5. (Optional) Install .githooks pre-commit
-git config core.hooksPath .githooks
+For a project with an initialized Beads ledger, register the checkout with
+`gc --city <city-path> rig add <project-path> --adopt --prefix <existing-prefix>`.
+Open that same checkout in BeadSpec. Compare `gc --city <city-path> bd list
+--rig <rig-name>` with `bd -C <project-path> list` to confirm that both resolve
+the rig ledger.
 
-# 6. Verify
-bd doctor --agent --json
-openspec list
-ruflo memory stats
-```
-
-### Worktree setup
-
-Always create worktrees via the provided script — it links the shared Beads Dolt database:
-
-```bash
-scripts/create-worktree.sh <path> --branch <branch-name>
-```
-
-If a worktree was created manually, repair it before running any `bd` command:
-
-```bash
-scripts/setup-worktree-beads.sh
-```
+For an HTTP-backed rig, run `bd connect <server-url>` in the checkout before
+registering the rig and keep the attachment sidecar local. BeadSpec delegates
+credentials, server identity, and routing to the native Beads client for
+attached workspaces. Beads 1.4.1 does not provide journal tailing through that
+client, so these projects need a refresh to see changes by other clients.
+BeadSpec supports Gas City's Beads-backed rigs, including proxied Dolt and HTTP
+attachments. Gas City file and exec providers have separate storage interfaces.
 
 ---
 

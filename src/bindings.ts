@@ -151,9 +151,9 @@ export const commands = {
 	getChangeBeadsProgress: (projectPath: string, changeSlug: string) => typedError<ChangeBeadsProgress, string>(__TAURI_INVOKE("get_change_beads_progress", { projectPath, changeSlug })),
 	/**  Resolve direct upstream and downstream OpenSpec epics from raw Beads edges. */
 	getChangeDependencies: (projectPath: string, changeSlug: string) => typedError<ChangeDependencies, string>(__TAURI_INVOKE("get_change_dependencies", { projectPath, changeSlug })),
-	/**  Run `openspec validate <change>` via the `ruflo` CLI and parse the output. */
+	/**  Run OpenSpec directly and read its structured validation report. */
 	runOpenspecValidate: (projectPath: string, change: string) => typedError<ValidationResult, string>(__TAURI_INVOKE("run_openspec_validate", { projectPath, change })),
-	/**  Shell out to `openspec-beads-import <change>` to import a change into Beads. */
+	/**  Import unchecked OpenSpec tasks as children of a Beads epic. */
 	importChangeToBeads: (projectPath: string, change: string) => typedError<CommandOutput, string>(__TAURI_INVOKE("import_change_to_beads", { projectPath, change })),
 	/**  Manually trigger `tasks.md` checkbox reconciliation for all active OpenSpec changes. */
 	reconcileOpenspecCheckboxes: (projectPath: string) => typedError<SyncReport, string>(__TAURI_INVOKE("reconcile_openspec_checkboxes", { projectPath })),

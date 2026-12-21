@@ -80,7 +80,7 @@ Skills → helpers available after `. init.sh` (all helpers are loaded; `obws_in
 
 ## Idempotency guarantees
 
-- `obws_tag_context` / `obws_tag_change`: checks existing labels before calling `bd tag`; re-runs are safe.
+- `obws_tag_context` / `obws_tag_change`: checks existing labels before calling `bd update --add-label`; re-runs are safe.
 - `obws_import_graph`: detects an existing epic via `bd query`; on re-import, calls `_obws_create_missing_nodes` to add only nodes absent from Beads — existing nodes are untouched. There is no `--dedup` flag passed to `bd create`.
 - `obws_mem_write`: always writes a new timestamped entry; past entries are not modified.
 - `obws_tick_task`: idempotent — if the checkbox is already `[x]`, sed matches nothing and the file is unchanged.

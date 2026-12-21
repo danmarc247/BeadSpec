@@ -88,8 +88,8 @@ obws_tag_context() {
     obws_resolve_prefix || return 1
   fi
 
-  _obws_apply_tag "$id" "$OBWS_BRANCH_LABEL"
-  _obws_apply_tag "$id" "$OBWS_WORKTREE_LABEL"
+  _obws_apply_tag "$id" "$OBWS_BRANCH_LABEL" || return 1
+  _obws_apply_tag "$id" "$OBWS_WORKTREE_LABEL" || return 1
   _obws_apply_tag "$id" "$OBWS_REPO_LABEL"
 }
 
@@ -146,5 +146,5 @@ _obws_apply_tag() {
     fi
   fi
 
-  bd tag "$id" "$label" || echo "[obws] WARN: bd tag ${id} ${label} failed" >&2
+  bd update "$id" --add-label "$label"
 }
