@@ -42,7 +42,7 @@ The public key is already embedded in `src-tauri/tauri.conf.json` under `plugins
    ```
 
 5. The `release.yml` workflow triggers automatically. It:
-   - Builds installers for macOS (universal), Windows, and Ubuntu 22.04
+   - Builds installers for macOS (Apple Silicon), Windows, and Ubuntu 22.04
    - Creates a **draft** GitHub release with all installers attached
    - Signs the update manifest for the Tauri updater
 
@@ -59,6 +59,6 @@ https://github.com/boardthatpowder/BeadSpec/releases/latest/download/latest.json
 
 ## Platform notes
 
-- **macOS**: builds a universal binary (`aarch64-apple-darwin` + `x86_64-apple-darwin`). The `.dmg` is not notarized by default — see [Apple notarization](https://v2.tauri.app/distribute/sign/macos/) for that setup.
+- **macOS**: builds for Apple Silicon (`aarch64-apple-darwin`), cross-compiled on an Intel runner. The `.dmg` is not notarized by default — see [Apple notarization](https://v2.tauri.app/distribute/sign/macos/) for that setup.
 - **Windows**: builds `.msi` and `.exe` installers. Not code-signed by default.
 - **Linux**: builds `.AppImage`, `.deb`, and `.rpm`.
