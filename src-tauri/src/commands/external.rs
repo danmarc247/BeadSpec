@@ -404,17 +404,34 @@ pub async fn ruflo_version_probe(
 pub(crate) async fn derive_workspace_context(
     project_path: &str,
 ) -> Result<WorkspaceContext, String> {
-    let cwd = std::path::Path::new(&project_path);
-    let args = ["-C", project_path, "rev-parse", "--abbrev-ref", "HEAD"];
-    let out = spawn_managed("git", &args, cwd, Duration::from_secs(10), &[]).await;
-
-    let branch = match out {
-        Ok(o) if o.exit_code == Some(0) => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-        _ => "unknown".to_string(),
+    let remote = crate::ssh::SshWorkspace::parse(project_path)?;
+    let local_root = remote
+        .as_ref()
+        .map(|remote| remote.path.as_str())
+        .unwrap_or(project_path);
+    let git_args = ["git", "rev-parse", "--abbrev-ref", "HEAD"];
+    let result = if let Some(remote) = remote.as_ref() {
+        remote.text(&git_args).await.ok()
+    } else {
+        let output = spawn_managed(
+            "git",
+            &git_args[1..],
+            std::path::Path::new(project_path),
+            Duration::from_secs(10),
+            &[],
+        )
+        .await;
+        output
+            .ok()
+            .filter(|out| out.exit_code == Some(0))
+            .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
     };
+    let branch = result
+        .map(|value| value.trim().to_owned())
+        .unwrap_or_else(|| "unknown".into());
 
     // Derive worktree label from the last path segment of project_path
-    let worktree = std::path::Path::new(&project_path)
+    let worktree = std::path::Path::new(local_root)
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("unknown")

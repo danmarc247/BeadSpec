@@ -104,6 +104,20 @@ If BeadSpec can't find `bd` on launch, a setup dialog appears where you can spec
 
 4. Your issues, dependencies, and views appear immediately. Use `bd` in the terminal for scripting and automation; use BeadSpec for visual work.
 
+### Open a remote project over SSH
+
+In the project switcher, choose **Add project** and enter
+`ssh://dev-host/srv/project`. Open the project directly, or enter the path to
+a Gas City directory, choose **Find Gas City rigs**, and select a rig.
+
+BeadSpec uses your system OpenSSH client and its existing authentication and
+known-hosts configuration. Set up and verify the host in your terminal first.
+The remote checkout needs `bd` on its SSH command PATH, `gc` for Gas City rig
+discovery, and `openspec` for validation. OpenSpec artifacts open read-only
+inside BeadSpec, and task import writes to the remote Beads ledger.
+
+See the [SSH workspace setup and troubleshooting guide](docs/developers/openspec-beads-runbook.md#ssh-workspaces).
+
 ---
 
 ## Relationship with `bd`

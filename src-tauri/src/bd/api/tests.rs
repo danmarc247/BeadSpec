@@ -36,6 +36,7 @@ esac
     let source = BeadsDataSource {
         project_path: project_path.clone(),
         inner: Arc::new(Inner {
+            remote: None,
             binary,
             beads_dir: dir.path().to_owned(),
             context: json!({"dolt_mode":"server","project_id":"upstream-uuid"}),

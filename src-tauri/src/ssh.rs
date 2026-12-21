@@ -1,0 +1,223 @@
+//! Remote checkouts reached through the user's OpenSSH configuration.
+use crate::bd::runner::{spawn_managed_with_limit, ManagedOutput};
+use std::fmt;
+use std::time::Duration;
+
+#[derive(Clone, Debug)]
+pub(crate) struct SshWorkspace {
+    destination: String,
+    port: Option<u16>,
+    pub(crate) path: String,
+}
+
+impl SshWorkspace {
+    pub(crate) fn parse(address: &str) -> Result<Option<Self>, String> {
+        let Some(address) = address.strip_prefix("ssh://") else {
+            return Ok(None);
+        };
+        let (authority, path) = address
+            .split_once('/')
+            .ok_or("Enter an SSH host and absolute path, such as ssh://my-host/srv/project")?;
+        let (destination, port) = match authority.rsplit_once(':') {
+            Some((destination, port)) => (
+                destination,
+                Some(
+                    port.parse::<u16>()
+                        .ok()
+                        .filter(|port| *port > 0)
+                        .ok_or("Invalid SSH port")?,
+                ),
+            ),
+            None => (authority, None),
+        };
+        let valid_part = |part: &str| {
+            !part.is_empty()
+                && !part.starts_with('-')
+                && part
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'-' | b'_'))
+        };
+        let valid_destination = match destination.split_once('@') {
+            Some((user, host)) => valid_part(user) && valid_part(host),
+            None => valid_part(destination),
+        };
+        if !valid_destination {
+            return Err("Invalid SSH host or user. Use an SSH config alias for IPv6 hosts.".into());
+        }
+        let mut workspace = Self {
+            destination: destination.into(),
+            port,
+            path: String::new(),
+        };
+        workspace.path = normalize_path(&format!("/{path}"))?;
+        Ok(Some(workspace))
+    }
+
+    pub(crate) fn with_path(&self, path: &str) -> Result<Self, String> {
+        Ok(Self {
+            path: normalize_path(path)?,
+            ..self.clone()
+        })
+    }
+
+    pub(crate) async fn run(&self, args: &[&str]) -> Result<ManagedOutput, String> {
+        // A browser refresh can request many artifacts at once. Stay below the
+        // default OpenSSH limit for simultaneous unauthenticated connections.
+        static CONNECTIONS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+        let _slot = tokio::time::timeout(Duration::from_secs(30), CONNECTIONS.acquire())
+            .await
+            .map_err(|_| "Timed out waiting for an SSH connection slot")?
+            .map_err(|_| "SSH connections are shutting down")?;
+        let command = remote_command(&self.path, args)?;
+        let port = self.port.map(|port| port.to_string());
+        let mut ssh_args = vec![
+            "-T",
+            "-a",
+            "-x",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "StrictHostKeyChecking=yes",
+            "-o",
+            "ClearAllForwardings=yes",
+            "-o",
+            "RemoteCommand=none",
+            "-o",
+            "PermitLocalCommand=no",
+            "-o",
+            "ConnectTimeout=8",
+        ];
+        if let Some(port) = &port {
+            ssh_args.extend(["-p", port]);
+        }
+        ssh_args.extend(["--", &self.destination, &command]);
+        let cwd = std::env::temp_dir();
+        let output = spawn_managed_with_limit(
+            "ssh",
+            &ssh_args,
+            &cwd,
+            Duration::from_secs(25),
+            &[],
+            32 * 1024 * 1024,
+        )
+        .await
+        .map_err(|error| format!("SSH to {} failed: {error}", self.destination))?;
+        if output.truncated {
+            return Err("SSH command output exceeded 32 MiB".into());
+        }
+        if output.exit_code == Some(255) {
+            return Err(format!(
+                "SSH to {} failed: {}",
+                self.destination,
+                String::from_utf8_lossy(&output.stderr).trim()
+            ));
+        }
+        Ok(output)
+    }
+
+    pub(crate) async fn text(&self, args: &[&str]) -> Result<String, String> {
+        let output = self.run(args).await?;
+        if output.exit_code != Some(0) {
+            return Err(format!(
+                "Remote command failed: {}\n{}",
+                String::from_utf8_lossy(&output.stderr).trim(),
+                String::from_utf8_lossy(&output.stdout).trim(),
+            ));
+        }
+        String::from_utf8(output.stdout).map_err(|_| "Remote command returned invalid UTF-8".into())
+    }
+}
+
+impl fmt::Display for SshWorkspace {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ssh://{}", self.destination)?;
+        if let Some(port) = self.port {
+            write!(f, ":{port}")?;
+        }
+        f.write_str(&self.path)
+    }
+}
+
+fn normalize_path(path: &str) -> Result<String, String> {
+    if !path.starts_with('/')
+        || path.chars().any(char::is_control)
+        || path.split('/').any(|part| matches!(part, "." | ".."))
+    {
+        return Err("Enter an absolute SSH path without dot segments or control characters".into());
+    }
+    Ok(format!(
+        "/{}",
+        path.split('/')
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join("/")
+    ))
+}
+
+fn remote_command(path: &str, args: &[&str]) -> Result<String, String> {
+    if args.is_empty() || args.iter().any(|arg| arg.contains('\0')) {
+        return Err("Invalid SSH command arguments".into());
+    }
+    let quote = |value: &str| format!("'{}'", value.replace('\'', "'\\''"));
+    let arguments = args
+        .iter()
+        .map(|arg| quote(arg))
+        .collect::<Vec<_>>()
+        .join(" ");
+    Ok(format!("cd {} && exec {arguments}", quote(path)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_and_normalizes_remote_address_without_touching_local_paths() {
+        let target = SshWorkspace::parse("ssh://dev@work-city:2222/srv//feature repo/")
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            target.to_string(),
+            "ssh://dev@work-city:2222/srv/feature repo"
+        );
+        assert_eq!(
+            target.with_path("/").unwrap().to_string(),
+            "ssh://dev@work-city:2222/"
+        );
+        assert!(SshWorkspace::parse("/workspaces/project")
+            .unwrap()
+            .is_none());
+    }
+
+    #[test]
+    fn rejects_options_and_ambiguous_destinations() {
+        for address in [
+            "ssh://-F/tmp/project",
+            "ssh://user@-host/project",
+            "ssh://host:0/project",
+            "ssh://host:65536/project",
+            "ssh://user@host@extra/project",
+            "ssh://host",
+            "ssh://host/srv/../project",
+            "ssh://host/srv/new\nline",
+        ] {
+            assert!(SshWorkspace::parse(address).is_err(), "{address}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn remote_shell_preserves_literal_arguments() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path().join("a space and ' quote");
+        std::fs::create_dir(&dir).unwrap();
+        let arg = "quote ' and $(false); *\nsecond line";
+        let command = remote_command(dir.to_str().unwrap(), &["printf", "%s", arg]).unwrap();
+        let output = std::process::Command::new("sh")
+            .args(["-c", &command])
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        assert_eq!(output.stdout, arg.as_bytes());
+    }
+}

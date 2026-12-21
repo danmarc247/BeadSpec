@@ -92,7 +92,10 @@ impl ProjectRegistry {
         }
     }
 }
-fn canonical_path(path: &str) -> Result<String, String> {
+pub(crate) fn canonical_path(path: &str) -> Result<String, String> {
+    if let Some(remote) = crate::ssh::SshWorkspace::parse(path)? {
+        return Ok(remote.to_string());
+    }
     std::fs::canonicalize(path)
         .map(|path| path.to_string_lossy().into_owned())
         .map_err(|error| format!("Invalid project path: {error}"))

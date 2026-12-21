@@ -63,6 +63,32 @@ client, so these projects need a refresh to see changes by other clients.
 BeadSpec supports Gas City's Beads-backed rigs, including proxied Dolt and HTTP
 attachments. Gas City file and exec providers have separate storage interfaces.
 
+### SSH workspaces
+
+1. Confirm OpenSSH can reach the host without an interactive prompt. Verify its
+   host identity through your normal SSH setup and load any required key into
+   your SSH agent.
+2. In BeadSpec's project switcher, choose **Add project**. Enter a checkout
+   address such as `ssh://dev-host/srv/my project`. The app accepts an SSH
+   config alias, an optional username and port, and a literal absolute path.
+   For an IPv6 host or a jump host, use an OpenSSH config alias.
+3. Choose **Open project** for a checkout. For Gas City, enter the city
+   directory, choose **Find Gas City rigs**, and select an initialized
+   Beads-backed rig. Use the remote `gc` CLI to manage the city or its agents.
+4. In the **Changes** view, **Refresh changes** reloads remote artifacts.
+   **Re-validate** runs the remote `openspec`, and task import creates issues
+   in the remote Beads workspace. Use the SSH host to edit or archive files.
+
+The app honors SSH config and known-hosts files and requires a host key already
+trusted by OpenSSH. It runs `bd`, `gc`, and `openspec` on the remote host as
+needed. If a binary is missing, verify it is available to non-interactive SSH
+commands. The remote host needs a POSIX-compatible shell. Project addresses save
+the host and path. Authentication stays with OpenSSH.
+
+The app uses its normal periodic refresh for Beads issues over SSH. A remote
+Dolt-backed workspace can use its Beads journal, while a Beads HTTP attachment
+uses polling. SSH projects do not automatically rewrite remote OpenSpec checkboxes.
+
 ---
 
 ## 3. Skill suite — all 7 skills

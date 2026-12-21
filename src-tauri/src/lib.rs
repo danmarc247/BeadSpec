@@ -6,6 +6,7 @@ pub mod events;
 pub mod notifications;
 pub mod recovery_log;
 pub mod settings;
+mod ssh;
 pub mod tray;
 
 use std::sync::{Arc, Mutex};
@@ -57,6 +58,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::project::retry_connect_project,
         commands::project::disconnect_project,
         commands::project::list_projects,
+        commands::project::list_ssh_city_rigs,
         commands::read::list_tasks,
         commands::read::get_task,
         commands::read::get_task_history,

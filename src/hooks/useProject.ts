@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { load } from '@tauri-apps/plugin-store'
 import { emitTo } from '@tauri-apps/api/event'
 import { commands, unwrap } from '../ipc'
-import type { WorkspaceContext } from '../bindings'
+import type { ProjectMeta, WorkspaceContext } from '../bindings'
 
 const STORE_KEY = 'last-active-project'
 const STORE_FILE = 'app.json'
@@ -78,7 +78,7 @@ export async function restoreLastProject(): Promise<string | null> {
  * Connect to a project: call connect_project, fetch workspace context,
  * and populate the store synchronously before any render sees "connected".
  */
-export async function connectProjectWithContext(path: string): Promise<void> {
+export async function connectProjectWithContext(path: string): Promise<ProjectMeta> {
   const store = useProjectStore.getState()
   store.setConnecting({
     path,
@@ -93,6 +93,7 @@ export async function connectProjectWithContext(path: string): Promise<void> {
     ])
     useProjectStore.getState().setWorkspaceContext(ctx)
     useProjectStore.getState().setActiveProject(meta.project_path, meta.project_id)
+    return meta
   } finally {
     useProjectStore.getState().setConnecting(null)
   }

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { getChangeProgress, getChangeBeadsProgress, getChangeDependencies } from '../../ipc'
+import { getChangeBeadsProgress, getChangeDependencies } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useWorkspaceStore } from '../../stores/workspace'
@@ -31,6 +31,7 @@ const CHANGE_STATUS_PALETTE_KEY: Record<ChangeStatus, string> = {
 
 interface ChangeCardProps {
   change: ChangeInfo
+  progress?: ChangeProgress
   isReadOnly?: boolean
   allTasks: Task[]
   allChanges: ChangeInfo[]
@@ -108,12 +109,11 @@ function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
   )
 }
 
-export function ChangeCard({ change, isReadOnly = false, allTasks, allChanges }: ChangeCardProps) {
+export function ChangeCard({ change, progress, isReadOnly = false, allTasks, allChanges }: ChangeCardProps) {
   const project = useActiveProject()
   const { setState } = useAppState()
   const openDocTab = useWorkspaceStore((s) => s.openDocTab)
   const openEpicTab = useWorkspaceStore((s) => s.openEpicTab)
-  const [progress, setProgress] = useState<ChangeProgress | null>(null)
   const { data: beadsProgress } = useQuery({
     queryKey: ['openspec-beads-progress', project, change.slug],
     queryFn: () => getChangeBeadsProgress(project!, change.slug),
@@ -132,12 +132,6 @@ export function ChangeCard({ change, isReadOnly = false, allTasks, allChanges }:
     return map
   }, [allChanges])
 
-  useEffect(() => {
-    if (!project) return
-    getChangeProgress(project, change.name)
-      .then(setProgress)
-      .catch(() => setProgress({ done: 0, total: 0 }))
-  }, [project, change.name, change.last_modified])
 
   const changeStatus: ChangeStatus = change.is_archived
     ? 'archived'

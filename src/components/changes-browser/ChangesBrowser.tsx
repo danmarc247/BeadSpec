@@ -107,10 +107,12 @@ function ArchivedSection({
   changes,
   allTasks,
   allChanges,
+  progresses,
 }: {
   changes: ChangeInfo[]
   allTasks: import('../../bindings').Task[]
   allChanges: ChangeInfo[]
+  progresses: Record<string, ChangeProgress>
 }) {
   const [collapsed, setCollapsed] = useState(true)
 
@@ -144,6 +146,7 @@ function ArchivedSection({
             <ChangeCard
               key={c.name}
               change={c}
+              progress={progresses[c.name]}
               isReadOnly={true}
               allTasks={allTasks}
               allChanges={allChanges}
@@ -162,6 +165,7 @@ export function ChangesBrowser() {
   const { allTasks } = useTasks()
   const [changes, setChanges] = useState<ChangeInfo[]>([])
   const [isLoading, setIsLoading] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [progresses, setProgresses] = useState<Record<string, ChangeProgress>>({})
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<ChangeStatus[]>([])
@@ -172,11 +176,12 @@ export function ChangesBrowser() {
       return
     }
     setIsLoading(true)
+    setLoadError(null)
     try {
       const result = await listChanges(project)
       setChanges(result)
-    } catch {
-      setChanges([])
+    } catch (error) {
+      setLoadError(String(error))
     } finally {
       setIsLoading(false)
     }
@@ -190,13 +195,17 @@ export function ChangesBrowser() {
   // Fetch progress for all changes to enable status filtering
   useEffect(() => {
     if (!project || changes.length === 0) return
+    let current = true
     Promise.all(
-      changes.map(c =>
+      changes.filter(change => change.has_tasks).map(c =>
         getChangeProgress(project, c.name)
           .then(p => [c.name, p] as const)
           .catch(() => [c.name, { done: 0, total: 0 }] as const)
       )
-    ).then(entries => setProgresses(Object.fromEntries(entries)))
+    ).then(entries => {
+      if (current) setProgresses(Object.fromEntries(entries))
+    })
+    return () => { current = false }
   }, [project, changes])
 
   // Listen for filesystem events from OpenSpecWatcher
@@ -253,6 +262,15 @@ export function ChangesBrowser() {
     )
   }
 
+  if (loadError && changes.length === 0) {
+    return (
+      <div className="p-6 space-y-3">
+        <p role="alert" className="text-sm text-(--color-fg-muted) break-words">{loadError}</p>
+        <Button size="xs" variant="secondary" onClick={fetchChanges}>Retry</Button>
+      </div>
+    )
+  }
+
   if (changes.length === 0) {
     return (
       <div className="h-full flex items-center justify-center px-6">
@@ -262,6 +280,7 @@ export function ChangesBrowser() {
           </div>
           <p className="text-sm font-medium text-(--color-fg-muted)">No OpenSpec changes found</p>
           <p className="text-xs text-(--color-fg-subtle) mt-1">Run <code className="font-mono bg-(--color-surface-hi) px-1 rounded">openspec new change</code> to create one</p>
+          {project.startsWith('ssh://') && <Button size="xs" variant="secondary" onClick={fetchChanges}>Refresh changes</Button>}
         </div>
       </div>
     )
@@ -279,10 +298,13 @@ export function ChangesBrowser() {
             {changes.filter(c => !c.is_archived).length} active {changes.filter(c => !c.is_archived).length === 1 ? 'change' : 'changes'}
           </p>
         </div>
-        {isLoading && (
+        {project.startsWith('ssh://') ? (
+          <Button size="xs" variant="secondary" disabled={isLoading} onClick={fetchChanges}>Refresh changes</Button>
+        ) : isLoading && (
           <span className="w-4 h-4 rounded-full border-2 border-blue-500 border-t-transparent animate-spin block" />
         )}
       </div>
+      {loadError && <p role="alert" className="px-5 py-2 text-xs text-red-400 break-words">{loadError}</p>}
 
       {/* Filter row */}
       <div className="flex items-center gap-2 px-5 py-2.5 border-b border-(--color-border) flex-shrink-0">
@@ -328,6 +350,7 @@ export function ChangesBrowser() {
                   <ChangeCard
                     key={c.name}
                     change={c}
+                    progress={progresses[c.name]}
                     isReadOnly={false}
                     allTasks={allTasks}
                     allChanges={allChanges}
@@ -336,7 +359,7 @@ export function ChangesBrowser() {
               </div>
             )}
 
-            <ArchivedSection changes={archivedChanges} allTasks={allTasks} allChanges={allChanges} />
+            <ArchivedSection changes={archivedChanges} allTasks={allTasks} allChanges={allChanges} progresses={progresses} />
           </>
         )}
       </div>

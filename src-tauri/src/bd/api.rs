@@ -3,6 +3,7 @@
 mod policy;
 
 use super::runner::find_bd;
+use crate::ssh::SshWorkspace;
 use policy::{commit_policy_requires_cli, supported_version};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -82,6 +83,7 @@ struct HttpSession {
     capabilities: HashSet<String>,
 }
 struct Inner {
+    remote: Option<SshWorkspace>,
     binary: PathBuf,
     beads_dir: PathBuf,
     context: Value,
@@ -150,6 +152,25 @@ async fn native(
     }
     String::from_utf8(output.stdout).map_err(|e| format!("bd returned invalid UTF-8: {e}"))
 }
+async fn run_bd(
+    remote: Option<&SshWorkspace>,
+    binary: &Path,
+    project: &str,
+    args: &[&str],
+    attached: bool,
+) -> Result<String, String> {
+    if let Some(remote) = remote {
+        let mut command = vec!["env", "BD_NON_INTERACTIVE=1"];
+        if attached {
+            command.push("BD_EVENTS_JOURNAL=false");
+        }
+        command.push("bd");
+        command.extend_from_slice(args);
+        return remote.text(&command).await;
+    }
+    native(binary, project, args, attached).await
+}
+
 fn parse_json(text: &str) -> Result<Value, String> {
     serde_json::from_str(text).map_err(|e| format!("Invalid Beads JSON: {e}"))
 }
@@ -190,33 +211,57 @@ impl BeadsDataSource {
         bd_override: &str,
         actor: &str,
     ) -> Result<Self, String> {
-        let path = std::fs::canonicalize(project_path)
-            .map_err(|e| format!("Invalid project directory: {e}"))?;
-        let project_path = path.to_string_lossy().into_owned();
-        let binary = find_bd(bd_override).ok_or("bd CLI not found — install Beads 1.3 or newer")?;
-        let version = native(&binary, &project_path, &["version"], false).await?;
+        let remote = SshWorkspace::parse(project_path)?;
+        let (project_path, binary) = if let Some(remote) = &remote {
+            (remote.to_string(), PathBuf::from("bd"))
+        } else {
+            let path = std::fs::canonicalize(project_path)
+                .map_err(|e| format!("Invalid project directory: {e}"))?;
+            let binary =
+                find_bd(bd_override).ok_or("bd CLI not found — install Beads 1.3 or newer")?;
+            (path.to_string_lossy().into_owned(), binary)
+        };
+        let version = run_bd(remote.as_ref(), &binary, &project_path, &["version"], false).await?;
         if !supported_version(&version) {
             return Err(format!(
                 "BeadSpec requires Beads 1.3 or newer; found {}",
                 version.trim()
             ));
         }
-        let context =
-            parse_json(&native(&binary, &project_path, &["context", "--json"], false).await?)?;
-        let beads_dir = std::fs::canonicalize(field(&context, "beads_dir"))
-            .map_err(|e| format!("Cannot resolve Beads workspace: {e}"))?;
+        let context = parse_json(
+            &run_bd(
+                remote.as_ref(),
+                &binary,
+                &project_path,
+                &["context", "--json"],
+                false,
+            )
+            .await?,
+        )?;
+        let beads_path = field(&context, "beads_dir");
+        let (beads_dir, gate_key) = if let Some(remote) = &remote {
+            (
+                PathBuf::from(beads_path),
+                PathBuf::from(remote.with_path(beads_path)?.to_string()),
+            )
+        } else {
+            let path = std::fs::canonicalize(beads_path)
+                .map_err(|e| format!("Cannot resolve Beads workspace: {e}"))?;
+            (path.clone(), path)
+        };
         let attached = field(&context, "backend") == "http";
-        let http = uses_owned_server(&context);
-        if attached {
-            // Let bd validate the remote identity and credentials before opening the project.
-            native(
+        let http = remote.is_none() && uses_owned_server(&context);
+        if attached || remote.is_some() {
+            run_bd(
+                remote.as_ref(),
                 &binary,
                 &project_path,
                 &["ready", "--limit", "1", "--json"],
-                true,
+                attached,
             )
             .await?;
         }
+        let is_remote = remote.is_some();
         let client = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
@@ -235,13 +280,14 @@ impl BeadsDataSource {
         let source = Self {
             project_path: project_path.clone(),
             inner: Arc::new(Inner {
+                remote,
                 binary,
                 beads_dir: beads_dir.clone(),
                 context,
                 actor: actor.into(),
                 client,
                 token,
-                cli_gate: workspace_gate(&beads_dir),
+                cli_gate: workspace_gate(&gate_key),
                 session: Mutex::new(None),
                 lifecycle: Mutex::new(()),
                 enable_gate: Mutex::new(()),
@@ -261,6 +307,8 @@ impl BeadsDataSource {
                         None
                     } else if attached {
                         Some("Attached projects use the native Beads HTTP client; journal streaming is unavailable".into())
+                    } else if is_remote {
+                        Some("Beads commands run in the project over SSH".into())
                     } else {
                         Some("Embedded projects use native Beads commands".into())
                     },
@@ -294,7 +342,10 @@ impl BeadsDataSource {
     }
 
     pub fn is_http(&self) -> bool {
-        uses_owned_server(&self.inner.context)
+        self.inner.remote.is_none() && uses_owned_server(&self.inner.context)
+    }
+    pub(crate) fn database_name(&self) -> &str {
+        field(&self.inner.context, "database")
     }
     pub fn actor(&self) -> &str {
         &self.inner.actor
@@ -347,7 +398,8 @@ impl BeadsDataSource {
         };
         let mut actor_args = vec!["--actor", self.actor()];
         actor_args.extend_from_slice(args);
-        native(
+        run_bd(
+            self.inner.remote.as_ref(),
             &self.inner.binary,
             &self.project_path,
             &actor_args,
@@ -539,22 +591,36 @@ impl BeadsDataSource {
         Self::json_response(self.request("GET", path, query, None).await?).await
     }
 
+    async fn list_cli_issues(&self, label: Option<&str>) -> Result<Vec<Value>, String> {
+        let mut args = vec![
+            "list",
+            "--json",
+            "--all",
+            "--limit",
+            "0",
+            "--include-templates",
+            "--include-gates",
+            "--include-infra",
+        ];
+        if let Some(label) = label {
+            args.extend(["--label", label]);
+        }
+        rows(parse_json(&self.run_cli(&args).await?)?)
+    }
+
+    pub(crate) async fn issues_for_change(&self, slug: &str) -> Result<Vec<Value>, String> {
+        // Keep per-card OpenSpec lookups from repeatedly transferring the entire remote ledger.
+        if self.inner.remote.is_some() {
+            return self
+                .list_cli_issues(Some(&format!("openspec:{slug}")))
+                .await;
+        }
+        self.list_issues().await
+    }
+
     pub async fn list_issues(&self) -> Result<Vec<Value>, String> {
         if !self.is_http() || !self.has_capability("issues.list").await {
-            return rows(parse_json(
-                &self
-                    .run_cli(&[
-                        "list",
-                        "--json",
-                        "--all",
-                        "--limit",
-                        "0",
-                        "--include-templates",
-                        "--include-gates",
-                        "--include-infra",
-                    ])
-                    .await?,
-            )?);
+            return self.list_cli_issues(None).await;
         }
         let mut result = Vec::new();
         let mut cursor = String::new();
@@ -1059,6 +1125,7 @@ esac
         let source = BeadsDataSource {
             project_path: project_path.clone(),
             inner: Arc::new(Inner {
+                remote: None,
                 binary,
                 beads_dir: directory.path().to_owned(),
                 context: json!({"dolt_mode":"embedded"}),

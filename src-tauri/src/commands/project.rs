@@ -131,14 +131,16 @@ pub async fn connect_project(
 ) -> Result<ProjectMeta, String> {
     // Keep the selected checkout as the project root. Beads resolves shared
     // storage independently via bd context, including from linked worktrees.
-    let canonical_project_path = std::fs::canonicalize(&project_path)
-        .map_err(|error| format!("invalid_project: cannot resolve {project_path}: {error}"))?
-        .to_string_lossy()
-        .into_owned();
+    let canonical_project_path = crate::db::pool::canonical_path(&project_path)?;
+    let remote = crate::ssh::SshWorkspace::parse(&canonical_project_path)?;
 
     let gate = watcher_registry.lifecycle_gate(&canonical_project_path);
     let _lifecycle = gate.lock().await;
-    let project_name = Path::new(&canonical_project_path)
+    let name_path = remote
+        .as_ref()
+        .map(|remote| remote.path.as_str())
+        .unwrap_or(&canonical_project_path);
+    let project_name = Path::new(name_path)
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or(&canonical_project_path)
@@ -150,7 +152,11 @@ pub async fn connect_project(
     let source = registry
         .get_or_connect(&canonical_project_path, &bd_path, &actor)
         .await?;
-    let prefix = resolve_db_name(&canonical_project_path).unwrap_or_default();
+    let prefix = if remote.is_some() {
+        source.database_name().to_owned()
+    } else {
+        resolve_db_name(&canonical_project_path).unwrap_or_default()
+    };
     let poll_handle = BeadsSync::new(source, app.clone()).start();
     let openspec_watch_handle =
         OpenSpecWatcher::new(canonical_project_path.clone(), app.clone()).start();
@@ -214,6 +220,56 @@ pub async fn disconnect_project(
     watcher_registry.stop_project(&project_path);
     registry.close(&project_path).await;
     Ok(())
+}
+
+/// Discover a remote city's Beads workspaces using the installed gc.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_ssh_city_rigs(city_address: String) -> Result<Vec<ProjectMeta>, String> {
+    let city = crate::ssh::SshWorkspace::parse(&city_address)?
+        .ok_or("Enter an SSH address for the Gas City directory")?;
+    let result = city
+        .text(&["gc", "--city", &city.path, "rig", "list", "--json"])
+        .await?;
+    parse_ssh_city_rigs(&city, &result)
+}
+
+fn parse_ssh_city_rigs(
+    city: &crate::ssh::SshWorkspace,
+    result: &str,
+) -> Result<Vec<ProjectMeta>, String> {
+    #[derive(serde::Deserialize)]
+    struct Rig {
+        name: String,
+        path: String,
+        #[serde(default)]
+        prefix: String,
+        beads: String,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct RigList {
+        rigs: Vec<Rig>,
+    }
+
+    let result: RigList = serde_json::from_str(result)
+        .map_err(|error| format!("Gas City did not return a rig list: {error}"))?;
+    result
+        .rigs
+        .into_iter()
+        .filter(|rig| rig.beads == "initialized")
+        .map(|rig| {
+            let project_path = city.with_path(&rig.path)?.to_string();
+            Ok(ProjectMeta {
+                project_id: project_id_from_path(&project_path),
+                project_path,
+                name: rig.name,
+                prefix: rig.prefix,
+                compatible: false,
+                schema_message: "SSH rig discovered".into(),
+            })
+        })
+        .collect()
 }
 
 #[tauri::command]
@@ -300,4 +356,23 @@ pub async fn enable_project_journal(
         app.emit("project_backend_status_changed", status).ok();
     }
     result
+}
+
+#[cfg(test)]
+mod ssh_tests {
+    use super::*;
+
+    #[test]
+    fn rig_list_keeps_remote_host_and_port_and_filters_uninitialized_rigs() {
+        let city = crate::ssh::SshWorkspace::parse("ssh://dev@host:2222/srv/city")
+            .unwrap()
+            .unwrap();
+        let data = r#"{"ok":true,"rigs":[{"name":"web","path":"/srv/web checkout","prefix":"web","beads":"initialized"},
+            {"name":"queued","path":"/srv/queued","beads":"missing"}]}"#;
+        let rigs = parse_ssh_city_rigs(&city, data).unwrap();
+        assert_eq!(rigs.len(), 1);
+        assert_eq!(rigs[0].project_path, "ssh://dev@host:2222/srv/web checkout");
+        assert_eq!(rigs[0].prefix, "web");
+        assert!(parse_ssh_city_rigs(&city, r#"{"ok":false}"#).is_err());
+    }
 }

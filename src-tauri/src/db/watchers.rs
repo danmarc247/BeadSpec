@@ -48,6 +48,9 @@ impl OpenSpecWatcher {
         let app = self.app.clone();
 
         let running = Arc::new(AtomicBool::new(true));
+        if project.starts_with("ssh://") {
+            return OpenSpecWatchHandle { running };
+        }
         let running_watch = Arc::clone(&running);
         let running_tokio = Arc::clone(&running);
 

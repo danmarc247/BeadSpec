@@ -28,6 +28,8 @@ export const commands = {
 	retryConnectProject: (projectPath: string) => typedError<ProjectMeta, string>(__TAURI_INVOKE("retry_connect_project", { projectPath })),
 	disconnectProject: (projectPath: string) => typedError<null, string>(__TAURI_INVOKE("disconnect_project", { projectPath })),
 	listProjects: () => typedError<ProjectMeta[], string>(__TAURI_INVOKE("list_projects")),
+	/**  Discover a remote city's Beads workspaces using the installed gc. */
+	listSshCityRigs: (cityAddress: string) => typedError<ProjectMeta[], string>(__TAURI_INVOKE("list_ssh_city_rigs", { cityAddress })),
 	listTasks: (projectPath: string, filters: {
 	status: string[],
 	priority: number[],

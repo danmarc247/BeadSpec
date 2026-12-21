@@ -10,6 +10,7 @@ use crate::commands::read::{issue_labels, string_field};
 use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::pool::ProjectRegistry;
 use crate::settings::AppSettings;
+use crate::ssh::SshWorkspace;
 use serde_json::Value;
 
 // ── Data types ────────────────────────────────────────────────────────────────
@@ -224,12 +225,139 @@ fn parse_progress(tasks_md: &str) -> ChangeProgress {
     ChangeProgress { done, total }
 }
 
+const SSH_CHANGE_MANIFEST: &str = r#"
+[ ! -L openspec ] && [ ! -L openspec/changes ] || exit 1
+for root in openspec/changes openspec/changes/archive; do
+    [ ! -L "$root" ] || continue
+    for dir in "$root"/*; do
+        [ -d "$dir" ] && [ ! -L "$dir" ] || continue
+        name=${dir##*/}
+        [ "$dir" != openspec/changes/archive ] || continue
+        printf '%s\000%s\000\000\000' "$root" "$name"
+        for file in proposal.md design.md tasks.md; do
+            [ -f "$dir/$file" ] && [ ! -L "$dir/$file" ] || continue
+            modified=$(stat -c %Y "$dir/$file" 2>/dev/null || stat -f %m "$dir/$file" 2>/dev/null) || modified=
+            printf '%s\000%s\000%s\000%s\000' "$root" "$name" "$file" "$modified"
+        done
+        [ ! -L "$dir/specs" ] || continue
+        for spec in "$dir"/specs/*; do
+            [ ! -L "$spec" ] && [ ! -L "$spec/spec.md" ] && [ -f "$spec/spec.md" ] || continue
+            printf '%s\000%s\000specs/%s\000\000' "$root" "$name" "${spec##*/}"
+        done
+    done
+done
+exit 0
+"#;
+
+fn parse_ssh_change_manifest(manifest: &str) -> Result<Vec<ChangeInfo>, String> {
+    use std::collections::BTreeMap;
+    if manifest.is_empty() {
+        return Ok(vec![]);
+    }
+    let entries = manifest
+        .strip_suffix('\0')
+        .ok_or("Incomplete remote OpenSpec manifest")?;
+    let mut fields = entries.split('\0');
+    let mut changes = BTreeMap::new();
+    while let Some(root) = fields.next() {
+        let (Some(name), Some(artifact), Some(modified)) =
+            (fields.next(), fields.next(), fields.next())
+        else {
+            return Err("Incomplete remote OpenSpec manifest".into());
+        };
+        let is_archived = root == "openspec/changes/archive";
+        if !is_archived && root != "openspec/changes" {
+            return Err("Invalid remote OpenSpec manifest".into());
+        }
+        let info = changes
+            .entry((is_archived, name))
+            .or_insert_with(|| ChangeInfo {
+                name: name.into(),
+                slug: if is_archived {
+                    strip_date_prefix(name)
+                } else {
+                    name.into()
+                },
+                is_archived,
+                has_proposal: false,
+                has_design: false,
+                has_tasks: false,
+                last_modified: None,
+                specs: vec![],
+            });
+        match artifact {
+            "proposal.md" => info.has_proposal = true,
+            "design.md" => info.has_design = true,
+            "tasks.md" => info.has_tasks = true,
+            artifact => {
+                if let Some(spec) = artifact.strip_prefix("specs/") {
+                    info.specs.push(spec.into());
+                }
+            }
+        }
+        if let Ok(timestamp) = modified.parse::<u64>() {
+            let previous = info
+                .last_modified
+                .as_deref()
+                .and_then(|value| value.parse::<u64>().ok());
+            if previous.is_none_or(|value| timestamp > value) {
+                info.last_modified = Some(timestamp.to_string());
+            }
+        }
+    }
+    for info in changes.values_mut() {
+        info.specs.sort();
+    }
+    Ok(changes.into_values().collect())
+}
+
+const SSH_READ_ARTIFACT: &str = r#"
+for root in openspec/changes openspec/changes/archive; do
+    [ ! -L openspec ] && [ ! -L openspec/changes ] && [ ! -L "$root" ] || continue
+    [ "${3:-}" != active-only ] || [ "$root" = openspec/changes ] || continue
+    file="$root/$1/$2"
+    [ ! -L "$root/$1" ] && [ ! -L "$file" ] && [ -f "$file" ] || continue
+    case "$2" in
+      specs/*)
+        dir=${file%/*}
+        [ ! -L "$root/$1/specs" ] && [ ! -L "$dir" ] || continue
+        ;;
+    esac
+    exec cat "$file"
+done
+printf 'Remote OpenSpec artifact not found\n' >&2
+exit 1
+"#;
+
+fn check_remote_artifact(change: &str, artifact: &str) -> Result<(), String> {
+    validate_change_id(change)?;
+    let supported = matches!(artifact, "proposal.md" | "design.md" | "tasks.md")
+        || artifact
+            .strip_prefix("specs/")
+            .and_then(|path| path.strip_suffix("/spec.md"))
+            .is_some_and(|id| {
+                !id.is_empty()
+                    && id != "."
+                    && id != ".."
+                    && !id.contains('/')
+                    && !id.chars().any(char::is_control)
+            });
+    if !supported {
+        return Err("Invalid remote OpenSpec artifact path".into());
+    }
+    Ok(())
+}
+
 // ── Commands ──────────────────────────────────────────────────────────────────
 
 /// List all OpenSpec changes (active and archived) for the given project.
 #[tauri::command]
 #[specta::specta]
 pub async fn list_changes(project_path: String) -> Result<Vec<ChangeInfo>, String> {
+    if let Some(remote) = SshWorkspace::parse(&project_path)? {
+        let manifest = remote.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await?;
+        return parse_ssh_change_manifest(&manifest);
+    }
     let base = changes_dir(&project_path);
     let arch = archive_dir(&project_path);
 
@@ -283,6 +411,19 @@ pub async fn read_change_artifact(
     change: String,
     artifact: String,
 ) -> Result<String, String> {
+    if let Some(remote) = SshWorkspace::parse(&project_path)? {
+        check_remote_artifact(&change, &artifact)?;
+        return remote
+            .text(&[
+                "sh",
+                "-c",
+                SSH_READ_ARTIFACT,
+                "openspec-artifact",
+                &change,
+                &artifact,
+            ])
+            .await;
+    }
     // Resolve the change directory (active or archived)
     let active_change_dir = changes_dir(&project_path).join(&change);
     let archive_change_dir = archive_dir(&project_path).join(&change);
@@ -341,7 +482,7 @@ pub async fn get_change_beads_progress(
         format!("Project not connected — call connect_project first for '{project_path}'")
     })?;
     Ok(change_beads_progress(
-        &source.list_issues().await?,
+        &source.issues_for_change(&change_slug).await?,
         &change_slug,
     ))
 }
@@ -468,20 +609,36 @@ pub async fn run_openspec_validate(
     change: String,
     _settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<ValidationResult, String> {
-    validate_change_id(&change)?;
-    let output = crate::commands::external::run_subprocess(
-        Path::new("openspec"),
-        &[
-            "validate".into(),
-            change,
-            "--type".into(),
-            "change".into(),
-            "--json".into(),
-            "--no-interactive".into(),
-        ],
-        &project_path,
-    )
-    .await;
+    validate_open_spec(&project_path, &change).await
+}
+
+async fn validate_open_spec(project_path: &str, change: &str) -> Result<ValidationResult, String> {
+    validate_change_id(change)?;
+    let args = [
+        "validate",
+        change,
+        "--type",
+        "change",
+        "--json",
+        "--no-interactive",
+    ];
+    let output = if let Some(remote) = SshWorkspace::parse(project_path)? {
+        let mut command = vec!["openspec"];
+        command.extend_from_slice(&args);
+        let output = remote.run(&command).await?;
+        CommandOutput {
+            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+            exit_code: output.exit_code.unwrap_or(-1),
+        }
+    } else {
+        crate::commands::external::run_subprocess(
+            Path::new("openspec"),
+            &args.map(str::to_owned),
+            project_path,
+        )
+        .await
+    };
 
     let report: Value = serde_json::from_str(&output.stdout)
         .map_err(|_| format!("OpenSpec did not return a validation report. Check that the OpenSpec CLI is on PATH. {}", output.stderr.trim()))?;
@@ -514,11 +671,32 @@ pub async fn import_change_to_beads(
     change: String,
     registry: tauri::State<'_, Arc<ProjectRegistry>>,
 ) -> Result<CommandOutput, String> {
-    validate_change_id(&change)?;
     let source = registry.get(&project_path).await?;
-    let content =
-        std::fs::read_to_string(changes_dir(&project_path).join(&change).join("tasks.md"))
-            .map_err(|error| format!("Cannot read this change's tasks.md: {error}"))?;
+    import_open_spec_tasks(&source, &change).await
+}
+
+async fn import_open_spec_tasks(
+    source: &BeadsDataSource,
+    change: &str,
+) -> Result<CommandOutput, String> {
+    validate_change_id(change)?;
+    let project_path = source.project_path.as_str();
+    let content = if let Some(remote) = SshWorkspace::parse(project_path)? {
+        remote
+            .text(&[
+                "sh",
+                "-c",
+                SSH_READ_ARTIFACT,
+                "openspec-artifact",
+                change,
+                "tasks.md",
+                "active-only",
+            ])
+            .await?
+    } else {
+        std::fs::read_to_string(changes_dir(project_path).join(change).join("tasks.md"))
+            .map_err(|error| format!("Cannot read this change's tasks.md: {error}"))?
+    };
     let tasks = content
         .lines()
         .filter_map(|line| {
@@ -545,7 +723,7 @@ pub async fn import_change_to_beads(
             .await?,
     )
     .map_err(|error| format!("Cannot read the existing import: {error}"))?;
-    let workspace = crate::commands::external::derive_workspace_context(&project_path).await?;
+    let workspace = crate::commands::external::derive_workspace_context(project_path).await?;
     let labels = format!(
         "{label},{},{},{}",
         workspace.label_branch, workspace.label_worktree, workspace.label_repo
@@ -643,6 +821,9 @@ pub async fn reconcile_tasks_checkboxes(
         errors: vec![],
     };
 
+    if project_path.starts_with("ssh://") {
+        return report;
+    }
     let base = changes_dir(project_path);
     let change_slugs: Vec<String> = match std::fs::read_dir(&base) {
         Err(_) => return report,
@@ -769,6 +950,9 @@ pub async fn reconcile_openspec_checkboxes(
     _server_registry: tauri::State<'_, Arc<DoltServerRegistry>>,
     registry: tauri::State<'_, Arc<ProjectRegistry>>,
 ) -> Result<SyncReport, String> {
+    if SshWorkspace::parse(&project_path)?.is_some() {
+        return Err("Remote OpenSpec artifacts are read-only in BeadSpec".into());
+    }
     let source = registry.get(&project_path).await?;
     Ok(reconcile_tasks_checkboxes(&project_path, &source).await)
 }
@@ -778,6 +962,135 @@ pub async fn reconcile_openspec_checkboxes(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    #[ignore = "requires a disposable SSH host with Beads, OpenSpec, and a Gas City rig"]
+    async fn ssh_city_rig_beads_and_openspec_round_trip() {
+        let city = std::env::var("BEADSPEC_TEST_SSH_CITY").unwrap();
+        let name = std::env::var("BEADSPEC_TEST_SSH_RIG").unwrap();
+        let rigs = crate::commands::project::list_ssh_city_rigs(city)
+            .await
+            .unwrap();
+        let project = &rigs
+            .iter()
+            .find(|rig| rig.name == name)
+            .unwrap()
+            .project_path;
+        let change = "native-ssh-workspaces";
+
+        let source = BeadsDataSource::connect(project, "", "beadspec-ssh-smoke")
+            .await
+            .unwrap();
+        let changes = list_changes(project.clone()).await.unwrap();
+        assert!(changes
+            .iter()
+            .any(|entry| entry.name == change && entry.has_tasks));
+        assert!(
+            read_change_artifact(project.clone(), change.into(), "proposal.md".into())
+                .await
+                .unwrap()
+                .contains("remote rig")
+        );
+        assert!(validate_open_spec(project, change).await.unwrap().valid);
+        let import = import_open_spec_tasks(&source, change).await.unwrap();
+        assert!(import.stdout.starts_with("Created 4 tasks"));
+        assert!(import_open_spec_tasks(&source, change)
+            .await
+            .unwrap()
+            .stdout
+            .starts_with("Created 0 tasks"));
+        let issues = source.list_issues().await.unwrap();
+        assert_eq!(
+            issues
+                .iter()
+                .filter(|issue| issue_labels(issue)
+                    .iter()
+                    .any(|label| label == "openspec:native-ssh-workspaces"))
+                .count(),
+            5
+        );
+        source.stop().await;
+    }
+
+    #[test]
+    fn remote_manifest_preserves_active_and_archived_artifacts() {
+        let manifest = [
+            "openspec/changes/archive",
+            "2026-01-02-alpha",
+            "tasks.md",
+            "16",
+            "openspec/changes",
+            "alpha",
+            "",
+            "",
+            "openspec/changes",
+            "alpha",
+            "proposal.md",
+            "29",
+            "openspec/changes",
+            "alpha",
+            "design.md",
+            "15",
+            "openspec/changes",
+            "alpha",
+            "specs/capability",
+            "",
+            "",
+        ]
+        .join("\0");
+        let changes = parse_ssh_change_manifest(&manifest).unwrap();
+        assert_eq!(changes.len(), 2);
+        assert!(!changes[0].is_archived);
+        assert!(changes[0].has_proposal);
+        assert!(changes[0].has_design);
+        assert_eq!(changes[0].last_modified.as_deref(), Some("29"));
+        assert_eq!(changes[0].specs, ["capability"]);
+        assert!(changes[1].is_archived);
+        assert!(changes[1].has_tasks);
+        assert_eq!(changes[1].slug, "alpha");
+        assert!(parse_ssh_change_manifest("broken\0").is_err());
+    }
+
+    #[test]
+    fn ssh_artifacts_cannot_escape_the_change() {
+        assert!(check_remote_artifact("2026-01-02-alpha", "specs/beta/spec.md").is_ok());
+        assert!(check_remote_artifact("../alpha", "tasks.md").is_err());
+        assert!(check_remote_artifact("alpha", "../tasks.md").is_err());
+        assert!(check_remote_artifact("alpha", "specs/../spec.md").is_err());
+        assert!(check_remote_artifact("alpha", "specs/a/b/spec.md").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn remote_artifact_script_rejects_symlinks_and_limits_active_imports() {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = tmp.path().join("openspec/changes");
+        let archived = base.join("archive/alpha");
+        let active = base.join("alpha");
+        std::fs::create_dir_all(&archived).unwrap();
+        std::fs::create_dir_all(&active).unwrap();
+        std::fs::write(tmp.path().join("outside.md"), "outside the change").unwrap();
+        std::os::unix::fs::symlink(tmp.path().join("outside.md"), active.join("tasks.md")).unwrap();
+        std::fs::write(archived.join("tasks.md"), "archived tasks").unwrap();
+        let run = |scope: &str| {
+            std::process::Command::new("sh")
+                .current_dir(tmp.path())
+                .args([
+                    "-c",
+                    SSH_READ_ARTIFACT,
+                    "openspec-artifact",
+                    "alpha",
+                    "tasks.md",
+                    scope,
+                ])
+                .output()
+                .unwrap()
+        };
+        let read = run("");
+        assert!(read.status.success());
+        assert_eq!(read.stdout, b"archived tasks");
+        assert!(!run("active-only").status.success());
+    }
 
     #[test]
     fn beads_progress_counts_closed_and_gate_tasks_with_feature_epic() {

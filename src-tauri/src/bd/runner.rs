@@ -272,6 +272,17 @@ pub async fn spawn_managed(
     timeout: std::time::Duration,
     env: &[(&str, &str)],
 ) -> Result<ManagedOutput, SpawnError> {
+    spawn_managed_with_limit(cmd, args, cwd, timeout, env, MAX_OUTPUT_BYTES).await
+}
+
+pub(crate) async fn spawn_managed_with_limit(
+    cmd: &str,
+    args: &[&str],
+    cwd: &std::path::Path,
+    timeout: std::time::Duration,
+    env: &[(&str, &str)],
+    limit: usize,
+) -> Result<ManagedOutput, SpawnError> {
     use tokio::io::AsyncReadExt;
 
     let mut builder = Command::new(cmd);
@@ -294,16 +305,24 @@ pub async fn spawn_managed(
     let mut stderr_pipe = child.stderr.take().expect("stderr is piped");
 
     // Read stdout and stderr concurrently while also waiting for the process.
+    async fn collect(
+        mut pipe: impl tokio::io::AsyncRead + Unpin,
+        limit: usize,
+    ) -> std::io::Result<Vec<u8>> {
+        let mut result = Vec::new();
+        (&mut pipe)
+            .take(limit as u64 + 1)
+            .read_to_end(&mut result)
+            .await?;
+        tokio::io::copy(&mut pipe, &mut tokio::io::sink()).await?;
+        Ok(result)
+    }
     let collect_output = async {
-        let mut stdout_buf = Vec::new();
-        let mut stderr_buf = Vec::new();
-        let (r1, r2) = tokio::join!(
-            stdout_pipe.read_to_end(&mut stdout_buf),
-            stderr_pipe.read_to_end(&mut stderr_buf),
+        let (stdout, stderr) = tokio::join!(
+            collect(&mut stdout_pipe, limit),
+            collect(&mut stderr_pipe, limit),
         );
-        r1?;
-        r2?;
-        Ok::<(Vec<u8>, Vec<u8>), std::io::Error>((stdout_buf, stderr_buf))
+        Ok::<(Vec<u8>, Vec<u8>), std::io::Error>((stdout?, stderr?))
     };
 
     // Race the output collection + wait against the timeout.
@@ -317,15 +336,15 @@ pub async fn spawn_managed(
     match tokio::time::timeout(timeout, wait_and_collect).await {
         Ok(Ok((mut stdout, mut stderr, status))) => {
             let total = stdout.len() + stderr.len();
-            let truncated = total > MAX_OUTPUT_BYTES;
+            let truncated = total > limit;
             if truncated {
                 eprintln!("warn: spawn_managed: output truncated for command {cmd}");
                 // Trim stdout first, then stderr to fill remaining budget.
-                if stdout.len() > MAX_OUTPUT_BYTES {
-                    stdout.truncate(MAX_OUTPUT_BYTES);
+                if stdout.len() > limit {
+                    stdout.truncate(limit);
                     stderr.clear();
                 } else {
-                    let stderr_cap = MAX_OUTPUT_BYTES - stdout.len();
+                    let stderr_cap = limit - stdout.len();
                     stderr.truncate(stderr_cap);
                 }
             }
@@ -343,7 +362,9 @@ pub async fn spawn_managed(
             let mut stderr_bytes = Vec::new();
             let _ = tokio::time::timeout(
                 std::time::Duration::from_millis(500),
-                stderr_pipe.read_to_end(&mut stderr_bytes),
+                (&mut stderr_pipe)
+                    .take(limit as u64)
+                    .read_to_end(&mut stderr_bytes),
             )
             .await;
             let _ = tokio::time::timeout(std::time::Duration::from_secs(2), child.wait()).await;
@@ -365,8 +386,25 @@ mod tests {
     use super::*;
     use std::time::Duration;
 
-    /// A long-running command that should be killed by the timeout.
-    /// Uses `sh -c` to ensure portability on macOS/Linux.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn subprocess_output_limit_preserves_stdout_and_reports_truncation() {
+        let output = spawn_managed_with_limit(
+            "sh",
+            &["-c", "printf 12345; printf abcdef >&2"],
+            &std::env::temp_dir(),
+            Duration::from_secs(2),
+            &[],
+            6,
+        )
+        .await
+        .unwrap();
+        assert_eq!(output.stdout, b"12345");
+        assert_eq!(output.stderr, b"a");
+        assert!(output.truncated);
+        assert_eq!(output.exit_code, Some(0));
+    }
+
     #[cfg(not(target_os = "windows"))]
     fn long_running_cmd() -> (&'static str, Vec<&'static str>) {
         ("sh", vec!["-c", "sleep 100"])

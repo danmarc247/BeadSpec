@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { load } from '@tauri-apps/plugin-store'
 import { commands, unwrap } from '../../ipc'
 import type { ProjectMeta } from '../../bindings'
 import { useProjectStore, connectProjectWithContext } from '../../hooks/useProject'
@@ -29,7 +30,7 @@ function parseConnectError(e: unknown): string {
 }
 
 export function ProjectSwitcher() {
-  const { activeProject, setActiveProject } = useProjectStore()
+  const { activeProject, activeProjectId, setActiveProject } = useProjectStore()
   const { setState: setHashState } = useAppState()
   const [open, setOpen] = useState(false)
   const [projects, setProjects] = useState<ProjectMeta[]>([])
@@ -37,6 +38,7 @@ export function ProjectSwitcher() {
   const [connectError, setConnectError] = useState<string | null>(null)
   const [addingPath, setAddingPath] = useState('')
   const [showAdd, setShowAdd] = useState(false)
+  const [discoveredRigs, setDiscoveredRigs] = useState<ProjectMeta[] | null>(null)
   const ref = useRef<HTMLDivElement>(null)
   const hasPendingEdits = usePendingEdits(s => s.hasPendingEdits)
 
@@ -45,7 +47,10 @@ export function ProjectSwitcher() {
 
   // Load projects on mount
   useEffect(() => {
-    unwrap(commands.listProjects()).then(setProjects).catch(console.error)
+    Promise.all([
+      unwrap(commands.listProjects()),
+      load('app.json').then(store => store.get<ProjectMeta[]>('ssh-projects')).catch(() => undefined),
+    ]).then(([local, remote]) => setProjects([...local, ...(remote ?? [])])).catch(console.error)
   }, [])
 
   // Close on outside click
@@ -57,7 +62,7 @@ export function ProjectSwitcher() {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  const switchProject = async (path: string) => {
+  const switchProject = async (path: string, adding = false) => {
     if (hasPendingEdits) {
       const ok = window.confirm('You have unsaved changes. Discard and switch project?')
       if (!ok) return
@@ -65,7 +70,7 @@ export function ProjectSwitcher() {
     }
     setConnectError(null)
     setConnecting(true)
-    setOpen(false)
+    if (!adding) setOpen(false)
 
     // Clear active project and workspace context BEFORE awaiting connect so React Query
     // hooks stop firing queries against the old pool (prevents connection contention).
@@ -73,7 +78,24 @@ export function ProjectSwitcher() {
     setActiveProject(null)
 
     try {
-      await connectProjectWithContext(path)
+      const meta = await connectProjectWithContext(path)
+      if (adding) {
+        setProjects(prev => [...prev.filter(p => p.project_path !== meta.project_path), meta])
+        setAddingPath('')
+        setDiscoveredRigs(null)
+        setShowAdd(false)
+        setOpen(false)
+        if (meta.project_path.startsWith('ssh://')) {
+          try {
+            const store = await load('app.json')
+            const saved = await store.get<ProjectMeta[]>('ssh-projects') ?? []
+            await store.set('ssh-projects', [...saved.filter(p => p.project_path !== meta.project_path), meta])
+            await store.save()
+          } catch (e) {
+            console.warn('Could not save SSH project', e)
+          }
+        }
+      }
       // Reset all project-scoped UI state
       setHashState({
         view: undefined,
@@ -86,32 +108,31 @@ export function ProjectSwitcher() {
       useWorkspaceStore.getState().resetAll()
       writeGroupBy(null)
       // Release the previous project's pool; fire-and-forget
-      if (previous && previous !== path) {
+      if (previous && previous !== meta.project_path) {
         commands.disconnectProject(previous)
       }
     } catch (e) {
       console.error('Failed to connect:', e)
       setConnectError(parseConnectError(e))
       // Restore previous project so the user is not stranded
-      setActiveProject(previous)
+      setActiveProject(previous, activeProjectId)
     } finally {
       setConnecting(false)
     }
   }
 
-  const addProject = async () => {
-    if (!addingPath.trim()) return
+  const addProject = (path = addingPath.trim()) => {
+    if (path && !connecting) void switchProject(path, true)
+  }
+
+  const discoverRigs = async () => {
     setConnecting(true)
+    setConnectError(null)
+    setDiscoveredRigs(null)
     try {
-      const meta = await unwrap(commands.connectProject(addingPath.trim()))
-      setProjects(prev => [...prev.filter(p => p.project_path !== meta.project_path), meta])
-      // connectProjectWithContext also sets activeProject via the store
-      await connectProjectWithContext(meta.project_path)
-      setAddingPath('')
-      setShowAdd(false)
-      setOpen(false)
+      setDiscoveredRigs(await unwrap(commands.listSshCityRigs(addingPath.trim())))
     } catch (e) {
-      console.error('Failed to add project:', e)
+      setConnectError(parseConnectError(e))
     } finally {
       setConnecting(false)
     }
@@ -130,7 +151,7 @@ export function ProjectSwitcher() {
         <Icon name="ChevronDown" size="sm" className="text-(--color-fg-subtle)" />
       </Button>
 
-      {connectError && (
+      {connectError && (!open || !showAdd) && (
         <div className="absolute top-full left-0 mt-1 text-xs text-red-400 bg-(--color-surface) border border-red-800 rounded px-2 py-1.5 z-50 max-w-xs whitespace-pre-wrap">
           {connectError}
         </div>
@@ -161,25 +182,41 @@ export function ProjectSwitcher() {
 
           <div className="border-t border-(--color-border) mt-1 pt-1">
             {showAdd ? (
-              <div className="px-2 py-1.5 flex gap-1.5">
+              <div className="px-2 py-1.5 space-y-2">
+                <label htmlFor="project-address" className="block text-xs text-(--color-fg-muted)">Project path or SSH address</label>
                 <input
-                  autoFocus
+                  id="project-address"
                   value={addingPath}
-                  onChange={e => setAddingPath(e.target.value)}
+                  onChange={e => { setAddingPath(e.target.value); setDiscoveredRigs(null); setConnectError(null) }}
                   onKeyDown={e => {
                     if (e.key === 'Enter') addProject()
                     if (e.key === 'Escape') setShowAdd(false)
                   }}
-                  placeholder="/path/to/project"
-                  className="flex-1 bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-2 py-1 text-xs text-(--color-fg) outline-none focus:border-blue-500"
+                  placeholder="ssh://my-host/srv/project"
+                  className="w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-2 py-1 text-xs text-(--color-fg) outline-none focus:border-blue-500"
                 />
-                <Button
-                  variant="primary"
-                  size="xs"
-                  onClick={addProject}
-                >
-                  Add
-                </Button>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button variant="primary" size="xs" onClick={() => addProject()} disabled={connecting || !addingPath.trim()}>
+                    Open project
+                  </Button>
+                  {addingPath.trim().startsWith('ssh://') && (
+                    <Button variant="secondary" size="xs" onClick={discoverRigs} disabled={connecting}>
+                      Find Gas City rigs
+                    </Button>
+                  )}
+                </div>
+                {connectError && <p role="alert" className="text-xs text-red-400 break-words">{connectError}</p>}
+                {discoveredRigs && (
+                  <div className="max-h-52 overflow-y-auto">
+                    {discoveredRigs.length === 0 && <p className="text-xs text-(--color-fg-muted)">No initialized Beads rigs</p>}
+                    {discoveredRigs.map(rig => (
+                      <Button key={rig.project_path} variant="ghost" size="xs" onClick={() => addProject(rig.project_path)} disabled={connecting}
+                        className="flex w-full justify-start" title={rig.project_path}>
+                        {rig.name}
+                      </Button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               <Button
@@ -188,7 +225,7 @@ export function ProjectSwitcher() {
                 onClick={() => setShowAdd(true)}
                 className="h-auto w-full justify-start rounded-none px-3 py-2 text-xs"
               >
-                + Add project by path…
+                + Add project…
               </Button>
             )}
           </div>
