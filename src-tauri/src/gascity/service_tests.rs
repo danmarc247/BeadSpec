@@ -78,7 +78,7 @@ impl Machine {
     /// One city with an existing rig `alpha` and a missing rig `beta`.
     fn new(port: u16, registered: bool) -> Self {
         let temp = tempfile::tempdir().unwrap();
-        let root = fs::canonicalize(temp.path()).unwrap();
+        let root = dunce::canonicalize(temp.path()).unwrap();
         let machine = Self { _temp: temp, root };
         for folder in [
             "home",
@@ -87,7 +87,7 @@ impl Machine {
             "town/.beads",
             "alpha/.beads",
         ] {
-            fs::create_dir_all(machine.root.join(folder)).unwrap();
+            fs::create_dir_all(machine.path(folder)).unwrap();
         }
         let site = include_str!("../../tests/fixtures/gascity/files/site.toml")
             .replace("\"/work/alpha\"", &format!("'{}'", machine.path("alpha")))
@@ -122,13 +122,13 @@ impl Machine {
         machine
     }
     fn path(&self, name: &str) -> String {
-        self.root.join(name).to_string_lossy().into_owned()
+        detect::join(&self.root.to_string_lossy(), name)
     }
     fn city(&self) -> String {
         self.path("town")
     }
     fn write(&self, name: &str, content: &str) {
-        fs::write(self.root.join(name), content).unwrap();
+        fs::write(self.path(name), content).unwrap();
     }
     fn gas_city(&self) -> GasCity {
         GasCity::new(LocalTools {
@@ -418,6 +418,21 @@ async fn convoy_ids_cannot_smuggle_paths_or_flags() {
             .await
             .is_err());
     }
+}
+
+#[tokio::test]
+async fn an_unreadable_event_log_reports_a_problem_instead_of_looking_empty() {
+    let machine = Machine::new(1, true);
+    let log = machine.root.join("town").join(".gc").join("events.jsonl");
+    fs::remove_file(&log).unwrap();
+    fs::create_dir(&log).unwrap();
+    let activity = machine
+        .gas_city()
+        .activity(&machine.city(), false)
+        .await
+        .unwrap();
+    assert!(activity.info.partial, "{:?}", activity.info);
+    assert!(!activity.info.problems.is_empty(), "{:?}", activity.info);
 }
 
 #[cfg(unix)]

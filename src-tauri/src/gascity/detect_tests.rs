@@ -10,12 +10,12 @@ struct Machine {
 impl Machine {
     fn new() -> Self {
         let temp = tempfile::tempdir().unwrap();
-        let root = fs::canonicalize(temp.path()).unwrap();
+        let root = dunce::canonicalize(temp.path()).unwrap();
         fs::create_dir(root.join("gc-home")).unwrap();
         Self { _temp: temp, root }
     }
     fn path(&self, name: &str) -> String {
-        self.root.join(name).to_string_lossy().into_owned()
+        join(&self.root.to_string_lossy(), name)
     }
     fn host(&self) -> Host {
         Host::Local(LocalTools {
@@ -24,12 +24,12 @@ impl Machine {
         })
     }
     fn write(&self, name: &str, content: &str) {
-        let path = self.root.join(name);
+        let path = PathBuf::from(self.path(name));
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, content).unwrap();
     }
     fn folder(&self, name: &str) {
-        fs::create_dir_all(self.root.join(name)).unwrap();
+        fs::create_dir_all(self.path(name)).unwrap();
     }
     fn city(&self, name: &str, rigs: &[(&str, &str)]) {
         let config: String = rigs
@@ -226,4 +226,33 @@ async fn a_symlinked_project_matches_its_real_rig() {
     machine.folder("alpha");
     std::os::unix::fs::symlink(machine.root.join("alpha"), machine.root.join("link")).unwrap();
     assert_eq!(machine.detect("link").await.role, ProjectRole::Rig);
+}
+
+#[test]
+fn join_splits_nested_segments_for_local_and_posix_paths() {
+    assert_eq!(
+        join("/work/demo-city/", ".gc/site.toml"),
+        "/work/demo-city/.gc/site.toml"
+    );
+    let expected = PathBuf::from("city")
+        .join(".gc")
+        .join("site.toml")
+        .to_string_lossy()
+        .into_owned();
+    assert_eq!(join("city", ".gc/site.toml"), expected);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_city_registered_twice_through_a_symlink_counts_once() {
+    let machine = Machine::new();
+    machine.city("town", &[("alpha", "alpha")]);
+    machine.folder("alpha");
+    std::os::unix::fs::symlink(machine.root.join("town"), machine.root.join("town-link")).unwrap();
+    machine.register(&["town", "town-link"]);
+
+    let reg = registry(&machine.host()).await.unwrap();
+    assert_eq!(reg.cities.len(), 1);
+    let found = machine.detect("alpha").await;
+    assert_eq!(found.matches.len(), 1);
 }

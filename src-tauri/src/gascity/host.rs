@@ -143,10 +143,13 @@ impl Host {
     pub(crate) async fn read_tail(&self, path: &str, bytes: u64) -> Result<String, String> {
         let tail = if let Self::Local(_) = self {
             let path = path.to_owned();
-            tokio::task::spawn_blocking(move || tail_of(Path::new(&path), bytes))
-                .await
-                .map_err(|error| error.to_string())?
-                .unwrap_or_default()
+            tokio::task::spawn_blocking(move || match tail_of(Path::new(&path), bytes) {
+                Ok(tail) => Ok(tail),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+                Err(error) => Err(format!("Could not read {path}: {error}")),
+            })
+            .await
+            .map_err(|error| error.to_string())??
         } else {
             let arguments = [path.to_owned(), bytes.to_string()];
             self.script(TAIL_SCRIPT, &arguments).await?

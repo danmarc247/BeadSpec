@@ -50,9 +50,19 @@ pub(crate) struct Detection {
 pub(crate) fn join(folder: &str, name: &str) -> String {
     // Remote paths are always POSIX paths, whatever this machine uses.
     if folder.starts_with('/') {
-        format!("{}/{name}", folder.trim_end_matches('/'))
+        format!(
+            "{}/{}",
+            folder.trim_end_matches('/'),
+            name.trim_start_matches('/')
+        )
     } else {
-        Path::new(folder).join(name).to_string_lossy().into_owned()
+        let mut path = PathBuf::from(folder);
+        for part in name.split('/') {
+            if !part.is_empty() {
+                path.push(part);
+            }
+        }
+        path.to_string_lossy().into_owned()
     }
 }
 
@@ -286,7 +296,13 @@ pub(crate) async fn registry(host: &Host) -> Result<Registry, String> {
             .collect(),
     )
     .await?;
+    dedup_cities(&mut registry.cities);
     Ok(registry)
+}
+
+fn dedup_cities(cities: &mut Vec<CityFiles>) {
+    let mut seen = std::collections::HashSet::new();
+    cities.retain(|city| seen.insert(city.path.clone()));
 }
 
 /// One city by folder, with its registered name if it has one.
@@ -386,6 +402,7 @@ pub(crate) async fn detect(host: &Host, project: &str) -> Result<Detection, Stri
     hinted.dedup();
     let hinted = hinted.into_iter().map(|path| (None, path, false)).collect();
     cities.extend(load(host, hinted).await?);
+    dedup_cities(&mut cities);
 
     let rigs = rig_matches(&cities, &project);
     let rig_depth = rigs.first().map_or(0, |(depth, ..)| *depth);

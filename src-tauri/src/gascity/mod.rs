@@ -893,7 +893,13 @@ impl GasCity {
         }
         let events = match events {
             Some(events) => events,
-            None => city.event_log().await,
+            None => match city.event_log().await {
+                Ok(events) => events,
+                Err(problem) => {
+                    gather.fail(problem);
+                    Vec::new()
+                }
+            },
         };
         let (rows, hidden) = city.reader().events(&events, routine);
         let (events, _, truncated) = bounded(rows, None, MAX_EVENTS);
@@ -1045,13 +1051,13 @@ impl City {
     }
 
     /// The end of the city's own event log. It needs no running process.
-    async fn event_log(&self) -> Vec<Value> {
+    async fn event_log(&self) -> Result<Vec<Value>, String> {
         let path = detect::join(&self.files.path, ".gc/events.jsonl");
-        let tail = self.host.read_tail(&path, EVENT_LOG_TAIL).await;
-        tail.unwrap_or_default()
+        let tail = self.host.read_tail(&path, EVENT_LOG_TAIL).await?;
+        Ok(tail
             .lines()
             .filter_map(|line| serde_json::from_str(line).ok())
-            .collect()
+            .collect())
     }
 }
 
