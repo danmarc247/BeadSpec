@@ -77,7 +77,7 @@ const SHOTS: Shot[] = [
     name: 'activity-feed',
     prepare: async page => {
       await openView(page, 'Activity')
-      await expect(page.getByText('Indexed 1,204 symbols').first()).toBeVisible()
+      await expect(page.getByText('GitNexus index refreshed').first()).toBeVisible()
     },
   },
   {
@@ -97,9 +97,35 @@ const SHOTS: Shot[] = [
   {
     name: 'process-browser',
     prepare: async page => {
-      await openView(page, 'Processes')
+      await openView(page, 'Code flows')
       await page.getByText('CreateReservation').first().click()
       await expect(page.getByText('mapConstraintError').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'symbol-page',
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await page.getByRole('button', { name: /^CreateReservation → FormatRange/ }).click()
+      await page.getByRole('button', { name: /^createReservation/ }).click()
+      await expect(page.getByRole('heading', { name: 'Callers (2)' })).toBeVisible()
+    },
+  },
+  {
+    name: 'gitnexus-setup',
+    query: { gitnexus: 'off' },
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await expect(page.getByText('npm install -g gitnexus')).toBeVisible()
+    },
+  },
+  {
+    name: 'task-impact',
+    prepare: async page => {
+      await openIssue(page)
+      await openTab(page, 'Impact')
+      await page.getByRole('button', { name: 'mapConstraintError', exact: true }).click()
+      await expect(page.getByRole('region', { name: 'Used by' })).toBeVisible()
     },
   },
   {

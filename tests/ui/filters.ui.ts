@@ -37,7 +37,7 @@ test('a list hidden by filters does not look empty', async ({ page, openDemo }) 
   await page.getByRole('textbox', { name: 'Search events' }).fill('no such event')
   await expect(page.getByText('Nothing matches these filters')).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters' }).click()
-  await expect(page.getByText('Indexed 1,204 symbols').first()).toBeVisible()
+  await expect(page.getByText('GitNexus index refreshed').first()).toBeVisible()
 
   await openDemo({ scenario: 'empty' })
   await openView(page, 'Activity')

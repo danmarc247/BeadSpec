@@ -1,0 +1,150 @@
+{
+  "status": "found",
+  "symbol": {
+    "uid": "Function:src-tauri/src/commands/read.rs:load_task_detail",
+    "name": "load_task_detail",
+    "kind": "Function",
+    "filePath": "src-tauri/src/commands/read.rs",
+    "startLine": 239,
+    "endLine": 270
+  },
+  "epistemic": "exact",
+  "incoming": {
+    "calls": [
+      {
+        "uid": "Function:src-tauri/src/bd/api.rs:tests.task_detail_reads_only_its_own_edges_and_preserves_both_directions",
+        "name": "task_detail_reads_only_its_own_edges_and_preserves_both_directions",
+        "filePath": "src-tauri/src/bd/api.rs"
+      },
+      {
+        "uid": "Function:src-tauri/src/commands/read.rs:get_task",
+        "name": "get_task",
+        "filePath": "src-tauri/src/commands/read.rs"
+      }
+    ]
+  },
+  "outgoing": {
+    "accesses": [
+      {
+        "uid": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.dependencies#1",
+        "name": "dependencies",
+        "filePath": "src-tauri/src/bd/api.rs"
+      },
+      {
+        "uid": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.get_issue#1",
+        "name": "get_issue",
+        "filePath": "src-tauri/src/bd/api.rs"
+      },
+      {
+        "uid": "Property:src-tauri/src/commands/read.rs:Task.assignee",
+        "name": "assignee",
+        "filePath": "src-tauri/src/commands/read.rs"
+      },
+      {
+        "uid": "Property:src-tauri/src/commands/read.rs:Task.created_at",
+        "name": "created_at",
+        "filePath": "src-tauri/src/commands/read.rs"
+      },
+      {
+        "uid": "Property:src-tauri/src/commands/read.rs:Task.id",
+        "name": "id",
+        "filePath": "src-tauri/src/commands/read.rs"
+      },
+      {
+        "uid": "Property:src-tauri/src/commands/read.rs:Task.labels",
+        "name": "labels",
+        "filePath": "src-tauri/src/commands/read.rs"
+      },
+      {
+        "uid": "Property:src-tauri/src/commands/read.rs:Task.priority",
+        "name": "priority",
+        "filePath": "src-tauri/src/commands/read.rs"
+      },
+      {
+        "uid": "Property:src-tauri/src/commands/read.rs:Task.status",
+        "name": "status",
+        "filePath": "src-tauri/src/commands/read.rs"
+      },
+      {
+        "uid": "Property:src-tauri/src/commands/read.rs:Task.task_type",
+        "name": "task_type",
+        "filePath": "src-tauri/src/commands/read.rs"
+      },
+      {
+        "uid": "Property:src-tauri/src/commands/read.rs:Task.title",
+        "name": "title",
+        "filePath": "src-tauri/src/commands/read.rs"
+      },
+      {
+        "uid": "Property:src-tauri/src/commands/read.rs:Task.updated_at",
+        "name": "updated_at",
+        "filePath": "src-tauri/src/commands/read.rs"
+      }
+    ],
+    "calls": [
+      {
+        "uid": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.dependencies#1",
+        "name": "dependencies",
+        "filePath": "src-tauri/src/bd/api.rs"
+      },
+      {
+        "uid": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.get_issue#1",
+        "name": "get_issue",
+        "filePath": "src-tauri/src/bd/api.rs"
+      },
+      {
+        "uid": "Function:src-tauri/src/commands/read.rs:dependency_ids",
+        "name": "dependency_ids",
+        "filePath": "src-tauri/src/commands/read.rs"
+      },
+      {
+        "uid": "Function:src-tauri/src/commands/read.rs:task_from_issue",
+        "name": "task_from_issue",
+        "filePath": "src-tauri/src/commands/read.rs"
+      },
+      {
+        "uid": "Struct:src-tauri/src/commands/read.rs:TaskDetail",
+        "name": "TaskDetail",
+        "filePath": "src-tauri/src/commands/read.rs"
+      }
+    ]
+  },
+  "processes": [
+    {
+      "id": "proc_0_get_task",
+      "name": "Get_task → Parse_json",
+      "step_index": 2,
+      "step_count": 10
+    },
+    {
+      "id": "proc_1_get_task",
+      "name": "Get_task → Problem_message",
+      "step_index": 2,
+      "step_count": 10
+    },
+    {
+      "id": "proc_237_get_task",
+      "name": "Get_task → Native",
+      "step_index": 2,
+      "step_count": 6
+    },
+    {
+      "id": "proc_2_get_task",
+      "name": "Get_task → Field",
+      "step_index": 2,
+      "step_count": 10
+    },
+    {
+      "id": "proc_33_get_task",
+      "name": "Get_task → Has_capability",
+      "step_index": 2,
+      "step_count": 4
+    },
+    {
+      "id": "proc_6_get_task",
+      "name": "Get_task → Set_sync_mode",
+      "step_index": 2,
+      "step_count": 7
+    }
+  ]
+}

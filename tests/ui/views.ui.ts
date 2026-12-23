@@ -7,8 +7,8 @@ const VIEWS: Array<{ name: string; shows: (page: Page) => Promise<void> }> = [
   { name: 'Focus', shows: page => expect(issueRow(page, 'Cache vessel lookups by MMSI')).toBeVisible() },
   { name: 'Ready', shows: page => expect(issueRow(page, 'Weather provider client with retry and backoff')).toBeVisible() },
   { name: 'Health', shows: page => expect(page.getByRole('heading', { name: 'Beads connection' })).toBeVisible() },
-  { name: 'Activity', shows: page => expect(page.getByText('Indexed 1,204 symbols').first()).toBeVisible() },
-  { name: 'Processes', shows: page => expect(page.getByText('ImportTides').first()).toBeVisible() },
+  { name: 'Activity', shows: page => expect(page.getByText('GitNexus index refreshed').first()).toBeVisible() },
+  { name: 'Code flows', shows: page => expect(page.getByText('ImportTides').first()).toBeVisible() },
   {
     name: 'Memory',
     shows: async page => {
