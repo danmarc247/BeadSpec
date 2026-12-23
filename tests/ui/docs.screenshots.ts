@@ -35,6 +35,15 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'code-changes',
+    prepare: async page => {
+      await openIssue(page)
+      await openTab(page, 'Code changes')
+      await page.getByRole('region', { name: 'Commits' }).getByRole('button', { name: 'Reject overlapping reservations', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Impact of createReservation' })).toBeVisible()
+    },
+  },
+  {
     name: 'dependency-graph',
     prepare: async page => {
       await openIssue(page)

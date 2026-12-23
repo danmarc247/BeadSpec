@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { claimTask, commands, unwrap } from "../../ipc";
 import type { TaskDetail, GitRefs } from "../../bindings";
 import { useActiveProject } from "../../hooks/useProject";
-import { useWorkspaceStore } from "../../stores/workspace";
+import { useWorkspaceStore, type IssueTab as TabId } from "../../stores/workspace";
 import { DetailPanelSkeleton } from "../ui/Skeleton";
 import { InlineTitle } from "./InlineTitle";
 import { StatusDropdown } from "./StatusDropdown";
@@ -19,10 +19,10 @@ import { BreadcrumbBar } from "./BreadcrumbBar";
 import { invalidateProjectData } from "../../hooks/projectInvalidation";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { RufloMemoryPanel } from "./RufloMemoryPanel";
-import { GitHistoryPanel } from "./GitHistoryPanel";
 import { OpenSpecPanel } from "./OpenSpecPanel";
 import { HumanQueueToggle } from "./HumanQueueToggle";
 import { ImpactPanel } from "./ImpactPanel";
+import { CodeChanges } from "../code-changes/CodeChanges";
 import { MismatchChips } from "./MismatchChips";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { useFeatureFlag } from "../../contexts/SettingsContext";
@@ -35,8 +35,6 @@ import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Tabs } from "../ui/Tabs";
 import { useToast } from "../ui/useToast";
-
-type TabId = "details" | "dependencies" | "activity" | "impact";
 
 interface TaskDetailPanelProps {
   taskId: string;
@@ -51,10 +49,9 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   const enableGitCodeViews = useModuleSettingsStore((s) => s.enableGitCodeViews);
 
   // Per-tab inner sub-tab state (task 6.2): keyed by paneId:taskId.
-  const storedTab: TabId = (innerSubTab[`${paneId}:${taskId}`] ??
-    "details") as TabId;
+  const storedTab = innerSubTab[`${paneId}:${taskId}`] ?? "details";
   const activeTab: TabId =
-    !enableGitCodeViews && storedTab === "impact" ? "details" : storedTab;
+    !enableGitCodeViews && (storedTab === "code" || storedTab === "impact") ? "details" : storedTab;
   function setActiveTab(tab: TabId) {
     setInnerSubTab(paneId, taskId, tab);
   }
@@ -121,7 +118,9 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
       label: `Dependencies (${task.dependencies.length + task.dependents.length})`,
     },
     { id: "activity", label: "Activity" },
-    ...(enableGitCodeViews ? [{ id: "impact" as const, label: "Impact" }] : []),
+    ...(enableGitCodeViews
+      ? [{ id: "code" as const, label: "Code changes" }, { id: "impact" as const, label: "Impact" }]
+      : []),
   ];
   const scopeChangeChild = findScopeChangeChild(
     task,
@@ -237,15 +236,17 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
                 activeTab="activity"
               />
               {rufloAvailable && <ReviewsSection project={project ?? ""} labels={task.labels ?? []} />}
-              {enableGitCodeViews && (
-                <GitHistoryPanel
-                  gitRefs={gitRefsData}
-                  isLoading={gitRefsLoading}
-                />
-              )}
             </div>
           </ErrorBoundary>
         </Tabs.Content>
+
+        {enableGitCodeViews && (
+          <Tabs.Content value="code" className="flex-1 min-h-0">
+            <ErrorBoundary key="code">
+              <CodeChanges key={`${project}:${task.id}`} project={project ?? ""} subject={{ kind: "issue", id: task.id }} />
+            </ErrorBoundary>
+          </Tabs.Content>
+        )}
 
         {enableGitCodeViews && (
           <Tabs.Content value="impact" className="flex-1 min-h-0 overflow-y-auto">
