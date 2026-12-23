@@ -29,7 +29,7 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
   {
     section: 'Appearance', keywords: 'look colours',
     settings: [
-      { label: 'Theme', words: 'dark light system' },
+      { label: 'Theme', words: 'dark oled black light cream system' },
       { label: 'Density', words: 'compact comfortable row height' },
       { label: 'Zoom', words: 'text size bigger smaller' },
     ],

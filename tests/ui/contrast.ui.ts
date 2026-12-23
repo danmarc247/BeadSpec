@@ -198,3 +198,31 @@ for (const theme of THEMES) {
     })
   })
 }
+
+// The token tests check every colour pair in all four themes; this checks that the pages use them.
+for (const [theme, label, scheme] of [['oled', 'OLED black', 'dark'], ['cream', 'Cream', 'light']] as const) {
+  test(`${label} can be chosen in Settings and stays readable`, async ({ page, openDemo }) => {
+    await openDemo({ theme: 'dark' })
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: label, exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await expect(page.locator('html')).toHaveCSS('color-scheme', scheme)
+    expect((await auditRegionContrast(page, '[role=dialog]')).failures).toEqual([])
+    await dialog.getByRole('button', { name: 'Close settings' }).click()
+
+    await issueRow(page, ISSUE.title).click()
+    await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
+    for (const [view, content, region] of [
+      [null, 'Two clerks can reserve the same berth', undefined],
+      ['Progress', '35 of 77 items done', '[data-tour=progress-main]'],
+      ['Gas City', '1 agent is working on a bead, 1 is stuck', '[data-tour=gas-city]'],
+    ] as const) {
+      if (view) await openView(page, view)
+      await expect(page.getByText(content)).toBeVisible()
+      const { checked, failures } = await auditRegionContrast(page, region)
+      expect(checked).toBeGreaterThan(10)
+      expect(failures, view ?? 'All issues').toEqual([])
+    }
+  })
+}
