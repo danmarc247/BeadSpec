@@ -24,5 +24,5 @@ export default defineConfig({
   cacheDir: "node_modules/.vite-demo",
   // Find every dependency at startup, so the page does not reload while a test runs.
   optimizeDeps: { entries: ["demo.html", "src/main.tsx", "src/quick-capture.tsx"] },
-  server: { port, strictPort: true, host: "127.0.0.1", watch: { ignored: ["**/src-tauri/**"] } },
+  server: { port, strictPort: true, host: "127.0.0.1", watch: { ignored: ["**/src-tauri/**", "**/build/**"] } },
 });
