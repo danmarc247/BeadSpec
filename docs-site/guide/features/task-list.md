@@ -32,12 +32,27 @@ When the Ruflo integration is enabled, the filter bar also shows **workspace con
 
 ![Filter bar with workspace context chips active](/screenshots/filter-bar-chips.png)
 
-## Bulk actions
+## New issue
 
-Select multiple issues by checking their checkboxes. A **bulk action toolbar** appears with:
-- **Add label** — apply a label to all selected issues at once
+Press `N`, or click **+** next to the search. You can set the title, description, type, priority, assignee, labels, a parent issue and an OpenSpec change. Issues with a similar title are shown while you type.
 
-More bulk actions may be added in future releases.
+What you wrote is kept as a draft per project when you close the form or when saving fails. After creating, open the new issue or create another one with the same settings.
+
+## Change several issues
+
+Select issues with their checkboxes, with `X`, or with `⌘`/`Ctrl`+click. `Shift`+click selects a range and `⌘A` / `Ctrl+A` the whole list. The toolbar that appears sets the status, priority and assignee; **More** has labels, putting off, and closing with a reason. The same actions are in the menu you get with a right click.
+
+1. A preview shows how many issues change, and which.
+2. The issues are changed a few at a time. **Stop** ends it after the ones under way.
+3. If something was not changed, each of those issues is listed with the reason. They stay selected, and **Retry** tries only those.
+
+An issue that somebody else changed in the meantime is left alone.
+
+## Undo
+
+Every message about a change has an **Undo** button, and `⌘Z` / `Ctrl+Z` takes back the last change. Undo only touches issues that nobody changed since, and works until you close BeadSpec.
+
+Comments and closed gates cannot be taken back. BeadSpec says so before you send the comment or close the gate.
 
 ## Issue detail
 
@@ -48,11 +63,13 @@ Click any issue to open its detail panel as a tab. From the detail panel you can
 | Shortcut | Action |
 |---|---|
 | `↑` / `↓` | Move between issues (opens preview tab) |
-| `J` / `K` | Move selection down / up (Focus view) |
+| `J` / `K` | Move the highlight down / up |
 | `Enter` | Pin selected issue as a tab |
 | `N` | New issue (when no input is focused) |
 | `Space` | Quick status change |
-| `Escape` | Close detail panel |
+| `.` | Open the menu of the highlighted issue |
+| `X` | Select or deselect |
+| `Escape` | Clear the selection |
 | `/` | Focus filter input |
 
 See [Keyboard Shortcuts](/guide/keyboard-shortcuts) for the full list.

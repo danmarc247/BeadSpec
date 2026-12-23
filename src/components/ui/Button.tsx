@@ -20,8 +20,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'disabled:border-(--color-border) disabled:bg-transparent disabled:text-(--color-fg-faint)',
   ].join(' '),
   secondary: [
-    'border-(--color-border) bg-(--color-surface-hi) text-(--color-fg)',
-    'hover:bg-(--color-surface-active) active:bg-(--color-surface-active) active:border-(--color-border-strong)',
+    'border-transparent bg-(--fill) text-(--color-fg)',
+    'hover:bg-(--fill-hover) active:bg-(--fill-hover)',
     'aria-pressed:bg-(--color-accent-subtle) aria-pressed:border-(--color-accent-border) aria-pressed:text-(--color-fg)',
     'disabled:border-(--color-border) disabled:bg-transparent disabled:text-(--color-fg-faint)',
   ].join(' '),
@@ -32,7 +32,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'disabled:border-transparent disabled:bg-transparent disabled:text-(--color-fg-faint)',
   ].join(' '),
   danger: [
-    'border-transparent bg-(--color-danger-solid) text-(--color-accent-fg)',
+    'border-transparent bg-(--color-danger-solid) text-(--color-danger-solid-fg)',
     'hover:brightness-95 active:brightness-90',
     'disabled:border-(--color-border) disabled:bg-transparent disabled:text-(--color-fg-faint)',
   ].join(' '),
@@ -43,10 +43,10 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  xs: 'h-6 px-2 text-xs',
-  sm: 'h-6 px-2 text-xs',
-  md: 'h-(--control-h) px-2.5 text-sm',
-  lg: 'h-[calc(var(--control-h)+0.25rem)] px-3.5 text-sm',
+  xs: 'h-6 rounded-sm px-2 text-xs',
+  sm: 'h-6 rounded-sm px-2 text-xs',
+  md: 'h-(--control-h) px-3 text-sm',
+  lg: 'h-[calc(var(--control-h)+0.25rem)] px-4 text-sm',
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

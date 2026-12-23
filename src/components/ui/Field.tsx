@@ -44,7 +44,7 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
       ref={ref}
       aria-invalid={invalid || undefined}
       className={cn(
-        'h-(--control-h) w-full rounded-md border bg-(--color-bg) px-2 text-sm text-(--color-fg)',
+        'h-(--control-h) w-full rounded-md border bg-(--color-bg) px-3 text-sm text-(--color-fg)',
         'placeholder:text-(--color-fg-subtle)',
         'focus-visible:outline-offset-[-1px]',
         'disabled:border-(--color-border) disabled:bg-(--color-surface) disabled:text-(--color-fg-faint) disabled:cursor-default',

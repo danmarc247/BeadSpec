@@ -23,6 +23,12 @@ describe('the start page of an empty pane', () => {
     expect(pane().querySelector('li')).toBeNull()
   })
 
+  it('does not claim that no project is open while one is being opened', async () => {
+    await renderApp({ handlers: { connect_project: () => new Promise(() => {}) } })
+    expect(document.body.textContent).toContain('Connecting to harbor')
+    expect(pane().textContent).not.toContain('No project is open')
+  })
+
   it('marks the active pane only when there are several', async () => {
     const leaf = (id: string) => ({ kind: 'leaf', id, tabs: [], activeTabId: null, pinned: {} })
     await renderApp()

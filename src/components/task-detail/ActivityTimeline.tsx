@@ -34,14 +34,14 @@ function DiffPanel({ entryA, entryB, onClose }: {
       </div>
       <div className="space-y-2">
         {[entryA, entryB].map((entry, i) => (
-          <div key={entry.id} className={`text-xs p-2 rounded ${i === 0 ? 'bg-red-900/20 border border-red-900/40' : 'bg-green-900/20 border border-green-900/40'}`}>
+          <div key={entry.id} className={`text-xs p-2 rounded ${i === 0 ? 'bg-(--color-danger-subtle) border border-(--color-danger)/40' : 'bg-(--color-success-subtle) border border-(--color-success)/40'}`}>
             <div className="text-(--color-fg-muted) mb-1">{i === 0 ? 'Before' : 'After'} · {new Date(entry.timestamp).toLocaleString()}</div>
             {entry.entry_type === 'comment' ? (
               <div className="text-(--color-fg-muted)">{entry.body}</div>
             ) : (
               <div>
                 <span className="text-(--color-fg-muted)">{entry.field}: </span>
-                <span className={i === 0 ? 'text-red-300 line-through' : 'text-green-300'}>
+                <span className={i === 0 ? 'text-(--color-danger-fg) line-through' : 'text-(--color-success-fg)'}>
                   {i === 0 ? entry.old_value : entry.new_value}
                 </span>
               </div>
@@ -152,7 +152,7 @@ export function ActivityTimeline({ taskId, project, activeTab }: Props) {
                     onClick={() => toggleSelect(entry.id)}
                     className={`ml-auto text-xs px-1.5 py-0.5 rounded transition-colors ${
                       isSelected
-                        ? 'bg-blue-600 text-white'
+                        ? ''
                         : 'border-0 text-(--color-fg-subtle) hover:text-(--color-fg-muted) hover:bg-(--color-surface-hi)'
                     }`}
                   >

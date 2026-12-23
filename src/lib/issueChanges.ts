@@ -1,0 +1,88 @@
+import type { CloseRefusal, IssueChange, SeenIssue, Task } from '../bindings'
+import { formatDay } from './format/date'
+import { priorityLabel } from './priority'
+import { statusLabel } from './status'
+
+/** What an action needs to know about an issue. */
+export type IssueInfo = Pick<Task, 'id' | 'title' | 'status' | 'priority' | 'assignee' | 'labels' | 'task_type'>
+
+export const seenIssue = ({ id, status, priority, assignee }: IssueInfo): SeenIssue =>
+  ({ id, status, priority, assignee: assignee || null })
+
+/** Whether the change does anything to this issue. bd has the last word. */
+export function willChange(issue: IssueInfo, change: IssueChange): boolean {
+  switch (change.kind) {
+    case 'status': return issue.status !== change.status
+    case 'priority': return issue.priority !== change.priority
+    case 'assignee': return (issue.assignee || null) !== change.assignee
+    case 'add_label': return !issue.labels.includes(change.label)
+    case 'remove_label': return issue.labels.includes(change.label)
+    case 'put_off': return true
+    case 'close': return issue.status !== 'closed'
+  }
+}
+
+/** The issue as it will be. */
+export function withChange(issue: IssueInfo, change: IssueChange): IssueInfo {
+  switch (change.kind) {
+    case 'status': return { ...issue, status: change.status }
+    case 'priority': return { ...issue, priority: change.priority }
+    case 'assignee': return { ...issue, assignee: change.assignee }
+    case 'add_label': return { ...issue, labels: [...issue.labels, change.label] }
+    case 'remove_label': return { ...issue, labels: issue.labels.filter(label => label !== change.label) }
+    case 'put_off': return { ...issue, status: 'deferred' }
+    case 'close': return { ...issue, status: 'closed' }
+  }
+}
+
+const isClosing = (change: IssueChange) => change.kind === 'close' || (change.kind === 'status' && change.status === 'closed')
+
+/** "Set status to Blocked", for buttons and headings. */
+export function describeChange(change: IssueChange): string {
+  switch (change.kind) {
+    case 'status': return `Set status to ${statusLabel(change.status)}`
+    case 'priority': return `Set priority to ${priorityLabel(change.priority)}`
+    case 'assignee': return change.assignee === null ? 'Remove the assignee' : `Assign to ${change.assignee}`
+    case 'add_label': return `Add label ${change.label}`
+    case 'remove_label': return `Remove label ${change.label}`
+    case 'put_off': return `Put off until ${formatDay(change.until)}`
+    case 'close': return change.force ? 'Close anyway' : 'Close'
+  }
+}
+
+/** "H-1: status is now Blocked". `what` is an issue id or "3 issues". */
+export function changedText(change: IssueChange, what: string): string {
+  switch (change.kind) {
+    case 'status': return `${what}: status is now ${statusLabel(change.status)}`
+    case 'priority': return `${what}: priority is now ${priorityLabel(change.priority)}`
+    case 'assignee': return change.assignee === null ? `${what}: no longer assigned` : `${what}: assigned to ${change.assignee}`
+    case 'add_label': return `${what}: label ${change.label} added`
+    case 'remove_label': return `${what}: label ${change.label} removed`
+    case 'put_off': return `${what}: put off until ${formatDay(change.until)}`
+    case 'close': return `${what}: closed`
+  }
+}
+
+export const countIssues = (count: number) => `${count.toLocaleString()} ${count === 1 ? 'issue' : 'issues'}`
+
+export function describeRefusal({ blockers, open_children, held_by }: CloseRefusal): string {
+  return [
+    blockers.length > 0 && `Blocked by ${blockers.join(', ')}.`,
+    open_children.length > 0 && `${open_children.length} open child ${open_children.length === 1 ? 'issue' : 'issues'}: ${open_children.join(', ')}.`,
+    held_by && `${held_by} is working on it.`,
+  ].filter(Boolean).join(' ')
+}
+
+/** Why a change has no way back, or null. Shown before it is made. */
+export function noUndoReason(issues: readonly IssueInfo[], change: IssueChange): string | null {
+  const gates = isClosing(change) ? issues.filter(issue => issue.task_type === 'gate' && issue.status !== 'closed').length : 0
+  if (gates === 0) return null
+  return `Closing ${gates === 1 ? 'a gate' : `${gates} gates`} cannot be undone: the work that waits for it can start at once.`
+}
+
+/** The day `days` after `from` in local time, as YYYY-MM-DD. */
+export function dayAfter(from: Date, days: number): string {
+  const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + days)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+}

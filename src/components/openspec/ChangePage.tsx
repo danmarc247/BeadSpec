@@ -76,7 +76,7 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
           <ErrorState title="Could not open this change" description={String(review.error)} retry={review.retry} />
         ) : review.isLoading ? (
           <div role="status" aria-label="Loading the change" className="mx-auto w-full max-w-4xl space-y-4 p-6">
-            {[1, 2, 3].map(i => <Skeleton key={i} className="h-36 w-full rounded-xl" />)}
+            {[1, 2, 3].map(i => <Skeleton key={i} className="h-36 w-full rounded-lg" />)}
           </div>
         ) : (
           <>

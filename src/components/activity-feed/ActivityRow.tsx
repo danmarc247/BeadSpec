@@ -11,7 +11,7 @@ export function ActivityRow({ event }: { event: ActivityEvent }) {
     try { return JSON.stringify(JSON.parse(event.detail), null, 2) } catch { return event.detail }
   }, [event.detail])
   return (
-    <div className="rounded border border-(--color-border) bg-(--color-surface)/40">
+    <div className="overflow-hidden rounded-md bg-(--color-surface)">
       <Button
         variant="ghost"
         size="sm"
@@ -20,7 +20,7 @@ export function ActivityRow({ event }: { event: ActivityEvent }) {
       >
         <span className="w-32 shrink-0 text-xs font-normal text-(--color-fg-muted)">{formatRelative(event.ts) || 'unknown'}</span>
         <span className="shrink-0 rounded bg-(--color-surface-hi) px-1.5 py-0.5 text-xs font-normal text-(--color-fg-muted)">{sourceLabel(event)}</span>
-        <span className="shrink-0 rounded border border-(--color-border) px-1.5 py-0.5 text-xs font-normal text-(--color-fg-muted)">{kindLabel(kindOf(event))}</span>
+        <span className="shrink-0 rounded bg-(--color-surface-hi) px-1.5 py-0.5 text-xs font-normal text-(--color-fg-muted)">{kindLabel(kindOf(event))}</span>
         <Tooltip label={event.summary}>
           <span className="min-w-0 truncate text-sm text-(--color-fg-muted)">{event.summary}</span>
         </Tooltip>

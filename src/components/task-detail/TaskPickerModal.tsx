@@ -47,7 +47,7 @@ export function TaskPickerModal({ onSelect, onClose }: Props) {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search tasks to reference…"
-            className="flex-1 py-3 bg-transparent text-sm text-(--color-fg) placeholder-neutral-600 outline-none"
+            className="flex-1 py-3 bg-transparent text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle) outline-none"
           />
           </div>
           <div className="max-h-64 overflow-y-auto">

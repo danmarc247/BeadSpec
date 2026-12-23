@@ -10,7 +10,7 @@ export function SearchField({ value, onChange, label }: { value: string; onChang
         placeholder={label}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className="h-8 w-full rounded-md border border-(--color-border-strong) bg-(--color-bg) pl-8 pr-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-muted)"
+        className="h-8 w-full rounded-md border border-(--color-border-control) bg-(--color-bg) pl-8 pr-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-muted)"
       />
     </div>
   )
