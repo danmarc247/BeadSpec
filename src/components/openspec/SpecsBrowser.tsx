@@ -1,15 +1,18 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { OpenSpecState } from '../../hooks/useHashState'
+import { useViewFilters } from '../../hooks/useViewFilters'
 import { commands, unwrap } from '../../ipc'
 import { cn } from '../../lib/cn'
+import { specsFilters } from '../../lib/openspec/filters'
 import { plainView } from '../../lib/openspec/review'
-import { matchingRequirements, searchSpecs, summariseSpecs, type SpecSummary } from '../../lib/openspec/specSearch'
+import { matchingRequirements, summariseSpecs, type SpecSummary } from '../../lib/openspec/specSearch'
+import { NoMatches } from '../filters/NoMatches'
+import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
-import { IconButton } from '../ui/IconButton'
 import { Skeleton } from '../ui/Skeleton'
 import { Chip, Notice } from './parts'
 import { RequirementText } from './SpecText'
@@ -24,10 +27,10 @@ export function SpecsBrowser({ project, selected, onNavigate }: {
     queryKey: ['spec-list', project],
     queryFn: () => unwrap(commands.readMainSpecs(project)),
   })
-  const [query, setQuery] = useState('')
-  const deferredQuery = useDeferredValue(query)
   const specs = useMemo(() => summariseSpecs(data ?? []), [data])
-  const found = useMemo(() => searchSpecs(specs, deferredQuery), [specs, deferredQuery])
+  const view = useViewFilters('openspec-specs', specsFilters, specs)
+  const deferredQuery = useDeferredValue(view.state.search)
+  const found = view.rows
   const current = found.find(spec => spec.id === selected) ?? found[0]
   const list = useRef<VirtualListHandle>(null)
   const index = current ? found.indexOf(current) : -1
@@ -47,45 +50,38 @@ export function SpecsBrowser({ project, selected, onNavigate }: {
   }
 
   return (
-    <div className="flex h-full min-h-0">
-      <div className="flex w-80 flex-shrink-0 flex-col border-r border-(--color-border)">
-        <div className="flex items-center gap-2 border-b border-(--color-border) px-3 py-2">
-          <Icon name="Search" size="sm" className="flex-shrink-0 text-(--color-fg-subtle)" />
-          <input
-            aria-label="Search specs" placeholder="Search names, rules and examples…" value={query} onChange={event => setQuery(event.target.value)}
-            className="min-w-0 flex-1 bg-transparent py-1 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle) focus-visible:outline-none"
-          />
-          {query && (
-            <IconButton label="Clear search" onClick={() => setQuery('')} className="rounded text-(--color-fg-subtle) hover:text-(--color-fg)">
-              <Icon name="X" size="sm" />
-            </IconButton>
-          )}
+    <div data-tour="openspec-specs-browser" className="flex h-full min-h-0 flex-col">
+      <ViewFilterBar view={view} />
+      {found.length === 0 ? (
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          <NoMatches view={view} />
         </div>
-        {found.length === 0 ? (
-          <p role="status" className="px-4 py-6 text-center text-sm text-(--color-fg-muted)">No spec contains “{query}”.</p>
-        ) : (
-          <VirtualList
-            ref={list} label="Specs" className="min-h-0 flex-1" itemClassName="px-2" count={found.length} estimate={() => 48} itemKey={i => found[i].id}
-            render={i => {
-              const { id, spec, changes } = found[i]
-              const isCurrent = found[i] === current
-              return (
-                <Button
-                  variant="ghost" aria-current={isCurrent || undefined} onClick={() => onNavigate({ tab: 'specs', spec: id })}
-                  className={cn('h-12 w-full flex-col items-stretch gap-0 border-0 px-3 text-left', isCurrent && 'bg-(--color-surface-hi)')}
-                >
-                  <span className="truncate font-mono text-xs text-(--color-fg)">{id}</span>
-                  <span className="flex items-center gap-2 text-xs font-normal text-(--color-fg-subtle)">
-                    {spec ? requirementCount(spec.requirements.length) : 'Not archived yet'}
-                    {changes.length > 0 && <span className="text-(--color-info)">{changes.length} active {changes.length === 1 ? 'change' : 'changes'}</span>}
-                  </span>
-                </Button>
-              )
-            }}
-          />
-        )}
-      </div>
-      {current && <SpecDetail key={current.id} summary={current} query={deferredQuery} onNavigate={onNavigate} />}
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+          <div className="flex max-h-48 flex-shrink-0 flex-col border-b border-(--color-border) md:max-h-none md:w-72 md:border-b-0 md:border-r lg:w-80">
+            <VirtualList
+              ref={list} label="Specs" className="min-h-0 flex-1" itemClassName="px-2" count={found.length} estimate={() => 48} itemKey={i => found[i].id}
+              render={i => {
+                const { id, spec, changes } = found[i]
+                const isCurrent = found[i] === current
+                return (
+                  <Button
+                    variant="ghost" aria-current={isCurrent || undefined} onClick={() => onNavigate({ tab: 'specs', spec: id })}
+                    className={cn('h-12 w-full flex-col items-stretch gap-0 border-0 px-3 text-left', isCurrent && 'bg-(--color-surface-hi)')}
+                  >
+                    <span className="truncate font-mono text-xs text-(--color-fg)">{id}</span>
+                    <span className="flex items-center gap-2 text-xs font-normal text-(--color-fg-subtle)">
+                      {spec ? requirementCount(spec.requirements.length) : 'Not archived yet'}
+                      {changes.length > 0 && <span className="text-(--color-info)">{changes.length} active {changes.length === 1 ? 'change' : 'changes'}</span>}
+                    </span>
+                  </Button>
+                )
+              }}
+            />
+          </div>
+          {current && <SpecDetail key={current.id} summary={current} query={deferredQuery} onNavigate={onNavigate} />}
+        </div>
+      )}
     </div>
   )
 }
@@ -114,7 +110,7 @@ function SpecDetail({ summary, query, onNavigate }: { summary: SpecSummary; quer
         </Notice>
       )}
       {spec && (
-        <p className="flex items-center gap-2 text-sm text-(--color-fg-subtle)">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-(--color-fg-subtle)">
           {isFiltered ? `${requirements.length} of ${requirementCount(spec.requirements.length)} match your search` : requirementCount(requirements.length)}
           {isFiltered && <Button variant="link" size="xs" className="px-0 h-5" onClick={() => setShowAll(true)}>Show all</Button>}
           <span className="ml-auto truncate font-mono text-xs">{file?.path}</span>
@@ -124,14 +120,14 @@ function SpecDetail({ summary, query, onNavigate }: { summary: SpecSummary; quer
   )
   return (
     <VirtualList
-      label={`Requirements of ${id}`} className="min-w-0 flex-1" itemClassName="px-6" gap={12}
+      label={`Requirements of ${id}`} className="min-h-0 min-w-0 flex-1" itemClassName="px-4 sm:px-6" gap={12}
       count={requirements.length + 1} estimate={index => (index === 0 ? 160 : 180)} itemKey={index => (index === 0 ? 'header' : `${index} ${requirements[index - 1].name}`)}
       render={index => {
         if (index === 0) return <div className="mx-auto max-w-3xl">{header}</div>
         const requirement = requirements[index - 1]
         return (
-          <article className="mx-auto max-w-3xl rounded-xl border border-(--color-border) bg-(--color-surface) px-5 py-4">
-            <h3 className="mb-2 flex items-center gap-2 text-base font-semibold text-(--color-fg)">
+          <article className="mx-auto max-w-3xl rounded-xl border border-(--color-border) bg-(--color-surface) px-4 py-4 sm:px-5">
+            <h3 className="mb-2 flex flex-wrap items-center gap-2 text-base font-semibold text-(--color-fg)">
               {requirement.name}
               {!requirement.recognised && <Chip tone="warning">Ignored by OpenSpec</Chip>}
             </h3>

@@ -30,21 +30,21 @@ function ProjectOpenSpec({ project }: { project: string }) {
   useSpecEvents(project)
 
   return (
-    <div className="h-full">
+    <div data-tour="openspec-workspace" className="h-full">
       {change && <ChangePage key={change} project={project} change={change} section={section} requirement={requirement} onNavigate={navigate} />}
       {/* The lists stay mounted below an open change, so going back keeps the search and position. */}
       <Tabs.Root
         value={tab} onValueChange={value => navigate(value === 'specs' ? { tab: 'specs' } : {})}
         className={cn('flex h-full flex-col', change && 'hidden')}
       >
-        <div className="flex flex-shrink-0 items-center gap-2 border-b border-(--color-border) px-5">
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-2 border-b border-(--color-border) px-4 sm:px-5">
           <Tabs.List className="mr-auto border-b-0 pt-1.5" aria-label="OpenSpec">
             <Tabs.Trigger value="changes">Changes</Tabs.Trigger>
             <Tabs.Trigger value="specs">Specs</Tabs.Trigger>
           </Tabs.List>
-          <Button variant="ghost" size="xs" leadingIcon={<Icon name="ListChecks" size="sm" />} onClick={() => setDialog('validate')}>Check all</Button>
+          <Button variant="ghost" size="xs" data-tour="openspec-validate-all" leadingIcon={<Icon name="ListChecks" size="sm" />} onClick={() => setDialog('validate')}>Check all</Button>
           {!isRemote(project) && (
-            <Button size="xs" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setDialog('new')}>New change</Button>
+            <Button size="xs" data-tour="openspec-new-change" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setDialog('new')}>New change</Button>
           )}
         </div>
         <Tabs.Content forceMount value="changes" className={cn('min-h-0 flex-1', tab !== 'changes' && 'hidden')}><ChangesBrowser /></Tabs.Content>

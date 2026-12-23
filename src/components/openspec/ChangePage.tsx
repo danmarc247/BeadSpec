@@ -37,9 +37,9 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
   const open = (next: NonNullable<OpenSpecState['section']>, key?: string) => onNavigate({ change, section: next, requirement: key })
 
   return (
-    <div className="flex h-full flex-col">
+    <div data-tour="openspec-change-page" className="flex h-full flex-col">
       <Tabs.Root value={current} onValueChange={value => open(value as typeof current)} className="flex min-h-0 flex-1 flex-col">
-        <div className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-(--color-border) px-5">
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-(--color-border) px-4 sm:px-5">
           <Button variant="ghost" size="xs" className="-ml-2" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={() => onNavigate({})}>Changes</Button>
           <h2 className="min-w-0 truncate font-mono text-sm font-semibold text-(--color-fg)">{change}</h2>
           {isArchived && <Chip>Archived</Chip>}
@@ -51,12 +51,12 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
           </Tabs.List>
         </div>
         {remote && (
-          <Notice tone="info" className="mx-5 mt-3 flex-shrink-0">
+          <Notice tone="info" className="mx-4 mt-3 flex-shrink-0 sm:mx-5">
             This project is on another computer. You can read, accept and comment here; your review stays on this computer. Editing, creating and archiving need the project’s own computer.
           </Notice>
         )}
         {review.damagedCopy && (
-          <Notice tone="warning" role="alert" className="mx-5 mt-3 flex-shrink-0">
+          <Notice tone="warning" role="alert" className="mx-4 mt-3 flex-shrink-0 sm:mx-5">
             The saved review of this change was damaged, so the review starts again. The old file was kept as <span className="break-all font-mono text-xs">{review.damagedCopy}</span>.
           </Notice>
         )}

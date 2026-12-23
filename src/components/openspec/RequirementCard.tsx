@@ -58,7 +58,7 @@ export const RequirementCard = memo(function RequirementCard({
         isSelected ? 'border-(--color-accent) shadow-[0_0_0_1px_var(--color-accent)]' : 'border-(--color-border)',
       )}
     >
-      <header className="flex items-start gap-3 px-5 pt-4">
+      <header className="flex flex-wrap items-start gap-3 px-4 pt-4 sm:px-5">
         <StateIcon state={state} className="mt-1.5" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs text-(--color-fg-subtle)">
@@ -69,7 +69,7 @@ export const RequirementCard = memo(function RequirementCard({
           <h3 id={titleId} className="mt-0.5 break-words text-base font-semibold leading-6 text-(--color-fg)">{requirement.name}</h3>
         </div>
         {views.length > 1 && !isEditing && (
-          <div role="group" aria-label="What to show" className="flex flex-shrink-0 rounded-md border border-(--color-border) p-0.5">
+          <div role="group" aria-label="What to show" className="flex max-w-full flex-shrink-0 flex-wrap rounded-md border border-(--color-border) p-0.5">
             {views.map(option => (
               <Button
                 key={option} variant="ghost" size="xs" aria-pressed={option === view} onClick={() => onView(item.key, option)}
@@ -82,7 +82,7 @@ export const RequirementCard = memo(function RequirementCard({
         )}
       </header>
 
-      <div className="space-y-3 px-5 pb-4 pl-12 pt-3">
+      <div className="space-y-3 px-4 pb-4 pt-3 sm:px-5 sm:pl-12">
         {state === 'changed' && acceptance && (
           <Notice tone="warning">The text changed since you accepted it {formatRelative(acceptance.at * 1000)}.</Notice>
         )}

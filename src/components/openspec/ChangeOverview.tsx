@@ -62,8 +62,8 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
   const documents = source!.documents.map(({ path }) => path.slice(folder.length))
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto grid max-w-5xl gap-x-10 gap-y-8 px-6 py-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
+    <div data-tour="openspec-change-overview" className="h-full overflow-y-auto">
+      <div className="mx-auto grid max-w-5xl gap-x-10 gap-y-8 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0 space-y-8">
           {plan.isPending && <Skeleton className="h-24 w-full rounded-xl" />}
           {plan.error && (
@@ -72,7 +72,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
             </Notice>
           )}
           {next && (
-            <div className="rounded-xl border border-(--color-border-strong) bg-(--color-surface) px-5 py-4">
+            <div data-tour="openspec-next-step" className="rounded-xl border border-(--color-border-strong) bg-(--color-surface) px-5 py-4">
               <p className="text-xs font-medium text-(--color-fg-subtle)">Next step</p>
               <h3 className="mt-0.5 text-lg font-semibold text-(--color-fg)">{next.title}</h3>
               <p className="mt-1 max-w-[65ch] text-sm leading-6 text-(--color-fg-muted)">{next.text}</p>

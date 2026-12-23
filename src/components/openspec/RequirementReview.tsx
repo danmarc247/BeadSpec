@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReviewComment } from '../../bindings'
 import type { ChangeReview, ChangeValidation, ReviewActions } from '../../hooks/useSpecReview'
+import { useViewFilters } from '../../hooks/useViewFilters'
 import { cn } from '../../lib/cn'
 import { nextCardView, type CardView } from '../../lib/openspec/cardViews'
 import { buildFeedbackPrompt, feedbackCount } from '../../lib/openspec/feedback'
-import { matchesFilter, type ReviewCapability, type ReviewFilter, type ReviewItem } from '../../lib/openspec/review'
+import { cycleRequirementFilter, requirementFilters } from '../../lib/openspec/filters'
+import type { ReviewCapability, ReviewItem } from '../../lib/openspec/review'
 import { REVIEW_SHORTCUTS, reviewShortcut, usesKey, type ReviewShortcut } from '../../lib/openspec/shortcuts'
 import { generalIssues, issuesToShow, type ExplainedIssue } from '../../lib/openspec/validation'
+import { clearFilter } from '../../lib/view-filters'
 import { draftId, useSpecDrafts } from '../../stores/specDrafts'
+import { NoMatches } from '../filters/NoMatches'
+import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
@@ -30,10 +35,6 @@ interface RequirementReviewProps {
 
 type Row = { kind: 'capability'; capability: ReviewCapability } | { kind: 'item'; item: ReviewItem; index: number }
 
-const FILTERS: { id: ReviewFilter; label: string }[] = [
-  { id: 'all', label: 'All' }, { id: 'open', label: 'Open' }, { id: 'commented', label: 'Commented' },
-]
-
 const NO_ISSUES: ExplainedIssue[] = []
 
 /** Rough height of a card before it is measured. */
@@ -43,14 +44,14 @@ const estimateCard = ({ requirement, comments }: ReviewItem) =>
 export function RequirementReview({ project, review, validation, actions, canEdit, initial, onFinish }: RequirementReviewProps) {
   const { items, change, source, orphans, progress, questions } = review
   const { toast } = useToast()
-  const [filter, setFilter] = useState<ReviewFilter>('all')
+  const filterView = useViewFilters('openspec-requirements', requirementFilters, items)
   const [selectedKey, setSelectedKey] = useState<string | undefined>(() =>
     initial ?? (items.find(item => item.state !== 'accepted') ?? items[0])?.key)
   const [views, setViews] = useState<Record<string, CardView>>({})
   const cards = useRef<VirtualListHandle>(null)
   const outline = useRef<VirtualListHandle>(null)
 
-  const shown = useMemo(() => items.filter(item => matchesFilter(item, filter)), [items, filter])
+  const shown = filterView.rows
   const selectedIndex = Math.max(0, shown.findIndex(item => item.key === selectedKey))
   const selected = shown[selectedIndex] as ReviewItem | undefined
 
@@ -119,14 +120,14 @@ export function RequirementReview({ project, review, validation, actions, canEdi
     undo: () => {
       const key = actions.undo()
       if (key) {
-        if (!shown.some(item => item.key === key)) setFilter('all')
+        if (!shown.some(item => item.key === key)) filterView.update(current => clearFilter(current, 'state'))
         show(key)
       } else if (selected?.state === 'accepted') actions.withdraw(selected)
     },
     comment: () => { if (selected) { show(selected.key, 'auto'); onComment(selected, null) } },
     edit: () => { if (selected && canEdit) { show(selected.key); onEdit(selected) } },
     view: () => { if (selected) onView(selected.key, nextCardView(selected, views[selected.key])) },
-    filter: () => setFilter(FILTERS[(FILTERS.findIndex(option => option.id === filter) + 1) % FILTERS.length].id),
+    filter: () => filterView.update(cycleRequirementFilter),
   }
   const latest = useRef(run)
   useEffect(() => { latest.current = run })
@@ -152,15 +153,10 @@ export function RequirementReview({ project, review, validation, actions, canEdi
       toast(`Could not copy: ${String(reason)}`)
     }
   }
-  const counts: Record<ReviewFilter, number> = {
-    all: items.length,
-    open: progress.total - progress.accepted,
-    commented: items.filter(item => item.openComments > 0).length,
-  }
 
   if (items.length === 0) {
     return (
-      <div className="space-y-3 overflow-y-auto p-6">
+      <div data-tour="openspec-requirement-review" className="space-y-3 overflow-y-auto p-6">
         <EmptyState
           icon={<Icon name="ListChecks" size="lg" />}
           title="No requirements to review"
@@ -173,31 +169,29 @@ export function RequirementReview({ project, review, validation, actions, canEdi
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-(--color-border) px-5 py-2.5">
-        <div className="flex min-w-52 items-center gap-3">
-          <ProgressBar value={progress.accepted} max={progress.total} label="Accepted requirements" className="w-28" />
+    <div data-tour="openspec-requirement-review" className="flex h-full min-h-0 flex-col">
+      <div className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-(--color-border) px-4 py-2.5 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <ProgressBar value={progress.accepted} max={progress.total} label="Accepted requirements" className="w-24 sm:w-28" />
           <span role="status" className="text-sm text-(--color-fg)">{progress.accepted} of {progress.total} accepted</span>
         </div>
-        <div role="group" aria-label="Show" className="flex rounded-md border border-(--color-border) p-0.5">
-          {FILTERS.map(({ id, label }) => (
-            <Button
-              key={id} variant="ghost" size="xs" aria-pressed={filter === id} onClick={() => setFilter(id)}
-              className={cn('h-6 border-0 px-2', filter === id && 'bg-(--color-surface-hi) text-(--color-fg)')}
-            >
-              {label} <span className="tabular-nums text-(--color-fg-subtle)">{counts[id]}</span>
-            </Button>
-          ))}
-        </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {progress.accepted === progress.total && (
             <Button size="xs" variant="primary" onClick={onFinish} trailingIcon={<Icon name="ArrowRight" size="sm" />}>See next step</Button>
           )}
-          <Button size="xs" disabled={comments === 0} onClick={() => void copyFeedback()} leadingIcon={<Icon name="ClipboardCopy" size="sm" />}>
+          <Button
+            size="xs"
+            data-tour="openspec-copy-feedback"
+            disabled={comments === 0}
+            onClick={() => void copyFeedback()}
+            leadingIcon={<Icon name="ClipboardCopy" size="sm" />}
+          >
             Copy feedback{comments > 0 && ` (${comments})`}
           </Button>
         </div>
       </div>
+
+      <ViewFilterBar view={filterView} />
 
       <div className="flex min-h-0 flex-1">
         <nav aria-label="Outline" className="hidden w-72 flex-shrink-0 border-r border-(--color-border) lg:block">
@@ -246,9 +240,9 @@ export function RequirementReview({ project, review, validation, actions, canEdi
           />
         </nav>
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {(otherIssues.length > 0 || orphans.length > 0 || change.capabilities.some(c => c.problems.length > 0)) && (
-            <details className="flex-shrink-0 border-b border-(--color-border) px-5 py-2 text-sm">
+            <details className="flex-shrink-0 border-b border-(--color-border) px-4 py-2 text-sm sm:px-5">
               <summary className="cursor-pointer text-(--color-fg-muted)">Notes on the whole change</summary>
               <div className="max-h-64 space-y-2 overflow-y-auto py-2">
                 {otherIssues.map((issue, i) => <IssueNotice key={i} issue={issue} />)}
@@ -258,18 +252,16 @@ export function RequirementReview({ project, review, validation, actions, canEdi
             </details>
           )}
           {shown.length === 0 ? (
-            <EmptyState
-              icon={<Icon name={filter === 'open' ? 'CircleCheck' : 'MessageSquare'} size="lg" />}
-              title={filter === 'open' ? 'You accepted every requirement' : 'No open comments'}
-              action={<Button size="sm" onClick={() => setFilter('all')}>Show all</Button>}
-            />
+            <div className="min-h-0 flex-1 overflow-y-auto p-5">
+              <NoMatches view={filterView} />
+            </div>
           ) : (
             <VirtualList
               ref={cards}
               initialIndex={selectedIndex}
               label="Requirements"
               className="min-h-0 flex-1"
-              itemClassName="px-5"
+              itemClassName="px-4 sm:px-5"
               gap={16}
               count={shown.length}
               estimate={index => estimateCard(shown[index])}
@@ -291,7 +283,7 @@ export function RequirementReview({ project, review, validation, actions, canEdi
         </div>
       </div>
 
-      <div role="note" aria-label="Keyboard shortcuts" className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-(--color-border) px-5 py-2 text-xs text-(--color-fg-muted)">
+      <div role="note" aria-label="Keyboard shortcuts" className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-(--color-border) px-4 py-2 text-xs text-(--color-fg-muted) sm:px-5">
         {REVIEW_SHORTCUTS.filter(({ id }) => id !== 'edit' || canEdit).map(({ id, keys, label }) => (
           <span key={id} className="flex items-center gap-1.5">{keys.map(key => <Key key={key}>{key}</Key>)} {label}</span>
         ))}
