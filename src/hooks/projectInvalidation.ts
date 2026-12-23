@@ -35,6 +35,13 @@ export function invalidateProjectData(client: QueryClient, project: string) {
 }
 
 /**
+ * The open issues that commits mention. Reading them searches the whole git history, so this is
+ * left to changes made here, instead of every change of an issue.
+ */
+export const refreshMentioned = (client: QueryClient, project: string) =>
+  client.invalidateQueries({ queryKey: ['needs-you-mentioned', project] })
+
+/**
  * Reconcile after `tasks_changed` for specific issue IDs: refreshes list/summary
  * queries and ONLY the per-task detail/history caches for the listed IDs.
  */

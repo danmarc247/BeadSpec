@@ -120,14 +120,6 @@ async fn a_question_that_somebody_else_settled_is_left_alone() {
     assert_eq!(writes(&fake), [""; 0]);
 }
 
-fn seen(status: &str) -> SeenAs {
-    SeenAs {
-        status: status.into(),
-        is_question: false,
-        updated_at: None,
-    }
-}
-
 /// bd can time out after it has written. Trying again would write the comment twice.
 #[tokio::test]
 async fn a_comment_that_arrived_in_spite_of_an_error_is_not_written_again() {
@@ -154,7 +146,7 @@ async fn closing_without_an_answer_leaves_an_answered_question_alone() {
     fake.answer("show", &issue("in_progress", &[], &[]));
     fake.write("human", "ok");
     let source = fake.connect().await;
-    let changed = MoveOutcome::Changed {
+    let changed = AnswerOutcome::NotWaiting {
         status: "in_progress".into(),
     };
     assert_eq!(close_unanswered(&source, "B-1").await, Ok(changed));
@@ -162,124 +154,9 @@ async fn closing_without_an_answer_leaves_an_answered_question_alone() {
 
     fake.answer("show", &issue("open", &["human"], &[]));
     fake.answer("human.then-show", &issue("closed", &["human"], &[]));
-    assert!(matches!(
-        close_unanswered(&source, "B-1").await,
-        Ok(MoveOutcome::Done { .. })
-    ));
+    let done = close_unanswered(&source, "B-1").await;
+    assert_eq!(done, Ok(AnswerOutcome::Done));
     assert_eq!(writes(&fake), ["human dismiss B-1"]);
-}
-
-#[tokio::test]
-async fn an_old_list_never_undoes_a_newer_change() {
-    let fake = FakeBd::new();
-    let mut now = issue("in_progress", &[], &[]);
-    now[0]["updated_at"] = "2026-01-05T10:00:00.5Z".into();
-    now[0]["assignee"] = "agent".into();
-    fake.answer("show", &now);
-    fake.write("update", "ok");
-    fake.write("defer", "ok");
-    let source = fake.connect().await;
-    let at = |time: &str| SeenAs {
-        updated_at: Some(time.into()),
-        ..seen("in_progress")
-    };
-    let question = SeenAs {
-        is_question: true,
-        ..seen("in_progress")
-    };
-    for seen in [seen("open"), at("2026-01-01T00:00:00Z"), question] {
-        let moved = move_issue(&source, "B-1", &seen, "open", None).await;
-        assert!(matches!(moved, Ok(MoveOutcome::Changed { .. })), "{seen:?}");
-        let put_off = put_off(&source, "B-1", "2026-01-06", today(), &seen).await;
-        assert!(
-            matches!(put_off, Ok(PutOffOutcome::Changed { .. })),
-            "{seen:?}"
-        );
-    }
-    assert_eq!(writes(&fake), [""; 0]);
-
-    // Nobody else could claim it while a name is on it.
-    fake.answer("update.then-show", &issue("open", &[], &[]));
-    let seen = at("2026-01-05T10:00:00Z");
-    let moved = move_issue(&source, "B-1", &seen, "open", Some("")).await;
-    assert_eq!(
-        moved,
-        Ok(MoveOutcome::Done {
-            previous_assignee: Some("agent".into())
-        })
-    );
-    assert_eq!(
-        writes(&fake),
-        ["update B-1 --status=open --assignee= --force"]
-    );
-}
-
-fn today() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 1, 5).unwrap()
-}
-
-#[tokio::test]
-async fn putting_off_remembers_what_to_go_back_to() {
-    let fake = FakeBd::new();
-    fake.answer("show", &issue("in_progress", &[], &[]));
-    fake.write("defer", "ok");
-    fake.answer("defer.then-show", &issue("deferred", &[], &[]));
-    let source = fake.connect().await;
-    let outcome = put_off(&source, "B-1", "2026-01-06", today(), &seen("in_progress")).await;
-    assert_eq!(
-        outcome,
-        Ok(PutOffOutcome::Done {
-            previous_status: "in_progress".into(),
-            previous_until: None
-        })
-    );
-    assert_eq!(writes(&fake), ["defer B-1 --until=2026-01-06"]);
-
-    fake.write("update", "ok");
-    fake.answer("update.then-show", &issue("in_progress", &[], &[]));
-    fake.forget_calls();
-    let back = bring_back(&source, "B-1", "in_progress", None).await;
-    assert!(matches!(back, Ok(PutOffOutcome::Done { .. })));
-    assert_eq!(writes(&fake), ["update B-1 --status=in_progress --defer="]);
-}
-
-#[tokio::test]
-async fn putting_off_never_opens_a_closed_issue() {
-    let fake = FakeBd::new();
-    fake.answer("show", &issue("closed", &["human"], &[]));
-    let source = fake.connect().await;
-    let changed = Ok(PutOffOutcome::Changed {
-        status: "closed".into(),
-    });
-    assert_eq!(
-        put_off(&source, "B-1", "2026-01-06", today(), &seen("closed")).await,
-        changed
-    );
-    assert_eq!(bring_back(&source, "B-1", "open", None).await, changed);
-    assert_eq!(writes(&fake), [""; 0]);
-}
-
-#[tokio::test]
-async fn only_a_later_day_is_accepted() {
-    let fake = FakeBd::new();
-    let source = fake.connect().await;
-    // bd reads "+1m" as one month, and takes past dates with a warning.
-    for until in [
-        "2026-01-05",
-        "2025-12-31",
-        "+1m",
-        "tomorrow",
-        "2026-02-30",
-        "",
-    ] {
-        assert!(
-            put_off(&source, "B-1", until, today(), &seen("open"))
-                .await
-                .is_err(),
-            "{until}"
-        );
-    }
-    assert_eq!(fake.calls(), [""; 0]);
 }
 
 #[tokio::test]

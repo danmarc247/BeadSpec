@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
+import { useNeedsYou } from '../../hooks/useNeedsYou'
 import { useActiveProject, useHasBeads } from '../../hooks/useProject'
 import { useReadyIssues, useTasks } from '../../hooks/useTasks'
 import { cn } from '../../lib/cn'
@@ -56,7 +57,11 @@ function Work({ paneId }: { paneId: string }) {
   const { settings: { actor } } = useSettings()
   const { allTasks, hasData, error } = useTasks()
   const { readyIssues } = useReadyIssues(hasData)
-  const suggestions = useMemo(() => suggest(allTasks, readyIssues.map(issue => issue.task), actor), [allTasks, readyIssues, actor])
+  const { items } = useNeedsYou()
+  const suggestions = useMemo(() => {
+    const questions = items.flatMap(item => item.kind === 'question' ? [item.issue.id] : [])
+    return suggest(allTasks, readyIssues.map(issue => issue.task), actor, questions)
+  }, [allTasks, readyIssues, actor, items])
 
   // The list next to this pane says what is going on in these cases.
   if (error && !hasData) return <Heading title="Nothing is open" text="The issues of this project could not be loaded." />

@@ -17,6 +17,26 @@ describe('the start page of an empty pane', () => {
     expect(app.activeTab()).toBe(opened.id)
   })
 
+  it('offers the question that comes first in Needs you, and none that is put off', async () => {
+    const [first, second, third] = HARBOR.tasks
+    const question = (task: typeof first, holds: number) => ({
+      kind: 'question', id: task.id, title: task.title, issue_type: 'task', status: 'open', assignee: null, priority: task.priority,
+      since: null, holds, text: null, reason: null, circle: [], finished_children: 0,
+    })
+    const tasks = [first, second, third].map(task => ({ ...task, status: 'open', labels: ['human'] }))
+    await renderApp({
+      tasks,
+      handlers: {
+        list_ready_issues: () => [],
+        get_needs_you: () => ({ items: [question(first, 0), question(second, 3)], put_off: [], waiting_total: 0, revision: 1 }),
+      },
+    })
+    const rows = [...pane().querySelectorAll('li')]
+    expect(rows).toHaveLength(1)
+    expect(rows[0].textContent).toContain(second.title)
+    expect(rows[0].textContent).toContain('Waits for a decision')
+  })
+
   it('has no suggestions for a project without issues', async () => {
     await renderApp({ tasks: [], handlers: { list_ready_issues: () => [] } })
     expect(pane().textContent).toContain('Nothing here yet')

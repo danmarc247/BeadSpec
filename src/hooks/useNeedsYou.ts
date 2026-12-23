@@ -182,10 +182,6 @@ export function dropIssue(client: QueryClient, project: string, id: string) {
   client.setQueryData<MentionedIssue[]>(['needs-you-mentioned', project], issues => issues?.filter(issue => issue.issue_id !== id))
 }
 
-/** Only after something was done here. See the query for why. */
-export const refreshMentioned = (client: QueryClient, project: string) =>
-  client.invalidateQueries({ queryKey: ['needs-you-mentioned', project] })
-
 /** The same for a session. Not hidden for good: its next question has the same key. */
 export function dropSession(client: QueryClient, cityPath: string, id: string) {
   client.setQueryData<CityNeeds>([GAS_CITY_KEY, 'needs', cityPath], needs => needs && {

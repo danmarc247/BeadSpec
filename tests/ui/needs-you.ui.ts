@@ -64,7 +64,7 @@ test('put off, then bring back', async ({ page, openDemo }) => {
   const title = await row.locator('.line-clamp-2').innerText()
   await row.click()
   await detail(page).getByRole('button', { name: 'Put off until…' }).click()
-  await page.getByRole('button', { name: /^In a week/ }).click()
+  await page.getByRole('button', { name: /^In two weeks/ }).click()
   await expect(items(page).filter({ hasText: title })).toHaveCount(0)
   await page.getByRole('button', { name: /^Put off\s*\d/ }).click()
   await page.getByRole('button', { name: `Bring back now: ${title}` }).click()

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import type { CityNeeds, NeedsYou, NeedsYouItem, ReplyItem, SessionQuestion } from '../../bindings'
+import type { ChangeOutcome, CityNeeds, IssueChange, IssueState, NeedsYou, NeedsYouItem, ReplyItem, SeenIssue, SessionQuestion } from '../../bindings'
 import cityFixture from '../gas-city/fixtures/running.json'
 import { HARBOR, PROJECT, click, closeApp, find, focus, press, renderApp, settle, text, type as typeText, type Handlers } from '../../test/app'
 
@@ -17,13 +17,27 @@ const DECISION = issue('h-1', {
   text: 'Which berth rule?\n\n## Options\n\n- **Fixed berths**: simple\n- **Free berths**: more work',
 })
 
+type Asked = { issues: SeenIssue[]; change: IssueChange }
+/** Answers of the shared commands that change issues. What bd does with them is tested against the real bd. */
+const changing = ({ onChange = () => {}, onUndo = () => {} }: { onChange?: () => void; onUndo?: () => void } = {}): Handlers => ({
+  change_issues: args => {
+    const { issues: [{ id, status, priority, assignee }], change } = args as unknown as Asked
+    const state: IssueState = { id, issue_type: 'task', status, priority, assignee, labels: [], defer_until: null, close_reason: null, revision: '1' }
+    onChange()
+    const to = change.kind === 'put_off' ? 'deferred' : change.kind === 'close' ? 'closed' : 'open'
+    return [{ id, outcome: { kind: 'changed', before: state, after: { ...state, status: to, revision: '2' } } }]
+  },
+  undo_issue_change: ({ before }) => { onUndo(); return { kind: 'undone', now: before } },
+})
+const refusing = (outcome: ChangeOutcome): Handlers => ({ change_issues: () => [{ id: 'h-1', outcome }] })
+
 /** A backend that remembers what is still in the list. */
 function backend(items: NeedsYouItem[], more: Handlers = {}): Handlers {
   const open = new Map(items.map(item => [item.id, item]))
   return {
     get_needs_you: () => needs([...open.values()]),
     answer_question: ({ issueId }) => { open.delete(String(issueId)); return { kind: 'done' } },
-    move_seen_issue: () => ({ kind: 'done', previous_assignee: null }),
+    ...changing(),
     ...more,
   }
 }
@@ -134,7 +148,7 @@ describe('answering a question', () => {
     expect(asked(app, 'answer_question')[0]).toMatchObject({ text: 'Free berths\n\nClerks asked for it.', then: 'close' })
     expect(text()).not.toContain('Undo')
     await click(find('button', 'Reopen'))
-    expect(asked(app, 'move_seen_issue')[0]).toMatchObject({ issueId: 'h-1', seen: { status: 'closed' }, to: 'open' })
+    expect(asked(app, 'change_issues')[0]).toMatchObject({ issues: [{ id: 'h-1', status: 'closed' }], change: { kind: 'status', status: 'open' } })
   })
 
   it('takes an own answer under Other, and plain text has no options', async () => {
@@ -193,7 +207,7 @@ describe('answering a question', () => {
   })
 
   it('asks before it closes without an answer', async () => {
-    const app = await renderApp({ hash: VIEW, handlers: backend([issue('h-1')], { close_question: () => ({ kind: 'done', previous_assignee: null }) }) })
+    const app = await renderApp({ hash: VIEW, handlers: backend([issue('h-1')], { close_question: () => ({ kind: 'done' }) }) })
     await click(find('button', 'Close without an answer'))
     expect(asked(app, 'close_question')).toEqual([])
     expect(document.activeElement?.textContent).toBe('Keep it open')
@@ -257,28 +271,34 @@ describe('while an answer is on its way', () => {
 
 describe('stuck work', () => {
   it('is opened for others only as it was shown, and keeps typed text', async () => {
-    const app = await renderApp({
-      hash: VIEW,
-      handlers: backend([issue('h-1', { kind: 'quiet', status: 'in_progress', assignee: 'agent' })], {
-        move_seen_issue: () => ({ kind: 'done', previous_assignee: 'agent' }),
-      }),
-    })
+    const app = await renderApp({ hash: VIEW, handlers: backend([issue('h-1', { kind: 'quiet', status: 'in_progress', assignee: 'agent' })]) })
     await typeText(box(), 'Half a thought')
     await click(find('button', 'Open it for others'))
-    const seen = { status: 'in_progress', is_question: false, updated_at: '2026-12-01T00:00:00Z' }
-    expect(asked(app, 'move_seen_issue')[0]).toMatchObject({ seen, to: 'open', assignee: '' })
+    const shown = { is_question: false, updated_at: '2026-12-01T00:00:00Z' }
+    expect(asked(app, 'change_issues')).toMatchObject([{ issues: [{ status: 'in_progress', assignee: 'agent', shown }], change: { kind: 'release' } }])
+    expect(text()).toContain('h-1: open for others again')
     await click(find('button', 'Undo'))
-    expect(asked(app, 'move_seen_issue')[1]).toMatchObject({ seen: { status: 'open' }, to: 'in_progress', assignee: 'agent' })
+    expect(asked(app, 'undo_issue_change')).toMatchObject([{ before: { status: 'in_progress', assignee: 'agent' } }])
     expect(document.body.textContent).toContain('Half a thought')
   })
 
-  it('says so when somebody else was faster', async () => {
-    await renderApp({
-      hash: VIEW,
-      handlers: backend([issue('h-1', { kind: 'blocked', status: 'blocked' })], { move_seen_issue: () => ({ kind: 'changed', status: 'closed' }) }),
-    })
+  it('says so when somebody else was faster, and stays where it is', async () => {
+    await renderApp({ hash: VIEW, handlers: { ...backend([issue('h-1', { kind: 'blocked', status: 'blocked' })]), ...refusing({ kind: 'conflict', now: null }) } })
     await click(find('button', 'Let work go on'))
-    expect(text()).toContain('Somebody closed h-1 in the meantime, so nothing was changed.')
+    expect(text()).toContain('h-1 no longer exists.')
+    expect(heading()).toBe('Title of h-1')
+  })
+
+  it('shows what keeps finished work from closing, and closes nothing by itself', async () => {
+    const refusal = { blockers: ['h-7'], open_children: [], held_by: null }
+    const app = await renderApp({
+      hash: VIEW,
+      handlers: { ...backend([issue('h-1', { kind: 'finished', finished_children: 2 })]), ...refusing({ kind: 'failed', error: 'blocked', refusal }) },
+    })
+    await click(find('button', 'Close issue'))
+    expect(find('[role=dialog]', /Close anyway\?/).textContent).toContain('h-7')
+    expect(asked(app, 'change_issues')).toHaveLength(1)
+    expect(listed()).toEqual(['Title of h-1'])
   })
 })
 
@@ -291,24 +311,27 @@ describe('putting off', () => {
         get_needs_you: () => isPutOff
           ? needs([], { put_off: [{ id: 'h-1', title: 'Title of h-1', until: '2099-01-02T00:00:00Z', is_question: true }] })
           : needs([issue('h-1')]),
-        put_off_issue: () => { isPutOff = true; return { kind: 'done', previous_status: 'open', previous_until: null } },
-        bring_back_issue: () => { isPutOff = false; return { kind: 'done', previous_status: 'deferred', previous_until: '2099-01-02T00:00:00Z' } },
+        ...changing({ onChange: () => { isPutOff = !isPutOff }, onUndo: () => { isPutOff = false } }),
       },
     })
     await click(find('button', 'Put off until…'))
     await click(find('button', /^Tomorrow/))
-    expect(asked(app, 'put_off_issue')[0].until).toMatch(/^\d{4}-\d\d-\d\d$/)
+    const [{ issues: [seen], change }] = asked(app, 'change_issues') as unknown as Asked[]
+    // A question that somebody answers in the meantime is not put off.
+    expect(seen.shown?.is_question).toBe(true)
+    expect(change).toEqual({ kind: 'put_off', until: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) })
     expect(listed()).toEqual([])
     await click(find('button', /^Put off1/))
     expect(list().textContent).toContain('Until')
-    await click(find('button', 'Undo'))
-    expect(asked(app, 'bring_back_issue')[0]).toMatchObject({ issueId: 'h-1', status: 'open', until: null })
+    // The same undo as everywhere else in the app.
+    await press({ key: 'z', code: 'KeyZ', ctrlKey: true })
+    expect(asked(app, 'undo_issue_change')).toHaveLength(1)
     expect(listed()).toEqual(['Title of h-1'])
 
     await click(find('button', 'Put off until…'))
-    await click(find('button', /^In a week/))
+    await click(find('button', /^In two weeks/))
     await click(find('button', 'Bring back now: Title of h-1'))
-    expect(asked(app, 'bring_back_issue').length).toBe(2)
+    expect(asked(app, 'change_issues')[2]).toMatchObject({ issues: [{ id: 'h-1', status: 'deferred' }], change: { kind: 'status', status: 'open' } })
     // The button is gone with its row.
     expect(document.activeElement).toBe(list())
     expect(listed()).toEqual(['Title of h-1'])
@@ -327,7 +350,7 @@ describe('replies', () => {
     expect(listed()).toEqual([])
     await click(find('button', 'Undo'))
     expect(listed()).toEqual([REPLY.title])
-    expect(app.calls.some(call => /send_comment|move_seen/.test(call.command))).toBe(false)
+    expect(app.calls.some(call => /send_comment|change_issues/.test(call.command))).toBe(false)
   })
 })
 
@@ -351,7 +374,7 @@ describe('an issue with several reasons', () => {
       hash: VIEW,
       handlers: {
         ...backend([issue('h-1')], replies),
-        put_off_issue: () => { isPutOff = true; return { kind: 'done', previous_status: 'open', previous_until: null } },
+        ...changing({ onChange: () => { isPutOff = true } }),
         get_needs_you: () => needs(isPutOff ? [] : [issue('h-1')]),
       },
     })
@@ -446,6 +469,35 @@ describe('Gas City', () => {
     const commands = app.calls.map(call => call.command)
     expect(commands.filter(command => /city|change_summaries|orphans/.test(command))).toEqual([])
     expect(commands).toContain('get_needs_you')
+  })
+})
+
+describe('in PM Mode', () => {
+  const PM = { preset: 'pm', role: 'manager', enableGitCodeViews: false } as const
+  const plan = {
+    info: { name: 'berths', slug: 'berths', is_archived: false, has_proposal: true, has_design: true, has_tasks: true, last_modified: null, specs: [] },
+    tasks: { state: 'counted', done: 2, total: 2 }, beads: { state: 'not_imported' },
+  }
+
+  it('explains every item without words from Git, and does not search commits', async () => {
+    const kinds = ['quiet', 'blocked', 'due', 'finished'] as const
+    const status = { quiet: 'in_progress', blocked: 'blocked', due: 'deferred', finished: 'open' }
+    const app = await renderApp({
+      hash: VIEW, modules: PM,
+      handlers: {
+        ...backend([DECISION, ...kinds.map(kind => issue(`h-${kind}`, { kind, status: status[kind], finished_children: 2 }))]),
+        list_change_summaries: () => ({ changes: [plan], beads_error: null }),
+        bd_orphans: () => '[{"issue_id":"h-9","title":"From a commit","status":"open"}]',
+      },
+    })
+    const rows = [...list().querySelectorAll<HTMLElement>('[data-need]')]
+    expect(rows).toHaveLength(6)
+    for (const { dataset } of rows) {
+      await click(find(`[data-need="${dataset.need}"]`, /./))
+      const view = document.querySelector('[data-tour="needs-you"]')!.textContent!
+      expect(view, dataset.need).not.toMatch(/gitnexus|\bgit\b|worktree|pull request|branch|\bdiff\b|commit|archiv/i)
+    }
+    expect(asked(app, 'bd_orphans')).toEqual([])
   })
 })
 

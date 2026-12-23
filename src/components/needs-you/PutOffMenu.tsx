@@ -1,11 +1,11 @@
 import { useId, useState } from 'react'
-import { addDays, addMonths, format } from 'date-fns'
+import { dayAfter, putOffDays } from '../../lib/issueChanges'
+import { formatDay } from '../../lib/format/date'
 import { PUT_OFF_NOTE } from '../../lib/needs-you/words'
 import { fieldClass } from '../filters/fieldClass'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
-import { dayOf } from './useNeedActions'
 
 /** Choose the day on which an item comes back. */
 export function PutOffMenu({ disabled, loading, onChoose }: { disabled: boolean; loading: boolean; onChoose: (day: string) => void }) {
@@ -13,18 +13,13 @@ export function PutOffMenu({ disabled, loading, onChoose }: { disabled: boolean;
   const [day, setDay] = useState('')
   const field = useId()
   const today = new Date()
-  const tomorrow = dayOf(addDays(today, 1))
+  const tomorrow = dayAfter(today, 1)
   const isValid = /^\d{4}-\d\d-\d\d$/.test(day) && day >= tomorrow
   const choose = (chosen: string) => {
     setOpen(false)
     setDay('')
     onChoose(chosen)
   }
-  const presets = [
-    { label: 'Tomorrow', date: addDays(today, 1) },
-    { label: 'In a week', date: addDays(today, 7) },
-    { label: 'In a month', date: addMonths(today, 1) },
-  ]
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -34,10 +29,10 @@ export function PutOffMenu({ disabled, loading, onChoose }: { disabled: boolean;
       {open && (
         <Popover.Content align="end" aria-label="Put off until" className="w-72 max-w-[calc(100vw-2rem)] p-3">
           <div className="flex flex-col">
-            {presets.map(({ label, date }) => (
-              <Button key={label} variant="ghost" className="justify-between" onClick={() => choose(dayOf(date))}>
-                {label}
-                <span className="text-xs font-normal text-(--color-fg-muted)">{format(date, 'EEE, MMM d')}</span>
+            {putOffDays(today).map(({ name, until }) => (
+              <Button key={name} variant="ghost" className="justify-between" onClick={() => choose(until)}>
+                {name}
+                <span className="text-xs font-normal text-(--color-fg-muted)">{formatDay(until)}</span>
               </Button>
             ))}
           </div>

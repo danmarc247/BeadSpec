@@ -8,6 +8,7 @@ use crate::bd::api::{encode_segment, BeadsDataSource};
 use crate::commands::external::is_valid_issue_id;
 use crate::commands::read::issue_labels;
 use crate::db::pool::ProjectRegistry;
+use crate::progress::parse_ts_ms;
 use serde_json::{json, Map, Value};
 use sqlx::types::chrono::{Local, NaiveDate};
 use std::sync::Arc;
@@ -35,6 +36,9 @@ pub enum IssueChange {
     RemoveLabel {
         label: String,
     },
+    /// Gives up work that somebody started: open again, with no name on it. bd keeps an issue
+    /// from everybody else for as long as it has a name.
+    Release,
     /// `until` is a day in local time, as YYYY-MM-DD.
     PutOff {
         until: String,
@@ -59,6 +63,8 @@ pub struct IssueState {
     pub close_reason: Option<String>,
     /// `None` before bd 1.4, which has no guard against a write in between.
     pub revision: Option<String>,
+    #[serde(skip)]
+    updated_at: Option<String>,
 }
 
 /// The issue as the person saw it when they chose the change.
@@ -68,6 +74,30 @@ pub struct SeenIssue {
     pub status: String,
     pub priority: i32,
     pub assignee: Option<String>,
+    /// What else the choice was based on, if anything.
+    #[serde(default)]
+    pub shown: Option<Shown>,
+}
+
+/// Why the issue was shown to the person. A change only goes ahead while this still holds.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct Shown {
+    /// It waits for an answer.
+    pub is_question: bool,
+    /// Its last change, where any change makes a difference.
+    pub updated_at: Option<String>,
+}
+
+impl Shown {
+    fn still_holds(&self, now: &IssueState) -> bool {
+        // The sources differ in how many decimals they write.
+        let second = |time: &str| parse_ts_ms(time).map(|ms| (ms / 1000.0).floor());
+        (!self.is_question || now.has_label("human"))
+            && self.updated_at.as_deref().is_none_or(|at| {
+                let at = second(at);
+                at.is_some() && at == now.updated_at.as_deref().and_then(second)
+            })
+    }
 }
 
 /// Everything that stands in the way of closing, because `force` overrides all of it at once.
@@ -147,6 +177,7 @@ impl IssueState {
                 Value::Number(revision) => Some(revision.to_string()),
                 _ => None,
             },
+            updated_at: text("updated_at"),
         }
     }
     fn has_label(&self, label: &str) -> bool {
@@ -196,6 +227,9 @@ impl IssueChange {
             Self::Assignee { assignee } => issue.assignee == *assignee,
             Self::AddLabel { label } => issue.has_label(label),
             Self::RemoveLabel { label } => !issue.has_label(label),
+            Self::Release => {
+                issue.status == "open" && issue.assignee.is_none() && issue.defer_until.is_none()
+            }
             Self::PutOff { .. } => issue.status == "deferred" && issue.defer_until.is_some(),
             Self::Close { .. } => issue.status == "closed",
         }
@@ -212,7 +246,12 @@ impl IssueChange {
         !matches!(self, Self::AddLabel { .. } | Self::RemoveLabel { .. })
             && seen.status != now.status
             || matches!(self, Self::Priority { .. }) && seen.priority != now.priority
-            || matches!(self, Self::Assignee { .. }) && seen.assignee != now.assignee
+            || matches!(self, Self::Assignee { .. } | Self::Release)
+                && seen.assignee != now.assignee
+            || seen
+                .shown
+                .as_ref()
+                .is_some_and(|shown| !shown.still_holds(now))
     }
 
     fn write(&self, issue: &IssueState) -> Write {
@@ -236,6 +275,18 @@ impl IssueChange {
             }
             Self::AddLabel { label } => return Write::label(id, label, true),
             Self::RemoveLabel { label } => return Write::label(id, label, false),
+            // In one command, so that never only half of it happens. Without --force, bd leaves
+            // work in progress to its holder. That it was given up is what the person says here.
+            Self::Release => {
+                let write = Write::update(id)
+                    .text("status", "status", "open")
+                    .text("assignee", "assignee", "")
+                    .native("--force".into());
+                match issue.defer_until {
+                    Some(_) => write.native("--defer=".into()),
+                    None => write,
+                }
+            }
             Self::PutOff { until } => Write::update(id)
                 .text("status", "status", "deferred")
                 .native(format!("--defer={until}")),

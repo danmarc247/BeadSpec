@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { SeenAs } from '../../bindings'
+import type { IssueChange } from '../../bindings'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { commands, unwrap } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
@@ -32,22 +32,20 @@ export function IssueDetail({ item, project, actions }: DetailProps<IssueItem>) 
   const [text, setText] = useTextDraft(draftKey(project, id))
   const isBusy = actions.running !== null
   const name = actions.running?.key === item.key ? actions.running.name : null
-  const seen: SeenAs = {
-    status: 'issue' in item ? item.issue.status : 'open', is_question: false,
-    // Any change means that somebody works on it after all.
-    updated_at: item.kind === 'quiet' || item.kind === 'blocked' ? item.since : null,
-  }
   const canWrite = item.kind === 'reply' || item.kind === 'quiet' || item.kind === 'blocked'
   const send = () => { if (text.trim() && !isBusy) void actions.comment(item, id, text.trim()) }
 
-  const setStatus = (to: 'open' | 'closed', message: string) => () => void actions.setStatus(item, id, seen, to, message)
-  const close = <Button variant="primary" disabled={isBusy} loading={name === 'closed'} onClick={setStatus('closed', `Closed ${id}.`)}>Close issue</Button>
+  const change = (what: IssueChange) => () => void actions.change(item, id, what)
+  const button = (label: string, what: IssueChange, isMain = false) => (
+    <Button variant={isMain ? 'primary' : 'secondary'} disabled={isBusy} loading={name === what.kind} onClick={change(what)}>{label}</Button>
+  )
+  const close = button('Close issue', { kind: 'close', reason: null, force: false }, true)
   const own: Record<IssueItem['kind'], ReactNode> = {
     reply: <Button disabled={isBusy} onClick={() => actions.hide(item, 'Marked as read.')}>Mark as read</Button>,
-    quiet: <Button disabled={isBusy} loading={name === 'open'} onClick={setStatus('open', `${id} is open for others again.`)}>Open it for others</Button>,
-    blocked: <Button disabled={isBusy} loading={name === 'open'} onClick={setStatus('open', `Work on ${id} can go on.`)}>Let work go on</Button>,
+    quiet: button('Open it for others', { kind: 'release' }),
+    blocked: button('Let work go on', { kind: 'status', status: 'open' }),
     circle: null,
-    due: <Button variant="primary" disabled={isBusy} loading={name === 'take-up'} onClick={() => void actions.takeUp(item, id)}>Take it up again</Button>,
+    due: button('Take it up again', { kind: 'status', status: 'open' }, true),
     finished: close,
     mentioned: close,
   }
@@ -66,7 +64,7 @@ export function IssueDetail({ item, project, actions }: DetailProps<IssueItem>) 
           {canWrite && <Button variant="primary" disabled={!text.trim() || isBusy} loading={name === 'comment'} onClick={send}>{item.kind === 'reply' ? 'Send reply' : 'Add comment'}</Button>}
           {own[item.kind]}
           {item.kind !== 'reply' && item.kind !== 'circle' && item.kind !== 'mentioned' && (
-            <PutOffMenu disabled={isBusy} loading={name === 'put-off'} onChoose={day => void actions.putOff(item, id, day, seen)} />
+            <PutOffMenu disabled={isBusy} loading={name === 'put_off'} onChoose={until => change({ kind: 'put_off', until })()} />
           )}
           {(item.kind === 'finished' || item.kind === 'mentioned' || item.kind === 'circle') && (
             <Button variant="ghost" disabled={isBusy} onClick={() => actions.hide(item, 'Hidden until something changes.')}>Leave it for now</Button>

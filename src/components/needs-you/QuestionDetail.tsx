@@ -69,7 +69,7 @@ export function QuestionDetail({ item, project, actions }: DetailProps<NeedItem 
         <div className="flex flex-wrap items-center gap-2">
           {button('close', 'Answer and close')}
           {button('hand_back', 'Answer and hand back')}
-          <PutOffMenu disabled={isBusy} loading={name === 'put-off'} onChoose={day => void actions.putOff(item, issue.id, day, { status: issue.status, is_question: true, updated_at: null })} />
+          <PutOffMenu disabled={isBusy} loading={name === 'put_off'} onChoose={until => void actions.change(item, issue.id, { kind: 'put_off', until })} />
           <Button variant="ghost" ref={hasReturned ? focusOnMount : undefined} disabled={isBusy} onClick={() => setClosing(true)}>Close without an answer</Button>
         </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs text-(--color-fg-muted)">

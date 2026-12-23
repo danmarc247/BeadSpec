@@ -28,6 +28,8 @@ export class DemoProject {
   readonly tasks = new Map<string, DemoTask>()
   readonly changes: ChangeInfo[] = []
   readonly specs: DemoSpecs
+  /** The day on which a deferred issue comes back. */
+  readonly deferUntil = new Map<string, string>()
   private readonly idsByLabel = new Map<string, Set<string>>()
   private readonly comments = new Map<string, HistoryEntry[]>()
   private readonly versions = new Map<string, number>()

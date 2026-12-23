@@ -27,14 +27,16 @@ For a question you can choose:
 
 - **Answer and close**: adds your answer and closes the issue (`bd human respond`).
 - **Answer and hand back**: adds your answer as a comment and removes the `human` label. The issue stays open, so work on it can go on.
-- **Put off until…**: uses `bd defer`. Nobody picks the issue up before that day. Find it under **Put off**, where you can bring it back at any time.
+- **Put off until…**: defers the issue in Beads. Nobody picks the issue up before that day. Find it under **Put off**, where you can bring it back at any time.
 - **Close without an answer**: closes the issue after you confirm (`bd human dismiss`).
 
 If somebody changed the issue in the meantime, nothing is overwritten and the view says so. **Open it for others** also takes the name of the last holder off the issue, because `bd` keeps it from everybody else otherwise.
 
 If the question has a line that says only "Options" with a list below it, the entries become choices. **Other** takes your own text.
 
-If something cannot be saved, you see the error and your text stays. **Undo** is only offered where the change can be taken back. An answer stays in the issue, so a closed question offers **Reopen** instead.
+If something cannot be saved, you see the error and your text stays.
+
+Closing, opening and putting off are the same changes as in the [issue list](/guide/features/task-list#undo): the message has an **Undo** button, and `⌘Z` / `Ctrl+Z` takes back the last one. If Beads refuses to close an issue, you see what stands in the way first. An answer stays in the issue, so a closed question offers **Reopen** instead.
 
 ## Agents in Gas City
 

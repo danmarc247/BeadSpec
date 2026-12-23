@@ -5,6 +5,7 @@ import { useAppState } from '../../contexts/HashStateContext'
 import { commands, unwrap } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
 import type { NeedItem } from '../../lib/needs-you/items'
+import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useTextDraft } from '../../stores/textDrafts'
 import { visibleCommand } from '../code-changes/visibleText'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
@@ -35,6 +36,7 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus()
 
 export function SessionDetail({ item, actions }: DetailProps<NeedItem & { kind: 'session' }>) {
   const { session, city } = item
+  const isManager = useModuleSettingsStore(s => s.role === 'manager')
   const isBusy = actions.running !== null
   const name = actions.running?.key === item.key ? actions.running.name : null
   const { data: latest, isLoading, error, refetch } = useQuery({
@@ -94,11 +96,11 @@ export function SessionDetail({ item, actions }: DetailProps<NeedItem & { kind: 
               </div>
             ) : <p className="select-text whitespace-pre-wrap [overflow-wrap:anywhere]">{visibleCommand(question.prompt)}</p>}
             {canAnswer && !question.is_complete && <p className="font-medium">Gas City can read only a part of this request, so it cannot be allowed from here. Open the session to see all of it.</p>}
-            {!canAnswer && <p>This kind of question can only be answered in the session itself.</p>}
+            {!canAnswer && <p>This kind of question can only be answered in the session itself.{isManager && ' Ask a developer to do that.'}</p>}
           </div>
         )}
       <details className="text-xs text-(--color-fg-muted)">
-        <summary className="cursor-pointer">Answer in the session instead</summary>
+        <summary className="cursor-pointer">{isManager ? 'For a developer: answer in the session instead' : 'Answer in the session instead'}</summary>
         <CopyCommand className="mt-2" label="Run this in a terminal to open the session" command={gcCommand(city.path, 'session', 'attach', session.id)} />
       </details>
     </DetailLayout>
@@ -129,6 +131,7 @@ export function CityMessageDetail({ item, project, actions }: DetailProps<NeedIt
 }
 
 export function CityProblemDetail({ item, actions }: DetailProps<NeedItem & { kind: 'failed' | 'stuck' }>) {
+  const isManager = useModuleSettingsStore(s => s.role === 'manager')
   const text = item.kind === 'failed'
     ? 'Gas City does not try this again by itself. The rest of the workflow may wait for it.'
     : item.attention.detail ?? 'Gas City reports that this does not move.'
@@ -148,7 +151,7 @@ export function CityProblemDetail({ item, actions }: DetailProps<NeedItem & { ki
         </div>
       )}
       {item.kind === 'stuck' && item.attention.bead?.title && <p><span className="font-mono text-xs">{item.attention.bead.id}</span> {item.attention.bead.title}</p>}
-      <p className="text-(--color-fg-muted)">BeadSpec cannot repair this itself. The Gas City view shows the agents and the commands that help.</p>
+      <p className="text-(--color-fg-muted)">BeadSpec cannot repair this itself. {isManager ? 'Ask a developer to look at it. The Gas City view shows the agents.' : 'The Gas City view shows the agents and the commands that help.'}</p>
     </DetailLayout>
   )
 }

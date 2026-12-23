@@ -209,10 +209,7 @@ export const commands = {
 	/**  Comments by others after your own last one, on open issues. */
 	listReplies: (projectPath: string) => typedError<Replies, string>(__TAURI_INVOKE("list_replies", { projectPath })),
 	answerQuestion: (projectPath: string, issueId: string, text: string, then: AnswerThen, commentAdded: boolean) => typedError<AnswerOutcome, string>(__TAURI_INVOKE("answer_question", { projectPath, issueId, text, then, commentAdded })),
-	putOffIssue: (projectPath: string, issueId: string, until: string, seen: SeenAs) => typedError<PutOffOutcome, string>(__TAURI_INVOKE("put_off_issue", { projectPath, issueId, until, seen })),
-	bringBackIssue: (projectPath: string, issueId: string, status: string, until: string | null) => typedError<PutOffOutcome, string>(__TAURI_INVOKE("bring_back_issue", { projectPath, issueId, status, until })),
-	closeQuestion: (projectPath: string, issueId: string) => typedError<MoveOutcome, string>(__TAURI_INVOKE("close_question", { projectPath, issueId })),
-	moveSeenIssue: (projectPath: string, issueId: string, seen: SeenAs, to: string, assignee: string | null) => typedError<MoveOutcome, string>(__TAURI_INVOKE("move_seen_issue", { projectPath, issueId, seen, to, assignee })),
+	closeQuestion: (projectPath: string, issueId: string) => typedError<AnswerOutcome, string>(__TAURI_INVOKE("close_question", { projectPath, issueId })),
 	sendComment: (projectPath: string, issueId: string, text: string) => typedError<null, string>(__TAURI_INVOKE("send_comment", { projectPath, issueId, text })),
 	/**  List all OpenSpec changes (active and archived) for the given project. */
 	listChanges: (projectPath: string) => typedError<ChangeInfo[], string>(__TAURI_INVOKE("list_changes", { projectPath })),
@@ -1008,6 +1005,11 @@ export type InstallMethod = "homebrew" | "npm" | "winget" | "scoop" | "go" | "bi
 export type IssueChange = { kind: "status"; status: string } | { kind: "priority"; priority: number } | 
 /**  `None` takes the assignee away. */
 { kind: "assignee"; assignee: string | null } | { kind: "add_label"; label: string } | { kind: "remove_label"; label: string } | 
+/**
+ *  Gives up work that somebody started: open again, with no name on it. bd keeps an issue
+ *  from everybody else for as long as it has a name.
+ */
+{ kind: "release" } | 
 /**  `until` is a day in local time, as YYYY-MM-DD. */
 { kind: "put_off"; until: string } | 
 /**  `force` also closes an issue that is blocked, has open children or is held by somebody else. */
@@ -1129,12 +1131,6 @@ export type MemoryListResponse = {
 
 /**  Where a name was found. */
 export type MentionPlace = "message" | "title" | "description" | "branch_name";
-
-export type MoveOutcome = 
-/**  Holds whose it was, for an undo. */
-{ kind: "done"; previous_assignee: string | null } | 
-/**  Somebody else changed it first. Nothing was written. */
-{ kind: "changed"; status: string };
 
 export type NeedKind = 
 /**  Carries the `human` label. */
@@ -1387,12 +1383,6 @@ export type PutOffItem = {
 	is_question: boolean,
 };
 
-export type PutOffOutcome = 
-/**  Holds what is needed to undo it. */
-{ kind: "done"; previous_status: string; previous_until: string | null } | 
-/**  The issue is not in a state for this any more. Nothing was written. */
-{ kind: "changed"; status: string };
-
 export type QuietItem = {
 	id: string,
 	title: string,
@@ -1526,24 +1516,14 @@ export type SectionInfo = {
 	needs_details: boolean,
 };
 
-/**
- *  The state an issue was shown in. A change only goes ahead while this still holds, so that
- *  an old list never undoes what somebody else did since.
- */
-export type SeenAs = {
-	status: string,
-	/**  It was shown because it waits for an answer. */
-	is_question: boolean,
-	/**  Its last change, where any change makes a difference. */
-	updated_at: string | null,
-};
-
 /**  The issue as the person saw it when they chose the change. */
 export type SeenIssue = {
 	id: string,
 	status: string,
 	priority: number,
 	assignee: string | null,
+	/**  What else the choice was based on, if anything. */
+	shown?: Shown | null,
 };
 
 export type SessionAnswer = 
@@ -1601,6 +1581,14 @@ export type SharedItem = {
 export type ShortcutStatus = {
 	shortcut: string,
 	available: boolean,
+};
+
+/**  Why the issue was shown to the person. A change only goes ahead while this still holds. */
+export type Shown = {
+	/**  It waits for an answer. */
+	is_question: boolean,
+	/**  Its last change, where any change makes a difference. */
+	updated_at: string | null,
 };
 
 export type SnapshotSource = "BdCli" | "Dolt" | "Http";

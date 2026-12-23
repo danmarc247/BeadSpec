@@ -4,6 +4,7 @@ import { useOpenTask } from '../../hooks/useOpenTask'
 import type { NeedItem } from '../../lib/needs-you/items'
 import { ACTION_LABELS, holdsText, reasonOf, sinceText } from '../../lib/needs-you/words'
 import { formatAbsolute } from '../../lib/format/date'
+import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useTextDraft } from '../../stores/textDrafts'
 import { MarkdownView } from '../markdown/MarkdownView'
 import { Button } from '../ui/Button'
@@ -102,7 +103,7 @@ function Gone({ item, project }: { item: NeedItem; project: string }) {
         {item.issueId && <OpenIssueButton id={item.issueId} />}
       </div>
     }>
-      <p role="status">This does not wait for you any more. Somebody answered, closed or changed it in the meantime.</p>
+      <p role="status">This does not wait for you any more. It was answered, closed or changed in the meantime.</p>
       {draft && (
         <div>
           <p className="mb-1 text-xs font-medium text-(--color-fg-muted)">Your unsent text</p>
@@ -116,6 +117,7 @@ function Gone({ item, project }: { item: NeedItem; project: string }) {
 
 function PlanDetail({ item, actions }: DetailProps<NeedItem & { kind: 'plan' }>) {
   const { setState } = useAppState()
+  const isManager = useModuleSettingsStore(s => s.role === 'manager')
   return (
     <DetailLayout footer={
       <div className="flex flex-wrap items-center gap-2">
@@ -123,8 +125,14 @@ function PlanDetail({ item, actions }: DetailProps<NeedItem & { kind: 'plan' }>)
         <Button variant="ghost" onClick={() => actions.hide(item, 'Hidden until the plan changes.')}>Leave it for now</Button>
       </div>
     }>
-      <p>Every task of this plan is ticked off. Archiving it moves its requirements into the project’s specifications and takes it out of the list of open plans.</p>
-      <p className="text-(--color-fg-muted)">Open the plan to look it over and archive it there.</p>
+      {isManager ? (
+        <p>Every task of this plan is done, but the plan itself is not closed yet. Open it to see whether anything is missing.</p>
+      ) : (
+        <>
+          <p>Every task of this plan is ticked off. Archiving it moves its requirements into the project’s specifications and takes it out of the list of open plans.</p>
+          <p className="text-(--color-fg-muted)">Open the plan to look it over and archive it there.</p>
+        </>
+      )}
     </DetailLayout>
   )
 }

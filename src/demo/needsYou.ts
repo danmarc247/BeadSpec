@@ -1,5 +1,5 @@
 import type {
-  AnswerOutcome, CityNeeds, MoveOutcome, NeedKind, NeedsYouItem, PutOffOutcome, SectionInfo, SessionQuestion,
+  AnswerOutcome, CityNeeds, NeedKind, NeedsYouItem, SectionInfo, SessionQuestion,
 } from '../bindings'
 import { hoursAgo } from './data'
 import { CITY_PATH, type createGasCityHandlers } from './gascity'
@@ -13,15 +13,13 @@ const inDays = (count: number) => new Date(Date.now() + count * 86_400_000).toIS
 /** States that the sample issues do not have by themselves, so that every kind of item shows. */
 const STAGED: Record<string, { kind: NeedKind; since: string } & Partial<NeedsYouItem>> = {
   'harbor-s6j': { kind: 'quiet', since: days(9) },
-  'harbor-r2k': { kind: 'due', since: days(1) },
   'harbor-b31': { kind: 'finished', since: days(2), finished_children: 3 },
   'harbor-e8m': { kind: 'circle', since: days(4) },
 }
 const CIRCLE = ['harbor-e8m', 'harbor-w8e']
 
 type NeedsYouHandlers = Pick<CommandHandlers,
-  | 'getNeedsYou' | 'listReplies' | 'listWaitingWork' | 'answerQuestion' | 'putOffIssue' | 'bringBackIssue'
-  | 'closeQuestion' | 'moveSeenIssue' | 'sendComment'
+  | 'getNeedsYou' | 'listReplies' | 'listWaitingWork' | 'answerQuestion' | 'closeQuestion' | 'sendComment'
   | 'getCityNeeds' | 'getSessionQuestion' | 'answerCitySession' | 'replyToCityMail' | 'markCityMail'>
 
 const SESSION = 'pc-harbor-reviewer'
@@ -38,11 +36,17 @@ export function createNeedsYouHandlers(
   project: DemoProject,
   city: ReturnType<typeof createGasCityHandlers>,
 ): NeedsYouHandlers {
-  const putOffUntil = new Map<string, string>([['harbor-u5p', inDays(12)]])
-  const settledStages = new Set<string>()
   const answeredSessions = new Set<string>()
   const readMail = new Set<string>()
   const isStaged = needs === 'default' && scenario === 'default'
+
+  const later = project.tasks.get('harbor-u5p')
+  if (later?.status === 'deferred') project.deferUntil.set(later.id, inDays(12))
+  const due = isStaged ? project.tasks.get('harbor-r2k') : undefined
+  if (due) {
+    due.status = 'deferred'
+    project.deferUntil.set(due.id, days(1))
+  }
 
   const guard = () => {
     if (scenario === 'error') fail('connection_failed: connection refused (127.0.0.1:3307)')
@@ -54,22 +58,27 @@ export function createNeedsYouHandlers(
   const holds = (task: DemoTask) => task.dependents.filter(id => project.get(id).status !== 'closed').length
 
   const toItem = (task: DemoTask): NeedsYouItem | null => {
-    const stage = isStaged && !settledStages.has(task.id) ? STAGED[task.id] : undefined
-    const kind: NeedKind | undefined = task.status === 'deferred' ? undefined
+    const stage = isStaged ? STAGED[task.id] : undefined
+    // After a change it is not quiet any more.
+    const isAsStaged = stage?.kind === 'quiet' ? project.version(task.id) === 1 : task.status === 'open'
+    const until = project.deferUntil.get(task.id)
+    const isPutOff = task.status === 'deferred'
+    const isDue = isPutOff && until !== undefined && Date.parse(until) <= Date.now()
+    const kind: NeedKind | undefined = isPutOff && !isDue ? undefined
       : isQuestion(task) ? 'question'
+      : isDue ? 'due'
       : task.status === 'blocked' && !isWaiting(task) ? 'blocked'
-      : stage?.kind
+      : isAsStaged ? stage?.kind : undefined
     if (!kind) return null
     return {
       id: task.id, title: task.title, issue_type: task.task_type, status: task.status, assignee: task.assignee,
-      priority: task.priority, since: stage?.since ?? task.updated_at, holds: holds(task), kind,
+      priority: task.priority, since: (isDue ? until : stage?.since) ?? task.updated_at, holds: holds(task), kind,
       text: kind === 'question' ? task.description : null,
       reason: kind === 'blocked' ? 'waiting for the maintenance window' : null,
       circle: kind === 'circle' ? CIRCLE.map(id => ({ id, title: project.get(id).title })) : [],
       finished_children: stage?.finished_children ?? 0,
     }
   }
-  const settle = (id: string) => { settledStages.add(id) }
 
   return {
     getNeedsYou: () => {
@@ -78,8 +87,8 @@ export function createNeedsYouHandlers(
       const tasks = open()
       return {
         items: tasks.flatMap(task => toItem(task) ?? []),
-        put_off: tasks.filter(task => task.status === 'deferred').map(task => ({
-          id: task.id, title: task.title, until: putOffUntil.get(task.id) ?? null, is_question: isQuestion(task),
+        put_off: tasks.filter(task => task.status === 'deferred' && toItem(task) === null).map(task => ({
+          id: task.id, title: task.title, until: project.deferUntil.get(task.id) ?? null, is_question: isQuestion(task),
         })),
         waiting_total: tasks.filter(isWaiting).length,
         revision: project.revision,
@@ -124,38 +133,13 @@ export function createNeedsYouHandlers(
       }
       return { kind: 'done' }
     },
-    closeQuestion: (_path, id): MoveOutcome => {
-      const { status, assignee } = project.get(id)
-      if (status === 'closed' || !isQuestion(project.get(id))) return { kind: 'changed', status }
+    closeQuestion: (_path, id): AnswerOutcome => {
+      const { status } = project.get(id)
+      if (status === 'closed' || !isQuestion(project.get(id))) return { kind: 'not_waiting', status }
       project.setField(id, 'status', 'closed')
-      return { kind: 'done', previous_assignee: assignee }
-    },
-    moveSeenIssue: (_path, id, seen, to, assignee): MoveOutcome => {
-      const { status, assignee: previous } = project.get(id)
-      if (status !== seen.status) return { kind: 'changed', status }
-      settle(id)
-      project.setField(id, 'status', to)
-      if (assignee !== null) project.setField(id, 'assignee', assignee)
-      return { kind: 'done', previous_assignee: previous }
+      return { kind: 'done' }
     },
     sendComment: (_path, id, text) => { project.comment(id, text); return null },
-    putOffIssue: (_path, id, until): PutOffOutcome => {
-      const task = project.get(id)
-      if (task.status === 'closed') return { kind: 'changed', status: 'closed' }
-      const previous = { previous_status: task.status, previous_until: putOffUntil.get(id) ?? null }
-      project.setField(id, 'status', 'deferred')
-      putOffUntil.set(id, new Date(`${until}T00:00`).toISOString())
-      return { kind: 'done', ...previous }
-    },
-    bringBackIssue: (_path, id, status, until): PutOffOutcome => {
-      if (project.get(id).status !== 'deferred' && STAGED[id]?.kind !== 'due') return { kind: 'changed', status: project.get(id).status }
-      const previous = { previous_status: 'deferred', previous_until: putOffUntil.get(id) ?? null }
-      if (STAGED[id]?.kind === 'due') settle(id)
-      project.setField(id, 'status', status)
-      if (until) putOffUntil.set(id, until)
-      else putOffUntil.delete(id)
-      return { kind: 'done', ...previous }
-    },
 
     getCityNeeds: async (path): Promise<CityNeeds> => {
       const info: SectionInfo = (await city.getCityOverview(path, false)).info

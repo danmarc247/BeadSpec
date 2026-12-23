@@ -136,6 +136,7 @@ fn a_change_is_outdated_only_when_it_matters() {
         status: "open".into(),
         priority: 2,
         assignee: None,
+        shown: None,
     };
     let taken = issue(json!({"assignee": "ann"}));
     let urgent = issue(json!({"priority": 0}));
@@ -148,6 +149,64 @@ fn a_change_is_outdated_only_when_it_matters() {
     assert!(IssueChange::Priority { priority: 1 }.is_outdated(&seen, &urgent));
     assert!(status("in_progress").is_outdated(&seen, &closed));
     assert!(!label("dock").is_outdated(&seen, &closed));
+}
+
+#[test]
+fn a_change_from_an_old_list_is_outdated_when_its_reason_is_gone() {
+    let put_off = IssueChange::PutOff {
+        until: "2027-01-01".into(),
+    };
+    let seen = |is_question, updated_at: Option<&str>| SeenIssue {
+        id: "B-1".into(),
+        status: "open".into(),
+        priority: 2,
+        assignee: None,
+        shown: Some(Shown {
+            is_question,
+            updated_at: updated_at.map(Into::into),
+        }),
+    };
+    let question = issue(json!({"labels": ["human"]}));
+    let answered = issue(json!({}));
+    assert!(!put_off.is_outdated(&seen(true, None), &question));
+    assert!(put_off.is_outdated(&seen(true, None), &answered));
+    let changed = issue(json!({"updated_at": "2026-01-05T10:00:00.5Z"}));
+    for (at, expected) in [
+        ("2026-01-05T10:00:00Z", false),
+        ("2026-01-01T00:00:00Z", true),
+        ("no date", true),
+    ] {
+        assert_eq!(
+            put_off.is_outdated(&seen(false, Some(at)), &changed),
+            expected,
+            "{at}"
+        );
+    }
+}
+
+#[test]
+fn releasing_takes_the_name_off_in_the_same_command_and_can_be_undone() {
+    let held = issue(json!({"status": "in_progress", "assignee": "ann"}));
+    let free = issue(json!({}));
+    let write = IssueChange::Release.write(&held);
+    assert_eq!(
+        args(&write),
+        "update B-1 --status=open --assignee= --force --if-revision=-42"
+    );
+    assert!(!IssueChange::Release.is_done(&held));
+    assert!(IssueChange::Release.is_done(&free));
+    assert_eq!(
+        args(&restore(&held, &free)),
+        "update B-1 --status=in_progress --assignee=ann"
+    );
+    let seen = SeenIssue {
+        id: "B-1".into(),
+        status: "in_progress".into(),
+        priority: 2,
+        assignee: Some("bob".into()),
+        shown: None,
+    };
+    assert!(IssueChange::Release.is_outdated(&seen, &held));
 }
 
 #[test]
@@ -236,6 +295,7 @@ mod with_a_stand_in {
             status: "open".into(),
             priority: 2,
             assignee: None,
+            shown: None,
         }
     }
     fn row(id: &str, status: &str) -> Value {

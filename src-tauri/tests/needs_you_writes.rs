@@ -3,11 +3,12 @@
 //!
 //! BEADSPEC_TEST_BD=/path/to/bd cargo test --test needs_you_writes -- --ignored
 use beadspec_lib::bd::api::BeadsDataSource;
-use beadspec_lib::commands::needs_you::{
-    answer, bring_back, close_unanswered, load_replies, move_issue, put_off, AnswerOutcome,
-    AnswerThen, MoveOutcome, PutOffOutcome, SeenAs,
+use beadspec_lib::commands::issue_changes::{
+    change_all, undo, ChangeOutcome, IssueChange, IssueState, SeenIssue, Shown, UndoOutcome,
 };
-use beadspec_lib::commands::write::set_issue_status;
+use beadspec_lib::commands::needs_you::{
+    answer, close_unanswered, load_replies, AnswerOutcome, AnswerThen,
+};
 use serde_json::Value;
 use sqlx::types::chrono::Local;
 use std::collections::HashMap;
@@ -25,11 +26,28 @@ fn bd(dir: &Path, actor: &str, args: &[&str]) -> String {
     assert!(output.status.success(), "{args:?}: {output:?}");
     String::from_utf8(output.stdout).unwrap()
 }
-fn seen(status: &str) -> SeenAs {
-    SeenAs {
-        status: status.into(),
-        is_question: true,
+fn seen(id: &str, status: &str, assignee: Option<&str>, is_question: bool) -> SeenIssue {
+    let shown = Shown {
+        is_question,
         updated_at: None,
+    };
+    SeenIssue {
+        id: id.into(),
+        status: status.into(),
+        priority: 2,
+        assignee: assignee.map(Into::into),
+        shown: Some(shown),
+    }
+}
+async fn change(source: &BeadsDataSource, seen: SeenIssue, change: &IssueChange) -> ChangeOutcome {
+    let today = Local::now().date_naive();
+    let mut results = change_all(source, &[seen], change, today).await.unwrap();
+    results.remove(0).outcome
+}
+fn changed(outcome: ChangeOutcome) -> (IssueState, IssueState) {
+    match outcome {
+        ChangeOutcome::Changed { before, after } => (before, after),
+        other => panic!("{other:?}"),
     }
 }
 fn create(dir: &Path, status: &str) -> String {
@@ -106,9 +124,10 @@ async fn answers_and_dates_do_what_the_view_says() {
         })
     );
     // "Reopen" asks the question again.
-    set_issue_status(&source, &closed, "open", false)
-        .await
-        .unwrap();
+    let reopen = IssueChange::Status {
+        status: "open".into(),
+    };
+    changed(change(&source, seen(&closed, "closed", None, false), &reopen).await);
     assert_eq!(state(&source, &closed).await.0, "open");
 
     let back = create(dir, "in_progress");
@@ -127,68 +146,71 @@ async fn answers_and_dates_do_what_the_view_says() {
 
     // Somebody answered it. bd itself would close it all the same.
     let dismissed = close_unanswered(&source, &back).await;
-    assert!(matches!(dismissed, Ok(MoveOutcome::Changed { .. })));
+    assert!(matches!(dismissed, Ok(AnswerOutcome::NotWaiting { .. })));
     assert_eq!(state(&source, &back).await.0, "in_progress");
 
     let held = create(dir, "open");
     bd(dir, "agent", &["update", &held, "--claim"]);
-    let moved = move_issue(&source, &held, &seen("in_progress"), "open", Some("")).await;
-    let previous_assignee = Some("agent".to_owned());
-    assert_eq!(moved, Ok(MoveOutcome::Done { previous_assignee }));
+    let release = IssueChange::Release;
+    let theirs = || seen(&held, "in_progress", Some("agent"), true);
+    let (before, after) = changed(change(&source, theirs(), &release).await);
+    assert_eq!((after.status.as_str(), &after.assignee), ("open", &None));
+    let undone = undo(&source, &release, &before, &after).await;
+    assert!(
+        matches!(undone, Ok(UndoOutcome::Undone { .. })),
+        "{undone:?}"
+    );
+    let (before, after) = changed(change(&source, theirs(), &release).await);
     bd(dir, "somebody", &["update", &held, "--claim"]);
-    let late_undo = move_issue(&source, &held, &seen("open"), "in_progress", Some("agent")).await;
-    assert!(matches!(late_undo, Ok(MoveOutcome::Changed { .. })));
+    let late_undo = undo(&source, &release, &before, &after).await;
+    assert!(matches!(late_undo, Ok(UndoOutcome::ChangedSince { .. })));
     let dismissed = close_unanswered(&source, &held).await;
-    assert!(matches!(dismissed, Ok(MoveOutcome::Done { .. })));
+    assert!(matches!(dismissed, Ok(AnswerOutcome::Done)));
     assert_eq!(state(&source, &held).await.0, "closed");
 
-    let today = Local::now().date_naive();
+    let put_off = IssueChange::PutOff {
+        until: "2099-01-04".into(),
+    };
     for status in ["open", "in_progress", "blocked"] {
-        let id = create(dir, status);
-        let done = put_off(&source, &id, "2099-01-04", today, &seen(status))
-            .await
-            .unwrap();
-        let PutOffOutcome::Done {
-            previous_status,
-            previous_until,
-        } = done
-        else {
-            panic!("{done:?}")
-        };
-        assert_eq!((previous_status.as_str(), &previous_until), (status, &None));
-        assert_eq!(
-            state(&source, &id).await,
-            ("deferred".into(), true, vec![], true)
-        );
-        let undone = bring_back(&source, &id, &previous_status, None).await;
+        let is_held = status == "in_progress";
+        let id = create(dir, if is_held { "open" } else { status });
+        if is_held {
+            bd(dir, "agent", &["update", &id, "--claim"]);
+        }
+        let shown = seen(&id, status, None, true);
+        let (before, after) = changed(change(&source, shown, &put_off).await);
+        let expected = ("deferred".into(), true, vec![], true);
+        assert_eq!(state(&source, &id).await, expected);
+        let undone = undo(&source, &put_off, &before, &after).await;
         assert!(
-            matches!(undone, Ok(PutOffOutcome::Done { .. })),
+            matches!(undone, Ok(UndoOutcome::Undone { .. })),
             "{undone:?}"
         );
-        assert_eq!(
-            state(&source, &id).await,
-            (status.into(), true, vec![], false)
-        );
+        let expected = (status.into(), true, vec![], false);
+        assert_eq!(state(&source, &id).await, expected);
     }
+    // Answered in the meantime: the work that goes on is not put off.
+    let late = change(&source, seen(&back, "in_progress", None, true), &put_off).await;
+    assert!(matches!(late, ChangeOutcome::Conflict { .. }), "{late:?}");
+
     // An issue whose date has passed goes back to exactly that date.
     let late = create(dir, "open");
     bd(dir, "agent", &["defer", &late, "--until=2020-01-04"]);
-    let PutOffOutcome::Done {
-        previous_until: Some(before),
-        ..
-    } = put_off(&source, &late, "2099-01-04", today, &seen("deferred"))
-        .await
-        .unwrap()
-    else {
-        panic!("no date")
-    };
-    bring_back(&source, &late, "deferred", Some(&before))
-        .await
-        .unwrap();
-    assert_eq!(
-        source.get_issue(&late).await.unwrap()["defer_until"],
-        before.as_str()
-    );
+    let date = source.get_issue(&late).await.unwrap()["defer_until"].clone();
+    for next in [&put_off, &reopen] {
+        let shown = seen(&late, "deferred", None, true);
+        let (before, after) = changed(change(&source, shown, next).await);
+        let undone = undo(&source, next, &before, &after).await;
+        assert!(
+            matches!(undone, Ok(UndoOutcome::Undone { .. })),
+            "{undone:?}"
+        );
+        let now = source.get_issue(&late).await.unwrap();
+        assert_eq!(
+            (&now["status"], &now["defer_until"]),
+            (&"deferred".into(), &date)
+        );
+    }
 
     assert_eq!(
         load_replies(&source, &mut HashMap::new())
