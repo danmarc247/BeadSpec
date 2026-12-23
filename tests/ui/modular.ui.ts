@@ -159,4 +159,21 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
     }
     expect((await commandsAsked(page)).slice(before).filter(command => /git|symbol|process/i.test(command))).toEqual([])
   })
+
+  test('Settings fit a small window, with the switch knobs inside their track', async ({ page, openDemo }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await openDemo()
+    await page.getByRole('button', { name: 'Settings' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('switch', { name: 'Gas City' })).toBeVisible()
+    expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0)
+
+    const knobInside = () => dialog.getByRole('switch', { name: 'Gas City' }).evaluate(track => {
+      const [outer, knob] = [track.getBoundingClientRect(), track.firstElementChild!.getBoundingClientRect()]
+      return { inside: knob.left >= outer.left && knob.right <= outer.right, right: knob.left > outer.left + outer.width / 3 }
+    })
+    await expect.poll(knobInside).toEqual({ inside: true, right: true })
+    await dialog.getByRole('switch', { name: 'Gas City' }).click()
+    await expect.poll(knobInside).toEqual({ inside: true, right: false })
+  })
 })

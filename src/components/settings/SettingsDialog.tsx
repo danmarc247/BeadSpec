@@ -97,7 +97,7 @@ function ToggleRow({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={[
-          'w-10 h-6 rounded-full border-0 p-0 transition-colors flex-shrink-0',
+          'w-10 h-6 justify-start rounded-full border-0 p-0 transition-colors flex-shrink-0',
           checked ? 'bg-blue-600' : 'bg-(--color-surface-hi)',
         ].join(' ')}
       >
@@ -178,7 +178,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
             aria-pressed={preset === 'developer'}
             onClick={() => handleApplyPreset('developer')}
             className={[
-              'h-auto flex-col items-start gap-1 rounded-md p-3 text-left font-normal',
+              'h-auto min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-md p-3 text-left font-normal',
               preset === 'developer'
                 ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-fg)'
                 : 'border-(--color-border-strong) bg-(--color-surface-hi) text-(--color-fg-muted) hover:text-(--color-fg)',
@@ -195,7 +195,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
             aria-pressed={preset === 'pm'}
             onClick={() => handleApplyPreset('pm')}
             className={[
-              'h-auto flex-col items-start gap-1 rounded-md p-3 text-left font-normal',
+              'h-auto min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-md p-3 text-left font-normal',
               preset === 'pm'
                 ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-fg)'
                 : 'border-(--color-border-strong) bg-(--color-surface-hi) text-(--color-fg-muted) hover:text-(--color-fg)',
