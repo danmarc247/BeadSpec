@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { listen } from '@tauri-apps/api/event'
 import type { FocusRequest, FocusTarget, FocusView } from '../bindings'
 import { useToast } from '../components/ui/useToast'
+import { useSettings } from '../contexts/SettingsContext'
 import { useAppState } from '../contexts/HashStateContext'
 import { errorMessage } from '../lib/errorMessage'
 import type { AppView } from '../lib/hashState'
@@ -51,6 +52,7 @@ export function useFollowMcp() {
   const { openTask } = useOpenTask()
   const switchProject = useSwitchProject()
   const { toast } = useToast()
+  const { followMcp } = useSettings().settings
 
   const show = async ({ project_path, target }: FocusRequest) => {
     await projectSettled()
@@ -76,17 +78,32 @@ export function useFollowMcp() {
     toast(`An agent opened ${nameOf(target)}`)
   }
 
-  const latest = useRef(show)
-  useEffect(() => { latest.current = show })
+  const latest = useRef({ show, followMcp })
+  useEffect(() => { latest.current = { show, followMcp } })
 
   useEffect(() => {
-    let queue = Promise.resolve()
-    const unlisten = listen<FocusRequest>('mcp_focus', ({ payload }) => {
-      queue = queue
-        .then(() => latest.current(payload))
+    let waiting: FocusRequest | undefined
+    let busy = false
+    const work = async () => {
+      busy = true
+      while (waiting) {
+        const request = waiting
+        waiting = undefined
+        try {
+          // The person may have switched it off while the request waited.
+          if (latest.current.followMcp) await latest.current.show(request)
+        } catch (error) {
+          console.error('[follow] failed:', error)
+        }
         // The next request has to see the state that this one leaves behind.
-        .then(() => new Promise<void>(resolve => { setTimeout(resolve) }))
-        .catch(error => console.error('[follow] failed:', error))
+        await new Promise<void>(resolve => { setTimeout(resolve) })
+      }
+      busy = false
+    }
+    const unlisten = listen<FocusRequest>('mcp_focus', ({ payload }) => {
+      // Only the newest one waits: an agent that asks too often must not keep the window moving.
+      waiting = payload
+      if (!busy) void work()
     })
     return () => { void unlisten.then(stop => stop()) }
   }, [])
