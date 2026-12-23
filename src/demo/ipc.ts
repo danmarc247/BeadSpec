@@ -1,4 +1,4 @@
-import { commands } from '../bindings'
+import { commands, type GitnexusError } from '../bindings'
 
 type Commands = typeof commands
 /** What a command yields once the typed `{ status, data }` wrapper is removed. */
@@ -17,9 +17,9 @@ export type CommandHandlers = {
 /** Tauri plugin calls (store, window, opener) have no bindings, so they are keyed by IPC name. */
 export type RawHandlers = Record<string, (args: Record<string, unknown>) => unknown>
 
-/** Reject the way a Rust `Err(String)` does: with a plain string, not an Error. */
-export function fail(message: string): never {
-  throw message
+/** Reject the way a Rust `Err` does: with the plain value, not an Error. */
+export function fail(error: string | GitnexusError): never {
+  throw error
 }
 
 const wireName = (name: string) => name.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`)

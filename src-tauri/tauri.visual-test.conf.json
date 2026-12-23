@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "BeadSpec Visual Test",
+  "identifier": "com.beadsspec.visualtest",
+  "app": {
+    "windows": [
+      {
+        "title": "BeadSpec",
+        "width": 800,
+        "height": 600,
+        "visible": false,
+        "focus": false,
+        "skipTaskbar": true
+      },
+      {
+        "label": "quick-capture",
+        "url": "quick-capture.html",
+        "title": "Quick Capture",
+        "visible": false,
+        "width": 540,
+        "height": 220,
+        "minWidth": 480,
+        "minHeight": 180,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "decorations": false,
+        "transparent": true,
+        "skipTaskbar": true,
+        "center": true
+      }
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": []
+    }
+  }
+}

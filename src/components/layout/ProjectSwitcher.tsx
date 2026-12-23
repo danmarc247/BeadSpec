@@ -3,7 +3,7 @@ import { load } from '@tauri-apps/plugin-store'
 import { commands, unwrap } from '../../ipc'
 import type { ProjectMeta } from '../../bindings'
 import { useProjectStore, connectProjectWithContext } from '../../hooks/useProject'
-import { usePendingEdits } from '../../hooks/usePendingEdits'
+import { hasUnsavedDescriptions } from '../../stores/descriptionDrafts'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { writeGroupBy } from '../../stores/layoutStore'
@@ -40,7 +40,6 @@ export function ProjectSwitcher() {
   const [showAdd, setShowAdd] = useState(false)
   const [discoveredRigs, setDiscoveredRigs] = useState<ProjectMeta[] | null>(null)
   const ref = useRef<HTMLDivElement>(null)
-  const hasPendingEdits = usePendingEdits(s => s.hasPendingEdits)
 
   const activeName = projects.find(p => p.project_path === activeProject)?.name
     ?? (activeProject ? activeProject.split('/').pop() : 'No project')
@@ -63,10 +62,9 @@ export function ProjectSwitcher() {
   }, [])
 
   const switchProject = async (path: string, adding = false) => {
-    if (hasPendingEdits) {
-      const ok = window.confirm('You have unsaved changes. Discard and switch project?')
+    if (hasUnsavedDescriptions(activeProject)) {
+      const ok = window.confirm('A description in this project has unsaved changes. They are kept as a draft on that issue. Switch project anyway?')
       if (!ok) return
-      usePendingEdits.getState().setHasPendingEdits(false)
     }
     setConnectError(null)
     setConnecting(true)
@@ -100,6 +98,9 @@ export function ProjectSwitcher() {
       setHashState({
         view: undefined,
         taskId: undefined,
+        processId: undefined,
+        symbolId: undefined,
+        impactSymbol: undefined,
         filters: { status: ['open', 'in_progress'] },
         groupBy: null,
         healthTab: undefined,

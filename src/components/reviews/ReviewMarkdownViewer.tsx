@@ -1,18 +1,11 @@
-import { useEditor, EditorContent } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import { Markdown } from 'tiptap-markdown'
-import { EDITOR_CLASSES } from '../shared/proseMirrorClasses'
+import { useActiveProject } from '../../hooks/useProject'
+import { MarkdownView } from '../markdown/MarkdownView'
 
 export function ReviewMarkdownViewer({ body }: { body: string }) {
-  const editor = useEditor({
-    extensions: [StarterKit, Markdown.configure({ html: false })],
-    content: body,
-    editable: false,
-  }, [body])
-
+  const project = useActiveProject()
   return (
-    <div className="max-h-96 overflow-auto border-t border-(--color-border) p-3 text-sm text-(--color-fg-muted) select-text">
-      <EditorContent editor={editor} className={EDITOR_CLASSES} />
+    <div className="max-h-96 overflow-auto border-t border-(--color-border) p-3">
+      <MarkdownView source={body} project={project} />
     </div>
   )
 }

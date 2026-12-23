@@ -1,0 +1,206 @@
+[
+  {
+    "id": "bs-o4i.4",
+    "title": "2.2 Escape HTML in the visitor name",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "owner": "demo@example.invalid",
+    "created_at": "2026-12-23T07:39:38Z",
+    "created_by": "bridge-probe",
+    "updated_at": "2026-12-23T07:39:38Z",
+    "metadata": {
+      "task_ref": "2.2",
+      "local_key": "task-2-2",
+      "openspec_change": "add-greeting"
+    },
+    "labels": [
+      "branch:main",
+      "openspec:add-greeting",
+      "repo:bs",
+      "worktree:bs"
+    ],
+    "dependencies": [
+      {
+        "issue_id": "bs-o4i.4",
+        "depends_on_id": "bs-o4i",
+        "type": "parent-child",
+        "created_at": "2026-12-23T07:39:38Z",
+        "created_by": "bridge-probe",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0,
+    "parent": "bs-o4i"
+  },
+  {
+    "id": "bs-o4i.5",
+    "title": "3.1 Write tests for the greeting page",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "owner": "demo@example.invalid",
+    "created_at": "2026-12-23T07:39:38Z",
+    "created_by": "bridge-probe",
+    "updated_at": "2026-12-23T07:39:38Z",
+    "metadata": {
+      "task_ref": "3.1",
+      "local_key": "task-3-1",
+      "openspec_change": "add-greeting"
+    },
+    "labels": [
+      "branch:main",
+      "openspec:add-greeting",
+      "repo:bs",
+      "worktree:bs"
+    ],
+    "dependencies": [
+      {
+        "issue_id": "bs-o4i.5",
+        "depends_on_id": "bs-o4i",
+        "type": "parent-child",
+        "created_at": "2026-12-23T07:39:38Z",
+        "created_by": "bridge-probe",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0,
+    "parent": "bs-o4i"
+  },
+  {
+    "id": "bs-o4i.3",
+    "title": "2.1 Show the greeting on the page (after 1.2, 1.3)",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "owner": "demo@example.invalid",
+    "created_at": "2026-12-23T07:39:37Z",
+    "created_by": "bridge-probe",
+    "updated_at": "2026-12-23T07:39:37Z",
+    "metadata": {
+      "task_ref": "2.1",
+      "local_key": "task-2-1",
+      "openspec_change": "add-greeting"
+    },
+    "labels": [
+      "branch:main",
+      "openspec:add-greeting",
+      "repo:bs",
+      "worktree:bs"
+    ],
+    "dependencies": [
+      {
+        "issue_id": "bs-o4i.3",
+        "depends_on_id": "bs-o4i",
+        "type": "parent-child",
+        "created_at": "2026-12-23T07:39:37Z",
+        "created_by": "bridge-probe",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0,
+    "parent": "bs-o4i"
+  },
+  {
+    "id": "bs-o4i.2",
+    "title": "1.3 Read the visitor name from the request",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "owner": "demo@example.invalid",
+    "created_at": "2026-12-23T07:39:36Z",
+    "created_by": "bridge-probe",
+    "updated_at": "2026-12-23T07:39:36Z",
+    "metadata": {
+      "task_ref": "1.3",
+      "local_key": "task-1-3",
+      "openspec_change": "add-greeting"
+    },
+    "labels": [
+      "branch:main",
+      "openspec:add-greeting",
+      "repo:bs",
+      "worktree:bs"
+    ],
+    "dependencies": [
+      {
+        "issue_id": "bs-o4i.2",
+        "depends_on_id": "bs-o4i",
+        "type": "parent-child",
+        "created_at": "2026-12-23T07:39:36Z",
+        "created_by": "bridge-probe",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0,
+    "parent": "bs-o4i"
+  },
+  {
+    "id": "bs-o4i",
+    "title": "OpenSpec: add-greeting",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "epic",
+    "owner": "demo@example.invalid",
+    "created_at": "2026-12-23T07:39:35Z",
+    "created_by": "bridge-probe",
+    "updated_at": "2026-12-23T07:39:35Z",
+    "metadata": {
+      "local_key": "epic",
+      "openspec_change": "add-greeting"
+    },
+    "labels": [
+      "branch:main",
+      "openspec:add-greeting",
+      "repo:bs",
+      "worktree:bs"
+    ],
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0
+  },
+  {
+    "id": "bs-o4i.1",
+    "title": "1.2 Add the greeting file",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "owner": "demo@example.invalid",
+    "created_at": "2026-12-23T07:39:35Z",
+    "created_by": "bridge-probe",
+    "updated_at": "2026-12-23T07:39:35Z",
+    "metadata": {
+      "task_ref": "1.2",
+      "local_key": "task-1-2",
+      "openspec_change": "add-greeting"
+    },
+    "labels": [
+      "branch:main",
+      "openspec:add-greeting",
+      "repo:bs",
+      "worktree:bs"
+    ],
+    "dependencies": [
+      {
+        "issue_id": "bs-o4i.1",
+        "depends_on_id": "bs-o4i",
+        "type": "parent-child",
+        "created_at": "2026-12-23T07:39:35Z",
+        "created_by": "bridge-probe",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0,
+    "parent": "bs-o4i"
+  }
+]

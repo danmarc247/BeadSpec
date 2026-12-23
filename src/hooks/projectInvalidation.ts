@@ -4,7 +4,7 @@ const ISSUE_QUERY_FAMILIES = new Set([
   'tasks', 'task', 'task-history', 'doltHistory', 'search', 'breadcrumb-titles',
   'lineage-deps', 'lineage-dependents', 'dep-graph', 'epicSnapshot', 'epicChildren',
   'openspec-beads-progress', 'openspec-dependencies', 'openspec-progress', 'openspec-changes', 'openspec-artifact', 'openspec-doc',
-  'worker-findings', 'activity-feed', 'gitnexus-process-issues',
+  'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'human-queue',
 ])
 
 /** Reconcile every projection of issue state without refreshing another workspace. */

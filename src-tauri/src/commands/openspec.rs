@@ -10,6 +10,10 @@ use crate::commands::external::CommandOutput;
 use crate::commands::read::string_field;
 use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::pool::ProjectRegistry;
+use crate::openspec_tasks::{
+    beads_by_change, parse_tasks, plan_import, plan_sync, replace_if_unchanged,
+    resolve_inside_project, tick, TaskDifference, WriteOutcome,
+};
 use crate::settings::AppSettings;
 use crate::ssh::SshWorkspace;
 use serde_json::Value;
@@ -82,6 +86,8 @@ pub struct SyncReport {
     pub lines_already_correct: u32,
     pub issues_unmatched: u32,
     pub errors: Vec<String>,
+    /// Where `tasks.md` and Beads disagree and a person has to decide.
+    pub differences: Vec<TaskDifference>,
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -643,7 +649,7 @@ pub async fn import_change_to_beads(
     import_open_spec_tasks(&source, &change).await
 }
 
-async fn import_open_spec_tasks(
+pub(crate) async fn import_open_spec_tasks(
     source: &BeadsDataSource,
     change: &str,
 ) -> Result<CommandOutput, String> {
@@ -662,21 +668,23 @@ async fn import_open_spec_tasks(
             ])
             .await?
     } else {
-        std::fs::read_to_string(changes_dir(project_path).join(change).join("tasks.md"))
+        let tasks_path = changes_dir(project_path).join(change).join("tasks.md");
+        let resolved = resolve_inside_project(Path::new(project_path), &tasks_path)
+            .map_err(|error| format!("Cannot read this change's tasks.md: {error}"))?
+            .ok_or_else(|| "Cannot read this change's tasks.md: file not found".to_string())?;
+        std::fs::read_to_string(resolved)
             .map_err(|error| format!("Cannot read this change's tasks.md: {error}"))?
     };
-    let tasks = content
-        .lines()
-        .filter_map(|line| {
-            let title = line.trim_start().strip_prefix("- [ ] ")?;
-            Some((extract_task_num(title)?, title.trim_end()))
-        })
-        .collect::<Vec<_>>();
-    if tasks.is_empty() {
+    let tasks = parse_tasks(&content);
+    if !tasks.iter().any(|task| !task.checked) {
         return Err("This change has no unchecked numbered tasks to import".into());
     }
     let mut refs = std::collections::HashSet::new();
-    if tasks.iter().any(|(task_ref, _)| !refs.insert(task_ref)) {
+    if tasks
+        .iter()
+        .filter(|task| !task.checked)
+        .any(|task| !refs.insert(task.number))
+    {
         return Err("This change has duplicate unchecked task numbers".into());
     }
 
@@ -684,85 +692,99 @@ async fn import_open_spec_tasks(
     static IMPORT_GATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _import = IMPORT_GATE.lock().await;
     let label = format!("openspec:{change}");
-    let query = format!("label={label}");
-    let issues: Vec<Value> = serde_json::from_str(
-        &source
-            .run_cli(&["query", &query, "--limit", "0", "--json"])
-            .await?,
-    )
-    .map_err(|error| format!("Cannot read the existing import: {error}"))?;
-    let workspace = crate::commands::external::derive_workspace_context(project_path).await?;
-    let labels = format!(
-        "{label},{},{},{}",
-        workspace.label_branch, workspace.label_worktree, workspace.label_repo
-    );
-    let epic = issues
-        .iter()
-        .find(|issue| issue["issue_type"] == "epic" && issue["status"] != "deleted");
-    let epic_id = if let Some(epic) = epic {
-        string_field(epic, "id")
-    } else {
-        let title = format!("OpenSpec: {change}");
-        let metadata =
-            serde_json::json!({"openspec_change": change, "local_key": "epic"}).to_string();
-        let created = source
-            .run_cli(&[
-                "create",
-                "--type",
-                "epic",
-                "--title",
-                &title,
-                "--labels",
-                &labels,
-                "--metadata",
-                &metadata,
-                "--json",
-            ])
-            .await?;
-        let issue: Value = serde_json::from_str(&created)
-            .map_err(|error| format!("Cannot read the created epic: {error}"))?;
-        string_field(&issue, "id")
-    };
-    if epic_id.is_empty() {
-        return Err("Beads did not return an ID for the import epic".into());
+    let query = format!("label={label} OR spec=\"openspec/changes/{change}/tasks.md#*\"");
+    let raw = source
+        .run_cli(&["query", &query, "--all", "--limit", "0", "--json"])
+        .await?;
+    let issues: Vec<Value> = serde_json::from_str::<Option<Vec<Value>>>(&raw)
+        .map_err(|error| format!("Cannot read the existing import: {error}"))?
+        .unwrap_or_default();
+
+    let plan = plan_import(change, &tasks, &issues);
+    let mut epic_id = plan.epic.as_ref().map(|epic| epic.id.clone());
+    let mut created = 0;
+
+    if !plan.create.is_empty() {
+        let workspace = crate::commands::external::derive_workspace_context(project_path).await?;
+        let labels = format!(
+            "{label},{},{},{}",
+            workspace.label_branch, workspace.label_worktree, workspace.label_repo
+        );
+        let parent_id = match epic_id {
+            Some(ref id) if !id.is_empty() => id.clone(),
+            _ => {
+                let title = format!("OpenSpec: {change}");
+                let metadata =
+                    serde_json::json!({"openspec_change": change, "local_key": "epic"}).to_string();
+                let created_epic = source
+                    .run_cli(&[
+                        "create",
+                        "--type",
+                        "epic",
+                        "--title",
+                        &title,
+                        "--labels",
+                        &labels,
+                        "--metadata",
+                        &metadata,
+                        "--json",
+                    ])
+                    .await?;
+                let issue: Value = serde_json::from_str(&created_epic)
+                    .map_err(|error| format!("Cannot read the created epic: {error}"))?;
+                let id = string_field(&issue, "id");
+                if id.is_empty() {
+                    return Err("Beads did not return an ID for the import epic".into());
+                }
+                epic_id = Some(id.clone());
+                id
+            }
+        };
+
+        for task in &plan.create {
+            let metadata = serde_json::json!({
+                "openspec_change": change,
+                "task_ref": task.number,
+                "local_key": format!("task-{}", task.number.replace('.', "-")),
+            })
+            .to_string();
+            source
+                .run_cli(&[
+                    "create",
+                    "--type",
+                    "task",
+                    "--title",
+                    &task.title,
+                    "--parent",
+                    &parent_id,
+                    "--spec-id",
+                    &task.spec_id,
+                    "--labels",
+                    &labels,
+                    "--metadata",
+                    &metadata,
+                    "--json",
+                ])
+                .await?;
+            created += 1;
+        }
     }
 
-    let mut created = 0;
-    for (task_ref, title) in tasks {
-        if issues.iter().any(|issue| {
-            issue["status"] != "deleted"
-                && (issue["metadata"]["task_ref"].as_str() == Some(task_ref.as_str())
-                    || extract_task_num(&string_field(issue, "title")).as_ref() == Some(&task_ref))
-        }) {
-            continue;
+    let mut stdout = match &epic_id {
+        Some(id) if !id.is_empty() => format!("Created {created} tasks under {id}."),
+        _ => format!("Created {created} tasks."),
+    };
+    if !plan.held.is_empty() {
+        stdout.push_str("\nHeld (needs review):");
+        for diff in &plan.held {
+            let task_label = diff.task.as_deref().unwrap_or("unknown task");
+            let ids = diff.issue_ids.join(", ");
+            stdout.push_str(&format!("\n- {task_label} ({ids})"));
         }
-        let metadata = serde_json::json!({
-            "openspec_change": change,
-            "task_ref": task_ref,
-            "local_key": format!("task-{}", task_ref.replace('.', "-")),
-        })
-        .to_string();
-        source
-            .run_cli(&[
-                "create",
-                "--type",
-                "task",
-                "--title",
-                title,
-                "--parent",
-                &epic_id,
-                "--labels",
-                &labels,
-                "--metadata",
-                &metadata,
-                "--json",
-            ])
-            .await?;
-        created += 1;
     }
 
     Ok(CommandOutput {
-        stdout: format!("Created {created} tasks under {epic_id}."),
+        stdout,
         stderr: String::new(),
         exit_code: 0,
     })
@@ -772,29 +794,19 @@ async fn import_open_spec_tasks(
 
 /// Reconcile every active OpenSpec change's `tasks.md` against Beads issue status.
 ///
-/// For each active change that has issues tagged `openspec:<change-id>`, flip the
-/// matching `- [ ]`/`- [x]` checkbox to reflect the current bd status:
-/// `closed → [x]`, anything else → `[ ]`.
-/// Lines that have no backing bd issue are left unchanged.
+/// Ticks tasks whose linked Beads issues are all closed. Never removes an existing
+/// tick; disagreements are reported in `SyncReport::differences`.
 /// This function never returns an error — failures are collected in `SyncReport::errors`.
 pub async fn reconcile_tasks_checkboxes(
     project_path: &str,
     source: &BeadsDataSource,
 ) -> SyncReport {
-    let mut report = SyncReport {
-        changes_scanned: 0_u32,
-        lines_flipped: 0_u32,
-        lines_already_correct: 0_u32,
-        issues_unmatched: 0_u32,
-        errors: vec![],
-    };
-
     if project_path.starts_with("ssh://") {
-        return report;
+        return empty_sync_report();
     }
     let base = changes_dir(project_path);
-    let change_slugs: Vec<String> = match std::fs::read_dir(&base) {
-        Err(_) => return report,
+    let mut change_slugs: Vec<String> = match std::fs::read_dir(&base) {
+        Err(_) => return empty_sync_report(),
         Ok(entries) => entries
             .flatten()
             .filter_map(|e| {
@@ -811,89 +823,113 @@ pub async fn reconcile_tasks_checkboxes(
             })
             .collect(),
     };
+    change_slugs.sort();
+    if change_slugs.is_empty() {
+        return empty_sync_report();
+    }
 
-    let snapshot = match source.snapshot().await {
-        Ok(snapshot) => snapshot,
+    let all_issues = source.list_issues().await;
+    reconcile_tasks_with_issues(project_path, &change_slugs, all_issues)
+}
+
+fn empty_sync_report() -> SyncReport {
+    SyncReport {
+        changes_scanned: 0,
+        lines_flipped: 0,
+        lines_already_correct: 0,
+        issues_unmatched: 0,
+        errors: vec![],
+        differences: vec![],
+    }
+}
+
+fn reconcile_tasks_with_issues(
+    project_path: &str,
+    change_slugs: &[String],
+    all_issues: Result<Vec<Value>, String>,
+) -> SyncReport {
+    let mut report = empty_sync_report();
+    let all_issues = match all_issues {
+        Ok(issues) => issues,
         Err(error) => {
             report.errors.push(format!("bd list failed: {error}"));
             return report;
         }
     };
-    for change_id in &change_slugs {
+
+    let project_root = Path::new(project_path);
+    let base = changes_dir(project_path);
+    let by_change = beads_by_change(&all_issues);
+
+    for change_id in change_slugs {
         report.changes_scanned = report.changes_scanned.saturating_add(1);
-        // Build task_num → is_closed map from issue titles.
-        let mut status_map: std::collections::HashMap<String, bool> =
-            std::collections::HashMap::new();
-        for row in snapshot.change_issues(change_id) {
-            if let Some(num) = extract_task_num(&row.task.title) {
-                status_map.insert(num, row.task.status == "closed");
-            } else {
-                report.issues_unmatched = report.issues_unmatched.saturating_add(1);
-            }
-        }
-
-        // Read tasks.md; skip if missing (e.g. change was archived mid-session).
+        let beads = by_change.get(change_id).map(Vec::as_slice).unwrap_or(&[]);
         let tasks_path = base.join(change_id).join("tasks.md");
-        if !tasks_path.exists() {
-            continue;
-        }
-        let content = match std::fs::read_to_string(&tasks_path) {
-            Ok(c) => c,
-            Err(e) => {
-                report
-                    .errors
-                    .push(format!("{change_id}/tasks.md: read failed: {e}"));
-                continue;
-            }
-        };
 
-        // Walk lines; flip checkboxes where bd status disagrees.
-        let mut new_lines: Vec<String> = Vec::with_capacity(content.lines().count() + 1);
-        let mut changed = false;
-
-        for line in content.lines() {
-            if let Some((is_checked, num)) = parse_task_line(line) {
-                if let Some(&is_closed) = status_map.get(&num) {
-                    if is_checked == is_closed {
-                        report.lines_already_correct =
-                            report.lines_already_correct.saturating_add(1);
-                        new_lines.push(line.to_string());
-                    } else {
-                        // Splice the new marker in place.
-                        let leading = line.len() - line.trim_start().len();
-                        let marker_byte_pos = leading + 3;
-                        let mut bytes = line.as_bytes().to_vec();
-                        bytes[marker_byte_pos] = if is_closed { b'x' } else { b' ' };
-                        new_lines
-                            .push(String::from_utf8(bytes).unwrap_or_else(|_| line.to_string()));
-                        report.lines_flipped = report.lines_flipped.saturating_add(1);
-                        changed = true;
-                    }
-                } else {
-                    // No bd issue for this row — leave unchanged.
-                    new_lines.push(line.to_string());
+        for attempt in 0..2 {
+            let resolved = match resolve_inside_project(project_root, &tasks_path) {
+                Ok(Some(path)) => path,
+                Ok(None) => break,
+                Err(error) => {
+                    report.errors.push(format!("{change_id}/tasks.md: {error}"));
+                    break;
                 }
-            } else {
-                new_lines.push(line.to_string());
-            }
-        }
+            };
+            let before = match std::fs::read(&resolved) {
+                Ok(bytes) => bytes,
+                Err(error) => {
+                    report
+                        .errors
+                        .push(format!("{change_id}/tasks.md: read failed: {error}"));
+                    break;
+                }
+            };
+            let content = match String::from_utf8(before.clone()) {
+                Ok(text) => text,
+                Err(error) => {
+                    report
+                        .errors
+                        .push(format!("{change_id}/tasks.md: invalid UTF-8: {error}"));
+                    break;
+                }
+            };
 
-        if changed {
-            let mut new_content = new_lines.join("\n");
-            if content.ends_with('\n') {
-                new_content.push('\n');
+            let tasks = parse_tasks(&content);
+            let plan = plan_sync(change_id, &tasks, beads);
+            if plan.ticks.is_empty() {
+                report.lines_already_correct = report
+                    .lines_already_correct
+                    .saturating_add(plan.already_correct);
+                report.issues_unmatched = report.issues_unmatched.saturating_add(plan.unmatched);
+                report.differences.extend(plan.differences);
+                break;
             }
-            // Atomic-ish write: temp file + rename avoids writing a partial file into the watcher path.
-            let tmp_path = base.join(change_id).join("tasks.md.tmp");
-            if let Err(e) = std::fs::write(&tmp_path, &new_content) {
-                report
-                    .errors
-                    .push(format!("{change_id}/tasks.md: write failed: {e}"));
-            } else if let Err(e) = std::fs::rename(&tmp_path, &tasks_path) {
-                report
-                    .errors
-                    .push(format!("{change_id}/tasks.md: rename failed: {e}"));
-                let _ = std::fs::remove_file(&tmp_path);
+
+            let updated = tick(&content, &plan.ticks);
+            match replace_if_unchanged(project_root, &tasks_path, &before, &updated) {
+                Ok(WriteOutcome::Written) => {
+                    report.lines_flipped = report
+                        .lines_flipped
+                        .saturating_add(u32::try_from(plan.ticks.len()).unwrap_or(u32::MAX));
+                    report.lines_already_correct = report
+                        .lines_already_correct
+                        .saturating_add(plan.already_correct);
+                    report.issues_unmatched =
+                        report.issues_unmatched.saturating_add(plan.unmatched);
+                    report.differences.extend(plan.differences);
+                    break;
+                }
+                Ok(WriteOutcome::ChangedSinceRead) if attempt == 0 => continue,
+                Ok(WriteOutcome::ChangedSinceRead) => {
+                    report.errors.push(format!(
+                        "{change_id}/tasks.md: changed while syncing; write skipped"
+                    ));
+                    break;
+                }
+                Err(error) => {
+                    report.errors.push(format!("{change_id}/tasks.md: {error}"));
+                    break;
+                }
             }
         }
     }
@@ -1253,6 +1289,141 @@ mod tests {
     fn slug_extraction_rejects_non_openspec() {
         assert_eq!(extract_slug("branch:main"), None);
         assert_eq!(extract_slug("openspecX:foo"), None);
+    }
+
+    #[test]
+    fn failed_issue_list_writes_nothing_to_tasks_md() {
+        let dir = tempfile::tempdir().unwrap();
+        let change_dir = dir.path().join("openspec/changes/add-greeting");
+        std::fs::create_dir_all(&change_dir).unwrap();
+        let tasks_path = change_dir.join("tasks.md");
+        let original = b"- [ ] 1.1 First\r\n- [x] 1.2 Hand ticked\r\n";
+        std::fs::write(&tasks_path, original).unwrap();
+
+        let report = reconcile_tasks_with_issues(
+            dir.path().to_str().unwrap(),
+            &["add-greeting".to_string()],
+            Err("simulated bd list failure".into()),
+        );
+        assert_eq!(report.changes_scanned, 0);
+        assert_eq!(report.lines_flipped, 0);
+        assert_eq!(report.errors.len(), 1);
+        assert!(report.errors[0].contains("simulated bd list failure"));
+        assert_eq!(std::fs::read(&tasks_path).unwrap(), original);
+        let entries: Vec<_> = std::fs::read_dir(&change_dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(entries, [std::ffi::OsStr::new("tasks.md")]);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn reconcile_tasks_checkboxes_failed_list_writes_nothing() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let beads_dir = dir.path().join(".beads");
+        let change_dir = dir.path().join("openspec/changes/add-greeting");
+        std::fs::create_dir_all(&beads_dir).unwrap();
+        std::fs::create_dir_all(&change_dir).unwrap();
+        let tasks_path = change_dir.join("tasks.md");
+        let original = b"- [ ] 1.1 First\n- [x] 1.2 Second\n";
+        std::fs::write(&tasks_path, original).unwrap();
+
+        let fake_bd = dir.path().join("fake-bd.sh");
+        let script = format!(
+            "#!/bin/sh\n\
+             case \" $* \" in\n\
+               *' version'*) echo 'bd version 1.4.1' ;;\n\
+               *' context '*) printf '{{\"beads_dir\":\"{}\",\"backend\":\"cli\",\"dolt_mode\":\"embedded\"}}\\n' ;;\n\
+               *' list '*) echo 'database locked' >&2; exit 1 ;;\n\
+               *) exit 1 ;;\n\
+             esac\n",
+            beads_dir.display()
+        );
+        std::fs::write(&fake_bd, script).unwrap();
+        std::fs::set_permissions(&fake_bd, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let project = dir.path().to_str().unwrap();
+        let source = BeadsDataSource::connect(project, fake_bd.to_str().unwrap(), "tester")
+            .await
+            .unwrap();
+        let report = reconcile_tasks_checkboxes(project, &source).await;
+        assert_eq!(report.lines_flipped, 0);
+        assert_eq!(report.changes_scanned, 0);
+        assert_eq!(report.errors.len(), 1);
+        assert!(report.errors[0].contains("database locked"));
+        assert_eq!(std::fs::read(&tasks_path).unwrap(), original);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn reconcile_refuses_escaping_symlink_and_leaves_target_untouched() {
+        let outside = tempfile::tempdir().unwrap();
+        let secret = outside.path().join("secret.md");
+        std::fs::write(&secret, b"- [ ] 1.1 Outside task\n").unwrap();
+
+        let project = tempfile::tempdir().unwrap();
+        let change_dir = project.path().join("openspec/changes/add-greeting");
+        std::fs::create_dir_all(&change_dir).unwrap();
+        std::os::unix::fs::symlink(&secret, change_dir.join("tasks.md")).unwrap();
+
+        let issues = vec![serde_json::json!({
+            "id": "b-1",
+            "title": "1.1 Outside task",
+            "status": "closed",
+            "issue_type": "task",
+            "labels": ["openspec:add-greeting"]
+        })];
+        let report = reconcile_tasks_with_issues(
+            project.path().to_str().unwrap(),
+            &["add-greeting".to_string()],
+            Ok(issues),
+        );
+        assert_eq!(report.lines_flipped, 0);
+        assert_eq!(report.errors.len(), 1);
+        assert!(report.errors[0].contains("outside project directory"));
+        assert_eq!(std::fs::read(&secret).unwrap(), b"- [ ] 1.1 Outside task\n");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn import_refuses_escaping_symlink() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let outside = tempfile::tempdir().unwrap();
+        let secret = outside.path().join("secret.md");
+        std::fs::write(&secret, b"- [ ] 1.1 Outside task\n").unwrap();
+
+        let dir = tempfile::tempdir().unwrap();
+        let beads_dir = dir.path().join(".beads");
+        let change_dir = dir.path().join("openspec/changes/add-greeting");
+        std::fs::create_dir_all(&beads_dir).unwrap();
+        std::fs::create_dir_all(&change_dir).unwrap();
+        std::os::unix::fs::symlink(&secret, change_dir.join("tasks.md")).unwrap();
+
+        let fake_bd = dir.path().join("fake-bd.sh");
+        let script = format!(
+            "#!/bin/sh\n\
+             case \" $* \" in\n\
+               *' version'*) echo 'bd version 1.4.1' ;;\n\
+               *' context '*) printf '{{\"beads_dir\":\"{}\",\"backend\":\"cli\",\"dolt_mode\":\"embedded\"}}\\n' ;;\n\
+               *) echo 'unexpected bd invocation' >&2; exit 1 ;;\n\
+             esac\n",
+            beads_dir.display()
+        );
+        std::fs::write(&fake_bd, script).unwrap();
+        std::fs::set_permissions(&fake_bd, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let project = dir.path().to_str().unwrap();
+        let source = BeadsDataSource::connect(project, fake_bd.to_str().unwrap(), "tester")
+            .await
+            .unwrap();
+        let err = import_open_spec_tasks(&source, "add-greeting")
+            .await
+            .unwrap_err();
+        assert!(err.contains("outside project directory"), "{err}");
     }
 }
 
