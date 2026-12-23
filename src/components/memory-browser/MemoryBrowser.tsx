@@ -53,7 +53,7 @@ export function MemoryBrowser() {
 
   if (!project) return (
     <div className="h-full flex flex-col overflow-hidden">
-      <PanelHeader title="Memory" description="Browse Ruflo memory entries by namespace" />
+      <PanelHeader title="Memory" description="Browse Ruflo memory entries by namespace" help="beadspec.memory" />
       <EmptyState
         icon={<Icon name="FolderOpen" size="lg" />}
         title="No project connected"
@@ -66,7 +66,7 @@ export function MemoryBrowser() {
     <div className="h-full flex flex-col overflow-hidden">
       <PanelHeader
         title="Memory"
-        description="Browse Ruflo memory entries by namespace"
+        description="Browse Ruflo memory entries by namespace" help="beadspec.memory"
         actions={(
           <>
             <IconButton label="Refresh memory" onClick={() => query.refetch()} className={iconButtonClass}>

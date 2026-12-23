@@ -22,9 +22,9 @@ export function HumanQueueToggle({ task, project }: Props) {
           variant="secondary"
           size="xs"
           onClick={toggle}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 hover:border-amber-500/20 hover:text-amber-400 transition-colors"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-(--color-warning-subtle) border border-(--color-warning)/40 text-(--color-warning-fg) hover:border-(--color-warning) transition-colors"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+          <span className="w-1.5 h-1.5 rounded-full bg-(--color-warning)" />
           Needs decision
         </Button>
       </Tooltip>
@@ -37,7 +37,7 @@ export function HumanQueueToggle({ task, project }: Props) {
         variant="ghost"
         size="xs"
         onClick={toggle}
-        className="h-auto border-0 px-0 py-0 text-xs font-normal text-(--color-fg-subtle) hover:text-amber-400"
+        className="h-auto border-0 px-0 py-0 text-xs font-normal text-(--color-fg-subtle) hover:text-(--color-fg)"
       >
         Flag for decision
       </Button>

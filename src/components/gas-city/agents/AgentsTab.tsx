@@ -13,20 +13,30 @@ import { SearchField } from '../shared/SearchField'
 import { AgentStatePill, Pill } from '../shared/StatePill'
 import { Term } from '../shared/Term'
 import { useCity } from '../shared/cityContext'
-import { useAgents } from '../useGasCity'
+import { shownState, stuckBeads } from '../shared/tone'
+import { useAgents, useOverview } from '../useGasCity'
 import { setUpAs, sizeText } from './agentText'
 
 export function AgentsTab() {
   const [search, setSearch] = useState('')
   const query = useAgents()
+  const overview = useOverview()
+  const stuck = stuckBeads(overview.data?.stuck ?? [])
   return (
     <CitySection query={query} needs="city" what="agents">
-      {data => <AgentList data={data} search={search} onSearch={setSearch} />}
+      {data => <AgentList data={data} search={search} stuck={stuck} onSearch={setSearch} />}
     </CitySection>
   )
 }
 
-function AgentList({ data, search, onSearch }: { data: CityAgents; search: string; onSearch: (value: string) => void }) {
+interface AgentListProps {
+  data: CityAgents
+  search: string
+  stuck: ReadonlySet<string>
+  onSearch: (value: string) => void
+}
+
+function AgentList({ data, search, stuck, onSearch }: AgentListProps) {
   const found = data.agents.filter(agent => matches(search, agent.name, agent.provider, agent.description, agent.session?.active_bead?.title, agent.session?.active_bead?.id))
   const own = found.filter(agent => !agent.housekeeping)
   const helpers = found.filter(agent => agent.housekeeping)
@@ -48,7 +58,7 @@ function AgentList({ data, search, onSearch }: { data: CityAgents; search: strin
       )}
       {places.map(rig => (
         <Panel key={rig ?? ''} icon={rig ? 'Building' : 'Landmark'} title={rig ? <>Rig {rig}</> : <><Term id="hq">HQ</Term>, for the whole city</>}>
-          <AgentRows agents={own.filter(agent => agent.rig === rig)} known={known} />
+          <AgentRows agents={own.filter(agent => agent.rig === rig)} stuck={stuck} known={known} />
         </Panel>
       ))}
       {data.other_sessions.length > 0 && (
@@ -65,14 +75,14 @@ function AgentList({ data, search, onSearch }: { data: CityAgents; search: strin
       )}
       {helpers.length > 0 && (
         <Fold open={search !== ''} summary={`${helpers.length} built-in helpers that keep the city healthy`}>
-          <AgentRows agents={helpers} known={known} />
+          <AgentRows agents={helpers} stuck={stuck} known={known} />
         </Fold>
       )}
     </>
   )
 }
 
-function AgentRows({ agents, known }: { agents: AgentRow[]; known: boolean }) {
+function AgentRows({ agents, stuck, known }: { agents: AgentRow[]; stuck: ReadonlySet<string>; known: boolean }) {
   return (
     <ul className="divide-y divide-(--color-border)">
       {agents.map(agent => (
@@ -84,7 +94,7 @@ function AgentRows({ agents, known }: { agents: AgentRow[]; known: boolean }) {
                 {[agent.description, setUpAs(agent), agent.provider && `Uses ${agent.provider}`, sizeText(agent.scale)].filter(Boolean).join('. ') || 'No description'}
               </p>
             </div>
-            {known ? <AgentStatePill state={agent.state} /> : <Pill tone="neutral">State not known</Pill>}
+            {known ? <AgentStatePill state={shownState(agent, stuck)} /> : <Pill tone="neutral">State not known</Pill>}
           </div>
           {agent.session && <SessionFacts session={agent.session} />}
         </li>

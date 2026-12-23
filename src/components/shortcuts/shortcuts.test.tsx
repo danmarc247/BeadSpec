@@ -20,6 +20,13 @@ function dialog(): HTMLElement | null {
   return document.querySelector('[role=dialog][data-state=open]')
 }
 
+const help = () => document.querySelector('aside[aria-label="Help"]')!.textContent
+
+async function openShortcutList() {
+  await ctrl('k', 'KeyK')
+  await click(find('[role=dialog] button', 'Keyboard shortcuts'))
+}
+
 describe('app shortcuts', () => {
   it('opens the palette while typing, and Settings from there on', async () => {
     await renderApp()
@@ -33,28 +40,35 @@ describe('app shortcuts', () => {
     expect(find('[role=dialog] h2', 'Settings')).toBeTruthy()
   })
 
-  it('lists every shortcut with Ctrl on this computer, and closes with ? too', async () => {
+  it('lists every shortcut with Ctrl on this computer', async () => {
     await renderApp()
-    await press({ key: '?', code: 'Slash', shiftKey: true })
-    expect(dialog()!.textContent).toContain('Split pane downCtrl+Shift+\\')
-    expect(dialog()!.textContent).toContain('Quick CaptureCtrl+Shift+N')
-    expect(dialog()!.textContent).not.toContain('⌘')
-    await press({ key: '?', code: 'Slash', shiftKey: true })
-    expect(dialog()).toBeNull()
+    await openShortcutList()
+    expect(help()).toContain('Split pane downCtrl+Shift+\\')
+    expect(help()).toContain('Quick CaptureCtrl+Shift+N')
+    expect(help()).toContain('Open help? or F1')
+    expect(help()).toContain('Back to the issue you came from')
+    expect(help()).not.toContain('⌘')
   })
 
   it('offers the shortcut list in the palette', async () => {
     await renderApp()
     await ctrl('k', 'KeyK')
     await click(find('[role=dialog] [role=option]', /^Keyboard shortcuts/))
-    expect(dialog()!.textContent).toContain('Back to the issue you came from')
+    expect(help()).toContain('Back to the issue you came from')
+  })
+
+  it('says when another app holds the Quick Capture keys', async () => {
+    await renderApp({ handlers: { get_shortcut_status: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: false }) } })
+    await openShortcutList()
+    expect(help()).toContain('Another app uses these keys')
   })
 
   it('shows the Mac symbols on a Mac', async () => {
     vi.spyOn(window.navigator, 'platform', 'get').mockReturnValue('MacIntel')
     await renderApp()
-    await press({ key: '?', code: 'Slash', shiftKey: true })
-    expect(dialog()!.textContent).toContain('Open settings⌘,')
+    await press({ key: 'k', code: 'KeyK', metaKey: true })
+    await click(find('[role=dialog] button', 'Keyboard shortcuts'))
+    expect(help()).toContain('Open settings⌘,')
     vi.restoreAllMocks()
   })
 

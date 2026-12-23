@@ -143,7 +143,7 @@ Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 | UI state | Zustand |
 | Styling | Tailwind CSS 4 |
 | Rich text | TipTap 3 |
-| Graphs | React Flow + Cytoscape.js |
+| Graphs | React Flow |
 | Drag and drop | dnd-kit |
 | Keyboard shortcuts | `react-hotkeys-hook` |
 | Error types | `thiserror` |

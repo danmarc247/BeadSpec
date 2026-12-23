@@ -4,7 +4,7 @@ test('Settings → Tools & Updates shows all 4 tools, update badge, and read-onl
   page,
   openDemo,
 }) => {
-  await openDemo()
+  await openDemo({ gitnexus: 'off' })
   await expect(issueRow(page, ISSUE.title)).toBeVisible()
 
   await page.getByRole('button', { name: 'Settings' }).click()

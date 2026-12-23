@@ -84,7 +84,8 @@ export const APP_ACTIONS: readonly Action[] = [
   },
   { id: 'app.project', group: 'app', label: 'Open another project', icon: 'FolderOpen', level: 'A', undo: 'nothing', keywords: 'switch folder', run: ({ services }) => services.switchProject() },
   { id: 'app.refresh', group: 'app', label: 'Refresh', icon: 'RefreshCw', shortcut: 'refresh', level: 'A', undo: 'nothing', keywords: 'reload', run: ({ services }) => services.refresh() },
-  { id: 'app.shortcuts', group: 'app', label: 'Keyboard shortcuts', icon: 'Keyboard', shortcut: 'help', level: 'A', undo: 'nothing', keywords: 'keys help', run: ({ services }) => services.openShortcuts() },
+  { id: 'app.help', group: 'app', label: 'Help', icon: 'CircleHelp', shortcut: 'help', level: 'A', undo: 'nothing', keywords: 'guide explain glossary words', run: ({ services }) => services.openHelp() },
+  { id: 'app.shortcuts', group: 'app', label: 'Keyboard shortcuts', icon: 'Keyboard', level: 'A', undo: 'nothing', keywords: 'keys help', run: ({ services }) => services.openShortcuts() },
   { id: 'app.settings', group: 'app', label: 'Settings', icon: 'Settings', shortcut: 'settings', level: 'A', undo: 'nothing', keywords: 'preferences options', run: ({ services }) => services.openSettings() },
   ...SETTINGS,
 ]

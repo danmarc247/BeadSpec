@@ -13,13 +13,14 @@ import { errorMessage } from '../../lib/errorMessage'
 import type { IssueInfo } from '../../lib/issueChanges'
 import { useChangeHistory } from '../../stores/changeHistory'
 import { draftKey, getDraft, startDraft } from '../../stores/descriptionDrafts'
+import { openHelp, topicPage } from '../../stores/help'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import { openNewIssue } from '../../stores/newIssue'
 import { useSelection } from '../../stores/selection'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { useViews } from '../layout/useViews'
 import { openSettingsDialog } from '../settings/SettingsDialog'
-import { openShortcutModal } from '../shortcuts/ShortcutModal'
+import { useViewTopic } from '../help/useHelp'
 import { useToast } from '../ui/useToast'
 import { useCurrentIssue } from './uiState'
 
@@ -81,7 +82,8 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
   const openspec = useFeatureFlag('openspec')
   const gascity = useModuleSettingsStore(state => state.enableGasCity)
   const git = useModuleSettingsStore(state => state.enableGitCodeViews)
-  const preset = useModuleSettingsStore(state => state.preset)
+  const role = useModuleSettingsStore(state => state.role)
+  const viewTopic = useViewTopic()
   const actor = settings.actor.trim()
 
   const read = (given?: readonly IssueInfo[]): ActionContext => {
@@ -142,7 +144,8 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       newIssue: parent => openNewIssue(project, parent),
       show: setState,
       openSettings: showSettings,
-      openShortcuts: openShortcutModal,
+      openHelp: () => openHelp(topicPage(viewTopic)),
+      openShortcuts: () => openHelp({ kind: 'shortcuts' }),
       switchProject: () => useProjectStore.getState().setSwitcherOpen(true),
       refresh: () => void client.invalidateQueries(),
     }
@@ -151,7 +154,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       project: project ? projectRef(project) : null,
       hasBeads,
       modules: { openspec, gascity, git, ruflo: views.some(view => view.id === 'memory') },
-      audience: preset === 'pm' ? 'manager' : 'developer',
+      audience: role,
       actor,
       views,
       currentView: activeView,

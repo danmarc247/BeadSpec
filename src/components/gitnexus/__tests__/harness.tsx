@@ -27,7 +27,9 @@ export function gitnexusStatus(patch: Partial<GitnexusStatus> = {}): GitnexusSta
     commits_behind: 0,
     symbols: 3123,
     flows: 300,
+    files: null,
     analyzing: false,
+    analyzing_seconds: null,
     analyze_error: null,
     ...patch,
   }
@@ -44,12 +46,12 @@ let root: Root | undefined
 let host: HTMLDivElement
 
 /** Render inside the app's providers, with the Tauri side answered by `handlers`. */
-export async function renderApp(ui: ReactNode, handlers: Record<string, Handler>) {
+export async function renderApp(ui: ReactNode, handlers: Record<string, Handler>, { width = 400 } = {}) {
   const calls: { command: string; args: Args }[] = []
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   // The virtual list only renders rows that fit in a measured container.
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(800)
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(400)
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width)
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   mockWindows('main')
   mockIPC((command, payload) => {

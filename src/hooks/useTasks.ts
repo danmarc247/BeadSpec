@@ -34,7 +34,7 @@ export function useTasks() {
 }
 
 /** The issues Beads itself reports as ready. */
-function useReadyIssues(enabled: boolean) {
+export function useReadyIssues(enabled: boolean) {
   const project = useActiveProject()
   const hasBeads = useHasBeads()
   const { data, isLoading, error, refetch } = useQuery({

@@ -25,6 +25,12 @@ const openIssue = async (page: Page) => {
 
 const SHOTS: Shot[] = [
   { name: 'task-list', prepare: page => expect(issueRow(page, ISSUE.title)).toBeVisible() },
+  {
+    name: 'start-here',
+    prepare: async page => {
+      await expect(page.getByRole('list', { name: 'Suggestions' }).getByRole('button')).toHaveCount(3)
+    },
+  },
   { name: 'task-detail', prepare: openIssue },
   {
     name: 'task-activity',
@@ -57,7 +63,7 @@ const SHOTS: Shot[] = [
       await openIssue(page)
       await workspaceTabs(page).click({ button: 'right' })
       await page.getByRole('button', { name: 'Split Right' }).click()
-      await page.getByText('Select a task to open').click()
+      await page.getByText('Where do you want to start?').click()
       await issueRow(page, 'Berth reservations v2').click()
       await expect(page.getByRole('tab', { name: 'Dependencies' })).toHaveCount(2)
     },
@@ -135,6 +141,7 @@ const SHOTS: Shot[] = [
     query: { gitnexus: 'off' },
     prepare: async page => {
       await openView(page, 'Code flows')
+      await page.getByRole('button', { name: 'Install GitNexus' }).click()
       await expect(page.getByText('npm install -g gitnexus')).toBeVisible()
     },
   },
@@ -151,7 +158,7 @@ const SHOTS: Shot[] = [
     name: 'gas-city',
     prepare: async page => {
       await openView(page, 'Gas City')
-      await expect(page.getByText('2 agents are working on a bead')).toBeVisible()
+      await expect(page.getByText(/1 agent is working on a bead, 1 is stuck$/)).toBeVisible()
       await expect(page.getByText('Order refresh-tide-tables did not succeed')).toBeVisible()
     },
   },
@@ -174,7 +181,7 @@ const SHOTS: Shot[] = [
   {
     name: 'human-queue',
     prepare: async page => {
-      await page.getByRole('button', { name: /decision/ }).click()
+      await page.getByRole('button', { name: /decisions$/ }).click()
       await expect(page.getByText('Options: 30 days, 90 days, or 13 months')).toBeVisible()
     },
   },
@@ -194,7 +201,26 @@ const SHOTS: Shot[] = [
     prepare: async page => {
       await expect(issueRow(page, ISSUE.title)).toBeVisible()
       await page.keyboard.press('Shift+?')
-      await expect(page.getByRole('dialog', { name: 'Keyboard Shortcuts' })).toBeVisible()
+      const help = page.getByRole('complementary', { name: 'Help' })
+      await help.getByRole('button', { name: 'All topics' }).click()
+      await help.getByRole('button', { name: 'Keyboard shortcuts' }).click()
+      await expect(help.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeVisible()
+    },
+  },
+  {
+    name: 'help',
+    prepare: async page => {
+      await openIssue(page)
+      await page.keyboard.press('F1')
+      await expect(page.getByRole('heading', { name: 'The issue list' })).toBeVisible()
+    },
+  },
+  {
+    name: 'gitnexus-about',
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await page.getByRole('button', { name: 'What is GitNexus?', exact: true }).click()
+      await expect(page.getByRole('heading', { name: 'How code becomes a map' })).toBeVisible()
     },
   },
   {

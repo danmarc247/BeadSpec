@@ -199,7 +199,8 @@ The system SHALL track which leaf pane is *active* and SHALL route keyboard shor
 #### Scenario: User clicks inside a pane
 - **WHEN** the user clicks anywhere inside a leaf pane (tab bar, detail panel, or empty-state placeholder)
 - **THEN** that pane SHALL become the active pane
-- **AND** the active pane SHALL render with a visible 2px accent border to indicate focus
+- **AND** in a split, the active pane SHALL show a 2px accent line along its top edge
+- **AND** a single pane SHALL NOT be marked
 
 #### Scenario: Opening a new tab targets the active pane
 - **WHEN** a tab-open action is triggered (preview or pinned)
@@ -263,7 +264,8 @@ The system SHALL render an instructive placeholder when a leaf pane has no open 
 
 #### Scenario: Empty pane renders placeholder
 - **WHEN** a leaf pane has zero tabs
-- **THEN** the pane body SHALL display a centered placeholder reading "Select a task to open"
+- **THEN** the pane body SHALL ask "Where do you want to start?" and offer up to three issues: one that waits for a decision, one the user is working on, and unassigned ready work
+- **AND** it SHALL say so in one sentence when no project is open or there is nothing to suggest
 - **AND** the placeholder SHALL include a "Close pane" button if the pane is not the root
 
 #### Scenario: User closes a non-root empty pane

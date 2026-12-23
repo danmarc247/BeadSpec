@@ -48,7 +48,7 @@ function OrderList({ data, loadingResults, search, onSearch }: { data: CityOrder
         <Fold open={search !== ''} summary={(
           <span>
             {builtIn.length} orders from packs, mostly housekeeping
-            {failing > 0 && <span className="text-(--color-warning)">, {failing} did not succeed last time</span>}
+            {failing > 0 && <span className="text-(--color-danger-fg)">, {failing} did not succeed last time</span>}
           </span>
         )}>
           <OrderRows orders={builtIn} />

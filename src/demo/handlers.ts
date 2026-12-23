@@ -231,7 +231,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       scenario === 'openspec-only' || scenario === 'beads-only' ? 'none' : gascity,
       project,
     ),
-    ...createToolsHandlers(options.tools),
+    ...createToolsHandlers(options.tools, options.gitnexus),
 
     // Activity
     listRecentEvents: (_path, limit) => (scenario === 'empty' || limit === 0 ? [] : EVENTS.slice(-limit)),

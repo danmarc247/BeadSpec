@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ShortcutModal } from './components/shortcuts/ShortcutModal'
+import { HelpDock } from './components/help/HelpDock'
 import { HashStateProvider } from './contexts/HashStateContext'
 import { AppLayout } from './components/layout'
 import { DensityProvider } from './contexts/DensityContext'
@@ -37,12 +37,13 @@ export default function App() {
         <HashStateProvider>
           <DensityProvider>
             <AppInit />
-            <ErrorBoundary>
-              <AppLayout />
-            </ErrorBoundary>
+            <HelpDock>
+              <ErrorBoundary>
+                <AppLayout />
+              </ErrorBoundary>
+            </HelpDock>
             <ToastContainer />
             <TrayPopover />
-            <ShortcutModal />
             <CommandPalette />
             <ActionKeys />
             <ChangeDialog />

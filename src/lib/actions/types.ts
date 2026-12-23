@@ -35,6 +35,7 @@ export interface ActionServices {
   newIssue: (parent?: IssueInfo) => void
   show: (state: Partial<AppHashState>) => void
   openSettings: (section?: string) => void
+  openHelp: () => void
   openShortcuts: () => void
   switchProject: () => void
   refresh: () => void

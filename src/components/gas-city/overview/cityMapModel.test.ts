@@ -14,7 +14,7 @@ it('groups recorded agents by rig and counts the built-in helpers apart', () => 
     [null, ['sky', 'mayor'], 3],
   ])
   expect(places.reduce((sum, place) => sum + place.agents.length + place.helpers, 0)).toBe(agents.length)
-  expect(skyline(places)[1]).toEqual({ name: 'beta', gone: true, agents: ['suspended'] })
+  expect(skyline(places, new Set())[1]).toEqual({ name: 'beta', gone: true, agents: ['suspended'] })
 })
 
 it('keeps agents of a rig the files do not mention', () => {
