@@ -1,13 +1,5 @@
 import { cn } from '../../lib/cn'
-import { PRIORITY_DOT } from '../../lib/palettes'
-
-const PRIORITY_LABELS: Record<number, string> = {
-  0: 'Critical',
-  1: 'High',
-  2: 'Medium',
-  3: 'Low',
-  4: 'Backlog',
-}
+import { findPriority, priorityName } from '../../lib/priority'
 
 // Bar heights as fraction of total, ascending left-to-right (shortest to tallest)
 const BAR_HEIGHT_FRACTIONS = [0.35, 0.55, 0.75, 1.0]
@@ -27,8 +19,8 @@ export function PriorityChip({ value, size = 'sm', className }: PriorityChipProp
   const totalHeight = size === 'md' ? 14 : 11
   const barWidth = size === 'md' ? 3 : 2
   const filled = filledBars(value)
-  const fillColor = PRIORITY_DOT[String(value)] ?? 'bg-neutral-600'
-  const label = PRIORITY_LABELS[value] ?? `P${value}`
+  const fillColor = findPriority(value)?.dotClass ?? 'bg-neutral-600'
+  const label = priorityName(value)
 
   return (
     <span

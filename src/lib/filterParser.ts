@@ -1,4 +1,6 @@
 import type { Task } from '../bindings'
+import { PRIORITIES, priorityLabel } from './priority'
+import { isBuiltInStatus, statusLabel, statusesInUse } from './status'
 
 // ─── Grouping Types ───────────────────────────────────────────────────────────
 
@@ -15,18 +17,49 @@ export interface GroupedSection {
   tasks: Task[]
 }
 
-const STATUS_ORDER = ['open', 'in_progress', 'blocked', 'closed'] as const
-const PRIORITY_LABELS: Record<number, string> = {
-  1: 'P1 Critical',
-  2: 'P2 High',
-  3: 'P3 Medium',
-  4: 'P4 Low',
+/** Heading for issues whose value has no section of its own, so grouping never drops one. */
+const OTHER = 'Other'
+
+/** Partition in one pass, keeping the input order within each bucket. */
+function bucketBy(tasks: Task[], keyOf: (task: Task) => string): Map<string, Task[]> {
+  const buckets = new Map<string, Task[]>()
+  for (const task of tasks) {
+    const key = keyOf(task)
+    const bucket = buckets.get(key)
+    if (bucket) bucket.push(task)
+    else buckets.set(key, [task])
+  }
+  return buckets
+}
+
+/** The listed sections, empty ones included, plus "Other" for whatever is left. */
+function fixedSections(
+  tasks: Task[],
+  sections: Array<{ key: string; label: string }>,
+  keyOf: (task: Task) => string,
+): GroupedSection[] {
+  const known = new Set(sections.map(s => s.key))
+  const buckets = bucketBy(tasks, task => {
+    const key = keyOf(task)
+    return known.has(key) ? key : OTHER
+  })
+  const result = sections.map(s => ({ ...s, tasks: buckets.get(s.key) ?? [] }))
+  const other = buckets.get(OTHER)
+  if (other) result.push({ key: OTHER, label: OTHER, tasks: other })
+  return result
+}
+
+/** One section per value found, alphabetical, with the "no value" section last. */
+function valueSections(tasks: Task[], keyOf: (task: Task) => string | null, none: string): GroupedSection[] {
+  return [...bucketBy(tasks, task => keyOf(task) || none).entries()]
+    .sort(([a], [b]) => Number(a === none) - Number(b === none) || a.localeCompare(b))
+    .map(([key, sectionTasks]) => ({ key, label: key, tasks: sectionTasks }))
 }
 
 /**
  * Group a task array into ordered GroupedSection[].
  * - null config: single unlabeled '__all__' section (flat mode)
- * - field: partition by task field value; include empty sections
+ * - field: partition by task field value; status and priority include empty sections
  * - label-prefix: group by suffix after prefix:, multi-section for multi-match tasks
  */
 export function groupTasks(tasks: Task[], config: GroupConfig): GroupedSection[] {
@@ -35,109 +68,45 @@ export function groupTasks(tasks: Task[], config: GroupConfig): GroupedSection[]
   }
 
   if (config.type === 'field') {
-    const { field } = config
-
-    if (field === 'status') {
-      return STATUS_ORDER.map(status => ({
-        key: status,
-        label: status.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase()),
-        tasks: tasks.filter(t => t.status === status),
-      }))
-    }
-
-    if (field === 'priority') {
-      const priorities = [1, 2, 3, 4]
-      return priorities.map(p => ({
-        key: String(p),
-        label: PRIORITY_LABELS[p] ?? `P${p}`,
-        tasks: tasks.filter(t => t.priority === p),
-      }))
-    }
-
-    if (field === 'assignee') {
-      const assignees = new Set<string>()
-      for (const t of tasks) {
-        const v = (t as unknown as Record<string, unknown>).assignee
-        assignees.add(typeof v === 'string' && v ? v : '(unassigned)')
+    switch (config.field) {
+      case 'status': {
+        const present = tasks.map(t => t.status).filter(isBuiltInStatus)
+        return fixedSections(
+          tasks,
+          statusesInUse(present).map(status => ({ key: status, label: statusLabel(status) })),
+          t => t.status,
+        )
       }
-      const sorted = [...assignees].sort((a, b) => {
-        if (a === '(unassigned)') return 1
-        if (b === '(unassigned)') return -1
-        return a.localeCompare(b)
-      })
-      return sorted.map(assignee => ({
-        key: assignee,
-        label: assignee,
-        tasks: tasks.filter(t => {
-          const v = (t as unknown as Record<string, unknown>).assignee
-          const val = typeof v === 'string' && v ? v : '(unassigned)'
-          return val === assignee
-        }),
-      }))
+      case 'priority':
+        return fixedSections(
+          tasks,
+          PRIORITIES.map(p => ({ key: String(p.value), label: priorityLabel(p.value) })),
+          t => String(t.priority),
+        )
+      case 'assignee':
+        return valueSections(tasks, t => t.assignee, '(unassigned)')
+      case 'task_type':
+        return valueSections(tasks, t => t.task_type, '(no type)')
     }
-
-    if (field === 'task_type') {
-      const types = new Set<string>()
-      for (const t of tasks) {
-        const v = (t as unknown as Record<string, unknown>).task_type
-        types.add(typeof v === 'string' && v ? v : '(no type)')
-      }
-      const sorted = [...types].sort((a, b) => {
-        if (a === '(no type)') return 1
-        if (b === '(no type)') return -1
-        return a.localeCompare(b)
-      })
-      return sorted.map(taskType => ({
-        key: taskType,
-        label: taskType,
-        tasks: tasks.filter(t => {
-          const v = (t as unknown as Record<string, unknown>).task_type
-          const val = typeof v === 'string' && v ? v : '(no type)'
-          return val === taskType
-        }),
-      }))
-    }
-
-    return [{ key: '__all__', label: '', tasks }]
   }
 
-  if (config.type === 'label-prefix') {
-    const { prefix } = config
-    const prefixColon = prefix + ':'
-    const sectionMap = new Map<string, Task[]>()
-    const noneSection: Task[] = []
-
-    for (const task of tasks) {
-      const matchingSuffixes = task.labels
-        .filter(l => l.startsWith(prefixColon))
-        .map(l => l.slice(prefixColon.length))
-
-      if (matchingSuffixes.length === 0) {
-        noneSection.push(task)
-      } else {
-        for (const suffix of matchingSuffixes) {
-          if (!sectionMap.has(suffix)) sectionMap.set(suffix, [])
-          sectionMap.get(suffix)!.push(task)
-        }
-      }
+  const prefix = config.prefix + ':'
+  const none: Task[] = []
+  const bySuffix = new Map<string, Task[]>()
+  for (const task of tasks) {
+    const suffixes = task.labels.filter(l => l.startsWith(prefix)).map(l => l.slice(prefix.length))
+    if (suffixes.length === 0) none.push(task)
+    for (const suffix of new Set(suffixes)) {
+      const bucket = bySuffix.get(suffix)
+      if (bucket) bucket.push(task)
+      else bySuffix.set(suffix, [task])
     }
-
-    const sections: GroupedSection[] = [...sectionMap.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([suffix, sectionTasks]) => ({
-        key: suffix,
-        label: suffix,
-        tasks: sectionTasks,
-      }))
-
-    if (noneSection.length > 0) {
-      sections.push({ key: '(none)', label: '(none)', tasks: noneSection })
-    }
-
-    return sections
   }
-
-  return [{ key: '__all__', label: '', tasks }]
+  const sections: GroupedSection[] = [...bySuffix.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([suffix, sectionTasks]) => ({ key: suffix, label: suffix, tasks: sectionTasks }))
+  if (none.length > 0) sections.push({ key: '(none)', label: '(none)', tasks: none })
+  return sections
 }
 
 /** Serialize a GroupConfig to a string for URL hash / Tauri store. null → null */
@@ -315,6 +284,13 @@ export interface WorkspaceFilter {
   enabled: boolean
 }
 
+export type ActiveFilters = Record<string, string[] | string | undefined>
+
+/** True when at least one filter narrows the list. */
+export function hasActiveFilters(filters: ActiveFilters): boolean {
+  return Object.values(filters).some(value => !!value?.length)
+}
+
 /**
  * Apply active filters to a task list. AND across dimensions, OR within.
  * If workspaceFilter is provided and enabled, an AND-filter requiring all
@@ -322,7 +298,7 @@ export interface WorkspaceFilter {
  */
 export function applyFilters<T extends { id: string; title: string; status: string; priority: number; labels: string[] }>(
   tasks: T[],
-  activeFilters: Record<string, string[] | string | undefined>,
+  activeFilters: ActiveFilters,
   workspaceFilter?: WorkspaceFilter,
 ): T[] {
   // Pre-pass: workspace AND-filter (all labels must match)
@@ -377,7 +353,7 @@ export function applyFilters<T extends { id: string; title: string; status: stri
  */
 export function countsExcludingDim(
   tasks: Array<{ id: string; title: string; status: string; priority: number; labels: string[] }>,
-  activeFilters: Record<string, string[] | string | undefined>,
+  activeFilters: ActiveFilters,
   dim: string,
 ): Record<string, number> {
   const { [dim]: _omit, ...rest } = activeFilters

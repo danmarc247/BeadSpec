@@ -54,16 +54,12 @@ describe('parseWorkerProvenance', () => {
 
 describe('worker finding formatting', () => {
   it('maps priorities to severity labels', () => {
-    expect(priorityToSeverity(1)).toBe('critical')
-    expect(priorityToSeverity(2)).toBe('high')
-    expect(priorityToSeverity(3)).toBe('medium')
-    expect(priorityToSeverity(4)).toBe('low')
-    expect(priorityToSeverity(0)).toBe('unknown')
+    expect([0, 1, 2, 3, 4].map(priorityToSeverity)).toEqual(['critical', 'high', 'medium', 'low', 'backlog'])
     expect(priorityToSeverity(99)).toBe('unknown')
   })
 
   it('formats nonzero severity breakdowns in priority order', () => {
-    expect(formatSeverityBreakdown([2, 1, 2, 3, 99])).toBe('1 critical, 2 high, 1 medium, 1 unknown')
+    expect(formatSeverityBreakdown([2, 0, 1, 2, 4, 99])).toBe('1 critical, 1 high, 2 medium, 1 backlog, 1 unknown')
     expect(formatSeverityBreakdown([])).toBe('')
   })
 })
