@@ -44,9 +44,9 @@ test.describe('with the default demo open', () => {
 
   test('punctuation shortcuts work, and Ctrl+K also while typing', async ({ page }) => {
     await page.keyboard.press('Shift+?')
-    await expect(page.getByRole('dialog', { name: 'Keyboard Shortcuts' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Help' })).toBeVisible()
     await page.keyboard.press('Shift+?')
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('complementary', { name: 'Help' })).toHaveCount(0)
     await page.keyboard.press('/')
     await expect(page.getByPlaceholder('Search…')).toBeFocused()
     await page.keyboard.press('ControlOrMeta+k')

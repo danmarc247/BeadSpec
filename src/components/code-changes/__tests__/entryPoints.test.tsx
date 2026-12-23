@@ -35,3 +35,20 @@ it('offers the same for an OpenSpec change', async () => {
   expect(calls.find(call => call.command === 'list_linked_commits')?.args.subject)
     .toEqual({ kind: 'change', name: 'add-berths', slug: 'add-berths' })
 })
+
+it('reads nothing from git or GitHub while Git views are off, even for a saved address of the tab', async () => {
+  const { calls } = await renderApp({
+    handlers: { ...handlers, list_changes: () => [{ name: 'add-berths', slug: 'add-berths', is_archived: false }] },
+    hash: { view: 'changes', openspec: { change: 'add-berths', section: 'code' } },
+    modules: { enableGitCodeViews: false },
+  })
+  const { id } = HARBOR.tasks[0]
+  await closeApp()
+  const issue = await renderApp({ handlers, hash: { taskId: id }, modules: { enableGitCodeViews: false } })
+  await click(row(id))
+  expect(text()).not.toContain('Code changes')
+  const commands = [...calls, ...issue.calls].map(call => call.command)
+  expect(commands).toContain('list_changes')
+  expect(commands).toContain('get_task')
+  expect(commands.filter(name => /linked|git_refs|commit|pull_request/.test(name))).toEqual([])
+})
