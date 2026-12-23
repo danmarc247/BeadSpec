@@ -1,0 +1,38 @@
+{
+    "items": [
+        {
+            "id": "dc-wisp-9yt",
+            "from": "alpha/codex",
+            "to": "human",
+            "subject": "BLOCKED: Cannot commit al-c7m",
+            "body": "tides.txt exists, but git add/commit fails: unable to create /work/alpha/.git/index.lock (Read-only file system). Bead is not closed.",
+            "created_at": "2026-12-23T07:50:39Z",
+            "read": false,
+            "thread_id": "thread--9yt",
+            "rig": "demo-city"
+        },
+        {
+            "id": "dc-wisp-gke",
+            "from": "alpha/codex",
+            "to": "human",
+            "subject": "BLOCKED: Cannot commit al-c7m",
+            "body": "git add/commit fails because /work/alpha/.git/index.lock cannot be created: Read-only file system. The bead remains open.",
+            "created_at": "2026-12-23T07:50:06Z",
+            "read": false,
+            "thread_id": "thread--gke",
+            "rig": "demo-city"
+        },
+        {
+            "id": "dc-wisp-4gj",
+            "from": "alpha/codex",
+            "to": "human",
+            "subject": "BLOCKED: Cannot commit al-c7m",
+            "body": "git add/commit is blocked: unable to create /work/alpha/.git/index.lock because the filesystem is read-only. Bead remains open.",
+            "created_at": "2026-12-23T07:48:03Z",
+            "read": false,
+            "thread_id": "thread--4gj",
+            "rig": "demo-city"
+        }
+    ],
+    "total": 3
+}

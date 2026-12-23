@@ -102,7 +102,8 @@
         "detail": "It claimed this bead, then did nothing. Gas City restarts it.",
         "kind": "claim",
         "target": null,
-        "title": "alpha/worker-1 is not getting started"
+        "title": "alpha/worker-1 is not getting started",
+        "worker": null
       },
       {
         "at": null,
@@ -110,7 +111,8 @@
         "detail": "Folder not found: /work/beta",
         "kind": "rig",
         "target": "beta",
-        "title": "Rig beta is missing"
+        "title": "Rig beta is missing",
+        "worker": null
       }
     ],
     "truncated": false
@@ -147,7 +149,8 @@
         "detail": "Mail from mayor",
         "kind": "mail",
         "target": "dc-wisp-cbr",
-        "title": "Second"
+        "title": "Second",
+        "worker": null
       },
       {
         "at": "2026-12-23T06:50:01Z",
@@ -162,7 +165,8 @@
         "detail": "Mail from mayor",
         "kind": "mail",
         "target": "dc-wisp-14z",
-        "title": "Need a decision"
+        "title": "Need a decision",
+        "worker": null
       }
     ],
     "needs_you_total": 2,
@@ -181,7 +185,8 @@
         "detail": "It claimed this bead, then did nothing. Gas City restarts it.",
         "kind": "claim",
         "target": null,
-        "title": "alpha/worker-1 is not getting started"
+        "title": "alpha/worker-1 is not getting started",
+        "worker": null
       },
       {
         "at": null,
@@ -189,7 +194,8 @@
         "detail": "Folder not found: /work/beta",
         "kind": "rig",
         "target": "beta",
-        "title": "Rig beta is missing"
+        "title": "Rig beta is missing",
+        "worker": null
       }
     ],
     "stuck_total": 2,

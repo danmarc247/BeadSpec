@@ -229,7 +229,7 @@ const SHOTS: Shot[] = [
     name: 'gas-city',
     prepare: async page => {
       await openView(page, 'Gas City')
-      await expect(page.getByText(/1 agent is working on a bead, 1 is stuck$/)).toBeVisible()
+      await expect(page.getByText(/1 agent is working on a bead, 2 are stuck$/)).toBeVisible()
       await expect(page.getByText('Order refresh-tide-tables did not succeed')).toBeVisible()
     },
   },
@@ -255,6 +255,14 @@ const SHOTS: Shot[] = [
       await openView(page, 'Needs you')
       await page.getByRole('button', { name: /Decide the retention period/ }).click()
       await expect(page.getByRole('group', { name: 'Your choice' })).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city-stuck',
+    prepare: async page => {
+      await openView(page, 'Needs you')
+      await page.getByRole('button', { name: /harbor-h1w is not picked up/ }).click()
+      await expect(page.getByText('The worker cannot read its tasks')).toBeVisible()
     },
   },
   {

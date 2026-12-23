@@ -119,14 +119,34 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       text: {
         manager: `Your own accounts with the AI companies pay for the agents. The amount that BeadSpec shows is an estimate, not a bill: calls without a known price are left out.
 
-Ask the person who set up the city for two things: a spending limit with the AI company, and a decision on what agents may do without asking.`,
+Ask the person who set up the city for two things: a spending limit with the AI company, and a decision on what agents may do. Without that decision they run commands on that computer without asking.`,
         developer: `Your own model accounts pay. The figure in Gas City is an estimate from list prices and leaves out calls without a known price. Set a limit with your model provider before the first run. \`max_active_sessions\` limits sessions, not money.
 
-The built-in Claude setting is \`permission_mode = "unrestricted"\`: the agent runs commands without asking. Git can bring back your project, but not the rest of your computer.`,
+The built-in setting for Claude and Codex is \`permission_mode = "unrestricted"\`: the agent runs commands without asking, and Codex also without its sandbox. Git can bring back your project, but not the rest of your computer.`,
       },
       keywords: ['money', 'price', 'budget', 'tokens', 'permissions', 'safety', 'limit', 'bill'],
-      related: ['gas-city.orders', 'gas-city.stop'],
+      related: ['gas-city.sandbox', 'gas-city.orders', 'gas-city.stop'],
       commands: [{ command: 'gc costs', does: 'Shows the estimate per run.', changes: null }],
+      source: { label: 'Trust boundaries', url: `${DOCS}/reference/trust-boundaries` },
+    },
+    {
+      id: 'gas-city.sandbox',
+      kind: 'explain',
+      title: 'Codex agents and the sandbox',
+      text: {
+        manager: `A sandbox limits what an agent can change on the computer. Gas City starts Codex without one, unless somebody sets it up differently.
+
+With the sandbox, agents may be unable to read their tasks or save their work. A developer can allow just that. Ask which of the two your city uses.`,
+        developer: `Gas City starts Codex without a sandbox. \`permission_mode = "auto-edit"\` under \`[providers.codex.option_defaults]\` in \`city.toml\` keeps it on. In our run, workers then could not open the Beads database or commit.
+
+Four rules in \`~/.codex/rules/default.rules\` changed that, one for each of gc, bd, \`git add\` and \`git commit\`, such as \`prefix_rule(pattern=["gc"], decision="allow")\`.
+
+These commands then run outside the sandbox. gc and bd can start other programs, and a commit runs the Git hooks of the project. So the sandbox no longer stops an agent that means harm. A rule only helps if every part of a chained command has one.
+
+Seen with Codex 0.180 on Linux.`,
+      },
+      keywords: ['codex', 'sandbox', 'rules', 'permission', 'safety', 'read-only', 'index.lock', 'unrestricted'],
+      related: ['gas-city.cost', 'gas-city.not-starting'],
       source: { label: 'Trust boundaries', url: `${DOCS}/reference/trust-boundaries` },
     },
     {
@@ -145,18 +165,19 @@ The built-in Claude setting is \`permission_mode = "unrestricted"\`: the agent r
       kind: 'task',
       title: 'Set up a first city',
       text: {
-        manager: 'Setting up a city is a job for a developer, because agents get access to the code. The Gas City view shows the steps. Agree on a budget first.',
+        manager: 'Setting up a city is a job for a developer, because agents get access to the code. The Gas City view shows the steps. Agree on a budget first, and tell people that a background service stays on that computer.',
         developer: `1. Install \`gc\` in Settings > Tools & Updates.
 2. Run \`gc init\` with a new folder. The city lives there, not in your project.
 3. Add your project as a rig.
-4. Start with one agent, one small issue and a dry run.
+4. Set a model that your account can use. An agent with another one starts, but does nothing.
+5. Start with one agent, one small issue and a dry run.
 
-A new city can take a few minutes until everything answers.`,
+\`gc init\` and \`gc start\` also install a background service that starts with your computer. A new city can take a few minutes until everything answers.`,
       },
       keywords: ['install', 'init', 'begin', 'setup', 'new city'],
-      related: ['gas-city.cost', 'gas-city.sling', 'gas-city.rigs'],
+      related: ['gas-city.service', 'gas-city.cost', 'gas-city.sandbox', 'gas-city.sling', 'gas-city.rigs'],
       commands: [
-        { command: 'gc init <folder>', does: 'Makes a city.', changes: 'Creates the folder and starts the city.' },
+        { command: 'gc init <folder>', does: 'Makes a city.', changes: 'Creates the folder, installs the background service and starts the city.' },
         { command: 'gc status', does: 'Shows how the city is.', changes: null },
       ],
       source: { label: 'Quick start', url: `${DOCS}/getting-started/quickstart` },
@@ -191,6 +212,49 @@ A new city can take a few minutes until everything answers.`,
         { command: 'gc resume', does: 'Ends the pause.', changes: 'Agents may start again.' },
         { command: 'gc stop', does: 'Ends all sessions.', changes: 'Also unregisters the city.' },
         { command: 'gc start', does: 'Starts it again.', changes: 'Registers the city and starts agents.' },
+      ],
+    },
+    {
+      id: 'gas-city.service',
+      kind: 'task',
+      title: 'The background service, and how to remove it',
+      text: {
+        manager: 'Starting a city installs a service that keeps running in the background, also after the computer restarts. That way agents go on without anybody there. If you do not use Gas City any more, ask a developer to remove the service.',
+        developer: `\`gc init\`, \`gc register\` and \`gc start\` install and enable a service. On Linux it is the systemd user unit \`gascity-supervisor\`, and it keeps running after you log out. On macOS it is a launchd service.
+
+To remove it, stop every city, then uninstall the service. If that is refused because the supervisor does not answer, run \`gc supervisor start\` and try again.
+
+On Linux, services of your user may still run after you log out. \`loginctl disable-linger\` ends that, for all of them.`,
+      },
+      keywords: ['systemd', 'launchd', 'autostart', 'uninstall', 'remove', 'daemon', 'linger', 'supervisor', 'boot'],
+      related: ['gas-city.stop', 'gas-city.city-gone'],
+      commands: [
+        { command: 'gc supervisor status', does: 'Says whether it runs.', changes: null },
+        { command: 'gc stop', does: 'Ends all sessions of a city.', changes: 'Also unregisters the city.' },
+        { command: 'gc supervisor uninstall', does: 'Removes the service.', changes: 'Agents of all cities on this computer stop.' },
+      ],
+    },
+    {
+      id: 'gas-city.not-starting',
+      kind: 'error',
+      title: 'An agent does not start on its task',
+      text: {
+        manager: `The task was given to an agent, but it never begins, or the agent starts again and again. **Needs you** and the Gas City view show this with the likely causes.
+
+A developer has to look at it. Until then the agent may cost money without getting anything done, so you can ask to pause the city.`,
+        developer: `Gas City calls such an agent active or idle. Look at its session first. Possible causes:
+
+1. **The model is not available** for your account, or the tool is not signed in.
+2. **It asks something in its terminal**, such as “Hooks need review” in Codex. Gas City does not report that.
+3. **The Codex sandbox** keeps \`bd\` from opening the database. The agent is then told that there is no work.
+4. **\`.git\` is read-only** in that sandbox. The agent claims the task, but writes “BLOCKED” each time it is started.`,
+      },
+      keywords: ['stuck', 'idle', 'not picked up', 'no_work', 'hooks need review', 'blocked: cannot commit', 'model', 'restart', 'loop'],
+      related: ['gas-city.sandbox', 'gas-city.agents', 'gas-city.stop'],
+      commands: [
+        { command: 'gc session list', does: 'Lists the sessions.', changes: null },
+        { command: 'gc session peek <id>', does: 'Shows what a session printed last.', changes: null },
+        { command: 'gc session attach <id>', does: 'Opens the session, so that you can answer.', changes: 'Continues the session if it had stopped.' },
       ],
     },
     {

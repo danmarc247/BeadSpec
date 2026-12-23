@@ -1,0 +1,50 @@
+{
+    "items": [
+        {
+            "seq": 1610,
+            "type": "session.drain_acked_with_assigned_work",
+            "ts": "2026-12-23T08:48:05.2+01:00",
+            "actor": "gc",
+            "subject": "alpha/codex",
+            "payload": {
+                "session_id": "dc-wisp-5dy",
+                "bead_id": "al-c7m",
+                "template": "alpha/codex",
+                "bead_status": "in_progress",
+                "reason": "drain_acked_with_assigned_work"
+            },
+            "session_id": "dc-wisp-5dy"
+        },
+        {
+            "seq": 1570,
+            "type": "session.drain_acked_with_assigned_work",
+            "ts": "2026-12-23T08:47:33.8+01:00",
+            "actor": "gc",
+            "subject": "alpha/codex",
+            "payload": {
+                "session_id": "dc-wisp-5dy",
+                "bead_id": "al-c7m",
+                "template": "alpha/codex",
+                "bead_status": "in_progress",
+                "reason": "drain_acked_with_assigned_work"
+            },
+            "session_id": "dc-wisp-5dy"
+        },
+        {
+            "seq": 1530,
+            "type": "session.drain_acked_with_assigned_work",
+            "ts": "2026-12-23T08:47:01.5+01:00",
+            "actor": "gc",
+            "subject": "alpha/codex",
+            "payload": {
+                "session_id": "dc-wisp-5dy",
+                "bead_id": "al-c7m",
+                "template": "alpha/codex",
+                "bead_status": "in_progress",
+                "reason": "drain_acked_with_assigned_work"
+            },
+            "session_id": "dc-wisp-5dy"
+        }
+    ],
+    "total": 3
+}

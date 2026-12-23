@@ -1,6 +1,7 @@
 import type {
   AttentionItem, ChangeSummary, CityMessage, CityNeeds, FailedStep, NeedsYouItem, ReplyItem, SessionRow,
 } from '../../bindings'
+import { groupRepeated } from '../gas-city/repeated'
 import { parseOptions, type AnswerOption } from './options'
 
 /** What a person has to do, in the order it is asked for. */
@@ -38,7 +39,8 @@ export type NeedItem = NeedBase & (
   | { kind: 'quiet' | 'blocked' | 'circle' | 'due' | 'finished'; issue: NeedsYouItem }
   | { kind: 'reply'; reply: ReplyItem }
   | { kind: 'session'; session: SessionRow; city: CityPlace }
-  | { kind: 'mail'; message: CityMessage; city: CityPlace }
+  /** `earlier` has the same subject from the same sender, newest first. */
+  | { kind: 'mail'; message: CityMessage; earlier: CityMessage[]; city: CityPlace }
   | { kind: 'failed'; step: FailedStep; city: CityPlace }
   | { kind: 'stuck'; attention: AttentionItem; city: CityPlace }
   | { kind: 'plan'; plan: ChangeSummary; tasks: number }
@@ -88,11 +90,11 @@ export function fromCity(needs: CityNeeds, rig: string | null): { items: NeedIte
         stamp: session.waiting_for ?? '', session, city,
       },
     })),
-    ...needs.mail.map(message => ({
+    ...groupRepeated(needs.mail, message => ({ between: [message.rig, message.from], ...message })).map(({ key, newest: message, earlier }) => ({
       rig: message.rig,
       item: {
-        ...base, key: `mail:${city.path}:${message.id}`, kind: 'mail' as const, action: 'answer' as const,
-        title: message.subject || 'Message without a subject', since: message.at, stamp: '', message, city,
+        ...base, key: `mail:${city.path}:${key}`, kind: 'mail' as const, action: 'answer' as const,
+        title: message.subject || 'Message without a subject', since: message.at, stamp: message.id, message, earlier, city,
       },
     })),
     ...needs.failed.map(step => ({
