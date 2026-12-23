@@ -7,7 +7,7 @@ export function OutsideFilterIndicator({ visible }: Props) {
 
   return (
     <div className="flex-shrink-0 mx-6 mt-3 px-3 py-2 rounded-md
-                    bg-amber-900/30 border border-amber-700/50 text-amber-400 text-xs">
+                    bg-(--color-surface-hi) text-(--color-fg-muted) text-xs">
       This task is outside the current filter
     </div>
   )

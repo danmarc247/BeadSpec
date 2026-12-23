@@ -1,4 +1,5 @@
 // SplitContainer — react-resizable-panels v4 (Group/Panel/Separator API).
+import { Fragment } from 'react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import type { Layout } from 'react-resizable-panels'
 import { useWorkspaceStore } from '../../stores/workspace'
@@ -32,26 +33,25 @@ export function SplitContainer({ node, renderChild }: SplitContainerProps) {
       className="h-full"
     >
       {node.children.map((child, i) => (
-        <>
+        <Fragment key={child.id}>
           {i > 0 && (
             <Separator
               className={[
                 node.direction === 'horizontal'
                   ? 'w-1 hover:w-1.5 cursor-col-resize'
                   : 'h-1 hover:h-1.5 cursor-row-resize',
-                'bg-(--color-surface-hi) hover:bg-blue-600/50 transition-all shrink-0',
+                'bg-(--color-surface-hi) hover:bg-(--color-accent-text) transition-all shrink-0',
               ].join(' ')}
             />
           )}
           <Panel
-            key={child.id}
             id={child.id}
             defaultSize={node.sizes[i] ?? 50}
             minSize={15}
           >
             {renderChild(child)}
           </Panel>
-        </>
+        </Fragment>
       ))}
     </Group>
   )

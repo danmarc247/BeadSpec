@@ -75,7 +75,7 @@ describe('semantic palettes and tone mapping', () => {
     ['deferred', 'neutral', 'CircleDashed', 'Deferred'],
     ['in_progress', 'info', 'CircleDot', 'In progress'],
     ['blocked', 'warning', 'CircleSlash', 'Blocked'],
-    ['paused', 'warning', 'CirclePause', 'Paused'],
+    ['paused', 'neutral', 'CirclePause', 'Paused'],
     ['closed', 'success', 'CircleCheck', 'Closed'],
     ['done', 'success', 'CircleCheck', 'Done'],
     // OpenSpec
@@ -92,7 +92,7 @@ describe('semantic palettes and tone mapping', () => {
     ['running', 'info', 'CircleDot', 'Running'],
     ['live', 'info', 'CircleDot', 'Live'],
     ['succeeded', 'success', 'CircleCheck', 'Succeeded'],
-    ['waiting', 'warning', 'CirclePause', 'Waiting'],
+    ['waiting', 'neutral', 'CircleDashed', 'Waiting'],
     ['stalled', 'warning', 'CircleAlert', 'Stalled'],
     ['crashed', 'danger', 'CircleX', 'Crashed'],
     ['failed', 'danger', 'CircleX', 'Failed'],
@@ -108,6 +108,15 @@ describe('semantic palettes and tone mapping', () => {
     expect(spec.glyph).toBe(expectedGlyph)
     expect(spec.label).toBe(expectedLabel)
     expect(toneOf(status)).toBe(expectedTone)
+  })
+
+  it('keeps amber for what a person must act on or what is stuck', () => {
+    const amber = (palette: Record<string, PaletteClassSet>) =>
+      Object.entries(palette).filter(([, classes]) => Object.values(classes).some(value => value.includes('warning'))).map(([key]) => key)
+    expect(amber(STATUS_PALETTE)).toEqual(['blocked'])
+    expect(amber(OUTCOME_PALETTE)).toEqual(['blocked'])
+    expect(amber(PRIORITY_PALETTE)).toEqual([])
+    expect(amber(RISK_PALETTE)).toEqual([])
   })
 
   it('maps unknown statuses to neutral CircleHelp with sentence-case label', () => {

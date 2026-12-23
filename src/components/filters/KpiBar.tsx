@@ -117,8 +117,8 @@ export function KpiBar() {
           className={[
             'h-auto gap-1.5 border-0 px-2 py-1 text-xs transition-colors',
             pausedActive
-              ? 'bg-(--color-warning-subtle) text-(--color-warning-fg)'
-              : 'text-(--color-warning-fg) hover:bg-(--color-surface-hi)',
+              ? 'bg-(--color-surface-active) text-(--color-fg)'
+              : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)',
           ].join(' ')}
         >
           <Icon name="Pause" size="sm" className="w-3 h-3" />

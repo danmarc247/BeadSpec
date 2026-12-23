@@ -279,6 +279,21 @@ for (const theme of THEMES) {
       ).toEqual([])
     })
 
+    test('renders the dependency graph and its list with accessible contrast', async ({ page, openDemo }) => {
+      await openDemo({ theme })
+      await issueRow(page, ISSUE.title).click()
+      await openTab(page, 'Dependencies')
+      await expect(page.locator('.react-flow__node-card').first()).toBeVisible()
+      const graph = await auditRegionContrast(page, '[data-tour="dependencies"]')
+      expect(graph.checked).toBeGreaterThan(15)
+      expect(graph.failures, `Dependency graph (${theme}):\n${JSON.stringify(graph.failures, null, 2)}`).toEqual([])
+
+      await page.getByRole('button', { name: 'Show as list' }).click()
+      const list = await auditRegionContrast(page, '[data-tour="dependencies"]')
+      expect(list.checked).toBeGreaterThan(15)
+      expect(list.failures, `Dependency list (${theme}):\n${JSON.stringify(list.failures, null, 2)}`).toEqual([])
+    })
+
     test('renders linked commits and a diff with accessible contrast', async ({ page, openDemo }) => {
       await openDemo({ theme })
       await issueRow(page, ISSUE.title).click()

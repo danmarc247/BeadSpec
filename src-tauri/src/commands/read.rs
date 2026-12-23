@@ -106,6 +106,18 @@ pub struct TaskSummary {
     pub task_type: String,
     pub dependencies: Vec<String>,
     pub dependents: Vec<String>,
+    /// The same neighbours with the kind of each edge. Only some kinds mean "has to be
+    /// finished first"; a parent or a related issue does not hold anything up.
+    pub links: Vec<TaskLink>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct TaskLink {
+    pub id: String,
+    /// The edge type of Beads, such as "blocks", "parent-child" or "related".
+    pub kind: String,
+    /// True when this issue points at `id`, false when `id` points at this issue.
+    pub outgoing: bool,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -293,15 +305,29 @@ pub(crate) fn summaries_from_snapshot(
             missing.push(id.clone());
             continue;
         };
+        let mut links = Vec::new();
         let mut dependencies = Vec::new();
         for link in &row.links {
+            links.push(TaskLink {
+                id: link.target.clone(),
+                kind: link.kind.clone(),
+                outgoing: true,
+            });
             if !dependencies.contains(&link.target) {
                 dependencies.push(link.target.clone());
             }
         }
         let mut dependents = Vec::new();
-        for (dep_row, _) in snapshot.dependents(id) {
-            if !dep_row.is_deleted() && !dependents.contains(&dep_row.task.id) {
+        for (dep_row, kind) in snapshot.dependents(id) {
+            if dep_row.is_deleted() {
+                continue;
+            }
+            links.push(TaskLink {
+                id: dep_row.task.id.clone(),
+                kind: kind.to_owned(),
+                outgoing: false,
+            });
+            if !dependents.contains(&dep_row.task.id) {
                 dependents.push(dep_row.task.id.clone());
             }
         }
@@ -313,6 +339,7 @@ pub(crate) fn summaries_from_snapshot(
             task_type: row.task.task_type.clone(),
             dependencies,
             dependents,
+            links,
         });
     }
     TaskSummariesResponse {
@@ -1180,7 +1207,7 @@ mod tests {
             {"id":"B-0","title":"Urgent","status":"open","priority":0,"issue_type":"bug","labels":["repo:demo"],
                 "dependencies":[{"issue_id":"B-0","depends_on_id":"B-2","type":"blocks"}]},
             {"id":"B-1","title":"Deferred","status":"deferred","priority":2,"issue_type":"task","labels":["repo:demo"],
-                "dependencies":[{"issue_id":"B-1","depends_on_id":"B-0","type":"blocks"}]},
+                "dependencies":[{"issue_id":"B-1","depends_on_id":"B-0","type":"parent-child"}]},
             {"id":"B-2","title":"Closed","status":"closed","priority":3,"issue_type":"task","labels":["repo:other"]},
             {"id":"B-del","title":"Gone","status":"deleted","priority":1,"issue_type":"task","labels":["repo:demo"]}
         ]);
@@ -1200,6 +1227,18 @@ mod tests {
         assert_eq!(summaries.tasks[0].id, "B-0");
         assert_eq!(summaries.tasks[0].dependencies, ["B-2"]);
         assert_eq!(summaries.tasks[0].dependents, ["B-1"]);
+        let link = |id: &str, kind: &str, outgoing| TaskLink {
+            id: id.into(),
+            kind: kind.into(),
+            outgoing,
+        };
+        assert_eq!(
+            summaries.tasks[0].links,
+            [
+                link("B-2", "blocks", true),
+                link("B-1", "parent-child", false)
+            ]
+        );
         assert_eq!(summaries.missing, ["B-del", "B-missing"]);
 
         let all_counts = counts_from_snapshot(&snapshot, &[]);
