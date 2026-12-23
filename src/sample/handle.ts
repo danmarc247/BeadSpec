@@ -2,6 +2,8 @@ import type { DemoProject } from '../demo/project'
 import { DEFAULT_FILTERS, decodeHash, encodeHash } from '../lib/hashState'
 import { selectorOf, type Mark, type Place, type SampleHandle } from '../lib/learn/sample'
 import { closeHelp, useHelpStore } from '../stores/help'
+import { readTracker } from '../stores/trackerReadings'
+import { connectionOf, useTrackerSettingsStore } from '../stores/trackerSettings'
 import { activeTabId, useWorkspaceStore } from '../stores/workspace'
 
 const APPEARS_WITHIN_MS = 6000
@@ -50,7 +52,7 @@ export function createSampleHandle(project: DemoProject): SampleHandle {
   }
 
   return {
-    show: async ({ state, issue, mark }: Place, outlineIt = true) => {
+    show: async ({ state, issue, mark, trackerRead }: Place, outlineIt = true) => {
       current = mark
       outlined = outlineIt
       if (useHelpStore.getState().open) closeHelp()
@@ -62,6 +64,11 @@ export function createSampleHandle(project: DemoProject): SampleHandle {
       }
       history.replaceState(null, '', '#' + encodeHash({ filters: DEFAULT_FILTERS, ...state }, issue?.id ?? null))
       window.dispatchEvent(new PopStateEvent('popstate'))
+      if (trackerRead) {
+        const [settings] = Object.values(useTrackerSettingsStore.getState().projects)
+        const connection = settings && connectionOf(settings)
+        if (connection) await readTracker(connection)
+      }
       const target = await appears(mark)
       // The view may still be filling in above it.
       if (target) await new Promise(resolve => setTimeout(resolve, 150))

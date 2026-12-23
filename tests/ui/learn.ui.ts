@@ -72,6 +72,11 @@ const ACT: Record<string, (app: FrameLocator) => Promise<void>> = {
     await app.getByRole('textbox', { name: 'Symbol name' }).fill('notifySkipper')
     await app.getByRole('button', { name: 'Analyze' }).click()
   },
+  'trackers.read': app => app.getByRole('button', { name: 'Read from Jira' }).click(),
+  'trackers.differs': app => app.getByRole('button', { name: /Email the skipper and the agent/ }).click(),
+  'trackers.missing': app => app.getByRole('button', { name: /Only in Jira/ }).click(),
+  'trackers.open': app => app.getByRole('button', { name: 'Open bead' }).click(),
+  'trackers.check': app => app.getByRole('button', { name: /Cache vessel lookups/ }).click(),
   'gas-city.city': app => cityTab(app, 'Agents').click(),
   'gas-city.work': app => app.getByRole('button', { name: /^Open Show the berth number/ }).click(),
   'gas-city.convoy': app => app.getByRole('button', { name: /^Clearer messages for skippers/ }).click(),

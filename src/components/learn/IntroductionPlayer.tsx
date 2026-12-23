@@ -21,7 +21,7 @@ export function IntroductionPlayer({ id, audience }: { id: IntroductionId; audie
   const [isAtEnd, setAtEnd] = useState(false)
   const { settings } = useSettings()
   const step = steps[index]
-  const sample = useSample(step, { role: audience, theme: settings.theme, density: settings.density }, () => finishStep(id, step.id))
+  const sample = useSample(step, { role: audience, theme: settings.theme, density: settings.density, tracker: intro.tracker }, () => finishStep(id, step.id))
   const heading = useRef<HTMLHeadingElement>(null)
   const read = (text: Wording) => wordingFor(text, audience)
   const isLast = index === steps.length - 1

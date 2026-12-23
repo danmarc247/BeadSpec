@@ -59,7 +59,7 @@ export function MappingDetails({ row, facts }: { row: MappingRow | null; facts: 
         {bead && (
           <Side
             heading="This project" name={bead.id} title={visibleText(bead.title)}
-            actions={<Button size="sm" onClick={() => openTask(bead.id)}>Open bead</Button>}
+            actions={<Button size="sm" data-tour="tracker-open-bead" onClick={() => openTask(bead.id)}>Open bead</Button>}
           >
             <Fact name="Status"><Status status={bead.status} size="sm" /></Fact>
             <Fact name="Priority">P{bead.priority}</Fact>

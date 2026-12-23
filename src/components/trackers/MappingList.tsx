@@ -64,6 +64,8 @@ export function MappingList({ rows, facts, selected, onSelect }: {
                 <Button
                   variant="ghost"
                   data-row={index}
+                  data-tour="tracker-row"
+                  data-tour-item={row.key ?? row.bead?.id}
                   aria-current={isCurrent || undefined}
                   tabIndex={isCurrent || (current < 0 && index === 0) ? 0 : -1}
                   onClick={() => onSelect(row.id)}

@@ -8,7 +8,7 @@ BeadSpec only reads. It never changes a bead or an issue, and it does not run `b
 
 ## Set it up
 
-1. Open **Settings** and switch on **Issue tracker**. The switch belongs to the open project.
+1. Open **Settings → Task source** and switch on **Issue tracker**. The switch belongs to the open project.
 2. Choose your tracker, or select **Set up step by step**.
 3. Enter where the issues are:
 

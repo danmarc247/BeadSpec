@@ -132,7 +132,7 @@ Doctor needs a project that uses a Dolt server. For a project with an embedded d
       id: 'beadspec.tracker',
       kind: 'explain',
       title: 'Issues in Linear, Jira, GitHub or GitLab',
-      text: `Shows which bead belongs to which issue in the tracker of your team, what is missing on either side, and what differs. It is optional: switch it on with **Issue tracker** in Settings. **None** is a full choice.
+      text: `Shows which bead belongs to which issue in the tracker of your team, what is missing on either side, and what differs. It is optional: switch on **Issue tracker** in Settings > Task source. **None** is a full choice.
 
 BeadSpec only reads. It asks the tracker when you select **Read**, never by itself, and it changes neither beads nor issues.
 

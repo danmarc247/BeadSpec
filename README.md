@@ -146,7 +146,7 @@ BeadSpec is a frontend. The `bd` CLI remains the source of truth — BeadSpec us
 | Workspace tabs | IDE-style multi-tab split-pane layout |
 | Command palette | `⌘K` / `Ctrl+K` — fuzzy search across tasks, views, and actions |
 | Health & formulas | Run `bd` diagnostics and pour workflow formulas from the UI |
-| Learn | What each tool does, how they work together, and step-by-step introductions to Beads, OpenSpec, Gas City and GitNexus on a made-up project. In two wordings, for project managers and for developers |
+| Learn | What each tool does, how they work together, and step-by-step introductions to Beads, OpenSpec, Gas City, GitNexus and issue trackers on a made-up project. In two wordings, for project managers and for developers |
 | Needs you | One list of everything that waits for a person: questions, decisions, stuck work, and finished work that is still open |
 | Quick capture | Global shortcut opens a floating issue-creation window |
 | System tray | Create issues from the menu bar without opening the app |

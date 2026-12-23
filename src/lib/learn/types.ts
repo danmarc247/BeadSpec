@@ -1,7 +1,7 @@
 import type { HelpCommand, TopicId, Wording } from '../help'
 import type { HelpAudience } from '../help/types'
 import type { ToolId } from '../toolFacts'
-import type { Goal, Place, SampleChange } from './sample'
+import type { Goal, Place, SampleChange, SampleOptions } from './sample'
 
 // Introductions are data. They show the real app on the sample project Harbor, step by step.
 // How to write one: docs-site/contributing/introductions.md.
@@ -37,8 +37,10 @@ export interface Introduction {
   readonly developerOnly?: boolean
   /** Said next to the sample, when its data could be taken for a running tool. */
   readonly sample?: string
+  /** The sample has this tracker connected. Others do not show one. */
+  readonly tracker?: SampleOptions['tracker']
   /** The last one is the check: the reader finds the place without help. */
   readonly steps: readonly Step[]
 }
 
-export type IntroductionId = 'beads' | 'openspec' | 'gitnexus' | 'gas-city'
+export type IntroductionId = 'beads' | 'openspec' | 'gitnexus' | 'gas-city' | 'trackers'

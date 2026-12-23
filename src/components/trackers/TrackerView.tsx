@@ -11,6 +11,7 @@ import { visibleText } from '../../lib/visibleText'
 import { useReading } from '../../stores/trackerReadings'
 import { NoMatches } from '../filters/NoMatches'
 import { ViewFilterBar } from '../filters/ViewFilterBar'
+import { LearnButton } from '../learn/LearnButton'
 import { PanelHeader } from '../shared/PanelHeader'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
@@ -52,6 +53,7 @@ export function TrackerView() {
         description="Which bead belongs to which issue. This page only shows, it never changes a bead or an issue."
         help="beadspec.tracker"
         actions={connection && <>
+          <LearnButton id="trackers" />
           <Button variant="ghost" onClick={() => setOpen(true)}>Setup</Button>
           <ReadButton facts={facts} connection={connection} />
         </>}

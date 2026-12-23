@@ -17,6 +17,8 @@ export interface Mark {
 export interface Place {
   readonly state: AppHashState
   readonly issue?: { readonly id: string; readonly tab?: IssueTab }
+  /** Show what the tracker answered, as if the reader had asked it before. */
+  readonly trackerRead?: true
   /** The part to outline. */
   readonly mark: Mark
 }
@@ -71,6 +73,7 @@ export interface SampleOptions {
   theme: AppSettings['theme']
   density: AppSettings['density']
   changes: readonly SampleChange[]
+  tracker?: 'jira'
 }
 
 declare global {

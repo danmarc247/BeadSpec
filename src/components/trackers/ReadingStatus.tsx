@@ -18,7 +18,7 @@ export function ReadingSummary({ facts, connection }: { facts: TrackerFacts; con
   return (
     <>
       Read {count.toLocaleString()} {count === 1 ? 'issue' : 'issues'} of {connection.project}
-      {host && ` from ${host}`} on <time dateTime={reading.read_at}>{formatAbsolute(reading.read_at, { includeTime: true })}</time>.
+      {host && ` from ${host}`} on <time data-tour="tracker-read" dateTime={reading.read_at}>{formatAbsolute(reading.read_at, { includeTime: true })}</time>.
       {reading.capped && ` ${facts.name} has more. The least recently changed ones are missing here.`}
     </>
   )
@@ -29,6 +29,7 @@ export function ReadButton({ facts, connection, variant }: { facts: TrackerFacts
   return (
     <>
       <Button
+        data-tour="tracker-read-button"
         variant={variant ?? (reading ? 'secondary' : 'primary')}
         loading={isReading}
         leadingIcon={<Icon name="Download" size="sm" />}

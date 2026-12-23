@@ -82,7 +82,7 @@ Colleagues who do not use Beads go on working there. You copy issues with `bd li
 - **Example:** The harbour office reports a problem in Jira. You run `bd jira sync --pull`, and the issue is in Beads. After the work is closed, `bd jira sync --push` updates Jira.
 - **What it does not do:** Nothing is copied until somebody runs the command. If both sides changed, `bd` keeps the newer version by default. BeadSpec does not run this. Its tracker view only reads: it compares title, status and priority of both sides.
 - **Do you need it?** No. If you do use both, agree on one place where people make changes.
-- **If it is missing:** Nothing is missing. To copy issues, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first. To compare both sides, switch on **Settings > Issue tracker**.
+- **If it is missing:** Nothing is missing. To copy issues, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first. To compare both sides, switch on **Issue tracker** in Settings > Task source.
 
 ### T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber
 

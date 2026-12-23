@@ -4,12 +4,13 @@ import { beads } from './content/beads'
 import { gasCity } from './content/gasCity'
 import { gitnexus } from './content/gitnexus'
 import { openspec } from './content/openspec'
+import { trackers } from './content/trackers'
 import type { Introduction, IntroductionId, Step } from './types'
 
 export type { Introduction, IntroductionId, Step } from './types'
 
 /** In the order in which they are best read. */
-export const INTRODUCTIONS: readonly Introduction[] = [beads, openspec, gitnexus, gasCity]
+export const INTRODUCTIONS: readonly Introduction[] = [beads, openspec, gitnexus, gasCity, trackers]
 
 export const introductionsFor = (audience: HelpAudience) => forReader(INTRODUCTIONS, audience)
 

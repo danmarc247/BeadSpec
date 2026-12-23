@@ -211,8 +211,8 @@ export const TOOLS = [
       },
       need: 'No. If you do use both, agree on one place where people make changes.',
       missing: {
-        manager: 'Nothing is missing. If part of your team works there, switch on Issue tracker in Settings, and ask a developer to copy the issues.',
-        developer: 'Nothing is missing. To copy issues, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first. To compare both sides, switch on **Settings > Issue tracker**.',
+        manager: 'Nothing is missing. If part of your team works there, switch on Issue tracker in Settings, under Task source, and ask a developer to copy the issues.',
+        developer: 'Nothing is missing. To copy issues, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first. To compare both sides, switch on **Issue tracker** in Settings > Task source.',
       },
     },
   },
