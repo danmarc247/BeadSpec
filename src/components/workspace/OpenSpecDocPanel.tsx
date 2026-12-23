@@ -1,15 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEditor, EditorContent } from '@tiptap/react'
-import { useCallback, useState } from 'react'
-import type { PointerEvent } from 'react'
-import { commands, listChanges, readChangeArtifact, unwrap } from '../../ipc'
+import { listChanges, readChangeArtifact } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
 import { useWorkspaceStore } from '../../stores/workspace'
-import { EDITOR_CLASSES } from '../shared/proseMirrorClasses'
-import { createOpenSpecDocExtensions } from './openSpecDocExtensions'
+import { MarkdownView } from '../markdown/MarkdownView'
 import { buildOpenSpecDocReferences } from './openSpecDocReferences'
-import { SymbolMentionPopover } from '../task-detail/SymbolMentionPopover'
-import type { ChangeInfo, SymbolHit } from '../../bindings'
+import type { ChangeInfo } from '../../bindings'
 import type { OpenSpecDocReference } from './openSpecDocReferences'
 import { Button } from '../ui/Button'
 
@@ -21,7 +16,6 @@ interface OpenSpecDocPanelProps {
 export function OpenSpecDocPanel({ change, artifact }: OpenSpecDocPanelProps) {
   const projectPath = useActiveProject()
   const openDocTab = useWorkspaceStore((s) => s.openDocTab)
-  const [symbolPopover, setSymbolPopover] = useState<{ hit: SymbolHit; x: number; y: number } | null>(null)
 
   const { data: content, isLoading, isError } = useQuery({
     queryKey: ['openspec-doc', projectPath, change, artifact],
@@ -39,55 +33,19 @@ export function OpenSpecDocPanel({ change, artifact }: OpenSpecDocPanelProps) {
   ))
   const docReferences = buildOpenSpecDocReferences(changeInfo, artifact)
 
-  const editor = useEditor({
-    extensions: createOpenSpecDocExtensions(projectPath ?? ''),
-    content: content ?? '',
-    editable: false,
-  }, [content, projectPath])
-
-  const handlePointerEnter = useCallback(async (e: PointerEvent<HTMLDivElement>) => {
-    if (!projectPath) return
-    const target = e.target as HTMLElement
-    const mention = target.closest<HTMLElement>('.symbol-mention')
-    const symbol = mention?.dataset.symbol
-    if (!symbol) return
-    try {
-      const [hit] = await unwrap(commands.lookupSymbols(projectPath, [symbol]))
-      if (!hit) return
-      const rect = mention.getBoundingClientRect()
-      setSymbolPopover({ hit, x: rect.left, y: rect.bottom + 6 })
-    } catch {
-      setSymbolPopover(null)
-    }
-  }, [projectPath])
-
   if (isLoading) return <LoadingSkeleton />
   if (isError || !content) return (
     <div className="p-6 text-sm text-(--color-fg-subtle)">Could not load this artifact.</div>
   )
 
   return (
-    <div
-      className="h-full overflow-y-auto p-6"
-      onPointerOver={handlePointerEnter}
-      onPointerLeave={() => setSymbolPopover(null)}
-    >
+    <div className="h-full overflow-y-auto p-6">
       <div className="text-xs text-(--color-fg-subtle) mb-4 font-mono">{change}/{artifact}</div>
       <OpenSpecDocReferenceNav
         references={docReferences}
         onOpen={(nextArtifact) => openDocTab(change, nextArtifact)}
       />
-      <EditorContent editor={editor} className={EDITOR_CLASSES} />
-      {symbolPopover && (
-        <div
-          className="fixed z-50"
-          style={{ left: symbolPopover.x, top: symbolPopover.y }}
-          onPointerEnter={() => setSymbolPopover(symbolPopover)}
-          onPointerLeave={() => setSymbolPopover(null)}
-        >
-          <SymbolMentionPopover hit={symbolPopover.hit} onOpenImpact={() => {}} />
-        </div>
-      )}
+      <MarkdownView source={content} project={projectPath} />
     </div>
   )
 }

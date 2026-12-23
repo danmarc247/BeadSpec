@@ -1,258 +1,294 @@
-import { useEditor, EditorContent } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import TaskList from '@tiptap/extension-task-list'
-import TaskItem from '@tiptap/extension-task-item'
-import { Extension } from '@tiptap/core'
-import { Markdown } from 'tiptap-markdown'
-import DOMPurify from 'dompurify'
-import { useState, useCallback, useRef } from 'react'
-import { commands, unwrap } from '../../ipc'
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import {
+  draftKey, editDraft, getDraft, isDirty, saveDraft, setDraft, startDraft, useDescriptionDrafts,
+  type DescriptionDraft,
+} from '../../stores/descriptionDrafts'
+import { MarkdownView } from '../markdown/MarkdownView'
+import { useModifierLabel } from '../shortcuts/ShortcutProvider'
+import { Button } from '../ui/Button'
+import { Icon, type IconName } from '../ui/Icon'
+import { IconButton } from '../ui/IconButton'
 import { useToast } from '../ui/useToast'
-import { usePendingEdits } from '../../hooks/usePendingEdits'
-import { SlashMenu } from './SlashMenu'
+import { applyTextareaValue, formatSelection, toTextareaValue, type MarkdownFormat, type TextEdit } from './markdownEdits'
 import { TaskPickerModal } from './TaskPickerModal'
-import { EDITOR_CLASSES } from '../shared/proseMirrorClasses'
-import { SymbolMentionMark } from './SymbolMentionMark'
-import { SymbolMentionPopover } from './SymbolMentionPopover'
-import type { SymbolHit } from '../../bindings'
 
 interface Props {
   taskId: string
   project: string
-  initialContent: string | null
+  description: string | null
   onOpenImpact?: (symbol: string) => void
 }
 
-// tiptap-markdown doesn't augment Tiptap v3's Storage type — cast required.
-const markdownStorage = (storage: unknown) =>
-  (storage as { markdown: { getMarkdown: () => string } }).markdown
-
-/** Extension that fires a callback when '/' is typed at the start of a word */
-function createSlashDetector(onSlash: () => void) {
-  return Extension.create({
-    name: 'slashDetector',
-    addKeyboardShortcuts() {
-      return {
-        '/': () => {
-          onSlash()
-          return false // let the '/' character still be inserted
-        },
-      }
-    },
-  })
-}
-
-export function DescriptionEditor({ taskId, project, initialContent, onOpenImpact }: Props) {
-  const [editing, setEditing] = useState(false)
-  const [saved, setSaved] = useState(initialContent ?? '')
-  const savedRef = useRef(saved)
-  savedRef.current = saved
-  const [isDirty, setIsDirty] = useState(false)
-  const [slashOpen, setSlashOpen] = useState(false)
-  const [showTaskPicker, setShowTaskPicker] = useState(false)
-  const [symbolPopover, setSymbolPopover] = useState<{ hit: SymbolHit; x: number; y: number } | null>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
-
+/** Shows a description as markdown, and edits its source as plain text. */
+export function DescriptionEditor({ taskId, project, description, onOpenImpact }: Props) {
+  const current = description ?? ''
+  const key = draftKey(project, taskId)
+  const draft = useDescriptionDrafts(s => s.drafts[key])
+  const justSaved = useDescriptionDrafts(s => s.justSaved === key)
   const queryClient = useQueryClient()
   const { toast } = useToast()
-  const setHasPendingEdits = usePendingEdits(s => s.setHasPendingEdits)
 
-  const slashOpenRef = useRef(slashOpen)
-  slashOpenRef.current = slashOpen
+  const mounted = useRef(true)
+  const editButton = useRef<HTMLButtonElement>(null)
+  // True only after the user asks to edit here, so that a reopened draft does not grab the keyboard.
+  const takeFocus = useRef(false)
+  const wasEditing = useRef(!!draft)
 
-  const editor = useEditor({
-    extensions: [
-      StarterKit,
-      Markdown.configure({ html: false }),
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      SymbolMentionMark.configure({
-        projectPath: project,
-        lookupSymbols: names => unwrap(commands.lookupSymbols(project, names)),
-      }),
-      createSlashDetector(() => {
-        // Small delay so the '/' character is inserted before we open the menu
-        setTimeout(() => setSlashOpen(true), 0)
-      }),
-    ],
-    // Content is loaded in onCreate so both markdown and legacy HTML are handled.
-    content: '',
-    onCreate: ({ editor: ed }) => {
-      const content = initialContent ?? ''
-      if (content) {
-        // tiptap-markdown parses markdown strings. Legacy HTML descriptions
-        // (saved by older UI versions) are treated as HTML blocks (html:true default)
-        // and passed through; getMarkdown() then normalises the baseline so the
-        // dirty check works consistently regardless of original storage format.
-        // DOMPurify sanitizes any HTML before handing it to the editor (defense-in-depth).
-        ed.commands.setContent(DOMPurify.sanitize(content))
-      }
-      const baseline = markdownStorage(ed.storage).getMarkdown()
-      setSaved(baseline)
-      savedRef.current = baseline
-      setIsDirty(false)
-      setHasPendingEdits(false)
-    },
-    editable: editing,
-    onBlur: () => {
-      // Don't save if slash menu is open (user is choosing a command)
-      if (!slashOpenRef.current) handleSave()
-    },
-    onUpdate: ({ editor: ed }) => {
-      const markdown = markdownStorage(ed.storage).getMarkdown()
-      const dirty = markdown !== savedRef.current
-      setIsDirty(dirty)
-      setHasPendingEdits(dirty)
-    },
-  }, [editing, taskId, project])
+  const edit = () => {
+    takeFocus.current = true
+    startDraft(key, current)
+  }
 
-  const handleSave = useCallback(async () => {
-    if (!editor) return
-    const markdown = markdownStorage(editor.storage).getMarkdown()
-    if (markdown === saved) {
-      setEditing(false)
-      setIsDirty(false)
-      setHasPendingEdits(false)
-      return
-    }
-    try {
-      await unwrap(commands.updateTaskField(project, taskId, 'description', markdown))
-      setSaved(markdown)
-      setIsDirty(false)
-      setHasPendingEdits(false)
-      queryClient.setQueryData(['task', project, taskId], (old: any) =>
-        old ? { ...old, description: markdown } : old
-      )
-    } catch (e) {
-      toast(`Failed to save: ${e}`)
-      editor.commands.setContent(DOMPurify.sanitize(saved))
-    } finally {
-      setEditing(false)
-    }
-  }, [editor, saved, project, taskId, queryClient, toast, setHasPendingEdits])
-
-  const handleDiscard = useCallback(() => {
-    editor?.commands.setContent(DOMPurify.sanitize(saved))
-    setEditing(false)
-    setIsDirty(false)
-    setHasPendingEdits(false)
-    setSlashOpen(false)
-  }, [editor, saved, setHasPendingEdits])
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      if (slashOpen) {
-        setSlashOpen(false)
-        return
-      }
-      handleDiscard()
+  const save = async (close: boolean) => {
+    const outcome = await saveDraft(queryClient, project, taskId, { close })
+    if (!mounted.current && (outcome === 'failed' || outcome === 'conflict')) {
+      toast(`The description of ${taskId} was not saved. Open the issue to finish; your text is kept.`, { duration: 10_000 })
     }
   }
 
-  const handleSlashSelect = useCallback((id: string) => {
-    if (!editor) return
-    setSlashOpen(false)
-    // Delete the '/' that was just typed, then apply the command
-    const { state } = editor
-    const { from } = state.selection
-    const range = { from: from - 1, to: from }
-    switch (id) {
-      case 'heading':
-        editor.chain().focus().deleteRange(range).setHeading({ level: 2 }).run()
-        break
-      case 'code':
-        editor.chain().focus().deleteRange(range).setCodeBlock().run()
-        break
-      case 'checklist':
-        editor.chain().focus().deleteRange(range).toggleTaskList().run()
-        break
-      case 'quote':
-        editor.chain().focus().deleteRange(range).setBlockquote().run()
-        break
-    }
-  }, [editor])
+  const discard = () => {
+    const discarded = getDraft(key)
+    if (!discarded || discarded.status === 'saving') return
+    setDraft(key, null)
+    if (isDirty(discarded)) toast('Description changes discarded', { undoFn: () => setDraft(key, discarded) })
+  }
 
-  const handlePointerEnter = useCallback(async (e: React.PointerEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLElement
-    const mention = target.closest<HTMLElement>('.symbol-mention')
-    const symbol = mention?.dataset.symbol
-    if (!symbol) return
-    try {
-      const [hit] = await unwrap(commands.lookupSymbols(project, [symbol]))
-      if (!hit) return
-      const rect = mention.getBoundingClientRect()
-      setSymbolPopover({ hit, x: rect.left, y: rect.bottom + 6 })
-    } catch {
-      setSymbolPopover(null)
+  // Leaving by keyboard or by closing the tab does not always blur the text area first.
+  const saveRef = useRef(save)
+  saveRef.current = save
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (getDraft(key)?.status === 'editing') void saveRef.current(true)
     }
-  }, [project])
+  }, [key])
 
-  const ringClass = editing && isDirty
-    ? 'ring-amber-500/30 ring-1'
-    : editing
-    ? 'ring-blue-500/20 ring-1'
-    : ''
+  // Follow outside changes as long as nothing the user typed would be lost.
+  const canFollow = draft && draft.status !== 'saving' && draft.base !== current && (!isDirty(draft) || draft.text === current)
+  useEffect(() => {
+    if (canFollow) setDraft(key, { text: current, base: current, status: 'editing' })
+  }, [canFollow, key, current])
+
+  useEffect(() => {
+    // Closing the editor removes the focused field. Keep keyboard users where they were.
+    if (!draft && wasEditing.current && document.activeElement === document.body) editButton.current?.focus()
+    wasEditing.current = !!draft
+  }, [draft])
 
   return (
-    <div
-      ref={containerRef}
-      onClick={() => !editing && setEditing(true)}
-      onKeyDown={handleKeyDown}
-      onPointerOver={handlePointerEnter}
-      onPointerLeave={() => setSymbolPopover(null)}
-      className={[
-        'min-h-16 rounded-lg p-3 transition-colors cursor-text relative',
-        editing
-          ? `bg-(--color-surface-hi) border ${isDirty ? 'border-amber-500/50' : 'border-blue-500/50'} ${ringClass}`
-          : 'hover:bg-(--color-surface-hi)/50 border border-transparent',
-      ].join(' ')}
-    >
-      {(!saved && !editing) ? (
-        <p className="text-sm text-(--color-fg-subtle) italic">Click to add description…</p>
+    <section aria-label="Description">
+      <div className="mb-3 flex h-7 items-center gap-3">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-(--color-fg-subtle)">Description</h3>
+        <span role="status" className="text-xs text-(--color-fg-muted)">{statusText(draft, justSaved)}</span>
+        {!draft && current && (
+          <Button ref={editButton} variant="ghost" size="xs" className="ml-auto" onClick={edit} leadingIcon={<Icon name="Pencil" size="sm" />}>
+            Edit
+          </Button>
+        )}
+      </div>
+
+      {draft ? (
+        <DraftEditor
+          draft={draft}
+          latest={current}
+          project={project}
+          focusOnOpen={takeFocus.current}
+          onChange={text => editDraft(key, text)}
+          onSave={close => void save(close)}
+          onDiscard={discard}
+          onOverwrite={() => { setDraft(key, { ...draft, base: current }); void save(true) }}
+          onOpenImpact={onOpenImpact}
+        />
+      ) : current ? (
+        <MarkdownView source={current} project={project} onOpenImpact={onOpenImpact} />
       ) : (
-        <div className="relative">
-          <EditorContent
-            editor={editor}
-            className={`${EDITOR_CLASSES} [&_.ProseMirror]:min-h-12`}
-          />
-          {editing && slashOpen && (
-            <SlashMenu
-              onSelect={handleSlashSelect}
-              onClose={() => setSlashOpen(false)}
-              onTask={() => { setSlashOpen(false); setShowTaskPicker(true) }}
-            />
-          )}
+        <Button ref={editButton} variant="secondary" size="sm" onClick={edit} leadingIcon={<Icon name="Plus" size="sm" />}>
+          Add a description
+        </Button>
+      )}
+    </section>
+  )
+}
+
+function statusText(draft: DescriptionDraft | undefined, justSaved: boolean) {
+  if (draft?.status === 'saving') return 'Saving…'
+  if (draft?.status === 'failed') return 'Not saved'
+  if (draft && isDirty(draft)) return 'Unsaved changes'
+  return justSaved ? 'Saved' : ''
+}
+
+const FORMATS: Array<{ format: MarkdownFormat; label: string; icon: IconName }> = [
+  { format: 'heading', label: 'Heading', icon: 'Heading' },
+  { format: 'checklist', label: 'Checklist', icon: 'ListChecks' },
+  { format: 'quote', label: 'Quote', icon: 'Quote' },
+  { format: 'code', label: 'Code block', icon: 'Code' },
+]
+
+/** Keeps the caret in the text area when a button is clicked. Some webviews would otherwise report a blur and save. */
+const keepFocus = (event: MouseEvent) => event.preventDefault()
+
+interface DraftEditorProps {
+  draft: DescriptionDraft
+  /** The stored description, which may have changed since the draft was started. */
+  latest: string
+  project: string
+  focusOnOpen: boolean
+  onChange: (text: string) => void
+  onSave: (close: boolean) => void
+  onDiscard: () => void
+  onOverwrite: () => void
+  onOpenImpact?: (symbol: string) => void
+}
+
+function DraftEditor({ draft, latest, project, focusOnOpen, onChange, onSave, onDiscard, onOverwrite, onOpenImpact }: DraftEditorProps) {
+  const [preview, setPreview] = useState(false)
+  const [pickingIssue, setPickingIssue] = useState(false)
+  const [pickedIssue, setPickedIssue] = useState<string | null>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const previewButton = useRef<HTMLButtonElement>(null)
+  const modifier = useModifierLabel()
+
+  const saving = draft.status === 'saving'
+  const conflict = !saving && isDirty(draft) && latest !== draft.base
+
+  useEffect(() => {
+    if (focusOnOpen) field.current?.focus()
+  }, [focusOnOpen])
+
+  useLayoutEffect(() => {
+    const el = field.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight + 2}px`
+  }, [draft.text, preview])
+
+  // The picker traps focus while it is open, so its result is inserted after it has closed.
+  useEffect(() => {
+    if (pickingIssue || pickedIssue === null || !field.current) return
+    const { selectionStart, selectionEnd } = field.current
+    replaceRange(field.current, { start: selectionStart, end: selectionEnd, text: pickedIssue })
+    setPickedIssue(null)
+  }, [pickingIssue, pickedIssue])
+
+
+  const handleKeys = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      onDiscard()
+    } else if ((event.metaKey || event.ctrlKey) && (event.key === 'Enter' || event.key.toLowerCase() === 's')) {
+      event.preventDefault()
+      onSave(true)
+    }
+  }
+
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (pickingIssue || event.currentTarget.contains(event.relatedTarget)) return
+    // A failed save or a conflict needs a decision from the user.
+    if (draft.status === 'failed' || conflict) return
+    // When only the window lost focus, the field is still the active element: save, and keep editing.
+    onSave(document.activeElement !== event.target)
+  }
+
+  const togglePreview = () => {
+    // Move focus first: the text area is about to be removed.
+    previewButton.current?.focus()
+    setPreview(!preview)
+    if (preview) requestAnimationFrame(() => field.current?.focus())
+  }
+
+  const applyFormat = (format: MarkdownFormat) => {
+    const el = field.current
+    if (el) replaceRange(el, formatSelection(el.value, el.selectionStart, el.selectionEnd, format))
+  }
+
+  return (
+    <div onBlur={handleBlur}>
+      <div className="flex flex-wrap items-center gap-1 rounded-t-lg border border-(--color-border-strong) bg-(--color-surface) px-1.5 py-1">
+        {FORMATS.map(({ format, label, icon }) => (
+          <IconButton key={format} type="button" label={label} disabled={preview} onMouseDown={keepFocus} onClick={() => applyFormat(format)} className={TOOL_CLASS}>
+            <Icon name={icon} size="sm" />
+          </IconButton>
+        ))}
+        <IconButton type="button" label="Link an issue" disabled={preview} onMouseDown={keepFocus} onClick={() => setPickingIssue(true)} className={TOOL_CLASS}>
+          <Icon name="Link" size="sm" />
+        </IconButton>
+        <Button ref={previewButton} variant="ghost" size="xs" aria-pressed={preview} onMouseDown={keepFocus} onClick={togglePreview} onKeyDown={handleKeys} className="ml-auto">
+          Preview
+        </Button>
+        <Button variant="ghost" size="xs" onMouseDown={keepFocus} onClick={onDiscard} disabled={saving}>Cancel</Button>
+        <Button variant="primary" size="xs" onMouseDown={keepFocus} onClick={() => onSave(true)} disabled={conflict} loading={saving}>Save</Button>
+      </div>
+
+      {preview ? (
+        <div tabIndex={-1} className="min-h-24 rounded-b-lg border border-t-0 border-(--color-border-strong) p-3 outline-none">
+          {draft.text.trim() ? <MarkdownView source={draft.text} project={project} onOpenImpact={onOpenImpact} /> : <p className="text-sm text-(--color-fg-muted)">Nothing to preview</p>}
         </div>
+      ) : (
+        <textarea
+          ref={field}
+          aria-label="Description, markdown source"
+          value={toTextareaValue(draft.text)}
+          onChange={event => onChange(applyTextareaValue(draft.text, event.target.value))}
+          onKeyDown={handleKeys}
+          placeholder="Describe the issue in markdown"
+          className="block max-h-[60vh] min-h-24 w-full resize-none overflow-y-auto rounded-b-lg border border-t-0 border-(--color-border-strong) bg-(--color-bg) p-3 font-mono text-[13px] leading-relaxed text-(--color-fg) placeholder:text-(--color-fg-subtle)"
+        />
       )}
-      {editing && isDirty && (
-        <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-amber-500/70" title="Unsaved changes" />
+
+      <p className="mt-1.5 text-xs text-(--color-fg-muted)">Markdown. {modifier}+Enter saves, Esc cancels.</p>
+
+      {draft.status === 'failed' && (
+        <Notice message={`Could not save: ${draft.error}. Your text is kept here.`}>
+          <Button variant="secondary" size="xs" onMouseDown={keepFocus} onClick={() => onSave(true)}>Try again</Button>
+        </Notice>
       )}
-      {showTaskPicker && (
+      {conflict && (
+        <Notice message="This description was changed somewhere else while you were editing. Nothing has been overwritten.">
+          <Button variant="secondary" size="xs" onMouseDown={keepFocus} onClick={onOverwrite}>Replace it with mine</Button>
+          <Button variant="ghost" size="xs" onMouseDown={keepFocus} onClick={onDiscard}>Discard mine</Button>
+          <details className="w-full">
+            <summary className="cursor-pointer text-xs">Show the other version</summary>
+            <div className="mt-2 rounded border border-(--color-border) p-3">
+              {latest ? <MarkdownView source={latest} project={project} /> : 'The other version is empty.'}
+            </div>
+          </details>
+        </Notice>
+      )}
+
+      {pickingIssue && (
         <TaskPickerModal
-          onClose={() => setShowTaskPicker(false)}
-          onSelect={(t) => {
-            editor?.chain().focus().insertContent(`[${t.id}: ${t.title}]`).run()
-            setShowTaskPicker(false)
+          onClose={() => setPickingIssue(false)}
+          onSelect={issue => {
+            setPickedIssue(`[${issue.id}: ${issue.title}]`)
+            setPickingIssue(false)
           }}
         />
       )}
-      {symbolPopover && (
-        <div
-          className="fixed z-50"
-          style={{ left: symbolPopover.x, top: symbolPopover.y }}
-          onPointerEnter={() => setSymbolPopover(symbolPopover)}
-          onPointerLeave={() => setSymbolPopover(null)}
-        >
-          <SymbolMentionPopover
-            hit={symbolPopover.hit}
-            onOpenImpact={(symbol) => {
-              onOpenImpact?.(symbol)
-              setSymbolPopover(null)
-            }}
-          />
-        </div>
-      )}
     </div>
   )
+}
+
+const TOOL_CLASS = 'inline-flex h-7 w-7 items-center justify-center rounded-md text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg) disabled:opacity-40'
+
+function Notice({ message, children }: { message: string; children: React.ReactNode }) {
+  return (
+    <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-(--color-danger) px-3 py-2 text-sm text-(--color-fg)">
+      <Icon name="TriangleAlert" size="sm" className="text-(--color-danger)" />
+      <span className="flex-1">{message}</span>
+      {children}
+    </div>
+  )
+}
+
+/** Replaces text as if it had been typed, so that the browser's undo keeps working. */
+function replaceRange(field: HTMLTextAreaElement, { start, end, text }: TextEdit) {
+  field.focus()
+  field.setSelectionRange(start, end)
+  if (document.execCommand?.('insertText', false, text)) return
+  field.setRangeText(text, start, end, 'end')
+  field.dispatchEvent(new Event('input', { bubbles: true }))
 }

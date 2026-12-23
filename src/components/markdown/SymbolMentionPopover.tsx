@@ -15,7 +15,8 @@ export function SymbolMentionPopover({
   onOpenImpact,
 }: {
   hit: SymbolHit
-  onOpenImpact: (symbol: string) => void
+  /** Leave out where there is no impact view to open. */
+  onOpenImpact?: (symbol: string) => void
 }) {
   return (
     <div className="w-80 rounded-lg border border-(--color-border-strong) bg-(--color-bg) p-3 shadow-xl">
@@ -37,15 +38,17 @@ export function SymbolMentionPopover({
           ))}
         </div>
       )}
-      <Button
-        variant="link"
-        size="xs"
-        onClick={() => onOpenImpact(hit.name)}
-        trailingIcon={<Icon name="ArrowRight" size="sm" />}
-        className="mt-3 h-auto px-0 py-0 text-xs text-blue-400 hover:text-blue-300"
-      >
-        Open full impact
-      </Button>
+      {onOpenImpact && (
+        <Button
+          variant="link"
+          size="xs"
+          onClick={() => onOpenImpact(hit.name)}
+          trailingIcon={<Icon name="ArrowRight" size="sm" />}
+          className="mt-3 h-auto px-0 py-0 text-xs text-blue-400 hover:text-blue-300"
+        >
+          Open full impact
+        </Button>
+      )}
     </div>
   )
 }
