@@ -52,7 +52,7 @@ export function KpiBar() {
       </Button>
 
       {/* Proportional segmented bar */}
-      <div className="flex flex-1 h-1.5 rounded-full overflow-hidden bg-(--color-surface-hi)/60 min-w-[80px]">
+      <div className="flex flex-1 h-1.5 rounded-full overflow-hidden bg-(--color-surface-hi)/60 min-w-16">
         {statuses.map(key => {
           const count = statusCounts[key] ?? 0
           if (count === 0) return null

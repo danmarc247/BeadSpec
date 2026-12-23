@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { ISSUE, THEMES, expect, issueRow, mainNav, openView, test } from './demo'
+import { ISSUE, THEMES, expect, issueRow, mainNav, measureContrast, openView, test } from './demo'
 
 const bell = (page: Page) => page.getByRole('button', { name: /^Notifications/ })
 // Live refreshes every five seconds, so the usual five-second limit is too short here.
@@ -118,11 +118,28 @@ for (const theme of THEMES) {
     await expect(message(page)).toBeVisible(waitForLive)
     expect(await message(page).evaluate(el => getComputedStyle(el).animationName)).toBe('none')
     expect(await isInside(page, message(page))).toBe(true)
+    for (const text of ['6 issues finished in Berth reservations v2', 'All issues of this plan are finished', 'Open list']) {
+      expect(await measureContrast(message(page).getByText(text)), text).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(await measureContrast(bell(page).getByText('1'))).toBeGreaterThanOrEqual(4.5)
     await message(page).getByRole('button', { name: 'Open list' }).click()
     await expect(list(page)).toBeVisible()
     expect(await isInside(page, list(page))).toBe(true)
     for (const button of await list(page).getByRole('button').all()) {
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(24)
     }
+    for (const text of ['less than a minute ago', 'Issue finished by harbor/coder-1', 'Clear']) {
+      expect(await measureContrast(list(page).getByText(text).first()), text).toBeGreaterThanOrEqual(4.5)
+    }
   })
 }
+
+test('leaves room for the status counts in the top bar at 1280 pixels', async ({ page, openDemo }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await openDemo({ finished: 'history' })
+  const lastCount = page.getByRole('button', { name: /^Closed: \d+$/i })
+  const counts = (await lastCount.boundingBox())!
+  const next = (await page.getByRole('button', { name: /decisions$/ }).boundingBox())!
+  expect(counts.x + counts.width).toBeLessThanOrEqual(next.x)
+  expect(Math.abs(counts.y + counts.height / 2 - (next.y + next.height / 2))).toBeLessThan(8)
+})
