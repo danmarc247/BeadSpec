@@ -1,4 +1,4 @@
-//! Tauri commands for Gas City. All of them only read.
+//! Tauri commands for Gas City. All of them only read, except for the answers at the end.
 use crate::gascity::model::*;
 use crate::gascity::GasCity;
 use std::sync::Arc;
@@ -126,4 +126,63 @@ pub async fn get_city_usage(city_path: String, gas: Gas<'_>) -> Result<CityUsage
 #[specta::specta]
 pub async fn list_city_runs(city_path: String, gas: Gas<'_>) -> Result<CityRuns, String> {
     gas.runs(&city_path).await
+}
+
+/// What waits for a person. Empty for a city that is not running.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_city_needs(city_path: String, gas: Gas<'_>) -> Result<CityNeeds, String> {
+    gas.needs_you(&city_path).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn get_session_question(
+    city_path: String,
+    session_id: String,
+    gas: Gas<'_>,
+) -> Result<Option<SessionQuestion>, String> {
+    gas.session_question(&city_path, &session_id).await
+}
+
+/// Allows or refuses the one request with this ID, once.
+#[tauri::command]
+#[specta::specta]
+pub async fn answer_city_session(
+    city_path: String,
+    session_id: String,
+    request_id: String,
+    allow: bool,
+    gas: Gas<'_>,
+) -> Result<SessionAnswer, String> {
+    gas.answer_session(&city_path, &session_id, &request_id, allow)
+        .await
+}
+
+/// `false` when the reply was sent, but the message is still marked as unread.
+#[tauri::command]
+#[specta::specta]
+pub async fn reply_to_city_mail(
+    city_path: String,
+    mail_id: String,
+    rig: Option<String>,
+    subject: String,
+    body: String,
+    gas: Gas<'_>,
+) -> Result<bool, String> {
+    gas.reply_to_mail(&city_path, &mail_id, rig.as_deref(), &subject, &body)
+        .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn mark_city_mail(
+    city_path: String,
+    mail_id: String,
+    rig: Option<String>,
+    read: bool,
+    gas: Gas<'_>,
+) -> Result<(), String> {
+    gas.mark_mail(&city_path, &mail_id, rig.as_deref(), read)
+        .await
 }

@@ -7,6 +7,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 struct FakeSupervisor {
     port: u16,
     requests: Arc<SyncMutex<Vec<String>>>,
+    /// Path with query, and body, of everything that was not a GET.
+    changes: Arc<SyncMutex<Vec<(String, Value)>>>,
     /// Answers like a supervisor after `gc stop`: it no longer knows the city.
     city_stopped: Arc<SyncMutex<bool>>,
 }
@@ -19,12 +21,15 @@ impl FakeSupervisor {
         let port = listener.local_addr().unwrap().port();
         let requests = Arc::new(SyncMutex::new(Vec::new()));
         let seen = requests.clone();
+        let changes = Arc::new(SyncMutex::new(Vec::new()));
+        let changed = changes.clone();
         let city_stopped = Arc::new(SyncMutex::new(false));
         let stopped = city_stopped.clone();
         let routes = Arc::new(routes);
         tokio::spawn(async move {
             while let Ok((mut stream, _)) = listener.accept().await {
                 let (routes, seen) = (routes.clone(), seen.clone());
+                let changed = changed.clone();
                 let stopped = stopped.clone();
                 tokio::spawn(async move {
                     let mut buffer = Vec::new();
@@ -39,6 +44,25 @@ impl FakeSupervisor {
                     let line = head.lines().next().unwrap_or_default();
                     let target = line.split(' ').nth(1).unwrap_or_default();
                     seen.lock().unwrap().push(target.to_owned());
+                    if !line.starts_with("GET ") {
+                        let header = |name: &str| {
+                            let lines = head.lines().map(|line| line.split_once(": "));
+                            let mut found = lines
+                                .flatten()
+                                .filter(|(key, _)| key.eq_ignore_ascii_case(name));
+                            found.next().map(|(_, value)| value.to_owned())
+                        };
+                        assert!(header("x-gc-request").is_some(), "gc refuses this: {line}");
+                        let length = header("content-length").map_or(0, |n| n.parse().unwrap());
+                        let start = buffer.windows(4).position(|part| part == b"\r\n\r\n");
+                        let start = start.unwrap() + 4;
+                        while buffer.len() < start + length {
+                            let read = stream.read(&mut chunk).await.unwrap();
+                            buffer.extend_from_slice(&chunk[..read]);
+                        }
+                        let body = serde_json::from_slice(&buffer[start..]).unwrap_or_default();
+                        changed.lock().unwrap().push((target.to_owned(), body));
+                    }
                     let path = target.split('?').next().unwrap_or_default();
                     let gone = *stopped.lock().unwrap();
                     let (status, body) = routes
@@ -64,6 +88,7 @@ impl FakeSupervisor {
         Self {
             port,
             requests,
+            changes,
             city_stopped,
         }
     }
@@ -614,6 +639,7 @@ async fn ui_fixtures_are_what_the_service_returns() {
         "list_city_activity": json!(gas.activity(&city, false)),
         "get_city_usage": json!(gas.usage(&city)),
         "list_city_runs": json!(gas.runs(&city)),
+        "get_city_needs": json!(gas.needs_you(&city)),
     });
 
     let off = Machine::new(1, true);
@@ -631,6 +657,7 @@ async fn ui_fixtures_are_what_the_service_returns() {
         "list_city_activity": json!(gas.activity(&city, false)),
         "get_city_usage": json!(gas.usage(&city)),
         "list_city_runs": json!(gas.runs(&city)),
+        "get_city_needs": json!(gas.needs_you(&city)),
     });
     for (name, machine, value) in [("running", &machine, running), ("stopped", &off, stopped)] {
         let address = dashboard_address(&value);
@@ -668,4 +695,177 @@ fn dashboard_address(value: &Value) -> String {
                     .to_owned()
             },
         )
+}
+
+/// A city where a session asks for permission and a step of an active run failed.
+fn needy_city() -> Routes {
+    let mut routes = running_city();
+    routes.retain(|(path, ..)| !path.ends_with("/runs") && !path.ends_with("/pending"));
+    let pending = api!("pending-one.json").replace("ha-wisp-2wp", "dc-wisp-rf78");
+    routes.extend([
+        ("/v0/city/demo-city/pending", 200, pending),
+        (
+            "/v0/city/demo-city/runs",
+            200,
+            api!("runs-failed-step.json"),
+        ),
+        (
+            "/v0/city/demo-city/workflow/da-u2c",
+            200,
+            api!("workflow-failed.json"),
+        ),
+        (
+            "/v0/city/demo-city/session/s-1/pending",
+            200,
+            api!("session-pending.json"),
+        ),
+        (
+            "/v0/city/demo-city/session/s-2/pending",
+            200,
+            api!("session-pending-none.json"),
+        ),
+        (
+            "/v0/city/demo-city/session/s-1/respond",
+            202,
+            api!("session-respond.json"),
+        ),
+        (
+            "/v0/city/demo-city/session/s-2/respond",
+            409,
+            api!("session-respond-conflict.json"),
+        ),
+        (
+            "/v0/city/demo-city/mail/m-1/reply",
+            201,
+            api!("mail-reply.json"),
+        ),
+        (
+            "/v0/city/demo-city/mail/m-1/read",
+            200,
+            api!("mail-read.json"),
+        ),
+        (
+            "/v0/city/demo-city/mail/m-2/reply",
+            201,
+            api!("mail-reply.json"),
+        ),
+    ]);
+    routes
+}
+
+#[tokio::test]
+async fn a_city_lists_questions_mail_and_failed_steps() {
+    let (machine, server) = live_machine(needy_city()).await;
+    let gas = machine.gas_city();
+    let needs = gas.needs_you(&machine.city()).await.unwrap();
+    assert_eq!(needs.questions.len(), 1);
+    assert_eq!(needs.questions[0].waiting_for.as_deref(), Some("approval"));
+    let subjects: Vec<_> = needs.mail.iter().map(|m| m.subject.as_str()).collect();
+    assert_eq!(
+        subjects,
+        ["Second", "Need a decision"],
+        "not the mail to agents"
+    );
+    assert_eq!(needs.mail[1].body, "Approve the login redirect plan?");
+    // The run is still active for gc, and the finished first try is no failure.
+    assert_eq!(needs.failed.len(), 1);
+    assert_eq!(needs.failed[0].title, "BMAD PRD requirements");
+    assert_eq!(needs.failed[0].run_title.as_deref(), Some("bmad-build"));
+    let reason = needs.failed[0].reason.as_deref().unwrap();
+    assert!(reason.contains("no such file or directory"), "{reason}");
+
+    let workflow_reads = || {
+        let requests = server.requests.lock().unwrap();
+        requests.iter().filter(|r| r.contains("/workflow/")).count()
+    };
+    assert_eq!(workflow_reads(), 1);
+    let again = gas.needs_you(&machine.city()).await.unwrap();
+    assert_eq!(again.failed, needs.failed);
+    assert_eq!(workflow_reads(), 1, "the run has not changed");
+    assert!(server.changes.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn one_failing_part_of_a_city_does_not_hide_the_others() {
+    let mut routes = needy_city();
+    routes.retain(|(path, ..)| !path.ends_with("/mail"));
+    routes.push((
+        "/v0/city/demo-city/mail",
+        500,
+        r#"{"detail":"store is locked"}"#.into(),
+    ));
+    let (machine, _server) = live_machine(routes).await;
+    let needs = machine.gas_city().needs_you(&machine.city()).await.unwrap();
+    assert!(needs.info.partial);
+    let problems = &needs.info.problems;
+    assert!(problems.iter().any(|p| p.contains("store is locked")));
+    assert_eq!((needs.questions.len(), needs.failed.len()), (1, 1));
+}
+
+#[tokio::test]
+async fn nothing_waits_in_a_city_that_is_not_running() {
+    let machine = Machine::new(1, true);
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let needs = gas.needs_you(&city).await.unwrap();
+    assert!(needs.questions.is_empty() && needs.mail.is_empty() && needs.failed.is_empty());
+    assert!(gas.answer_session(&city, "s-1", "r", true).await.is_err());
+    assert!(gas
+        .reply_to_mail(&city, "m-1", None, "a", "b")
+        .await
+        .is_err());
+}
+
+#[tokio::test]
+async fn an_answer_goes_to_the_request_that_was_shown() {
+    let (machine, server) = live_machine(needy_city()).await;
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let question = gas.session_question(&city, "s-1").await.unwrap().unwrap();
+    assert_eq!(question.command.as_deref(), Some("git push origin main"));
+    assert!(gas.session_question(&city, "s-2").await.unwrap().is_none());
+
+    let id = &question.request_id;
+    let sent = gas.answer_session(&city, "s-1", id, true).await;
+    assert_eq!(sent, Ok(SessionAnswer::Sent));
+    let gone = gas.answer_session(&city, "s-2", id, false).await;
+    assert_eq!(gone, Ok(SessionAnswer::NotWaiting));
+    assert!(gas.answer_session(&city, "s-1", "", true).await.is_err());
+    assert!(gas.answer_session(&city, "..", id, true).await.is_err());
+    let changes = server.changes.lock().unwrap();
+    assert_eq!(
+        *changes,
+        [
+            (
+                "/v0/city/demo-city/session/s-1/respond".to_owned(),
+                serde_json::json!({"action": "approve", "request_id": id})
+            ),
+            (
+                "/v0/city/demo-city/session/s-2/respond".to_owned(),
+                serde_json::json!({"action": "deny", "request_id": id})
+            ),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_reply_is_sent_once_and_marks_the_mail_as_read() {
+    let (machine, server) = live_machine(needy_city()).await;
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let reply = |id| gas.reply_to_mail(&city, id, Some("alpha"), "Which feed?", "The office feed.");
+    assert_eq!(reply("m-1").await, Ok(true));
+    // Sent, although marking it failed. An error here would invite a second reply.
+    assert_eq!(reply("m-2").await, Ok(false));
+    assert!(gas
+        .reply_to_mail(&city, "m-1", None, "x", " ")
+        .await
+        .is_err());
+    let changes = server.changes.lock().unwrap();
+    assert_eq!(
+        changes[0],
+        (
+            "/v0/city/demo-city/mail/m-1/reply?rig=alpha".to_owned(),
+            serde_json::json!({"from": "human", "subject": "Re: Which feed?", "body": "The office feed."})
+        )
+    );
+    assert_eq!(changes[1].0, "/v0/city/demo-city/mail/m-1/read?rig=alpha");
+    assert_eq!(changes.len(), 4);
 }

@@ -1,0 +1,114 @@
+{
+ "workflow_id": "da-u2c",
+ "root_bead_id": "da-u2c",
+ "root_store_ref": "rig:demo-app",
+ "scope_kind": "rig",
+ "scope_ref": "demo-app",
+ "beads": [
+  {
+   "id": "da-u2c",
+   "title": "bmad-build",
+   "status": "pending",
+   "kind": "workflow",
+   "scope_ref": "demo-app",
+   "metadata": {
+    "gc.step_id": "bmad-build",
+    "gc.var.max_iterations": "10"
+   }
+  },
+  {
+   "id": "da-7qx",
+   "title": "BMAD architecture plan",
+   "status": "pending",
+   "kind": "ralph",
+   "step_ref": "bmad-build.plan",
+   "metadata": {
+    "gc.max_attempts": "3",
+    "gc.step_id": "plan"
+   }
+  },
+  {
+   "id": "da-zof",
+   "title": "Finalize BMAD code review",
+   "status": "pending",
+   "kind": "ralph",
+   "step_ref": "bmad-build.review",
+   "metadata": {
+    "gc.max_attempts": "3",
+    "gc.step_id": "review"
+   }
+  },
+  {
+   "id": "da-83j",
+   "title": "BMAD architecture plan",
+   "status": "pending",
+   "kind": "task",
+   "step_ref": "plan.iteration.1",
+   "attempt": 1,
+   "logical_bead_id": "da-7qx",
+   "metadata": {
+    "gc.attempt": "1",
+    "gc.iteration": "1",
+    "gc.logical_bead_id": "da-7qx",
+    "gc.ralph_step_id": "plan",
+    "gc.step_id": "plan"
+   }
+  },
+  {
+   "id": "da-3v1",
+   "title": "BMAD PRD requirements",
+   "status": "completed",
+   "kind": "task",
+   "step_ref": "requirements.iteration.1",
+   "attempt": 1,
+   "logical_bead_id": "da-5gf",
+   "metadata": {
+    "gc.attempt": "1",
+    "gc.iteration": "1",
+    "gc.logical_bead_id": "da-5gf",
+    "gc.outcome": "pass",
+    "gc.ralph_step_id": "requirements",
+    "gc.step_id": "requirements"
+   }
+  },
+  {
+   "id": "da-5gf",
+   "title": "BMAD PRD requirements",
+   "status": "failed",
+   "kind": "ralph",
+   "step_ref": "bmad-build.requirements",
+   "metadata": {
+    "gc.controller_error": "da-5gf: running check: da-5gf: resolving check path: resolving gate condition path: lstat /work/demo-app/.gc/scripts: no such file or directory",
+    "gc.controller_error_class": "hard",
+    "gc.failure_class": "hard",
+    "gc.failure_reason": "control_dispatch_error",
+    "gc.max_attempts": "3",
+    "gc.outcome": "fail",
+    "gc.step_id": "requirements"
+   }
+  },
+  {
+   "id": "da-uzz",
+   "title": "Prepare build context",
+   "status": "completed",
+   "kind": "task",
+   "step_ref": "bmad-build.prepare",
+   "metadata": {
+    "gc.outcome": "pass",
+    "gc.step_id": "bmad-build.prepare"
+   }
+  }
+ ],
+ "deps": [],
+ "logical_nodes": [],
+ "logical_edges": [],
+ "scope_groups": [],
+ "partial": false,
+ "resolved_root_store": "rig:demo-app",
+ "stores_scanned": [
+  "city:testcity",
+  "rig:demo-app"
+ ],
+ "snapshot_version": 515,
+ "snapshot_event_seq": 515
+}

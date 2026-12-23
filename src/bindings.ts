@@ -178,6 +178,21 @@ export const commands = {
 	listCityActivity: (cityPath: string, routine: boolean) => typedError<CityActivity, string>(__TAURI_INVOKE("list_city_activity", { cityPath, routine })),
 	getCityUsage: (cityPath: string) => typedError<CityUsage, string>(__TAURI_INVOKE("get_city_usage", { cityPath })),
 	listCityRuns: (cityPath: string) => typedError<CityRuns, string>(__TAURI_INVOKE("list_city_runs", { cityPath })),
+	/**  What waits for a person. Empty for a city that is not running. */
+	getCityNeeds: (cityPath: string) => typedError<CityNeeds, string>(__TAURI_INVOKE("get_city_needs", { cityPath })),
+	getSessionQuestion: (cityPath: string, sessionId: string) => typedError<{
+	request_id: string,
+	kind: string,
+	prompt: string,
+	tool: string | null,
+	command: string | null,
+	description: string | null,
+} | null, string>(__TAURI_INVOKE("get_session_question", { cityPath, sessionId })),
+	/**  Allows or refuses the one request with this ID, once. */
+	answerCitySession: (cityPath: string, sessionId: string, requestId: string, allow: boolean) => typedError<SessionAnswer, string>(__TAURI_INVOKE("answer_city_session", { cityPath, sessionId, requestId, allow })),
+	/**  `false` when the reply was sent, but the message is still marked as unread. */
+	replyToCityMail: (cityPath: string, mailId: string, rig: string | null, subject: string, body: string) => typedError<boolean, string>(__TAURI_INVOKE("reply_to_city_mail", { cityPath, mailId, rig, subject, body })),
+	markCityMail: (cityPath: string, mailId: string, rig: string | null, read: boolean) => typedError<null, string>(__TAURI_INVOKE("mark_city_mail", { cityPath, mailId, rig, read })),
 	getNeedsYou: (projectPath: string) => typedError<NeedsYou, string>(__TAURI_INVOKE("get_needs_you", { projectPath })),
 	listWaitingWork: (projectPath: string) => typedError<WaitingItem[], string>(__TAURI_INVOKE("list_waiting_work", { projectPath })),
 	/**  Comments by others after your own last one, on open issues. */
@@ -540,6 +555,25 @@ export type CityMatch = {
 	registered: boolean,
 };
 
+export type CityMessage = {
+	id: string,
+	rig: string | null,
+	from: string,
+	subject: string,
+	body: string,
+	at: string | null,
+};
+
+export type CityNeeds = {
+	info: SectionInfo,
+	/**  Sessions with a question that gc can see. Others may wait without gc knowing. */
+	questions: SessionRow[],
+	mail: CityMessage[],
+	failed: FailedStep[],
+	stuck: AttentionItem[],
+	truncated: boolean,
+};
+
 export type CityOrders = {
 	info: SectionInfo,
 	orders: OrderRow[],
@@ -720,6 +754,18 @@ export type EpicReadySnapshot = {
 	total_open: number,
 	total_in_progress: number,
 	source: SnapshotSource,
+};
+
+/**  A step of a run that gc will not try again, or a whole run that failed. */
+export type FailedStep = {
+	id: string,
+	title: string,
+	run_id: string,
+	/**  Missing when the run itself failed. */
+	run_title: string | null,
+	rig: string | null,
+	reason: string | null,
+	at: string | null,
 };
 
 export type GasCityContext = {
@@ -1254,6 +1300,21 @@ export type SectionInfo = {
 	problems: string[],
 	/**  More data exists, but reading it would start database servers. */
 	needs_details: boolean,
+};
+
+export type SessionAnswer = 
+/**  gc took it. Whether the agent acted on it shows only later. */
+"sent" | 
+/**  The question is gone, or another one took its place. Nothing was sent. */
+"not_waiting";
+
+export type SessionQuestion = {
+	request_id: string,
+	kind: string,
+	prompt: string,
+	tool: string | null,
+	command: string | null,
+	description: string | null,
 };
 
 export type SessionRow = {

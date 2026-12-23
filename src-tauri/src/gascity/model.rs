@@ -419,3 +419,56 @@ pub struct CityRuns {
     pub total: u32,
     pub truncated: bool,
 }
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct CityMessage {
+    pub id: String,
+    pub rig: Option<String>,
+    pub from: String,
+    pub subject: String,
+    pub body: String,
+    pub at: Option<String>,
+}
+
+/// A step of a run that gc will not try again, or a whole run that failed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct FailedStep {
+    pub id: String,
+    pub title: String,
+    pub run_id: String,
+    /// Missing when the run itself failed.
+    pub run_title: Option<String>,
+    pub rig: Option<String>,
+    pub reason: Option<String>,
+    pub at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityNeeds {
+    pub info: SectionInfo,
+    /// Sessions with a question that gc can see. Others may wait without gc knowing.
+    pub questions: Vec<SessionRow>,
+    pub mail: Vec<CityMessage>,
+    pub failed: Vec<FailedStep>,
+    pub stuck: Vec<AttentionItem>,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct SessionQuestion {
+    pub request_id: String,
+    pub kind: String,
+    pub prompt: String,
+    pub tool: Option<String>,
+    pub command: Option<String>,
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum SessionAnswer {
+    /// gc took it. Whether the agent acted on it shows only later.
+    Sent,
+    /// The question is gone, or another one took its place. Nothing was sent.
+    NotWaiting,
+}
