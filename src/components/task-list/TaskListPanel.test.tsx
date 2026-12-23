@@ -198,8 +198,9 @@ it('drops the selection when another project opens', async () => {
 
 describe('rows', () => {
   it('are as high as the density allows', async () => {
-    for (const [density, height] of [['compact', '42px'], ['default', '54px'], ['comfortable', '66px']]) {
+    for (const [density, height] of [['compact', '54px'], ['default', '60px'], ['comfortable', '68px']]) {
       await renderApp({ settings: { density } })
+      expect(document.documentElement.dataset.density).toBe(density)
       expect(row('harbor-0ws').closest<HTMLElement>('[data-index]')!.style.height, density).toBe(height)
       // The row itself, plus the line under it, fills that and no more.
       expect(parseInt(row('harbor-0ws').parentElement!.style.height) + 1, density).toBe(parseInt(height))

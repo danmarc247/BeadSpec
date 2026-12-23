@@ -75,7 +75,7 @@ function OpenChangeDialog({ request }: { request: ChangeRequestToReview }) {
     close()
     const { entry } = run
     const what = affected.length === 1 ? affected[0].id : countIssues(affected.length)
-    toast(changedText(change, what), entry ? { undoFn: () => void undo(entry), duration: 10_000 } : undefined)
+    toast(changedText(change, what), entry ? { undoFn: () => void undo(entry), undoes: entry.id, duration: 10_000 } : undefined)
   }
 
   const verb = affected.length === 0 ? 'Change' : change.kind === 'close' ? (refusals ? 'Close anyway' : `Close ${countIssues(affected.length)}`) : `Change ${countIssues(affected.length)}`

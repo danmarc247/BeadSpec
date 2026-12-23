@@ -6,7 +6,7 @@ describe('connectError', () => {
     expect(connectError('port_not_configured').message).toContain('bd dolt start')
     expect(connectError('port_not_configured').message).not.toContain('dolt-start')
     expect(connectError('server_not_running:3307').message).toBe(
-      'Dolt server not running on port 3307 — run `bd dolt start`',
+      'The Dolt server is not running on port 3307. Start it with: bd dolt start',
     )
     expect(connectError('connection_failed:refused').message).toBe('Cannot connect to Dolt: refused')
   })

@@ -35,24 +35,26 @@ export function BulkActionToolbar({ visible }: { visible: readonly Task[] }) {
       role="toolbar"
       aria-label="Actions for the selected issues"
       data-tour="bulk-actions"
-      className="flex flex-shrink-0 flex-wrap items-center gap-1.5 border-b border-(--color-accent-border) bg-(--color-accent-subtle) px-3 py-1.5"
+      className="flex flex-shrink-0 items-start gap-1 border-b border-(--color-accent-border) bg-(--color-accent-subtle) px-2 py-1.5"
     >
-      <span role="status" className="mr-1 text-xs font-medium text-(--color-fg)">
-        {issues.length.toLocaleString()} selected{outside > 0 && <span className="font-normal text-(--color-fg-muted)">, {outside.toLocaleString()} outside this list</span>}
-      </span>
-      {BUTTONS.map(id => {
-        const action = findAction(id)
-        return (
-          <ActionMenu
-            key={id}
-            {...menu(id)}
-            actionId={id}
-            trigger={<Button size="xs" aria-label={actionLabel(action, audience)}>{id === 'issue.status' ? 'Status' : id === 'issue.priority' ? 'Priority' : 'Assign'}</Button>}
-          />
-        )
-      })}
-      <ActionMenu {...menu('more')} without={BUTTONS} trigger={<Button size="xs" trailingIcon={<Icon name="ChevronDown" size="sm" />}>More</Button>} />
-      <IconButton size="sm" label="Clear the selection" shortcut="Esc" className="ml-auto" onClick={useSelection.getState().clear}><Icon name="X" size="sm" /></IconButton>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+        <span role="status" className="mr-1 text-xs font-medium text-(--color-fg)">
+          {issues.length.toLocaleString()} selected{outside > 0 && <span className="font-normal text-(--color-fg-muted)">, {outside.toLocaleString()} outside this list</span>}
+        </span>
+        {BUTTONS.map(id => {
+          const action = findAction(id)
+          return (
+            <ActionMenu
+              key={id}
+              {...menu(id)}
+              actionId={id}
+              trigger={<Button size="xs" aria-label={actionLabel(action, audience)}>{id === 'issue.status' ? 'Status' : id === 'issue.priority' ? 'Priority' : 'Assign'}</Button>}
+            />
+          )
+        })}
+        <ActionMenu {...menu('more')} without={BUTTONS} trigger={<Button size="xs" trailingIcon={<Icon name="ChevronDown" size="sm" />}>More</Button>} />
+      </div>
+      <IconButton size="sm" label="Clear the selection" shortcut="Esc" onClick={useSelection.getState().clear}><Icon name="X" size="sm" /></IconButton>
     </div>
   )
 }

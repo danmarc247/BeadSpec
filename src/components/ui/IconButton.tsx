@@ -12,7 +12,7 @@ interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
 }
 
 const SIZE_CLASSES: Record<IconButtonSize, string> = {
-  sm: 'h-6 min-w-6',
+  sm: 'h-6 min-w-6 rounded-sm',
   md: 'h-(--control-h) min-w-(--control-h)',
 }
 

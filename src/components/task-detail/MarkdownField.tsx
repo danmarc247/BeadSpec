@@ -102,7 +102,7 @@ export function MarkdownField({ id, label, value, onChange, project, placeholder
           onChange={event => onChange(applyTextareaValue(value, event.target.value))}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
-          className="block max-h-[60vh] min-h-24 w-full resize-none overflow-y-auto rounded-b-lg border border-t-0 border-(--color-border-strong) bg-(--color-bg) p-3 font-mono text-sm leading-relaxed text-(--color-fg) placeholder:text-(--color-fg-subtle)"
+          className="block max-h-[60vh] min-h-24 w-full resize-none overflow-y-auto rounded-b-lg border border-t-0 border-(--color-border-control) bg-(--color-bg) p-3 font-mono text-sm leading-relaxed text-(--color-fg) placeholder:text-(--color-fg-subtle)"
         />
       )}
 

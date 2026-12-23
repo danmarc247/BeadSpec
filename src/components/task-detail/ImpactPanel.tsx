@@ -109,9 +109,9 @@ function ImpactSearch({ task, project, status }: { task: TaskDetail; project: st
             onChange={e => setSymbol(e.target.value)}
             placeholder="Symbol name"
             spellCheck={false}
-            className="min-w-0 flex-1 rounded border border-(--color-border) bg-(--color-bg) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)"
+            className="min-w-0 flex-1 rounded-md border border-(--color-border-control) bg-(--color-bg) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)"
           />
-          <Button type="submit" variant="primary" size="md" loading={impact.isFetching} disabled={!symbol.trim()}>
+          <Button type="submit" variant="primary" size="md" className="h-auto" loading={impact.isFetching} disabled={!symbol.trim()}>
             Analyze
           </Button>
         </form>

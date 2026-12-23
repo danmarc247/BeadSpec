@@ -63,3 +63,11 @@ test('a failed tool run says so and shows the output', async ({ page, openDemo }
   await expect(result).toContainText('exit code 243')
   await expect(result).toContainText('EACCES')
 })
+
+test('the tool list and the top bar agree about GitNexus', async ({ page, openDemo }) => {
+  await openDemo()
+  await expect(page.getByRole('button', { name: /^GitNexus/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(page.getByTestId('tool-row-gitnexus')).toContainText('v1.6.12')
+  await expect(page.getByTestId('tools-summary')).toContainText('4 of 4 installed')
+})

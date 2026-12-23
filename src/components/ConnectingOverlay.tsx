@@ -40,7 +40,7 @@ export function ConnectingOverlay() {
       // Intentionally opaque backdrop; it should dim both light and dark themes.
       className="fixed inset-0 bg-[rgb(0_0_0_/_0.40)] flex items-center justify-center pointer-events-none"
     >
-      <div className="bg-(--color-surface) border border-(--color-border-strong) rounded-lg shadow-xl px-6 py-5 w-[420px] pointer-events-auto">
+      <div className="raised rounded-xl border border-transparent bg-(--color-surface-raised) shadow-(--shadow-dialog) px-6 py-5 w-[420px] pointer-events-auto">
         <div className="flex items-center gap-3">
           <Spinner />
           <div className="text-sm font-medium text-(--color-fg)">

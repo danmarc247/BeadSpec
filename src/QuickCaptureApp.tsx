@@ -150,7 +150,7 @@ export default function QuickCaptureApp() {
   return (
     <div
       ref={containerRef}
-      className="flex flex-col gap-0 bg-(--color-surface) border border-(--color-border) rounded-xl shadow-2xl h-full overflow-hidden"
+      className="flex flex-col gap-0 bg-(--color-surface) border border-(--color-border) rounded-xl h-full overflow-hidden"
       onKeyDown={handleKeyDown}
     >
       {/* Header */}
@@ -233,7 +233,7 @@ export default function QuickCaptureApp() {
 
           {/* Submit error */}
           {form.failure && (
-            <div role="alert" className="max-h-16 overflow-y-auto rounded-md border border-(--color-danger) px-3 py-2 text-xs break-words text-(--color-fg)">
+            <div role="alert" className="max-h-16 overflow-y-auto rounded-md border border-(--color-danger)/40 bg-(--color-danger-subtle) px-3 py-2 text-xs break-words text-(--color-danger-fg)">
               {describeSaveProblem(form.failure)}
             </div>
           )}

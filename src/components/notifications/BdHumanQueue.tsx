@@ -170,7 +170,7 @@ function HumanQueueItemRow({ item, queue, onViewIssue }: ItemRowProps) {
             onChange={event => queue.setDraft(item.id, event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Type your answer"
-            className="w-full resize-y rounded-md border border-(--color-border-strong) bg-(--color-bg) px-2.5 py-1.5 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)"
+            className="w-full resize-y rounded-md border border-(--color-border-control) bg-(--color-bg) px-2.5 py-1.5 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)"
           />
           <p className="text-xs text-(--color-fg-muted)">Enter sends, Shift+Enter starts a new line.</p>
           <div className="flex items-center gap-2">
