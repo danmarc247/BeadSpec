@@ -82,8 +82,34 @@ test('Progress counts one and several items in proper sentences', async ({ page,
   await expect(page.locator('[data-tour="progress-plans"]')).toContainText('2 waiting for their turn')
 })
 
+test('the activity of an issue shows no cut-off issue ID', async ({ page, openDemo }) => {
+  await openDemo()
+  await issueRow(page, ISSUE.title).click()
+  await openTab(page, 'Activity')
+  await expect(page.getByText('Dolt', { exact: true })).toBeVisible()
+  await expect(page.getByText('harbor-', { exact: true })).toHaveCount(0)
+})
+
+test('the labels of a change card stay on one line', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'OpenSpec')
+  const [blockedBy, blocking] = [page.getByText('Blocked by', { exact: true }), page.getByText('Blocking', { exact: true })]
+  await expect(blockedBy.first()).toBeVisible()
+  expect((await box(blockedBy.first())).height).toBe((await box(blocking.first())).height)
+})
+
 test('Quick Capture uses the font of the app', async ({ page, openDemo }) => {
   await openDemo({ window: 'quick-capture' })
   await expect(page.getByRole('textbox')).toBeFocused()
   expect(await page.evaluate(() => [...document.fonts].some(font => font.family.includes('Inter Variable')))).toBe(true)
+})
+
+test('an issue filed by a worker names the worker once', async ({ page, openDemo }) => {
+  await openDemo()
+  const row = issueRow(page, 'Outdated image decoder has a known vulnerability')
+  await expect(row).toBeVisible()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /PM Mode/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close settings' }).click()
+  await expect(row.getByText('audit', { exact: true })).toHaveCount(1)
 })

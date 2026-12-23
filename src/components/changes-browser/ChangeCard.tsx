@@ -315,7 +315,7 @@ function DependencyChipRow({ label, links, direction, changesBySlug, onOpenEpic 
       : 'bg-(--color-success-subtle) text-(--color-success-fg) border border-(--color-success)/40 hover:bg-(--color-success-subtle)/80'
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-2xs text-(--color-fg-subtle) font-medium w-14 flex-shrink-0">{label}</span>
+      <span className="text-2xs text-(--color-fg-subtle) font-medium w-16 flex-shrink-0">{label}</span>
       <div className="flex items-center gap-1 flex-wrap">
         {links.map(link => {
           const target = changesBySlug.get(link.slug)

@@ -33,13 +33,6 @@ function deriveFieldDiffs(revision: DoltRevision): FieldDiff[] {
   return diffs
 }
 
-/** Abbreviated commit-like label derived from diff_type and ID fields. */
-function revisionLabel(revision: DoltRevision): string {
-  const id = revision.to_id ?? revision.from_id ?? ''
-  // Take first 7 chars as a pseudo-hash
-  return id.slice(0, 7) || revision.diff_type
-}
-
 function NullableValue({ value, variant }: { value: string | null; variant: 'from' | 'to' }) {
   if (value === null || value === undefined) {
     return <span className="text-(--color-fg-subtle) italic">—</span>
@@ -53,7 +46,6 @@ function NullableValue({ value, variant }: { value: string | null; variant: 'fro
 export function DoltRevisionEntry({ revision }: Props) {
   const [expanded, setExpanded] = useState(false)
   const fieldDiffs = deriveFieldDiffs(revision)
-  const label = revisionLabel(revision)
 
   return (
     <div className="flex gap-3">
@@ -75,11 +67,6 @@ export function DoltRevisionEntry({ revision }: Props) {
 
           {/* Diff type */}
           <span className="text-xs text-(--color-fg-subtle) capitalize">{revision.diff_type}</span>
-
-          {/* Pseudo-hash */}
-          {label && (
-            <span className="text-xs font-mono text-(--color-fg-subtle)">{label}</span>
-          )}
 
           {/* Expand toggle */}
           {fieldDiffs.length > 0 && (

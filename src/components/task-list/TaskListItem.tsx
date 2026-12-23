@@ -46,9 +46,9 @@ interface TaskListItemProps {
 
 export function TaskListItem({ task, provenance, isActive, isFocused, isSelected, onClick, onDoubleClick, onFocus }: TaskListItemProps) {
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
-  const filteredLabels = enableGitCodeViews
-    ? task.labels
-    : task.labels.filter(l => !isGitContextLabel(l))
+  // The worker that filed the issue has a chip of its own.
+  const filteredLabels = task.labels.filter(l =>
+    (enableGitCodeViews || !isGitContextLabel(l)) && l !== `worker:${provenance?.worker}`)
   const visibleLabels = filteredLabels.slice(0, 2)
   const hasMetadata = Boolean(provenance) || visibleLabels.length > 0
   const isPaused = task.labels.includes('openspec:paused')
