@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { findTopic, type TopicId } from '../../lib/help'
 import { searchHelp } from '../../lib/help/search'
 import { closeHelp, goBack, goTo, setHelpQuery, topicPage, useHelpStore, type HelpPage } from '../../stores/help'
@@ -16,6 +16,7 @@ export const HELP_SHEET_ID = 'help-sheet'
 export function HelpSheet({ viewTopic }: { viewTopic: TopicId }) {
   const { page: requested, query, back, moves } = useHelpStore()
   const audience = useHelpAudience()
+  const sheet = useRef<HTMLElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const field = useRef<HTMLInputElement>(null)
@@ -36,22 +37,28 @@ export function HelpSheet({ viewTopic }: { viewTopic: TopicId }) {
     ;(target ?? heading.current)?.focus({ preventScroll: true })
   }, [moves])
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return
-    event.preventDefault()
-    if (event.target === field.current && query) setHelpQuery('')
-    else closeHelp()
-  }
+  // Heard here, before the shortcuts on the document: Escape must not also clear the issue list.
+  useEffect(() => {
+    const element = sheet.current
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      if (event.target === field.current && useHelpStore.getState().query) setHelpQuery('')
+      else closeHelp()
+    }
+    element?.addEventListener('keydown', onKeyDown)
+    return () => element?.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   const onView = !searching && page.kind === 'topic' && page.id === viewTopic
   const viewTitle = findTopic(viewTopic, audience)?.topic.title
 
   return (
     <aside
+      ref={sheet}
       id={HELP_SHEET_ID}
       aria-label="Help"
       data-tour="help"
-      onKeyDown={onKeyDown}
       className="absolute inset-y-0 right-0 z-40 flex w-96 max-w-full flex-col border-l border-(--color-border) bg-(--color-surface) @wide:static @wide:shrink-0"
     >
       <div className="shrink-0 space-y-2 border-b border-(--color-border) px-4 py-3">
