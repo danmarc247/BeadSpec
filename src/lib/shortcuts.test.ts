@@ -19,9 +19,8 @@ describe('the shortcut table', () => {
     const registered = new Set(sources.flatMap(({ text }) =>
       Array.from(text.matchAll(/useShortcut\('(\w+)'/g), match => match[1])))
     expect([...registered].sort()).toEqual(DEFS.map(([id]) => id).sort())
-    // The slash menu handles keys only while it is open, inside the editor.
     expect(sources.filter(({ text }) => text.includes('useHotkeys')).map(({ path }) => path))
-      .toEqual(['components/task-detail/SlashMenu.tsx'])
+      .toEqual([])
   })
 
   it('is the only place that writes the Command symbol', () => {

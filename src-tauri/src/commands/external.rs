@@ -70,14 +70,13 @@ pub(crate) fn find_ruflo_with_override(settings_path: &str) -> Option<std::path:
             return Some(p);
         }
     }
-    let home = std::env::var("HOME").unwrap_or_default();
-    let nvm_candidates: Vec<std::path::PathBuf> = {
-        let nvm_dir = format!("{home}/.nvm/versions/node");
+    let nvm_candidates: Vec<std::path::PathBuf> = if let Some(home) = crate::paths::home_dir() {
+        let nvm_dir = home.join(".nvm").join("versions").join("node");
         if let Ok(entries) = std::fs::read_dir(&nvm_dir) {
             let mut paths: Vec<_> = entries
                 .flatten()
                 .filter_map(|e| {
-                    let p = e.path().join("bin/ruflo");
+                    let p = e.path().join("bin").join("ruflo");
                     if p.is_file() {
                         Some(p)
                     } else {
@@ -92,19 +91,24 @@ pub(crate) fn find_ruflo_with_override(settings_path: &str) -> Option<std::path:
         } else {
             vec![]
         }
+    } else {
+        vec![]
     };
     if let Some(p) = nvm_candidates.into_iter().next() {
         return Some(p);
     }
     // Fall back to PATH search
+    let names: &[&str] = if cfg!(windows) {
+        &["ruflo.cmd", "ruflo.exe", "ruflo"]
+    } else {
+        &["ruflo"]
+    };
     std::env::var_os("PATH").and_then(|p| {
         std::env::split_paths(&p).find_map(|dir| {
-            let c = dir.join("ruflo");
-            if c.is_file() {
-                Some(c)
-            } else {
-                None
-            }
+            names.iter().find_map(|name| {
+                let c = dir.join(name);
+                c.is_file().then_some(c)
+            })
         })
     })
 }
@@ -115,6 +119,16 @@ pub async fn run_ruflo_inner(
     args: Vec<String>,
     settings_path: &str,
 ) -> Result<CommandOutput, String> {
+    if let Some(wsl) = crate::wsl::WslWorkspace::parse(&project_path)? {
+        let mut command = vec!["ruflo"];
+        command.extend(args.iter().map(String::as_str));
+        let out = wsl.run(&command).await?;
+        return Ok(CommandOutput {
+            stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+            exit_code: out.exit_code.unwrap_or(-1),
+        });
+    }
     let ruflo = find_ruflo_with_override(settings_path).ok_or("ruflo CLI not found")?;
     Ok(run_subprocess(&ruflo, &args, &project_path).await)
 }
@@ -177,8 +191,8 @@ pub(crate) async fn run_ruflo_managed(
     timeout: Duration,
 ) -> Result<String, String> {
     let ruflo_str = ruflo_path.to_string_lossy().into_owned();
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
-    let out = spawn_managed(&ruflo_str, args, std::path::Path::new(&home), timeout, &[])
+    let cwd = crate::paths::home_dir().unwrap_or_else(std::env::temp_dir);
+    let out = spawn_managed(&ruflo_str, args, &cwd, timeout, &[])
         .await
         .map_err(|e| e.to_string())?;
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -311,7 +325,19 @@ pub async fn bd_human_list(
     run_project_bd(&project_id, registry.inner(), &["human", "list", "--json"]).await
 }
 
-/// Run `bd human respond <issue_id> <text>` in the given project. Write op — 30s timeout.
+/// The answer goes in `--response=` so that text starting with a dash stays text. As a plain
+/// argument, "- yes" failed as an unknown flag, and "--help" reported success without
+/// recording an answer.
+fn human_respond_args(issue_id: &str, text: &str) -> [String; 4] {
+    [
+        "human".into(),
+        "respond".into(),
+        issue_id.into(),
+        format!("--response={text}"),
+    ]
+}
+
+/// Run `bd human respond <issue_id> --response=<text>` in the given project. Write op — 30s timeout.
 #[tauri::command]
 #[specta::specta]
 pub async fn bd_human_respond(
@@ -322,18 +348,17 @@ pub async fn bd_human_respond(
     registry: State<'_, Arc<ProjectRegistry>>,
     _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
-    if issue_id.is_empty() || !issue_id.chars().all(|c| c.is_alphanumeric() || c == '-') {
-        return Err(format!(
-            "invalid issue_id '{issue_id}': only alphanumeric characters and hyphens are allowed"
-        ));
+    if !is_valid_issue_id(&issue_id) {
+        return Err(format!("invalid issue_id '{issue_id}'"));
     }
     if text.is_empty() {
         return Err("text must not be empty".to_string());
     }
+    let args = human_respond_args(&issue_id, &text);
     run_project_bd(
         &project_id,
         registry.inner(),
-        &["human", "respond", &issue_id, &text],
+        &args.each_ref().map(String::as_str),
     )
     .await
 }
@@ -348,10 +373,8 @@ pub async fn bd_human_dismiss(
     registry: State<'_, Arc<ProjectRegistry>>,
     _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
-    if issue_id.is_empty() || !issue_id.chars().all(|c| c.is_alphanumeric() || c == '-') {
-        return Err(format!(
-            "invalid issue_id '{issue_id}': only alphanumeric characters and hyphens are allowed"
-        ));
+    if !is_valid_issue_id(&issue_id) {
+        return Err(format!("invalid issue_id '{issue_id}'"));
     }
     run_project_bd(
         &project_id,
@@ -405,13 +428,12 @@ pub(crate) async fn derive_workspace_context(
     project_path: &str,
 ) -> Result<WorkspaceContext, String> {
     let remote = crate::ssh::SshWorkspace::parse(project_path)?;
-    let local_root = remote
-        .as_ref()
-        .map(|remote| remote.path.as_str())
-        .unwrap_or(project_path);
+    let wsl = crate::wsl::WslWorkspace::parse(project_path)?;
     let git_args = ["git", "rev-parse", "--abbrev-ref", "HEAD"];
     let result = if let Some(remote) = remote.as_ref() {
         remote.text(&git_args).await.ok()
+    } else if let Some(wsl) = wsl.as_ref() {
+        wsl.text(&git_args).await.ok()
     } else {
         let output = spawn_managed(
             "git",
@@ -431,11 +453,21 @@ pub(crate) async fn derive_workspace_context(
         .unwrap_or_else(|| "unknown".into());
 
     // Derive worktree label from the last path segment of project_path
-    let worktree = std::path::Path::new(local_root)
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("unknown")
-        .to_string();
+    let worktree = if let Some(remote) = remote.as_ref() {
+        std::path::Path::new(&remote.path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("unknown")
+            .to_string()
+    } else if let Some(wsl) = wsl.as_ref() {
+        wsl.file_name().unwrap_or("unknown").to_string()
+    } else {
+        std::path::Path::new(project_path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("unknown")
+            .to_string()
+    };
 
     // Repo name is the directory name of the project root
     let repo = worktree.clone();
@@ -446,6 +478,27 @@ pub(crate) async fn derive_workspace_context(
         label_repo: format!("repo:{repo}"),
         branch,
     })
+}
+
+async fn run_git_in_workspace(project_path: &str, args: &[&str]) -> Option<String> {
+    if let Ok(Some(remote)) = crate::ssh::SshWorkspace::parse(project_path) {
+        let mut command = vec!["git"];
+        command.extend_from_slice(args);
+        return remote.text(&command).await.ok();
+    }
+    if let Ok(Some(wsl)) = crate::wsl::WslWorkspace::parse(project_path) {
+        let mut command = vec!["git"];
+        command.extend_from_slice(args);
+        return wsl.text(&command).await.ok();
+    }
+    let cwd = std::path::Path::new(project_path);
+    let mut full_args = vec!["-C", project_path];
+    full_args.extend_from_slice(args);
+    spawn_managed("git", &full_args, cwd, Duration::from_secs(10), &[])
+        .await
+        .ok()
+        .filter(|o| o.exit_code == Some(0))
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
 }
 
 #[tauri::command]
@@ -461,56 +514,45 @@ pub async fn get_git_refs_for_issue(
     project_path: String,
     issue_id: String,
 ) -> Result<GitRefs, String> {
-    let cwd = std::path::Path::new(&project_path);
     let grep_arg = format!("--grep={issue_id}");
 
     // git log --oneline --all --grep=<id> with date
     let log_args = [
-        "-C",
-        &project_path,
         "log",
         "--oneline",
         "--all",
         "--format=%H\x1f%s\x1f%ci",
         &grep_arg,
     ];
-    let log_out = spawn_managed("git", &log_args, cwd, Duration::from_secs(10), &[]).await;
-
-    let commits = match log_out {
-        Ok(o) if o.exit_code == Some(0) => {
-            let raw = String::from_utf8_lossy(&o.stdout);
-            raw.lines()
-                .filter_map(|line| {
-                    let parts: Vec<&str> = line.splitn(3, '\x1f').collect();
-                    if parts.len() == 3 {
-                        Some(CommitRef {
-                            hash: parts[0].to_string(),
-                            subject: parts[1].to_string(),
-                            date: parts[2].to_string(),
-                        })
-                    } else {
-                        None
-                    }
-                })
-                .collect()
-        }
-        _ => vec![],
+    let commits = match run_git_in_workspace(&project_path, &log_args).await {
+        Some(raw) => raw
+            .lines()
+            .filter_map(|line| {
+                let parts: Vec<&str> = line.splitn(3, '\x1f').collect();
+                if parts.len() == 3 {
+                    Some(CommitRef {
+                        hash: parts[0].to_string(),
+                        subject: parts[1].to_string(),
+                        date: parts[2].to_string(),
+                    })
+                } else {
+                    None
+                }
+            })
+            .collect(),
+        None => vec![],
     };
 
     // git branch --list "*<id>*"
     let branch_pattern = format!("*{issue_id}*");
-    let branch_args = ["-C", &project_path, "branch", "--list", &branch_pattern];
-    let branch_out = spawn_managed("git", &branch_args, cwd, Duration::from_secs(10), &[]).await;
-
-    let branches = match branch_out {
-        Ok(o) if o.exit_code == Some(0) => {
-            let raw = String::from_utf8_lossy(&o.stdout);
-            raw.lines()
-                .map(|l| l.trim_start_matches(['*', ' ']).to_string())
-                .filter(|s| !s.is_empty())
-                .collect()
-        }
-        _ => vec![],
+    let branch_args = ["branch", "--list", &branch_pattern];
+    let branches = match run_git_in_workspace(&project_path, &branch_args).await {
+        Some(raw) => raw
+            .lines()
+            .map(|l| l.trim_start_matches(['*', ' ']).to_string())
+            .filter(|s| !s.is_empty())
+            .collect(),
+        None => vec![],
     };
 
     let diff = if commits.is_empty() {
@@ -518,20 +560,10 @@ pub async fn get_git_refs_for_issue(
     } else {
         let mut collected = String::new();
         for commit in commits.iter().take(20) {
-            let show_args = [
-                "-C",
-                &project_path,
-                "show",
-                "--format=",
-                "--unified=0",
-                &commit.hash,
-            ];
-            if let Ok(o) = spawn_managed("git", &show_args, cwd, Duration::from_secs(10), &[]).await
-            {
-                if o.exit_code == Some(0) {
-                    collected.push_str(&String::from_utf8_lossy(&o.stdout));
-                    collected.push('\n');
-                }
+            let show_args = ["show", "--format=", "--unified=0", &commit.hash];
+            if let Some(out) = run_git_in_workspace(&project_path, &show_args).await {
+                collected.push_str(&out);
+                collected.push('\n');
             }
         }
         collected
@@ -558,13 +590,15 @@ pub fn is_valid_formula_name(name: &str) -> bool {
             .all(|c| c.is_alphanumeric() || c == '-' || c == '_' || c == '.')
 }
 
-/// Returns `true` if `id` is a safe Beads issue ID: non-empty and consisting
-/// solely of alphanumeric characters and hyphens.
+/// Returns `true` if `id` is a safe Beads issue ID: alphanumeric characters, hyphens,
+/// underscores and dots (child issues are numbered `demo-86e.1`), and not a flag.
 ///
-/// This is the same predicate used inside `bd_human_respond` /
-/// `bd_human_dismiss`.
+/// `bd_human_respond` and `bd_human_dismiss` check IDs with this.
 pub fn is_valid_issue_id(id: &str) -> bool {
-    !id.is_empty() && id.chars().all(|c| c.is_alphanumeric() || c == '-')
+    id.starts_with(|c: char| c.is_alphanumeric())
+        && id
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
 
 /// Native Beads revision diff, when supported by the workspace backend.
@@ -680,6 +714,7 @@ mod ipc_allowlist_tests {
             "$(whoami)",
             "BEADSPEC`xmkr`",
             "BEADSPEC|xmkr",
+            "--help",
             "",
         ];
         for id in &dangerous {
@@ -693,12 +728,29 @@ mod ipc_allowlist_tests {
     /// Safe Beads IDs (e.g. `BEADSPEC-xmkr`) must pass issue ID validation.
     #[test]
     fn issue_id_accepts_beads_format() {
-        let safe = ["BEADSPEC-xmkr", "BEADSPEC-omqf", "ABC123", "a-b-c"];
+        let safe = [
+            "BEADSPEC-xmkr",
+            "BEADSPEC-omqf",
+            "ABC123",
+            "a-b-c",
+            "demo-app-86e.1",
+            "my_app-86e.1.2",
+        ];
         for id in &safe {
             assert!(
                 is_valid_issue_id(id),
                 "expected is_valid_issue_id({id:?}) == true"
             );
+        }
+    }
+
+    /// An answer is free text. It must never reach `bd` as a flag of its own.
+    #[test]
+    fn answers_starting_with_a_dash_stay_text() {
+        for answer in ["- use 15 minutes", "--help", "yes\nno"] {
+            let args = super::human_respond_args("demo-app-86e.1", answer);
+            assert_eq!(args[..3], ["human", "respond", "demo-app-86e.1"]);
+            assert_eq!(args[3], format!("--response={answer}"));
         }
     }
 

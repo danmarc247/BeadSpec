@@ -72,12 +72,12 @@ test.describe('with the default demo open', () => {
     await page.keyboard.up('Space')
     await expect(page.getByRole('group', { name: 'Change status' })).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(row).toContainText('in progress')
+    await expect(row).toContainText('In progress')
     await expect(row).toBeFocused()
   })
 
   test('closed issues and system items can be brought into the list', async ({ page }) => {
-    const total = page.getByRole('button', { name: '24 issues in this project. Clear all filters' })
+    const total = page.getByRole('button', { name: '27 issues in this project. Clear all filters' })
     const search = page.getByPlaceholder('Search…')
     await page.getByRole('button', { name: 'Closed: 3', exact: true }).click()
     await search.fill('soap')

@@ -1,0 +1,81 @@
+{
+ "convoy": {
+  "id": "al-adz",
+  "title": "Login sprint",
+  "status": "open",
+  "issue_type": "convoy",
+  "priority": 2,
+  "created_at": "2026-12-23T06:49:56Z",
+  "updated_at": "2026-12-23T06:49:56Z",
+  "dependencies": [
+   {
+    "issue_id": "al-adz",
+    "depends_on_id": "al-di9",
+    "type": "tracks"
+   },
+   {
+    "issue_id": "al-adz",
+    "depends_on_id": "al-2rg",
+    "type": "tracks"
+   },
+   {
+    "issue_id": "al-adz",
+    "depends_on_id": "al-ss7",
+    "type": "tracks"
+   }
+  ],
+  "is_blocked": false
+ },
+ "children": [
+  {
+   "id": "al-2rg",
+   "title": "Add tests for login",
+   "status": "closed",
+   "issue_type": "task",
+   "priority": 2,
+   "created_at": "2026-12-23T06:49:55Z",
+   "updated_at": "2026-12-23T06:58:02Z",
+   "dependencies": [
+    {
+     "issue_id": "al-2rg",
+     "depends_on_id": "al-ss7",
+     "type": "blocks"
+    }
+   ]
+  },
+  {
+   "id": "al-di9",
+   "title": "Refactor session store",
+   "status": "in_progress",
+   "issue_type": "feature",
+   "priority": 2,
+   "created_at": "2026-12-23T06:49:55Z",
+   "updated_at": "2026-12-23T07:13:26Z",
+   "assignee": "worker-dc-wisp-ola",
+   "labels": [
+    "frontend"
+   ],
+   "metadata": {
+    "gc.session_name": "worker-dc-wisp-ola"
+   },
+   "is_blocked": false
+  },
+  {
+   "id": "al-ss7",
+   "title": "Fix login redirect",
+   "status": "open",
+   "issue_type": "bug",
+   "priority": 1,
+   "created_at": "2026-12-23T06:49:55Z",
+   "updated_at": "2026-12-23T06:50:05Z",
+   "metadata": {
+    "gc.routed_to": "alpha/worker"
+   },
+   "is_blocked": false
+  }
+ ],
+ "progress": {
+  "total": 3,
+  "closed": 1
+ }
+}

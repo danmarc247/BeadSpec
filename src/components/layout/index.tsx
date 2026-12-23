@@ -16,10 +16,13 @@ import { ChangesBrowser } from '../changes-browser/ChangesBrowser'
 import { ActivityFeed } from '../activity-feed/ActivityFeed'
 import { ProcessBrowser } from '../process-browser/ProcessBrowser'
 import { MemoryBrowser } from '../memory-browser/MemoryBrowser'
+import { GasCityView } from '../gas-city/GasCityView'
+import { RigBadge } from '../gas-city/RigBadge'
 import { GitnexusBadge } from '../gitnexus/GitnexusBadge'
 import { SessionsTab } from '../health/SessionsTab'
 import { ReviewsHealthTab } from '../health/ReviewsHealthTab'
 import { RefreshButton } from './RefreshButton'
+import { LiveModeToggle } from './LiveModeToggle'
 import { SettingsButton } from './SettingsButton'
 import { HelpButton } from './HelpButton'
 import { useSettings } from '../../contexts/SettingsContext'
@@ -80,6 +83,7 @@ export function AppLayout() {
   const isActivityView = state.view === 'activity'
   const isProcessesView = state.view === 'processes'
   const isMemoryView = state.view === 'memory'
+  const isGasCityView = state.view === 'gascity'
 
   if (!isLoaded) return <div className="h-screen w-screen bg-(--color-bg)" />
 
@@ -110,6 +114,10 @@ export function AppLayout() {
           <div className="flex-1 overflow-hidden">
             <MemoryBrowser />
           </div>
+        ) : isGasCityView ? (
+          <div className="flex-1 overflow-hidden">
+            <GasCityView />
+          </div>
         ) : (
           <div className="flex flex-1 overflow-hidden">
             {isNarrow ? (
@@ -139,17 +147,18 @@ export function AppLayout() {
 function TopBar() {
   return (
     <div className="flex-shrink-0 border-b border-(--color-border)/80 bg-(--color-bg)">
-      <div className="flex min-h-12 items-center gap-3 px-4 py-2">
+      <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2">
         {/* Brand + project */}
         <div className="flex min-w-0 items-center gap-3 flex-shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center flex-shrink-0">
               <Icon name="Grid2X2" size="sm" className="text-white" />
             </div>
-            <span className="text-sm font-semibold text-white tracking-tight">BeadSpec</span>
+            <span className="text-sm font-semibold text-(--color-fg) tracking-tight">BeadSpec</span>
           </div>
           <div className="w-px h-5 bg-(--color-surface-hi)" />
           <ProjectSwitcher />
+          <RigBadge />
         </div>
 
         {/* KpiBar — fills middle */}
@@ -157,10 +166,11 @@ function TopBar() {
           <KpiBar />
         </div>
 
-        {/* Human queue chip + refresh + settings */}
-        <div className="flex flex-shrink-0 items-center gap-2">
+        {/* Human queue chip + live mode + refresh + settings */}
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-2 max-w-full">
           <BdHumanQueueChip />
           <GitnexusBadge />
+          <LiveModeToggle />
           <RefreshButton />
           <HelpButton />
           <SettingsButton />

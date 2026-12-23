@@ -1,3 +1,18 @@
+import type { GitnexusRisk } from '../bindings'
+
+export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
+
+export type StatusGlyphName =
+  | 'Circle'
+  | 'CircleDashed'
+  | 'CircleDot'
+  | 'CircleCheck'
+  | 'CircleSlash'
+  | 'CirclePause'
+  | 'CircleAlert'
+  | 'CircleX'
+  | 'CircleHelp'
+
 export interface PaletteClassSet {
   bg: string
   text: string
@@ -5,35 +20,200 @@ export interface PaletteClassSet {
   dot: string
 }
 
-export const STATUS_PALETTE: Record<string, PaletteClassSet> = {
-  open:        { bg: 'bg-neutral-800/80',  text: 'text-neutral-400',  border: 'border-neutral-700/50',  dot: 'bg-neutral-500'  },
-  in_progress: { bg: 'bg-blue-900/50',     text: 'text-blue-300',     border: 'border-blue-700/50',     dot: 'bg-blue-500'     },
-  blocked:     { bg: 'bg-amber-900/50',    text: 'text-amber-300',    border: 'border-amber-700/50',    dot: 'bg-amber-500'    },
-  closed:      { bg: 'bg-green-900/50',    text: 'text-green-300',    border: 'border-green-700/50',    dot: 'bg-green-500'    },
-  done:        { bg: 'bg-green-900/50',    text: 'text-green-300',    border: 'border-green-700/50',    dot: 'bg-green-500'    },
-  paused:      { bg: 'bg-violet-900/40',   text: 'text-violet-300',   border: 'border-violet-800/40',   dot: 'bg-violet-500'   },
+export interface ToneClasses extends PaletteClassSet {
+  glyph: string
 }
 
-export const RISK_PALETTE: Record<string, PaletteClassSet> = {
-  critical: { bg: 'bg-red-950/60',     text: 'text-red-300',     border: 'border-red-800/50',     dot: 'bg-red-500'     },
-  Critical: { bg: 'bg-red-950/60',     text: 'text-red-300',     border: 'border-red-800/50',     dot: 'bg-red-500'     },
-  high:     { bg: 'bg-orange-950/50',  text: 'text-orange-300',  border: 'border-orange-800/50',  dot: 'bg-orange-500'  },
-  High:     { bg: 'bg-orange-950/50',  text: 'text-orange-300',  border: 'border-orange-800/50',  dot: 'bg-orange-500'  },
-  medium:   { bg: 'bg-amber-950/40',   text: 'text-amber-300',   border: 'border-amber-800/50',   dot: 'bg-amber-500'   },
-  Medium:   { bg: 'bg-amber-950/40',   text: 'text-amber-300',   border: 'border-amber-800/50',   dot: 'bg-amber-500'   },
-  low:      { bg: 'bg-neutral-800',    text: 'text-neutral-300', border: 'border-neutral-700',    dot: 'bg-neutral-500' },
-  Low:      { bg: 'bg-neutral-800',    text: 'text-neutral-300', border: 'border-neutral-700',    dot: 'bg-neutral-500' },
-  none:     { bg: 'bg-neutral-900',    text: 'text-neutral-500', border: 'border-neutral-800',    dot: 'bg-neutral-600' },
-  Unknown:  { bg: 'bg-neutral-900',    text: 'text-neutral-500', border: 'border-neutral-800',    dot: 'bg-neutral-600' },
+export interface StatusSpec {
+  tone: Tone
+  glyph: StatusGlyphName
+  label: string
+  classes: ToneClasses
 }
+
+export const TONE_CLASSES: Record<Tone, ToneClasses> = {
+  neutral: {
+    bg: 'bg-(--color-surface-hi)',
+    text: 'text-(--color-fg-muted)',
+    border: 'border-(--color-border)',
+    dot: 'bg-(--color-fg-subtle)',
+    glyph: 'text-(--color-fg-subtle)',
+  },
+  info: {
+    bg: 'bg-(--color-info-subtle)',
+    text: 'text-(--color-info-fg)',
+    border: 'border-(--color-info)/40',
+    dot: 'bg-(--color-info)',
+    glyph: 'text-(--color-info)',
+  },
+  success: {
+    bg: 'bg-(--color-success-subtle)',
+    text: 'text-(--color-success-fg)',
+    border: 'border-(--color-success)/40',
+    dot: 'bg-(--color-success)',
+    glyph: 'text-(--color-success)',
+  },
+  warning: {
+    bg: 'bg-(--color-warning-subtle)',
+    text: 'text-(--color-warning-fg)',
+    border: 'border-(--color-warning)/40',
+    dot: 'bg-(--color-warning)',
+    glyph: 'text-(--color-warning)',
+  },
+  danger: {
+    bg: 'bg-(--color-danger-subtle)',
+    text: 'text-(--color-danger-fg)',
+    border: 'border-(--color-danger)/40',
+    dot: 'bg-(--color-danger)',
+    glyph: 'text-(--color-danger)',
+  },
+}
+
+interface RawStatusDef {
+  tone: Tone
+  glyph: StatusGlyphName
+  label: string
+}
+
+const STATUS_TABLE: Record<string, RawStatusDef> = {
+  // Issues
+  open:         { tone: 'neutral', glyph: 'Circle',       label: 'Open' },
+  deferred:     { tone: 'neutral', glyph: 'CircleDashed', label: 'Deferred' },
+  in_progress:  { tone: 'info',    glyph: 'CircleDot',    label: 'In progress' },
+  blocked:      { tone: 'warning', glyph: 'CircleSlash',  label: 'Blocked' },
+  paused:       { tone: 'warning', glyph: 'CirclePause',  label: 'Paused' },
+  closed:       { tone: 'success', glyph: 'CircleCheck',  label: 'Closed' },
+  done:         { tone: 'success', glyph: 'CircleCheck',  label: 'Done' },
+  // OpenSpec
+  draft:        { tone: 'neutral', glyph: 'CircleDashed', label: 'Draft' },
+  archived:     { tone: 'neutral', glyph: 'CircleDashed', label: 'Archived' },
+  not_reviewed: { tone: 'neutral', glyph: 'Circle',       label: 'Not reviewed' },
+  complete:     { tone: 'success', glyph: 'CircleCheck',  label: 'Complete' },
+  accepted:     { tone: 'success', glyph: 'CircleCheck',  label: 'Accepted' },
+  // Gas City agents / runs
+  idle:         { tone: 'neutral', glyph: 'Circle',       label: 'Idle' },
+  stopped:      { tone: 'neutral', glyph: 'CircleDashed', label: 'Stopped' },
+  working:      { tone: 'info',    glyph: 'CircleDot',    label: 'Working' },
+  active:       { tone: 'info',    glyph: 'CircleDot',    label: 'Active' },
+  running:      { tone: 'info',    glyph: 'CircleDot',    label: 'Running' },
+  live:         { tone: 'info',    glyph: 'CircleDot',    label: 'Live' },
+  succeeded:    { tone: 'success', glyph: 'CircleCheck',  label: 'Succeeded' },
+  waiting:      { tone: 'warning', glyph: 'CirclePause',  label: 'Waiting' },
+  stalled:      { tone: 'warning', glyph: 'CircleAlert',  label: 'Stalled' },
+  crashed:      { tone: 'danger',  glyph: 'CircleX',      label: 'Crashed' },
+  failed:       { tone: 'danger',  glyph: 'CircleX',      label: 'Failed' },
+  // Checks / validation
+  not_run:      { tone: 'neutral', glyph: 'CircleDashed', label: 'Not run' },
+  passed:       { tone: 'success', glyph: 'CircleCheck',  label: 'Passed' },
+  warning:      { tone: 'warning', glyph: 'CircleAlert',  label: 'Warning' },
+  stale:        { tone: 'warning', glyph: 'CircleAlert',  label: 'Stale' },
+  error:        { tone: 'danger',  glyph: 'CircleX',      label: 'Error' },
+}
+
+function formatUnknownStatus(raw: string): string {
+  const words = raw.trim().replace(/[_-]+/g, ' ')
+  if (!words) return 'Unknown'
+  return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase()
+}
+
+export function resolveStatus(status: string): StatusSpec {
+  const key = status.trim().toLowerCase().replace(/[\s-]+/g, '_')
+  const def = STATUS_TABLE[key]
+  if (def) {
+    return { ...def, classes: TONE_CLASSES[def.tone] }
+  }
+  return {
+    tone: 'neutral',
+    glyph: 'CircleHelp',
+    label: formatUnknownStatus(status),
+    classes: TONE_CLASSES.neutral,
+  }
+}
+
+export function toneOf(status: string): Tone {
+  return resolveStatus(status).tone
+}
+
+export const STATUS_PALETTE: Record<string, PaletteClassSet> = {
+  open:        TONE_CLASSES.neutral,
+  deferred:    TONE_CLASSES.neutral,
+  draft:       TONE_CLASSES.neutral,
+  archived:    TONE_CLASSES.neutral,
+  in_progress: TONE_CLASSES.info,
+  running:     TONE_CLASSES.info,
+  working:     TONE_CLASSES.info,
+  blocked:     TONE_CLASSES.warning,
+  paused:      TONE_CLASSES.warning,
+  waiting:     TONE_CLASSES.warning,
+  closed:      TONE_CLASSES.success,
+  done:        TONE_CLASSES.success,
+  complete:    TONE_CLASSES.success,
+  failed:      TONE_CLASSES.danger,
+  error:       TONE_CLASSES.danger,
+}
+
+export const PRIORITY_DOT: Record<string, string> = {
+  '0': 'bg-(--color-danger)',
+  '1': 'bg-(--color-fg)',
+  '2': 'bg-(--color-fg-muted)',
+  '3': 'bg-(--color-fg-subtle)',
+  '4': 'bg-(--color-border-strong)',
+}
+
+export const PRIORITY_PALETTE: Record<string, PaletteClassSet> = {
+  critical: TONE_CLASSES.danger,
+  high:     TONE_CLASSES.warning,
+  medium:   TONE_CLASSES.neutral,
+  low:      TONE_CLASSES.neutral,
+  p0:       TONE_CLASSES.danger,
+  p1:       TONE_CLASSES.warning,
+  p2:       TONE_CLASSES.neutral,
+  p3:       TONE_CLASSES.neutral,
+  p4:       TONE_CLASSES.neutral,
+  '0':      TONE_CLASSES.danger,
+  '1':      TONE_CLASSES.warning,
+  '2':      TONE_CLASSES.neutral,
+  '3':      TONE_CLASSES.neutral,
+  '4':      TONE_CLASSES.neutral,
+}
+
+export const RISK_PALETTE = {
+  critical: TONE_CLASSES.danger,
+  high:     TONE_CLASSES.danger,
+  medium:   TONE_CLASSES.warning,
+  low:      {
+    bg: 'bg-(--color-surface-hi)',
+    text: 'text-(--color-fg)',
+    border: 'border-(--color-border)',
+    dot: 'bg-(--color-success)',
+  },
+  unknown:  TONE_CLASSES.neutral,
+} satisfies Record<GitnexusRisk, PaletteClassSet>
 
 export const OUTCOME_PALETTE: Record<string, PaletteClassSet> = {
-  complete: { bg: 'bg-green-950/40',  text: 'text-green-300',  border: 'border-green-800/50',  dot: 'bg-green-500'  },
-  done:     { bg: 'bg-green-950/40',  text: 'text-green-300',  border: 'border-green-800/50',  dot: 'bg-green-500'  },
-  success:  { bg: 'bg-green-950/40',  text: 'text-green-300',  border: 'border-green-800/50',  dot: 'bg-green-500'  },
-  paused:   { bg: 'bg-violet-950/40', text: 'text-violet-300', border: 'border-violet-800/50', dot: 'bg-violet-500' },
-  blocked:  { bg: 'bg-red-950/40',    text: 'text-red-300',    border: 'border-red-800/50',    dot: 'bg-red-500'    },
-  failed:   { bg: 'bg-red-950/40',    text: 'text-red-300',    border: 'border-red-800/50',    dot: 'bg-red-500'    },
-  error:    { bg: 'bg-red-950/40',    text: 'text-red-300',    border: 'border-red-800/50',    dot: 'bg-red-500'    },
-  unknown:  { bg: 'bg-neutral-800',   text: 'text-neutral-400', border: 'border-neutral-700',  dot: 'bg-neutral-600' },
+  complete: TONE_CLASSES.success,
+  done:     TONE_CLASSES.success,
+  success:  TONE_CLASSES.success,
+  paused:   TONE_CLASSES.warning,
+  blocked:  TONE_CLASSES.warning,
+  failed:   TONE_CLASSES.danger,
+  error:    TONE_CLASSES.danger,
+  unknown:  TONE_CLASSES.neutral,
 }
+
+export const LABEL_CHIP_PALETTE: PaletteClassSet = {
+  bg: 'bg-(--color-surface-hi)',
+  text: 'text-(--color-fg-muted)',
+  border: 'border-(--color-border)',
+  dot: 'bg-(--color-fg-subtle)',
+}
+
+export const ACTIVE_FILTER_PALETTE: PaletteClassSet = {
+  bg: 'bg-(--color-accent-subtle)',
+  text: 'text-(--color-accent-text)',
+  border: 'border-(--color-accent-border)',
+  dot: 'bg-(--color-accent)',
+}
+
+export const LABEL_CHIP_CLASS = `${LABEL_CHIP_PALETTE.bg} ${LABEL_CHIP_PALETTE.text} border ${LABEL_CHIP_PALETTE.border}`
+export const ACTIVE_FILTER_CLASS = `${ACTIVE_FILTER_PALETTE.bg} ${ACTIVE_FILTER_PALETTE.text} border ${ACTIVE_FILTER_PALETTE.border}`

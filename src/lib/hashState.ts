@@ -1,6 +1,6 @@
 import type { ActiveFilters } from './filterParser'
 
-export type AppView = 'all' | 'focus' | 'ready' | 'health' | 'changes' | 'activity' | 'processes' | 'memory'
+export type AppView = 'all' | 'focus' | 'ready' | 'health' | 'changes' | 'activity' | 'processes' | 'memory' | 'gascity'
 
 /**
  * View state kept in the URL hash.
@@ -11,6 +11,7 @@ export type AppView = 'all' | 'focus' | 'ready' | 'health' | 'changes' | 'activi
 export interface AppHashState {
   view?: AppView
   processId?: string
+  symbolId?: string   // GitNexus symbol shown in the code flows view
   activityKinds?: string
   activityRange?: 'hour' | 'today' | 'week'
   memoryNamespace?: string
@@ -18,6 +19,8 @@ export interface AppHashState {
   filters?: Record<string, string[] | string>  // e.g. { branch: ['main', 'fix'], search: 'foo' }
   groupBy?: string | null   // serialized GroupConfig, e.g. "field:status", "label:openspec", null
   healthTab?: 'checks' | 'formulas' | 'sessions' | 'reviews'  // sub-tab within health view
+  gasCity?: string    // folder of the selected Gas City
+  gasCityTab?: string // tab id from gas-city/tabs.ts
   workspaceScope?: 'off'  // omit from hash when 'on' (default); include as 'off' when disabled
   systemItems?: 'on'      // omit from hash when hidden (default)
 }

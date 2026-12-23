@@ -235,7 +235,7 @@ describe('rows', () => {
 
     await click(find('button', 'Priority: High'))
     await click(find('button', /Backlog$/, document.querySelector('[data-radix-popper-content-wrapper]')!))
-    expect(row('harbor-yrh').querySelector('[aria-label="Priority: Backlog"]')).not.toBeNull()
+    expect(row('harbor-yrh').querySelector('[aria-label="Priority 4, backlog"]')).not.toBeNull()
   })
 
   it('go back to the old value when saving fails', async () => {

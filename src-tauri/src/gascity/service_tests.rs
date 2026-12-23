@@ -1,0 +1,671 @@
+use super::*;
+use std::fs;
+use std::sync::{Arc, Mutex as SyncMutex};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+/// Serves recorded answers and remembers what was asked.
+struct FakeSupervisor {
+    port: u16,
+    requests: Arc<SyncMutex<Vec<String>>>,
+    /// Answers like a supervisor after `gc stop`: it no longer knows the city.
+    city_stopped: Arc<SyncMutex<bool>>,
+}
+
+type Routes = Vec<(&'static str, u16, String)>;
+
+impl FakeSupervisor {
+    async fn start(routes: Routes) -> Self {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let requests = Arc::new(SyncMutex::new(Vec::new()));
+        let seen = requests.clone();
+        let city_stopped = Arc::new(SyncMutex::new(false));
+        let stopped = city_stopped.clone();
+        let routes = Arc::new(routes);
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let (routes, seen) = (routes.clone(), seen.clone());
+                let stopped = stopped.clone();
+                tokio::spawn(async move {
+                    let mut buffer = Vec::new();
+                    let mut chunk = [0; 1024];
+                    while !buffer.windows(4).any(|part| part == b"\r\n\r\n") {
+                        match stream.read(&mut chunk).await {
+                            Ok(read) if read > 0 => buffer.extend_from_slice(&chunk[..read]),
+                            _ => return,
+                        }
+                    }
+                    let head = String::from_utf8_lossy(&buffer).into_owned();
+                    let line = head.lines().next().unwrap_or_default();
+                    let target = line.split(' ').nth(1).unwrap_or_default();
+                    seen.lock().unwrap().push(target.to_owned());
+                    let path = target.split('?').next().unwrap_or_default();
+                    let gone = *stopped.lock().unwrap();
+                    let (status, body) = routes
+                        .iter()
+                        .find(|(route, ..)| *route == target || *route == path)
+                        .map_or((404, "{}"), |(_, status, body)| (*status, body.as_str()));
+                    let (status, body) = match path {
+                        "/v0/cities" if gone => (200, r#"{"items":[],"total":0}"#),
+                        path if gone && path.starts_with("/v0/city/") => (
+                            404,
+                            include_str!("../../tests/fixtures/gascity/api/unknown-city.json"),
+                        ),
+                        _ => (status, body),
+                    };
+                    let answer = format!(
+                        "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                    stream.write_all(answer.as_bytes()).await.ok();
+                });
+            }
+        });
+        Self {
+            port,
+            requests,
+            city_stopped,
+        }
+    }
+}
+
+struct Machine {
+    _temp: tempfile::TempDir,
+    root: PathBuf,
+}
+
+impl Machine {
+    /// One city with an existing rig `alpha` and a missing rig `beta`.
+    fn new(port: u16, registered: bool) -> Self {
+        let temp = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(temp.path()).unwrap();
+        let machine = Self { _temp: temp, root };
+        for folder in [
+            "home",
+            "town/.gc",
+            "town/orders",
+            "town/.beads",
+            "alpha/.beads",
+        ] {
+            fs::create_dir_all(machine.path(folder)).unwrap();
+        }
+        let site = include_str!("../../tests/fixtures/gascity/files/site.toml")
+            .replace("\"/work/alpha\"", &format!("'{}'", machine.path("alpha")))
+            .replace("\"/work/beta\"", &format!("'{}'", machine.path("beta")));
+        machine.write("town/.gc/site.toml", &site);
+        machine.write(
+            "town/city.toml",
+            include_str!("../../tests/fixtures/gascity/files/city.toml"),
+        );
+        machine.write(
+            "town/.gc/events.jsonl",
+            include_str!("../../tests/fixtures/gascity/files/events.jsonl"),
+        );
+        machine.write("town/orders/hello.toml", "");
+        machine.write(
+            "town/.beads/routes.jsonl",
+            include_str!("../../tests/fixtures/gascity/files/routes.jsonl"),
+        );
+        machine.write(
+            "home/supervisor.toml",
+            &format!("[supervisor]\nport = {port}\n"),
+        );
+        if registered {
+            machine.write(
+                "home/cities.toml",
+                &format!(
+                    "[[cities]]\nname = 'demo-city'\npath = '{}'\n",
+                    machine.city()
+                ),
+            );
+        }
+        machine
+    }
+    fn path(&self, name: &str) -> String {
+        detect::join(&self.root.to_string_lossy(), name)
+    }
+    fn city(&self) -> String {
+        self.path("town")
+    }
+    fn write(&self, name: &str, content: &str) {
+        fs::write(self.path(name), content).unwrap();
+    }
+    fn gas_city(&self) -> GasCity {
+        GasCity::new(LocalTools {
+            gc_home: Some(self.root.join("home")),
+            gc: Some(self.root.join("gc")),
+        })
+    }
+    /// A `gc` that logs its arguments and prints recorded answers.
+    #[cfg(unix)]
+    fn install_gc(&self, supervisor: &str) {
+        use std::os::unix::fs::PermissionsExt;
+        let cli = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/gascity/cli");
+        self.write(
+            "gc",
+            &format!(
+                r#"#!/bin/sh
+echo "$DO_NOT_TRACK $GC_HOME $*" >> '{log}'
+[ "$1" = --city ] && shift 2
+case "$1 $2" in
+  "version --json") cat '{cli}/version.json';;
+  "supervisor status") cat '{cli}/{supervisor}.json';;
+  "status --json") cat '{cli}/status.stderr' >&2; cat '{cli}/status.json';;
+  "agent list") cat '{cli}/agent-list.json';;
+  "session list") cat '{cli}/session-list.json';;
+  "order list") cat '{cli}/order-list.json';;
+  "convoy list") cat '{cli}/convoy-list.json';;
+  "convoy status") cat '{cli}/convoy-status.json';;
+  "mail inbox") cat '{cli}/mail-inbox.json';;
+  *) echo '{{"ok":false}}'; exit 1;;
+esac
+"#,
+                log = self.path("gc.log"),
+            ),
+        );
+        let gc = self.root.join("gc");
+        fs::set_permissions(gc, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    #[cfg(unix)]
+    fn gc_calls(&self) -> Vec<String> {
+        fs::read_to_string(self.root.join("gc.log"))
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect()
+    }
+}
+
+macro_rules! api {
+    ($name:literal) => {
+        include_str!(concat!("../../tests/fixtures/gascity/api/", $name)).to_owned()
+    };
+}
+
+fn cities(path: &str) -> String {
+    serde_json::json!({"items":[{"name":"demo-city","path":path,"running":true}],"total":1})
+        .to_string()
+}
+
+fn running_city() -> Routes {
+    vec![
+        ("/health", 200, api!("health.json")),
+        (
+            "/v0/city/demo-city/events?type=execution.step_stalled&since=30m&limit=50",
+            200,
+            api!("events-stalled.json"),
+        ),
+        ("/v0/city/demo-city/status", 200, api!("status.json")),
+        ("/v0/city/demo-city/sessions", 200, api!("sessions.json")),
+        ("/v0/city/demo-city/agents", 200, api!("agents.json")),
+        ("/v0/city/demo-city/config", 200, api!("config.json")),
+        ("/v0/city/demo-city/mail", 200, api!("mail.json")),
+        ("/v0/city/demo-city/pending", 200, api!("pending.json")),
+        ("/v0/city/demo-city/orders", 200, api!("orders.json")),
+        (
+            "/v0/city/demo-city/orders/check",
+            200,
+            api!("orders-check.json"),
+        ),
+        ("/v0/city/demo-city/runs", 200, api!("runs-warming.json")),
+        ("/v0/city/demo-city/usage", 200, api!("usage.json")),
+        ("/v0/city/demo-city/events", 200, api!("events.json")),
+        (
+            "/v0/city/demo-city/beads",
+            200,
+            api!("beads-in-progress.json"),
+        ),
+        ("/v0/city/demo-city/convoys", 200, api!("convoys.json")),
+        ("/v0/city/demo-city/convoy/al-adz", 200, api!("convoy.json")),
+    ]
+}
+
+/// The machine must exist before the server can name its city.
+async fn live_machine(routes: Routes) -> (Machine, FakeSupervisor) {
+    let machine = Machine::new(1, true);
+    let mut all = vec![("/v0/cities", 200, cities(&machine.city()))];
+    all.extend(routes);
+    let server = FakeSupervisor::start(all).await;
+    machine.write(
+        "home/supervisor.toml",
+        &format!("[supervisor]\nport = {}\n", server.port),
+    );
+    (machine, server)
+}
+
+#[tokio::test]
+async fn a_running_city_is_read_through_the_api_alone() {
+    // There is no gc on this machine, so any use of the CLI would fail.
+    let (machine, server) = live_machine(running_city()).await;
+    let gas = machine.gas_city();
+    let overview = gas.overview(&machine.city(), false).await.unwrap();
+    assert_eq!(overview.info.state, CityState::Running);
+    assert_eq!(overview.info.source, CitySource::Api);
+    assert_eq!(overview.agents.unwrap().running, 7);
+    assert_eq!(overview.work.unwrap().ready, 9);
+    assert_eq!(
+        overview.unread_mail,
+        Some(2),
+        "mail to other agents is not yours"
+    );
+    assert_eq!(overview.needs_you[0].title, "Second");
+    assert_eq!(overview.working.len(), 2);
+    assert!(overview
+        .stuck
+        .iter()
+        .any(|item| item.kind == AttentionKind::Rig && item.title.contains("beta")));
+    let stalled = overview
+        .stuck
+        .iter()
+        .find(|s| s.kind == AttentionKind::Claim);
+    assert_eq!(stalled.unwrap().bead.as_ref().unwrap().id, "al-di9");
+    // The status and the run list were both incomplete in the recordings.
+    assert!(overview.info.partial && !overview.info.needs_details);
+    assert!(overview.info.problems.iter().any(|p| p.contains("warming")));
+
+    let before = server.requests.lock().unwrap().len();
+    let agents = gas.agents(&machine.city(), false).await.unwrap();
+    assert_eq!(agents.agents.len(), 10);
+    let reviewer = agents.agents.iter().find(|a| a.name == "beta/reviewer");
+    assert_eq!(reviewer.unwrap().state, AgentState::Suspended);
+    let asked = server.requests.lock().unwrap()[before..].to_vec();
+    assert!(
+        !asked
+            .iter()
+            .any(|path| path == "/health" || path == "/v0/cities"),
+        "each request is logged by gc, so one look at the supervisor is shared: {asked:?}"
+    );
+    let rigs = gas.rigs(&machine.city(), false).await.unwrap().rigs;
+    assert!(rigs[0].hq);
+    assert_eq!(rigs[1].agents_running, Some(3));
+    assert!(rigs[1].exists && !rigs[2].exists);
+    let convoy = gas.convoy(&machine.city(), "al-adz", false).await.unwrap();
+    assert_eq!((convoy.closed, convoy.total), (Some(1), Some(3)));
+    let list = gas.cities(None).await.unwrap();
+    assert!(!list.gc.found);
+    assert_eq!(list.cities[0].state, CityState::Running);
+    assert!(list.supervisor.dashboard_url.is_some());
+    let orders = gas.orders(&machine.city(), true).await.unwrap().orders;
+    let own: Vec<_> = orders.iter().filter(|order| !order.from_pack).collect();
+    assert_eq!(own.len(), 1, "orders/hello.toml is the city's own");
+    let usage = gas.usage(&machine.city()).await.unwrap();
+    assert!(usage.available && usage.today.is_some());
+}
+
+#[tokio::test]
+async fn a_failed_part_leaves_the_rest_usable() {
+    let mut routes = running_city();
+    routes.retain(|(path, ..)| !path.ends_with("/mail"));
+    routes.push((
+        "/v0/city/demo-city/mail",
+        500,
+        r#"{"title":"Broken","detail":"store is locked"}"#.into(),
+    ));
+    let (machine, _server) = live_machine(routes).await;
+    let overview = machine
+        .gas_city()
+        .overview(&machine.city(), false)
+        .await
+        .unwrap();
+    assert_eq!(overview.unread_mail, None, "unknown, not zero");
+    assert!(overview.info.partial);
+    assert!(overview
+        .info
+        .problems
+        .iter()
+        .any(|p| p.contains("store is locked")));
+    assert!(overview.agents.is_some());
+}
+
+#[tokio::test]
+async fn unreadable_sessions_do_not_make_claims_look_stuck() {
+    let mut routes = running_city();
+    routes.retain(|(path, ..)| !path.ends_with("/sessions") && !path.contains("stalled"));
+    let (machine, _server) = live_machine(routes).await;
+    let overview = machine
+        .gas_city()
+        .overview(&machine.city(), false)
+        .await
+        .unwrap();
+    assert_eq!(overview.working.len(), 2);
+    assert!(overview.working.iter().all(|item| item.live.is_none()));
+    assert!(
+        !overview
+            .stuck
+            .iter()
+            .any(|item| item.kind == AttentionKind::Claim),
+        "whether an agent runs is unknown: {:?}",
+        overview.stuck
+    );
+}
+
+#[tokio::test]
+async fn an_incomplete_status_does_not_turn_unknown_agents_into_none() {
+    let mut status: Value = serde_json::from_str(&api!("status.json")).unwrap();
+    assert!(flag(&status, "partial"));
+    status["agent_details"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|agent| !text(agent, "qualified_name").unwrap().starts_with("beta/"));
+    for (partial, expected) in [(true, None), (false, Some(0))] {
+        status["partial"] = partial.into();
+        let mut routes = running_city();
+        routes.retain(|(path, ..)| !path.ends_with("/status"));
+        routes.push(("/v0/city/demo-city/status", 200, status.to_string()));
+        let (machine, _server) = live_machine(routes).await;
+        let rigs = machine.gas_city().rigs(&machine.city(), false).await;
+        let rigs = rigs.unwrap().rigs;
+        assert_eq!(rigs[1].agents_running, Some(3));
+        assert_eq!(
+            (rigs[2].agents_running, rigs[2].agents_total),
+            (expected, expected)
+        );
+    }
+}
+
+/// What was learned about a running city is up to five seconds old. When the
+/// city stops in that time, gc would start its databases again.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_city_that_stops_between_two_reads_is_not_read_with_gc() {
+    let (machine, server) = live_machine(running_city()).await;
+    machine.install_gc("supervisor-status");
+    let gas = machine.gas_city();
+    gas.overview(&machine.city(), false).await.unwrap();
+    let harmless = machine.gc_calls().len();
+    *server.city_stopped.lock().unwrap() = true;
+    let overview = gas.overview(&machine.city(), false).await.unwrap();
+    assert!(overview.info.partial);
+    assert_eq!(machine.gc_calls()[harmless..], [] as [String; 0]);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_broken_answer_of_a_running_city_is_read_with_gc() {
+    let mut routes = running_city();
+    routes.retain(|(path, ..)| !path.ends_with("/mail"));
+    let (machine, _server) = live_machine(routes).await;
+    machine.install_gc("supervisor-status-running");
+    let mail = machine
+        .gas_city()
+        .mail(&machine.city(), false)
+        .await
+        .unwrap();
+    assert_eq!(mail.info.source, CitySource::Cli);
+    assert!(mail.only_yours && !mail.messages.is_empty());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn gc_is_found_again_after_one_failed_answer() {
+    use std::os::unix::fs::PermissionsExt;
+    let machine = Machine::new(1, true);
+    machine.write("gc", "#!/bin/sh\nexit 1\n");
+    fs::set_permissions(machine.root.join("gc"), fs::Permissions::from_mode(0o755)).unwrap();
+    let gas = machine.gas_city();
+    assert!(!gas.cities(None).await.unwrap().gc.found);
+    machine.install_gc("supervisor-status");
+    assert!(gas.cities(None).await.unwrap().gc.found);
+}
+
+#[tokio::test]
+async fn convoy_ids_cannot_smuggle_paths_or_flags() {
+    let machine = Machine::new(1, false);
+    for id in ["", "-x", "a/b", "a b", "../x"] {
+        assert!(machine
+            .gas_city()
+            .convoy(&machine.city(), id, true)
+            .await
+            .is_err());
+    }
+}
+
+#[tokio::test]
+async fn an_unreadable_event_log_reports_a_problem_instead_of_looking_empty() {
+    let machine = Machine::new(1, true);
+    let log = machine.root.join("town").join(".gc").join("events.jsonl");
+    fs::remove_file(&log).unwrap();
+    fs::create_dir(&log).unwrap();
+    let activity = machine
+        .gas_city()
+        .activity(&machine.city(), false)
+        .await
+        .unwrap();
+    assert!(activity.info.partial, "{:?}", activity.info);
+    assert!(!activity.info.problems.is_empty(), "{:?}", activity.info);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_stopped_city_starts_nothing_until_details_are_requested() {
+    let machine = Machine::new(1, true);
+    machine.install_gc("supervisor-status");
+    let gas = machine.gas_city();
+    let city = machine.city();
+    let overview = gas.overview(&city, false).await.unwrap();
+    assert_eq!(overview.info.state, CityState::SupervisorOff);
+    assert!(overview.info.needs_details && !overview.info.partial);
+    assert!(overview.agents.is_none());
+    for info in [
+        gas.agents(&city, false).await.unwrap().info,
+        gas.rigs(&city, false).await.unwrap().info,
+        gas.convoys(&city, false).await.unwrap().info,
+        gas.mail(&city, false).await.unwrap().info,
+    ] {
+        assert!(info.needs_details, "{info:?}");
+    }
+    let orders = gas.orders(&city, true).await.unwrap();
+    assert_eq!(
+        orders
+            .orders
+            .iter()
+            .filter(|order| !order.from_pack)
+            .count(),
+        1
+    );
+    assert!(!orders.info.needs_details);
+    let activity = gas.activity(&city, false).await.unwrap();
+    assert!(!activity.events.is_empty() && activity.info.source == CitySource::Files);
+    gas.usage(&city).await.unwrap();
+    gas.runs(&city).await.unwrap();
+    gas.cities(Some(&machine.path("alpha"))).await.unwrap();
+
+    // Only commands that were observed to start and change nothing.
+    let harmless = [
+        "version ",
+        "supervisor status ",
+        "agent list ",
+        "order list ",
+    ];
+    for call in machine.gc_calls() {
+        let (tracking, command) = call.split_once(' ').unwrap();
+        assert_eq!(tracking, "1", "usage metrics must be off: {call}");
+        assert!(
+            harmless.iter().any(|allowed| command.contains(allowed)),
+            "{call}"
+        );
+    }
+
+    let details = gas.overview(&city, true).await.unwrap();
+    assert_eq!(details.info.source, CitySource::Cli);
+    assert_eq!(details.agents.unwrap().total, 7);
+    assert_eq!(details.unread_mail, Some(2));
+    assert_eq!(gas.convoys(&city, true).await.unwrap().convoys.len(), 4);
+    assert!(gas.mail(&city, true).await.unwrap().only_yours);
+    let agents = gas.agents(&city, true).await.unwrap();
+    assert_eq!(agents.agents.len(), 10);
+    assert!(!agents
+        .agents
+        .iter()
+        .any(|agent| matches!(agent.state, AgentState::Idle | AgentState::Working)));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn supervisor_states_are_told_apart() {
+    let unreachable = Machine::new(1, true);
+    unreachable.install_gc("supervisor-status-running");
+    let list = unreachable.gas_city().cities(None).await.unwrap();
+    assert_eq!(list.cities[0].state, CityState::ApiUnreachable);
+    assert_eq!(list.gc.version.as_deref(), Some("1.5.3"));
+
+    let stopped = Machine::new(1, false);
+    stopped.install_gc("supervisor-status-running");
+    stopped.write(
+        "alpha/.beads/.env",
+        &format!("GT_ROOT={}\n", stopped.city()),
+    );
+    let alpha = stopped.path("alpha");
+    let list = stopped.gas_city().cities(Some(&alpha)).await.unwrap();
+    assert_eq!(list.cities[0].state, CityState::Stopped);
+    assert!(!list.cities[0].registered);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn another_program_named_gc_is_not_gas_city() {
+    use std::os::unix::fs::PermissionsExt;
+    let machine = Machine::new(1, true);
+    machine.write("gc", "#!/bin/sh\necho '  12 nodes'\n");
+    fs::set_permissions(machine.root.join("gc"), fs::Permissions::from_mode(0o755)).unwrap();
+    let list = machine.gas_city().cities(None).await.unwrap();
+    assert!(!list.gc.found);
+    assert!(list.gc.note.unwrap().contains("Graphviz"));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn gc_is_never_pointed_at_a_folder_without_city_toml() {
+    let machine = Machine::new(1, true);
+    machine.install_gc("supervisor-status");
+    fs::create_dir_all(machine.root.join("alpha/.gc")).unwrap();
+    let gas = machine.gas_city();
+    let rig = machine.path("alpha");
+    let agents = gas.agents(&rig, true).await.unwrap();
+    assert_eq!(agents.info.state, CityState::Missing);
+    assert!(agents.info.problems[0].contains("no city.toml"));
+    gas.orders(&rig, true).await.unwrap();
+    gas.overview(&rig, true).await.unwrap();
+    assert!(!machine
+        .gc_calls()
+        .iter()
+        .any(|call| call.contains("--city")));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn remote_rig_discovery_reads_files_and_refuses_a_rig_folder() {
+    let machine = Machine::new(1, true);
+    let host = Host::TestShell;
+    let city = detect::city(&host, &machine.city()).await.unwrap();
+    let rigs = remote_rigs(&host, &city).unwrap();
+    let names: Vec<_> = rigs.iter().map(|rig| rig.name.as_str()).collect();
+    // beta has no Beads database, so it cannot be opened.
+    assert!(
+        names.contains(&"alpha") && !names.contains(&"beta"),
+        "{names:?}"
+    );
+    assert_eq!(rigs[0].prefix, "dc");
+
+    fs::create_dir_all(machine.root.join("alpha/.gc")).unwrap();
+    let rig = detect::city(&host, &machine.path("alpha")).await.unwrap();
+    let error = remote_rigs(&host, &rig).unwrap_err();
+    assert!(error.contains("no city.toml"), "{error}");
+}
+
+#[test]
+fn remote_addresses_keep_host_and_port() {
+    let address = "ssh://dev@host:2222/srv/city";
+    let (host, path) = Host::resolve(address, &LocalTools::default()).unwrap();
+    assert_eq!(path, "/srv/city");
+    assert_eq!(
+        host.address("/srv/web checkout"),
+        "ssh://dev@host:2222/srv/web checkout"
+    );
+}
+
+/// The UI tests use the service's real answers. After a change, rewrite them
+/// with `BEADSPEC_UPDATE_FIXTURES=1 cargo test --lib gascity`.
+#[cfg(unix)]
+#[tokio::test]
+async fn ui_fixtures_are_what_the_service_returns() {
+    let mut routes = running_city();
+    routes.retain(|(path, ..)| !path.ends_with("/runs"));
+    routes.push(("/v0/city/demo-city/runs", 200, api!("runs.json")));
+    let (machine, _server) = live_machine(routes).await;
+    machine.install_gc("supervisor-status-running");
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let answer = |value: Result<Value, serde_json::Error>| value.unwrap();
+    macro_rules! json {
+        ($call:expr) => {
+            answer(serde_json::to_value($call.await.unwrap()))
+        };
+    }
+    let running = serde_json::json!({
+        "get_gas_city_context": json!(gas.context(&machine.path("alpha"))),
+        "list_gas_cities": json!(gas.cities(None)),
+        "get_city_overview": json!(gas.overview(&city, false)),
+        "list_city_agents": json!(gas.agents(&city, false)),
+        "list_city_rigs": json!(gas.rigs(&city, false)),
+        "list_city_convoys": json!(gas.convoys(&city, false)),
+        "get_city_convoy": json!(gas.convoy(&city, "al-adz", false)),
+        "list_city_orders": json!(gas.orders(&city, true)),
+        "list_city_mail": json!(gas.mail(&city, false)),
+        "list_city_activity": json!(gas.activity(&city, false)),
+        "get_city_usage": json!(gas.usage(&city)),
+        "list_city_runs": json!(gas.runs(&city)),
+    });
+
+    let off = Machine::new(1, true);
+    off.install_gc("supervisor-status");
+    let (gas, city) = (off.gas_city(), off.city());
+    let stopped = serde_json::json!({
+        "get_gas_city_context": json!(gas.context(&off.path("alpha"))),
+        "list_gas_cities": json!(gas.cities(None)),
+        "get_city_overview": json!(gas.overview(&city, false)),
+        "list_city_agents": json!(gas.agents(&city, false)),
+        "list_city_rigs": json!(gas.rigs(&city, false)),
+        "list_city_convoys": json!(gas.convoys(&city, false)),
+        "list_city_orders": json!(gas.orders(&city, true)),
+        "list_city_mail": json!(gas.mail(&city, false)),
+        "list_city_activity": json!(gas.activity(&city, false)),
+        "get_city_usage": json!(gas.usage(&city)),
+        "list_city_runs": json!(gas.runs(&city)),
+    });
+    for (name, machine, value) in [("running", &machine, running), ("stopped", &off, stopped)] {
+        let address = dashboard_address(&value);
+        let text = serde_json::to_string_pretty(&value)
+            .unwrap()
+            .replace(&machine.city(), "/work/demo-city")
+            .replace(machine.root.to_str().unwrap(), "/work")
+            .replace(&address, "127.0.0.1:8372")
+            + "\n";
+        let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../src/components/gas-city/fixtures")
+            .join(format!("{name}.json"));
+        if std::env::var_os("BEADSPEC_UPDATE_FIXTURES").is_some() {
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(&file, &text).unwrap();
+        }
+        assert_eq!(
+            fs::read_to_string(&file).unwrap(),
+            text,
+            "{name}.json is outdated"
+        );
+    }
+}
+
+/// The fake supervisor's address, which changes with every run.
+#[cfg(unix)]
+fn dashboard_address(value: &Value) -> String {
+    value["list_gas_cities"]["supervisor"]["dashboard_url"]
+        .as_str()
+        .map_or_else(
+            || "no dashboard".into(),
+            |url| {
+                url.trim_start_matches("http://")
+                    .trim_end_matches('/')
+                    .to_owned()
+            },
+        )
+}

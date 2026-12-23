@@ -57,7 +57,7 @@ describe('opening an issue', () => {
       handlers: { bd_human_list: () => JSON.stringify([{ id: 'Harbor-7Qy', title: 'Pick a berth', prompt: '' }]) },
     })
     await click(find('button', '1 decision'))
-    await click(find('button', /view/i, document.querySelector('[aria-label="1 issues awaiting human review"]')!))
+    await click(find('button', /view/i, document.querySelector('[aria-label="Decisions waiting for you"]')!))
     expectOpen(app, 'Harbor-7Qy')
   })
 
@@ -163,11 +163,27 @@ describe('opening an issue', () => {
 
   it('works from the issues that touch a process', async () => {
     const app = await renderApp({
-      hash: { view: 'processes', processId: 'Dock' },
+      hash: { view: 'processes', processId: 'proc-dock' },
       handlers: {
-        list_gitnexus_processes: () => [{ name: 'Dock', cluster: 'berths', step_count: 1 }],
-        list_gitnexus_clusters: () => [{ name: 'berths', process_count: 1 }],
-        get_gitnexus_process: () => ({ name: 'Dock', cluster: 'berths', steps: [{ symbol: 'dock', file: 'dock.rs', line: 1, snippet: null }] }),
+        get_gitnexus_status: () => ({
+          state: 'fresh',
+          repo_root: '/projects/harbor',
+          worktree: false,
+          indexed_at: '2026-12-23T08:00:00Z',
+          commits_behind: 0,
+          symbols: 320,
+          flows: 1,
+          analyzing: false,
+          analyze_error: null,
+        }),
+        list_gitnexus_processes: () => [{ id: 'proc-dock', name: 'Dock', cluster: 'berths', entry_file: 'dock.rs', step_count: 1 }],
+        get_gitnexus_process: () => ({
+          id: 'proc-dock',
+          name: 'Dock',
+          cluster: 'berths',
+          crosses_clusters: false,
+          steps: [{ step: 1, symbol_id: 'fn:dock', symbol: 'dock', file: 'dock.rs', start_line: 1 }],
+        }),
         find_issues_touching_process: () => [{ id: SCHEDULER, title: 'Dock scheduler', overlap_count: 2 }],
       },
     })

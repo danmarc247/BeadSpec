@@ -41,9 +41,9 @@ function IssueChip({ id }: { id: string }) {
         openTask(id, { pin: true })
       }}
       title={`Open ${id}`}
-      className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono
-        bg-blue-900/30 text-blue-300 border border-blue-800/40
-        hover:bg-blue-800/50 hover:text-blue-200 hover:border-blue-700/60
+      className="inline-flex h-auto items-center px-1.5 py-0.5 rounded-sm text-2xs font-mono
+        bg-(--color-accent-subtle) text-(--color-accent-text) border border-(--color-accent-border)
+        hover:bg-(--color-surface-active) hover:text-(--color-fg)
         transition-colors cursor-pointer mx-0.5 leading-4"
     >
       {id}

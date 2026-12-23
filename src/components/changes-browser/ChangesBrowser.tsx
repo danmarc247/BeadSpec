@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useMemo } from 'react'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { listen } from '@tauri-apps/api/event'
 import { listChanges, getChangeProgress } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
@@ -7,6 +8,7 @@ import { useTasks } from '../../hooks/useTasks'
 import { ChangeCard } from './ChangeCard'
 import { fuzzyMatch } from '../../lib/fuzzyMatch'
 import type { ChangeInfo, ChangeProgress } from '../../bindings'
+import { isSshProject, isWslProject } from '../../lib/projectPath'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
@@ -160,65 +162,77 @@ function ArchivedSection({
 
 // ── ChangesBrowser ────────────────────────────────────────────────────────────
 
+const EMPTY_CHANGES: ChangeInfo[] = []
+
 export function ChangesBrowser() {
   const project = useActiveProject()
+  const queryClient = useQueryClient()
   const { allTasks } = useTasks()
-  const [changes, setChanges] = useState<ChangeInfo[]>([])
-  const [isLoading, setIsLoading] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [progresses, setProgresses] = useState<Record<string, ChangeProgress>>({})
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<ChangeStatus[]>([])
 
-  const fetchChanges = useCallback(async () => {
-    if (!project) {
-      setChanges([])
-      return
-    }
-    setIsLoading(true)
-    setLoadError(null)
-    try {
-      const result = await listChanges(project)
-      setChanges(result)
-    } catch (error) {
-      setLoadError(String(error))
-    } finally {
-      setIsLoading(false)
-    }
-  }, [project])
+  const {
+    data: changes = EMPTY_CHANGES,
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+  } = useQuery<ChangeInfo[]>({
+    queryKey: ['openspec-changes', project],
+    queryFn: () => listChanges(project!),
+    enabled: !!project,
+    retry: false,
+  })
+  const loadError = error ? String(error) : null
+  const fetchChanges = () => {
+    if (!project) return
+    void Promise.all([
+      refetch(),
+      queryClient.invalidateQueries({ queryKey: ['openspec-progress', project] }),
+    ])
+  }
 
-  // Initial load
-  useEffect(() => {
-    fetchChanges()
-  }, [fetchChanges])
-
-  // Fetch progress for all changes to enable status filtering
-  useEffect(() => {
-    if (!project || changes.length === 0) return
-    let current = true
-    Promise.all(
-      changes.filter(change => change.has_tasks).map(c =>
-        getChangeProgress(project, c.name)
-          .then(p => [c.name, p] as const)
-          .catch(() => [c.name, { done: 0, total: 0 }] as const)
-      )
-    ).then(entries => {
-      if (current) setProgresses(Object.fromEntries(entries))
+  const progressTargets = useMemo(
+    () => changes.filter((change) => change.has_tasks),
+    [changes],
+  )
+  const progressQueries = useQueries({
+    queries: progressTargets.map((change) => ({
+      queryKey: ['openspec-progress', project, change.name],
+      queryFn: () =>
+        getChangeProgress(project!, change.name).catch(() => ({ done: 0, total: 0 })),
+      enabled: !!project,
+      retry: false,
+    })),
+  })
+  const progresses = useMemo(() => {
+    const entries: Record<string, ChangeProgress> = {}
+    progressTargets.forEach((change, index) => {
+      const data = progressQueries[index]?.data
+      if (data) entries[change.name] = data
     })
-    return () => { current = false }
-  }, [project, changes])
+    return entries
+  }, [progressQueries, progressTargets])
 
   // Listen for filesystem events from OpenSpecWatcher
   useEffect(() => {
     if (!project) return
+    let active = true
     let unlisten: (() => void) | undefined
-    listen<ChangesListChangedPayload>('changes_list_changed', event => {
+    void listen<ChangesListChangedPayload>('changes_list_changed', event => {
       if (event.payload.project === project) {
-        fetchChanges()
+        void queryClient.invalidateQueries({ queryKey: ['openspec-changes', project] })
+        void queryClient.invalidateQueries({ queryKey: ['openspec-progress', project] })
       }
-    }).then(fn => { unlisten = fn })
-    return () => { unlisten?.() }
-  }, [project, fetchChanges])
+    }).then(fn => {
+      if (active) unlisten = fn
+      else fn()
+    })
+    return () => {
+      active = false
+      unlisten?.()
+    }
+  }, [project, queryClient])
 
   const toggleStatus = (v: ChangeStatus) => {
     setStatusFilter(prev => prev.includes(v) ? prev.filter(s => s !== v) : [...prev, v])
@@ -280,7 +294,7 @@ export function ChangesBrowser() {
           </div>
           <p className="text-sm font-medium text-(--color-fg-muted)">No OpenSpec changes found</p>
           <p className="text-xs text-(--color-fg-subtle) mt-1">Run <code className="font-mono bg-(--color-surface-hi) px-1 rounded">openspec new change</code> to create one</p>
-          {project.startsWith('ssh://') && <Button size="xs" variant="secondary" onClick={fetchChanges}>Refresh changes</Button>}
+          {(isSshProject(project) || isWslProject(project)) && <Button size="xs" variant="secondary" onClick={fetchChanges}>Refresh changes</Button>}
         </div>
       </div>
     )
@@ -298,10 +312,10 @@ export function ChangesBrowser() {
             {changes.filter(c => !c.is_archived).length} active {changes.filter(c => !c.is_archived).length === 1 ? 'change' : 'changes'}
           </p>
         </div>
-        {project.startsWith('ssh://') ? (
-          <Button size="xs" variant="secondary" disabled={isLoading} onClick={fetchChanges}>Refresh changes</Button>
-        ) : isLoading && (
-          <span className="w-4 h-4 rounded-full border-2 border-blue-500 border-t-transparent animate-spin block" />
+        {(isSshProject(project) || isWslProject(project)) ? (
+          <Button size="xs" variant="secondary" disabled={isFetching} onClick={fetchChanges}>Refresh changes</Button>
+        ) : isFetching && (
+          <span className="w-4 h-4 rounded-full border-2 border-(--color-accent) border-t-transparent motion-safe:animate-spin block" />
         )}
       </div>
       {loadError && <p role="alert" className="px-5 py-2 text-xs text-red-400 break-words">{loadError}</p>}

@@ -1,0 +1,30 @@
+{
+ "messages": [
+  {
+   "id": "dc-wisp-14z",
+   "from": "mayor",
+   "to": "human",
+   "subject": "Need a decision",
+   "body": "Approve the login redirect plan?",
+   "created_at": "2026-12-23T06:50:01Z",
+   "read": false,
+   "thread_id": "thread-620b561964f1"
+  },
+  {
+   "id": "dc-wisp-cbr",
+   "from": "mayor",
+   "to": "human",
+   "subject": "Second",
+   "body": "Another",
+   "created_at": "2026-12-23T06:50:03Z",
+   "read": false,
+   "thread_id": "thread-d69a7186dd9e"
+  }
+ ],
+ "ok": true,
+ "recipient": "human",
+ "recipients": [
+  "human"
+ ],
+ "schema_version": "1"
+}

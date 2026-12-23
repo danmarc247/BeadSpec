@@ -2,14 +2,20 @@ import type { QueryClient } from '@tanstack/react-query'
 
 const ISSUE_QUERY_FAMILIES = new Set([
   'tasks', 'ready', 'task', 'task-history', 'doltHistory', 'search', 'breadcrumb-titles',
-  'dep-graph', 'epicSnapshot', 'epicChildren',
-  'openspec-beads-progress', 'openspec-dependencies', 'openspec-progress', 'openspec-changes', 'openspec-artifact', 'openspec-doc',
-  'worker-findings', 'activity-feed', 'gitnexus-process-issues',
+  'lineage-deps', 'lineage-dependents', 'dep-graph', 'epicSnapshot', 'epicChildren',
+  'ready-issues', 'progress-dashboard', 'reviews',
+  'openspec-beads-progress', 'openspec-dependencies', 'openspec-progress',
+  'openspec-changes', 'openspec-artifact', 'openspec-doc', 'openspec-specs',
+  'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'human-queue',
 ])
 
-/** Reconcile every projection of issue state without refreshing another workspace. */
+export function isProjectDataQuery(project: string, queryKey: readonly unknown[]): boolean {
+  return queryKey[1] === project && ISSUE_QUERY_FAMILIES.has(String(queryKey[0]))
+}
+
+/** Reconcile every projection of Beads and OpenSpec state without refreshing another workspace. */
 export function invalidateProjectData(client: QueryClient, project: string) {
   return client.invalidateQueries({
-    predicate: query => query.queryKey[1] === project && ISSUE_QUERY_FAMILIES.has(String(query.queryKey[0])),
+    predicate: query => isProjectDataQuery(project, query.queryKey),
   })
 }

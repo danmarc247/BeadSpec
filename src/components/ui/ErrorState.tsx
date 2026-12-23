@@ -5,31 +5,42 @@ import { Button } from './Button'
 export interface ErrorStateProps {
   title: string
   description?: string
+  details?: string
   retry?: () => void
   /** Another way forward, shown next to Try again. */
   action?: ReactNode
 }
 
-export function ErrorState({ title, description, retry, action }: ErrorStateProps) {
+export function ErrorState({ title, description, details, retry, action }: ErrorStateProps) {
   return (
-    <div className="flex min-h-48 items-center justify-center px-6 py-12 text-center">
-      <div className="flex max-w-sm flex-col items-center">
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-red-800/50 bg-red-950/40 text-red-300">
-          <Icon name="CircleAlert" size="lg" />
+    <div role="alert" className="flex max-w-lg flex-col items-start gap-2 px-(--gutter) py-6 text-left">
+      <div className="flex items-start gap-2">
+        <Icon name="CircleX" size="md" className="mt-0.5 shrink-0 text-(--color-danger)" />
+        <div className="flex flex-col gap-1">
+          <h3 className="text-sm font-medium text-(--color-fg)">{title}</h3>
+          {description && <p className="text-sm text-(--color-fg-muted)">{description}</p>}
         </div>
-        <h3 className="text-sm font-medium text-(--color-fg)">{title}</h3>
-        {description && <p className="mt-1 text-sm text-(--color-fg-muted)">{description}</p>}
-        {(retry || action) && (
-          <div className="mt-4 flex items-center gap-2">
-            {retry && (
-              <Button variant="secondary" size="sm" onClick={retry}>
-                Try again
-              </Button>
-            )}
-            {action}
-          </div>
-        )}
       </div>
+      {(retry || action) && (
+        <div className="mt-1 flex items-center gap-2">
+          {retry && (
+            <Button variant="secondary" size="sm" onClick={retry}>
+              Try again
+            </Button>
+          )}
+          {action}
+        </div>
+      )}
+      {details && (
+        <details className="mt-1 w-full text-xs text-(--color-fg-subtle)">
+          <summary className="cursor-default select-none font-medium text-(--color-fg-muted) hover:text-(--color-fg)">
+            Technical details
+          </summary>
+          <pre className="mt-1.5 overflow-x-auto rounded-md border border-(--color-border) bg-(--color-surface) p-2.5 font-mono text-xs text-(--color-fg-muted)">
+            {details}
+          </pre>
+        </details>
+      )}
     </div>
   )
 }

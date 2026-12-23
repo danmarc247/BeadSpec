@@ -7,7 +7,8 @@ import { ISSUE, THEMES, expect, issueRow, openTab, openView, test, workspaceTabs
 // Names match docs-site/public/screenshots where the image has the same subject.
 const OUTPUT_DIR = process.env.SCREENSHOT_DIR ?? 'build/screenshots'
 const FORMAT = process.env.SCREENSHOT_FORMAT === 'png' ? 'png' : 'webp'
-const WIDTH = 1600
+/** 0 keeps the size of the page, which shows how text really renders. */
+const WIDTH = Number(process.env.SCREENSHOT_WIDTH ?? 1600)
 
 interface Shot {
   name: string
@@ -77,16 +78,71 @@ const SHOTS: Shot[] = [
     name: 'activity-feed',
     prepare: async page => {
       await openView(page, 'Activity')
-      await page.getByRole('button', { name: 'Week' }).click()
-      await expect(page.getByText('Indexed 1,204 symbols').first()).toBeVisible()
+      await expect(page.getByText('GitNexus index refreshed').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'view-filters',
+    prepare: async page => {
+      await openView(page, 'Activity')
+      await page.getByRole('textbox', { name: 'Search events' }).fill('harbor')
+      await page.getByRole('button', { name: 'Source' }).click()
+      await page.getByRole('checkbox', { name: /^Beads/ }).click()
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Event', exact: true }).click()
+      await page.getByRole('checkbox', { name: /^Issue updated/ }).click()
+      await page.getByRole('checkbox', { name: /^Issue created/ }).click()
+      await expect(page.getByText(/^\d+ of 34 events$/).first()).toBeVisible()
     },
   },
   {
     name: 'process-browser',
     prepare: async page => {
-      await openView(page, 'Processes')
+      await openView(page, 'Code flows')
       await page.getByText('CreateReservation').first().click()
       await expect(page.getByText('mapConstraintError').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'symbol-page',
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await page.getByRole('button', { name: /^CreateReservation → FormatRange/ }).click()
+      await page.getByRole('button', { name: /^createReservation/ }).click()
+      await expect(page.getByRole('heading', { name: 'Callers (2)' })).toBeVisible()
+    },
+  },
+  {
+    name: 'gitnexus-setup',
+    query: { gitnexus: 'off' },
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await expect(page.getByText('npm install -g gitnexus')).toBeVisible()
+    },
+  },
+  {
+    name: 'task-impact',
+    prepare: async page => {
+      await openIssue(page)
+      await openTab(page, 'Impact')
+      await page.getByRole('button', { name: 'mapConstraintError', exact: true }).click()
+      await expect(page.getByRole('region', { name: 'Used by' })).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await expect(page.getByText('2 agents are working on a bead')).toBeVisible()
+      await expect(page.getByText('Order refresh-tide-tables did not succeed')).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city-explained',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await openTab(page, 'What is Gas City?')
+      await expect(page.getByText('How the parts fit together')).toBeVisible()
     },
   },
   {
@@ -150,7 +206,7 @@ async function convert(page: Page, png: Buffer): Promise<Buffer> {
     image.src = `data:image/png;base64,${source}`
     await image.decode()
     const canvas = document.createElement('canvas')
-    canvas.width = Math.min(width, image.width)
+    canvas.width = width ? Math.min(width, image.width) : image.width
     canvas.height = Math.round((image.height * canvas.width) / image.width)
     const context = canvas.getContext('2d')!
     context.imageSmoothingQuality = 'high'
@@ -163,7 +219,7 @@ async function convert(page: Page, png: Buffer): Promise<Buffer> {
 
 for (const theme of THEMES) {
   for (const { name, query, viewport, prepare } of SHOTS) {
-    test(`${name}-${theme}`, async ({ page, openDemo }) => {
+    test(`${name}-${theme}`, async ({ page, openDemo }, testInfo) => {
       if (viewport) await page.setViewportSize(viewport)
       // A fixed clock keeps dates in the images the same from run to run.
       await page.clock.setFixedTime('2026-11-05T14:00:00Z')
@@ -172,8 +228,10 @@ for (const theme of THEMES) {
       await page.mouse.move(0, 0)
 
       const png = await page.screenshot({ animations: 'disabled', caret: 'hide' })
-      await mkdir(OUTPUT_DIR, { recursive: true })
-      await writeFile(join(OUTPUT_DIR, `${name}-${theme}.${FORMAT}`), await convert(page, png))
+      // One folder per window size and scaling; the documentation has only one of each.
+      const folder = join(OUTPUT_DIR, testInfo.project.name)
+      await mkdir(folder, { recursive: true })
+      await writeFile(join(folder, `${name}-${theme}.${FORMAT}`), await convert(page, png))
     })
   }
 }

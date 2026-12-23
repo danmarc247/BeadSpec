@@ -18,11 +18,15 @@ BeadSpec SHALL connect to a remote checkout using the installed OpenSSH client, 
 - **THEN** the app reports the failure and leaves the previous project available.
 
 ### Requirement: Gas City rig discovery
-BeadSpec SHALL list rigs in a user-selected remote Gas City directory and allow opening a Beads-backed rig.
+BeadSpec SHALL list rigs in a user-selected remote Gas City directory and allow opening a Beads-backed rig. It SHALL read the city's files and SHALL NOT run `gc` for this.
 
 #### Scenario: A rig is selected
 - **WHEN** a user chooses a rig from a remote city's rig list
 - **THEN** the app opens the rig checkout on the same SSH host.
+
+#### Scenario: The folder is not a city
+- **WHEN** the selected remote folder has no `city.toml`
+- **THEN** the app says so and does not run `gc` in it.
 
 ### Requirement: Remote OpenSpec access
 BeadSpec SHALL browse remote change artifacts and run validation on the SSH host. Import SHALL use the remote tasks file and remote Beads ledger.

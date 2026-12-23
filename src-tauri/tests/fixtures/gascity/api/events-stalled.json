@@ -1,0 +1,31 @@
+{
+    "items": [
+        {
+            "seq": 935,
+            "type": "execution.step_stalled",
+            "ts": "2026-12-23T08:48:50.648206226+01:00",
+            "actor": "controller",
+            "subject": "al-di9",
+            "payload": {
+                "bead_id": "al-di9",
+                "session_id": "dc-wisp-ola",
+                "attempts": 0
+            },
+            "session_id": "dc-wisp-ola"
+        },
+        {
+            "seq": 870,
+            "type": "execution.step_stalled",
+            "ts": "2026-12-23T08:46:52.855001553+01:00",
+            "actor": "controller",
+            "subject": "al-di9",
+            "payload": {
+                "bead_id": "al-di9",
+                "session_id": "dc-wisp-ola",
+                "attempts": 0
+            },
+            "session_id": "dc-wisp-ola"
+        }
+    ],
+    "total": 2
+}

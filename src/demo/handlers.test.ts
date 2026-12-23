@@ -98,10 +98,49 @@ describe('writes', () => {
     expect((await handlers.getTask(PATH, 'harbor-e8m')).dependencies).toEqual([])
   })
 
+  it('lists decisions the way bd does and closes them when answered', async () => {
+    const { handlers } = setup()
+    const waiting = async () => JSON.parse(await handlers.bdHumanList(PATH)) as { id: string; description: string }[]
+    const [first] = await waiting()
+    expect(first.description).toBe((await handlers.getTask(PATH, first.id)).description)
+    await handlers.bdHumanRespond(PATH, first.id, 'Use the north pier')
+    expect((await handlers.getTask(PATH, first.id)).status).toBe('closed')
+    expect((await waiting()).map(item => item.id)).not.toContain(first.id)
+  })
+
   it('records comments in the history', async () => {
     const { handlers } = setup()
     await handlers.addComment(PATH, 'harbor-9k2.2', 'Ready for review')
     const history = await handlers.getTaskHistory(PATH, 'harbor-9k2.2')
     expect(history[history.length - 1]).toMatchObject({ entry_type: 'comment', body: 'Ready for review' })
+  })
+
+  // The statuses that the detail view, the row picker and the bulk toolbar offer.
+  const OFFERED = ['open', 'in_progress', 'blocked', 'closed']
+
+  it.each([...OFFERED, 'deferred'])('changes an issue that is %s to every offered status', async from => {
+    for (const to of OFFERED) {
+      const { handlers, project } = setup()
+      project.setField('harbor-e8m', 'status', from)
+      await handlers.changeTaskStatus(PATH, 'harbor-e8m', to, false)
+      expect((await handlers.getTask(PATH, 'harbor-e8m')).status).toBe(to)
+    }
+  })
+
+  it('changes several issues at once', async () => {
+    const { handlers } = setup()
+    const { tasks } = await handlers.listTasks(PATH, null, null, null, null, null)
+    await Promise.all(tasks.map(task => handlers.changeTaskStatus(PATH, task.id, 'open', false)))
+    const after = await handlers.listTasks(PATH, null, null, null, null, null)
+    expect(new Set(after.tasks.map(task => task.status))).toEqual(new Set(['open']))
+  })
+
+  it('refuses to close a blocked issue unless forced', async () => {
+    const { handlers } = setup()
+    const close = (force: boolean) => (async () => handlers.changeTaskStatus(PATH, 'harbor-j7n', 'closed', force))()
+    await expect(close(false)).rejects.toThrow('blocked by open issues [harbor-k4p]')
+    expect((await handlers.getTask(PATH, 'harbor-j7n')).status).toBe('open')
+    await close(true)
+    expect((await handlers.getTask(PATH, 'harbor-j7n')).status).toBe('closed')
   })
 })
