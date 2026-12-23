@@ -571,22 +571,21 @@ pub async fn get_change_dependencies(
     let source = registry.get(&project_path).await.map_err(|_| {
         format!("Project not connected — call connect_project first for '{project_path}'")
     })?;
-    let issues = source.list_issues().await?;
-    let Some(epic_id) = change_beads_progress(&issues, &change_slug).epic_id else {
+    load_change_dependencies(&source, &change_slug).await
+}
+
+async fn load_change_dependencies(
+    source: &BeadsDataSource,
+    change_slug: &str,
+) -> Result<ChangeDependencies, String> {
+    let (issues, edges) = source.issues_with_edges().await?;
+    let Some(epic_id) = change_beads_progress(&issues, change_slug).epic_id else {
         return Ok(ChangeDependencies {
             upstream: vec![],
             downstream: vec![],
         });
     };
-    let ids = issues
-        .iter()
-        .filter_map(|v| v["id"].as_str().map(ToOwned::to_owned))
-        .collect::<Vec<_>>();
-    Ok(change_dependency_links(
-        &issues,
-        &source.dependencies(&ids).await?,
-        &epic_id,
-    ))
+    Ok(change_dependency_links(&issues, &edges, &epic_id))
 }
 
 fn validate_change_id(change: &str) -> Result<(), String> {
@@ -1303,3 +1302,7 @@ mod tests {
         assert_eq!(extract_slug("openspecX:foo"), None);
     }
 }
+
+#[cfg(all(test, unix))]
+#[path = "openspec/fake_bd_tests.rs"]
+mod fake_bd_tests;

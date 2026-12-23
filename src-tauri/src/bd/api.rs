@@ -189,6 +189,18 @@ fn field<'a>(value: &'a Value, key: &str) -> &'a str {
     value.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
+/// Beads 1.3.0 and 1.4.1 put `dependencies` in each list row and leave it out for issues
+/// without any. A version that drops the field still counts its edges, which gives it away.
+fn edges_missing_from_rows(issues: &[Value]) -> bool {
+    let counts = |row: &Value, key: &str| row.get(key).and_then(Value::as_i64).unwrap_or(0) > 0;
+    !issues.iter().any(|row| row.get("dependencies").is_some())
+        && issues.iter().any(|row| {
+            !field(row, "parent").is_empty()
+                || counts(row, "dependency_count")
+                || counts(row, "dependent_count")
+        })
+}
+
 fn uses_owned_server(context: &Value) -> bool {
     field(context, "backend") != "http" && field(context, "dolt_mode") != "embedded"
 }
@@ -711,6 +723,23 @@ impl BeadsDataSource {
             ))
         });
         Ok(result)
+    }
+    /// Every issue and every edge. List rows carry their own outbound edges, so this is
+    /// one read; asking `bd dep list` instead takes one slow command per 100 issues.
+    pub async fn issues_with_edges(&self) -> Result<(Vec<Value>, Vec<Value>), String> {
+        let issues = self.list_issues().await?;
+        let edges = if edges_missing_from_rows(&issues) {
+            let ids: Vec<_> = issues.iter().map(|row| field(row, "id").into()).collect();
+            self.dependencies(&ids).await?
+        } else {
+            issues
+                .iter()
+                .filter_map(|row| row.get("dependencies")?.as_array())
+                .flatten()
+                .cloned()
+                .collect()
+        };
+        Ok((issues, edges))
     }
     pub async fn ready(&self, epic: Option<&str>) -> Result<Vec<Value>, String> {
         if self.is_http() && self.has_capability("ready.list").await {
