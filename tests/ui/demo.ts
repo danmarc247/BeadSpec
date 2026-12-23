@@ -10,8 +10,6 @@ export type DemoQuery = Record<string, string | number>
 const KNOWN_ERRORS = [
   // CommandPalette has an aria-label but no Dialog title.
   /^`DialogContent` requires a `DialogTitle`/,
-  // SplitContainer renders its panes in fragments without a key.
-  /^Each child in a list should have a unique "key" prop.*SplitContainer/s,
 ]
 
 interface DemoFixtures {

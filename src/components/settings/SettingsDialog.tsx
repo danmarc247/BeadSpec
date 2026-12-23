@@ -139,6 +139,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
   // Both presets switch OpenSpec on, but an older version may have saved it as off.
   const savedPreset = useModuleSettingsStore(s => s.preset)
   const preset = openspecChecked ? savedPreset : 'custom'
+  const role = useModuleSettingsStore(s => s.role)
 
   const handleOpenSpecToggle = (next: boolean) => {
     setEnableOpenSpec(next)
@@ -164,7 +165,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
           <span className="text-xs text-(--color-fg-muted)">Workspace preset</span>
           {preset === 'custom' && (
             <span className="rounded-sm border border-(--color-border-strong) bg-(--color-surface-hi) px-1.5 py-0.5 text-2xs text-(--color-fg-muted)">
-              Custom
+              Custom, based on {role === 'manager' ? 'PM Mode' : 'Developer'}
             </span>
           )}
         </div>

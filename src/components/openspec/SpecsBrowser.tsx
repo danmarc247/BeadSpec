@@ -17,6 +17,7 @@ import { Skeleton } from '../ui/Skeleton'
 import { Chip, Notice } from './parts'
 import { RequirementText } from './SpecText'
 import { VirtualList, type VirtualListHandle } from './VirtualList'
+import { HelpLink } from '../help/HelpLink'
 
 const requirementCount = (n: number) => `${n} ${n === 1 ? 'requirement' : 'requirements'}`
 
@@ -93,7 +94,10 @@ function SpecDetail({ summary, query, onNavigate }: { summary: SpecSummary; quer
   const hidden = spec?.requirements.filter(requirement => !requirement.recognised).length ?? 0
   const header = (
     <div className="space-y-3 pb-2">
-      <h2 className="break-words font-mono text-lg font-semibold text-(--color-fg)">{id}</h2>
+      <div className="flex min-w-0 items-center gap-1">
+        <h2 className="min-w-0 break-words font-mono text-lg font-semibold text-(--color-fg)">{id}</h2>
+        <HelpLink topic="openspec.spec" />
+      </div>
       {spec?.purpose && <p className="whitespace-pre-line text-sm leading-6 text-(--color-fg-muted)">{spec.purpose}</p>}
       {changes.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-(--color-fg-muted)">

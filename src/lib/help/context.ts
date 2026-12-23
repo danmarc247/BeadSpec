@@ -1,0 +1,51 @@
+import type { TopLevelView } from '../../components/layout/viewSelection'
+import type { AppHashState } from '../hashState'
+import { findTopic, type HelpAudience, type TopicId } from './index'
+
+/** The topic each view opens the help with. A new view does not compile without one. */
+export const VIEW_TOPICS: Record<TopLevelView, TopicId> = {
+  all: 'beadspec.issues',
+  focus: 'beadspec.focus',
+  ready: 'beads.ready',
+  progress: 'beadspec.progress',
+  health: 'beadspec.health',
+  changes: 'openspec.what',
+  activity: 'beadspec.activity',
+  processes: 'gitnexus.flows',
+  memory: 'beadspec.memory',
+  gascity: 'gas-city.what',
+  tracker: 'beadspec.tracker',
+}
+
+/** By the id of the tab in gas-city/tabs.ts. */
+export const CITY_TAB_TOPICS: Record<string, TopicId | undefined> = {
+  overview: 'gas-city.what',
+  agents: 'gas-city.agents',
+  rigs: 'gas-city.rigs',
+  convoys: 'gas-city.convoys',
+  orders: 'gas-city.orders',
+  mail: 'gas-city.mail',
+  activity: 'gas-city.agents',
+  about: 'gas-city.what',
+}
+
+function topicOf(view: TopLevelView, state: AppHashState): TopicId {
+  switch (view) {
+    case 'changes':
+      if (state.openspec?.tab === 'specs') return 'openspec.spec'
+      if (state.openspec?.change) return state.openspec.section === 'requirements' ? 'openspec.review' : 'openspec.change'
+      return VIEW_TOPICS.changes
+    case 'health':
+      return state.healthTab === 'formulas' ? 'beads.formulas' : VIEW_TOPICS.health
+    case 'gascity':
+      return CITY_TAB_TOPICS[state.gasCityTab ?? 'overview'] ?? VIEW_TOPICS.gascity
+    default:
+      return VIEW_TOPICS[view]
+  }
+}
+
+/** What the reader is looking at right now. */
+export function topicForView(view: TopLevelView, state: AppHashState, audience: HelpAudience): TopicId {
+  const topic = topicOf(view, state)
+  return findTopic(topic, audience) ? topic : 'beadspec.what'
+}

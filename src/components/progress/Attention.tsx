@@ -3,6 +3,7 @@ import type { StuckCause } from '../../bindings'
 import { Button } from '../ui/Button'
 import type { OverviewSummary } from '../../lib/progress/measures'
 import { plural } from '../../lib/progress/words'
+import { HelpLink } from '../help/HelpLink'
 
 interface AttentionProps {
   summary: OverviewSummary
@@ -127,7 +128,10 @@ export function Attention({ summary, noBeads, beadsFailed, onOpenTask }: Attenti
     <aside className="flex flex-col gap-6" aria-label="Attention">
       {/* Needs a decision (always present for tutorial anchors) */}
       <section data-tour="progress-decisions">
-        <h2 className="text-sm font-semibold text-(--color-fg)">Needs a decision</h2>
+        <div className="flex items-center gap-1">
+          <h2 className="text-sm font-semibold text-(--color-fg)">Needs a decision</h2>
+          <HelpLink topic="beads.decision" />
+        </div>
         {decisions.length === 0 ? (
           <p className="mt-2 border-t border-(--color-border) pt-2 text-xs text-(--color-fg-muted)">
             {noBeads
@@ -170,7 +174,10 @@ export function Attention({ summary, noBeads, beadsFailed, onOpenTask }: Attenti
       {/* Can start next */}
       {!summary.allDone && !noBeads && (
         <section data-tour="progress-next">
-          <h2 className="text-sm font-semibold text-(--color-fg)">Can start next</h2>
+          <div className="flex items-center gap-1">
+            <h2 className="text-sm font-semibold text-(--color-fg)">Can start next</h2>
+            <HelpLink topic="beads.ready" />
+          </div>
           {visibleNext.length === 0 ? (
             <p className="mt-2 border-t border-(--color-border) pt-2 text-xs text-(--color-fg-muted)">
               Nothing waiting to be picked up right now.

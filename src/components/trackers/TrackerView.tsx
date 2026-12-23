@@ -49,6 +49,7 @@ export function TrackerView() {
       <PanelHeader
         title={connection ? `${facts.name}: ${connection.project}` : facts.name}
         description="Which bead belongs to which issue. This page only shows, it never changes a bead or an issue."
+        help="beadspec.tracker"
         actions={connection && <>
           <Button variant="ghost" onClick={() => setOpen(true)}>Setup</Button>
           <ReadButton facts={facts} connection={connection} />

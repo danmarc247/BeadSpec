@@ -5,6 +5,9 @@ export const MODULE_SETTINGS_STORAGE_KEY = 'beadspec:module-settings'
 export const WORKSPACE_PRESETS = ['developer', 'pm', 'custom'] as const
 export type WorkspacePreset = (typeof WORKSPACE_PRESETS)[number]
 
+/** Who uses this window. Decides the wording and the first view; modules only decide what is shown. */
+export type WorkspaceRole = 'manager' | 'developer'
+
 export interface StorageLike {
   getItem: (key: string) => string | null
   setItem: (key: string, value: string) => void
@@ -15,6 +18,8 @@ export interface PersistedModuleSettings {
   enableGasCity: boolean
   enableGitCodeViews: boolean
   preset: WorkspacePreset
+  /** Set by choosing a preset, and kept when single modules are switched. */
+  role: WorkspaceRole
 }
 
 export interface ModuleSettingsState extends PersistedModuleSettings {
@@ -30,6 +35,7 @@ export const DEFAULT_MODULE_SETTINGS: PersistedModuleSettings = {
   enableGasCity: true,
   enableGitCodeViews: true,
   preset: 'developer',
+  role: 'developer',
 }
 
 const GIT_CONTEXT_PREFIXES = new Set(['branch', 'worktree', 'repo'])
@@ -47,6 +53,12 @@ export function isGitContextLabel(label: string): boolean {
 
 function isValidPreset(value: unknown): value is WorkspacePreset {
   return typeof value === 'string' && (WORKSPACE_PRESETS as readonly string[]).includes(value)
+}
+
+/** Older versions stored no role. Their preset names it, and "custom" never said who it was. */
+function readRole(preset: WorkspacePreset, stored: unknown): WorkspaceRole {
+  if (preset === 'custom') return stored === 'manager' ? 'manager' : 'developer'
+  return preset === 'pm' ? 'manager' : 'developer'
 }
 
 function isStorageLike(candidate: unknown): candidate is StorageLike {
@@ -79,6 +91,7 @@ export function readPersistedModuleSettings(
       return { ...DEFAULT_MODULE_SETTINGS }
     }
     const record = parsed as Record<string, unknown>
+    const preset = isValidPreset(record.preset) ? record.preset : DEFAULT_MODULE_SETTINGS.preset
     return {
       enableOpenSpec: typeof record.enableOpenSpec === 'boolean'
         ? record.enableOpenSpec
@@ -89,7 +102,8 @@ export function readPersistedModuleSettings(
       enableGitCodeViews: typeof record.enableGitCodeViews === 'boolean'
         ? record.enableGitCodeViews
         : DEFAULT_MODULE_SETTINGS.enableGitCodeViews,
-      preset: isValidPreset(record.preset) ? record.preset : DEFAULT_MODULE_SETTINGS.preset,
+      preset,
+      role: readRole(preset, record.role),
     }
   } catch {
     return { ...DEFAULT_MODULE_SETTINGS }
@@ -114,6 +128,7 @@ function pickPersisted(state: ModuleSettingsState): PersistedModuleSettings {
     enableGasCity: state.enableGasCity,
     enableGitCodeViews: state.enableGitCodeViews,
     preset: state.preset,
+    role: state.role,
   }
 }
 
@@ -140,6 +155,7 @@ export function createModuleSettingsStore(storageOverride?: StorageLike | null) 
             enableOpenSpec: true,
             enableGasCity: true,
             preset: 'pm',
+            role: 'manager',
           })
         } else {
           commit({
@@ -147,6 +163,7 @@ export function createModuleSettingsStore(storageOverride?: StorageLike | null) 
             enableOpenSpec: true,
             enableGasCity: true,
             preset: 'developer',
+            role: 'developer',
           })
         }
       },

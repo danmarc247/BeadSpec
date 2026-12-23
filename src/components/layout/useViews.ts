@@ -16,7 +16,7 @@ export function useViews(): { views: ViewItem[]; activeView: TopLevelView } {
   const openspecEnabled = useFeatureFlag('openspec')
   const gasCityEnabled = useModuleSettingsStore(s => s.enableGasCity)
   const gitCodeViewsEnabled = useModuleSettingsStore(s => s.enableGitCodeViews)
-  const preset = useModuleSettingsStore(s => s.preset)
+  const role = useModuleSettingsStore(s => s.role)
   const hasOpenDocuments = useWorkspaceStore(hasDocumentTab)
   const ruflo = useRufloAvailable()
   const trackerName = useTracker().facts?.name ?? null
@@ -38,10 +38,10 @@ export function useViews(): { views: ViewItem[]; activeView: TopLevelView } {
     const allowed = getVisibleViews({ ...context, hasProject: true, rufloAvailable: ruflo.available || ruflo.loading })
     const activeView = allowed.some(view => view.id === requested)
       ? requested
-      : resolveBestView(views, { capabilities, preset })
+      : resolveBestView(views, { capabilities, role })
     return { views, activeView }
   }, [
     project, openspecEnabled, gasCityEnabled, gitCodeViewsEnabled, ruflo.available, ruflo.loading,
-    trackerName, hasOpenDocuments, capabilities, preset, requested,
+    trackerName, hasOpenDocuments, capabilities, role, requested,
   ])
 }

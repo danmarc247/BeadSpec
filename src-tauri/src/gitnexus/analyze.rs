@@ -5,7 +5,7 @@ use super::{runner, session};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 const ANALYZE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 
@@ -28,7 +28,9 @@ pub struct GitnexusAnalyzeProgress {
 }
 
 enum Run {
-    Active,
+    Active {
+        since: Instant,
+    },
     Failed {
         error: GitnexusError,
         /// When the index on disk was written, to notice a later repair.
@@ -38,16 +40,19 @@ enum Run {
 
 static RUNS: LazyLock<Mutex<HashMap<PathBuf, Run>>> = LazyLock::new(Default::default);
 
-/// Whether a run is active, and why the last one failed. A failure is history
-/// once the index was written again, for example from a terminal.
-pub(super) fn state_of(root: &Path, written: Option<SystemTime>) -> (bool, Option<GitnexusError>) {
+/// How long the active run has taken, and why the last one failed. A failure is
+/// history once the index was written again, for example from a terminal.
+pub(super) fn state_of(
+    root: &Path,
+    written: Option<SystemTime>,
+) -> (Option<Duration>, Option<GitnexusError>) {
     match RUNS.lock().unwrap().get(root) {
-        Some(Run::Active) => (true, None),
+        Some(Run::Active { since }) => (Some(since.elapsed()), None),
         Some(Run::Failed {
             error,
             index_written,
-        }) if *index_written == written => (false, Some(error.clone())),
-        _ => (false, None),
+        }) if *index_written == written => (None, Some(error.clone())),
+        _ => (None, None),
     }
 }
 
@@ -70,13 +75,18 @@ impl AnalyzeRun {
         let (binary, repo) = session::locate(project_path, settings_path).await?;
         let key = repo.cache_key();
         let mut runs = RUNS.lock().unwrap();
-        if matches!(runs.get(&key), Some(Run::Active)) {
+        if matches!(runs.get(&key), Some(Run::Active { .. })) {
             return Err(GitnexusError::new(
                 GitnexusErrorKind::Busy,
                 "This project is already being indexed.",
             ));
         }
-        runs.insert(key, Run::Active);
+        runs.insert(
+            key,
+            Run::Active {
+                since: Instant::now(),
+            },
+        );
         Ok(Self {
             binary,
             repo,
@@ -118,7 +128,7 @@ impl Drop for AnalyzeRun {
     fn drop(&mut self) {
         let mut runs = RUNS.lock().unwrap_or_else(|error| error.into_inner());
         let key = self.repo.cache_key();
-        if matches!(runs.get(&key), Some(Run::Active)) {
+        if matches!(runs.get(&key), Some(Run::Active { .. })) {
             runs.remove(&key);
         }
     }
