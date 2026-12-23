@@ -199,7 +199,7 @@ export function ProjectSwitcher() {
                 <span className="truncate">{p.name}</span>
                 <span className="flex items-center gap-1.5 flex-shrink-0">
                   {origin && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-(--color-surface-hi) text-(--color-fg-subtle)">
+                    <span className="text-2xs px-1.5 py-0.5 rounded bg-(--color-surface-hi) text-(--color-fg-subtle)">
                       {origin}
                     </span>
                   )}
