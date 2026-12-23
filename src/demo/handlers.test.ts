@@ -160,6 +160,8 @@ describe('writes', () => {
     const summary = await handlers.getTaskSummaries(PATH, ['harbor-9k2.1', 'harbor-9k2.1', 'nonexistent'])
     expect(summary.tasks.map(t => t.id)).toEqual(['harbor-9k2.1'])
     expect(summary.missing).toEqual(['nonexistent'])
+    expect(summary.tasks[0].links).toContainEqual({ id: 'harbor-9k2', kind: 'parent-child', outgoing: true })
+    expect(summary.tasks[0].links).toContainEqual({ id: 'harbor-9k2.2', kind: 'blocks', outgoing: false })
 
     const changeSummaries = await handlers.listChangeSummaries(PATH)
     expect(changeSummaries.beads_error).toBeNull()

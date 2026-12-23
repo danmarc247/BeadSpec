@@ -1,5 +1,6 @@
 import type { GitnexusRisk } from '../bindings'
 
+/** Warning is amber, which means only this: a person must act, or something is stuck. */
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
 
 export type StatusGlyphName =
@@ -81,7 +82,7 @@ const STATUS_TABLE: Record<string, RawStatusDef> = {
   deferred:     { tone: 'neutral', glyph: 'CircleDashed', label: 'Deferred' },
   in_progress:  { tone: 'info',    glyph: 'CircleDot',    label: 'In progress' },
   blocked:      { tone: 'warning', glyph: 'CircleSlash',  label: 'Blocked' },
-  paused:       { tone: 'warning', glyph: 'CirclePause',  label: 'Paused' },
+  paused:       { tone: 'neutral', glyph: 'CirclePause',  label: 'Paused' },
   closed:       { tone: 'success', glyph: 'CircleCheck',  label: 'Closed' },
   done:         { tone: 'success', glyph: 'CircleCheck',  label: 'Done' },
   // OpenSpec
@@ -98,7 +99,7 @@ const STATUS_TABLE: Record<string, RawStatusDef> = {
   running:      { tone: 'info',    glyph: 'CircleDot',    label: 'Running' },
   live:         { tone: 'info',    glyph: 'CircleDot',    label: 'Live' },
   succeeded:    { tone: 'success', glyph: 'CircleCheck',  label: 'Succeeded' },
-  waiting:      { tone: 'warning', glyph: 'CirclePause',  label: 'Waiting' },
+  waiting:      { tone: 'neutral', glyph: 'CircleDashed', label: 'Waiting' },
   stalled:      { tone: 'warning', glyph: 'CircleAlert',  label: 'Stalled' },
   crashed:      { tone: 'danger',  glyph: 'CircleX',      label: 'Crashed' },
   failed:       { tone: 'danger',  glyph: 'CircleX',      label: 'Failed' },
@@ -143,8 +144,8 @@ export const STATUS_PALETTE: Record<string, PaletteClassSet> = {
   running:     TONE_CLASSES.info,
   working:     TONE_CLASSES.info,
   blocked:     TONE_CLASSES.warning,
-  paused:      TONE_CLASSES.warning,
-  waiting:     TONE_CLASSES.warning,
+  paused:      TONE_CLASSES.neutral,
+  waiting:     TONE_CLASSES.neutral,
   closed:      TONE_CLASSES.success,
   done:        TONE_CLASSES.success,
   complete:    TONE_CLASSES.success,
@@ -160,18 +161,26 @@ export const PRIORITY_DOT: Record<string, string> = {
   '4': 'bg-(--color-border-strong)',
 }
 
+/** Important, but nothing is wrong and nobody has to act: strong text instead of a colour. */
+const STRONG: PaletteClassSet = {
+  bg: 'bg-(--color-surface-hi)',
+  text: 'text-(--color-fg)',
+  border: 'border-(--color-border)',
+  dot: 'bg-(--color-fg)',
+}
+
 export const PRIORITY_PALETTE: Record<string, PaletteClassSet> = {
   critical: TONE_CLASSES.danger,
-  high:     TONE_CLASSES.warning,
+  high:     STRONG,
   medium:   TONE_CLASSES.neutral,
   low:      TONE_CLASSES.neutral,
   p0:       TONE_CLASSES.danger,
-  p1:       TONE_CLASSES.warning,
+  p1:       STRONG,
   p2:       TONE_CLASSES.neutral,
   p3:       TONE_CLASSES.neutral,
   p4:       TONE_CLASSES.neutral,
   '0':      TONE_CLASSES.danger,
-  '1':      TONE_CLASSES.warning,
+  '1':      STRONG,
   '2':      TONE_CLASSES.neutral,
   '3':      TONE_CLASSES.neutral,
   '4':      TONE_CLASSES.neutral,
@@ -180,7 +189,7 @@ export const PRIORITY_PALETTE: Record<string, PaletteClassSet> = {
 export const RISK_PALETTE = {
   critical: TONE_CLASSES.danger,
   high:     TONE_CLASSES.danger,
-  medium:   TONE_CLASSES.warning,
+  medium:   STRONG,
   low:      {
     bg: 'bg-(--color-surface-hi)',
     text: 'text-(--color-fg)',
@@ -194,7 +203,7 @@ export const OUTCOME_PALETTE: Record<string, PaletteClassSet> = {
   complete: TONE_CLASSES.success,
   done:     TONE_CLASSES.success,
   success:  TONE_CLASSES.success,
-  paused:   TONE_CLASSES.warning,
+  paused:   TONE_CLASSES.neutral,
   blocked:  TONE_CLASSES.warning,
   failed:   TONE_CLASSES.danger,
   error:    TONE_CLASSES.danger,

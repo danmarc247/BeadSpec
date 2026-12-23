@@ -88,13 +88,13 @@ export function EpicDashboard({ change, epicId }: { change: string; epicId: stri
       </header>
 
       {snapshot.data?.blocked.length ? (
-        <div className="rounded border border-amber-900/50 bg-amber-950/30 p-3 text-sm text-amber-300">
-          Currently blocked by: {snapshot.data.blocked.map(b => `${b.blocker_id} — ${b.blocker_title}`).join(' → ')}
+        <div className="rounded-md bg-(--color-surface-hi) p-3 text-sm text-(--color-fg-muted)">
+          Waits for {snapshot.data.blocked.map(b => `${b.blocker_id} — ${b.blocker_title}`).join(' → ')}
           <Button
             variant="link"
             size="xs"
             onClick={() => openTask(epicId)}
-            className="ml-3 h-auto text-amber-200"
+            className="ml-3 h-auto"
           >
             View full graph
           </Button>

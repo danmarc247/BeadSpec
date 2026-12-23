@@ -112,7 +112,7 @@ function OrphanRow({ orphan }: { orphan: OrphanInfo }) {
   const safetyLabel =
     orphan.safety.decision === 'allowed'
       ? <span className="text-green-500">Safe</span>
-      : <span className="text-amber-400" title={orphan.safety.reason}>Unsafe</span>
+      : <span className="text-(--color-warning-fg)" title={orphan.safety.reason}>Unsafe</span>
 
   return (
     <tr className="border-t border-(--color-border)">

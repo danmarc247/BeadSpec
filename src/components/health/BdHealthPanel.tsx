@@ -296,8 +296,8 @@ export function BdHealthPanel() {
 
         {bdNotFound ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
-            <div className="w-12 h-12 rounded-full bg-amber-900/30 border border-amber-800/40 flex items-center justify-center">
-              <Icon name="AlertTriangle" size="lg" className="h-6 w-6 text-amber-400" />
+            <div className="w-12 h-12 rounded-full bg-(--color-warning-subtle) border border-(--color-warning)/40 flex items-center justify-center">
+              <Icon name="AlertTriangle" size="lg" className="h-6 w-6 text-(--color-warning)" />
             </div>
             <div className="text-center">
               <p className="text-sm font-medium text-(--color-fg)">bd CLI not configured</p>

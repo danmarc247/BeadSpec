@@ -46,7 +46,7 @@ The **task list** shows all issues from your Beads project, grouped by status by
 
 ## 5. Open the dependency graph
 
-Click the **Graph** tab in issue detail (or press `G` from anywhere in the app when no input is focused) to see an interactive dependency graph.
+Click the **Dependencies** tab in issue detail to see what the issue needs first and what waits for it.
 
 ## 6. Switch projects
 
