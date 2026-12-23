@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { AgentEnvironmentsPage } from '../agent-environments/AgentEnvironmentsPage'
 import type { IconName } from '../ui/Icon'
 import { AppearancePage } from './pages/AppearancePage'
 import { BinaryPathsPage } from './pages/BinaryPathsPage'
@@ -28,6 +29,7 @@ export const SETTINGS_PAGES = {
   tools: { title: 'Tools & Updates', summary: 'What is installed, and in which version.', icon: 'Package', group: 'Connections', Page: ToolsPage },
   sources: { title: 'Task source', summary: 'Where else your team keeps track of work.', icon: 'Ticket', group: 'Connections', Page: TaskSourcePage },
   agents: { title: 'Coding agents', summary: 'Which of your agents know BeadSpec.', icon: 'Bot', group: 'Connections', Page: CodingAgentsPage },
+  environments: { title: 'Agent environments', summary: 'What works with Herdr, T3 Code, Paseo and others. Optional.', icon: 'AppWindow', group: 'Connections', Page: AgentEnvironmentsPage },
   paths: { title: 'Binary Paths', summary: 'Only needed when BeadSpec does not find a program by itself.', icon: 'Wrench', group: 'Advanced', Page: BinaryPathsPage },
 } satisfies Record<string, SettingsPage>
 

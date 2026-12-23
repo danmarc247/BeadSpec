@@ -31,6 +31,7 @@ const CHOICES = {
   trackerState: ['ready', 'no-token', 'wrong-token', 'offline', 'rate-limited'],
   finished: ['none', 'single', 'bundle', 'history'],
   agents: ['mixed', 'no-server'],
+  environments: ['off', 'on'],
   shortcut: ['free', 'taken'],
   window: ['main', 'quick-capture'],
 } as const
@@ -93,6 +94,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     wsl: choice('wsl'),
     finished: choice('finished'),
     agents: choice('agents'),
+    environments: choice('environments'),
     shortcut: choice('shortcut'),
     window: choice('window'),
     actor: params.get('actor') ?? 'me',

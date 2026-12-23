@@ -48,9 +48,14 @@ export function PartsStep() {
               {project && hasBeads && <Button onClick={() => setTrackerSetup(true)} aria-label={`${connection ? 'Change' : 'Connect'} the issue tracker`}>{connection ? 'Change' : 'Connect'}</Button>}
             </Row>
             {!manager && (
-              <Row icon="Bot" name="Coding agents" topic="beadspec.coding-agents" text="Let Claude Code, Codex and others use your issues.">
-                <Button aria-label="Set up coding agents" onClick={() => openSettingsPage('agents')}>Set up</Button>
-              </Row>
+              <>
+                <Row icon="Bot" name="Coding agents" topic="beadspec.coding-agents" text="Let Claude Code, Codex and others use your issues.">
+                  <Button aria-label="Set up coding agents" onClick={() => openSettingsPage('agents')}>Set up</Button>
+                </Row>
+                <Row icon="AppWindow" name="Agent environments" topic="beadspec.agent-environments" text="Optional. What works with Herdr, OpenChamber and others.">
+                  <Button aria-label="Look at the agent environments" onClick={() => openSettingsPage('environments')}>Look</Button>
+                </Row>
+              </>
             )}
           </ul>
         </section>

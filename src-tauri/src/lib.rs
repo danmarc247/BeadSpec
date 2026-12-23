@@ -1,3 +1,4 @@
+pub mod agent_env;
 pub mod agents;
 pub mod bd;
 pub mod commands;
@@ -217,6 +218,9 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::tools::inspect_tools,
         commands::tools::run_tool_action,
         commands::tools::cancel_tool_action,
+        commands::agent_env::find_agent_apps,
+        commands::agent_env::get_github_repository,
+        commands::agent_env::open_in_agent_app,
     ])
 }
 

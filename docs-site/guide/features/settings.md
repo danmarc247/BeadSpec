@@ -81,6 +81,10 @@ Sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with
 |---|---|
 | Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off at first. See [MCP server](/guide/mcp-server) |
 
+## Agent environments
+
+Has a guide for Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev. **I use this** is off for each at first. See [Agent environments](/guide/agent-environments).
+
 ## Binary Paths
 
 Override the path BeadSpec uses to find each CLI tool. Leave blank to use auto-detection from `PATH`.

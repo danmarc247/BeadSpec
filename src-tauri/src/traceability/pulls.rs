@@ -96,6 +96,12 @@ pub(super) async fn own_repository(workspace: &Workspace) -> Result<Repository, 
     Repository::parse(text.lines().next().unwrap_or_default()).map_err(|place| not_github(&place))
 }
 
+/// `owner/name` on github.com. Asks only git.
+pub(crate) async fn github_repository(workspace: &Workspace) -> Option<String> {
+    let repository = own_repository(workspace).await.ok()?;
+    (repository.host == "github.com").then(|| repository.full_name())
+}
+
 fn not_github(place: &str) -> TraceError {
     TraceError::new(
         TraceErrorKind::NotGithub,
