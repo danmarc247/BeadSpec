@@ -64,7 +64,7 @@ bun run typecheck     # TypeScript type check
 bun run lint          # ESLint
 bun run gen-bindings  # Regenerate src/bindings.ts from Rust (run after any Tauri command change)
 cargo test            # Rust unit tests (from src-tauri/)
-bun test              # Frontend tests (vitest)
+bun run test:unit     # Frontend tests (Vitest)
 bun run build         # Production frontend build
 bun run tauri build   # Full production installer
 ```
@@ -137,7 +137,7 @@ bun run lint
 cd src-tauri && cargo test
 
 # Frontend unit tests
-bun test
+bun run test:unit
 
 # Full build smoke test
 bun run build
