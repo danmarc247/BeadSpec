@@ -176,5 +176,5 @@ Integration tests that run `bd` commands should use a real `bd` environment if p
 
 ## Getting Help
 
-- **Bugs, feature requests and questions**: use the [BeadSpec repository](https://github.com/danmarc247/BeadSpec).
-- **Security issues**: report them privately, as described in [SECURITY.md](SECURITY.md).
+- **Bugs, feature requests and questions**: this fork has no public issue list at the moment. Pull requests are welcome.
+- **Security issues**: this fork does not take security reports at the moment. See [SECURITY.md](SECURITY.md).
