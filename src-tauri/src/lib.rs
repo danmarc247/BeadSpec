@@ -4,6 +4,7 @@ pub mod db;
 pub mod env_fix;
 pub mod events;
 pub mod notifications;
+pub mod openspec_tasks;
 pub mod recovery_log;
 pub mod settings;
 mod ssh;
