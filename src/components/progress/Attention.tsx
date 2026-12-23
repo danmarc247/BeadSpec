@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { StuckCause } from '../../bindings'
 import { Button } from '../ui/Button'
 import type { OverviewSummary } from '../../lib/progress/measures'
-import { plural } from '../../lib/progress/words'
+import { plural, untilLabel } from '../../lib/progress/words'
 import { HelpLink } from '../help/HelpLink'
 
 interface AttentionProps {
@@ -16,21 +16,7 @@ function formatCauseReason(cause: StuckCause): string {
   if (cause.reason) return cause.reason
   if (cause.kind === 'circle') return 'These items wait for each other.'
   if (cause.kind === 'postponed') {
-    if (cause.until) {
-      const normalized = /^\d{4}-\d{2}-\d{2}$/.test(cause.until)
-        ? `${cause.until}T12:00:00Z`
-        : cause.until
-      const parsed = Date.parse(normalized)
-      if (!Number.isNaN(parsed)) {
-        const label = new Date(parsed).toLocaleDateString('en-GB', {
-          day: 'numeric',
-          month: 'short',
-        })
-        return `Postponed until ${label}.`
-      }
-      return `Postponed until ${cause.until}.`
-    }
-    return 'Postponed.'
+    return cause.until ? `Postponed until ${untilLabel(cause.until)}.` : 'Postponed.'
   }
   return 'Marked as blocked. No reason recorded.'
 }

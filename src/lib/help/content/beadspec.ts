@@ -88,16 +88,16 @@ Closing, reopening and putting off can be undone like every other change. A sent
       kind: 'explain',
       title: 'Progress: how far is the work?',
       text: {
-        manager: `Progress counts finished work for each plan. It counts pieces, not hours, so 50% does not mean that half of the time has passed.
+        manager: `Progress counts finished work for each plan. It counts pieces, not hours, so 50% does not mean that half of the time is over. Choose a period from 1 hour to 30 days to see what was finished in it.
 
 **Waiting for its turn** means that earlier work is not finished yet. This is normal. **Stuck** means that a person has to decide or solve something. Look at “stuck” first.
 
 “How this is counted” on the page has all the rules.`,
-        developer: `Progress counts issues and ticked tasks for each change, not effort. If \`tasks.md\` and Beads disagree, the lower figure counts, and percentages are rounded down.
+        developer: `Progress counts issues and ticked tasks for each change, not effort. If \`tasks.md\` and Beads disagree, the lower figure counts, and percentages are rounded down. The period goes from 1 hour to 30 days, and the estimate is in active hours: hours in which something was finished.
 
 “Waiting for its turn” is an ordinary dependency. “Stuck” needs a person. “How this is counted” on the page has all the rules.`,
       },
-      keywords: ['percent', 'percentage', 'dashboard', 'report', 'forecast', 'complete', 'stuck', 'waiting for its turn'],
+      keywords: ['percent', 'percentage', 'dashboard', 'report', 'forecast', 'estimate', 'pace', 'active hour', 'complete', 'stuck', 'waiting for its turn'],
       related: ['openspec.change', 'beads.blocked', 'beads.decision'],
     },
     {

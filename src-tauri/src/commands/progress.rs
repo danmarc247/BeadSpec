@@ -151,23 +151,23 @@ async fn read_checklists(
     }
 }
 
-/// Return ready-made Progress Dashboard totals, per-day series, stuck causes, and
+/// Return ready-made Progress Dashboard totals, a series per time slot, stuck causes, and
 /// currently active items (`in_progress`/`hooked`) using the shared `IssueSnapshot`.
 /// Without `include_plans` the OpenSpec folder is not read, and items are grouped by epic alone.
 #[tauri::command]
 #[specta::specta]
 pub async fn get_progress_overview(
     project_path: String,
-    day_starts: Vec<f64>,
+    slot_starts: Vec<f64>,
     include_plans: bool,
     registry: tauri::State<'_, Arc<ProjectRegistry>>,
 ) -> Result<ProgressOverview, String> {
-    load_progress(project_path, day_starts, include_plans, &registry).await
+    load_progress(project_path, slot_starts, include_plans, &registry).await
 }
 
 async fn load_progress(
     project_path: String,
-    day_starts: Vec<f64>,
+    slot_starts: Vec<f64>,
     include_plans: bool,
     registry: &ProjectRegistry,
 ) -> Result<ProgressOverview, String> {
@@ -224,7 +224,7 @@ async fn load_progress(
         &rows,
         &changes,
         &checklists,
-        &day_starts,
+        &slot_starts,
         items_error,
         plans_error,
         revision,

@@ -4,12 +4,14 @@ import { formatSyncAge, useLiveModeStore } from '../../stores/liveModeStore'
 import { Icon } from '../ui/Icon'
 import { Button } from '../ui/Button'
 import { formatPct, type PieceFigures } from '../../lib/progress/measures'
+import { quietFor, type ProgressWindow } from '../../lib/progress/time'
 import { plural } from '../../lib/progress/words'
 
 interface ActiveWorkSpotlightProps {
   activePlans: readonly PieceFigures[]
   activeItems: readonly ActiveItem[]
   totalActiveCount?: number
+  window: ProgressWindow
   isFetching: boolean
   onOpenTask: (id: string) => void
   onOpenPlan: (fig: PieceFigures) => void
@@ -19,6 +21,7 @@ export function ActiveWorkSpotlight({
   activePlans,
   activeItems,
   totalActiveCount,
+  window: period,
   isFetching,
   onOpenTask,
   onOpenPlan,
@@ -126,7 +129,9 @@ export function ActiveWorkSpotlight({
           <div className={totalActivePlans === 0 ? '@wide:col-span-2 min-w-0' : 'min-w-0'}>
             <h3 className="text-xs text-(--color-fg-muted)">Items</h3>
             <ul className="mt-1 grid gap-x-4 @regular:grid-cols-2">
-              {visibleItems.map((item) => (
+              {visibleItems.map((item) => {
+                const quiet = quietFor(item.quiet_minutes, period)
+                return (
                 <li key={item.id} className="min-w-0">
                   <Button
                     variant="ghost"
@@ -139,15 +144,16 @@ export function ActiveWorkSpotlight({
                       <span className="block truncate text-xs text-(--color-fg-muted)">
                         {item.status === 'hooked' && 'Hooked, '}{item.piece_title ?? 'Outside plans'}
                       </span>
-                      {item.quiet_days >= 7 && (
+                      {quiet && (
                         <span className="block text-xs text-(--color-warning-fg)">
-                          No recorded change for {item.quiet_days} days
+                          No recorded change for {quiet}
                         </span>
                       )}
                     </span>
                   </Button>
                 </li>
-              ))}
+                )
+              })}
             </ul>
             {extraItems > 0 && (
               <p className="mt-1.5 text-xs text-(--color-fg-muted)">

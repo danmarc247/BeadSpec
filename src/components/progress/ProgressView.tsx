@@ -27,12 +27,14 @@ import {
   type ProgressFilterState,
   type ProgressStateFilter,
 } from '../../lib/progress/filterPieces'
+import { formatReportDate } from '../../lib/progress/report'
 import { computeForecast } from '../../lib/progress/forecast'
 import {
   computeOverviewSummary,
   computePieceFigures,
   type PieceFigures,
 } from '../../lib/progress/measures'
+import { closedHeading, PERIODS, progressWindow, readPeriod } from '../../lib/progress/time'
 import { plural } from '../../lib/progress/words'
 
 function filterStorageKey(projectPath: string): string {
@@ -59,7 +61,6 @@ function readSavedFilters(projectPath: string | null): ProgressFilterState {
     const parsed: unknown = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null) return DEFAULT_PROGRESS_FILTERS
     const rec = parsed as Partial<ProgressFilterState>
-    const period = rec.period === 7 || rec.period === 30 || rec.period === 90 ? rec.period : 30
     const sort =
       rec.sort === 'size' ||
       rec.sort === 'active_first' ||
@@ -69,7 +70,7 @@ function readSavedFilters(projectPath: string | null): ProgressFilterState {
         ? rec.sort
         : 'size'
     return {
-      period,
+      period: readPeriod(rec.period),
       search: typeof rec.search === 'string' ? rec.search : '',
       states: Array.isArray(rec.states) ? rec.states.filter(isValidStateFilter) : [],
       areas: Array.isArray(rec.areas)
@@ -99,7 +100,7 @@ export function ProgressView() {
   const { openTask, openEpic, openDoc } = useOpenTask()
   const hasBeads = useHasBeads()
   const openspecEnabled = useFeatureFlag('openspec')
-  const { data: overview, isLoading, isFetching, error, lastGoodAt, dayStarts, refetch } =
+  const { data: overview, isLoading, isFetching, error, lastGoodAt, now, refetch } =
     useProgress(projectPath)
 
   const [filters, setFilters] = useState<ProgressFilterState>(() => readSavedFilters(projectPath))
@@ -132,14 +133,18 @@ export function ProgressView() {
     return parts[parts.length - 1] ?? projectPath
   }, [projectPath])
 
-  const dayCount = Math.max(0, dayStarts.length - 1)
+  const slotStarts = overview?.slotStarts
+  const time = useMemo(
+    () => progressWindow(slotStarts ?? [], filters.period, now),
+    [slotStarts, filters.period, now],
+  )
 
   const allFigures = useMemo(() => {
     if (!overview) return []
     return overview.pieces.map((piece, idx) =>
-      computePieceFigures(piece, idx, filters.period, dayCount),
+      computePieceFigures(piece, idx, time),
     )
-  }, [overview, filters.period, dayCount])
+  }, [overview, time])
 
   const availableAreas = useMemo(() => collectAreas(allFigures), [allFigures])
   const isFiltered = hasActiveFilters(filters)
@@ -156,13 +161,13 @@ export function ProgressView() {
 
   const summary = useMemo(() => {
     if (!overview) return null
-    return computeOverviewSummary(overview, selectedIndices, filters.period, dayStarts)
-  }, [overview, selectedIndices, filters.period, dayStarts])
+    return computeOverviewSummary(overview, selectedIndices, time)
+  }, [overview, selectedIndices, time])
 
   const forecast = useMemo(() => {
     if (!overview || !summary) return null
-    return computeForecast(overview, summary, dayStarts, { isFiltered })
-  }, [overview, summary, dayStarts, isFiltered])
+    return computeForecast(overview, summary, time, { isFiltered })
+  }, [overview, summary, time, isFiltered])
 
   const handleOpenPiece = useCallback(
     (fig: PieceFigures) => {
@@ -311,7 +316,8 @@ export function ProgressView() {
   const hasOnlyOutsideItems = overview.pieces.length === 0 && hasAnyOutside
   const noun = noOpenSpec ? 'groups' : 'plans and groups'
 
-  const reportDate = new Date()
+  const reportDate = new Date(time.now)
+  const { label: periodLabel } = PERIODS[filters.period]
 
   return (
     <div
@@ -325,11 +331,7 @@ export function ProgressView() {
             {projectName} — Progress
           </h1>
           <p className="text-xs text-(--color-fg-muted)">
-            {reportDate.toLocaleDateString('en-GB', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            })}
+            {formatReportDate(reportDate)}. Period: last {PERIODS[filters.period].span}.
           </p>
         </div>
 
@@ -355,6 +357,7 @@ export function ProgressView() {
               summary,
               forecast,
               filters,
+              window: time,
               isFiltered,
               totalPieceCount: overview.pieces.length,
             }}
@@ -424,6 +427,7 @@ export function ProgressView() {
             activePlans={summary.activePlans}
             activeItems={summary.activeItems}
             totalActiveCount={summary.activeTotalCount}
+            window={time}
             isFetching={isFetching}
             onOpenTask={(id) => openTask(id)}
             onOpenPlan={handleOpenActivePlan}
@@ -451,7 +455,7 @@ export function ProgressView() {
           >
             <p className="text-base font-medium text-(--color-fg)">
               {plural(summary.outsideOpen, 'open item')}, {summary.outsideFinished} finished and{' '}
-              {summary.outsideAdded} added in {filters.period} days.
+              {summary.outsideAdded} added in {periodLabel}.
             </p>
             <p className="mt-1.5 text-xs text-(--color-fg-muted)">
               Put items into a group or a plan to see how complete it is.
@@ -474,9 +478,8 @@ export function ProgressView() {
             <div className="mt-2 grid gap-8 @wide:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] @wide:gap-10">
               <PieceList
                 pieces={matchedFigures}
-                dayStarts={dayStarts}
-                period={filters.period}
-                isFirstDay={summary.isFirstDay}
+                window={time}
+                isJustPlanned={summary.isJustPlanned}
                 noBeads={noBeads}
                 beadsFailed={Boolean(overview.items_error)}
                 noOpenSpec={noOpenSpec}
@@ -498,26 +501,25 @@ export function ProgressView() {
         {hasBeads && <TrackerWidget />}
 
         {/* Trend & Forecast */}
-        {!summary.isFirstDay && !noBeads && summary.datedTotal > 0 && (
+        {!summary.isJustPlanned && !noBeads && summary.datedTotal > 0 && (
           <TrendChart
             overview={overview}
             selectedIndices={selectedIndices}
             summary={summary}
             forecast={forecast}
-            dayStarts={dayStarts}
-            period={filters.period}
+            window={time}
           />
         )}
 
         {/* Footer: Closed plans + Work outside plans */}
-        {!summary.isFirstDay && !noBeads && (
+        {!summary.isJustPlanned && !noBeads && (
           <div className="mt-4 grid gap-8 @regular:grid-cols-2 @regular:gap-10">
             <section data-tour="progress-closed" aria-labelledby="progress-closed-heading">
               <h2
                 id="progress-closed-heading"
                 className="mb-2 text-sm font-semibold text-(--color-fg)"
               >
-                Closed in the last {filters.period} days
+                {closedHeading(time)}
               </h2>
               {summary.closedInPeriod.length === 0 ? (
                 <p className="border-t border-(--color-border) pt-2 text-xs text-(--color-fg-muted)">
@@ -579,13 +581,13 @@ export function ProgressView() {
                   </span>
                 </li>
                 <li className="flex items-center justify-between py-2">
-                  <span className="text-(--color-fg-muted)">Finished in {filters.period} days</span>
+                  <span className="text-(--color-fg-muted)">Finished in {periodLabel}</span>
                   <span className="font-semibold text-(--color-fg) tabular-nums">
                     {summary.outsideFinished.toLocaleString('en-GB')}
                   </span>
                 </li>
                 <li className="flex items-center justify-between py-2">
-                  <span className="text-(--color-fg-muted)">Added in {filters.period} days</span>
+                  <span className="text-(--color-fg-muted)">Added in {periodLabel}</span>
                   <span className="font-semibold text-(--color-fg) tabular-nums">
                     {summary.outsideAdded.toLocaleString('en-GB')}
                   </span>

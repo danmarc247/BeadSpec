@@ -282,11 +282,11 @@ export const commands = {
 	recordOpenspecValidation: (projectPath: string, changeSlug: string, resultJson: string) => typedError<null, string>(__TAURI_INVOKE("record_openspec_validation", { projectPath, changeSlug, resultJson })),
 	listOpenspecValidations: (projectPath: string, changeSlug: string) => typedError<ValidationHistoryEntry[], string>(__TAURI_INVOKE("list_openspec_validations", { projectPath, changeSlug })),
 	/**
-	 *  Return ready-made Progress Dashboard totals, per-day series, stuck causes, and
+	 *  Return ready-made Progress Dashboard totals, a series per time slot, stuck causes, and
 	 *  currently active items (`in_progress`/`hooked`) using the shared `IssueSnapshot`.
 	 *  Without `include_plans` the OpenSpec folder is not read, and items are grouped by epic alone.
 	 */
-	getProgressOverview: (projectPath: string, dayStarts: (number | null)[], includePlans: boolean) => typedError<ProgressOverview, string>(__TAURI_INVOKE("get_progress_overview", { projectPath, dayStarts, includePlans })),
+	getProgressOverview: (projectPath: string, slotStarts: (number | null)[], includePlans: boolean) => typedError<ProgressOverview, string>(__TAURI_INVOKE("get_progress_overview", { projectPath, slotStarts, includePlans })),
 	/**  Read the requirements and documents of a change, with the main specs it changes. */
 	readChangeSource: (projectPath: string, change: string) => typedError<ChangeSource, string>(__TAURI_INVOKE("read_change_source", { projectPath, change })),
 	/**  Read all main specs and which active changes touch them. */
@@ -359,6 +359,11 @@ export const commands = {
 	openInAgentApp: (agentApp: AgentApp, request: AgentAppRequest) => typedError<null, string>(__TAURI_INVOKE("open_in_agent_app", { agentApp, request })),
 };
 
+/* Constants */
+export const ADDED_LATER_MINUTES = 60 as const;
+
+export const QUIET_MINUTES = 240 as const;
+
 /* Types */
 /**  The text of a requirement at the moment someone accepted it. */
 export type Acceptance = {
@@ -378,7 +383,7 @@ export type ActiveItem = {
 	piece_kind: PieceKind | null,
 	priority: number,
 	updated_at: string,
-	quiet_days: number,
+	quiet_minutes: number,
 	status: string,
 };
 
@@ -992,13 +997,6 @@ export type CredentialSource =
 /**  Entered in the app, and forgotten when it closes. */
 "session" | "environment";
 
-export type DayCount = {
-	day: number,
-	added: number,
-	added_later: number,
-	finished: number,
-};
-
 export type DiffHunk = {
 	old_start: number,
 	new_start: number,
@@ -1270,7 +1268,7 @@ export type IssueChange = { kind: "status"; status: string } | { kind: "priority
  *  from everybody else for as long as it has a name.
  */
 { kind: "release" } | 
-/**  `until` is a day in local time, as YYYY-MM-DD. */
+/**  `until` is a day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp. */
 { kind: "put_off"; until: string } | 
 /**  `force` also closes an issue that is blocked, has open children or is held by somebody else. */
 { kind: "close"; reason: string | null; force: boolean };
@@ -1608,18 +1606,23 @@ export type ProgressPiece = {
 	counts: StateCounts,
 	checklist: ChangeProgress | null,
 	checklist_error: boolean,
-	first_day: number | null,
 	series: ProgressSeries,
 	areas: string[],
 	next: NextItem[],
+	/**
+	 *  Items in progress, the longest without a recorded change first. Also those that are
+	 *  not quiet yet: they can become so while the view is open.
+	 */
 	quiet: QuietItem[],
 	active_items: ActiveItem[],
 };
 
 export type ProgressSeries = {
 	counts: StateCounts,
-	before: DayCount,
-	days: DayCount[],
+	/**  Everything before the first boundary. */
+	before: SlotCount,
+	/**  Sorted by slot. Slots in which nothing happened are left out. */
+	slots: SlotCount[],
 };
 
 export type ProjectBackendStatus = {
@@ -1703,7 +1706,7 @@ export type PutOffItem = {
 export type QuietItem = {
 	id: string,
 	title: string,
-	quiet_days: number,
+	quiet_minutes: number,
 };
 
 /**  One row of `bd ready`, with the reason Beads gives when it gives one. */
@@ -1889,9 +1892,10 @@ export type SessionSnapshot = {
 export type SharedItem = {
 	pieces: number[],
 	state: ItemState,
-	added_day: number | null,
+	added_slot: number | null,
 	added_later: boolean,
-	finished_day: number | null,
+	finished_slot: number | null,
+	took_minutes: number | null,
 };
 
 /**  Status of the quick-capture shortcut — exposed to the frontend. */
@@ -1906,6 +1910,16 @@ export type Shown = {
 	is_question: boolean,
 	/**  Its last change, where any change makes a difference. */
 	updated_at: string | null,
+};
+
+/**  What happened between two of the boundaries that the frontend sent. */
+export type SlotCount = {
+	slot: number,
+	added: number,
+	added_later: number,
+	finished: number,
+	/**  Minutes from start to close, for the finished items that have a start time. */
+	took_minutes: number[],
 };
 
 export type SnapshotSource = "BdCli" | "Dolt" | "Http";

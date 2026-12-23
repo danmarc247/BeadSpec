@@ -2,13 +2,13 @@ import { useState, type RefObject } from 'react'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { TrendLine } from './TrendLine'
-import { formatPct, type PieceFigures, type ProgressPeriod } from '../../lib/progress/measures'
+import { formatPct, type PieceFigures } from '../../lib/progress/measures'
+import { PERIODS, quietFor, type ProgressWindow } from '../../lib/progress/time'
 
 interface PieceListProps {
   pieces: readonly PieceFigures[]
-  dayStarts: readonly number[]
-  period: ProgressPeriod
-  isFirstDay: boolean
+  window: ProgressWindow
+  isJustPlanned: boolean
   noBeads: boolean
   beadsFailed: boolean
   noOpenSpec: boolean
@@ -21,7 +21,7 @@ const INITIAL_LIMIT = 14
 
 function buildRowStatusParts(
   fig: PieceFigures,
-  period: ProgressPeriod,
+  period: ProgressWindow,
   beadsFailed: boolean,
 ): { warn?: string; good?: string; rest: string; quiet?: string } {
   if (fig.piece.checklist_error && !fig.tracked) {
@@ -39,9 +39,8 @@ function buildRowStatusParts(
 
   const warn = fig.counts.stuck > 0 ? `${fig.counts.stuck} stuck.` : undefined
   const quietItem = fig.piece.quiet[0]
-  const quiet = quietItem
-    ? `No recorded change for ${quietItem.quiet_days} days.`
-    : undefined
+  const quietTime = quietItem ? quietFor(quietItem.quiet_minutes, period) : null
+  const quiet = quietTime ? `No recorded change for ${quietTime}.` : undefined
 
   if (fig.differs && fig.checklist && fig.tracked) {
     return {
@@ -64,9 +63,9 @@ function buildRowStatusParts(
   if (fig.stage === 'notstarted' && fig.counts.active === 0) {
     clauses.push('not started')
   } else if (fig.finishedInPeriod > 0) {
-    clauses.push(`${fig.finishedInPeriod} finished in ${period} days`)
+    clauses.push(`${fig.finishedInPeriod} finished in ${PERIODS[period.period].label}`)
   } else if (fig.counts.done > 0) {
-    clauses.push(`nothing finished in ${period} days`)
+    clauses.push(`nothing finished in ${PERIODS[period.period].label}`)
   }
 
   if (fig.counts.active > 0) {
@@ -90,9 +89,8 @@ function buildRowStatusParts(
 
 export function PieceList({
   pieces,
-  dayStarts,
-  period,
-  isFirstDay,
+  window: period,
+  isJustPlanned,
   noBeads,
   beadsFailed,
   noOpenSpec,
@@ -114,9 +112,9 @@ export function PieceList({
         >
           {noOpenSpec ? 'Groups of work' : 'Plans and groups of work'}
         </h2>
-        {!isFirstDay && !noBeads && (
+        {!isJustPlanned && !noBeads && (
           <span className="hidden text-xs text-(--color-fg-subtle) @regular:inline">
-            Last 12 weeks
+            Last {PERIODS[period.period].both}
           </span>
         )}
       </div>
@@ -179,10 +177,10 @@ export function PieceList({
                 <span className="col-start-2 row-span-2 row-start-1">
                   <TrendLine
                     series={fig.piece.series}
-                    dayStarts={dayStarts}
+                    window={period}
                     hasTrackedItems={fig.totalItems > 0}
                     hasChecklist={fig.checklist !== null}
-                    isFirstDay={isFirstDay}
+                    isJustPlanned={isJustPlanned}
                   />
                 </span>
 

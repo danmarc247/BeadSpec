@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { ProgressOverview, ProgressPiece, StateCounts } from '../../../bindings'
+import type { ProgressOverview, ProgressPiece, SlotCount, StateCounts } from '../../../bindings'
+import { HOUR_MS, MINUTE_MS } from '../../format/duration'
 import {
-  buildLocalDayStarts,
+  buildCombinedTrend,
+  buildPieceTrend,
   computeOverviewSummary,
   computePieceFigures,
-  DAY_MS,
   floorPct,
   formatPct,
   isUnderOnePct,
 } from '../measures'
 import { computeForecast } from '../forecast'
+import { buildSlotStarts, clockHour, PERIOD_IDS, progressWindow, slotsUntil, type ProgressPeriod } from '../time'
+import { untilLabel } from '../words'
 import {
   DEFAULT_PROGRESS_FILTERS,
   filterPieces,
@@ -29,6 +32,21 @@ const EMPTY_COUNTS: StateCounts = {
   postponed: 0,
 }
 
+const NOW = new Date(2026, 11, 23, 21, 37).getTime()
+const SLOTS = buildSlotStarts(NOW)
+const windowOf = (period: ProgressPeriod = '30d', now = NOW) => progressWindow(SLOTS, period, now)
+/** The slot of something that happened so many hours ago. */
+const slotAgo = (hours: number) => slotsUntil(SLOTS, NOW - hours * HOUR_MS)
+const slot = (hours: number, counts: Partial<SlotCount>): SlotCount =>
+  ({ slot: slotAgo(hours), added: 0, added_later: 0, finished: 0, took_minutes: [], ...counts })
+const NOTHING: SlotCount = { slot: 0, added: 0, added_later: 0, finished: 0, took_minutes: [] }
+
+const demoOf = (query = '', slotStarts = SLOTS) => {
+  const options = parseOptions(new URLSearchParams(query))
+  return buildDemoProgressOverview(options, new DemoProject(options), slotStarts)
+}
+const all = (overview: ProgressOverview) => overview.pieces.map((_, i) => i)
+
 function makePiece(overrides: Partial<ProgressPiece> & { key: string; title: string }): ProgressPiece {
   const counts = { ...EMPTY_COUNTS, ...(overrides.counts ?? {}) }
   return {
@@ -42,11 +60,10 @@ function makePiece(overrides: Partial<ProgressPiece> & { key: string; title: str
     counts,
     checklist: overrides.checklist ?? null,
     checklist_error: overrides.checklist_error ?? false,
-    first_day: overrides.first_day ?? null,
     series: overrides.series ?? {
       counts,
-      before: { day: 0, added: 0, added_later: 0, finished: 0 },
-      days: [],
+      before: NOTHING,
+      slots: [],
     },
     areas: overrides.areas ?? [],
     next: overrides.next ?? [],
@@ -62,8 +79,8 @@ function makeOverview(pieces: ProgressPiece[], extra: Partial<ProgressOverview> 
     closed_plans: extra.closed_plans ?? [],
     outside: extra.outside ?? {
       counts: { ...EMPTY_COUNTS },
-      before: { day: 0, added: 0, added_later: 0, finished: 0 },
-      days: [],
+      before: NOTHING,
+      slots: [],
     },
     causes: extra.causes ?? [],
     causes_total: extra.causes_total ?? (extra.causes?.length ?? 0),
@@ -106,9 +123,6 @@ describe('progress measures', () => {
   })
 
   it('uses the lower of checklist and tracked items in both directions', () => {
-    const dayStarts = buildLocalDayStarts(new Date(2026, 11, 23))
-    const dayCount = dayStarts.length - 1
-
     // Checklist higher (6/14) than items (3/14) -> uses items (21%).
     const p1 = makePiece({
       key: 'plan:a',
@@ -116,7 +130,7 @@ describe('progress measures', () => {
       counts: { ...EMPTY_COUNTS, done: 3, ready: 11 },
       checklist: { done: 6, total: 14 },
     })
-    const f1 = computePieceFigures(p1, 0, 30, dayCount)
+    const f1 = computePieceFigures(p1, 0, windowOf())
     expect(f1.basis).toBe('items')
     expect(f1.unit).toEqual({ done: 3, total: 14 })
     expect(f1.pct).toBe(21)
@@ -129,7 +143,7 @@ describe('progress measures', () => {
       counts: { ...EMPTY_COUNTS, done: 5, ready: 5 },
       checklist: { done: 2, total: 10 },
     })
-    const f2 = computePieceFigures(p2, 1, 30, dayCount)
+    const f2 = computePieceFigures(p2, 1, windowOf())
     expect(f2.basis).toBe('checklist')
     expect(f2.unit).toEqual({ done: 2, total: 10 })
     expect(f2.pct).toBe(20)
@@ -137,7 +151,6 @@ describe('progress measures', () => {
   })
 
   it('subtracts shared items accurately for any subset of plans', () => {
-    const dayStarts = buildLocalDayStarts(new Date(2026, 11, 23))
     const p0 = makePiece({
       key: 'plan:a',
       title: 'Plan A',
@@ -150,23 +163,22 @@ describe('progress measures', () => {
     })
     const overview = makeOverview([p0, p1], {
       shared: [
-        { pieces: [0, 1], state: 'done', added_day: 170, added_later: false, finished_day: 175 },
+        { pieces: [0, 1], state: 'done', added_slot: slotAgo(50), added_later: false, finished_slot: slotAgo(2), took_minutes: 30 },
       ],
     })
 
     // Both selected: 4 + 4 - 1 = 7 total, 2 + 1 - 1 = 2 done.
-    const both = computeOverviewSummary(overview, [0, 1], 30, dayStarts)
+    const both = computeOverviewSummary(overview, [0, 1], windowOf())
     expect(both.total).toBe(7)
     expect(both.done).toBe(2)
 
     // Only Plan A selected: no deduplication needed (4 total, 2 done).
-    const onlyA = computeOverviewSummary(overview, [0], 30, dayStarts)
+    const onlyA = computeOverviewSummary(overview, [0], windowOf())
     expect(onlyA.total).toBe(4)
     expect(onlyA.done).toBe(2)
   })
 
   it('surfaces per-piece active items when filtered even if omitted from the global 40-item cap', () => {
-    const dayStarts = buildLocalDayStarts(new Date(2026, 11, 23))
     const p0 = makePiece({
       key: 'plan:first',
       title: 'First',
@@ -180,7 +192,7 @@ describe('progress measures', () => {
           piece_kind: 'plan',
           priority: 1,
           updated_at: '2026-12-23T00:00:00Z',
-          quiet_days: 0,
+          quiet_minutes: 0,
           status: 'in_progress',
         },
       ],
@@ -198,141 +210,203 @@ describe('progress measures', () => {
           piece_kind: 'plan',
           priority: 2,
           updated_at: '2026-12-23T00:00:00Z',
-          quiet_days: 0,
+          quiet_minutes: 0,
           status: 'in_progress',
         },
       ],
     })
     // Simulate global active_items truncation omitting plan:tail's items.
     const overview = makeOverview([p0, p1], { active_items: p0.active_items })
-    const unfiltered = computeOverviewSummary(overview, [0, 1], 30, dayStarts)
+    const unfiltered = computeOverviewSummary(overview, [0, 1], windowOf())
     expect(unfiltered.activeTotalCount).toBe(3)
 
-    const filteredTail = computeOverviewSummary(overview, [1], 30, dayStarts)
+    const filteredTail = computeOverviewSummary(overview, [1], windowOf())
     expect(filteredTail.activeTotalCount).toBe(2)
     expect(filteredTail.activeItems.map((i) => i.id)).toEqual(['b-1'])
   })
 })
 
+describe('periods', () => {
+  const piece = makePiece({
+    key: 'plan:a',
+    title: 'A',
+    counts: { ...EMPTY_COUNTS, done: 9, ready: 3 },
+    series: {
+      counts: EMPTY_COUNTS,
+      before: { ...NOTHING, added: 4, finished: 1 },
+      slots: [
+        slot(400, { added: 5, finished: 1 }),
+        slot(100, { finished: 1, took_minutes: [500] }),
+        slot(30, { finished: 2, took_minutes: [40, 50] }),
+        slot(5, { added: 3, added_later: 2, finished: 2, took_minutes: [10, 20] }),
+        slot(1.5, { finished: 1, took_minutes: [30] }),
+        slot(0.25, { finished: 1 }),
+      ],
+    },
+  })
+  const overview = makeOverview([piece])
+
+  it.each([
+    ['1h', 1, 1],
+    ['6h', 4, 0],
+    ['24h', 4, 2],
+    ['7d', 7, 0],
+    ['30d', 8, 0],
+  ] as const)('of %s count %d finished items and %d in the one before', (period, finished, before) => {
+    const summary = computeOverviewSummary(overview, [0], windowOf(period))
+    expect([summary.finishedInPeriod, summary.finishedPrevPeriod]).toEqual([finished, before])
+  })
+
+  it('show the trend of the period and the one before it, up to now', () => {
+    for (const period of PERIOD_IDS) {
+      const points = buildPieceTrend(piece.series, windowOf(period))
+      expect(points[points.length - 1]).toEqual({ at: NOW, total: 12, done: 9 })
+      expect(points.length).toBeLessThanOrEqual(61)
+      expect(buildCombinedTrend(overview, [0], windowOf(period))).toEqual(points)
+    }
+    const hour = buildPieceTrend(piece.series, windowOf('1h'))
+    expect(hour[0]).toEqual({ at: NOW - 2 * HOUR_MS, total: 12, done: 7 })
+    expect(hour.map(point => point.done)).toEqual([7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9])
+  })
+
+  it('move on while the view is open, without new data', () => {
+    const later = computeOverviewSummary(overview, [0], windowOf('1h', NOW + 50 * MINUTE_MS))
+    expect([later.finishedInPeriod, later.finishedPrevPeriod]).toEqual([0, 1])
+    const points = buildPieceTrend(piece.series, windowOf('1h', NOW + 50 * MINUTE_MS))
+    expect(points[points.length - 1]).toEqual({ at: NOW + 50 * MINUTE_MS, total: 12, done: 9 })
+  })
+
+  it('count the pace per active hour, and the median from start to close', () => {
+    const pace = (period: ProgressPeriod) => computeOverviewSummary(overview, [0], windowOf(period)).pace
+    expect(pace('24h')).toEqual({ activeHours: 3, perActiveHour: 4 / 3, medianMinutes: 20 })
+    expect(pace('7d')).toMatchObject({ activeHours: 5, medianMinutes: 35 })
+    // One hour is not enough to say how much is finished per hour, and one known time is no median.
+    expect(pace('1h')).toEqual({ activeHours: 1, perActiveHour: null, medianMinutes: null })
+  })
+
+  it('count an item in two plans once, also in the pace', () => {
+    const twice = makeOverview([piece, { ...piece, key: 'plan:b', series: { ...piece.series, slots: [slot(5, { finished: 1, took_minutes: [10] })] } }], {
+      shared: [{ pieces: [0, 1], state: 'done', added_slot: null, added_later: false, finished_slot: slotAgo(5), took_minutes: 10 }],
+    })
+    expect(computeOverviewSummary(twice, [0, 1], windowOf('24h'))).toMatchObject({ finishedInPeriod: 4, pace: { medianMinutes: 20 } })
+  })
+
+  it('know a plan that was only just written', () => {
+    const planned = (hours: number, finished = 0) => computeOverviewSummary(makeOverview([makePiece({
+      key: 'plan:n', title: 'N', counts: { ...EMPTY_COUNTS, ready: 3, done: finished },
+      series: { counts: EMPTY_COUNTS, before: NOTHING, slots: [slot(hours, { added: 3 })] },
+    })]), [0], windowOf('1h')).isJustPlanned
+    expect([planned(3), planned(23), planned(30), planned(3, 1)]).toEqual([true, true, false, false])
+  })
+
+  it('list a closed plan by its date, because it has no time', () => {
+    const closed = (day: string) => ({
+      name: day, folder: `${day}-x`, slug: 'x', closed_on: day, closed_on_ms: Date.parse(`${day}T12:00:00Z`), items: 1, left_open: 0,
+    })
+    const plans = makeOverview([piece], { closed_plans: ['2026-12-23', '2026-12-22', '2026-12-17', '2026-10-01'].map(closed) })
+    const listed = (period: ProgressPeriod) => computeOverviewSummary(plans, [0], windowOf(period)).closedInPeriod.length
+    expect(PERIOD_IDS.map(listed)).toEqual([1, 1, 2, 3, 3])
+  })
+})
+
 describe('progress forecast', () => {
-  it('produces the Harbor 16 to 24 week range on default Harbor demo data', () => {
-    const today = new Date(2026, 11, 23)
-    const dayStarts = buildLocalDayStarts(today)
-    const opts = parseOptions(new URLSearchParams())
-    const project = new DemoProject(opts)
-    const overview = buildDemoProgressOverview(opts, project, dayStarts)
-    const allIndices = overview.pieces.map((_, i) => i)
-    const summary = computeOverviewSummary(overview, allIndices, 30, dayStarts)
+  /** `hours` holds finished and added later, for the latest clock hours first. */
+  const estimate = (hours: Array<[finished: number, addedLater: number]>, left: number, more: Partial<ProgressOverview> = {}) => {
+    const thisHour = clockHour(NOW)
+    const slots = hours
+      .map(([finished, later], i) => ({
+        ...NOTHING, slot: slotsUntil(SLOTS, thisHour - i * HOUR_MS), finished, added: later, added_later: later,
+      }))
+      .sort((a, b) => a.slot - b.slot)
+    const overview = makeOverview([makePiece({
+      key: 'plan:f', title: 'F', counts: { ...EMPTY_COUNTS, done: 5, ready: left },
+      series: { counts: EMPTY_COUNTS, before: NOTHING, slots },
+    })], more)
+    return computeForecast(overview, computeOverviewSummary(overview, [0], windowOf('24h')), windowOf('24h'), { isFiltered: false })
+  }
 
-    expect(summary.done).toBe(35)
-    expect(summary.total).toBe(77)
-    expect(summary.pct).toBe(45)
+  it('gives a range from the fastest and the slowest stretch of active hours', () => {
+    // Six active hours, so stretches of two: 6 net at best and 3 at worst.
+    const steady = estimate([[3, 0], [3, 0], [2, 0], [2, 0], [2, 1], [2, 0]], 15)
+    expect(steady).toMatchObject({ kind: 'range', low: 5, high: 10, message: 'About 5 to 10 active hours of work left' })
+    expect(estimate([[5, 0], [5, 0], [5, 0], [5, 0]], 5).message).toBe('About 1 active hour of work left')
+  })
 
-    const forecast = computeForecast(overview, summary, dayStarts, { isFiltered: false, now: today })
-    expect(forecast.kind).toBe('range')
-    if (forecast.kind === 'range') {
-      expect(forecast.loWeeks).toBe(16)
-      expect(forecast.hiWeeks).toBe(24)
-      expect(forecast.fromLabel).toBe('mid April')
-      expect(forecast.toLabel).toBe('early June')
+  it('counts hours without finished work as added work only', () => {
+    const result = estimate([[3, 0], [0, 0], [0, 2], [4, 0], [0, 0], [3, 0], [3, 0]], 10)
+    expect(result.hours.map(({ finished, addedLater }) => [finished, addedLater])).toEqual([[3, 0], [3, 0], [4, 0], [3, 2]])
+  })
+
+  it('rounds large ranges, away from each other', () => {
+    expect(estimate([[4, 0], [3, 0], [3, 0], [3, 0]], 100)).toMatchObject({ low: 25, high: 35 })
+    expect(estimate([[4, 0], [3, 0], [3, 0], [3, 0]], 400)).toMatchObject({ low: 110, high: 140 })
+  })
+
+  it('says why there is no estimate', () => {
+    const reason = (...args: Parameters<typeof estimate>) => {
+      const result = estimate(...args)
+      return result.kind === 'none' ? result.reason : result.kind
+    }
+    expect(reason([[3, 0], [3, 0], [3, 0]], 5)).toBe('history')
+    expect(reason([[2, 0], [2, 0], [2, 0], [2, 0]], 5)).toBe('history')
+    expect(estimate([[1, 0]], 5).message).toBe('The last 7 days have 1 finished item in 1 active hour. An estimate needs at least 10 in 4.')
+    expect(reason([[4, 4], [3, 3], [3, 0], [3, 0]], 5)).toBe('growing')
+    expect(reason([[3, 0], [3, 0], [3, 0], [3, 0]], 5_000)).toBe('far')
+    expect(reason([[3, 0], [3, 0], [3, 0], [3, 0]], 0)).toBe('done')
+    expect(reason([[3, 0], [3, 0], [3, 0], [3, 0]], 5, { items_error: 'db down' })).toBe('partial')
+
+    const demo = demoOf()
+    const window = windowOf('24h')
+    expect(computeForecast(demo, computeOverviewSummary(demo, all(demo), window), window, { isFiltered: true })).toMatchObject({ reason: 'filtered' })
+  })
+
+  it('ignores work that is older than seven days', () => {
+    const old = makePiece({
+      key: 'plan:o', title: 'O', counts: { ...EMPTY_COUNTS, done: 40, ready: 5 },
+      series: { counts: EMPTY_COUNTS, before: NOTHING, slots: Array.from({ length: 10 }, (_, i) => slot(7 * 24 + 2 + i, { finished: 4 })) },
+    })
+    const overview = makeOverview([old])
+    expect(computeForecast(overview, computeOverviewSummary(overview, [0], windowOf()), windowOf(), { isFiltered: false }))
+      .toMatchObject({ kind: 'none', reason: 'history', hours: [] })
+  })
+})
+
+describe('the sample project', () => {
+  it('has something to show in every period', () => {
+    for (const period of PERIOD_IDS) {
+      const demo = demoOf()
+      const summary = computeOverviewSummary(demo, all(demo), windowOf(period))
+      expect([summary.done, summary.total, summary.pct]).toEqual([35, 77, 45])
+      expect(summary.finishedInPeriod, period).toBeGreaterThanOrEqual(3)
+      expect(summary.finishedPrevPeriod, period).toBeGreaterThanOrEqual(1)
+      expect(summary.closedInPeriod.length, period).toBeGreaterThanOrEqual(1)
     }
   })
 
-  it('returns explicit none reasons for filtered, partial error, done, short history, and growing backlog', () => {
-    const today = new Date(2026, 11, 23)
-    const dayStarts = buildLocalDayStarts(today)
-    const opts = parseOptions(new URLSearchParams())
-    const project = new DemoProject(opts)
-    const overview = buildDemoProgressOverview(opts, project, dayStarts)
-    const allIndices = overview.pieces.map((_, i) => i)
-    const summary = computeOverviewSummary(overview, allIndices, 30, dayStarts)
+  it('has an estimate at any minute of the hour', () => {
+    for (let minute = 0; minute < 60; minute++) {
+      const now = NOW + minute * MINUTE_MS
+      const slots = buildSlotStarts(now)
+      const demo = demoOf('', slots)
+      const window = progressWindow(slots, '24h', now)
+      const forecast = computeForecast(demo, computeOverviewSummary(demo, all(demo), window), window, { isFiltered: false })
+      expect(forecast.kind, `${minute} ${forecast.message}`).toBe('range')
+    }
+  })
 
-    // Filtered
-    const filtered = computeForecast(overview, summary, dayStarts, { isFiltered: true, now: today })
-    expect(filtered.kind).toBe('none')
-    if (filtered.kind === 'none') expect(filtered.reason).toBe('filtered')
-
-    // Partial error
-    const partial = computeForecast(
-      { ...overview, items_error: 'db down' },
-      summary,
-      dayStarts,
-      { isFiltered: false, now: today },
-    )
-    expect(partial.kind).toBe('none')
-    if (partial.kind === 'none') expect(partial.reason).toBe('partial')
-
-    // All done
-    const doneOpts = parseOptions(new URLSearchParams('progress=all-done'))
-    const doneOverview = buildDemoProgressOverview(doneOpts, project, dayStarts)
-    const doneSummary = computeOverviewSummary(
-      doneOverview,
-      doneOverview.pieces.map((_, i) => i),
-      30,
-      dayStarts,
-    )
-    const doneForecast = computeForecast(doneOverview, doneSummary, dayStarts, {
-      isFiltered: false,
-      now: today,
-    })
-    expect(doneForecast.kind).toBe('none')
-    if (doneForecast.kind === 'none') expect(doneForecast.reason).toBe('done')
-
-    // Short history (< 8 weeks)
-    const youngPiece = makePiece({
-      key: 'plan:young',
-      title: 'Young',
-      counts: { ...EMPTY_COUNTS, done: 2, ready: 5 },
-      first_day: today.getTime() - 20 * DAY_MS,
-    })
-    const youngOverview = makeOverview([youngPiece])
-    const youngSummary = computeOverviewSummary(youngOverview, [0], 30, dayStarts)
-    const youngForecast = computeForecast(youngOverview, youngSummary, dayStarts, {
-      isFiltered: false,
-      now: today,
-    })
-    expect(youngForecast.kind).toBe('none')
-    if (youngForecast.kind === 'none') expect(youngForecast.reason).toBe('history')
-
-    // Growing (added_later >= finished so worst pace <= 0)
-    const dayCount = dayStarts.length - 1
-    const growingDays = Array.from({ length: 10 }, (_, w) => ({
-      day: dayCount - 1 - w * 7,
-      added: 4,
-      added_later: 3,
-      finished: 2,
-    }))
-    const growingPiece = makePiece({
-      key: 'plan:grow',
-      title: 'Growing',
-      counts: { ...EMPTY_COUNTS, done: 20, ready: 30 },
-      first_day: today.getTime() - 80 * DAY_MS,
-      series: {
-        counts: { ...EMPTY_COUNTS, done: 20, ready: 30 },
-        before: { day: 0, added: 0, added_later: 0, finished: 0 },
-        days: growingDays,
-      },
-    })
-    const growingOverview = makeOverview([growingPiece])
-    const growingSummary = computeOverviewSummary(growingOverview, [0], 30, dayStarts)
-    const growingForecast = computeForecast(growingOverview, growingSummary, dayStarts, {
-      isFiltered: false,
-      now: today,
-    })
-    expect(growingForecast.kind).toBe('none')
-    if (growingForecast.kind === 'none') expect(growingForecast.reason).toBe('growing')
+  it('counts 200 plans fast enough to do it again every half minute', () => {
+    const demo = demoOf('progress=big')
+    const start = performance.now()
+    computeOverviewSummary(demo, all(demo), windowOf('30d'))
+    buildCombinedTrend(demo, all(demo), windowOf('30d'))
+    demo.pieces.forEach(piece => buildPieceTrend(piece.series, windowOf('30d')))
+    expect(performance.now() - start).toBeLessThan(500)
   })
 })
 
 describe('progress filters and report', () => {
   it('filters by state (active/stuck), area, and search and sorts cleanly', () => {
-    const dayStarts = buildLocalDayStarts(new Date(2026, 11, 23))
-    const opts = parseOptions(new URLSearchParams())
-    const project = new DemoProject(opts)
-    const overview = buildDemoProgressOverview(opts, project, dayStarts)
-    const allFigs = overview.pieces.map((p, i) =>
-      computePieceFigures(p, i, 30, dayStarts.length - 1),
-    )
+    const allFigs = demoOf().pieces.map((p, i) => computePieceFigures(p, i, windowOf()))
 
     const activeOnly = filterPieces(allFigs, { ...DEFAULT_PROGRESS_FILTERS, states: ['active'] })
     expect(activeOnly.every((f) => f.hasActiveWork)).toBe(true)
@@ -348,14 +422,11 @@ describe('progress filters and report', () => {
   it('escapes Markdown metacharacters, names active filters, omits overall figure on partial error, and avoids banned words', () => {
     expect(escapeMarkdown('Fix [auth] *bug*\nwith `code` #1')).toBe('Fix \\[auth\\] \\*bug\\* with \\`code\\` \\#1')
 
-    const today = new Date(2026, 11, 23)
-    const dayStarts = buildLocalDayStarts(today)
-    const opts = parseOptions(new URLSearchParams())
-    const project = new DemoProject(opts)
-    const overview = buildDemoProgressOverview(opts, project, dayStarts)
-    const allIndices = overview.pieces.map((_, i) => i)
-    const summary = computeOverviewSummary(overview, allIndices, 30, dayStarts)
-    const forecast = computeForecast(overview, summary, dayStarts, { isFiltered: false, now: today })
+    const today = new Date(NOW)
+    const overview = demoOf()
+    const window = windowOf('24h')
+    const summary = computeOverviewSummary(overview, all(overview), window)
+    const forecast = computeForecast(overview, summary, window, { isFiltered: false })
 
     const plain = formatProgressReport(
       {
@@ -364,6 +435,7 @@ describe('progress filters and report', () => {
         overview,
         summary,
         forecast,
+        window,
         filters: DEFAULT_PROGRESS_FILTERS,
         isFiltered: false,
         totalPieceCount: overview.pieces.length,
@@ -373,7 +445,12 @@ describe('progress filters and report', () => {
 
     expect(plain).toContain('45% done: 35 of 77 items')
     expect(plain).toContain('Working on now')
-    expect(plain).toContain('Closed in the last 30 days')
+    expect(plain).toContain('harbor: status on 23 December 2026, 21:37')
+    expect(plain).toContain('Last 24 hours: 14 finished, ')
+    expect(plain).toMatch(/Pace: \d+(\.\d)? per active hour\./)
+    expect(plain).toMatch(/Median time from start to close: \d+ minutes\./)
+    expect(plain).toMatch(/About \d+ to \d+ active hours of work left, going by the last 7 days\./)
+    expect(plain).toContain('Closed since yesterday')
     expect(plain).toContain('Percentages count items, not hours, and are rounded down.')
     // Binding wording rules: never "archived", "agreed", or "approved" in manager report copy.
     expect(plain.toLowerCase()).not.toContain('archived')
@@ -387,7 +464,8 @@ describe('progress filters and report', () => {
         date: today,
         overview: { ...overview, items_error: 'offline' },
         summary,
-        forecast: { kind: 'none', reason: 'partial', weeks: [], fullWeeks: 0, message: 'No estimate.' },
+        forecast: { kind: 'none', reason: 'partial', hours: [], message: 'One source failed to load.' },
+        window,
         filters: { ...DEFAULT_PROGRESS_FILTERS, search: 'berth' },
         isFiltered: true,
         totalPieceCount: overview.pieces.length,
@@ -398,4 +476,11 @@ describe('progress filters and report', () => {
     expect(partialReport).toContain('No overall figure right now')
     expect(partialReport).not.toContain('**45% done**')
   })
+})
+
+it('names the time at which postponed work comes back, unless it is midnight', () => {
+  expect(untilLabel(new Date(2026, 11, 24).toISOString())).toBe('24 Dec')
+  expect(untilLabel(new Date(2026, 11, 24, 15, 4).toISOString())).toBe('24 Dec, 15:04')
+  expect(untilLabel('2026-12-24')).toBe('24 Dec')
+  expect(untilLabel('soon')).toBe('soon')
 })

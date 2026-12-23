@@ -95,7 +95,7 @@ for (const theme of THEMES) {
       await expect(page.locator('[data-tour="progress-decisions"]')).toContainText('Needs a decision')
       await expect(page.locator('[data-tour="progress-stuck"]')).toContainText('Stuck for another reason')
       await expect(page.locator('[data-tour="progress-next"]')).toContainText('Can start next')
-      await expect(page.locator('[data-tour="progress-closed"]')).toContainText('Closed in the last 30 days')
+      await expect(page.locator('[data-tour="progress-closed"]')).toContainText('Closed since yesterday')
       await expect(page.locator('[data-tour="progress-other"]')).toContainText('Work outside plans')
 
       // Expand "Holds up 5 items" in place
@@ -159,6 +159,38 @@ for (const theme of THEMES) {
   })
 }
 
+test('the period changes the figures, the chart and the closed plans', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'Progress')
+  const trend = page.locator('[data-tour="progress-trend"]')
+  const closed = page.locator('[data-tour="progress-closed"]')
+  const period = page.getByRole('group', { name: 'Movement period' })
+  await expect(period.getByRole('button', { name: '24 hours' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(trend).toContainText('per active hour')
+  await expect(page.locator('[data-tour="progress-forecast"]')).toContainText(/About \d+ to \d+ active hours of work left/)
+
+  for (const [name, span, heading] of [
+    ['1 hour', 'hour', /Closed (today|since yesterday)/],
+    ['6 hours', '6 hours', 'Closed'],
+    ['24 hours', '24 hours', 'Closed since yesterday'],
+    ['7 days', '7 days', 'Closed in the last 7 days'],
+    ['30 days', '30 days', 'Closed in the last 30 days'],
+  ] as const) {
+    await period.getByRole('button', { name, exact: true }).click()
+    await expect(trend).toContainText(`Shaded: last ${span}`)
+    await expect(trend).toContainText(/[1-9]\d* finished in/)
+    await expect(closed).toContainText(heading)
+    // Labels on the time axis stay apart.
+    const labels = await trend.locator('svg text').evaluateAll(all => all
+      .map(label => label.getBoundingClientRect())
+      .filter((rect, _, rects) => rect.top > Math.max(...rects.map(other => other.top)) - 4)
+      .sort((a, b) => a.left - b.left)
+      .map(({ left, right }) => ({ left, right })))
+    expect(labels.length).toBeGreaterThan(2)
+    for (let i = 1; i < labels.length; i++) expect(labels[i].left).toBeGreaterThan(labels[i - 1].right)
+  }
+})
+
 test.describe('Progress Dashboard states', () => {
   test('renders partial error without overall percentage, all-done, first-day, big project, and empty states', async ({
     page,
@@ -180,7 +212,7 @@ test.describe('Progress Dashboard states', () => {
     await openDemo({ progress: 'first-day' })
     await openView(page, 'Progress')
     await expect(page.locator('[data-tour="progress-overall"]')).toContainText(
-      'Work was planned today. Movement shows up from tomorrow.',
+      'Planned in the last 24 hours. The trend starts with the first finished item.',
     )
     await expect(page.locator('[data-tour="progress-trend"]')).toHaveCount(0)
 

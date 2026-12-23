@@ -4,12 +4,11 @@
 
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::progress::states::{is_question, CauseKind, ItemState, Items, Role};
-use crate::progress::{clean_item_title, parse_ts_ms, ItemRef, QUIET_THRESHOLD_DAYS};
+use crate::progress::{clean_item_title, parse_ts_ms, ItemRef, MS_PER_MINUTE, QUIET_MINUTES};
 use serde_json::Value;
 use std::cmp::Reverse;
 use std::collections::HashMap;
 
-const MS_PER_DAY: f64 = 86_400_000.0;
 /// How many names a row lists. The rest is only counted.
 const MAX_NAMES: usize = 5;
 
@@ -210,7 +209,7 @@ pub fn needs_you(snapshot: &IssueSnapshot, now_ms: f64) -> NeedsYou {
             items.roles[i] == Role::Item(ItemState::Active)
                 && has_passed(
                     Some(&row.task.updated_at),
-                    now_ms - f64::from(QUIET_THRESHOLD_DAYS) * MS_PER_DAY,
+                    now_ms - f64::from(QUIET_MINUTES) * MS_PER_MINUTE,
                 )
         };
         let kind = if is_question(row) {

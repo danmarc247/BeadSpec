@@ -12,7 +12,7 @@ const inDays = (count: number) => new Date(Date.now() + count * 86_400_000).toIS
 
 /** States that the sample issues do not have by themselves, so that every kind of item shows. */
 const STAGED: Record<string, { kind: NeedKind; since: string } & Partial<NeedsYouItem>> = {
-  'harbor-s6j': { kind: 'quiet', since: days(9) },
+  'harbor-s6j': { kind: 'quiet', since: hoursAgo(5.2) },
   'harbor-b31': { kind: 'finished', since: days(2), finished_children: 3 },
   'harbor-e8m': { kind: 'circle', since: days(4) },
 }

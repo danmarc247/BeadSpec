@@ -8,9 +8,9 @@ import {
   formatPct,
   type OverviewSummary,
   type PieceFigures,
-  type ProgressPeriod,
 } from '../../lib/progress/measures'
-import { plural } from '../../lib/progress/words'
+import { PERIODS, type ProgressPeriod } from '../../lib/progress/time'
+import { JUST_PLANNED, plural } from '../../lib/progress/words'
 
 interface WaterlineProps {
   overview: ProgressOverview
@@ -193,8 +193,8 @@ export function Waterline({
 
           {/* Supporting facts */}
           <div className="mt-3 grid gap-1.5 text-xs text-(--color-fg-muted)">
-            {summary.isFirstDay ? (
-              <span>Work was planned today. Movement shows up from tomorrow.</span>
+            {summary.isJustPlanned ? (
+              <span>{JUST_PLANNED}</span>
             ) : overview.items_error ? (
               <span>
                 Checklists alone can look better than the real state. The columns show each checklist.
@@ -212,7 +212,7 @@ export function Waterline({
                 <strong className="font-semibold text-(--color-fg)">
                   {summary.addedTotalInPeriod.toLocaleString('en-GB')}
                 </strong>{' '}
-                added in {period} days
+                added in {PERIODS[period].label}
               </span>
             )}
 

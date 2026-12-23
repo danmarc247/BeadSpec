@@ -32,7 +32,7 @@ function plansIn(queryKey: readonly unknown[], data: unknown): PlanSnapshotEntry
   switch (queryKey[0]) {
     case 'openspec-change-summaries': return plansFromSummaries(data as ChangeSummariesResponse)
     // Without plans, this overview guesses them from issue labels.
-    case 'progress': return queryKey[3] === true ? plansFromProgress(data as ProgressOverview) : null
+    case 'progress': return queryKey[2] === true ? plansFromProgress(data as ProgressOverview) : null
     default: return null
   }
 }

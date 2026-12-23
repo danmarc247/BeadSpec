@@ -7,7 +7,7 @@ import type {
   ProgressStateFilter,
 } from '../../lib/progress/filterPieces'
 import { hasActiveFilters } from '../../lib/progress/filterPieces'
-import type { ProgressPeriod } from '../../lib/progress/measures'
+import { PERIOD_IDS, PERIODS } from '../../lib/progress/time'
 
 interface ProgressFiltersProps {
   filters: ProgressFilterState
@@ -18,8 +18,6 @@ interface ProgressFiltersProps {
   totalCount: number
   noun: string
 }
-
-const PERIODS: readonly ProgressPeriod[] = [7, 30, 90]
 
 const STATE_OPTIONS: ReadonlyArray<{ id: ProgressStateFilter; label: string }> = [
   { id: 'active', label: 'In progress' },
@@ -77,7 +75,7 @@ export function ProgressFilters({
           aria-label="Movement period"
           className="inline-flex rounded-md border border-(--color-border-control) bg-(--color-bg) p-0.5"
         >
-          {PERIODS.map((p) => {
+          {PERIOD_IDS.map((p) => {
             const active = filters.period === p
             return (
               <Button
@@ -93,7 +91,7 @@ export function ProgressFilters({
                     : 'text-(--color-fg-muted) hover:text-(--color-fg)',
                 ].join(' ')}
               >
-                {p} days
+                {PERIODS[p].label}
               </Button>
             )
           })}

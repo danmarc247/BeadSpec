@@ -1,4 +1,5 @@
-import type { PieceFigures, ProgressPeriod } from './measures'
+import type { PieceFigures } from './measures'
+import { DEFAULT_PERIOD, type ProgressPeriod } from './time'
 
 export type ProgressStateFilter = 'stuck' | 'active' | 'notstarted' | 'closing' | 'writing'
 
@@ -13,7 +14,7 @@ export interface ProgressFilterState {
 }
 
 export const DEFAULT_PROGRESS_FILTERS: ProgressFilterState = {
-  period: 30,
+  period: DEFAULT_PERIOD,
   search: '',
   states: [],
   areas: [],

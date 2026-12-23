@@ -1,222 +1,137 @@
 import type { ProgressOverview } from '../../bindings'
-import { DAY_MS, type OverviewSummary } from './measures'
+import { DAY_MS, HOUR_MS } from '../format/duration'
+import type { OverviewSummary } from './measures'
+import { clockHour, FORECAST_DAYS, isInRange, MIN_ACTIVE_HOURS, MIN_FINISHED, slotsUntil, type ProgressWindow } from './time'
+import { plural } from './words'
 
-export interface WeeklyPace {
-  /** 0 = most recent full week, 1 = week before, etc. */
-  weekIndex: number
+/** One hour by the clock in which at least one item was finished. */
+export interface ActiveHour {
+  /** Start of the hour. */
+  at: number
   finished: number
+  /** Work added to plans under way, in this hour or since the active hour before it. */
   addedLater: number
   net: number
 }
 
-export type ForecastNoneReason = 'done' | 'filtered' | 'partial' | 'history' | 'growing'
+export type ForecastNoneReason = 'done' | 'filtered' | 'partial' | 'history' | 'growing' | 'far'
 
 export type ForecastResult =
   | {
       kind: 'range'
-      weeks: WeeklyPace[]
-      fullWeeks: number
-      fastPerWeek: number
-      slowPerWeek: number
-      loWeeks: number
-      hiWeeks: number
-      fromDate: Date
-      toDate: Date
-      fromLabel: string
-      toLabel: string
+      /** The active hours behind the estimate, oldest first. */
+      hours: ActiveHour[]
+      /** Active hours of work left at the faster and at the slower pace. */
+      low: number
+      high: number
+      message: string
     }
   | {
       kind: 'none'
       reason: ForecastNoneReason
-      weeks: WeeklyPace[]
-      fullWeeks: number
+      hours: ActiveHour[]
       message: string
     }
 
-const MAX_FORECAST_WEEKS = 12
-const MIN_FULL_WEEKS = 8
-const MIN_FINISHED_IN_WINDOW = 10
-const MAX_HORIZON_WEEKS = 52
+/** Beyond this, the recent pace says too little. */
+const MAX_HOURS_LEFT = 200
 
-export function formatRoughMonth(date: Date): string {
-  const day = date.getDate()
-  const part = day <= 10 ? 'early' : day <= 20 ? 'mid' : 'late'
-  const month = date.toLocaleDateString('en-GB', { month: 'long' })
-  return `${part} ${month}`
+/** Rounds away from each other, and coarser for larger numbers, so that they do not look exact. */
+function roundRange(fast: number, slow: number): { low: number; high: number } {
+  const step = slow > 100 ? 10 : slow > 20 ? 5 : 1
+  const high = Math.max(1, Math.ceil(slow / step) * step)
+  return { low: Math.min(high, Math.max(1, Math.floor(fast / step) * step)), high }
+}
+
+function activeHours(overview: ProgressOverview, summary: OverviewSummary, { slotStarts, now }: ProgressWindow): ActiveHour[] {
+  const range = {
+    // Only whole clock hours, so that the first one is not cut off.
+    start: slotsUntil(slotStarts, clockHour(now - FORECAST_DAYS * DAY_MS) + HOUR_MS),
+    end: slotStarts.length - 1,
+  }
+  const byHour = new Map<number, { finished: number; addedLater: number }>()
+  const count = (slot: number | null, finished: number, addedLater: number) => {
+    if (slot === null || !isInRange(slot, range)) return
+    const at = clockHour(slotStarts[slot])
+    const hour = byHour.get(at) ?? { finished: 0, addedLater: 0 }
+    byHour.set(at, { finished: hour.finished + finished, addedLater: hour.addedLater + addedLater })
+  }
+  for (const { piece } of summary.measured) {
+    for (const { slot, finished, added_later } of piece.series.slots) count(slot, finished, added_later)
+  }
+  const measured = new Set(summary.measured.map(({ pieceIndex }) => pieceIndex))
+  for (const item of overview.shared) {
+    const extra = item.pieces.filter(piece => measured.has(piece)).length - 1
+    if (extra < 1) continue
+    count(item.finished_slot, -extra, 0)
+    if (item.added_later) count(item.added_slot, 0, -extra)
+  }
+
+  const hours: ActiveHour[] = []
+  let carried = 0
+  for (const [at, { finished, addedLater }] of [...byHour].sort(([a], [b]) => a - b)) {
+    carried += addedLater
+    if (finished <= 0) continue
+    hours.push({ at, finished, addedLater: carried, net: finished - carried })
+    carried = 0
+  }
+  // Added after the last active hour: it is there all the same.
+  const last = hours[hours.length - 1]
+  if (last && carried > 0) hours[hours.length - 1] = { ...last, addedLater: last.addedLater + carried, net: last.net - carried }
+  return hours
 }
 
 /**
- * Compute completion forecast range using rolling 4-week windows of net progress
- * `(finished - added_later) / 4` over the last up to 12 full weeks.
- *
- * Rules from DESIGN.md section 3.7:
- * - No forecast when filtered, partial source error, nothing left, < 8 full weeks,
- *   < 10 items finished in those weeks, worst pace <= 0, or worst case > 52 weeks.
+ * How many active hours the rest may take: what is left, divided by the fastest and by the
+ * slowest net progress per hour (finished minus added later) over stretches of a third of the
+ * active hours of the last 7 days. It never names a date, because nothing says when the next
+ * active hour will be.
  */
 export function computeForecast(
   overview: ProgressOverview,
   summary: OverviewSummary,
-  dayStarts: readonly number[],
-  options: { isFiltered: boolean; now?: Date },
+  window: ProgressWindow,
+  { isFiltered }: { isFiltered: boolean },
 ): ForecastResult {
-  const now = options.now ?? new Date(dayStarts[dayStarts.length - 1] ?? Date.now())
+  const none = (reason: ForecastNoneReason, message: string, hours: ActiveHour[] = []): ForecastResult =>
+    ({ kind: 'none', reason, message, hours })
+
   const left = Math.max(0, summary.total - summary.done)
+  if (overview.items_error || overview.plans_error) return none('partial', 'One source failed to load.')
+  if (isFiltered) return none('filtered', 'Clear filters to see the overall estimate.')
+  if (left === 0 && summary.total > 0) return none('done', 'Nothing left to estimate.')
 
-  if (overview.items_error || overview.plans_error) {
-    return {
-      kind: 'none',
-      reason: 'partial',
-      weeks: [],
-      fullWeeks: 0,
-      message: 'No estimate while one source failed to load.',
-    }
-  }
-  if (options.isFiltered) {
-    return {
-      kind: 'none',
-      reason: 'filtered',
-      weeks: [],
-      fullWeeks: 0,
-      message: 'Clear filters to see the overall estimate.',
-    }
-  }
-  if (left === 0 && summary.total > 0) {
-    return {
-      kind: 'none',
-      reason: 'done',
-      weeks: [],
-      fullWeeks: 0,
-      message: 'Nothing left to estimate.',
-    }
+  const hours = activeHours(overview, summary, window)
+  const finished = hours.reduce((sum, hour) => sum + hour.finished, 0)
+  if (finished < MIN_FINISHED || hours.length < MIN_ACTIVE_HOURS) {
+    return none(
+      'history',
+      `The last ${FORECAST_DAYS} days have ${plural(finished, 'finished item')} in ${plural(hours.length, 'active hour')}. An estimate needs at least ${MIN_FINISHED} in ${MIN_ACTIVE_HOURS}.`,
+      hours,
+    )
   }
 
-  const dayCount = Math.max(0, dayStarts.length - 1)
-  // Determine oldest item creation age in days across measured pieces with tracked items.
-  let oldestDays = 0
-  const todayEndMs = dayStarts[dayCount] ?? now.getTime()
-  for (const fig of summary.measured) {
-    if (fig.totalItems === 0) continue
-    if (fig.piece.first_day !== null) {
-      const ageDays = Math.floor((todayEndMs - fig.piece.first_day) / DAY_MS)
-      if (ageDays > oldestDays) oldestDays = ageDays
-    }
+  const length = Math.max(2, Math.ceil(hours.length / 3))
+  let net = hours.slice(0, length).reduce((sum, hour) => sum + hour.net, 0)
+  let fastest = net
+  let slowest = net
+  for (let i = length; i < hours.length; i++) {
+    net += hours[i].net - hours[i - length].net
+    fastest = Math.max(fastest, net)
+    slowest = Math.min(slowest, net)
   }
-
-  const fullWeeks = Math.min(MAX_FORECAST_WEEKS, Math.floor(oldestDays / 7))
-  if (fullWeeks < MIN_FULL_WEEKS) {
-    return {
-      kind: 'none',
-      reason: 'history',
-      weeks: [],
-      fullWeeks,
-      message: 'No estimate: it needs 8 weeks of history.',
-    }
+  if (slowest <= 0) {
+    return none('growing', `For part of the last ${FORECAST_DAYS} days, new work arrived at least as fast as work was finished.`, hours)
   }
-
-  // Bucket finished and added_later into the last `fullWeeks` full 7-day periods.
-  const weeks: WeeklyPace[] = Array.from({ length: fullWeeks }, (_, w) => ({
-    weekIndex: w,
-    finished: 0,
-    addedLater: 0,
-    net: 0,
-  }))
-
-  for (const fig of summary.measured) {
-    if (fig.totalItems === 0) continue
-    for (const d of fig.piece.series.days) {
-      const daysAgo = dayCount - 1 - d.day
-      if (daysAgo < 0) continue
-      const w = Math.floor(daysAgo / 7)
-      if (w >= 0 && w < fullWeeks) {
-        weeks[w].finished += d.finished
-        weeks[w].addedLater += d.added_later
-      }
-    }
+  const slow = (left * length) / slowest
+  if (slow > MAX_HOURS_LEFT) {
+    return none('far', `At the slowest recent pace, the rest takes more than ${MAX_HOURS_LEFT} active hours.`, hours)
   }
-
-  // Subtract shared item duplicates from weekly buckets.
-  for (const item of overview.shared) {
-    if (item.pieces.length < 2) continue
-    const extra = item.pieces.length - 1
-    if (item.finished_day !== null) {
-      const w = Math.floor((dayCount - 1 - item.finished_day) / 7)
-      if (w >= 0 && w < fullWeeks) {
-        weeks[w].finished = Math.max(0, weeks[w].finished - extra)
-      }
-    }
-    if (item.added_day !== null && item.added_later) {
-      const w = Math.floor((dayCount - 1 - item.added_day) / 7)
-      if (w >= 0 && w < fullWeeks) {
-        weeks[w].addedLater = Math.max(0, weeks[w].addedLater - extra)
-      }
-    }
-  }
-
-  let finishedInWindow = 0
-  for (const w of weeks) {
-    w.net = w.finished - w.addedLater
-    finishedInWindow += w.finished
-  }
-
-  if (finishedInWindow < MIN_FINISHED_IN_WINDOW) {
-    return {
-      kind: 'none',
-      reason: 'history',
-      weeks,
-      fullWeeks,
-      message: 'No estimate: not enough finished items in the last 8 weeks yet.',
-    }
-  }
-
-  const rollingNets: number[] = []
-  for (let i = 0; i + 4 <= fullWeeks; i++) {
-    let netSum = 0
-    for (let j = i; j < i + 4; j++) {
-      netSum += weeks[j].net
-    }
-    rollingNets.push(netSum / 4)
-  }
-
-  const fastPerWeek = Math.max(...rollingNets)
-  const slowPerWeek = Math.min(...rollingNets)
-
-  if (slowPerWeek <= 0 || fastPerWeek <= 0) {
-    return {
-      kind: 'none',
-      reason: 'growing',
-      weeks,
-      fullWeeks,
-      message: 'New work arrives about as fast as work is finished.',
-    }
-  }
-
-  const loWeeks = Math.ceil(left / fastPerWeek)
-  const hiWeeks = Math.ceil(left / slowPerWeek)
-
-  if (hiWeeks > MAX_HORIZON_WEEKS) {
-    return {
-      kind: 'none',
-      reason: 'growing',
-      weeks,
-      fullWeeks,
-      message: 'At recent pace, the remaining work stretches past a year.',
-    }
-  }
-
-  const fromDate = new Date(now.getTime() + loWeeks * 7 * DAY_MS)
-  const toDate = new Date(now.getTime() + hiWeeks * 7 * DAY_MS)
-
+  const { low, high } = roundRange((left * length) / fastest, slow)
   return {
-    kind: 'range',
-    weeks,
-    fullWeeks,
-    fastPerWeek,
-    slowPerWeek,
-    loWeeks,
-    hiWeeks,
-    fromDate,
-    toDate,
-    fromLabel: formatRoughMonth(fromDate),
-    toLabel: formatRoughMonth(toDate),
+    kind: 'range', hours, low, high,
+    message: low === high
+      ? `About ${high} active ${high === 1 ? 'hour' : 'hours'} of work left`
+      : `About ${low} to ${high} active hours of work left`,
   }
 }

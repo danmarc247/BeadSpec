@@ -1,13 +1,14 @@
 import { useMemo } from 'react'
 import type { ProgressSeries } from '../../bindings'
-import { buildPieceDailySeries } from '../../lib/progress/measures'
+import { buildPieceTrend } from '../../lib/progress/measures'
+import type { ProgressWindow } from '../../lib/progress/time'
 
 interface TrendLineProps {
   series: ProgressSeries
-  dayStarts: readonly number[]
+  window: ProgressWindow
   hasTrackedItems: boolean
   hasChecklist: boolean
-  isFirstDay: boolean
+  isJustPlanned: boolean
 }
 
 const WIDTH = 128
@@ -15,17 +16,17 @@ const HEIGHT = 30
 
 export function TrendLine({
   series,
-  dayStarts,
+  window: period,
   hasTrackedItems,
   hasChecklist,
-  isFirstDay,
+  isJustPlanned,
 }: TrendLineProps) {
   const points = useMemo(
-    () => (hasTrackedItems && !isFirstDay ? buildPieceDailySeries(series, dayStarts, 84) : []),
-    [series, dayStarts, hasTrackedItems, isFirstDay],
+    () => (hasTrackedItems && !isJustPlanned ? buildPieceTrend(series, period) : []),
+    [series, period, hasTrackedItems, isJustPlanned],
   )
 
-  if (!hasTrackedItems || isFirstDay) {
+  if (!hasTrackedItems || isJustPlanned) {
     return (
       <span className="text-xs text-(--color-fg-subtle)">
         {hasChecklist && !hasTrackedItems ? 'Checklist only' : ''}

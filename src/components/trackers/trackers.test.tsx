@@ -4,13 +4,13 @@ import type { OutsideIssue, TrackerBead, TrackerError } from '../../bindings'
 import { parseOptions } from '../../demo/options'
 import { buildDemoProgressOverview } from '../../demo/progress'
 import { DemoProject } from '../../demo/project'
-import { buildLocalDayStarts } from '../../lib/progress/measures'
+import { buildSlotStarts } from '../../lib/progress/time'
 import { click, closeApp, find, HARBOR, press, PROJECT, renderApp, settle, text, type, type AppOptions } from '../../test/app'
 
 afterEach(closeApp)
 
 const demoOptions = parseOptions(new URLSearchParams())
-const overview = buildDemoProgressOverview(demoOptions, new DemoProject(demoOptions), buildLocalDayStarts(new Date()))
+const overview = buildDemoProgressOverview(demoOptions, new DemoProject(demoOptions), buildSlotStarts(Date.now()))
 
 const task = HARBOR.tasks.find(entry => entry.status !== 'closed')!
 const TOKEN = 'made-up-secret-token'

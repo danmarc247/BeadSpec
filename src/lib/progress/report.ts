@@ -2,7 +2,9 @@ import type { ProgressOverview } from '../../bindings'
 import type { ForecastResult } from './forecast'
 import type { ProgressFilterState } from './filterPieces'
 import { formatPct, type OverviewSummary } from './measures'
-import { plural } from './words'
+import { closedHeading, FORECAST_DAYS, PERIODS, type ProgressWindow } from './time'
+import { formatMinutes } from '../format/duration'
+import { formatPace, JUST_PLANNED, plural, untilLabel } from './words'
 
 export type ReportFormat = 'plain' | 'markdown'
 
@@ -13,6 +15,7 @@ export interface ReportInput {
   summary: OverviewSummary
   forecast: ForecastResult
   filters: ProgressFilterState
+  window: ProgressWindow
   isFiltered: boolean
   totalPieceCount: number
 }
@@ -29,8 +32,10 @@ function cleanPlain(text: string): string {
   return text.replace(/\r?\n+/g, ' ').trim()
 }
 
-function formatDateHeading(date: Date): string {
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+/** With the time, because the shorter periods are only hours long. */
+export function formatReportDate(date: Date): string {
+  const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  return `${day}, ${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
 }
 
 function punctuate(sentence: string): string {
@@ -57,11 +62,11 @@ export function formatProgressReport(input: ReportInput, format: ReportFormat): 
   const li = (s: string) => `- ${s}`
 
   const { overview, summary, forecast, filters, isFiltered, totalPieceCount } = input
-  const days = filters.period
+  const { span } = PERIODS[input.window.period]
   const hasPartialError = Boolean(overview.items_error || overview.plans_error)
   const lines: string[] = []
 
-  const title = `${text(input.projectName)}: status on ${formatDateHeading(input.date)}`
+  const title = `${text(input.projectName)}: status on ${formatReportDate(input.date)}`
   lines.push(md ? `# ${title}` : title, '')
 
   if (isFiltered) {
@@ -88,20 +93,21 @@ export function formatProgressReport(input: ReportInput, format: ReportFormat): 
     )
   }
 
-  if (!overview.items_error && !summary.isFirstDay) {
+  if (!overview.items_error && !summary.isJustPlanned) {
     lines.push(
-      `Last ${days} days: ${summary.finishedInPeriod} finished, ${summary.addedTotalInPeriod} added (${summary.addedNewInPeriod} in new plans).`,
+      `Last ${span}: ${summary.finishedInPeriod} finished, ${summary.addedTotalInPeriod} added (${summary.addedNewInPeriod} in new plans).`,
     )
-  } else if (summary.isFirstDay) {
-    lines.push('Work was planned today. Movement shows up from tomorrow.')
+    const { perActiveHour, medianMinutes } = summary.pace
+    if (perActiveHour !== null) lines.push(`Pace: ${formatPace(perActiveHour)}.`)
+    if (medianMinutes !== null) lines.push(`Median time from start to close: ${formatMinutes(medianMinutes)}.`)
+  } else if (summary.isJustPlanned) {
+    lines.push(JUST_PLANNED)
   }
 
   if (forecast.kind === 'range') {
-    lines.push(
-      `The rest could take ${forecast.loWeeks} to ${forecast.hiWeeks} weeks (${forecast.fromLabel} to ${forecast.toLabel}), going by the last ${forecast.fullWeeks} weeks.`,
-    )
+    lines.push(`${forecast.message}, going by the last ${FORECAST_DAYS} days.`)
   } else if (forecast.reason !== 'done') {
-    lines.push(forecast.message)
+    lines.push(isFiltered ? forecast.message : `No estimate. ${forecast.message}`)
   }
 
   if (summary.writing.length > 0) {
@@ -139,7 +145,7 @@ export function formatProgressReport(input: ReportInput, format: ReportFormat): 
         : c.kind === 'circle'
           ? ' These items wait for each other.'
           : c.kind === 'postponed' && c.until
-            ? ` Postponed until ${text(c.until)}.`
+            ? ` Postponed until ${text(untilLabel(c.until))}.`
             : ''
       const holdText = c.holds > 0 ? ` Holds up ${plural(c.holds, 'item')}.` : ''
       lines.push(li(`${punctuate(text(c.title))}${reasonText}${holdText}`))
@@ -169,7 +175,7 @@ export function formatProgressReport(input: ReportInput, format: ReportFormat): 
 
   // Closed in period
   if (summary.closedInPeriod.length > 0) {
-    lines.push(heading(`Closed in the last ${days} days`))
+    lines.push(heading(closedHeading(input.window)))
     for (const plan of summary.closedInPeriod) {
       const left = plan.left_open > 0 ? ` (${plural(plan.left_open, 'item')} left open)` : ''
       lines.push(li(`${text(plan.name)}${left}`))

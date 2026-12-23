@@ -31,13 +31,13 @@ export function usePlanRefresh(project: string | null, wanted: boolean) {
 
     /** Live Mode refreshes the views on screen itself. */
     const isOnScreen = () => client.isFetching({ queryKey }) > 0 || client.getQueryCache().findAll({ type: 'active' }).some(
-      query => query.queryKey[1] === project && (query.queryKey[0] === queryKey[0] || (query.queryKey[0] === 'progress' && query.queryKey[3] === true)))
+      query => query.queryKey[1] === project && (query.queryKey[0] === queryKey[0] || (query.queryKey[0] === 'progress' && query.queryKey[2] === true)))
 
     /** When someone last asked for the plans. */
     const lastAsked = () => {
       const { dataUpdatedAt = 0 } = client.getQueryState(queryKey) ?? {}
       const progress = client.getQueryCache().findAll({ queryKey: ['progress', project] })
-        .filter(query => query.queryKey[3] === true && (query.state.data as ProgressOverview | undefined)?.plans_error === null)
+        .filter(query => query.queryKey[2] === true && (query.state.data as ProgressOverview | undefined)?.plans_error === null)
         .map(query => query.state.dataUpdatedAt)
       return Math.max(startedAt, dataUpdatedAt === ownResultAt ? 0 : dataUpdatedAt, ...progress)
     }

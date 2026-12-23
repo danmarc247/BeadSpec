@@ -46,10 +46,16 @@ fn recorded_project_shows_each_kind_once() {
         kinds(&found),
         [
             ("harbor-4fd", NeedKind::Question),
+            // In progress, and without a change for more than four hours.
+            ("harbor-7qa", NeedKind::Quiet),
+            ("harbor-9k2.2", NeedKind::Quiet),
             ("harbor-c0e", NeedKind::Blocked),
             ("harbor-eb7", NeedKind::Question),
             ("harbor-n3v", NeedKind::Question),
             ("harbor-pht", NeedKind::Finished),
+            ("harbor-s6j", NeedKind::Quiet),
+            ("harbor-t1a", NeedKind::Quiet),
+            ("harbor-t2b", NeedKind::Quiet),
             // Its date has passed, so it is back.
             ("harbor-xn3", NeedKind::Question),
         ]
@@ -81,7 +87,7 @@ fn recorded_project_shows_each_kind_once() {
 }
 
 #[test]
-fn started_work_is_quiet_after_a_week_without_a_change() {
+fn started_work_is_quiet_after_four_hours_without_a_change() {
     let rows = [
         row(
             "B-1",
@@ -95,7 +101,7 @@ fn started_work_is_quiet_after_a_week_without_a_change() {
         ),
     ];
     assert_eq!(
-        kinds(&needs(&rows, "2026-01-08T00:00:00Z")),
+        kinds(&needs(&rows, "2026-01-01T04:00:00Z")),
         [("B-1", NeedKind::Quiet)]
     );
 }

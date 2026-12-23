@@ -1,3 +1,7 @@
+import { ADDED_LATER_MINUTES, QUIET_MINUTES } from '../../bindings'
+import { formatMinutes } from '../format/duration'
+import { FORECAST_DAYS, formatMoment, MIN_ACTIVE_HOURS, MIN_FINISHED } from './time'
+
 /**
  * Plain-language manager vocabulary for the Progress Dashboard.
  *
@@ -37,7 +41,13 @@ export const COUNTING_RULES: readonly string[] = [
   'When a plan has both a checklist and tracked items and they differ, the lower figure counts.',
   'Postponed items stay in the total as not done.',
   'Dropped items (replaced, duplicate, dismissed questions, or not planned) are left out of both numbers.',
-  'When a plan is closed (OpenSpec calls this archived), it leaves the overall percentage and moves to Closed in the period.',
+  'When a plan is closed (OpenSpec calls this archived), it leaves the overall percentage and moves to the closed plans of the period. OpenSpec records the date, not the time.',
+  'Periods end now, and each is compared with the period of the same length before it.',
+  `Items created more than ${formatMinutes(ADDED_LATER_MINUTES)} after the first item of a plan count as added later.`,
+  `Work in progress is marked when it has had no recorded change for ${formatMinutes(QUIET_MINUTES)}.`,
+  'An active hour is an hour by the clock in which at least one item was finished.',
+  'The time from start to close is the median of the finished items for which Beads recorded a start.',
+  `The estimate uses the last ${FORECAST_DAYS} days, with at least ${MIN_FINISHED} finished items in ${MIN_ACTIVE_HOURS} active hours. Its two ends are the fastest and the slowest stretch, each a third of the active hours. Work added later is subtracted.`,
 ]
 
 export const GLOSSARY: readonly GlossaryEntry[] = [
@@ -54,6 +64,22 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   { term: 'Closed', explanation: 'The plan was finished and filed away (OpenSpec calls this archived).' },
   { term: 'Needs a decision', explanation: 'A question waiting for a person.' },
 ]
+
+/** In place of a trend that would be a flat line. */
+export const JUST_PLANNED = 'Planned in the last 24 hours. The trend starts with the first finished item.'
+
+/** Whole numbers from 10 on, because the decimals say nothing there. */
+export function formatPace(perHour: number): string {
+  return `${perHour >= 10 ? Math.round(perHour) : Number(perHour.toFixed(1))} per active hour`
+}
+
+/** When something postponed comes back: a day, or a time if it is not midnight. */
+export function untilLabel(until: string): string {
+  const isDay = /^\d{4}-\d{2}-\d{2}$/.test(until)
+  const at = new Date(isDay ? `${until}T00:00` : until)
+  if (Number.isNaN(at.getTime())) return until
+  return formatMoment(at.getTime(), at.getHours() + at.getMinutes() > 0)
+}
 
 export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
   return `${count.toLocaleString('en-GB')} ${count === 1 ? singular : pluralForm}`

@@ -2,11 +2,38 @@ use super::*;
 use crate::bd::snapshot::IssueSnapshot;
 use serde_json::{json, Value};
 
-fn make_day_starts(end_iso: &str, num_days: usize) -> Vec<f64> {
+const HOUR: f64 = 60.0 * MS_PER_MINUTE;
+
+/// Boundaries `slot_ms` apart that end at `end_iso`.
+fn slots_of(end_iso: &str, count: usize, slot_ms: f64) -> Vec<f64> {
     let end_ms = parse_ts_ms(end_iso).expect("valid end_iso");
-    (0..=num_days)
-        .map(|i| end_ms - ((num_days - i) as f64) * MS_PER_DAY)
+    (0..=count)
+        .map(|i| end_ms - ((count - i) as f64) * slot_ms)
         .collect()
+}
+fn make_day_starts(end_iso: &str, num_days: usize) -> Vec<f64> {
+    slots_of(end_iso, num_days, 24.0 * HOUR)
+}
+/// The boundaries of the frontend: every period with the one before it, and clock hours.
+fn slots_like_the_view(end_iso: &str) -> Vec<f64> {
+    let mut all: Vec<f64> = [
+        (24, 5.0 / 60.0),
+        (48, 0.25),
+        (48, 1.0),
+        (56, 6.0),
+        (60, 24.0),
+    ]
+    .into_iter()
+    .flat_map(|(count, hours)| slots_of(end_iso, count, hours * HOUR))
+    .chain(
+        slots_of(end_iso, 720, HOUR)
+            .into_iter()
+            .map(|at| at - 0.4 * HOUR),
+    )
+    .collect();
+    all.sort_by(f64::total_cmp);
+    all.dedup();
+    all
 }
 
 fn active_change(slug: &str, has_tasks: bool) -> ChangeInfo {
@@ -368,11 +395,15 @@ fn handles_20000_items_accurately_and_stays_under_500kb() {
             1 => "in_progress",
             _ => "open",
         };
-        let closed_at = if status == "closed" {
-            Some("2026-12-20T12:00:00Z")
-        } else {
-            None
-        };
+        // Closed at different times, so that the rows do not share a few slots.
+        let closed_at = (status == "closed").then(|| {
+            format!(
+                "2026-12-{:02}T{:02}:{:02}:00Z",
+                4 + i % 20,
+                i / 20 % 24,
+                i / 480 % 60
+            )
+        });
         values.push(json!({
             "id": format!("bulk-{i}"),
             "title": format!("Item {i}"),
@@ -382,13 +413,14 @@ fn handles_20000_items_accurately_and_stays_under_500kb() {
             "labels": [format!("openspec:plan-{plan:03}")],
             "created_at": "2026-11-10T10:00:00Z",
             "updated_at": "2026-12-22T10:00:00Z",
+            "started_at": (status != "open").then_some("2026-12-03T10:00:00Z"),
             "closed_at": closed_at
         }));
     }
 
     let snapshot = IssueSnapshot::from_values(&values);
     let rows: Vec<&IssueRow> = snapshot.rows().collect();
-    let days = make_day_starts("2026-12-24T00:00:00Z", 182);
+    let days = slots_like_the_view("2026-12-24T00:00:00Z");
 
     let overview = aggregate(
         &rows,
@@ -471,4 +503,108 @@ fn plans_error_falls_back_to_labels_without_false_unknown_labels_and_rejects_bad
     assert_eq!(overview2.closed_plans.len(), 1);
     assert_eq!(overview2.closed_plans[0].closed_on, None);
     assert_eq!(overview2.closed_plans[0].closed_on_ms, None);
+}
+
+#[test]
+fn sorts_times_into_slots_of_any_length() {
+    let minute = MS_PER_MINUTE;
+    // An hour, then two slots of five minutes.
+    let starts = [0.0, 60.0 * minute, 65.0 * minute, 70.0 * minute];
+    let slot = |minutes: f64| slot_of(minutes * minute, &starts);
+    assert_eq!(slot(-1.0), None);
+    assert_eq!(slot(0.0), Some(0));
+    assert_eq!(slot(59.9), Some(0));
+    assert_eq!(slot(60.0), Some(1), "a boundary belongs to the later slot");
+    assert_eq!(slot(69.0), Some(2));
+    assert_eq!(slot(500.0), Some(2), "a clock that was set back");
+    assert_eq!(slot_of(1.0, &[0.0]), None);
+}
+
+#[test]
+fn counts_quiet_and_late_work_in_minutes() {
+    let row = |id: &str, status: &str, created: &str, more: Value| {
+        let mut row = json!({"id": id, "title": id, "status": status, "priority": 2,
+            "issue_type": "task", "labels": ["openspec:a"], "created_at": created,
+            "updated_at": created});
+        for (key, value) in more.as_object().unwrap() {
+            row[key] = value.clone();
+        }
+        row
+    };
+    let values = vec![
+        row("first", "open", "2026-12-23T08:00:00Z", json!({})),
+        // One hour later still belongs to the plan as it was written.
+        row("same", "open", "2026-12-23T09:00:00Z", json!({})),
+        row("later", "open", "2026-12-23T09:00:01Z", json!({})),
+        row(
+            "fresh",
+            "in_progress",
+            "2026-12-23T08:00:00Z",
+            json!({"updated_at": "2026-12-23T11:24:30Z"}),
+        ),
+        row(
+            "quiet",
+            "in_progress",
+            "2026-12-23T08:00:00Z",
+            json!({"updated_at": "2026-12-23T07:00:00Z"}),
+        ),
+        // Written by a computer whose clock is ahead.
+        row(
+            "ahead",
+            "in_progress",
+            "2026-12-23T08:00:00Z",
+            json!({"updated_at": "2026-12-23T12:30:00Z"}),
+        ),
+        row(
+            "done",
+            "closed",
+            "2026-12-23T08:00:00Z",
+            json!({"started_at": "2026-12-23T11:00:00Z", "closed_at": "2026-12-23T11:41:50Z"}),
+        ),
+        // bd records no start when an issue is closed straight away.
+        row(
+            "at-once",
+            "closed",
+            "2026-12-23T08:00:00Z",
+            json!({"closed_at": "2026-12-23T11:44:00Z"}),
+        ),
+    ];
+    let snapshot = IssueSnapshot::from_values(&values);
+    let rows: Vec<&IssueRow> = snapshot.rows().collect();
+    let overview = aggregate(
+        &rows,
+        &[active_change("a", false)],
+        &HashMap::new(),
+        &slots_of("2026-12-23T12:00:00Z", 24, 5.0 * MS_PER_MINUTE),
+        None,
+        None,
+        1,
+        1,
+        "cli".into(),
+    );
+    let piece = &overview.pieces[0];
+    // Two hours of slots: the plan was written before that.
+    assert_eq!(piece.series.before.added, 8);
+    assert_eq!(piece.series.before.added_later, 1);
+    assert_eq!(
+        piece.series.slots,
+        [SlotCount {
+            slot: 20,
+            finished: 2,
+            took_minutes: vec![41],
+            ..SlotCount::default()
+        }]
+    );
+    let quiet: Vec<_> = piece
+        .quiet
+        .iter()
+        .map(|item| (item.id.as_str(), item.quiet_minutes))
+        .collect();
+    assert_eq!(quiet, [("quiet", 300), ("fresh", 35), ("ahead", 0)]);
+    let active = overview
+        .active_items
+        .iter()
+        .find(|item| item.id == "fresh")
+        .unwrap();
+    assert_eq!(active.quiet_minutes, 35);
 }

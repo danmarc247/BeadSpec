@@ -9,8 +9,8 @@ import type {
   StateCounts,
   StuckCause,
 } from '../../bindings'
-
-export type ProgressPeriod = 7 | 30 | 90
+import { DAY_MS } from '../format/duration'
+import { clockHour, isInRange, PERIODS, slotsUntil, type ProgressWindow, type SlotRange } from './time'
 
 export type PieceBasis = 'items' | 'checklist' | null
 
@@ -43,13 +43,21 @@ export interface PieceFigures {
   hasActiveWork: boolean
 }
 
-export interface DailyPoint {
-  /** 0 = oldest day in window, up to windowDays. */
-  index: number
-  /** Local midnight epoch ms for this day. */
-  dayMs: number
+/** The state at one moment. */
+export interface TrendPoint {
+  at: number
   total: number
   done: number
+}
+
+/** How fast work was finished in the period. */
+export interface Pace {
+  /** Hours by the clock in which at least one item was finished. */
+  activeHours: number
+  /** Null for the last hour, in which "per hour" says nothing. */
+  perActiveHour: number | null
+  /** Median minutes from start to close. Null with fewer than three known times. */
+  medianMinutes: number | null
 }
 
 export interface OverviewSummary {
@@ -71,8 +79,9 @@ export interface OverviewSummary {
   undatedChecklistSteps: number
   /** Number of items included in dated trend series. */
   datedTotal: number
-  /** If over half of all dated items were created on one day, that day's epoch ms. */
-  singleImportDayMs: number | null
+  /** A time on the day on which over half of all dated items were created, if there is one. */
+  importedOn: number | null
+  pace: Pace
   closedInPeriod: ClosedPlan[]
   outsideOpen: number
   outsideFinished: number
@@ -82,24 +91,15 @@ export interface OverviewSummary {
   /** True count of currently active items in scope (not truncated at the 40-item global display cap). */
   activeTotalCount: number
   activePlans: PieceFigures[]
-  isFirstDay: boolean
+  /** Everything was created in the last 24 hours, and nothing is finished. */
+  isJustPlanned: boolean
   allDone: boolean
 }
 
-export const DAY_MS = 86_400_000
-export const HISTORY_DAYS = 182
-
-/** Generate 183 local midnight epoch-ms boundaries ending tomorrow 00:00 (covering 182 local days). */
-export function buildLocalDayStarts(now: Date = new Date(), days = HISTORY_DAYS): number[] {
-  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const starts: number[] = []
-  // Day index 0 is `days - 1` days ago; index `days` is tomorrow midnight.
-  for (let offset = -(days - 1); offset <= 1; offset++) {
-    const d = new Date(todayMidnight.getFullYear(), todayMidnight.getMonth(), todayMidnight.getDate() + offset)
-    starts.push(d.getTime())
-  }
-  return starts
-}
+/** Fewer known durations than this give no median. */
+const MIN_DURATIONS = 3
+/** Items on one day that count as an import, at least. */
+const MIN_IMPORT = 6
 
 /** Never round up: 100 only when nothing is left. */
 export function floorPct(done: number, total: number): number {
@@ -137,20 +137,19 @@ function decrementState(counts: StateCounts, state: ItemState, by: number): void
   }
 }
 
-/** Sum finished / added_new / added_later over [startDay, endDay) (0-indexed into `dayStarts`). */
+/** What was finished and added in some slots. */
 export function sumSeriesRange(
   series: ProgressSeries,
-  startDay: number,
-  endDay: number,
+  range: SlotRange,
 ): { finished: number; addedNew: number; addedLater: number } {
   let finished = 0
   let addedNew = 0
   let addedLater = 0
-  for (const d of series.days) {
-    if (d.day >= startDay && d.day < endDay) {
-      finished += d.finished
-      addedLater += d.added_later
-      addedNew += Math.max(0, d.added - d.added_later)
+  for (const entry of series.slots) {
+    if (isInRange(entry.slot, range)) {
+      finished += entry.finished
+      addedLater += entry.added_later
+      addedNew += Math.max(0, entry.added - entry.added_later)
     }
   }
   return { finished, addedNew, addedLater }
@@ -159,8 +158,7 @@ export function sumSeriesRange(
 export function computePieceFigures(
   piece: ProgressPiece,
   pieceIndex: number,
-  period: ProgressPeriod,
-  dayCount: number,
+  window: ProgressWindow,
 ): PieceFigures {
   const totalItems = totalCounts(piece.counts)
   const tracked: RatioCount | null = totalItems > 0 ? { done: piece.counts.done, total: totalItems } : null
@@ -196,9 +194,7 @@ export function computePieceFigures(
     tracked && checklist && floorPct(tracked.done, tracked.total) !== floorPct(checklist.done, checklist.total),
   )
 
-  const endDay = dayCount
-  const startDay = Math.max(0, dayCount - period)
-  const range = sumSeriesRange(piece.series, startDay, endDay)
+  const range = sumSeriesRange(piece.series, window.current)
 
   let stage: PieceStage
   if (basis === null) {
@@ -240,14 +236,12 @@ export function computePieceFigures(
 export function computeOverviewSummary(
   overview: ProgressOverview,
   selectedIndices: readonly number[],
-  period: ProgressPeriod,
-  dayStarts: readonly number[],
+  window: ProgressWindow,
 ): OverviewSummary {
-  const dayCount = Math.max(0, dayStarts.length - 1)
   const selectedSet = new Set(selectedIndices)
   const figures = selectedIndices
     .filter((idx) => idx >= 0 && idx < overview.pieces.length)
-    .map((idx) => computePieceFigures(overview.pieces[idx], idx, period, dayCount))
+    .map((idx) => computePieceFigures(overview.pieces[idx], idx, window))
 
   const measured = figures.filter((f) => f.basis !== null)
   const writing = figures.filter((f) => f.basis === null)
@@ -262,10 +256,6 @@ export function computeOverviewSummary(
   let addedLaterInPeriod = 0
   let undatedChecklistSteps = 0
 
-  const endDay = dayCount
-  const startDay = Math.max(0, dayCount - period)
-  const prevStartDay = Math.max(0, startDay - period)
-
   for (const fig of measured) {
     done += fig.unit.done
     total += fig.unit.total
@@ -278,7 +268,7 @@ export function computeOverviewSummary(
     finishedInPeriod += fig.finishedInPeriod
     addedNewInPeriod += fig.addedNewInPeriod
     addedLaterInPeriod += fig.addedLaterInPeriod
-    finishedPrevPeriod += sumSeriesRange(fig.piece.series, prevStartDay, startDay).finished
+    finishedPrevPeriod += sumSeriesRange(fig.piece.series, window.previous).finished
     if (!fig.tracked && fig.checklist) {
       undatedChecklistSteps += fig.checklist.total
     }
@@ -294,14 +284,14 @@ export function computeOverviewSummary(
       done = Math.max(0, done - extra)
     }
     decrementState(counts, item.state, extra)
-    if (item.finished_day !== null) {
-      if (item.finished_day >= startDay && item.finished_day < endDay) {
+    if (item.finished_slot !== null) {
+      if (isInRange(item.finished_slot, window.current)) {
         finishedInPeriod = Math.max(0, finishedInPeriod - extra)
-      } else if (item.finished_day >= prevStartDay && item.finished_day < startDay) {
+      } else if (isInRange(item.finished_slot, window.previous)) {
         finishedPrevPeriod = Math.max(0, finishedPrevPeriod - extra)
       }
     }
-    if (item.added_day !== null && item.added_day >= startDay && item.added_day < endDay) {
+    if (item.added_slot !== null && isInRange(item.added_slot, window.current)) {
       if (item.added_later) {
         addedLaterInPeriod = Math.max(0, addedLaterInPeriod - extra)
       } else {
@@ -310,57 +300,40 @@ export function computeOverviewSummary(
     }
   }
 
-  // Detect single-day import (>50% of dated items created on one day) & first-day state.
-  const createdByDay = new Map<number, number>()
+  // When items were created: for the note about an import, and for a project that just began.
+  const createdBySlot = new Map<number, number>()
   let datedTotal = 0
-  let earliestDayIndex: number | null = null
   let hasBeforeHistory = false
-
   for (const fig of measured) {
-    const s = fig.piece.series
-    if (s.before.added > 0) {
-      hasBeforeHistory = true
-      datedTotal += s.before.added
-    }
-    for (const d of s.days) {
-      if (d.added > 0) {
-        createdByDay.set(d.day, (createdByDay.get(d.day) ?? 0) + d.added)
-        datedTotal += d.added
-        earliestDayIndex = earliestDayIndex === null ? d.day : Math.min(earliestDayIndex, d.day)
-      }
+    const { before, slots } = fig.piece.series
+    if (before.added > 0) hasBeforeHistory = true
+    datedTotal += before.added
+    for (const { slot, added } of slots) {
+      if (added === 0) continue
+      createdBySlot.set(slot, (createdBySlot.get(slot) ?? 0) + added)
+      datedTotal += added
     }
   }
   for (const item of overview.shared) {
-    const overlap = countOverlap(item, selectedSet)
-    if (overlap < 2) continue
-    const extra = overlap - 1
+    const extra = countOverlap(item, selectedSet) - 1
+    if (extra < 1) continue
     datedTotal = Math.max(0, datedTotal - extra)
-    if (item.added_day !== null) {
-      createdByDay.set(item.added_day, Math.max(0, (createdByDay.get(item.added_day) ?? 0) - extra))
+    if (item.added_slot !== null) {
+      createdBySlot.set(item.added_slot, Math.max(0, (createdBySlot.get(item.added_slot) ?? 0) - extra))
     }
   }
 
-  let singleImportDayMs: number | null = null
-  if (datedTotal >= 6) {
-    for (const [dayIdx, count] of createdByDay.entries()) {
-      if (count > datedTotal / 2 && dayIdx < dayStarts.length) {
-        singleImportDayMs = dayStarts[dayIdx]
-        break
-      }
-    }
-  }
-
-  const todayIdx = Math.max(0, dayCount - 1)
-  const isFirstDay =
+  const importedOn = datedTotal >= MIN_IMPORT ? busiestDay(createdBySlot, window.slotStarts, datedTotal / 2) : null
+  const isJustPlanned =
     datedTotal > 0 &&
     !hasBeforeHistory &&
-    earliestDayIndex !== null &&
-    earliestDayIndex >= todayIdx &&
+    Math.min(...createdBySlot.keys()) >= slotsUntil(window.slotStarts, window.now - DAY_MS) &&
     counts.done === 0 &&
     finishedInPeriod === 0
 
   // Closed plans within the selected period.
-  const cutoffMs = (dayStarts[dayCount] ?? Date.now()) - period * DAY_MS
+  // They carry a date without a time (at noon in UTC here), so the whole first day counts.
+  const cutoffMs = Math.floor((window.now - PERIODS[window.period].ms) / DAY_MS) * DAY_MS
   const closedInPeriod = overview.closed_plans.filter(
     (plan) => plan.closed_on_ms !== null && plan.closed_on_ms >= cutoffMs,
   )
@@ -372,7 +345,7 @@ export function computeOverviewSummary(
     overview.outside.counts.waiting +
     overview.outside.counts.stuck +
     overview.outside.counts.postponed
-  const outsideRange = sumSeriesRange(overview.outside, startDay, endDay)
+  const outsideRange = sumSeriesRange(overview.outside, window.current)
 
   // Filter causes and active items when a subset filter is active.
   const isFiltered = selectedIndices.length < overview.pieces.length
@@ -425,7 +398,8 @@ export function computeOverviewSummary(
     addedTotalInPeriod: addedNewInPeriod + addedLaterInPeriod,
     undatedChecklistSteps,
     datedTotal,
-    singleImportDayMs,
+    importedOn,
+    pace: computePace(overview, measured, selectedSet, finishedInPeriod, window),
     closedInPeriod,
     outsideOpen,
     outsideFinished: outsideRange.finished,
@@ -434,7 +408,7 @@ export function computeOverviewSummary(
     activeItems,
     activeTotalCount,
     activePlans,
-    isFirstDay,
+    isJustPlanned,
     allDone: total > 0 && done === total,
   }
 }
@@ -447,108 +421,124 @@ function countOverlap(item: SharedItem, selectedSet: ReadonlySet<number>): numbe
   return n
 }
 
-/** Build cumulative daily series over the last `windowDays` days (e.g. 84 = 12 weeks) for a single piece. */
-export function buildPieceDailySeries(
-  series: ProgressSeries,
-  dayStarts: readonly number[],
-  windowDays = 84,
-): DailyPoint[] {
-  const dayCount = Math.max(0, dayStarts.length - 1)
-  if (dayCount === 0) return []
-  const startDay = Math.max(0, dayCount - windowDays)
-  const dayMap = new Map<number, { added: number; finished: number }>()
-  for (const d of series.days) {
-    dayMap.set(d.day, { added: d.added, finished: d.finished })
+/** The first moment of the day on which more than `limit` items were created. */
+function busiestDay(createdBySlot: ReadonlyMap<number, number>, slotStarts: readonly number[], limit: number): number | null {
+  const days = new Map<string, { at: number; count: number }>()
+  for (const [slot, count] of createdBySlot) {
+    const at = slotStarts[slot]
+    const key = new Date(at).toDateString()
+    const day = days.get(key) ?? { at, count: 0 }
+    days.set(key, { at: Math.min(day.at, at), count: day.count + count })
   }
+  return [...days.values()].find(({ count }) => count > limit)?.at ?? null
+}
 
-  let runningTotal = series.before.added
-  let runningDone = series.before.finished
-  for (let d = 0; d < startDay; d++) {
-    const entry = dayMap.get(d)
-    if (entry) {
-      runningTotal += entry.added
-      runningDone += entry.finished
+function median(sorted: readonly number[]): number {
+  const middle = sorted.length >> 1
+  return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+}
+
+function computePace(
+  overview: ProgressOverview,
+  measured: readonly PieceFigures[],
+  selected: ReadonlySet<number>,
+  finished: number,
+  { slotStarts, current, period }: ProgressWindow,
+): Pace {
+  const hours = new Set<number>()
+  const took: number[] = []
+  for (const { piece } of measured) {
+    for (const entry of piece.series.slots) {
+      if (entry.finished === 0 || !isInRange(entry.slot, current)) continue
+      hours.add(clockHour(slotStarts[entry.slot]))
+      for (const minutes of entry.took_minutes) took.push(minutes)
     }
   }
+  // An item in several plans is in the list once for each of them.
+  const extras = new Map<number, number>()
+  for (const item of overview.shared) {
+    const extra = countOverlap(item, selected) - 1
+    if (extra < 1 || item.took_minutes === null || item.finished_slot === null || !isInRange(item.finished_slot, current)) continue
+    extras.set(item.took_minutes, (extras.get(item.took_minutes) ?? 0) + extra)
+  }
+  const known = took.filter(minutes => {
+    const extra = extras.get(minutes) ?? 0
+    if (extra > 0) extras.set(minutes, extra - 1)
+    return extra === 0
+  }).sort((a, b) => a - b)
+  return {
+    activeHours: hours.size,
+    perActiveHour: period === '1h' || hours.size === 0 ? null : finished / hours.size,
+    medianMinutes: known.length < MIN_DURATIONS ? null : median(known),
+  }
+}
 
-  const points: DailyPoint[] = []
-  for (let d = startDay; d < dayCount; d++) {
-    const entry = dayMap.get(d)
-    if (entry) {
-      runningTotal += entry.added
-      runningDone += entry.finished
+/** The state at the end of each slot of the period and of the one before it. */
+function cumulate(
+  total: number,
+  done: number,
+  added: ReadonlyMap<number, number>,
+  finished: ReadonlyMap<number, number>,
+  { slotStarts, now, period }: ProgressWindow,
+): TrendPoint[] {
+  if (slotStarts.length < 2) return []
+  const { ms, slotMs } = PERIODS[period]
+  const count = (2 * ms) / slotMs
+  const points: TrendPoint[] = []
+  let slot = 0
+  for (let i = 0; i <= count; i++) {
+    const at = now - (count - i) * slotMs
+    // Later than the last boundary nothing is known, so nothing is added either.
+    for (const end = slotsUntil(slotStarts, at); slot < end; slot++) {
+      total = Math.max(0, total + (added.get(slot) ?? 0))
+      done = Math.max(0, done + (finished.get(slot) ?? 0))
     }
-    points.push({
-      index: d - startDay,
-      dayMs: dayStarts[d],
-      total: runningTotal,
-      done: runningDone,
-    })
+    points.push({ at, total, done })
   }
   return points
 }
 
-/** Build combined cumulative daily series across selected pieces, subtracting shared duplicates. */
-export function buildCombinedDailySeries(
+/** The trend of one piece. */
+export function buildPieceTrend({ before, slots }: ProgressSeries, window: ProgressWindow): TrendPoint[] {
+  return cumulate(
+    before.added, before.finished,
+    new Map(slots.map(entry => [entry.slot, entry.added])),
+    new Map(slots.map(entry => [entry.slot, entry.finished])),
+    window,
+  )
+}
+
+/** The trend of the selected pieces together, in which an item in several of them counts once. */
+export function buildCombinedTrend(
   overview: ProgressOverview,
   selectedIndices: readonly number[],
-  dayStarts: readonly number[],
-  windowDays = 84,
-): DailyPoint[] {
-  const dayCount = Math.max(0, dayStarts.length - 1)
-  if (dayCount === 0) return []
-  const selectedSet = new Set(selectedIndices)
-  const startDay = Math.max(0, dayCount - windowDays)
-
-  let runningTotal = 0
-  let runningDone = 0
-  const addedByDay = new Map<number, number>()
-  const finishedByDay = new Map<number, number>()
+  window: ProgressWindow,
+): TrendPoint[] {
+  const selected = new Set(selectedIndices)
+  const added = new Map<number, number>()
+  const finished = new Map<number, number>()
+  const count = (map: Map<number, number>, slot: number, by: number) => map.set(slot, (map.get(slot) ?? 0) + by)
+  let total = 0
+  let done = 0
 
   for (const idx of selectedIndices) {
     const piece = overview.pieces[idx]
     if (!piece) continue
-    runningTotal += piece.series.before.added
-    runningDone += piece.series.before.finished
-    for (const d of piece.series.days) {
-      addedByDay.set(d.day, (addedByDay.get(d.day) ?? 0) + d.added)
-      finishedByDay.set(d.day, (finishedByDay.get(d.day) ?? 0) + d.finished)
+    total += piece.series.before.added
+    done += piece.series.before.finished
+    for (const entry of piece.series.slots) {
+      count(added, entry.slot, entry.added)
+      count(finished, entry.slot, entry.finished)
     }
   }
-
   for (const item of overview.shared) {
-    const overlap = countOverlap(item, selectedSet)
-    if (overlap < 2) continue
-    const extra = overlap - 1
-    if (item.added_day === null) {
-      runningTotal = Math.max(0, runningTotal - extra)
-    } else {
-      addedByDay.set(item.added_day, (addedByDay.get(item.added_day) ?? 0) - extra)
-    }
-    if (item.state === 'done') {
-      if (item.finished_day === null) {
-        runningDone = Math.max(0, runningDone - extra)
-      } else {
-        finishedByDay.set(item.finished_day, (finishedByDay.get(item.finished_day) ?? 0) - extra)
-      }
-    }
+    const extra = countOverlap(item, selected) - 1
+    if (extra < 1) continue
+    if (item.added_slot === null) total = Math.max(0, total - extra)
+    else count(added, item.added_slot, -extra)
+    if (item.state !== 'done') continue
+    if (item.finished_slot === null) done = Math.max(0, done - extra)
+    else count(finished, item.finished_slot, -extra)
   }
-
-  for (let d = 0; d < startDay; d++) {
-    runningTotal += addedByDay.get(d) ?? 0
-    runningDone += finishedByDay.get(d) ?? 0
-  }
-
-  const points: DailyPoint[] = []
-  for (let d = startDay; d < dayCount; d++) {
-    runningTotal = Math.max(0, runningTotal + (addedByDay.get(d) ?? 0))
-    runningDone = Math.max(0, runningDone + (finishedByDay.get(d) ?? 0))
-    points.push({
-      index: d - startDay,
-      dayMs: dayStarts[d],
-      total: runningTotal,
-      done: runningDone,
-    })
-  }
-  return points
+  return cumulate(total, done, added, finished, window)
 }

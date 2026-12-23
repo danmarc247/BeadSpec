@@ -337,10 +337,10 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     getChangeDependencies: (_path, slug) => slug === 'add-berth-reservations'
       ? { upstream: [{ slug: 'upgrade-postgres', epic_id: 'harbor-c0e' }], downstream: [{ slug: 'offline-tablets', epic_id: 'harbor-q8c' }] }
       : { upstream: [], downstream: [] },
-    getProgressOverview: (_path, dayStarts, includePlans) => {
+    getProgressOverview: (_path, slotStarts, includePlans) => {
       if (scenario === 'loading') return never
       if (scenario === 'error') return fail('connection_failed: could not load project progress')
-      const cleanDays = dayStarts.filter((n): n is number => typeof n === 'number')
+      const starts = slotStarts.filter((n): n is number => typeof n === 'number')
       const effectiveProgress = options.progress !== 'default'
         ? options.progress
         : scenario === 'openspec-only'
@@ -348,7 +348,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
           : scenario === 'beads-only' || !includePlans
             ? 'no-openspec'
             : options.progress
-      return buildDemoProgressOverview({ ...options, progress: effectiveProgress }, project, cleanDays)
+      return buildDemoProgressOverview({ ...options, progress: effectiveProgress }, project, starts)
     },
     getEpicReadySnapshot: (_path, epicId) => {
       const label = project.get(epicId).labels.find(l => l.startsWith('openspec:'))

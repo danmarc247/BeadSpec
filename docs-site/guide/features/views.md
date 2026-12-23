@@ -31,6 +31,18 @@ Shows the issues assigned to you. The name is set in **Settings â†’ Your view â†
 
 Shows the issues that can be started because no open issue blocks them. A note at an issue says what unblocked it and how many issues it unblocks.
 
+## Progress
+
+Shows how much of each plan is done, what is worked on now, what is stuck and what can start next. A plan is an OpenSpec change or a group of issues.
+
+**Period:** 1 hour, 6 hours, 24 hours, 7 days or 30 days, always ending now. It sets what counts as finished, added and closed. The chart shows the period and the one before it.
+
+**Pace:** finished items per active hour, and the median time from start to close. An active hour is an hour by the clock in which at least one item was finished. The time from start to close needs items that were set to in progress before they were closed.
+
+**Estimate:** the work left as a range of active hours, such as "About 5 to 9 active hours of work left". It uses the last 7 days and needs at least 10 finished items in 4 active hours. If there is no estimate, the view gives the reason.
+
+Work in progress is marked when it has had no recorded change for 4 hours. **How this is counted** has all the rules. **Copy status report** and **Print** use the chosen period.
+
 ## Health
 
 See [Health & Formulas](/guide/features/health-and-formulas) for details.

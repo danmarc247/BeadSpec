@@ -3,19 +3,19 @@ import type { ProgressOverview } from '../../bindings'
 import { Button } from '../ui/Button'
 import type { ForecastResult } from '../../lib/progress/forecast'
 import {
-  buildCombinedDailySeries,
+  buildCombinedTrend,
   type OverviewSummary,
-  type ProgressPeriod,
 } from '../../lib/progress/measures'
-import { plural } from '../../lib/progress/words'
+import { DAY_MS, formatMinutes } from '../../lib/format/duration'
+import { axisTicks, FORECAST_DAYS, formatMoment, formatPoint, PERIODS, type ProgressWindow } from '../../lib/progress/time'
+import { formatPace, plural } from '../../lib/progress/words'
 
 interface TrendChartProps {
   overview: ProgressOverview
   selectedIndices: readonly number[]
   summary: OverviewSummary
   forecast: ForecastResult
-  dayStarts: readonly number[]
-  period: ProgressPeriod
+  window: ProgressWindow
 }
 
 const W = 640
@@ -24,29 +24,27 @@ const PAD_L = 40
 const PAD_R = 64
 const PAD_T = 14
 const PAD_B = 26
-const WINDOW_DAYS = 84
-
-function shortDate(ms: number): string {
-  return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-}
+/** Room for "Now" at the right end of the time axis. */
+const NOW_WIDTH = 60
 
 export function TrendChart({
   overview,
   selectedIndices,
   summary,
   forecast,
-  dayStarts,
-  period,
+  window: time,
 }: TrendChartProps) {
   const [showTable, setShowTable] = useState(false)
 
   const points = useMemo(
-    () => buildCombinedDailySeries(overview, selectedIndices, dayStarts, WINDOW_DAYS),
-    [overview, selectedIndices, dayStarts],
+    () => buildCombinedTrend(overview, selectedIndices, time),
+    [overview, selectedIndices, time],
   )
 
   if (points.length === 0) return null
 
+  const { period, now } = time
+  const { label, span: periodSpan, both, ms } = PERIODS[period]
   const last = points[points.length - 1]
   const rawStep = Math.max(1, last.total) / 4
   const mag = 10 ** Math.floor(Math.log10(rawStep))
@@ -69,17 +67,20 @@ export function TrendChart({
   const donePath = stepLine('done')
   const totalPath = stepLine('total')
 
-  const shadedStartIdx = Math.max(0, points.length - 1 - Math.min(period, span))
-  const shadedX = xOf(shadedStartIdx)
+  const xAt = (at: number) => xOf((1 - (now - at) / (2 * ms)) * span)
+  const shadedX = xAt(now - ms)
   const shadedW = Math.max(0, xOf(span) - shadedX)
+
+  const { perActiveHour, medianMinutes } = summary.pace
+  const pace = [
+    perActiveHour !== null && formatPace(perActiveHour),
+    medianMinutes !== null && `median ${formatMinutes(medianMinutes)} from start to close`,
+  ].filter((part): part is string => part !== false)
 
   const yTicks: number[] = []
   for (let v = 0; v <= top; v += step) yTicks.push(v)
 
-  const xTickIndices = [0, Math.floor(span / 3), Math.floor((span * 2) / 3), span]
-
-  // Weekly rows for the accessible table view.
-  const weeklyRows = points.filter((_, idx) => idx === 0 || idx === span || idx % 7 === 0)
+  const xTicks = axisTicks(time).filter(({ at }) => xAt(at) < xOf(span) - NOW_WIDTH)
 
   return (
     <section
@@ -92,7 +93,7 @@ export function TrendChart({
           Are we moving?
         </h2>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-(--color-fg-subtle)">Shaded: last {period} days</span>
+          <span className="text-xs text-(--color-fg-subtle)">Shaded: last {periodSpan}</span>
           <Button
             variant="link"
             size="xs"
@@ -110,7 +111,7 @@ export function TrendChart({
             viewBox={`0 0 ${W} ${H}`}
             className="h-auto w-full"
             role="img"
-            aria-label="Items done and items in total over the last 12 weeks. Rebuilt from today's records."
+            aria-label={`Items done and items in total over the last ${both}. Rebuilt from the current records.`}
           >
             {/* Shaded period window */}
             <rect
@@ -226,24 +227,27 @@ export function TrendChart({
             )}
 
             {/* X axis labels */}
-            {xTickIndices.map((idx, i) => (
+            {xTicks.map((tick) => (
               <text
-                key={idx}
-                x={xOf(idx)}
+                key={tick.at}
+                x={xAt(tick.at)}
                 y={H - 6}
-                textAnchor={i === xTickIndices.length - 1 ? 'end' : 'start'}
+                textAnchor={xAt(tick.at) < PAD_L + 24 ? 'start' : 'middle'}
                 fontSize="11"
                 fill="var(--color-fg-subtle)"
               >
-                {i === xTickIndices.length - 1 ? 'Today' : shortDate(points[idx].dayMs)}
+                {tick.label}
               </text>
             ))}
+            <text x={xOf(span)} y={H - 6} textAnchor="end" fontSize="11" fill="var(--color-fg-subtle)">
+              Now
+            </text>
           </svg>
 
           <p className="mt-1 text-xs text-(--color-fg-subtle)">
-            Rebuilt from today&apos;s records.
-            {summary.singleImportDayMs !== null && (
-              <> Most items were recorded on {shortDate(summary.singleImportDayMs)}. Earlier history may be missing.</>
+            Rebuilt from the current records.
+            {ms > DAY_MS && summary.importedOn !== null && (
+              <> Most items were recorded on {formatMoment(summary.importedOn, false)}. Earlier history may be missing.</>
             )}
           </p>
 
@@ -252,15 +256,15 @@ export function TrendChart({
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-(--color-border) text-(--color-fg-subtle)">
-                    <th className="px-3 py-1.5 font-medium">Date</th>
+                    <th className="px-3 py-1.5 font-medium">Time</th>
                     <th className="px-3 py-1.5 font-medium">Done</th>
                     <th className="px-3 py-1.5 font-medium">In total</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-(--color-border) tabular-nums">
-                  {weeklyRows.map((row) => (
-                    <tr key={row.dayMs}>
-                      <td className="px-3 py-1.5 text-(--color-fg)">{shortDate(row.dayMs)}</td>
+                  {points.map((row) => (
+                    <tr key={row.at}>
+                      <td className="px-3 py-1.5 text-(--color-fg)">{formatPoint(row.at, period)}</td>
                       <td className="px-3 py-1.5 text-(--color-fg-muted)">{row.done}</td>
                       <td className="px-3 py-1.5 text-(--color-fg-muted)">{row.total}</td>
                     </tr>
@@ -275,23 +279,24 @@ export function TrendChart({
         <div className="flex flex-col gap-4 text-xs text-(--color-fg-muted)">
           <div>
             <p className="text-base font-semibold text-(--color-fg) tabular-nums">
-              {summary.finishedInPeriod.toLocaleString('en-GB')} finished in {period} days
+              {summary.finishedInPeriod.toLocaleString('en-GB')} finished in {label}
             </p>
             <p className="mt-0.5">
-              {summary.finishedPrevPeriod.toLocaleString('en-GB')} in the {period} days before.
+              {summary.finishedPrevPeriod.toLocaleString('en-GB')} in the {periodSpan} before.
             </p>
+            {pace.length > 0 && <p className="mt-0.5 first-letter:uppercase">{pace.join(', ')}.</p>}
           </div>
 
           <div data-tour="progress-forecast">
             {forecast.kind === 'range' ? (
               <>
                 <p className="text-base font-semibold text-(--color-fg)">
-                  The rest could take {forecast.loWeeks} to {forecast.hiWeeks} weeks
+                  {forecast.message}
                 </p>
                 <p className="mt-0.5 leading-relaxed">
-                  That is {forecast.fromLabel} to {forecast.toLabel}. It takes the fastest and the
-                  slowest 4 weeks of the last {forecast.fullWeeks}, minus what was added to work
-                  under way. New plans would come on top. It assumes that stuck items get moving.
+                  It takes the fastest and the slowest stretches of the {forecast.hours.length} active
+                  hours of the last {FORECAST_DAYS} days, minus what was added to work under way. New
+                  plans would come on top. It assumes that stuck items get moving.
                 </p>
               </>
             ) : (
@@ -305,9 +310,13 @@ export function TrendChart({
           </div>
 
           <p className="leading-relaxed">
-            {plural(summary.addedTotalInPeriod, 'item')} added in {period} days:{' '}
-            {summary.addedNewInPeriod} in new plans, {summary.addedLaterInPeriod} in plans already
-            under way. When the upper line rises, the work grew.
+            {summary.addedTotalInPeriod === 0 ? `No items added in ${label}.` : (
+              <>
+                {plural(summary.addedTotalInPeriod, 'item')} added in {label}:{' '}
+                {summary.addedNewInPeriod} in new plans, {summary.addedLaterInPeriod} in plans already
+                under way. When the upper line rises, the work grew.
+              </>
+            )}
           </p>
 
           {summary.undatedChecklistSteps > 0 && (

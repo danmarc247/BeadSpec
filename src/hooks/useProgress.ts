@@ -1,37 +1,51 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
 import type { ProgressOverview } from '../bindings'
 import { useFeatureFlag } from '../contexts/SettingsContext'
-import { buildLocalDayStarts } from '../lib/progress/measures'
+import { buildSlotStarts } from '../lib/progress/time'
 
-function localDateKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+/** How often the periods move on while the view is open. This only counts again, without a request. */
+const TICK_MS = 30_000
+
+/** The overview with the boundaries that its slots refer to. */
+export interface ProgressData extends ProgressOverview {
+  slotStarts: number[]
 }
 
 export interface UseProgressResult {
-  data: ProgressOverview | undefined
+  data: ProgressData | undefined
   isLoading: boolean
   isFetching: boolean
   error: Error | null
   lastGoodAt: Date | null
-  dayStarts: number[]
+  /** The time that the periods end at. */
+  now: number
   refetch: () => Promise<unknown>
 }
 
 export function useProgress(projectPath: string | null | undefined): UseProgressResult {
-  const todayKey = localDateKey(new Date())
-  const dayStarts = useMemo(() => buildLocalDayStarts(new Date()), [todayKey])
-
   const includePlans = useFeatureFlag('openspec')
 
-  const query = useQuery<ProgressOverview, Error>({
-    queryKey: ['progress', projectPath, todayKey, includePlans],
-    queryFn: async () => unwrap(commands.getProgressOverview(projectPath!, dayStarts, includePlans)),
+  const query = useQuery<ProgressData, Error>({
+    queryKey: ['progress', projectPath, includePlans],
+    queryFn: async () => {
+      const slotStarts = buildSlotStarts(Date.now())
+      const overview = await unwrap(commands.getProgressOverview(projectPath!, slotStarts, includePlans))
+      return { ...overview, slotStarts }
+    },
     enabled: Boolean(projectPath),
     staleTime: 10_000,
     placeholderData: keepPreviousData,
   })
+
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const tick = () => setNow(Date.now())
+    tick()
+    const id = window.setInterval(tick, TICK_MS)
+    return () => window.clearInterval(id)
+  }, [query.dataUpdatedAt])
 
   const lastGoodAt = useMemo(
     () => (query.dataUpdatedAt > 0 ? new Date(query.dataUpdatedAt) : null),
@@ -44,7 +58,7 @@ export function useProgress(projectPath: string | null | undefined): UseProgress
     isFetching: query.isFetching,
     error: query.error,
     lastGoodAt,
-    dayStarts,
+    now,
     refetch: () => query.refetch(),
   }
 }

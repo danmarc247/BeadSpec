@@ -1,6 +1,6 @@
 //! Pure progress aggregation over the shared Beads snapshot and OpenSpec changes.
 //!
-//! Produces ready-made totals, per-day series, stuck causes, and live active-work lists
+//! Produces ready-made totals, a series per time slot, stuck causes, and live active-work lists
 //! in one backend pass so changing periods or filters in the UI requires no extra reads.
 
 pub mod checklist;
@@ -33,9 +33,12 @@ const MAX_QUIET_PER_PIECE: usize = 5;
 const MAX_ACTIVE_PER_PIECE: usize = 10;
 const MAX_ACTIVE_GLOBAL: usize = 40;
 const MAX_DROPPED_NOTES: usize = 100;
-pub(crate) const QUIET_THRESHOLD_DAYS: u32 = 7;
-const LATE_ADD_DAYS_MS: f64 = 7.0 * 86_400_000.0;
-const MS_PER_DAY: f64 = 86_400_000.0;
+/// Work in progress without a recorded change for this long counts as quiet. The frontend
+/// gets both limits as constants, so that its texts name the same numbers.
+pub(crate) const QUIET_MINUTES: u32 = 4 * 60;
+/// Items created more than this long after the first item of a plan count as added later.
+pub(crate) const ADDED_LATER_MINUTES: u32 = 60;
+pub(crate) const MS_PER_MINUTE: f64 = 60_000.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
@@ -73,14 +76,17 @@ impl StateCounts {
     }
 }
 
+/// What happened between two of the boundaries that the frontend sent.
 #[derive(
-    Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type,
+    Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type,
 )]
-pub struct DayCount {
-    pub day: u32,
+pub struct SlotCount {
+    pub slot: u32,
     pub added: u32,
     pub added_later: u32,
     pub finished: u32,
+    /// Minutes from start to close, for the finished items that have a start time.
+    pub took_minutes: Vec<u32>,
 }
 
 #[derive(
@@ -88,8 +94,59 @@ pub struct DayCount {
 )]
 pub struct ProgressSeries {
     pub counts: StateCounts,
-    pub before: DayCount,
-    pub days: Vec<DayCount>,
+    /// Everything before the first boundary.
+    pub before: SlotCount,
+    /// Sorted by slot. Slots in which nothing happened are left out.
+    pub slots: Vec<SlotCount>,
+}
+
+/// Collects the series of one piece.
+struct SeriesBuilder<'a> {
+    slot_starts: &'a [f64],
+    before: SlotCount,
+    slots: BTreeMap<u32, SlotCount>,
+}
+
+impl<'a> SeriesBuilder<'a> {
+    fn new(slot_starts: &'a [f64]) -> Self {
+        Self {
+            slot_starts,
+            before: SlotCount::default(),
+            slots: BTreeMap::new(),
+        }
+    }
+
+    fn at(&mut self, ts_ms: f64) -> &mut SlotCount {
+        match slot_of(ts_ms, self.slot_starts) {
+            None => &mut self.before,
+            Some(slot) => self.slots.entry(slot).or_insert_with(|| SlotCount {
+                slot,
+                ..SlotCount::default()
+            }),
+        }
+    }
+
+    fn add(&mut self, created_ms: f64, is_late: bool) {
+        let entry = self.at(created_ms);
+        entry.added += 1;
+        entry.added_later += u32::from(is_late);
+    }
+
+    fn finish(&mut self, closed_ms: f64, took: Option<u32>) {
+        let is_shown = slot_of(closed_ms, self.slot_starts).is_some();
+        let entry = self.at(closed_ms);
+        entry.finished += 1;
+        // Nothing asks how long work took before the first boundary.
+        entry.took_minutes.extend(took.filter(|_| is_shown));
+    }
+
+    fn build(self, counts: StateCounts) -> ProgressSeries {
+        ProgressSeries {
+            counts,
+            before: self.before,
+            slots: self.slots.into_values().collect(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -110,7 +167,7 @@ pub struct NextItem {
 pub struct QuietItem {
     pub id: String,
     pub title: String,
-    pub quiet_days: u32,
+    pub quiet_minutes: u32,
 }
 
 /// An item currently being worked on (`in_progress` or `hooked`), for the Live Active-Work spotlight.
@@ -123,7 +180,7 @@ pub struct ActiveItem {
     pub piece_kind: Option<PieceKind>,
     pub priority: i32,
     pub updated_at: String,
-    pub quiet_days: u32,
+    pub quiet_minutes: u32,
     pub status: String,
 }
 
@@ -140,10 +197,11 @@ pub struct ProgressPiece {
     pub counts: StateCounts,
     pub checklist: Option<ChangeProgress>,
     pub checklist_error: bool,
-    pub first_day: Option<f64>,
     pub series: ProgressSeries,
     pub areas: Vec<String>,
     pub next: Vec<NextItem>,
+    /// Items in progress, the longest without a recorded change first. Also those that are
+    /// not quiet yet: they can become so while the view is open.
     pub quiet: Vec<QuietItem>,
     pub active_items: Vec<ActiveItem>,
 }
@@ -152,9 +210,10 @@ pub struct ProgressPiece {
 pub struct SharedItem {
     pub pieces: Vec<u32>,
     pub state: ItemState,
-    pub added_day: Option<u32>,
+    pub added_slot: Option<u32>,
     pub added_later: bool,
-    pub finished_day: Option<u32>,
+    pub finished_slot: Option<u32>,
+    pub took_minutes: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -287,27 +346,40 @@ fn parse_archive_date(folder: &str) -> (Option<String>, Option<f64>) {
     }
 }
 
-/// Map an epoch ms timestamp into the local day bucket defined by `day_starts`.
-///
-/// `day_starts` is sorted oldest-first (e.g., 183 midnight timestamps covering 182 days).
-/// Returns:
-/// - `None` if `ts_ms` is before `day_starts[0]` (counts in `series.before`)
-/// - `Some(idx)` where `idx` is in `0..day_count`
-fn day_bucket(ts_ms: f64, day_starts: &[f64]) -> Option<u32> {
-    if day_starts.len() < 2 {
+/// The slot that a timestamp falls into. `slot_starts` holds sorted boundaries, any distance
+/// apart: slot `i` lies between boundary `i` and `i + 1`, and the last boundary is now.
+/// `None` means before the first boundary. A time after the last one, which happens when a
+/// clock was set back, counts in the last slot.
+fn slot_of(ts_ms: f64, slot_starts: &[f64]) -> Option<u32> {
+    if slot_starts.len() < 2 || ts_ms < slot_starts[0] {
         return None;
     }
-    let day_count = day_starts.len() - 1;
-    if ts_ms < day_starts[0] {
-        return None;
-    }
-    // partition_point finds the first index where start > ts_ms; subtracting 1 gives the day.
-    let pos = day_starts.partition_point(|&start| start <= ts_ms);
-    if pos == 0 {
-        None
-    } else {
-        Some((pos - 1).min(day_count - 1) as u32)
-    }
+    let after = slot_starts.partition_point(|&start| start <= ts_ms);
+    Some((after - 1).min(slot_starts.len() - 2) as u32)
+}
+
+/// Whole minutes between two times, 0 when the clock went back in between.
+fn minutes_between(from_ms: f64, to_ms: f64) -> u32 {
+    ((to_ms - from_ms).max(0.0) / MS_PER_MINUTE).floor() as u32
+}
+
+fn quiet_minutes(row: &IssueRow, now_ms: f64) -> u32 {
+    parse_ts_ms(&row.task.updated_at).map_or(0, |updated_ms| minutes_between(updated_ms, now_ms))
+}
+
+fn is_added_later(created_ms: f64, first_ms: Option<f64>) -> bool {
+    first_ms
+        .is_some_and(|first| created_ms - first > f64::from(ADDED_LATER_MINUTES) * MS_PER_MINUTE)
+}
+
+/// Close time, and the minutes since the start if bd recorded one.
+fn finished_at(row: &IssueRow) -> Option<(f64, Option<u32>)> {
+    let closed_ms = row.closed_at.as_deref().and_then(parse_ts_ms)?;
+    let started_ms = row.started_at.as_deref().and_then(parse_ts_ms);
+    Some((
+        closed_ms,
+        started_ms.map(|started_ms| minutes_between(started_ms, closed_ms)),
+    ))
 }
 
 fn truncate_chars(text: &str, max_chars: usize) -> String {
@@ -329,13 +401,13 @@ fn area_labels(row: &IssueRow) -> impl Iterator<Item = &str> {
         .filter(|area| !area.is_empty())
 }
 
-/// Pure aggregation of Beads rows + OpenSpec changes + checklists over local `day_starts`.
+/// Pure aggregation of Beads rows + OpenSpec changes + checklists over the boundaries in `slot_starts`.
 #[allow(clippy::too_many_arguments)]
 pub fn aggregate(
     rows: &[&IssueRow],
     changes: &[ChangeInfo],
     checklists: &HashMap<String, ChecklistRead>,
-    day_starts: &[f64],
+    slot_starts: &[f64],
     items_error: Option<String>,
     plans_error: Option<String>,
     revision: u32,
@@ -343,7 +415,7 @@ pub fn aggregate(
     transport: String,
 ) -> ProgressOverview {
     let items = Items::new(rows.to_vec());
-    let now_ms = day_starts.last().copied().unwrap_or(0.0);
+    let now_ms = slot_starts.last().copied().unwrap_or(0.0);
 
     // Split active and archived OpenSpec changes.
     let mut active_changes: Vec<&ChangeInfo> = Vec::new();
@@ -641,7 +713,7 @@ pub fn aggregate(
         }
     }
 
-    // Compute per-piece first_day, series, next, quiet, active_items.
+    // Compute per-piece series, next, quiet, active_items.
     let mut piece_first_ms: Vec<Option<f64>> = vec![None; builders.len()];
     let mut pieces: Vec<ProgressPiece> = Vec::with_capacity(builders.len());
 
@@ -659,8 +731,7 @@ pub fn aggregate(
         }
         piece_first_ms[p_idx] = first_ms;
 
-        let mut before = DayCount::default();
-        let mut day_map: BTreeMap<u32, DayCount> = BTreeMap::new();
+        let mut series = SeriesBuilder::new(slot_starts);
 
         let mut next_candidates: Vec<NextItem> = Vec::new();
         let mut quiet_candidates: Vec<QuietItem> = Vec::new();
@@ -673,43 +744,11 @@ pub fn aggregate(
             };
 
             if let Some(created_ms) = parse_ts_ms(&row.task.created_at) {
-                let is_late = first_ms.is_some_and(|start| created_ms - start >= LATE_ADD_DAYS_MS);
-                match day_bucket(created_ms, day_starts) {
-                    None => {
-                        before.added += 1;
-                        if is_late {
-                            before.added_later += 1;
-                        }
-                    }
-                    Some(day) => {
-                        let entry = day_map.entry(day).or_insert(DayCount {
-                            day,
-                            added: 0,
-                            added_later: 0,
-                            finished: 0,
-                        });
-                        entry.added += 1;
-                        if is_late {
-                            entry.added_later += 1;
-                        }
-                    }
-                }
+                series.add(created_ms, is_added_later(created_ms, first_ms));
             }
-
             if state == ItemState::Done {
-                if let Some(closed_ms) = row.closed_at.as_deref().and_then(parse_ts_ms) {
-                    match day_bucket(closed_ms, day_starts) {
-                        None => before.finished += 1,
-                        Some(day) => {
-                            let entry = day_map.entry(day).or_insert(DayCount {
-                                day,
-                                added: 0,
-                                added_later: 0,
-                                finished: 0,
-                            });
-                            entry.finished += 1;
-                        }
-                    }
+                if let Some((closed_ms, took)) = finished_at(row) {
+                    series.finish(closed_ms, took);
                 }
             }
 
@@ -723,16 +762,12 @@ pub fn aggregate(
             }
 
             if state == ItemState::Active {
-                let quiet_days = parse_ts_ms(&row.task.updated_at)
-                    .map(|updated_ms| ((now_ms - updated_ms).max(0.0) / MS_PER_DAY).floor() as u32)
-                    .unwrap_or(0);
-                if quiet_days >= QUIET_THRESHOLD_DAYS {
-                    quiet_candidates.push(QuietItem {
-                        id: row.task.id.clone(),
-                        title: clean_item_title(&row.task.title),
-                        quiet_days,
-                    });
-                }
+                let quiet_minutes = quiet_minutes(row, now_ms);
+                quiet_candidates.push(QuietItem {
+                    id: row.task.id.clone(),
+                    title: clean_item_title(&row.task.title),
+                    quiet_minutes,
+                });
                 active_candidates.push(ActiveItem {
                     id: row.task.id.clone(),
                     title: clean_item_title(&row.task.title),
@@ -741,7 +776,7 @@ pub fn aggregate(
                     piece_kind: Some(builder.kind),
                     priority: row.task.priority,
                     updated_at: row.task.updated_at.clone(),
-                    quiet_days,
+                    quiet_minutes,
                     status: row.task.status.clone(),
                 });
             }
@@ -755,7 +790,8 @@ pub fn aggregate(
         });
         next_candidates.truncate(MAX_NEXT_PER_PIECE);
 
-        quiet_candidates.sort_by(|a, b| b.quiet_days.cmp(&a.quiet_days).then(a.id.cmp(&b.id)));
+        quiet_candidates
+            .sort_by(|a, b| b.quiet_minutes.cmp(&a.quiet_minutes).then(a.id.cmp(&b.id)));
         quiet_candidates.truncate(MAX_QUIET_PER_PIECE);
 
         active_candidates.sort_by(|a, b| {
@@ -777,12 +813,7 @@ pub fn aggregate(
             counts,
             checklist: builder.checklist,
             checklist_error: builder.checklist_error,
-            first_day: first_ms,
-            series: ProgressSeries {
-                counts,
-                before,
-                days: day_map.into_values().collect(),
-            },
+            series: series.build(counts),
             areas: builder.areas.into_iter().collect(),
             next: next_candidates,
             quiet: quiet_candidates,
@@ -801,36 +832,29 @@ pub fn aggregate(
         };
         let row = items.rows[i];
         let created_ms = parse_ts_ms(&row.task.created_at);
-        let added_day = created_ms.and_then(|ms| day_bucket(ms, day_starts));
+        let added_slot = created_ms.and_then(|ms| slot_of(ms, slot_starts));
         let earliest_piece_start = piece_list
             .iter()
             .filter_map(|&p| piece_first_ms[p])
             .fold(None::<f64>, |acc, v| Some(acc.map_or(v, |cur| cur.min(v))));
-        let added_later = created_ms
-            .zip(earliest_piece_start)
-            .is_some_and(|(c, s)| c - s >= LATE_ADD_DAYS_MS);
-        let finished_day = if state == ItemState::Done {
-            row.closed_at
-                .as_deref()
-                .and_then(parse_ts_ms)
-                .and_then(|ms| day_bucket(ms, day_starts))
-        } else {
-            None
-        };
+        let added_later = created_ms.is_some_and(|ms| is_added_later(ms, earliest_piece_start));
+        let finished = (state == ItemState::Done)
+            .then(|| finished_at(row))
+            .flatten();
         shared.push(SharedItem {
             pieces: piece_list.iter().map(|&p| p as u32).collect(),
             state,
-            added_day,
+            added_slot,
             added_later,
-            finished_day,
+            finished_slot: finished.and_then(|(ms, _)| slot_of(ms, slot_starts)),
+            took_minutes: finished.and_then(|(_, took)| took),
         });
     }
     notes.shared_count = shared.len() as u32;
 
     // Outside-plans series.
     let mut outside_counts = StateCounts::default();
-    let mut outside_before = DayCount::default();
-    let mut outside_day_map: BTreeMap<u32, DayCount> = BTreeMap::new();
+    let mut outside = SeriesBuilder::new(slot_starts);
     for &i in &outside_indices {
         let row = items.rows[i];
         let Role::Item(state) = items.roles[i] else {
@@ -838,41 +862,15 @@ pub fn aggregate(
         };
         outside_counts.add(state);
         if let Some(created_ms) = parse_ts_ms(&row.task.created_at) {
-            match day_bucket(created_ms, day_starts) {
-                None => outside_before.added += 1,
-                Some(day) => {
-                    let entry = outside_day_map.entry(day).or_insert(DayCount {
-                        day,
-                        added: 0,
-                        added_later: 0,
-                        finished: 0,
-                    });
-                    entry.added += 1;
-                }
-            }
+            outside.add(created_ms, false);
         }
         if state == ItemState::Done {
-            if let Some(closed_ms) = row.closed_at.as_deref().and_then(parse_ts_ms) {
-                match day_bucket(closed_ms, day_starts) {
-                    None => outside_before.finished += 1,
-                    Some(day) => {
-                        let entry = outside_day_map.entry(day).or_insert(DayCount {
-                            day,
-                            added: 0,
-                            added_later: 0,
-                            finished: 0,
-                        });
-                        entry.finished += 1;
-                    }
-                }
+            if let Some((closed_ms, took)) = finished_at(row) {
+                outside.finish(closed_ms, took);
             }
         }
     }
-    let outside = ProgressSeries {
-        counts: outside_counts,
-        before: outside_before,
-        days: outside_day_map.into_values().collect(),
-    };
+    let outside = outside.build(outside_counts);
 
     // Global active items (in_progress / hooked) across open plans, groups, and outside work.
     let mut active_items: Vec<ActiveItem> = Vec::new();
@@ -881,9 +879,6 @@ pub fn aggregate(
             continue;
         }
         let first_piece = item_piece_indices[i].first().copied();
-        let quiet_days = parse_ts_ms(&row.task.updated_at)
-            .map(|updated_ms| ((now_ms - updated_ms).max(0.0) / MS_PER_DAY).floor() as u32)
-            .unwrap_or(0);
         active_items.push(ActiveItem {
             id: row.task.id.clone(),
             title: clean_item_title(&row.task.title),
@@ -892,7 +887,7 @@ pub fn aggregate(
             piece_kind: first_piece.map(|p| pieces[p].kind),
             priority: row.task.priority,
             updated_at: row.task.updated_at.clone(),
-            quiet_days,
+            quiet_minutes: quiet_minutes(row, now_ms),
             status: row.task.status.clone(),
         });
     }

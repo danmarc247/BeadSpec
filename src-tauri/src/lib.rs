@@ -70,7 +70,10 @@ pub struct ShortcutStatus {
 }
 
 pub fn make_specta_builder() -> Builder<tauri::Wry> {
-    let builder = Builder::<tauri::Wry>::new().typ::<follow::FocusRequest>();
+    let builder = Builder::<tauri::Wry>::new()
+        .typ::<follow::FocusRequest>()
+        .constant("QUIET_MINUTES", progress::QUIET_MINUTES)
+        .constant("ADDED_LATER_MINUTES", progress::ADDED_LATER_MINUTES);
     builder.commands(tauri_specta::collect_commands![
         commands::write::create_task,
         commands::write::update_task_field,

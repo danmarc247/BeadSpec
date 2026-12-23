@@ -39,6 +39,9 @@ pub struct IssueRow {
     pub description_first_line: Option<String>,
     /// The whole `description`, kept only for issues that wait for an answer.
     pub question: Option<String>,
+    /// RFC 3339 timestamp when work on the issue began. bd sets it with `in_progress`, so it
+    /// is missing for issues that were closed straight away.
+    pub started_at: Option<String>,
     /// RFC 3339 timestamp when the issue was closed, if closed.
     pub closed_at: Option<String>,
     /// Reason recorded when the issue was closed, if any.
@@ -120,6 +123,10 @@ impl IssueRow {
             .filter(|text| !text.trim().is_empty())
             .filter(|_| task.status != "closed" && task.labels.iter().any(|l| l == "human"))
             .map(str::to_owned);
+        let started_at = value["started_at"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
         let closed_at = value["closed_at"]
             .as_str()
             .filter(|s| !s.is_empty())
@@ -162,6 +169,7 @@ impl IssueRow {
             openspec_change,
             description_first_line,
             question,
+            started_at,
             closed_at,
             close_reason,
             defer_until,
@@ -182,6 +190,7 @@ impl IssueRow {
             && self.openspec_change == other.openspec_change
             && self.description_first_line == other.description_first_line
             && self.question == other.question
+            && self.started_at == other.started_at
             && self.closed_at == other.closed_at
             && self.close_reason == other.close_reason
             && self.defer_until == other.defer_until

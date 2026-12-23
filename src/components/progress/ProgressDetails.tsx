@@ -1,6 +1,7 @@
 import type { ProgressOverview } from '../../bindings'
 import type { ForecastResult } from '../../lib/progress/forecast'
 import type { OverviewSummary } from '../../lib/progress/measures'
+import { FORECAST_DAYS, formatPoint } from '../../lib/progress/time'
 
 interface ProgressDetailsProps {
   overview: ProgressOverview
@@ -129,19 +130,19 @@ export function ProgressDetails({ overview, summary, forecast }: ProgressDetails
           </div>
         )}
 
-        {/* Weekly pace numbers behind the forecast */}
-        {forecast.weeks.length > 0 && (
+        {/* The numbers behind the forecast */}
+        {forecast.hours.length > 0 && (
           <div className="@regular:col-span-2">
             <h3 className="font-semibold text-(--color-fg)">
-              Weekly pace ({forecast.fullWeeks} full weeks)
+              Active hours of the last {FORECAST_DAYS} days ({forecast.hours.length})
             </h3>
-            <div className="mt-1.5 flex flex-wrap gap-2 font-mono text-2xs">
-              {forecast.weeks.map((w) => (
+            <div className="mt-1.5 flex max-h-40 flex-wrap gap-2 overflow-y-auto font-mono text-2xs">
+              {forecast.hours.map((hour) => (
                 <span
-                  key={w.weekIndex}
+                  key={hour.at}
                   className="rounded-sm border border-(--color-border) bg-(--color-surface) px-2 py-1"
                 >
-                  W-{w.weekIndex + 1}: +{w.finished} done / -{w.addedLater} added (net {w.net})
+                  {formatPoint(hour.at, '24h')}: +{hour.finished} done / -{hour.addedLater} added (net {hour.net})
                 </span>
               ))}
             </div>
