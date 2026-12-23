@@ -11,17 +11,14 @@ const LIST_ITEM = /^(?:([-*])|\d+\.) (.+)$/
 /** Plain text in the document format of Jira Cloud, with real lists. */
 export function toDocument(description: string) {
   const content: Array<{ type: string; content: unknown[] }> = []
-  let list: { type: string; content: unknown[] } | null = null
+  let listType: string | null = null
   for (const line of description.split('\n')) {
     const item = LIST_ITEM.exec(line)
-    if (!item) {
-      if (line) content.push(text(line))
-      list = null
-      continue
-    }
-    const type = item[1] ? 'bulletList' : 'orderedList'
-    if (list?.type !== type) content.push(list = { type, content: [] })
-    list.content.push({ type: 'listItem', content: [text(item[2])] })
+    const type = item ? (item[1] ? 'bulletList' : 'orderedList') : null
+    if (type && type !== listType) content.push({ type, content: [] })
+    if (item) content[content.length - 1].content.push({ type: 'listItem', content: [text(item[2])] })
+    else if (line) content.push(text(line))
+    listType = type
   }
   return { type: 'doc', version: 1, content }
 }
