@@ -3,7 +3,7 @@ import { ISSUE, expect, issueRow, mainNav, openTab, openView, test, workspaceTab
 
 const commandsAsked = (page: Page) => page.evaluate(() => window.__DEMO__!.calls.map(call => call.command))
 
-test.describe('Modular Platform Mode & PM Mode Preset', () => {
+test.describe('Parts of the app and roles', () => {
   test('toggling OpenSpec, Gas City, and Git views off hides them cleanly while remaining views work', async ({
     page,
     openDemo,
@@ -18,10 +18,12 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
     // Open Settings and toggle OpenSpec, Gas City, and Git & PR / Code views OFF
     await page.getByRole('button', { name: 'Settings' }).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByText('Modules & Workspace Mode')).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Your view' })).toBeVisible()
 
     // Upstream task source defaults to None (always works)
-    await expect(dialog.getByRole('radio', { name: /None/ })).toHaveAttribute('aria-checked', 'true')
+    await dialog.getByRole('button', { name: 'Task source' }).click()
+    await expect(dialog.getByRole('radio', { name: 'None' })).toBeChecked()
+    await dialog.getByRole('button', { name: 'Your view' }).click()
 
     await dialog.getByRole('switch', { name: 'OpenSpec' }).click()
     await dialog.getByRole('switch', { name: 'Gas City' }).click()
@@ -49,7 +51,7 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
     await expect(page.locator('[data-tour="progress-main"]')).toBeVisible()
   })
 
-  test('applying PM Mode preset hides Code flows & GitNexus pill and redirects off hidden view cleanly', async ({
+  test('choosing project manager hides Code flows & GitNexus pill and redirects off hidden view cleanly', async ({
     page,
     openDemo,
   }) => {
@@ -58,11 +60,11 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
     await expect(page.getByText('ImportTides').first()).toBeVisible()
     await expect(page.getByRole('button', { name: /^GitNexus/ })).toBeVisible()
 
-    // Apply PM Mode preset from Settings
+    // Choose the role in Settings
     await page.getByRole('button', { name: 'Settings' }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('button', { name: /PM Mode/ }).click()
-    await expect(dialog.getByRole('button', { name: /PM Mode/ })).toHaveAttribute('aria-pressed', 'true')
+    await dialog.getByText('For project managers').click()
+    await expect(dialog.getByRole('radio', { name: /For project managers/ })).toBeChecked()
     await expect(dialog.getByRole('switch', { name: 'Git & PR / Code views' })).toHaveAttribute('aria-checked', 'false')
     await expect(dialog.getByRole('switch', { name: 'OpenSpec' })).toHaveAttribute('aria-checked', 'true')
     await expect(dialog.getByRole('switch', { name: 'Gas City' })).toHaveAttribute('aria-checked', 'true')
@@ -75,10 +77,10 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
     await expect(mainNav(page).getByRole('button', { name: 'OpenSpec', exact: true })).toBeVisible()
     await expect(mainNav(page).getByRole('button', { name: 'Gas City', exact: true })).toBeVisible()
 
-    // Customizing a toggle switches preset to Custom
+    // Switching one part says that it differs from the role
     await page.getByRole('button', { name: 'Settings' }).click()
     await dialog.getByRole('switch', { name: 'Gas City' }).click()
-    await expect(dialog.getByText('Custom, based on PM Mode')).toBeVisible()
+    await expect(dialog.getByText('You changed some of the parts below.')).toBeVisible()
   })
 
   test('opening openspec-only demo scenario lands cleanly on OpenSpec without errors', async ({
@@ -148,7 +150,7 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
   test('manager mode shows no Git details in any view and never asks Git or GitNexus', async ({ page, openDemo }) => {
     await openDemo()
     await page.getByRole('button', { name: 'Settings' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: /PM Mode/ }).click()
+    await page.getByRole('dialog').getByText('For project managers').click()
     await page.getByRole('dialog').getByRole('button', { name: 'Close settings' }).click()
     const before = (await commandsAsked(page)).length
 
@@ -168,7 +170,7 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
     await openTab(page, 'Code changes')
     await expect(page.getByRole('region', { name: 'Commits' })).toBeVisible()
     await page.getByRole('button', { name: 'Settings' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: /PM Mode/ }).click()
+    await page.getByRole('dialog').getByText('For project managers').click()
     await page.getByRole('dialog').getByRole('button', { name: 'Close settings' }).click()
     await expect(page.getByRole('tab', { name: 'Code changes' })).toHaveCount(0)
     await expect(page.getByRole('tab', { name: 'Requirements' })).toHaveAttribute('aria-selected', 'true')
@@ -191,4 +193,22 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
     await dialog.getByRole('switch', { name: 'Gas City' }).click()
     await expect.poll(knobInside).toEqual({ inside: true, right: false })
   })
+})
+
+test('every settings page fits its window, also in a small one', async ({ page, openDemo }) => {
+  for (const [width, height] of [[1280, 800], [700, 560]]) {
+    await page.setViewportSize({ width, height })
+    await openDemo()
+    await page.getByRole('button', { name: 'Settings' }).click()
+    const dialog = page.getByRole('dialog')
+    const pages = dialog.getByRole('navigation', { name: 'Settings pages' }).getByRole('button')
+    await expect(pages.first()).toBeVisible()
+    for (const entry of await pages.all()) {
+      await entry.click()
+      const content = dialog.locator('[data-settings-section]')
+      await expect(content).toBeVisible()
+      expect(await content.evaluate(element => element.scrollWidth - element.clientWidth), await entry.textContent() ?? '').toBe(0)
+      expect(await content.evaluate(element => element.clientHeight)).toBeGreaterThan(150)
+    }
+  }
 })

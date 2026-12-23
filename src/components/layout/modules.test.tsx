@@ -188,18 +188,21 @@ describe('Settings', () => {
   it('says that a chosen task source does not sync yet', async () => {
     await open({ modules: { enableUpstreamTracker: true, upstreamTracker: 'linear' } })
     await click(find('button', 'Settings'))
-    expect(find('[role=radio]', 'Linear').getAttribute('aria-checked')).toBe('true')
+    await click(find('button', 'Task source'))
+    expect(document.querySelector<HTMLInputElement>('input[value=linear]')!.checked).toBe(true)
     expect(text()).toContain('BeadSpec does not sync with Linear yet')
-    await click(find('[role=radio]', /None/))
+    await click(document.querySelector('input[value=none]')!)
     expect(text()).not.toContain('does not sync with')
   })
 
-  it('does not call it the Developer preset when an older version had OpenSpec off', async () => {
+  it('says that the parts are not the usual ones when an older version had OpenSpec off', async () => {
     await open({ settings: { features: { openspec: false, ruflo: true } } })
     expect(nav()).not.toContain('OpenSpec')
     await press({ key: ',', ctrlKey: true })
     expect(find('[role=switch]', 'OpenSpec').getAttribute('aria-checked')).toBe('false')
-    expect(find('button', /^Developer/).getAttribute('aria-pressed')).toBe('false')
-    expect(text()).toContain('Custom')
+    expect(text()).toContain('You changed some of the parts below.')
+    await click(find('button', 'Use the usual parts again'))
+    expect(find('[role=switch]', 'OpenSpec').getAttribute('aria-checked')).toBe('true')
+    expect(text()).not.toContain('You changed some')
   })
 })

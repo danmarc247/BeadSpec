@@ -109,7 +109,7 @@ test('an issue filed by a worker names the worker once', async ({ page, openDemo
   const row = issueRow(page, 'Outdated image decoder has a known vulnerability')
   await expect(row).toBeVisible()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /PM Mode/ }).click()
+  await page.getByRole('dialog').getByText('For project managers').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Close settings' }).click()
   await expect(row.getByText('audit', { exact: true })).toHaveCount(1)
 })

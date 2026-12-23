@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { GitnexusError, GitnexusState, GitnexusStatus } from '../../bindings'
 import { useToolsReport } from '../../hooks/useTools'
 import { HelpLink } from '../help/HelpLink'
-import { openSettingsDialog } from '../settings/SettingsDialog'
+import { openSettingsPage } from '../settings/SettingsDialog'
 import { ToolManager } from '../tools/ToolManager'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
@@ -152,7 +152,7 @@ function SetupCard({ project, installed, unsupported }: { project: string; insta
                   >
                     Look again
                   </Button>
-                  <Button variant="link" className="text-xs" onClick={openSettingsDialog}>Set its path in Settings</Button>
+                  <Button variant="link" className="text-xs" onClick={() => openSettingsPage('paths', 'gitnexus')}>Set its path in Settings</Button>
                 </div>
               </>
             )}

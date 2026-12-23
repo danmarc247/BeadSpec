@@ -34,7 +34,7 @@ export interface ActionServices {
   copy: (text: string, what: string) => void
   newIssue: (parent?: IssueInfo) => void
   show: (state: Partial<AppHashState>) => void
-  openSettings: (section?: string) => void
+  openSettings: (section?: string, setting?: string) => void
   openHelp: () => void
   openShortcuts: () => void
   switchProject: () => void

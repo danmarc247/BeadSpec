@@ -45,6 +45,23 @@ for (const theme of THEMES) {
       ).toEqual([])
     })
 
+    test('renders every settings page and its search with accessible contrast', async ({ page, openDemo }) => {
+      await openDemo({ theme })
+      await page.getByRole('button', { name: 'Settings' }).click()
+      const dialog = page.getByRole('dialog')
+      const pages = dialog.getByRole('navigation', { name: 'Settings pages' }).getByRole('button')
+      await expect(pages.first()).toBeVisible()
+      for (const entry of await pages.all()) {
+        await entry.click()
+        await page.waitForTimeout(200)
+        const { checked, failures } = await auditRegionContrast(page, '[data-tour=settings]')
+        expect(checked).toBeGreaterThan(8)
+        expect(failures, await entry.textContent() ?? '').toEqual([])
+      }
+      await dialog.getByRole('searchbox').fill('path')
+      expect((await auditRegionContrast(page, '[data-tour=settings]')).failures).toEqual([])
+    })
+
     test('renders the help and the GitNexus pages with accessible contrast', async ({ page, openDemo }) => {
       await openDemo({ theme, gitnexus: 'too-large' })
       await openView(page, 'Code flows')

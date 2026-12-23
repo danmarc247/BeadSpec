@@ -55,14 +55,10 @@ const previewPriority = async (page: Page) => {
   await expect(page.getByRole('dialog', { name: /^Set priority to/ })).toContainText('2 issues will change')
 }
 
-const openSettings = async (page: Page, section?: string) => {
+const openSettings = async (page: Page, section: string) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await expect(dialog(page)).toBeVisible()
-  // The first section shows without scrolling, below the title of the dialog.
-  if (section && section !== SETTINGS[0]) {
-    const heading = dialog(page).getByRole('heading', { name: section, exact: true }).first()
-    await heading.evaluate(element => element.scrollIntoView({ block: 'start' }))
-  }
+  await dialog(page).getByRole('button', { name: section, exact: true }).click()
+  await expect(dialog(page).getByRole('heading', { name: section, exact: true })).toBeVisible()
 }
 
 const openCityTab = async (page: Page, tab: string) => {
@@ -114,10 +110,7 @@ const previewCommand = async (page: Page, action: string, tool: string) => {
 
 const WSL = '\\\\wsl.localhost\\Ubuntu\\home\\dev\\code\\breakwater'
 const SSH = 'ssh://build-box/srv/city/lighthouse'
-const SETTINGS = [
-  'Modules & Workspace Mode', 'Integrations', 'Binary Paths', 'Identity', 'Quick Capture',
-  'Appearance', 'Tooltips', 'Tools & Updates', 'Notifications',
-]
+const SETTINGS = ['Your view', 'Appearance', 'Notifications', 'Quick Capture', 'Tools & Updates', 'Task source', 'Coding agents', 'Binary Paths']
 
 const VIEWS: Stop[] = [
   {
@@ -495,6 +488,14 @@ const DIALOGS: Stop[] = [
     name: `settings-${section.toLowerCase().replace(/[^a-z]+/g, '-')}`,
     prepare: page => openSettings(page, section),
   })),
+  {
+    name: 'settings-search',
+    prepare: async page => {
+      await openSettings(page, 'Your view')
+      await dialog(page).getByRole('searchbox', { name: 'Search settings' }).fill('path')
+      await expect(dialog(page).getByRole('button', { name: /dolt/ })).toBeVisible()
+    },
+  },
   {
     name: 'gas-city-setup-install',
     query: { gascity: 'not-installed' },

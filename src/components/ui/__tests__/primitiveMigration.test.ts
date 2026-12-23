@@ -19,6 +19,7 @@ function filesUnder(relativeDir: string): string[] {
 const rawPrimitiveExceptions = new Set([
   'src/components/ui/Button.tsx',
   'src/components/ui/IconButton.tsx',
+  'src/components/ui/Switch.tsx',
 ])
 
 // Drawings of data, which no icon can replace.

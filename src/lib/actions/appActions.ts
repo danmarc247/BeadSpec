@@ -57,7 +57,7 @@ const setting = (section: string, label: string, keywords: string): SimpleAction
   id: `settings.${settingId(section === label ? section : `${section} ${label}`)}`,
   group: 'settings', label: section === label ? `Settings › ${section}` : `Settings › ${section} › ${label}`,
   icon: 'Settings', keywords, level: 'A', undo: 'nothing',
-  run: ({ services }) => services.openSettings(section),
+  run: ({ services }) => services.openSettings(section, section === label ? undefined : label),
 })
 
 const SETTINGS: SimpleAction[] = SETTINGS_INDEX.flatMap(({ section, keywords, settings }) => [
