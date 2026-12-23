@@ -84,7 +84,7 @@ function StatusFilterPill({
         </Button>
       </Popover.Trigger>
 
-      <Popover.Content align="start" className="py-1.5 min-w-40 bg-(--color-bg)">
+      <Popover.Content align="start" className="flex min-w-40 flex-col py-1.5 bg-(--color-bg)">
         {ACTIVE_STATUS_OPTIONS.map(opt => {
           const isActive = active.includes(opt.value)
           const count = counts[opt.value] ?? 0

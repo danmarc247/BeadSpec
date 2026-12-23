@@ -37,7 +37,7 @@ export function PrioritySelector({ task, project }: Props) {
         </Button>
       </Popover.Trigger>
 
-      <Popover.Content align="start" className="py-1 min-w-[140px]">
+      <Popover.Content align="start" className="flex min-w-[140px] flex-col py-1">
         {PRIORITIES.map(({ value: p, name }) => (
           <Button
             key={p}

@@ -16,7 +16,7 @@ export function CountingHelp() {
       </Popover.Trigger>
       <Popover.Content
         align="start"
-        className="max-h-[75vh] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto p-4 text-sm"
+        className="w-[min(28rem,calc(100vw-2rem))] p-4 text-sm"
       >
         <h3 className="text-sm font-semibold text-(--color-fg)">How progress is counted</h3>
         <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-(--color-fg-muted)">

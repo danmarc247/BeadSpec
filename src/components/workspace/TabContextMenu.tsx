@@ -41,7 +41,7 @@ export function TabContextMenu({ taskId, paneId, x, y, onDismiss }: TabContextMe
         side="bottom"
         sideOffset={0}
         onOpenAutoFocus={(event) => event.preventDefault()}
-        className="min-w-[180px] rounded border-(--color-border-strong) bg-(--color-surface-hi) py-1 shadow-lg"
+        className="flex min-w-[180px] flex-col rounded border-(--color-border-strong) bg-(--color-surface-hi) py-1 shadow-lg"
       >
         {item('Close', () => closeTab(paneId, taskId))}
         {item('Close Others', () => closeOthers(paneId, taskId))}

@@ -1,0 +1,55 @@
+import type { Locator, Page } from '@playwright/test'
+import { ISSUE, expect, issueRow, openTab, openView, test, workspaceTabs } from './demo'
+
+// Faults that only show in a real browser: cut-off text, parts past the window, columns
+// that do not line up. The smallest usual laptop window makes most of them visible.
+test.use({ viewport: { width: 1280, height: 800 } })
+
+const box = async (locator: Locator) => (await locator.boundingBox())!
+const isInWindow = async (page: Page, locator: Locator) => {
+  const { x, y, width, height } = await box(locator)
+  const size = page.viewportSize()!
+  return x >= 0 && y >= 0 && x + width <= size.width && y + height <= size.height
+}
+
+test('side panels reach from the top to the bottom of the window', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'Memory')
+  await page.getByRole('button', { name: /^branch:main \(/ }).click()
+  await page.getByRole('button', { name: /^branch:main\|.*exclusion constraint/ }).first().click()
+  const panel = page.getByRole('dialog')
+  await expect.poll(() => box(panel)).toMatchObject({ y: 0, height: 800 })
+  await page.keyboard.press('Escape')
+
+  await openView(page, 'Health')
+  await openTab(page, 'Sessions')
+  await page.getByRole('button', { name: /^reservations API/ }).click()
+  await expect.poll(() => box(panel)).toMatchObject({ y: 0, height: 800 })
+})
+
+test('the counting rules of Progress open inside the window', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'Progress')
+  await page.getByRole('button', { name: 'How this is counted' }).click()
+  const rules = page.getByRole('dialog')
+  await expect(rules).toBeVisible()
+  await expect.poll(() => isInWindow(page, rules)).toBe(true)
+})
+
+test('short menus are as wide as their choices need', async ({ page, openDemo }) => {
+  await openDemo()
+  await issueRow(page, ISSUE.title).click()
+  const menuWidth = async () => (await box(page.getByRole('dialog'))).width
+  for (const name of ['in progress', 'Priority: Critical']) {
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect.poll(menuWidth).toBeLessThan(200)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+  }
+  await workspaceTabs(page).click({ button: 'right' })
+  await expect.poll(menuWidth).toBeLessThan(200)
+  await page.keyboard.press('Escape')
+  await openView(page, 'OpenSpec')
+  await page.getByRole('button', { name: 'Status', exact: true }).click()
+  await expect.poll(menuWidth).toBeLessThan(200)
+})

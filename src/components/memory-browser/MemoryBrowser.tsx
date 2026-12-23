@@ -181,9 +181,9 @@ function MemoryDrawer({ entry, shownKey, namespace, onClose }: { entry: MemoryEn
   })
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose() }}>
-      <Dialog.Content className="left-auto right-0 top-0 h-full w-96 max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-4">
+      <Dialog.Content className="left-auto right-0 top-0 h-full max-h-none w-96 max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-4">
         <Dialog.Header className="sr-only">Memory entry details</Dialog.Header>
-        <Button variant="ghost" size="xs" onClick={onClose} className="mb-4 h-auto border-0 text-(--color-fg-subtle) hover:text-(--color-fg-muted)">Close</Button>
+        <Button variant="ghost" size="xs" onClick={onClose} className="-ml-2 mb-4 h-auto self-start border-0 text-(--color-fg-subtle) hover:text-(--color-fg-muted)">Close</Button>
         <div className="break-all font-mono text-xs text-(--color-fg-muted)">{shownKey}</div>
         <div className="mt-3 flex flex-wrap gap-1">
           {Object.entries(facets).filter(([k]) => !['raw', 'rest'].includes(k)).map(([k, v]) => v != null && (
