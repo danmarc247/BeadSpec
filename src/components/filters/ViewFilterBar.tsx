@@ -56,9 +56,24 @@ export function ViewFilterBar<T>({ view }: { view: ViewFiltersHandle<T> }) {
 }
 
 function FilterControl<T>({ view, filter }: { view: ViewFiltersHandle<T>; filter: Filter<T> }) {
-  const { state, options, update } = view
+  const { state, total, options, update, searchRef } = view
   const { id, label } = filter
+  const available = filter.kind === 'date' ? [] : options(id)
+  const selected = filter.kind === 'choice'
+    ? state.choices[id] ?? []
+    : state.yesNo[id] === undefined ? [] : [state.yesNo[id] ? 'yes' : 'no']
+  // A menu is only in the way when each of its options keeps every row, or none.
+  const isShown = filter.kind === 'date' || selected.length > 0
+    || available.some(({ count }) => count > 0 && count < total)
 
+  // A menu can go away because of a choice in it, and the focus with it.
+  const wasShown = useRef(isShown)
+  useEffect(() => {
+    if (wasShown.current && !isShown && document.activeElement === document.body) searchRef.current?.focus()
+    wasShown.current = isShown
+  }, [isShown, searchRef])
+
+  if (!isShown) return null
   if (filter.kind === 'date') {
     return (
       <FilterMenu label={label} selected={state.dates[id] ? 1 : 0}>
@@ -66,14 +81,6 @@ function FilterControl<T>({ view, filter }: { view: ViewFiltersHandle<T>; filter
       </FilterMenu>
     )
   }
-
-  const available = options(id)
-  const selected = filter.kind === 'choice'
-    ? state.choices[id] ?? []
-    : state.yesNo[id] === undefined ? [] : [state.yesNo[id] ? 'yes' : 'no']
-  // A filter that keeps every row, or none, is only in the way.
-  const canNarrow = available.filter(option => option.count > 0).length > 1
-  if (!canNarrow && selected.length === 0) return null
 
   if (filter.kind === 'choice' && !filter.single) {
     return (
@@ -138,6 +145,8 @@ function DateOptions<T>({ view, filter, close }: { view: ViewFiltersHandle<T>; f
             {name}
             <input
               type="date"
+              // Without it a fifth digit in the year empties the field.
+              max="9999-12-31"
               value={value ?? ''}
               onChange={event => update(current => withDateRange(current, id, change(event.target.value)))}
               className={cn(fieldClass, 'min-w-0 scheme-dark in-data-[theme=light]:scheme-light')}

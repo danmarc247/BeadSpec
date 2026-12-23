@@ -70,6 +70,19 @@ test('filters stay with their project and view', async ({ page, openDemo }) => {
   await expect(search).toHaveValue('maya')
 })
 
+test('a date can be typed, also with one digit too many', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'Activity')
+  await page.getByRole('button', { name: 'When', exact: true }).click()
+  const from = page.getByRole('textbox', { name: 'From' })
+  await from.focus()
+  await page.keyboard.type('01022026')
+  await expect(from).toHaveValue('2026-01-02')
+  await expect(page.getByRole('button', { name: 'Remove filter When: From Jan 2, 2026' })).toBeVisible()
+  await page.keyboard.type('7')
+  await expect(from).not.toHaveValue('')
+})
+
 test('the filter bar wraps in a narrow window', async ({ page, openDemo }) => {
   await page.setViewportSize({ width: 520, height: 800 })
   await openDemo()

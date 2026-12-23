@@ -198,6 +198,30 @@ describe('ViewFilterBar', () => {
     expect(find('button', 'Area, 1 selected')).toBeTruthy()
   })
 
+  it('offers the only value in the data when other rows have none', async () => {
+    const areas = (...values: Array<string | null>) => values.map((area, i) => ({ ...BERTHS[0], name: `Pier ${i}`, area: area as string }))
+    await render(<BerthView berths={areas('north', null)} />)
+    await click(find('button', 'Area'))
+    await click(find('[role=checkbox]', 'north, 1'))
+    expect(listed()).toEqual(['Pier 0'])
+  })
+
+  it('leaves out a menu whose values are all in every row', async () => {
+    const both = defineFilters<Berth>({ ...definition, filters: [{ kind: 'choice', id: 'area', label: 'Area', value: () => ['north', 'south'] }] })
+    await render(<BerthView berths={BERTHS} filters={both} />)
+    expect(findAll('button', 'Area')).toHaveLength(0)
+  })
+
+  it('moves the focus to the search box when a menu is no longer needed', async () => {
+    useViewFilterStore.setState({ projects: { '/projects/harbor': { berths: { choices: { size: ['small'] } } } } })
+    await render(<BerthView berths={BERTHS.slice(0, 1)} />)
+    await click(find('button', 'Size, 1 selected'))
+    await click(find('[role=radio]', 'Any'))
+    await wait()
+    expect(findAll('button', /^Size/)).toHaveLength(0)
+    expect(focused()).toBe('Search berths')
+  })
+
   it('shows nothing when there is nothing to filter', async () => {
     await render(<BerthView berths={[]} />)
     expect(document.querySelector('input')).toBeNull()
