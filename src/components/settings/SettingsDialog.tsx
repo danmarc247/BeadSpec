@@ -557,7 +557,7 @@ function NotificationsSection({ settings, updateSettings }: SectionProps) {
           {hasPlans && (
             <ToggleRow
               label="Plans and specs"
-              description="When all tasks of an OpenSpec plan are done, or the plan is closed."
+              description="When all tasks of an OpenSpec plan are done, or the plan is closed"
               checked={prefs.plans}
               onChange={plans => update({ plans })}
             />
