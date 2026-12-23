@@ -70,7 +70,7 @@ async function start({ prefs = {}, withPlans = true, live = true }: { prefs?: Pa
       },
       list_change_summaries: () => { calls.push('list_change_summaries'); return { revision: 1, beads_error: null, changes: structuredClone(plans) } },
       change_task_status: args => {
-        close(String(args.taskId))
+        close(String(args.issueId))
         return { optimistic_id: 'x', output: '' }
       },
     },
@@ -136,7 +136,7 @@ beforeEach(() => {
 afterEach(async () => {
   await setVisibility('visible')
   await pass(120_000)
-  useLiveModeStore.getState().reset()
+  await act(async () => useLiveModeStore.getState().reset())
   client.clear()
   await cleanUp()
 })
