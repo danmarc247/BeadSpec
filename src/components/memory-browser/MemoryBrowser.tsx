@@ -136,9 +136,9 @@ function NamespaceTree({ keys, selected, onSelect }: { keys: string[]; selected:
   return (
     <div className="space-y-1 overflow-auto">
       <Button variant="ghost" size="xs" onClick={() => onSelect('')} className={`h-auto w-full justify-start px-2 py-1 text-left ${selected === '' ? 'bg-(--color-surface-hi) text-(--color-fg)' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>All ({keys.length})</Button>
-      {tree.map(([path, count]) => (
-        <Button key={path} variant="ghost" size="xs" onClick={() => onSelect(path)} className={`h-auto w-full justify-start px-2 py-1 text-left font-mono text-2xs ${selected === path ? 'bg-(--color-accent-subtle) font-medium text-(--color-fg)' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>
-          {path} <span className="text-(--color-fg-subtle)">({count})</span>
+      {tree.map(({ path, name, depth, count }) => (
+        <Button key={path} variant="ghost" size="xs" title={path} onClick={() => onSelect(path)} style={{ paddingLeft: `${0.5 + depth * 0.75}rem` }} className={`h-auto w-full justify-start pr-2 py-1 text-left font-mono text-2xs ${selected === path ? 'bg-(--color-accent-subtle) font-medium text-(--color-fg)' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>
+          <span className="truncate">{name}</span> <span className="shrink-0 text-(--color-fg-subtle)">({count})</span>
         </Button>
       ))}
     </div>

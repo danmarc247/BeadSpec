@@ -27,6 +27,15 @@ test('side panels reach from the top to the bottom of the window', async ({ page
   await expect.poll(() => box(panel)).toMatchObject({ y: 0, height: 800 })
 })
 
+test('every memory namespace can be told apart', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'Memory')
+  const names = page.getByRole('complementary').getByRole('button')
+  await expect(names.filter({ hasText: 'issue:harbor-9k2.2' }).first()).toBeVisible()
+  const cutOff = await names.evaluateAll(all => all.filter(name => name.scrollWidth > name.clientWidth).map(name => name.textContent))
+  expect(cutOff).toEqual([])
+})
+
 test('the counting rules of Progress open inside the window', async ({ page, openDemo }) => {
   await openDemo()
   await openView(page, 'Progress')
