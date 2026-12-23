@@ -1,4 +1,7 @@
-import { ISSUE, expect, issueRow, mainNav, openView, test } from './demo'
+import type { Page } from '@playwright/test'
+import { ISSUE, expect, issueRow, mainNav, openTab, openView, test, workspaceTabs } from './demo'
+
+const commandsAsked = (page: Page) => page.evaluate(() => window.__DEMO__!.calls.map(call => call.command))
 
 test.describe('Modular Platform Mode & PM Mode Preset', () => {
   test('toggling OpenSpec, Gas City, and Git views off hides them cleanly while remaining views work', async ({
@@ -119,5 +122,41 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
 
     await expect(issueRow(page, ISSUE.title)).toBeVisible()
     await expect(mainNav(page).getByRole('button', { name: 'All', exact: true })).toBeVisible()
+  })
+
+  test('a project without Beads opens plan documents and never asks for issues', async ({ page, openDemo }) => {
+    await openDemo({ scenario: 'openspec-only' })
+    await page.getByRole('button', { name: 'Review add-berth-reservations' }).click()
+    await openTab(page, 'Overview')
+    await expect(page.locator('[data-tour="openspec-change-overview"]')).toBeVisible()
+    await expect(page.getByText('Next step')).toBeVisible()
+    await expect(page.getByText('Linked issues')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Import/ })).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Proposal', exact: true }).first().click()
+    await expect(mainNav(page).getByRole('button', { name: 'Documents', exact: true })).toBeVisible()
+    await expect(workspaceTabs(page)).toHaveCount(1)
+    await expect(page.getByLabel('Issues')).toHaveCount(0)
+
+    await workspaceTabs(page).hover()
+    await page.getByRole('button', { name: 'Close tab', exact: true }).click()
+    await expect(mainNav(page).getByRole('button', { name: 'Documents', exact: true })).toHaveCount(0)
+    expect((await commandsAsked(page)).filter(command => /task|issue|beads|human|bdH/i.test(command))).toEqual([])
+  })
+
+  test('manager mode shows no Git details in any view and never asks Git or GitNexus', async ({ page, openDemo }) => {
+    await openDemo()
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /PM Mode/ }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Close settings' }).click()
+    const before = (await commandsAsked(page)).length
+
+    for (const view of ['All', 'Focus', 'Ready', 'Progress', 'Health', 'Activity', 'OpenSpec', 'Gas City']) {
+      await openView(page, view)
+      if (view === 'All') await issueRow(page, ISSUE.title).click()
+      await expect(page.locator('main, [data-tour], [role=tab], h1, h2, h3').first()).toBeVisible()
+      await expect(page.locator('body')).not.toContainText(/GitNexus|worktree|branch:|pull request/i)
+    }
+    expect((await commandsAsked(page)).slice(before).filter(command => /git|symbol|process/i.test(command))).toEqual([])
   })
 })
