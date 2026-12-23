@@ -23,16 +23,16 @@ import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 
 const DENSITY_ROW_HEIGHT: Record<Density, number> = {
-  compact:     42,
-  default:     54,
-  comfortable: 66,
+  compact:     54,
+  default:     60,
+  comfortable: 68,
 }
 /** The line under each row is part of its height. */
 const ROW_BORDER = 1
 const DENSITY_READY_HEIGHT: Record<Density, number> = {
-  compact:     78,
-  default:     92,
-  comfortable: 108,
+  compact:     92,
+  default:     100,
+  comfortable: 112,
 }
 
 type SortField = 'priority' | 'status' | 'title' | 'updated_at'

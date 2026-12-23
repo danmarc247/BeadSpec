@@ -31,7 +31,7 @@ const RULES: Rule[] = [
   },
   {
     name: 'raw-shadow',
-    pattern: /\bshadow-(?!\(--shadow-(?:popover|dialog)\))/g,
+    pattern: /(?<!--)\bshadow-(?!\(--shadow-(?:panel|popover|dialog)\))/g,
   },
   {
     name: 'backdrop-or-gradient',

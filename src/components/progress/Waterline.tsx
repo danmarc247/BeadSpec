@@ -294,7 +294,7 @@ export function Waterline({
                       className={[
                         'flex h-52 flex-col overflow-hidden rounded-lg bg-(--color-chart-rest) transition-all duration-(--dur-1) group-hover:brightness-95',
                         col.hasActiveWork
-                          ? 'ring-2 ring-(--color-accent) ring-offset-1 ring-offset-(--color-surface)'
+                          ? 'progress-now ring-2 ring-(--color-accent) ring-offset-1 ring-offset-(--color-surface)'
                           : '',
                       ].join(' ')}
                     >
@@ -325,7 +325,7 @@ export function Waterline({
                           {col.underOnePct ? '<1%' : `${col.pct}%`}
                         </span>
                         {col.hasActiveWork && (
-                          <span className="inline-flex items-center gap-0.5 rounded-sm bg-(--color-accent) px-1 py-0.5 text-2xs font-semibold text-(--color-accent-fg) tabular-nums">
+                          <span className="progress-now inline-flex items-center gap-0.5 rounded-sm bg-(--color-accent) px-1 py-0.5 text-2xs font-semibold text-(--color-accent-fg) tabular-nums">
                             <Icon name="Play" size="sm" />
                             <span>{col.active}</span>
                           </span>
@@ -372,7 +372,7 @@ export function Waterline({
                           {col.name}
                         </span>
                         {col.hasActiveWork && (
-                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-(--color-accent) px-1.5 py-0.5 text-2xs font-semibold text-(--color-accent-fg) tabular-nums">
+                          <span className="progress-now inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-(--color-accent) px-1.5 py-0.5 text-2xs font-semibold text-(--color-accent-fg) tabular-nums">
                             <Icon name="Play" size="sm" />
                             <span>{col.active}</span>
                           </span>
@@ -385,7 +385,7 @@ export function Waterline({
                     <div
                       className={[
                         'flex h-4 overflow-hidden rounded-sm bg-(--color-chart-rest)',
-                        col.hasActiveWork ? 'ring-1 ring-(--color-accent)' : '',
+                        col.hasActiveWork ? 'progress-now ring-1 ring-(--color-accent)' : '',
                       ].join(' ')}
                       style={{ width: `${barWidthPct}%` }}
                     >

@@ -3,77 +3,85 @@
 @import "./components/markdown/markdown.css" layer(components);
 
 @theme {
-  /* Colour tokens (dark default; values derived from OKLCH in FOUNDATIONS.md) */
-  --color-bg: #121314;
-  --color-surface: #18191c;
-  --color-surface-hi: #212326;
-  --color-surface-active: #2c2e31;
-  --color-surface-raised: #1c1e21;
-  --color-surface-overlay: var(--color-surface-raised); /* deprecated alias */
-  --color-border: #282a2d;
-  --color-border-strong: #3b3d41;
-  --color-border-control: #777a80;
-  --color-fg: #e6e8eb;
-  --color-fg-muted: #aeb1b6;
-  --color-fg-subtle: #95989e;
-  --color-fg-faint: #6c6f74;
-  --color-accent: #2e62c9;
-  --color-accent-hover: #3c72da;
-  --color-accent-fg: #ffffff;
-  --color-accent-text: #87b1fd;
-  --color-accent-subtle: #1c2b47;
-  --color-accent-border: #2e4b83;
-  --color-info: #6d9df5;
-  --color-info-fg: #9bbeff;
-  --color-info-subtle: #1b273e;
-  --color-success: #4fb772;
-  --color-success-fg: #86db9d;
-  --color-success-subtle: #172c1d;
-  --color-warning: #e1a447;
-  --color-warning-fg: #f0c374;
-  --color-warning-subtle: #362712;
-  --color-danger: #ef6661;
-  --color-danger-fg: #fda19e;
-  --color-danger-subtle: #3e1e1e;
-  --color-danger-solid: #be2323;
-  --color-scrim: rgb(0 0 0 / 0.56);
+  /* Planes. Dark: higher is lighter. */
+  --color-bg: #0f1114;              /* window canvas, lists */
+  --color-surface: #171a1f;         /* sidebar, detail and group panels */
+  --color-surface-hi: #20242b;      /* hover, resting fill of secondary controls */
+  --color-surface-active: #2b3038;  /* pressed, current view, selected when unfocused */
+  --color-surface-raised: #1f2329;  /* menus, dialogs, toasts */
+  --color-surface-overlay: var(--color-surface-raised); /* deprecated alias, kept */
 
-  /* Progress chart tokens (DESIGN.md section 4) */
-  --color-chart-done: #16a34a;
-  --color-chart-active: #3b82f6;
-  --color-chart-stuck: #d97706;
-  --color-chart-rest: #2e2e2e;
+  /* Lines */
+  --color-border: #262a31;
+  --color-border-strong: #3a404a;
+  --color-border-control: #7b828e;
 
-  /* Elevation shadows (floating layers only) */
-  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.5);
-  --shadow-dialog: 0 16px 48px rgb(0 0 0 / 0.6);
+  /* Ink */
+  --color-fg: #e8eaee;
+  --color-fg-muted: #b3b8c1;
+  --color-fg-subtle: #989ea9;
+  --color-fg-faint: #6f7580;        /* never for text that must be read */
 
-  /* Typography */
+  /* Accent: here, now, next. In dark a pale fill with dark text replaces saturated blue. */
+  --color-accent: #aec3ee;
+  --color-accent-hover: #c3d3f5;
+  --color-accent-fg: #111a2c;
+  --color-accent-text: #aec6f7;
+  --color-accent-subtle: #212b3c;
+  --color-accent-border: #42526e;
+
+  /* States */
+  --color-info: #8caef0;
+  --color-info-fg: #b0c8f7;
+  --color-info-subtle: #1c2638;
+  --color-success: #6dbd8a;
+  --color-success-fg: #98d6ae;
+  --color-success-subtle: #17281e;
+  --color-warning: #e2aa55;         /* only: a person must act, or something is stuck */
+  --color-warning-fg: #efc684;
+  --color-warning-subtle: #2f2516;
+  --color-danger: #ee7f7a;
+  --color-danger-fg: #f7aaa6;
+  --color-danger-subtle: #341f1f;
+  --color-danger-solid: #b83a36;
+  --color-danger-solid-fg: #ffffff; /* accent-fg is dark, so it cannot serve here */
+  --color-scrim: rgb(4 5 7 / 0.64);
+
+  /* Charts */
+  --color-chart-done: #559a71;
+  --color-chart-active: #7ba2ea;
+  --color-chart-stuck: #d59c47;
+  --color-chart-rest: #2b3038;
+
+  --shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.03);  /* hairline on a panel */
+  --shadow-popover: 0 0 0 1px rgb(255 255 255 / 0.06), 0 12px 32px rgb(0 0 0 / 0.48);
+  --shadow-dialog: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 72px rgb(0 0 0 / 0.6);
+
+  /* Type: text-sm is the size of the interface */
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono', 'Liberation Mono', Menlo, Consolas, monospace;
-
-  --text-2xs: 0.6875rem;
+  --text-2xs: 0.75rem;
   --text-2xs--line-height: 1rem;
-  --text-xs: 0.75rem;
-  --text-xs--line-height: 1rem;
-  --text-sm: 0.8125rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
-  --text-base: 0.875rem;
-  --text-base--line-height: 1.375rem;
-  --text-lg: 1rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.0625rem;
   --text-lg--line-height: 1.5rem;
-  --text-xl: 1.25rem;
-  --text-xl--line-height: 1.75rem;
-  --text-2xl: 1.5rem;
-  --text-2xl--line-height: 2rem;
-  --text-3xl: 2rem;
-  --text-3xl--line-height: 2.25rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-3xl: 3rem;
+  --text-3xl--line-height: 3.25rem;
 
-  /* Radii */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  /* Shape: inner radius = outer radius minus the gap */
+  --radius-sm: 6px;    /* chips, checkboxes, keys */
+  --radius-md: 10px;   /* buttons, fields, rows, nav items */
+  --radius-lg: 14px;   /* sidebar, detail panel, group panels, menus */
+  --radius-xl: 20px;   /* dialogs, onboarding choices */
 
   /* Container query thresholds (rem so text scaling adapts layouts automatically) */
   --container-compact: 30rem;
@@ -83,65 +91,70 @@
 }
 
 [data-theme="light"] {
-  --color-bg: #fbfcfc;
-  --color-surface: #f4f5f6;
-  --color-surface-hi: #ecedef;
-  --color-surface-active: #e1e3e6;
+  --color-bg: #f2f4f7;
+  --color-surface: #ffffff;
+  --color-surface-hi: #e8ebf0;
+  --color-surface-active: #dce0e7;
   --color-surface-raised: #ffffff;
   --color-surface-overlay: var(--color-surface-raised);
-  --color-border: #e1e3e6;
-  --color-border-strong: #ccced1;
-  --color-border-control: #83868b;
-  --color-fg: #191b1d;
-  --color-fg-muted: #4b4d52;
-  --color-fg-subtle: #616368;
-  --color-fg-faint: #8a8c90;
-  --color-accent: #285cc2;
-  --color-accent-hover: #1649ae;
+  --color-border: #e1e4ea;
+  --color-border-strong: #c6cbd4;
+  --color-border-control: #757c88;
+  --color-fg: #1a1d22;
+  --color-fg-muted: #464c56;
+  --color-fg-subtle: #585f6a;
+  --color-fg-faint: #828995;
+  --color-accent: #34588f;
+  --color-accent-hover: #284878;
   --color-accent-fg: #ffffff;
-  --color-accent-text: #1f53b8;
-  --color-accent-subtle: #e6efff;
-  --color-accent-border: #a5bfec;
-  --color-info: #3e6dc8;
-  --color-info-fg: #224fa7;
-  --color-info-subtle: #e9f1fe;
-  --color-success: #26894c;
-  --color-success-fg: #135c30;
-  --color-success-subtle: #e2f6e6;
-  --color-warning: #b97515;
-  --color-warning-fg: #7a4710;
-  --color-warning-subtle: #fdefd2;
-  --color-danger: #cc3430;
-  --color-danger-fg: #a51f1e;
-  --color-danger-subtle: #feebea;
-  --color-danger-solid: #be2323;
-  --color-scrim: rgb(25 27 29 / 0.32);
-
-  /* Progress chart tokens (light theme) */
-  --color-chart-done: #16a34a;
-  --color-chart-active: #2563eb;
-  --color-chart-stuck: #d97706;
-  --color-chart-rest: #e2e2e2;
-  --shadow-popover: 0 4px 12px rgb(25 27 29 / 0.08), 0 1px 2px rgb(25 27 29 / 0.06);
-  --shadow-dialog: 0 16px 48px rgb(25 27 29 / 0.16), 0 2px 6px rgb(25 27 29 / 0.08);
+  --color-accent-text: #2c5596;
+  --color-accent-subtle: #e0e8f5;
+  --color-accent-border: #a9bcdb;
+  --color-info: #3f6cb8;
+  --color-info-fg: #274f91;
+  --color-info-subtle: #e6edf9;
+  --color-success: #2b7f4d;
+  --color-success-fg: #1c5c36;
+  --color-success-subtle: #e1f2e7;
+  --color-warning: #a7690f;
+  --color-warning-fg: #75480b;
+  --color-warning-subtle: #fbeed6;
+  --color-danger: #c23c37;
+  --color-danger-fg: #982723;
+  --color-danger-subtle: #fbe9e8;
+  --color-danger-solid: #b0302c;
+  --color-danger-solid-fg: #ffffff;
+  --color-scrim: rgb(26 29 34 / 0.36);
+  --color-chart-done: #3f8a5e;
+  --color-chart-active: #4a78c6;
+  --color-chart-stuck: #b7771c;
+  --color-chart-rest: #dce0e7;
+  --shadow-panel: 0 1px 2px rgb(26 29 34 / 0.05), 0 0 0 1px rgb(26 29 34 / 0.04);
+  --shadow-popover: 0 0 0 1px rgb(26 29 34 / 0.07), 0 12px 32px rgb(26 29 34 / 0.14);
+  --shadow-dialog: 0 0 0 1px rgb(26 29 34 / 0.06), 0 24px 72px rgb(26 29 34 / 0.22);
   color-scheme: light;
 }
 
 :root {
   /* Density and layout dimensions */
-  --row-h: 2rem;
-  --row2-h: 3.25rem;
-  --control-h: 1.75rem;
-  --nav-h: 1.875rem;
-  --band-h: 3rem;
-  --gutter: 0.75rem;
+  --row-h: 2.5rem;
+  --row2-h: 3.75rem;
+  --control-h: 2rem;
+  --nav-h: 2.125rem;
+  --band-h: 3.5rem;
+  --gutter: 1.25rem;
+  --shell-gap: 0.5rem; /* around and between panels */
   --sidebar-w: 14.5rem;
-  --rail-w: 3rem;
+  --rail-w: 3.5rem;
+
+  /* Secondary buttons: one plane above what they stand on */
+  --fill: var(--color-surface-hi);
+  --fill-hover: var(--color-surface-active);
 
   /* Motion */
-  --dur-1: 100ms;
-  --dur-2: 160ms;
-  --dur-3: 220ms;
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --dur-3: 260ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   color: var(--color-fg);
@@ -158,28 +171,50 @@
   scrollbar-color: var(--color-border-strong) transparent;
 }
 
+/* Smaller text and rows, for people who want more on the screen */
 [data-density="compact"] {
-  --row-h: 1.75rem;
-  --row2-h: 2.75rem;
-  --control-h: 1.5rem;
-  --nav-h: 1.75rem;
+  --row-h: 2rem;
+  --row2-h: 3.25rem;
+  --control-h: 1.75rem;
+  --nav-h: 1.875rem;
+  --band-h: 3rem;
+  --gutter: 0.75rem;
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.25rem;
 }
 
 [data-density="comfortable"] {
-  --row-h: 2.5rem;
-  --row2-h: 3.75rem;
-  --control-h: 2rem;
-  --nav-h: 2.25rem;
+  --row-h: 2.75rem;
+  --row2-h: 4.25rem;
+  --control-h: 2.25rem;
+  --nav-h: 2.375rem;
 }
 
 @media (pointer: coarse) {
   :root,
   [data-density] {
     --row-h: 2.75rem;
-    --row2-h: 4rem;
-    --control-h: 2.5rem;
+    --row2-h: 4.25rem;
+    --control-h: 2.75rem;
     --nav-h: 2.75rem;
   }
+}
+
+/* Menus, dialogs and toasts. surface-hi would not show on them. */
+.raised {
+  --fill: var(--color-surface-active);
+  --fill-hover: var(--color-border-strong);
 }
 
 @layer base {
@@ -221,6 +256,25 @@
     background: Highlight;
     color: HighlightText;
   }
+}
+
+/* "Working on now" in Progress keeps a vivid blue; everything else has the calm accent */
+.progress-now {
+  --color-accent: #2e62c9;
+  --color-accent-hover: #3c72da;
+  --color-accent-fg: #ffffff;
+  --color-accent-text: #87b1fd;
+  --color-accent-subtle: #1c2b47;
+  --color-accent-border: #2e4b83;
+}
+
+[data-theme="light"] .progress-now {
+  --color-accent: #285cc2;
+  --color-accent-hover: #1649ae;
+  --color-accent-fg: #ffffff;
+  --color-accent-text: #1f53b8;
+  --color-accent-subtle: #e6efff;
+  --color-accent-border: #a5bfec;
 }
 
 /* Progress dashboard visual helpers (zero raw colors in TSX) */
@@ -290,15 +344,43 @@
   [data-theme] {
     --color-bg: #ffffff;
     --color-surface: #ffffff;
-    --color-surface-hi: #f4f5f6;
+    --color-surface-hi: #e8ebf0;
     --color-surface-raised: #ffffff;
-    --color-fg: #191b1d;
-    --color-fg-muted: #4b4d52;
-    --color-fg-subtle: #616368;
-    --color-border: #d4d4d4;
-    --color-border-strong: #a1a1a1;
-    --color-chart-rest: #e5e5e5;
+    --color-fg: #1a1d22;
+    --color-fg-muted: #464c56;
+    --color-fg-subtle: #585f6a;
+    --color-border: #e1e4ea;
+    --color-border-strong: #c6cbd4;
+    --color-accent: #34588f;
+    --color-accent-hover: #284878;
+    --color-accent-fg: #ffffff;
+    --color-accent-text: #2c5596;
+    --color-accent-subtle: #e0e8f5;
+    --color-accent-border: #a9bcdb;
+    --color-info: #3f6cb8;
+    --color-info-fg: #274f91;
+    --color-info-subtle: #e6edf9;
+    --color-success: #2b7f4d;
+    --color-success-fg: #1c5c36;
+    --color-success-subtle: #e1f2e7;
+    --color-warning: #a7690f;
+    --color-warning-fg: #75480b;
+    --color-warning-subtle: #fbeed6;
+    --color-danger: #c23c37;
+    --color-danger-fg: #982723;
+    --color-danger-subtle: #fbe9e8;
+    --color-danger-solid: #b0302c;
+    --color-danger-solid-fg: #ffffff;
+    --color-chart-done: #3f8a5e;
+    --color-chart-active: #4a78c6;
+    --color-chart-stuck: #b7771c;
+    --color-chart-rest: #dce0e7;
+  }
+
+  [data-theme] .progress-now {
     --color-accent: #285cc2;
+    --color-accent-hover: #1649ae;
+    --color-accent-fg: #ffffff;
     --color-accent-text: #1f53b8;
     --color-accent-subtle: #e6efff;
     --color-accent-border: #a5bfec;
