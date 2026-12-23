@@ -26,12 +26,14 @@ export default defineConfig({
         items: [
           { text: 'Installation', link: '/guide/installation' },
           { text: 'Quick Start', link: '/guide/quick-start' },
+          { text: 'How the Tools Fit', link: '/guide/how-the-tools-fit' },
           { text: 'Relationship with bd', link: '/guide/relationship-with-bd' },
         ],
       },
       {
         text: 'Features',
         items: [
+          { text: 'Projects & Environments', link: '/guide/features/projects' },
           { text: 'Views', link: '/guide/features/views' },
           { text: 'Task List', link: '/guide/features/task-list' },
           { text: 'Task Detail', link: '/guide/features/task-detail' },

@@ -40,6 +40,8 @@ export interface ActionServices {
   openHelp: () => void
   openShortcuts: () => void
   switchProject: () => void
+  addProject: () => void
+  openSetup: () => void
   refresh: () => void
 }
 

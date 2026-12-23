@@ -41,6 +41,33 @@ describe('the start page of an empty pane', () => {
     await renderApp({ tasks: [], handlers: { list_ready_issues: () => [] } })
     expect(pane().textContent).toContain('Nothing here yet')
     expect(pane().querySelector('li')).toBeNull()
+    await click(find('button', 'Create the first issue'))
+    expect(find('[role=dialog]', /New issue/)).toBeTruthy()
+  })
+
+  it('leads on when no project is open', async () => {
+    await renderApp({ project: null, handlers: { look_at_environment: () => ({ home: null, projects: [] }), list_ssh_hosts: () => [], list_wsl_distributions: () => ({ supported: false, distributions: [] }) } })
+    await click(find('button', 'Add a project', pane()))
+    expect(document.querySelector('[data-tour="add-project"]')).not.toBeNull()
+  })
+
+  it('offers Beads to a project that has only plans', async () => {
+    const plans = { has_beads: false, has_openspec: true, has_gas_city: false, has_gitnexus: false, has_git: true, detected_trackers: [] }
+    const doc = 'doc:berth-plan:proposal'
+    const split = {
+      kind: 'split', id: 's', direction: 'horizontal', sizes: [50, 50],
+      children: [{ kind: 'leaf', id: 'a', tabs: [doc], activeTabId: doc, pinned: {} }, { kind: 'leaf', id: 'b', tabs: [], activeTabId: null, pinned: {} }],
+    }
+    const app = await renderApp({
+      hash: { view: 'all' },
+      stored: { workspace: { root: split, activePaneId: 'b', recentlyClosed: [] } },
+      handlers: {
+        detect_project_capabilities: () => plans, check_project_location: ({ address }) => ({ address, name: 'harbor', capabilities: plans }),
+        list_ssh_hosts: () => [], list_wsl_distributions: () => ({ supported: false, distributions: [] }),
+      },
+    })
+    await click(find('button', 'Set up Beads', pane()))
+    expect(app.calls.filter(call => call.command === 'check_project_location').map(call => call.args)).toEqual([{ address: '/projects/harbor' }])
   })
 
   it('does not claim that no project is open while one is being opened', async () => {

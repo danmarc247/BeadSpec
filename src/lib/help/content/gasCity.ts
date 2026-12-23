@@ -1,5 +1,6 @@
 // Own words, checked against `gc` 1.5.3. Gas City is under the MIT licence; nothing is copied from it.
 import { GLOSSARY } from '../../../components/gas-city/about/glossary'
+import { aboutTool, toolFacts } from '../../toolFacts'
 import type { HelpTerm, ProductHelp } from '../types'
 
 const DOCS = 'https://docs.gascity.com'
@@ -10,10 +11,7 @@ const ELSEWHERE: readonly string[] = ['bead', 'claim']
 export const GAS_CITY_HELP = {
   id: 'gas-city',
   name: 'Gas City',
-  summary: {
-    manager: 'Optional. Runs AI workers and hands them issues from the work list.',
-    developer: 'Optional. Starts coding agents, hands them issues and restarts them when they fail. Its command is `gc`.',
-  },
+  summary: toolFacts('gas-city').summary,
   module: 'gascity',
   checked: { version: '1.5.3', date: '2026-12-23' },
   licence: 'MIT',
@@ -23,14 +21,7 @@ export const GAS_CITY_HELP = {
       id: 'gas-city.what',
       kind: 'explain',
       title: 'What is Gas City?',
-      text: {
-        manager: `Gas City runs a crew of AI workers, called agents. They take issues from the same work list as everybody else and work on them. You see who is busy, what is finished and where an agent waits for you.
-
-It is optional. The tool itself is free, but the AI models that the agents use are not.`,
-        developer: `Gas City is a separate, free program that starts coding agents, hands them work from Beads and restarts them when they fail. A **city** is a folder that describes the agents. A project you add to it is a **rig**.
-
-It needs Beads, and knows nothing about OpenSpec. The models that the agents use cost money. The tool does not.`,
-      },
+      text: aboutTool('gas-city'),
       keywords: ['gc', 'agents', 'ai', 'orchestration', 'city', 'crew'],
       related: ['gas-city.agents', 'gas-city.cost', 'gas-city.closed', 'gas-city.start'],
       source: { label: 'How Gas City works', url: `${DOCS}/getting-started/how-gas-city-works` },

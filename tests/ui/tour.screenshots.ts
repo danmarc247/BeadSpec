@@ -1,6 +1,9 @@
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { ISSUE, expect, issueRow, mainNav, openTab, openView, test, workspaceTabs, type DemoQuery } from './demo'
+import {
+  ISSUE, addProject, expect, issueRow, mainNav, openAddProject, openTab, openView, setup, test, walkSetup, workspaceTabs,
+  type DemoQuery, type SetupRole,
+} from './demo'
 
 // A tour of the app: every view with an entry opened, and every dialog. The pictures are
 // for looking at the app as a whole, not for the docs (see docs.screenshots.ts for those).
@@ -68,23 +71,28 @@ const openChange = async (page: Page, change: string, tab?: string) => {
   if (tab) await openTab(page, tab)
 }
 
-const typeAddress = async (page: Page, address: string) => {
-  await page.getByRole('button', { name: 'Project: harbor' }).click()
-  await page.getByRole('button', { name: '+ Add project…' }).click()
-  await page.getByLabel('Project path, WSL path, or SSH address').fill(address)
+const checkLocal = async (page: Page, folder: string) => {
+  await openAddProject(page)
+  await addProject(page).getByLabel('Folder', { exact: true }).fill(folder)
+  await addProject(page).getByRole('button', { name: 'Check', exact: true }).click()
 }
 
-const findRigs = async (page: Page, address: string, rig: string) => {
-  await typeAddress(page, address)
-  await page.getByRole('button', { name: 'Find Gas City rigs' }).click()
-  await expect(page.getByRole('button', { name: rig })).toBeVisible()
+const testSsh = async (page: Page) => {
+  await openAddProject(page, 'SSH')
+  await addProject(page).getByLabel('Host', { exact: true }).fill('build-box')
+  await addProject(page).getByRole('button', { name: 'Test connection' }).click()
+}
+
+const findWsl = async (page: Page) => {
+  await openAddProject(page, 'WSL')
+  await addProject(page).getByRole('button', { name: 'Look for projects' }).click()
 }
 
 /** The tools of a project in another environment: Settings names where each command would run. */
-const toolsOf = async (page: Page, address: string, rig: string) => {
-  await findRigs(page, address, rig)
-  await page.getByRole('button', { name: rig }).click()
-  await expect(page.getByRole('button', { name: `Project: ${rig}` })).toBeVisible()
+const toolsOf = async (page: Page, project: string) => {
+  await addProject(page).getByRole('radio', { name: new RegExp(project) }).check({ force: true })
+  await addProject(page).getByRole('button', { name: `Open ${project}` }).click()
+  await expect(page.getByRole('button', { name: `Project: ${project}` })).toBeVisible()
   await openSettings(page, 'Tools & Updates')
   await expect(dialog(page).getByTestId('tool-row-bd')).toBeVisible()
 }
@@ -98,8 +106,6 @@ const previewCommand = async (page: Page, action: string, tool: string) => {
   await command.scrollIntoViewIfNeeded()
 }
 
-const WSL = '\\\\wsl.localhost\\Ubuntu\\home\\dev\\code\\breakwater'
-const SSH = 'ssh://build-box/srv/city/lighthouse'
 const SETTINGS = [
   'Modules & Workspace Mode', 'Integrations', 'Binary Paths', 'Identity', 'Quick Capture',
   'Appearance', 'Tooltips', 'Tools & Updates', 'Notifications',
@@ -422,16 +428,115 @@ const VIEWS: Stop[] = [
   },
 ]
 
-const DIALOGS: Stop[] = [
-  { name: 'landing-no-project', query: { scenario: 'no-project' }, prepare: page => expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible() },
+const settled = (page: Page) => expect(setup(page).locator('[aria-busy=true]')).toHaveCount(0)
+
+/** Every page of the first setup, as each role sees it. */
+const setupOf = (role: SetupRole): Stop[] => {
+  const page = (name: string, title: string | RegExp, options: { query?: DemoQuery; project?: boolean } = {}): Stop => ({
+    name: `onboarding-${role}-${name}`,
+    query: { scenario: 'first-run', gitnexus: 'off', ...options.query },
+    prepare: async window => { await walkSetup(window, role, title, options.project); await settled(window) },
+  })
+  const [together, project, tools, parts] = role === 'manager'
+    ? ['How the work moves', 'Which project do you want to follow?', 'This computer has what you need', 'What do you want to see?']
+    : ['How these fit together', 'Open a project', 'Tools for this project', 'What do you want to use?']
+  return [
+    page('1-role', 'How will you use BeadSpec?', { project: false }),
+    page('2-together', together, { project: false }),
+    page('3-project', project),
+    page('3-project-none', project, { query: { found: 'none', gascity: 'none' }, project: false }),
+    page('4-tools', tools),
+    page('4-tools-missing', role === 'manager' ? 'One thing is missing' : 'Tools on this computer', { query: { tools: 'missing' }, project: false }),
+    page('5-parts', parts),
+    page('6-finish', 'You are ready'),
+    page('6-finish-no-project', 'You are ready', { project: false }),
+  ]
+}
+
+const problem = (place: string, words: RegExp, prepare: (page: Page) => Promise<void>): Stop => ({
+  name: `onboarding-add-problem-${place}`,
+  query: { place },
+  prepare: async page => { await prepare(page); await expect(addProject(page).getByRole('alert')).toContainText(words) },
+})
+
+const SETUP: Stop[] = [
+  { name: 'onboarding-start', query: { scenario: 'first-run' }, prepare: page => expect(setup(page)).toBeVisible() },
+  ...setupOf('manager'),
+  ...setupOf('developer'),
   {
-    name: 'landing-first-run',
-    query: { scenario: 'first-run' },
+    name: 'onboarding-developer-4-tools-command', query: { scenario: 'first-run', gitnexus: 'off' },
     prepare: async page => {
-      await page.getByRole('button', { name: 'Choose a project' }).click()
-      await expect(page.getByText('No projects found')).toBeVisible()
+      await walkSetup(page, 'developer', 'Tools for this project')
+      await setup(page).getByRole('button', { name: 'Add GitNexus' }).click()
+      await expect(setup(page).getByTestId('tool-command-preview-gitnexus')).toBeVisible()
     },
   },
+  ...(['manager', 'developer'] as const).map((role): Stop => ({
+    name: `onboarding-${role}-4-tools-help`, query: { scenario: 'first-run', gitnexus: 'off' },
+    prepare: async page => {
+      await walkSetup(page, role, role === 'manager' ? 'This computer has what you need' : 'Tools for this project')
+      await setup(page).getByRole('button', { name: role === 'manager' ? 'More about Plans' : 'More about OpenSpec' }).click()
+      await expect(setup(page).getByRole('heading', { name: 'What is OpenSpec?' })).toBeVisible()
+    },
+  })),
+  {
+    name: 'onboarding-add-local',
+    prepare: async page => { await checkLocal(page, '/home/dev/code/tidepool'); await expect(addProject(page).getByRole('button', { name: 'Open tidepool' })).toBeVisible() },
+  },
+  { name: 'onboarding-add-wsl', prepare: async page => { await findWsl(page); await expect(addProject(page).getByText('Connected to Ubuntu')).toBeVisible() } },
+  {
+    name: 'onboarding-add-ssh',
+    prepare: async page => { await testSsh(page); await addProject(page).getByRole('radio', { name: /lighthouse/ }).check({ force: true }) },
+  },
+  {
+    name: 'onboarding-add-gascity',
+    prepare: async page => { await openAddProject(page, 'Gas City'); await expect(addProject(page).getByRole('radiogroup', { name: 'Rigs on this computer' })).toBeVisible() },
+  },
+  { name: 'onboarding-add-plans-only', query: { place: 'plans-only' }, prepare: async page => { await checkLocal(page, '/home/dev/code/plans'); await expect(addProject(page).getByText('It has no Beads work list')).toBeVisible() } },
+  { name: 'onboarding-add-empty', query: { place: 'empty' }, prepare: async page => { await checkLocal(page, '/home/dev/code/new-idea'); await expect(addProject(page).getByText('This folder has no work in it yet')).toBeVisible() } },
+  {
+    name: 'onboarding-add-beads', query: { place: 'empty' },
+    prepare: async page => {
+      await checkLocal(page, '/home/dev/code/new-idea')
+      await addProject(page).getByRole('button', { name: 'Set up Beads here' }).click()
+      await expect(addProject(page).getByText(/^bd init/)).toBeVisible()
+    },
+  },
+  {
+    name: 'onboarding-add-beads-failed', query: { place: 'empty', tools: 'failing' },
+    prepare: async page => {
+      await checkLocal(page, '/home/dev/code/new-idea')
+      await addProject(page).getByRole('button', { name: 'Set up Beads here' }).click()
+      await addProject(page).getByRole('button', { name: 'Run this command' }).click()
+      await expect(addProject(page).getByRole('alert')).toContainText('exit code 1')
+    },
+  },
+  {
+    name: 'onboarding-add-beads-missing', query: { place: 'empty', tools: 'missing' },
+    prepare: async page => {
+      await checkLocal(page, '/home/dev/code/new-idea')
+      await addProject(page).getByRole('button', { name: 'Set up Beads here' }).click()
+      await expect(addProject(page).getByTestId('tool-command-preview-bd')).toBeVisible()
+    },
+  },
+  problem('folder-missing', /does not exist/, page => checkLocal(page, '/home/dev/code/harbour')),
+  problem('not-a-folder', /not a folder/, page => checkLocal(page, '/home/dev/code/notes.txt')),
+  problem('no-permission', /may not open/, page => checkLocal(page, '/srv/private')),
+  problem('host-key-unknown', /has not met/, testSsh),
+  problem('host-key-changed', /looks different/, testSsh),
+  problem('not-signed-in', /did not let you in/, testSsh),
+  problem('host-not-found', /No computer/, testSsh),
+  problem('host-unreachable', /does not answer/, testSsh),
+  problem('ssh-missing', /not installed/, testSsh),
+  problem('distribution-missing', /not installed/, findWsl),
+  ...[{ width: 720, height: 600 }].flatMap((viewport): Stop[] => [
+    ...setupOf('manager').slice(0, 3), ...setupOf('developer').slice(1, 2), ...setupOf('developer').slice(4, 7),
+  ].map(stop => ({ ...stop, name: `${stop.name}-narrow`, viewport }))),
+  { name: 'onboarding-add-ssh-narrow', viewport: { width: 720, height: 600 }, prepare: testSsh },
+]
+
+const DIALOGS: Stop[] = [
+  { name: 'landing-no-project', query: { scenario: 'no-project' }, prepare: page => expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible() },
   { name: 'landing-manager', preset: 'pm', prepare: page => expect(mainNav(page).getByRole('button', { name: 'Code flows' })).toHaveCount(0) },
   {
     name: 'landing-manager-progress',
@@ -448,21 +553,8 @@ const DIALOGS: Stop[] = [
       await expect(page.getByRole('button', { name: '+ Add project…' })).toBeVisible()
     },
   },
-  { name: 'project-add-local', prepare: page => typeAddress(page, '/home/dev/code/tidepool') },
-  { name: 'project-add-wsl', prepare: page => findRigs(page, WSL, 'breakwater') },
-  { name: 'project-add-ssh', prepare: page => findRigs(page, SSH, 'lighthouse') },
-  {
-    name: 'project-add-failed',
-    prepare: async page => {
-      // The app logs the failure that this picture is about.
-      await page.evaluate(() => { console.error = () => {} })
-      await typeAddress(page, '/home/dev/code/unknown')
-      await page.getByRole('button', { name: 'Open project', exact: true }).click()
-      await expect(page.getByRole('alert')).toBeVisible()
-    },
-  },
-  { name: 'tools-wsl', prepare: page => toolsOf(page, WSL, 'breakwater') },
-  { name: 'tools-ssh', prepare: page => toolsOf(page, SSH, 'lighthouse') },
+  { name: 'tools-wsl', prepare: async page => { await findWsl(page); await toolsOf(page, 'breakwater') } },
+  { name: 'tools-ssh', prepare: async page => { await testSsh(page); await toolsOf(page, 'lighthouse') } },
   { name: 'tools-install', query: { gitnexus: 'off' }, prepare: page => previewCommand(page, 'Install GitNexus', 'gitnexus') },
   { name: 'tools-update', prepare: page => previewCommand(page, 'Update OpenSpec', 'openspec') },
   {
@@ -747,7 +839,7 @@ const DIALOGS: Stop[] = [
   },
 ]
 
-const STOPS = [...VIEWS, ...DIALOGS]
+const STOPS = [...VIEWS, ...DIALOGS, ...SETUP]
 
 STOPS.forEach(({ name, query, viewport, preset, prepare }, index) => {
   const file = `${String(index + 1).padStart(2, '0')}-${name}`
