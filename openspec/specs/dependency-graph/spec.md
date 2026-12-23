@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the interactive dependency graph canvas that visualizes task relationships for the selected task. Built with React Flow (default) or Cytoscape.js (for large graphs), it allows pan/zoom navigation, click-to-open task details, and visual status encoding.
+Defines the dependency view of the selected task: a graph that reads from left to right, and a list with the same content. The graph is built with React Flow and allows pan/zoom navigation and click-to-open task details.
 
 ---
 
@@ -12,42 +12,62 @@ Defines the interactive dependency graph canvas that visualizes task relationshi
 
 The system SHALL render an interactive node-graph visualization of the selected task's dependency tree as a tab within the detail panel.
 
-#### Scenario: User opens the Dependency Graph tab
+#### Scenario: User opens the Dependencies tab
 - **WHEN** the user clicks the "Dependencies" tab in the detail panel
-- **THEN** a canvas SHALL render showing the selected task and all tasks it depends on (direct and transitive)
-- **AND** tasks that depend ON the selected task (dependents) SHALL also be shown in a visually distinct style
-- **AND** the selected task node SHALL be visually centered and highlighted
+- **THEN** the selected task SHALL be shown between the tasks it waits for (left) and the tasks that wait for it (right)
+- **AND** the columns SHALL carry the headings "Needed first", "This item" and "Can start after it"
+- **AND** one sentence SHALL say whether something stands in its way and how many tasks can start when it is closed
 
-#### Scenario: Graph with no dependencies
+#### Scenario: Further levels
+- **WHEN** a shown task has more tasks behind it
+- **THEN** its card SHALL show how many, and the user SHALL be able to show and hide them
+
+#### Scenario: Parent and related tasks
+- **WHEN** a task has parent or related links
+- **THEN** they SHALL NOT be drawn as blocking links
+- **AND** they SHALL be named above the graph and in the list
+
+#### Scenario: Task with no dependencies
 - **WHEN** the selected task has no dependencies and no dependents
-- **THEN** the canvas SHALL show a single node (the current task) with a message: "No dependencies"
+- **THEN** the tab SHALL show the message "No dependencies"
 
-#### Scenario: Large dependency graph (50+ nodes)
-- **WHEN** the dependency graph contains more than 50 nodes
-- **THEN** the app SHALL use a hierarchical auto-layout algorithm
-- **AND** Cytoscape.js SHALL be used instead of React Flow for performance
-- **AND** nodes SHALL be clustered by status to reduce visual clutter
+---
+
+### Requirement: List View
+
+The system SHALL offer the content of the graph as a list, so that it can be read without a drawing.
+
+#### Scenario: User switches to the list
+- **WHEN** the user activates "Show as list"
+- **THEN** the same tasks SHALL be listed under the same headings, and the choice SHALL be remembered
+
+#### Scenario: Little room or many tasks
+- **WHEN** the user has not chosen a view
+- **AND** the pane is narrower than 480 px, lower than 320 px, or more than 50 tasks are shown
+- **THEN** the list SHALL be shown first
 
 ---
 
 ### Requirement: Node Visual Encoding
 
-Each node in the dependency graph SHALL visually encode the task's status and priority so the user can assess dependency health at a glance.
+Each node SHALL show the task's ID, title, priority and state, and SHALL say the state in words.
 
-#### Scenario: Node color encodes status
-- **WHEN** the graph renders a task node
-- **THEN** the node border color SHALL reflect status: Open (grey), In Progress (blue), Blocked (orange/amber), Closed (green)
-- **AND** the node SHALL display the task ID and a truncated title
+#### Scenario: State of a task
+- **WHEN** a task is shown in the graph or the list
+- **THEN** its state SHALL be shown as a sign together with text
+- **AND** the selected task SHALL be the only one with an outline
 
-#### Scenario: Blocked task in graph
-- **WHEN** a task with status Blocked appears in the graph
-- **THEN** its node SHALL have a distinct warning visual (amber border + icon)
-- **AND** an edge connecting it to the blocking task SHALL be highlighted in amber
+#### Scenario: Task that waits
+- **WHEN** a task waits for another open task
+- **THEN** it SHALL be shown in a neutral colour as waiting, not as a warning
 
-#### Scenario: Closed task in graph
-- **WHEN** a dependency task is Closed
-- **THEN** its node SHALL appear with reduced opacity and a checkmark indicator
-- **AND** it SHALL be visually de-emphasized relative to open/in-progress nodes
+#### Scenario: Task that is stuck
+- **WHEN** a task has status Blocked although nothing open stands in its way
+- **THEN** it SHALL be shown in the warning colour, because a person must act
+
+#### Scenario: Closed task
+- **WHEN** a shown task is closed
+- **THEN** it SHALL have a check sign and its text SHALL keep full contrast
 
 ---
 
@@ -62,18 +82,18 @@ The system SHALL allow the user to navigate the graph and open task details dire
 - **AND** the graph SHALL re-center on the newly selected node and redraw its dependency context
 
 #### Scenario: User pans the graph
-- **WHEN** the user clicks and drags on the graph canvas
+- **WHEN** the user drags or scrolls on the graph canvas
 - **THEN** the graph SHALL pan smoothly
 
 #### Scenario: User zooms the graph
-- **WHEN** the user scrolls/pinches on the graph canvas
+- **WHEN** the user pinches on the graph canvas or uses the zoom buttons
 - **THEN** the graph SHALL zoom in or out
-- **AND** there SHALL be a "Fit to screen" button that resets the view to show all nodes
+- **AND** there SHALL be a "Show everything" button that fits all nodes
+- **AND** an overview map SHALL appear only when the graph does not fit, outside of the canvas
 
-#### Scenario: User hovers over a node
-- **WHEN** the user hovers over a node
-- **THEN** a tooltip SHALL appear with: full task title, status, priority, and assignee
-- **AND** the edges connecting to that node SHALL be highlighted
+#### Scenario: Keyboard
+- **WHEN** the user moves through the graph with the keyboard
+- **THEN** every card and its actions SHALL be reachable, and a card outside of the visible area SHALL be moved into view
 
 ---
 
@@ -83,11 +103,9 @@ The system SHALL update the dependency graph in real time when task statuses or 
 
 #### Scenario: A dependency's status changes while the graph is open
 - **WHEN** a real-time sync event updates a task visible in the current graph
-- **THEN** that node's visual encoding SHALL update immediately (color, icon)
-- **AND** the update SHALL be animated (brief flash or smooth transition)
+- **THEN** that node's visual encoding SHALL update without reopening the tab
 - **AND** the graph layout SHALL NOT re-run unless the dependency structure itself changed
 
 #### Scenario: A new dependency edge is added
 - **WHEN** a real-time sync event indicates a new dependency relationship
 - **THEN** the new edge and possibly a new node SHALL be added to the graph
-- **AND** the layout SHALL re-run with a smooth animation

@@ -142,7 +142,7 @@ BeadSpec is a frontend. The `bd` CLI remains the source of truth — BeadSpec us
 | Feature | Description |
 |---|---|
 | Task list | Grouped, filtered, virtualized issue list with inline editing and bulk actions |
-| Dependency graph | Interactive visual graph (React Flow + Cytoscape.js) |
+| Dependency graph | Interactive visual graph or list of what comes before and after an issue |
 | Workspace tabs | IDE-style multi-tab split-pane layout |
 | Command palette | `⌘K` / `Ctrl+K` — fuzzy search across tasks, views, and actions |
 | Health & formulas | Run `bd` diagnostics and pour workflow formulas from the UI |

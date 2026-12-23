@@ -54,7 +54,7 @@ describe('OpenSpec off', () => {
     const app = await open({ modules, stored: withDocument })
     expect(app.activeTab()).toBe(DOC)
     expect(text()).not.toContain('berth-plan')
-    expect(text()).toContain('Select a task to open')
+    expect(text()).toContain('Where do you want to start?')
     expect(matching(app.commands(), /change|spec/)).toEqual([])
   })
 

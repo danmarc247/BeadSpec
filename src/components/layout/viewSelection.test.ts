@@ -71,7 +71,7 @@ describe('getVisibleViews & resolveBestView', () => {
     })
     const ids = views.map(v => v.id)
     expect(ids).toEqual(['needs-you', 'progress', 'activity', 'changes'])
-    expect(resolveBestView(views, { capabilities: OPENSPEC_ONLY, preset: 'developer' })).toBe('changes')
+    expect(resolveBestView(views, { capabilities: OPENSPEC_ONLY, role: 'developer' })).toBe('changes')
   })
 
   it('hides Beads-only views in Gas City-only workspaces and lands on Gas City', () => {
@@ -85,7 +85,7 @@ describe('getVisibleViews & resolveBestView', () => {
     })
     const ids = views.map(v => v.id)
     expect(ids).toEqual(['needs-you', 'activity', 'gascity'])
-    expect(resolveBestView(views, { capabilities: GASCITY_ONLY, preset: 'developer' })).toBe('gascity')
+    expect(resolveBestView(views, { capabilities: GASCITY_ONLY, role: 'developer' })).toBe('gascity')
   })
 
   it('prefers Progress when redirecting in PM Mode and All in Developer Mode', () => {
@@ -97,7 +97,7 @@ describe('getVisibleViews & resolveBestView', () => {
       rufloAvailable: false,
       capabilities: FULL_CAPS,
     })
-    expect(resolveBestView(views, { capabilities: FULL_CAPS, preset: 'pm' })).toBe('progress')
-    expect(resolveBestView(views, { capabilities: FULL_CAPS, preset: 'developer' })).toBe('all')
+    expect(resolveBestView(views, { capabilities: FULL_CAPS, role: 'manager' })).toBe('progress')
+    expect(resolveBestView(views, { capabilities: FULL_CAPS, role: 'developer' })).toBe('all')
   })
 })

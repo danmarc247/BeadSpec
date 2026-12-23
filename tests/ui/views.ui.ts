@@ -17,7 +17,7 @@ const VIEWS: Array<{ name: string; shows: (page: Page) => Promise<void> }> = [
       await expect(page.getByText('exclusion constraint').first()).toBeVisible()
     },
   },
-  { name: 'Gas City', shows: page => expect(page.getByText('2 agents are working on a bead')).toBeVisible() },
+  { name: 'Gas City', shows: page => expect(page.getByText('1 agent is working on a bead, 1 is stuck')).toBeVisible() },
   { name: 'OpenSpec', shows: page => expect(page.getByText('add-berth-reservations').first()).toBeVisible() },
 ]
 

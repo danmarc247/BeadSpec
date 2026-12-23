@@ -1,4 +1,4 @@
-import type { WorkspacePreset } from '../../stores/moduleSettings'
+import type { WorkspaceRole } from '../../stores/moduleSettings'
 
 export type TopLevelView =
   | 'needs-you'
@@ -98,10 +98,10 @@ export function getVisibleViews(ctx: ViewVisibilityContext): ViewItem[] {
  */
 export function resolveBestView(
   visibleViews: ViewItem[],
-  options: { capabilities: ViewCapabilities | null; preset: WorkspacePreset },
+  options: { capabilities: ViewCapabilities | null; role: WorkspaceRole },
 ): TopLevelView {
   const ids = new Set(visibleViews.map(v => v.id))
-  const { capabilities, preset } = options
+  const { capabilities, role } = options
 
   // Partial project without Beads: land on the project's primary module
   if (capabilities && !capabilities.has_beads) {
@@ -112,8 +112,8 @@ export function resolveBestView(
     return visibleViews[0]?.id ?? 'all'
   }
 
-  // PM Mode prefers Progress when redirecting from a hidden view
-  if (preset === 'pm' && ids.has('progress')) return 'progress'
+  // Managers prefer Progress when redirecting from a hidden view
+  if (role === 'manager' && ids.has('progress')) return 'progress'
   if (ids.has('all')) return 'all'
   return visibleViews[0]?.id ?? 'all'
 }

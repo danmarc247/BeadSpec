@@ -12,7 +12,7 @@ const CHOICES = {
   ],
   theme: ['dark', 'light', 'system'],
   density: ['default', 'compact', 'comfortable'],
-  gitnexus: ['fresh', 'stale', 'off', 'unindexed', 'broken'],
+  gitnexus: ['fresh', 'stale', 'off', 'unindexed', 'broken', 'outdated', 'too-large'],
   git: ['on', 'none'],
   gh: ['on', 'missing', 'signed-out', 'offline', 'not-github'],
   openspec: ['on', 'off'],

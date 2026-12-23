@@ -36,9 +36,9 @@ The **flag for human decision** button (⚑) toggles the `human` label on an iss
 
 ## Dependencies tab
 
-Shows a visual dependency graph scoped to this issue and its related issues. From here you can:
+Shows what has to be done before this issue and what waits for it, as a [graph or a list](/guide/features/dependency-graph). From here you can:
 - See which issues block this one and which issues this one blocks
-- Click any node to navigate to that issue
+- Click any card to open that issue
 - Press `Backspace` to go back
 
 ## Activity tab

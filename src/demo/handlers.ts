@@ -239,7 +239,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ),
     ...cityHandlers,
     ...createNeedsYouHandlers(options, project, cityHandlers),
-    ...createToolsHandlers(options.tools),
+    ...createToolsHandlers(options.tools, options.gitnexus),
 
     // Activity
     listRecentEvents: (_path, limit) => (scenario === 'empty' || limit === 0 ? [] : EVENTS.slice(-limit)),

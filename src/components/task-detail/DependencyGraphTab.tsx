@@ -1,596 +1,208 @@
-import { useCallback, useMemo, useEffect, useRef, useState, createContext, useContext } from 'react'
-import cytoscape from 'cytoscape'
-import { Button } from '../ui/Button'
-import { Icon } from '../ui/Icon'
-import { EmptyState } from '../ui/EmptyState'
-import {
-  ReactFlow,
-  Background,
-  Controls,
-  MiniMap,
-  Node,
-  Edge,
-  NodeTypes,
-  Handle,
-  Position,
-  MarkerType,
-} from '@xyflow/react'
-import '@xyflow/react/dist/style.css'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { getTaskSummaries } from '../../ipc'
-import type { TaskDetail, TaskSummary } from '../../bindings'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { listen } from '@tauri-apps/api/event'
+import { getTaskSummaries } from '../../ipc'
+import type { TaskDetail } from '../../bindings'
 import { useOpenTask } from '../../hooks/useOpenTask'
-import { findPriority } from '../../lib/priority'
+import { errorMessage } from '../../lib/errorMessage'
+import { Button } from '../ui/Button'
+import { EmptyState } from '../ui/EmptyState'
+import { ErrorState } from '../ui/ErrorState'
+import { Icon } from '../ui/Icon'
+import { Skeleton } from '../ui/Skeleton'
+import { DependencyCanvas } from './DependencyCanvas'
+import { DependencyList } from './DependencyList'
+import type { ItemActions, ShownItem } from './DependencyItem'
+import { buildGraph, loadGraph, sentence, stateOf, type Expanded, type GraphItem, type Side, type Summaries } from './dependencyGraph'
 
-interface TaskNode {
-  id: string
-  title: string
-  status: string
-  priority: number
-  relation: 'self' | 'dependency' | 'dependent'
-  branch: 'dependency' | 'dependent' | null
-  hiddenCount: number
-  isExpanded: boolean
-}
+type View = 'graph' | 'list'
 
-const STATUS_BORDER: Record<string, string> = {
-  open:        '#737373',
-  in_progress: '#3b82f6',
-  blocked:     '#f59e0b',
-  closed:      '#22c55e',
-}
+const VIEW_KEY = 'beadspec:dependency-view'
+/** In a pane smaller than this only one or two cards would fit. */
+const SMALLEST_PANE = { width: 480, height: 320 }
+/** Beyond this many items a list is quicker to read than a drawing. */
+const MANY = 50
 
-interface ExpandCtx { toggle: (id: string, branch: 'dependency' | 'dependent') => void }
-const ExpandContext = createContext<ExpandCtx>({ toggle: () => {} })
+const NOTHING_EXPANDED: Expanded = { before: new Set(), after: new Set() }
 
-function TaskNodeComponent({ data }: { data: TaskNode }) {
-  const borderColor = STATUS_BORDER[data.status] ?? '#737373'
-  const isSelf = data.relation === 'self'
-  const isClosed = data.status === 'closed'
-  const shortId = data.id.split('-').pop() ?? data.id
-  const priority = findPriority(data.priority)
-  const { openTask } = useOpenTask()
-  const { toggle } = useContext(ExpandContext)
-
-  return (
-    <div
-      title={isSelf ? undefined : `Open ${data.id}`}
-      style={{
-        borderColor,
-        opacity: isClosed && !isSelf ? 0.55 : 1,
-        boxShadow: isSelf ? `0 0 0 3px rgba(59,130,246,0.2), 0 4px 20px rgba(0,0,0,0.5)` : undefined,
-      }}
-      className={[
-        'group px-3 py-2 rounded-lg bg-(--color-surface) border-2 text-left min-w-44 max-w-56 shadow-lg transition-all',
-        isSelf
-          ? 'ring-2 ring-blue-400'
-          : 'cursor-pointer hover:border-neutral-400 hover:shadow-xl hover:-translate-y-0.5',
-      ].join(' ')}
-    >
-      <Handle type="target" position={Position.Left} className="!bg-(--color-surface-hi) !border-neutral-600" />
-
-      {/* Header row: short id + priority + expand badge */}
-      <div className="flex items-center justify-between mb-1">
-        <div className="flex items-center gap-1.5">
-          {isSelf && (
-            <span className="text-[9px] font-semibold uppercase tracking-wider text-blue-400 opacity-80">
-              This task
-            </span>
-          )}
-          {!isSelf && (
-            <span className="font-mono text-[10px] text-(--color-fg-subtle)">{shortId}</span>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5">
-          {priority && (
-            <span className="text-[10px] font-semibold" style={{ color: priority.color }}>
-              P{priority.value}
-            </span>
-          )}
-          {/* Expand/collapse control — always visible on non-self nodes; active when hiddenCount > 0 */}
-          {!isSelf && data.branch && (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={(e) => { e.stopPropagation(); if (data.hiddenCount > 0 || data.isExpanded) toggle(data.id, data.branch!) }}
-              title={data.isExpanded ? 'Collapse' : data.hiddenCount > 0 ? `Expand ${data.hiddenCount} more` : 'No further dependencies'}
-              disabled={data.hiddenCount === 0 && !data.isExpanded}
-              className={[
-                'flex items-center gap-0.5 text-[10px] font-medium px-1 rounded leading-none py-0.5 transition-all',
-                data.hiddenCount > 0 || data.isExpanded
-                  ? 'bg-(--color-surface-hi) hover:bg-neutral-600 text-(--color-fg) cursor-pointer'
-                  : 'text-(--color-fg-subtle) cursor-default',
-              ].join(' ')}
-            >
-              <Icon
-                name="ChevronRight"
-                size="sm"
-                className={['w-2.5 h-2.5 transition-transform', data.isExpanded ? 'rotate-90' : ''].join(' ')}
-                strokeWidth={1.8}
-              />
-              {(data.hiddenCount > 0 && !data.isExpanded) && (
-                <span>{data.hiddenCount}</span>
-              )}
-            </Button>
-          )}
-          {/* Open in tab button — fades in on hover for non-self nodes */}
-          {!isSelf && (
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-label="Open in new tab"
-              onClick={(e) => { e.stopPropagation(); openTask(data.id, { pin: true }) }}
-              className="w-4 h-4 flex items-center justify-center rounded text-(--color-fg-subtle) opacity-0 group-hover:opacity-100 hover:text-(--color-fg) hover:bg-(--color-surface-hi) transition-all"
-            >
-              <Icon name="ExternalLink" size="sm" className="h-2.5 w-2.5" strokeWidth={1.5} />
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Title — primary element */}
-      <div className="text-xs text-(--color-fg) font-medium leading-snug line-clamp-2 mb-1.5">
-        {data.title}
-      </div>
-
-      {/* Status badge */}
-      <div
-        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium"
-        style={{ color: borderColor, backgroundColor: `${borderColor}22` }}
-      >
-        {isClosed && (
-          <Icon name="Check" size="sm" className="h-2.5 w-2.5" strokeWidth={2} />
-        )}
-        {data.status.replace('_', ' ')}
-      </div>
-
-      <Handle type="source" position={Position.Right} className="!bg-(--color-surface-hi) !border-neutral-600" />
-    </div>
-  )
-}
-
-const nodeTypes: NodeTypes = { task: TaskNodeComponent }
-
-type GraphNodeInfo = Pick<TaskSummary, 'id' | 'title' | 'status' | 'priority' | 'dependencies' | 'dependents'>
-
-// Fetch summaries for ids not yet in the map in one batched snapshot call.
-async function fetchInto(map: Map<string, GraphNodeInfo>, ids: string[], project: string) {
-  const missing = [...new Set(ids.filter(id => !map.has(id)))]
-  if (!missing.length) return
-  try {
-    const response = await getTaskSummaries(project, missing)
-    for (const summary of response.tasks) {
-      map.set(summary.id, summary)
-    }
-  } catch {
-    // Missing or failed summaries fall back to placeholder nodes in buildGraph.
-  }
-}
-
-interface VisibleNode {
-  detail: GraphNodeInfo
-  depth: number
-  branch: 'dependency' | 'dependent' | null
-  parentId: string | null
-}
-
-interface GraphResult {
-  nodes: Node[]
-  edges: Edge[]
-  visibleIds: Set<string>
-}
-
-function buildGraph(
-  task: TaskDetail,
-  taskMap: Map<string, GraphNodeInfo>,
-  expandedDeps: Set<string>,
-  expandedDependents: Set<string>,
-): GraphResult {
-  const visible = new Map<string, VisibleNode>()
-  visible.set(task.id, { detail: task, depth: 0, branch: null, parentId: null })
-
-  // BFS left: dep branch
-  const depQueue: Array<{ id: string; depth: number; parentId: string }> = task.dependencies.map(id => ({ id, depth: -1, parentId: task.id }))
-  let di = 0
-  while (di < depQueue.length) {
-    const { id, depth, parentId } = depQueue[di++]
-    if (visible.has(id)) continue
-    const detail = taskMap.get(id)
-    if (!detail) {
-      // Insert a placeholder so we can still render it
-      visible.set(id, { detail: { id, title: id, status: 'open', priority: 2, dependencies: [], dependents: [] }, depth, branch: 'dependency', parentId })
-      continue
-    }
-    visible.set(id, { detail, depth, branch: 'dependency', parentId })
-    if (expandedDeps.has(id)) {
-      detail.dependencies.forEach(childId => {
-        if (!visible.has(childId)) depQueue.push({ id: childId, depth: depth - 1, parentId: id })
-      })
-    }
-  }
-
-  // BFS right: dependent branch
-  const dependentQueue: Array<{ id: string; depth: number; parentId: string }> = task.dependents.map(id => ({ id, depth: 1, parentId: task.id }))
-  let qi = 0
-  while (qi < dependentQueue.length) {
-    const { id, depth, parentId } = dependentQueue[qi++]
-    if (visible.has(id)) continue
-    const detail = taskMap.get(id)
-    if (!detail) {
-      visible.set(id, { detail: { id, title: id, status: 'open', priority: 2, dependencies: [], dependents: [] }, depth, branch: 'dependent', parentId })
-      continue
-    }
-    visible.set(id, { detail, depth, branch: 'dependent', parentId })
-    if (expandedDependents.has(id)) {
-      detail.dependents.forEach(childId => {
-        if (!visible.has(childId)) dependentQueue.push({ id: childId, depth: depth + 1, parentId: id })
-      })
-    }
-  }
-
-  // Group by depth for layout
-  const byDepth = new Map<number, string[]>()
-  visible.forEach((v, id) => {
-    const col = byDepth.get(v.depth) ?? []
-    col.push(id)
-    byDepth.set(v.depth, col)
-  })
-
-  const selfY = 200
-  const columnWidth = 320
-  const rowHeight = 110
-
-  // Assign positions
-  const positions = new Map<string, { x: number; y: number }>()
-  byDepth.forEach((ids, depth) => {
-    const x = 300 + depth * columnWidth
-    const totalHeight = (ids.length - 1) * rowHeight
-    ids.forEach((id, i) => {
-      positions.set(id, { x, y: selfY - totalHeight / 2 + i * rowHeight })
-    })
-  })
-
-  // Build nodes
-  const nodes: Node[] = []
-  visible.forEach((v, id) => {
-    const detail = v.detail
-    const pos = positions.get(id) ?? { x: 300, y: 200 }
-
-    let hiddenCount = 0
-    if (id !== task.id && v.branch === 'dependency') {
-      hiddenCount = (detail.dependencies ?? []).filter(c => !visible.has(c)).length
-    } else if (id !== task.id && v.branch === 'dependent') {
-      hiddenCount = (detail.dependents ?? []).filter(c => !visible.has(c)).length
-    }
-
-    nodes.push({
-      id,
-      type: 'task',
-      position: pos,
-      data: {
-        id,
-        title: detail.title,
-        status: detail.status,
-        priority: detail.priority,
-        relation: id === task.id ? 'self' : v.branch === 'dependency' ? 'dependency' : 'dependent',
-        branch: v.branch,
-        hiddenCount,
-        isExpanded: v.branch === 'dependency' ? expandedDeps.has(id) : expandedDependents.has(id),
-      } satisfies TaskNode,
-    })
-  })
-
-  // Build edges
-  const edges: Edge[] = []
-  visible.forEach((v, id) => {
-    if (!v.parentId) return
-    const sourceDetail = taskMap.get(v.branch === 'dependency' ? id : v.parentId)
-    const isBlocked = sourceDetail?.status === 'blocked'
-    const isInProgress = sourceDetail?.status === 'in_progress'
-    const edgeColor = isBlocked ? '#f59e0b' : '#737373'
-
-    if (v.branch === 'dependency') {
-      edges.push({
-        id: `e-${id}-${v.parentId}`,
-        source: id,
-        target: v.parentId,
-        style: { stroke: edgeColor },
-        markerEnd: { type: MarkerType.ArrowClosed, color: edgeColor },
-        animated: isInProgress,
-      })
-    } else {
-      edges.push({
-        id: `e-${v.parentId}-${id}`,
-        source: v.parentId,
-        target: id,
-        style: { stroke: '#737373' },
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#737373' },
-      })
+/** The view the user picked last. Local storage can be blocked; then it lasts until the tab closes. */
+function useChosenView(): [View | null, (view: View) => void] {
+  const [chosen, setChosen] = useState<View | null>(() => {
+    try {
+      const stored = localStorage.getItem(VIEW_KEY)
+      return stored === 'graph' || stored === 'list' ? stored : null
+    } catch {
+      return null
     }
   })
-
-  return { nodes, edges, visibleIds: new Set(visible.keys()) }
+  const choose = useCallback((view: View) => {
+    setChosen(view)
+    try {
+      localStorage.setItem(VIEW_KEY, view)
+    } catch {
+      // Not remembered, but it still applies now.
+    }
+  }, [])
+  return [chosen, choose]
 }
 
-interface EnrichedNode {
-  id: string
-  title: string
-  status: string
-  relation: string
-  branch: 'dependency' | 'dependent' | null
-  hiddenCount: number
-  isExpanded: boolean
+interface Size { width: number; height: number }
+
+function useSize() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState<Size | null>(null)
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const measure = () => setSize({ width: element.offsetWidth, height: element.offsetHeight })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  return { ref, size }
 }
 
 interface Props { task: TaskDetail; project: string }
 
 export function DependencyGraphTab({ task, project }: Props) {
-  const { openTask } = useOpenTask()
   const queryClient = useQueryClient()
+  const { ref, size } = useSize()
+  const [expanded, setExpanded] = useState(NOTHING_EXPANDED)
+  const isLinked = task.dependencies.length + task.dependents.length > 0
 
-  const [expandedDeps, setExpandedDeps] = useState<Set<string>>(new Set())
-  const [expandedDependents, setExpandedDependents] = useState<Set<string>>(new Set())
-
-  // Reset expansion when the focal task changes
-  useEffect(() => {
-    setExpandedDeps(new Set())
-    setExpandedDependents(new Set())
-  }, [task.id])
-
-  const toggleExpand = useCallback((id: string, branch: 'dependency' | 'dependent') => {
-    const setter = branch === 'dependency' ? setExpandedDeps : setExpandedDependents
-    setter(prev => {
-      const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
-      return next
-    })
-  }, [])
-
-  // Track all visible ids for realtime invalidation (updated when query resolves)
-  const visibleIdsRef = useRef<Set<string>>(new Set([task.id]))
-
-  // Listen for tasks_changed events for this project and invalidate when a visible id is affected
-  useEffect(() => {
-    const unlisten = listen<{ project?: string; task_ids: string[] }>('tasks_changed', (e) => {
-      if (e.payload.project && e.payload.project !== project) return
-      if (e.payload.task_ids.some(id => visibleIdsRef.current.has(id))) {
-        queryClient.invalidateQueries({ queryKey: ['dep-graph', project, task.id] })
-      }
-    })
-    return () => { unlisten.then(fn => fn()) }
-  }, [task.id, project, queryClient])
-
-  // BFS-driven fetch: 1-hop always, plus transitive ids for expanded nodes
-  const expandedDepsSorted = useMemo(() => [...expandedDeps].sort(), [expandedDeps])
-  const expandedDependentsSorted = useMemo(() => [...expandedDependents].sort(), [expandedDependents])
-
-  const { data: taskMap = new Map<string, GraphNodeInfo>() } = useQuery({
-    queryKey: ['dep-graph', project, task.id, expandedDepsSorted, expandedDependentsSorted],
-    queryFn: async () => {
-      const map = new Map<string, GraphNodeInfo>([[task.id, task]])
-
-      // Layer 0: 1-hop
-      await fetchInto(map, [...task.dependencies, ...task.dependents], project)
-
-      // Layer 1+: for each expanded node, fetch its direction-locked children
-      // Repeat until no new ids discovered (handles multi-level expansion, cycle-safe)
-      let frontier = [
-        ...expandedDepsSorted.flatMap(id => map.get(id)?.dependencies ?? []),
-        ...expandedDependentsSorted.flatMap(id => map.get(id)?.dependents ?? []),
-      ]
-      while (frontier.length) {
-        const before = map.size
-        await fetchInto(map, frontier, project)
-        if (map.size === before) break
-        // Collect next frontier: newly fetched nodes that are themselves expanded
-        frontier = [
-          ...expandedDepsSorted.flatMap(id => map.get(id)?.dependencies ?? []),
-          ...expandedDependentsSorted.flatMap(id => map.get(id)?.dependents ?? []),
-        ].filter(id => !map.has(id))
-      }
-
-      return map
-    },
-    enabled: !!(task.dependencies.length || task.dependents.length) && !!project,
+  const { data: map, error, refetch } = useQuery({
+    queryKey: ['dep-graph', project, task.id, [...expanded.before].sort(), [...expanded.after].sort()],
+    queryFn: () => loadGraph(task.id, expanded, async ids => (await getTaskSummaries(project, ids)).tasks),
+    enabled: isLinked && !!project,
+    // Opening one more branch keeps what is already drawn.
+    placeholderData: keepPreviousData,
     staleTime: 30_000,
   })
 
-  const { nodes, edges, visibleIds } = useMemo(
-    () => buildGraph(task, taskMap, expandedDeps, expandedDependents),
-    [task, taskMap, expandedDeps, expandedDependents]
-  )
+  const mapRef = useRef<Summaries | undefined>(undefined)
+  useEffect(() => { mapRef.current = map }, [map])
+  useEffect(() => {
+    const unlisten = listen<{ project?: string; task_ids: string[] }>('tasks_changed', ({ payload }) => {
+      if (payload.project && payload.project !== project) return
+      if (payload.task_ids.some(id => id === task.id || mapRef.current?.has(id))) {
+        void queryClient.invalidateQueries({ queryKey: ['dep-graph', project, task.id] })
+      }
+    })
+    return () => { void unlisten.then(stop => stop()) }
+  }, [task.id, project, queryClient])
 
-  // Keep the visible-ids ref current for the realtime listener
-  useEffect(() => { visibleIdsRef.current = visibleIds }, [visibleIds])
-
-  const onNodeClick = useCallback((id: string) => {
-    if (id !== task.id) openTask(id, { from: task.id })
-  }, [task.id, openTask])
-
-  if (!task.dependencies?.length && !task.dependents?.length) {
-    return (
-      <EmptyState
-        icon={<Icon name="GitBranch" size="sm" />}
-        title="No dependencies"
-        description="Link this issue with bd dep add."
-      />
-    )
-  }
-
-  const enrichedNodes: EnrichedNode[] = nodes.map(n => {
-    const d = n.data as unknown as TaskNode
-    return { id: n.id, title: d.title, status: d.status, relation: d.relation, branch: d.branch, hiddenCount: d.hiddenCount, isExpanded: d.isExpanded }
-  })
-
-  const enrichedEdges = edges.map(e => ({
-    source: e.source,
-    target: e.target,
-    blocked: (e.style as React.CSSProperties | undefined)?.stroke === '#f59e0b',
-  }))
-
-  if (nodes.length > 50) {
-    return (
-      <ExpandContext.Provider value={{ toggle: toggleExpand }}>
-        <CytoscapeGraph
-          nodes={enrichedNodes}
-          edges={enrichedEdges}
-          onNodeClick={onNodeClick}
-          onToggle={toggleExpand}
-        />
-      </ExpandContext.Provider>
-    )
-  }
+  const toggle = useCallback(({ id, side }: GraphItem) => {
+    if (side) setExpanded(current => ({ ...current, [side]: toggled(current, side, id) }))
+  }, [])
 
   return (
-    <ExpandContext.Provider value={{ toggle: toggleExpand }}>
-      <div style={{ position: 'absolute', inset: 0, background: '#0a0a0a' }}>
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          onNodeClick={(_, node) => onNodeClick(node.id)}
-          nodeTypes={nodeTypes}
-          nodesDraggable={false}
-          nodesConnectable={false}
-          fitView
-          colorMode="dark"
-          proOptions={{ hideAttribution: true }}
-          style={{ background: '#0a0a0a' }}
-        >
-          <Background color="#262626" gap={20} />
-          <Controls className="!bg-(--color-surface) !border-(--color-border-strong)" />
-          <MiniMap
-            nodeColor={n => STATUS_BORDER[(n.data as unknown as TaskNode).status] ?? '#525252'}
-            className="!bg-(--color-surface) !border-(--color-border-strong)"
-          />
-        </ReactFlow>
-      </div>
-    </ExpandContext.Provider>
+    <div ref={ref} data-tour="dependencies" className="h-full">
+      {!isLinked ? (
+        <EmptyState
+          icon={<Icon name="GitBranch" size="sm" />}
+          title="No dependencies"
+          description="Nothing has to be done before this item, and nothing waits for it. Link this issue with bd dep add."
+        />
+      ) : error && !map ? (
+        <ErrorState title="Could not load the dependencies" details={errorMessage(error)} retry={() => void refetch()} />
+      ) : !map || !size ? (
+        <div className="p-6" aria-busy="true"><Skeleton className="h-28 w-full max-w-lg" /></div>
+      ) : !map.has(task.id) ? (
+        <ErrorState title="This item is no longer in the project" retry={() => void refetch()} />
+      ) : (
+        <Dependencies focus={task.id} map={map} expanded={expanded} toggle={toggle} size={size} />
+      )}
+    </div>
   )
 }
 
-function CytoscapeGraph({ nodes, edges, onNodeClick, onToggle }: {
-  nodes: EnrichedNode[]
-  edges: Array<{ source: string; target: string; blocked: boolean }>
-  onNodeClick: (id: string) => void
-  onToggle: (id: string, branch: 'dependency' | 'dependent') => void
-}) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const cyRef = useRef<cytoscape.Core | null>(null)
-  const [badges, setBadges] = useState<Array<{ id: string; x: number; y: number; hiddenCount: number; isExpanded: boolean; branch: 'dependency' | 'dependent' }>>([])
+function toggled(expanded: Expanded, side: Side, id: string): ReadonlySet<string> {
+  const next = new Set(expanded[side])
+  if (!next.delete(id)) next.add(id)
+  return next
+}
 
-  const updateBadgePositions = useCallback(() => {
-    if (!cyRef.current) return
-    const cy = cyRef.current
-    const result: typeof badges = []
-    nodes.forEach(n => {
-      if (n.relation === 'self' || !n.branch || n.hiddenCount <= 0) return
-      const cyNode = cy.getElementById(n.id)
-      if (!cyNode.length) return
-      const pos = cyNode.renderedPosition()
-      const w = cyNode.renderedWidth()
-      result.push({ id: n.id, x: pos.x + w / 2 - 2, y: pos.y - cyNode.renderedHeight() / 2 - 2, hiddenCount: n.hiddenCount, isExpanded: n.isExpanded, branch: n.branch })
-    })
-    setBadges(result)
-  }, [nodes])
+interface DependenciesProps {
+  focus: string
+  map: Summaries
+  expanded: Expanded
+  toggle: ItemActions['toggle']
+  size: Size
+}
 
-  useEffect(() => {
-    if (!containerRef.current) return
+function Dependencies({ focus, map, expanded, toggle, size }: DependenciesProps) {
+  const { openTask } = useOpenTask()
+  const [chosen, choose] = useChosenView()
 
-    const STATUS_COLOR: Record<string, string> = {
-      open: '#737373', in_progress: '#3b82f6', blocked: '#f59e0b', closed: '#22c55e',
-    }
+  const graph = useMemo(() => buildGraph(focus, map, expanded), [focus, map, expanded])
+  const items = useMemo(() => graph.items.map(item => show(item, focus, map)), [graph, focus, map])
+  const others = useMemo(
+    () => graph.others.map(({ id, relation }) => ({
+      ...show({ id, depth: 1, side: 'after', via: null, hidden: 0, expanded: false }, focus, map), relation,
+    })),
+    [graph, focus, map],
+  )
+  const actions = useMemo((): ItemActions => ({
+    open: id => openTask(id, { from: focus }),
+    openInNewTab: id => openTask(id, { pin: true, from: focus }),
+    toggle,
+  }), [openTask, focus, toggle])
 
-    cyRef.current = cytoscape({
-      container: containerRef.current,
-      elements: [
-        ...nodes.map(n => ({
-          data: {
-            id: n.id,
-            label: `${n.id.split('-').pop()}\n${n.title.slice(0, 20)}`,
-            statusColor: STATUS_COLOR[n.status] ?? '#737373',
-            borderWidth: n.relation === 'self' ? 3 : 2,
-            nodeOpacity: n.status === 'closed' ? 0.5 : 1,
-          },
-        })),
-        ...edges.map(e => ({
-          data: {
-            id: `${e.source}-${e.target}`,
-            source: e.source,
-            target: e.target,
-            edgeColor: e.blocked ? '#f59e0b' : '#525252',
-          },
-        })),
-      ],
-      style: [
-        {
-          selector: 'node',
-          style: {
-            label: 'data(label)',
-            color: '#e5e5e5',
-            'font-size': 10,
-            'text-wrap': 'wrap',
-            'text-max-width': '80px',
-            width: 80,
-            height: 40,
-            shape: 'roundrectangle',
-            'background-color': '#171717',
-            'border-color': 'data(statusColor)',
-            'border-width': 'data(borderWidth)',
-            opacity: 'data(nodeOpacity)',
-          } as unknown as cytoscape.Css.Node,
-        },
-        {
-          selector: 'edge',
-          style: {
-            width: 1.5,
-            'curve-style': 'bezier',
-            'target-arrow-shape': 'triangle',
-            'line-color': 'data(edgeColor)',
-            'target-arrow-color': 'data(edgeColor)',
-          } as unknown as cytoscape.Css.Edge,
-        },
-      ],
-      layout: { name: 'breadthfirst', directed: true, padding: 20 } as cytoscape.LayoutOptions,
-      userZoomingEnabled: true,
-      userPanningEnabled: true,
-    })
+  const parent = others.find(item => item.relation === 'Part of' && item.summary)
+  const rest = others.length - (parent ? 1 : 0)
 
-    cyRef.current.on('tap', 'node', (e) => onNodeClick(e.target.id()))
-    cyRef.current.on('mouseover', 'node', () => { if (containerRef.current) containerRef.current.style.cursor = 'pointer' })
-    cyRef.current.on('mouseout', 'node', () => { if (containerRef.current) containerRef.current.style.cursor = '' })
-    cyRef.current.on('render pan zoom layoutstop', updateBadgePositions)
-
-    // Initial badge positions after layout settles
-    cyRef.current.one('layoutstop', updateBadgePositions)
-
-    return () => cyRef.current?.destroy()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, edges, onNodeClick])
-
-  // Keep badge positions in sync when updateBadgePositions changes (nodes list changed)
-  useEffect(() => {
-    if (!cyRef.current) return
-    cyRef.current.off('render pan zoom layoutstop')
-    cyRef.current.on('render pan zoom layoutstop', updateBadgePositions)
-  }, [updateBadgePositions])
+  const canDraw = items.length > 1
+  const suggested: View =
+    size.width < SMALLEST_PANE.width || size.height < SMALLEST_PANE.height || items.length > MANY ? 'list' : 'graph'
+  const view = canDraw ? chosen ?? suggested : 'list'
 
   return (
-    <div style={{ position: 'absolute', inset: 0, background: '#0a0a0a', overflow: 'hidden' }}>
-      <div ref={containerRef} style={{ position: 'absolute', inset: 0, background: '#0a0a0a' }} />
-      {badges.map(b => (
-        <Button
-          key={b.id}
-          variant="ghost"
-          size="xs"
-          onClick={(e) => { e.stopPropagation(); onToggle(b.id, b.branch) }}
-          title={b.isExpanded ? 'Collapse' : `Expand ${b.hiddenCount} more`}
-          style={{ position: 'absolute', left: b.x, top: b.y, transform: 'translate(-50%, -50%)' }}
-          className="text-[9px] font-medium px-1 rounded bg-(--color-surface-hi) hover:bg-neutral-600 text-(--color-fg-muted) transition-colors leading-none py-0.5 z-10 pointer-events-auto"
-        >
-          {b.isExpanded ? '−' : `+${b.hiddenCount}`}
-        </Button>
-      ))}
+    <div className="flex h-full flex-col">
+      <div className="flex shrink-0 flex-wrap items-start justify-between gap-x-4 gap-y-1 px-6 pt-4 pb-3">
+        <p className="min-w-0 flex-1 basis-60 py-1 text-sm text-(--color-fg-muted)">{sentence(focus, map)}</p>
+        {canDraw && (
+          <Button
+            variant="ghost"
+            leadingIcon={<Icon name={view === 'graph' ? 'List' : 'Workflow'} size="sm" />}
+            onClick={() => choose(view === 'graph' ? 'list' : 'graph')}
+          >
+            {view === 'graph' ? 'Show as list' : 'Show as graph'}
+          </Button>
+        )}
+      </div>
+      {view === 'graph' && others.length > 0 && (
+        <p className="-mt-2 flex shrink-0 flex-wrap items-center gap-x-1.5 px-6 pb-3 text-xs text-(--color-fg-subtle)">
+          {parent && (
+            <>
+              Part of
+              <Button variant="link" className="text-xs" onClick={() => actions.open(parent.id)}>{parent.title}</Button>
+            </>
+          )}
+          {parent && rest > 0 && <span aria-hidden>·</span>}
+          {rest > 0 && (
+            <Button variant="link" className="text-xs" onClick={() => choose('list')}>
+              {rest === 1 ? 'One other link' : `${rest} other links`}
+            </Button>
+          )}
+        </p>
+      )}
+      <div className="min-h-0 flex-1">
+        {view === 'graph'
+          ? <DependencyCanvas graph={graph} items={items} width={size.width} actions={actions} />
+          : <DependencyList items={items} others={others} actions={actions} />}
+      </div>
     </div>
   )
+}
+
+function show(item: GraphItem, focus: string, map: Summaries): ShownItem {
+  const summary = map.get(item.id) ?? null
+  return {
+    ...item,
+    summary,
+    title: summary?.title ?? item.id,
+    shortId: item.id.split('-').pop() || item.id,
+    state: stateOf(item.id, focus, map),
+  }
 }

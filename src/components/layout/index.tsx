@@ -85,7 +85,7 @@ export function AppLayout() {
   const onMouseDown = useCallback(() => { dragging.current = true }, [])
   const onMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!dragging.current) return
-    const pct = (e.clientX / window.innerWidth) * 100
+    const pct = (e.clientX / e.currentTarget.clientWidth) * 100
     const clamped = Math.max(15, Math.min(60, pct))
     setLeftWidth(clamped)
     saveWidth(clamped)
@@ -96,11 +96,11 @@ export function AppLayout() {
   const { activeView } = useViews()
   const Page = PAGES[activeView]
 
-  if (!isLoaded) return <div className="h-screen w-screen bg-(--color-bg)" />
+  if (!isLoaded) return <div className="h-full bg-(--color-bg)" />
 
   return (
     <div
-      className="flex flex-col h-screen w-screen overflow-hidden bg-(--color-bg) text-(--color-fg)"
+      className="flex h-full flex-col overflow-hidden bg-(--color-bg) text-(--color-fg)"
       onMouseMove={onMouseMove}
       onMouseUp={onMouseUp}
     >
@@ -159,8 +159,8 @@ function TopBar() {
           {showRigBadge && <RigBadge />}
         </div>
 
-        {/* KpiBar — fills middle */}
-        <div className="min-w-0 flex-1">
+        {/* KpiBar — fills middle, and wraps before it would lie under its neighbours */}
+        <div className="min-w-min flex-1">
           {hasBeads && <KpiBar />}
         </div>
 

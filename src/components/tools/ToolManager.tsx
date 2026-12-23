@@ -10,6 +10,7 @@ import type {
   ToolStatusKind,
   ToolsEnvironmentReport,
 } from '../../bindings'
+import { cn } from '../../lib/cn'
 import { useActiveProject } from '../../hooks/useProject'
 import { useRunToolAction, useToolsReport } from '../../hooks/useTools'
 import { cancelToolAction } from '../../ipc'
@@ -96,14 +97,20 @@ function summarizeReport(report: ToolsEnvironmentReport): string {
   return parts.join(' · ')
 }
 
-export function ToolManager({ targetPath: explicitTarget }: { targetPath?: string | null }) {
+interface Props {
+  targetPath?: string | null
+  /** Show just this tool, without the text and the buttons for the whole list. */
+  only?: string
+}
+
+export function ToolManager({ targetPath: explicitTarget, only }: Props) {
   const activeProject = useActiveProject()
   const targetPath = explicitTarget !== undefined ? explicitTarget : activeProject
   // A confirmation or result belongs to one computer, so another project starts afresh.
-  return <ToolList key={targetPath ?? ''} targetPath={targetPath} />
+  return <ToolList key={targetPath ?? ''} targetPath={targetPath} only={only} />
 }
 
-function ToolList({ targetPath }: { targetPath: string | null }) {
+function ToolList({ targetPath, only }: { targetPath: string | null; only?: string }) {
   const { data: report, isLoading, isFetching, error, refetch, checkForUpdates } = useToolsReport(targetPath)
   const mutation = useRunToolAction(targetPath)
 
@@ -170,13 +177,13 @@ function ToolList({ targetPath }: { targetPath: string | null }) {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-3 px-6 py-4" aria-busy="true">
+      <div className={only ? 'flex flex-col gap-3' : 'flex flex-col gap-3 px-6 py-4'} aria-busy="true">
         <div className="flex items-center justify-between gap-2">
           <Skeleton className="h-5 w-44" />
           <Skeleton className="h-6 w-32" />
         </div>
         <div className="flex flex-col gap-2">
-          {[0, 1, 2, 3].map((idx) => (
+          {(only ? [0] : [0, 1, 2, 3]).map((idx) => (
             <Skeleton key={idx} className="h-16 w-full rounded-md" />
           ))}
         </div>
@@ -202,13 +209,13 @@ function ToolList({ targetPath }: { targetPath: string | null }) {
   const envBadgeVariant: BadgeVariant = report.read_only ? 'info' : 'default'
 
   return (
-    <div className="@container flex flex-col gap-3 px-6 py-4" data-tour="tools">
-      <p className="text-xs text-(--color-fg-muted)">
+    <div className={cn('@container flex flex-col gap-3', !only && 'px-6 py-4')} data-tour={only ? undefined : 'tools'}>
+      {!only && <p className="text-xs text-(--color-fg-muted)">
         BeadSpec works with these programs. They must be installed where the open project lives.
         Nothing is changed before you have seen the command and agreed to it. “Check for updates”
         asks GitHub and npm for the newest versions.
-      </p>
-      <div className="flex flex-col gap-2 @md:flex-row @md:items-center @md:justify-between">
+      </p>}
+      {!only && <div className="flex flex-col gap-2 @md:flex-row @md:items-center @md:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={envBadgeVariant} className="gap-1.5" data-testid="tools-env-badge">
             <Icon name={environmentIcon(report.environment_kind)} size="sm" className="h-3.5 w-3.5" />
@@ -230,10 +237,10 @@ function ToolList({ targetPath }: { targetPath: string | null }) {
         >
           Check for updates
         </Button>
-      </div>
+      </div>}
 
       <div className="divide-y divide-(--color-border) overflow-hidden rounded-lg border border-(--color-border) bg-(--color-surface)">
-        {report.tools.map((tool) => {
+        {report.tools.filter((tool) => !only || tool.id === only).map((tool) => {
           const badge = STATUS_BADGE[tool.status]
           const isConfirming = pending?.toolId === tool.id
           const activePlan = isConfirming && pending ? planForAction(tool, pending.action) : null
@@ -385,7 +392,7 @@ function ToolList({ targetPath }: { targetPath: string | null }) {
                         <span role="status" className="mr-auto text-xs text-(--color-fg-muted)">
                           {stopping
                             ? 'Stopping…'
-                            : 'Running. This can take some minutes. Closing Settings stops the command.'}
+                            : 'Running. This can take some minutes. Leaving this page stops the command.'}
                         </span>
                         <Button variant="secondary" size="sm" disabled={stopping} onClick={handleStop}>
                           Stop

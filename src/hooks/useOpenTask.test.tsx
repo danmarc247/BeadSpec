@@ -115,25 +115,17 @@ describe('opening an issue', () => {
   })
 
   it('works from a node of the dependency graph, with breadcrumbs back', async () => {
-    const app = await renderApp({
-      handlers: {
-        get_task: ({ issueId }) => {
-          const detail = detailOf(HARBOR.tasks.find(t => t.id === issueId)!)
-          if (issueId === SCHEDULER) return { ...detail, dependents: [REPORT, IMPORTER] }
-          return issueId === REPORT ? { ...detail, dependencies: [SCHEDULER], dependents: ['harbor-jv4'] } : detail
-        },
-      },
-    })
+    const app = await renderApp({ blocks: { [SCHEDULER]: [REPORT, IMPORTER], [REPORT]: ['harbor-jv4'] } })
     await click(row(SCHEDULER))
     const openGraph = async () => {
       await click(find('[role=tab]', /^Dependencies/))
       await settle(20)
     }
     await openGraph()
-    await click(document.querySelector(`.react-flow__node[data-id="${REPORT}"]`)!)
+    await click(document.querySelector(`.react-flow__node[data-id="${REPORT}"] button`)!)
     expectOpen(app, REPORT)
     await openGraph()
-    await click(document.querySelector('.react-flow__node[data-id="harbor-jv4"]')!)
+    await click(document.querySelector('.react-flow__node[data-id="harbor-jv4"] button')!)
     expectOpen(app, 'harbor-jv4')
 
     const path = () => document.querySelector('[aria-label="Path to this issue"]')

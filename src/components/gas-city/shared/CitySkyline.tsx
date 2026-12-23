@@ -1,10 +1,10 @@
-import type { AgentState } from '../../../bindings'
+import type { ShownAgentState } from './tone'
 
 export interface SkylineBuilding {
   name: string
   /** The folder is missing. */
   gone?: boolean
-  agents: AgentState[]
+  agents: ShownAgentState[]
 }
 
 const COLUMNS = 3
@@ -16,19 +16,20 @@ const STREET = 14
 const MAX_WINDOWS = 15
 const MAX_BUILDINGS = 9
 
-const LIGHT: Record<AgentState, string> = {
-  working: 'var(--color-warning)',
-  idle: 'color-mix(in srgb, var(--color-warning) 35%, var(--color-surface-hi))',
-  stopped: 'var(--color-bg)',
-  suspended: 'var(--color-bg)',
-  quarantined: 'var(--color-danger)',
-  unknown: 'var(--color-bg)',
+const WINDOWS: Record<ShownAgentState, { fill?: string; stroke?: string; mark?: string }> = {
+  working: { fill: 'var(--color-info)' },
+  idle: { fill: 'var(--color-border-strong)' },
+  stopped: { stroke: 'var(--color-border-strong)' },
+  unknown: { stroke: 'var(--color-border-strong)' },
+  suspended: { stroke: 'var(--color-fg-subtle)', mark: 'M3.4 3v3M5.6 3v3' },
+  stuck: { stroke: 'var(--color-warning)', mark: 'M4.5 2.2v2.6M4.5 6.6v.2' },
+  quarantined: { stroke: 'var(--color-danger)', mark: 'M3 3l3 3M6 3l-3 3' },
 }
 
 /**
- * The city as a street: one building per rig, one window per agent. A bright
- * window is an agent at work, a dim one is idle, a dark one is not running.
- * The same facts are always next to it in words, so this is one image.
+ * The city as a street: one building per rig, one window per agent. A blue
+ * window is an agent at work, a grey one is idle, an empty one is not running.
+ * A mark says that somebody paused it, that it is stuck, or that it failed. The same facts are always next to it in words, so this is one image.
  */
 export function CitySkyline({ buildings, label, height = 96 }: { buildings: SkylineBuilding[]; label: string; height?: number }) {
   const shown = buildings.slice(0, MAX_BUILDINGS)
@@ -55,24 +56,24 @@ export function CitySkyline({ buildings, label, height = 96 }: { buildings: Skyl
             stroke="var(--color-border-strong)"
             strokeDasharray={gone ? '4 3' : undefined}
           />
-          {windows.map((state, at) => (
-            <rect
-              key={at}
-              x={PAD + (at % COLUMNS) * (WINDOW + GAP)}
-              y={PAD + 4 + Math.floor(at / COLUMNS) * (WINDOW + GAP)}
-              width={WINDOW}
-              height={WINDOW}
-              rx={1}
-              fill={gone ? 'none' : LIGHT[state]}
-              stroke="var(--color-border-strong)"
-              strokeWidth={0.75}
-              className={state === 'working' ? 'animate-pulse motion-reduce:animate-none [animation-duration:3s]' : undefined}
-            />
+          {!gone && windows.map((state, at) => (
+            <g key={at} transform={`translate(${PAD + (at % COLUMNS) * (WINDOW + GAP)} ${PAD + 4 + Math.floor(at / COLUMNS) * (WINDOW + GAP)})`}>
+              <AgentWindow {...WINDOWS[state]} />
+            </g>
           ))}
         </g>
       ))}
       <line x1={-4} x2={width - 4} y1={top} y2={top} stroke="var(--color-border-strong)" strokeWidth={2} />
       <line x1={-4} x2={width - 4} y1={top + 8} y2={top + 8} stroke="var(--color-border-strong)" strokeDasharray="8 6" />
     </svg>
+  )
+}
+
+function AgentWindow({ fill = 'none', stroke = fill, mark }: { fill?: string; stroke?: string; mark?: string }) {
+  return (
+    <>
+      <rect x={0.5} y={0.5} width={WINDOW - 1} height={WINDOW - 1} rx={2} fill={fill} stroke={stroke} />
+      {mark && <path d={mark} stroke={stroke} strokeWidth={1.2} strokeLinecap="round" />}
+    </>
   )
 }
