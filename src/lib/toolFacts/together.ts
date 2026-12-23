@@ -213,7 +213,7 @@ export const GAPS: readonly Gap[] = [
     title: 'Tasks are ticked in one direction only',
     text: {
       manager: 'Closing an issue ticks its task. Ticking a task does not close the issue, and opening an issue again does not remove the tick. BeadSpec shows ticked tasks whose issue is still open. Ask the person who did the work which of the two is right.',
-      developer: 'Closing an issue ticks its task. Ticking a line in `tasks.md` closes no issue, and reopening an issue does not remove the tick. BeadSpec shows ticked tasks whose issue is still open. Without BeadSpec, no task is ticked automatically, because OpenSpec and Beads are not connected.',
+      developer: 'Closing an issue ticks its task. Ticking a line in `tasks.md` closes no issue, and reopening an issue does not remove the tick. BeadSpec shows ticked tasks whose issue is still open. Without BeadSpec, nothing is ticked, because OpenSpec and Beads are not connected.',
     },
   },
   {

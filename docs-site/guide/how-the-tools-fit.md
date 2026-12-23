@@ -158,7 +158,7 @@ When several agents should take issues without a person starting each one. An is
 
 **A merge does not close its issue.** BeadSpec shows commits and pull requests that name the issue, and does not change its status. `bd orphans` lists open issues that a commit message mentions.
 
-**Tasks are ticked in one direction only.** Closing an issue ticks its task. Ticking a line in `tasks.md` closes no issue, and reopening an issue does not remove the tick. BeadSpec shows ticked tasks whose issue is still open. Without BeadSpec, no task is ticked automatically, because OpenSpec and Beads are not connected.
+**Tasks are ticked in one direction only.** Closing an issue ticks its task. Ticking a line in `tasks.md` closes no issue, and reopening an issue does not remove the tick. BeadSpec shows ticked tasks whose issue is still open. Without BeadSpec, nothing is ticked, because OpenSpec and Beads are not connected.
 
 **A changed plan does not change its issues.** Import copies the text once. If you reword a task later, its issue keeps the old title, and BeadSpec does not update the pair if it is unclear whether they still belong together. Importing again only adds tasks that have no issue yet.
 

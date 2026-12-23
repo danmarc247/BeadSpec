@@ -44,9 +44,9 @@ It is in \`.gitnexus/\` in your project. Git ignores that folder. The index also
       id: 'gitnexus.flows',
       kind: 'explain',
       title: 'What is a code flow?',
-      text: `A flow is one path through your code, from a first function to a last one, step by step. It helps you to read code that somebody else wrote.
+      text: `A flow is one path through your code, from a first function to a last one, step by step. It helps you to read code that is new to you.
 
-The list is a selection. A path that is missing from it can still exist. GitNexus itself calls a flow a “process”. A **cluster** is a group of functions that work closely together; GitNexus finds and names these groups itself.`,
+The list is a selection. A path that is missing from it can still exist. GitNexus itself calls a flow a “process”. A **cluster** is a group of functions that work closely together; GitNexus finds and names these groups automatically.`,
       keywords: ['process', 'path', 'cluster', 'steps', 'execution'],
       related: ['gitnexus.impact', 'gitnexus.limits'],
     },
@@ -56,7 +56,7 @@ The list is a selection. A path that is missing from it can still exist. GitNexu
       title: 'What does Impact tell me?',
       text: `Impact lists the code that depends on a function: first the direct callers, then the callers of those. Read it before you change the function, to know what to test.
 
-The risk level comes from counting. It knows nothing about what your product does, so read the names too. You find Impact as a tab of every issue.`,
+The risk level comes from counting. It does not take into account what your product does, so read the names too. You find Impact as a tab of every issue.`,
       keywords: ['risk', 'callers', 'depends', 'affects', 'blast radius', 'used by', 'low', 'medium', 'high', 'unknown'],
       related: ['gitnexus.limits', 'gitnexus.flows', 'gitnexus.check-impact'],
       commands: [
@@ -67,7 +67,7 @@ The risk level comes from counting. It knows nothing about what your product doe
     {
       id: 'gitnexus.limits',
       kind: 'explain',
-      title: 'When the map shows nothing',
+      title: 'When Impact shows no callers',
       text: `“No callers” means that the index has none. It does not prove that the code is unused. These are easy to miss:
 
 - functions that are started by name, for example from a table of jobs
@@ -85,7 +85,7 @@ Search all text for the name before you delete anything.`,
       title: 'May I use GitNexus at work?',
       text: `GitNexus is free for noncommercial purposes only, under the PolyForm Noncommercial licence 1.0.0. For commercial work you need a separate licence from its authors.
 
-This has nothing to do with the licence of BeadSpec. BeadSpec does not contain GitNexus and never installs it without asking. Everything else in BeadSpec works without it. If you are unsure, read the licence or ask your legal department.`,
+The licence of BeadSpec is separate. BeadSpec does not contain GitNexus and never installs it without asking. Everything else in BeadSpec works without it. If you are unsure, read the licence or ask your legal department.`,
       keywords: ['license', 'commercial', 'company', 'polyform', 'free', 'legal', 'noncommercial'],
       related: ['gitnexus.what', 'gitnexus.remove'],
       source: { label: 'Licence text', url: GITNEXUS_LICENCE.url },
@@ -142,7 +142,7 @@ To remove the program, use **Uninstall** in Settings > Tools & Updates.`,
       id: 'gitnexus.unreadable',
       kind: 'error',
       title: 'The index cannot be read',
-      text: 'This happens when GitNexus was stopped while it wrote, for example `gitnexus serve`. GitNexus itself may still say that the index is up to date. Choose **Rebuild index**. It makes a new index and does not touch your code.',
+      text: 'This happens when GitNexus was stopped while it wrote, for example `gitnexus serve`. GitNexus may still say that the index is up to date. Choose **Rebuild index**. It makes a new index and does not change your code.',
       keywords: ['ladybugdb unavailable', 'shadow pages', 'corrupted', 'rebuild', 'broken'],
       related: ['gitnexus.index', 'gitnexus.failed'],
       commands: [{ command: 'gitnexus analyze --index-only --force', does: 'Builds the index again.', changes: 'Replaces `.gitnexus/`.' }],

@@ -31,9 +31,9 @@ export const GAS_CITY_HELP = {
       kind: 'explain',
       title: 'Agents and sessions',
       text: {
-        manager: `An agent is an AI worker with a name and instructions. A session is that worker at work. Sessions come and go; the issue stays in the list. If a session breaks off, another one can take over.
+        manager: `An agent is an AI worker with a name and instructions. A session is one run of that worker. When a session ends, the issue stays in the list. If a session breaks off, another one can take over.
 
-An idle agent is not a problem. It has nothing to do.`,
+An idle agent has nothing to do at the moment. This is normal.`,
         developer: `An agent is a description: a name, instructions and the coding tool it uses. A session is that agent running in its own terminal. A pool is an agent that may have several sessions.
 
 If a session dies, its issue stays open and another session can take it.`,
@@ -85,8 +85,8 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       kind: 'explain',
       title: 'What is an order?',
       text: {
-        manager: 'An order starts work without a person: every few minutes, at a set time or when something happens. That is useful for routine checks. It also means that agents can work, and cost money, while nobody is looking.',
-        developer: 'An order is a rule that starts work on a schedule or after an event. It either runs a formula, which agents carry out, or a plain script. An order with a formula can spend tokens while nobody is looking.',
+        manager: 'An order starts work without a person: every few minutes, at a set time or when something happens. That is useful for routine checks. It also means that agents can work, and cost money, while they are not watched.',
+        developer: 'An order is a rule that starts work on a schedule or after an event. It either runs a formula, which agents carry out, or a plain script. An order with a formula can spend tokens while they are not watched.',
       },
       keywords: ['schedule', 'cron', 'automation', 'trigger', 'timer', 'event'],
       related: ['gas-city.cost', 'beads.formulas'],
@@ -101,8 +101,8 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       kind: 'explain',
       title: 'Mail from agents',
       text: {
-        manager: 'Agents and people write to each other inside Gas City. It is not email. Mail to “human” is for you. An agent that asked you something usually cannot go on until you answer, so look here when the crew seems quiet.',
-        developer: 'Mail is a message inside Gas City. Your address is `human`. An agent that waits for an answer makes no progress, so unread mail is worth a look. BeadSpec shows mail; to send some, use the command.',
+        manager: 'Agents and people write to each other inside Gas City. This is separate from email. Mail to “human” is for you. An agent that asked you something usually cannot go on until you answer, so check the mail when no work is being finished.',
+        developer: 'Mail is a message inside Gas City. Your address is `human`. An agent that waits for an answer makes no progress, so check for unread mail. BeadSpec shows mail; to send some, use the command.',
       },
       keywords: ['message', 'inbox', 'human', 'question', 'waiting', 'quiet'],
       related: ['beads.decision', 'gas-city.agents'],
@@ -134,14 +134,14 @@ The built-in setting for Claude and Codex is \`permission_mode = "unrestricted"\
       kind: 'explain',
       title: 'Codex agents and the sandbox',
       text: {
-        manager: `A sandbox limits what an agent can change on the computer. Gas City starts Codex without one, unless somebody sets it up differently.
+        manager: `A sandbox limits what an agent can change on the computer. Gas City starts Codex without one, unless it is set up differently.
 
-With the sandbox, agents may be unable to read their tasks or save their work. A developer can allow just that. Ask which of the two your city uses.`,
+With the sandbox, agents may be unable to read their tasks or save their work. A developer can allow only that. Ask which of the two your city uses.`,
         developer: `Gas City starts Codex without a sandbox. \`permission_mode = "auto-edit"\` under \`[providers.codex.option_defaults]\` in \`city.toml\` keeps it on. In our run, workers then could not open the Beads database or commit.
 
 Four rules in \`~/.codex/rules/default.rules\` changed that, one for each of gc, bd, \`git add\` and \`git commit\`, such as \`prefix_rule(pattern=["gc"], decision="allow")\`.
 
-These commands then run outside the sandbox. gc and bd can start other programs, and a commit runs the Git hooks of the project. So the sandbox no longer stops an agent that means harm. A rule only helps if every part of a chained command has one.
+These commands then run outside the sandbox. gc and bd can start other programs, and a commit runs the Git hooks of the project. The sandbox therefore no longer protects against a harmful agent. A rule only helps if every part of a chained command has one.
 
 Seen with Codex 0.180 on Linux.`,
       },
@@ -154,8 +154,8 @@ Seen with Codex 0.180 on Linux.`,
       kind: 'explain',
       title: 'An agent closed an issue. Is it done?',
       text: {
-        manager: 'Not necessarily. Closed means that the agent says it is finished. Unless your team set up a review step, nobody else has looked. Ask who checks the work of agents before you report it as done.',
-        developer: 'It means that the agent says it is finished. In the simplest workflow the same agent reads the task, does it and closes the issue. Read the diff and run the tests, as for a colleague. A formula can contain a review step, but someone has to choose that.',
+        manager: 'Not necessarily. “Closed” means that the agent reported the work as finished. Unless your team set up a review step, it has not been checked. Ask who checks the work of agents before you report it as done.',
+        developer: 'Not necessarily. “Closed” means that the agent reported the work as finished. In the simplest workflow the same agent reads the task, does it and closes the issue. Read the diff and run the tests, as for a colleague. A formula can contain a review step, but you have to choose such a formula.',
       },
       keywords: ['review', 'approved', 'quality', 'finished', 'done'],
       related: ['beads.claim', 'gas-city.convoys'],
@@ -219,7 +219,7 @@ Seen with Codex 0.180 on Linux.`,
       kind: 'task',
       title: 'The background service, and how to remove it',
       text: {
-        manager: 'Starting a city installs a service that keeps running in the background, also after the computer restarts. That way agents go on without anybody there. If you do not use Gas City any more, ask a developer to remove the service.',
+        manager: 'Starting a city installs a service that keeps running in the background, also after the computer restarts. Agents therefore continue to work unattended. If you do not use Gas City any more, ask a developer to remove the service.',
         developer: `\`gc init\`, \`gc register\` and \`gc start\` install and enable a service. On Linux it is the systemd user unit \`gascity-supervisor\`, and it keeps running after you log out. On macOS it is a launchd service.
 
 To remove it, stop every city, then uninstall the service. If that is refused because the supervisor does not answer, run \`gc supervisor start\` and try again.
@@ -262,11 +262,11 @@ A developer has to look at it. Until then the agent may cost money without getti
       kind: 'error',
       title: 'A city is off or missing from the list',
       text: {
-        manager: 'A city that was stopped disappears from the list until somebody starts it. Its work list is still there. Ask the developer who runs the city to start it.',
+        manager: 'A city that was stopped disappears from the list until it is started. Its work list is still there. Ask the developer who runs the city to start it.',
         developer: `Check these in order:
 
 1. **It was stopped.** \`gc stop\` unregisters a city. Run \`gc start\` in its folder.
-2. **The supervisor is not running.** That is the one background program for all cities. \`gc supervisor status\` tells you, and \`gc start\` starts it.
+2. **The supervisor is not running.** It is the background program that runs all cities. \`gc supervisor status\` tells you, and \`gc start\` starts it.
 3. **It is still starting.** A new city can need a few minutes.
 
 If it stays that way, run the doctor. It takes about 20 seconds.`,
@@ -285,7 +285,7 @@ If it stays that way, run the doctor. It takes about 20 seconds.`,
       kind: 'error',
       title: '“Startup is blocked by Dolt author identity”',
       text: {
-        manager: 'The database that Gas City uses does not know who it works for. A developer can fix that in a minute.',
+        manager: 'The database that Gas City uses has no author name and email set. A developer can set them with two commands.',
         developer: 'Dolt, the database behind Beads, needs an author name and email of its own. Set `user.name` and `user.email` with `dolt config --global --add`, then start the city again. The official page has a command that copies them from Git.',
       },
       keywords: ['startup is blocked by dolt author identity', 'user.name', 'user.email'],

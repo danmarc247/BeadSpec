@@ -29,7 +29,7 @@ export const OPENSPEC_HELP = {
       text: {
         manager: `A change is one plan. It has a proposal (why, and what is included), the requirements (the promises), sometimes a design, and a list of tasks.
 
-Open a change to see where it stands and what the next step is. “Complete” means that all tasks are ticked, not that somebody tested the result.`,
+Open a change to see where it stands and what the next step is. “Complete” means that all tasks are ticked. The result may not have been tested.`,
         developer: `A change is a folder in \`openspec/changes/\`. \`proposal.md\` says why, \`design.md\` how, \`tasks.md\` lists the steps, and \`specs/\` holds the requirements it adds, changes or removes.
 
 The status of a change only counts the ticks in \`tasks.md\`.`,
@@ -63,7 +63,7 @@ In a change, requirements work like a diff: they are added, modified, removed or
       kind: 'explain',
       title: 'What is a spec?',
       text: {
-        manager: 'A spec is the lasting description of one part of the product: everything that was promised and finished. Plans come and go; the specs stay. Look here when you want to know how something is supposed to work.',
+        manager: 'A spec is the lasting description of one part of the product: everything that was promised and finished. Plans are closed, and the specs stay. They describe how the product is supposed to work.',
         developer: 'A spec is a file in `openspec/specs/` with the requirements that hold for one part of the product. You do not edit it by hand: archiving a change updates it.',
       },
       keywords: ['specs', 'main spec', 'description'],
@@ -79,7 +79,7 @@ In a change, requirements work like a diff: they are added, modified, removed or
 2. Read one requirement at a time with its examples.
 3. Accept it, or write a comment if something is missing or wrong.
 
-Your marks are kept in BeadSpec, to help you keep track. They are no official approval, and OpenSpec does not see them. If the text changes after you accepted it, BeadSpec tells you.`,
+Your marks are kept in BeadSpec, to help you keep track. They are not an official approval, and they are not stored in OpenSpec. If the text changes after you accepted it, BeadSpec tells you.`,
         developer: `1. Open **OpenSpec**, then the change, then **Requirements**.
 2. Compare each requirement with the current spec.
 3. Accept it, comment on it, or edit it.
@@ -92,10 +92,10 @@ Accepted marks and comments belong to BeadSpec. OpenSpec has no command to appro
     {
       id: 'openspec.validate',
       kind: 'explain',
-      title: 'What does “valid” tell you?',
+      title: 'What does “valid” mean?',
       text: {
-        manager: 'The check looks at the form of a plan, for example whether every requirement has an example. It cannot tell whether the plan is sensible, built or agreed. A valid plan still needs a reader.',
-        developer: 'The check looks at form only: sections, SHALL or MUST, and scenarios. It does not know whether the code meets a requirement or whether anybody agreed. “Validate” in BeadSpec runs the same check and changes nothing.',
+        manager: 'The check looks at the form of a plan, for example whether every requirement has an example. It does not check whether the plan is sensible, built or agreed. A valid plan still has to be read.',
+        developer: 'The check looks at form only: sections, SHALL or MUST, and scenarios. It does not check whether the code meets a requirement or whether the change was agreed. “Validate” in BeadSpec runs the same check and changes nothing.',
       },
       keywords: ['check', 'validation', 'invalid', 'errors', 'passes'],
       related: ['openspec.invalid', 'openspec.review'],
@@ -110,7 +110,7 @@ Accepted marks and comments belong to BeadSpec. OpenSpec has no command to appro
       kind: 'task',
       title: 'Turn a change into issues',
       text: {
-        manager: `When a plan is agreed, its tasks can become issues that people take one by one. Open the plan and choose **Import to Beads** under “Linked issues”. BeadSpec does not ask whether the plan was agreed, so settle that first.
+        manager: `When a plan is agreed, its tasks can become issues that people take one by one. Open the plan and choose **Import to Beads** under “Linked issues”. BeadSpec does not ask whether the plan was agreed, so make sure of that first.
 
 The tasks in the plan and the issues are two lists. If their numbers differ, ask why.`,
         developer: `Open the change and choose **Import to Beads** under “Linked issues”. BeadSpec makes an epic for the change and one issue for each open numbered task, with the label \`openspec:<change>\`.
@@ -127,12 +127,12 @@ From then on there are two lists, \`tasks.md\` and Beads. Give an issue that you
       text: {
         manager: `A plan has two lists that say what is done: its tasks, which are ticked, and the issues, which are closed. Sometimes they disagree. A task is ticked while its issue is still open, for example.
 
-BeadSpec shows both facts and leaves the choice to you. Ask whoever did the work. If it is done, choose **Close issue**; you can undo that. If it is not, the tick has to go, and somebody has to remove it in the plan.`,
-        developer: `BeadSpec ticks a task in \`tasks.md\` when all its issues are closed, except in SSH projects. It never removes a tick, because a person or an agent set it for a reason.
+BeadSpec shows both, and you decide which is right. Ask the person who did the work. If it is done, choose **Close issue**; you can undo that. If it is not done, the tick has to be removed in the plan.`,
+        developer: `BeadSpec ticks a task in \`tasks.md\` when all its issues are closed, except in SSH projects. It never removes a tick, because it may have been set on purpose by a person or an agent.
 
 A tick on a task whose issue is still open is therefore shown in the overview of the change and in the issue. **Close issue** closes it like anywhere else, with undo. If the work is not done, remove the tick in \`tasks.md\` yourself.
 
-BeadSpec also lists tasks that were rewritten, removed or that fit several issues. It cannot settle those for you.`,
+BeadSpec also lists tasks that were rewritten, removed or that fit several issues. These have to be corrected by hand.`,
       },
       keywords: ['drift', 'mismatch', 'ticked', 'checkbox', 'tasks.md', 'sync', 'disagree', 'out of sync'],
       related: ['openspec.import', 'openspec.change'],
@@ -142,9 +142,9 @@ BeadSpec also lists tasks that were rewritten, removed or that fit several issue
       kind: 'task',
       title: 'Finish and archive a change',
       text: {
-        manager: `When everything in a plan is done, it is closed (OpenSpec calls this archived): its promises become part of the specs, and the plan moves out of the way. BeadSpec shows a preview first.
+        manager: `When everything in a plan is done, it is closed (OpenSpec calls this archived): its promises become part of the specs, and the plan moves to the archive. BeadSpec shows a preview first.
 
-Closing a plan is not a release. It says that the plan is finished, not that users have the result.`,
+Closing a plan is not a release. The plan is finished, but users may not have the result yet.`,
         developer: `Open the change and choose **Preview archive**. BeadSpec shows what will change in the specs before it runs anything.
 
 Archiving merges the requirements into \`openspec/specs/\` and moves the folder to \`openspec/changes/archive/\`. Both are plain files, so check the diff and commit it.`,
@@ -174,7 +174,7 @@ Archiving merges the requirements into \`openspec/specs/\` and moves the folder 
       kind: 'error',
       title: 'The check finds problems',
       text: {
-        manager: 'The plan has a gap in its form, for example a requirement without an example. Open the plan: the problem is listed under “Checks”, often with a button that shows the place. Whoever wrote the plan can fix it.',
+        manager: 'The plan has a gap in its form, for example a requirement without an example. Open the plan: the problem is listed under “Checks”, often with a button that shows the place. The author of the plan can fix it.',
         developer: `Open the change: “Checks” lists each problem, often with a button that shows the place. The usual causes:
 
 - A requirement without a scenario. Add \`#### Scenario:\` with WHEN and THEN.
@@ -190,8 +190,8 @@ Archiving merges the requirements into \`openspec/specs/\` and moves the folder 
     { id: 'change', term: 'Change', also: ['plan', 'proposal'], meaning: { manager: 'One plan, written down before it is built.', developer: 'One proposed improvement: a folder with the reason, the design, the tasks and the requirements it adds or alters.' } },
     { id: 'proposal', term: 'Proposal', also: ['why'], meaning: 'The document that opens a change. It says why, and what is included.' },
     { id: 'requirement', term: 'Requirement', also: ['promise'], meaning: 'One sentence about what the product must do, written so that it can be checked.' },
-    { id: 'scenario', term: 'Scenario', also: ['example'], meaning: 'An example that shows exactly what a requirement means.' },
+    { id: 'scenario', term: 'Scenario', also: ['example'], meaning: 'An example that shows what a requirement means.' },
     { id: 'spec', term: 'Spec', also: ['specification'], meaning: 'The lasting description of one part of the product. Finished changes update it.' },
-    { id: 'archive', term: 'Archive', also: ['finish'], meaning: 'To finish a change: its requirements go into the specs and it moves out of the way.' },
+    { id: 'archive', term: 'Archive', also: ['finish'], meaning: 'To finish a change: its requirements go into the specs and its folder moves to the archive.' },
   ],
 } as const satisfies ProductHelp
