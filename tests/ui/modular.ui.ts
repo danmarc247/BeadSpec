@@ -151,7 +151,7 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Close settings' }).click()
     const before = (await commandsAsked(page)).length
 
-    for (const view of ['All', 'Focus', 'Ready', 'Progress', 'Health', 'Activity', 'OpenSpec', 'Gas City']) {
+    for (const view of ['Needs you', 'All', 'Focus', 'Ready', 'Progress', 'Health', 'Activity', 'OpenSpec', 'Gas City']) {
       await openView(page, view)
       if (view === 'All') await issueRow(page, ISSUE.title).click()
       await expect(page.locator('main, [data-tour], [role=tab], h1, h2, h3').first()).toBeVisible()

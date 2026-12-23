@@ -106,7 +106,7 @@ export function NeedList(props: Props) {
   })
 
   return (
-    <div ref={listRef} data-tour="needs-you-list" className="h-full overflow-y-auto">
+    <div ref={listRef} tabIndex={-1} data-tour="needs-you-list" className="h-full overflow-y-auto outline-none">
       {children}
       <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
         {virtualizer.getVirtualItems().map(({ index, key, start }) => (

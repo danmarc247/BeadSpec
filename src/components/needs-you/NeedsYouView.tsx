@@ -47,14 +47,24 @@ function ProjectNeeds({ needs, project }: { needs: NeedsYouList; project: string
 
   const bodyRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  /** Where the focus goes back to when the sheet closes. */
+  const lastShown = useRef<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const isWide = useIsWide(bodyRef)
   useRememberVisit(project, needs)
 
   const select = useCallback((item: NeedItem | null) => {
     setSelected(item)
-    if (item) setOpened(current => new Set(current).add(item.key))
+    if (!item) return
+    lastShown.current = item.key
+    setOpened(current => new Set(current).add(item.key))
   }, [])
+
+  const focusItem = (key: string | null) => {
+    const elements = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-need]') ?? [])
+    const target = elements.find(element => element.dataset.need === key) ?? elements[0] ?? listRef.current
+    target?.focus()
+  }
 
   // Next to the list there is always something to read. A sheet only opens when asked for.
   const first = visible[0]?.item
@@ -85,10 +95,7 @@ function ProjectNeeds({ needs, project }: { needs: NeedsYouList; project: string
     if (!next) return
     const wasInList = listRef.current?.contains(document.activeElement)
     select(next.item)
-    if (wasInList) requestAnimationFrame(() => {
-      const items = listRef.current?.querySelectorAll<HTMLElement>('[data-need]') ?? []
-      Array.from(items).find(element => element.dataset.need === next.item.key)?.focus()
-    })
+    if (wasInList) requestAnimationFrame(() => focusItem(next.item.key))
     else if (document.activeElement !== document.body) setFocusTurn(turn => turn + 1)
   }
   useShortcut('previewNext', () => move(1))
@@ -140,6 +147,7 @@ function ProjectNeeds({ needs, project }: { needs: NeedsYouList; project: string
             <Dialog.Content
               aria-describedby={undefined}
               onOpenAutoFocus={event => { event.preventDefault(); headingRef.current?.focus() }}
+              onCloseAutoFocus={event => { event.preventDefault(); focusItem(lastShown.current) }}
               onInteractOutside={event => {
                 // Undo and Reopen are in a message outside the sheet.
                 if (event.target instanceof Element && event.target.closest('[role=status]')) event.preventDefault()

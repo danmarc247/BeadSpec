@@ -130,10 +130,16 @@ export function fromPlans(changes: readonly ChangeSummary[]): NeedItem[] {
     if (!isDone || (beads.state === 'imported' && beads.done < beads.total)) return []
     return [{
       key: `plan:${info.slug}`, kind: 'plan' as const, action: 'close' as const, title: planTitle(info.slug),
-      since: info.last_modified, holds: 0,
+      since: fromSeconds(info.last_modified), holds: 0,
       issueId: beads.state === 'imported' ? beads.epic_id : null, stamp: String(tasks.total), plan, tasks: tasks.total,
     }]
   })
+}
+
+/** Files have their time in seconds since 1970. */
+function fromSeconds(time: string | null): string | null {
+  const seconds = time === null ? NaN : Number.parseInt(time, 10)
+  return Number.isNaN(seconds) ? null : new Date(seconds * 1000).toISOString()
 }
 
 function planTitle(slug: string): string {

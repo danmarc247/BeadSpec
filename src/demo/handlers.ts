@@ -18,7 +18,7 @@ import { toTask, type DemoProject } from './project'
  * a command that returns nothing.
  */
 export function createHandlers(options: DemoOptions, project: DemoProject): CommandHandlers {
-  const { scenario, gascity, gitnexus, openspec, ruflo } = options
+  const { scenario, gascity, gitnexus, openspec, ruflo, needs } = options
   const never = new Promise<never>(() => {})
   const written = (output = ''): WriteResult => ({ optimistic_id: 'demo', output })
   const needsBd = () => { if (scenario === 'bd-missing') fail('bd CLI not found') }
@@ -186,7 +186,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     bdStale: () => { needsBd(); return '[]' },
     bdOrphans: () => {
       needsBd()
-      const mentioned = [...project.tasks.values()].filter(task => task.id === 'harbor-k4p' && task.status === 'open')
+      const mentioned = [...project.tasks.values()].filter(task => needs !== 'none' && task.id === 'harbor-k4p' && task.status === 'open')
       return JSON.stringify(mentioned.map(({ id, title, status }) => ({
         issue_id: id, title, status, latest_commit: '4c1f0aa', latest_commit_message: `Read wind data from the harbor office (${id})`,
       })))
@@ -256,7 +256,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       return {
         revision: project.revision,
         beads_error: null,
-        changes: project.changes.map(info => {
+        changes: project.changes.filter(info => needs !== 'none' || info.name !== 'board-update-time').map(info => {
           const tasks = info.has_tasks
             ? { state: 'counted' as const, ...project.changeProgress(info.name) }
             : { state: 'missing' as const }

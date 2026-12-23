@@ -69,6 +69,12 @@ describe('finished work', () => {
     // The epic of the plan is the same work.
     expect(mergeNeeds([...plans, fromIssue(issue('e', 'finished'))])).toHaveLength(2)
   })
+  it('knows since when a plan is done', () => {
+    const done = plan('new-berths', 3, 3)
+    // Whole seconds, the way list_changes returns them.
+    done.info.last_modified = '1766480000'
+    expect(fromPlans([done])[0].since).toBe('2025-12-23T08:53:20.000Z')
+  })
   it('reads what bd says about commits', () => {
     expect(parseMentioned('null')).toEqual([])
     const rows = parseMentioned('[{"issue_id":"a","title":"A","status":"open","latest_commit":"420ca74"},{"issue_id":"b","title":"B","status":"in_progress"},{"odd":1}]')

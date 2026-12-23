@@ -102,7 +102,7 @@ async function auditRegionContrast(page: Page, rootSelector?: string): Promise<A
           ),
           ...[...root.querySelectorAll('button')]
             .filter((btn) =>
-              /^(Workspace scope|Status|Priority|Filters|Group|GitNexus|\d+ decisions?|Clear)/.test(
+              /^(Workspace scope|Status|Priority|Filters|Group|GitNexus|Needs you|Clear)/.test(
                 btn.textContent?.trim() ?? '',
               ),
             )
