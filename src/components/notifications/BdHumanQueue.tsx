@@ -1,35 +1,37 @@
-import { useState, useRef, useEffect, useCallback, KeyboardEvent } from 'react'
-import { useHumanQueue, HumanQueueItem } from '../../hooks/useHumanQueue'
+import { useState, useRef, useEffect, useCallback, type KeyboardEvent } from 'react'
+import { useHumanQueue, type HumanQueue, type HumanQueueItem } from '../../hooks/useHumanQueue'
+import { useActiveProject } from '../../hooks/useProject'
 import { useAppState } from '../../contexts/HashStateContext'
+import { MarkdownView } from '../markdown/MarkdownView'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { Popover } from '../ui/Popover'
+import { useToast } from '../ui/useToast'
 
 // ─── Chip ────────────────────────────────────────────────────────────────────
 
 export function BdHumanQueueChip() {
-  const { items } = useHumanQueue()
+  const queue = useHumanQueue()
+  const { items } = queue
   const [open, setOpen] = useState(false)
 
   if (items.length === 0) return null
 
   return (
-    <div className="relative flex-shrink-0" aria-live="polite" aria-label={`${items.length} issues awaiting human review`}>
-      <Button
-        variant="ghost"
-        size="xs"
-        onClick={() => setOpen(v => !v)}
-        className="h-auto rounded-full border-amber-500/40 bg-amber-500/20 px-2.5 py-1 text-amber-300 hover:bg-amber-500/30"
-      >
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-        {items.length} {items.length === 1 ? 'decision' : 'decisions'}
-      </Button>
-
-      {open && (
-        <BdHumanQueuePopover
-          items={items}
-          onClose={() => setOpen(false)}
-        />
-      )}
+    <div className="flex-shrink-0" aria-live="polite" aria-label={`${items.length} issues awaiting human review`}>
+      <Popover.Root open={open} onOpenChange={setOpen}>
+        <Popover.Trigger asChild>
+          <Button
+            variant="ghost"
+            size="xs"
+            className="h-auto rounded-full border-(--color-warning) px-2.5 py-1 text-(--color-fg)"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-(--color-warning)" />
+            {items.length} {items.length === 1 ? 'decision' : 'decisions'}
+          </Button>
+        </Popover.Trigger>
+        {open && <BdHumanQueuePopover queue={queue} onClose={() => setOpen(false)} />}
+      </Popover.Root>
     </div>
   )
 }
@@ -37,56 +39,12 @@ export function BdHumanQueueChip() {
 // ─── Popover ─────────────────────────────────────────────────────────────────
 
 interface PopoverProps {
-  items: HumanQueueItem[]
+  queue: HumanQueue
   onClose: () => void
 }
 
-function BdHumanQueuePopover({ items, onClose }: PopoverProps) {
-  const { respond, dismiss } = useHumanQueue()
+function BdHumanQueuePopover({ queue, onClose }: PopoverProps) {
   const { setState } = useAppState()
-  const popoverRef = useRef<HTMLDivElement>(null)
-
-  // Keyed by item.id — holds the current text of an open respond input
-  const [respondingId, setRespondingId] = useState<string | null>(null)
-  const [respondText, setRespondText] = useState('')
-
-  // Outside-click close
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
-        onClose()
-      }
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [onClose])
-
-  const handleRespondOpen = useCallback((id: string) => {
-    setRespondingId(id)
-    setRespondText('')
-  }, [])
-
-  const handleRespondCancel = useCallback(() => {
-    setRespondingId(null)
-    setRespondText('')
-  }, [])
-
-  const handleRespondSubmit = useCallback(async (id: string) => {
-    const text = respondText.trim()
-    if (!text) return
-    setRespondingId(null)
-    setRespondText('')
-    await respond(id, text)
-  }, [respond, respondText])
-
-  const handleRespondKeyDown = useCallback((e: KeyboardEvent<HTMLTextAreaElement>, id: string) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      handleRespondSubmit(id)
-    } else if (e.key === 'Escape') {
-      handleRespondCancel()
-    }
-  }, [handleRespondSubmit, handleRespondCancel])
 
   const handleViewIssue = useCallback((id: string) => {
     setState({ taskId: id.toLowerCase() })
@@ -94,49 +52,18 @@ function BdHumanQueuePopover({ items, onClose }: PopoverProps) {
   }, [setState, onClose])
 
   return (
-    <div
-      ref={popoverRef}
-      className="absolute top-full right-0 mt-2 w-96 max-h-[480px] overflow-y-auto rounded-xl border border-(--color-border-strong) bg-(--color-surface) shadow-2xl z-50"
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-(--color-border) sticky top-0 bg-(--color-surface)">
-        <span className="text-sm font-semibold text-(--color-fg)">Pending decisions</span>
-        <Button
-          aria-label="Close"
-          variant="ghost"
-          size="xs"
-          onClick={onClose}
-          className="h-7 w-7 px-0 text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
-        >
-          <Icon name="X" size="sm" />
-        </Button>
+    <Popover.Content align="end" aria-label="Decisions waiting for you" className="max-h-[min(36rem,80vh)] w-[26rem] max-w-[calc(100vw-2rem)] overflow-y-auto">
+      <div className="sticky top-0 z-10 border-b border-(--color-border) bg-(--color-surface) px-4 py-3">
+        <h2 className="text-sm font-semibold text-(--color-fg)">Decisions waiting for you</h2>
+        <p className="mt-0.5 text-xs text-(--color-fg-muted)">Answering adds your answer as a comment and closes the issue.</p>
+        {queue.stale && <p role="status" className="mt-1 text-xs text-(--color-danger)">This list could not be refreshed and may be out of date.</p>}
       </div>
-
-      {/* Items or empty state */}
-      {items.length === 0 ? (
-        <div className="px-4 py-8 text-center text-sm text-(--color-fg-subtle)">
-          No pending decisions
-        </div>
-      ) : (
-        <div className="divide-y divide-neutral-800">
-          {items.map(item => (
-            <HumanQueueItemRow
-              key={item.id}
-              item={item}
-              isResponding={respondingId === item.id}
-              respondText={respondingId === item.id ? respondText : ''}
-              onRespondTextChange={setRespondText}
-              onRespondOpen={() => handleRespondOpen(item.id)}
-              onRespondSubmit={() => handleRespondSubmit(item.id)}
-              onRespondCancel={handleRespondCancel}
-              onRespondKeyDown={(e) => handleRespondKeyDown(e, item.id)}
-              onDismiss={() => dismiss(item.id)}
-              onViewIssue={() => handleViewIssue(item.id)}
-            />
-          ))}
-        </div>
-      )}
-    </div>
+      <ul className="divide-y divide-(--color-border)">
+        {queue.items.map(item => (
+          <HumanQueueItemRow key={item.id} item={item} queue={queue} onViewIssue={() => handleViewIssue(item.id)} />
+        ))}
+      </ul>
+    </Popover.Content>
   )
 }
 
@@ -144,110 +71,121 @@ function BdHumanQueuePopover({ items, onClose }: PopoverProps) {
 
 interface ItemRowProps {
   item: HumanQueueItem
-  isResponding: boolean
-  respondText: string
-  onRespondTextChange: (text: string) => void
-  onRespondOpen: () => void
-  onRespondSubmit: () => void
-  onRespondCancel: () => void
-  onRespondKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void
-  onDismiss: () => void
+  queue: HumanQueue
   onViewIssue: () => void
 }
 
-function HumanQueueItemRow({
-  item,
-  isResponding,
-  respondText,
-  onRespondTextChange,
-  onRespondOpen,
-  onRespondSubmit,
-  onRespondCancel,
-  onRespondKeyDown,
-  onDismiss,
-  onViewIssue,
-}: ItemRowProps) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+function HumanQueueItemRow({ item, queue, onViewIssue }: ItemRowProps) {
+  const project = useActiveProject()
+  const { toast } = useToast()
+  // Text from an earlier visit is shown again right away.
+  const [mode, setMode] = useState<'idle' | 'answering' | 'dismissing'>(item.draft ? 'answering' : 'idle')
+  const field = useRef<HTMLTextAreaElement>(null)
+  const keepOpen = useRef<HTMLButtonElement>(null)
+  const asked = useRef(false)
 
-  // Auto-focus textarea when respond mode opens
   useEffect(() => {
-    if (isResponding && textareaRef.current) {
-      textareaRef.current.focus()
+    if (!asked.current) return
+    if (mode === 'answering') field.current?.focus()
+    if (mode === 'dismissing') keepOpen.current?.focus()
+  }, [mode])
+
+  const show = (next: typeof mode) => {
+    asked.current = true
+    setMode(next)
+  }
+
+  const send = async () => {
+    if (!item.draft.trim()) return
+    if (await queue.answer(item.id)) toast(`Answer sent. ${item.id} is closed.`)
+  }
+
+  const dismiss = async () => {
+    if (await queue.dismiss(item.id)) toast(`${item.id} is closed without an answer.`)
+  }
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      void send()
     }
-  }, [isResponding])
+  }
+
+  const viewIssue = (
+    <Button variant="ghost" size="xs" onClick={onViewIssue} className="ml-auto" trailingIcon={<Icon name="ArrowRight" size="sm" />}>
+      View issue
+    </Button>
+  )
 
   return (
-    <div className="px-4 py-3 flex flex-col gap-2">
-      {/* Title */}
-      <div className="text-sm font-semibold text-(--color-fg)">{item.title}</div>
+    <li className="flex flex-col gap-2 px-4 py-3">
+      <h3 className="text-sm font-semibold text-(--color-fg)">{item.title}</h3>
 
-      {/* Prompt */}
-      <div className="text-xs text-(--color-fg-muted) leading-relaxed whitespace-pre-wrap">{item.prompt}</div>
+      {!item.gone && item.description && (
+        <div className="max-h-48 overflow-y-auto">
+          <MarkdownView source={item.description} project={project} />
+        </div>
+      )}
 
-      {/* Respond inline input */}
-      {isResponding && (
-        <div className="flex flex-col gap-1.5 mt-1">
+      {item.error && !item.gone && (
+        <p role="alert" className="rounded-md border border-(--color-danger) px-2.5 py-1.5 text-xs text-(--color-fg)">
+          {item.error.action === 'answer'
+            ? `Your answer was not sent: ${item.error.message}. Your text is still here.`
+            : `The issue was not closed: ${item.error.message}.`}
+        </p>
+      )}
+
+      {item.gone ? (
+        <>
+          <p role="status" className="text-xs text-(--color-fg-muted)">
+            This issue no longer waits for a decision: it was answered, closed or unflagged. Your unsent answer:
+          </p>
+          <p className="select-text whitespace-pre-wrap rounded-md border border-(--color-border) px-2.5 py-1.5 text-sm text-(--color-fg)">{item.draft}</p>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="xs" onClick={() => queue.setDraft(item.id, '')}>Discard my text</Button>
+            {viewIssue}
+          </div>
+        </>
+      ) : mode === 'answering' ? (
+        <>
           <textarea
-            ref={textareaRef}
-            rows={2}
-            value={respondText}
-            onChange={e => onRespondTextChange(e.target.value)}
-            onKeyDown={onRespondKeyDown}
-            placeholder="Type a response… (Enter to send, Shift+Enter for newline, Esc to cancel)"
-            className="w-full text-xs px-2.5 py-1.5 rounded-lg bg-(--color-surface-hi) border border-neutral-600 text-(--color-fg) placeholder-neutral-500 resize-none focus:outline-none focus:border-amber-500/60"
+            ref={field}
+            rows={3}
+            aria-label={`Answer for ${item.title}`}
+            value={item.draft}
+            readOnly={item.running !== null}
+            onChange={event => queue.setDraft(item.id, event.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Type your answer"
+            className="w-full resize-y rounded-md border border-(--color-border-strong) bg-(--color-bg) px-2.5 py-1.5 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)"
           />
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              size="xs"
-              onClick={onRespondSubmit}
-              disabled={!respondText.trim()}
-              className="border-amber-500/40 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Send
+          <p className="text-xs text-(--color-fg-muted)">Enter sends, Shift+Enter starts a new line.</p>
+          <div className="flex items-center gap-2">
+            <Button variant="primary" size="xs" onClick={() => void send()} disabled={!item.draft.trim()} loading={item.running === 'answer'}>
+              {item.error ? 'Try again' : 'Send and close issue'}
             </Button>
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={onRespondCancel}
-              className="text-(--color-fg-muted) hover:text-(--color-fg)"
-            >
-              Cancel
-            </Button>
+            <Button variant="ghost" size="xs" onClick={() => show('idle')} disabled={item.running !== null}>Not now</Button>
+          </div>
+        </>
+      ) : mode === 'dismissing' ? (
+        <div role="group" aria-label="Close without answering" className="rounded-md border border-(--color-border-strong) p-2.5">
+          <p className="text-sm text-(--color-fg)">
+            Close {item.id} without an answer? Whoever asked will not get one.
+            {item.draft && ' The answer you started will be deleted.'}
+          </p>
+          <div className="mt-2 flex items-center gap-2">
+            <Button variant="danger" size="xs" onClick={() => void dismiss()} loading={item.running === 'dismiss'}>Close issue</Button>
+            <Button ref={keepOpen} variant="ghost" size="xs" onClick={() => show('idle')} disabled={item.running !== null}>Keep it open</Button>
           </div>
         </div>
-      )}
-
-      {/* Action buttons */}
-      {!isResponding && (
-        <div className="flex items-center gap-2 mt-0.5">
-          <Button
-            variant="secondary"
-            size="xs"
-            onClick={onRespondOpen}
-            className="border-(--color-border-strong) bg-(--color-surface-hi) text-(--color-fg-muted) hover:border-amber-500/50 hover:text-amber-300"
-          >
-            Respond
-          </Button>
-          <Button
-            variant="secondary"
-            size="xs"
-            onClick={onDismiss}
-            className="border-(--color-border-strong) bg-(--color-surface-hi) text-(--color-fg-muted) hover:text-(--color-fg)"
-          >
-            Dismiss
-          </Button>
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={onViewIssue}
-            className="ml-auto text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
-            trailingIcon={<Icon name="ArrowRight" size="sm" />}
-          >
-            View issue
-          </Button>
+      ) : (
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="xs" onClick={() => show('answering')}>{item.draft ? 'Continue answer' : 'Answer'}</Button>
+          <Button variant="ghost" size="xs" onClick={() => show('dismissing')}>Close without answering</Button>
+          {viewIssue}
         </div>
       )}
-    </div>
+    </li>
   )
 }
