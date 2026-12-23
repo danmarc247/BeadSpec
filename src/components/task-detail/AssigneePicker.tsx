@@ -59,7 +59,7 @@ export function AssigneePicker({ task, project }: Props) {
         }}
         placeholder="Assignee…"
         className="text-xs bg-(--color-surface-hi) text-(--color-fg-muted) px-2 py-0.5 rounded
-                   border border-blue-500 outline-none w-32"
+                   border border-(--color-accent) outline-none w-32"
       />
     )
   }

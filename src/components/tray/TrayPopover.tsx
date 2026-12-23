@@ -67,7 +67,7 @@ export function TrayPopover() {
   if (!open) return null;
 
   return (
-    <div className="fixed bottom-16 right-4 z-50 w-72 bg-(--color-surface) border border-(--color-border-strong) rounded-xl shadow-2xl p-4">
+    <div className="fixed bottom-16 right-4 z-50 w-72 bg-(--color-surface) border border-(--color-border-strong) rounded-lg shadow-2xl p-4">
       <div className="flex items-center justify-between mb-3">
         <span className="text-sm font-semibold text-(--color-fg)">BeadSpec</span>
         <IconButton
@@ -81,7 +81,7 @@ export function TrayPopover() {
 
       {openCount !== null && (
         <div className="mb-3 text-sm text-(--color-fg-muted)">
-          <span className="text-white font-semibold">{openCount}</span> open
+          <span className="text-(--color-fg) font-semibold">{openCount}</span> open
           tasks
         </div>
       )}
@@ -95,7 +95,7 @@ export function TrayPopover() {
           onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
           onKeyDown={(e) => e.key === "Enter" && createTask()}
           placeholder="Quick create task…"
-          className="w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded-lg px-3 py-2 text-sm text-(--color-fg) placeholder-neutral-500 outline-none focus:border-blue-500 mb-2"
+          className="w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded-lg px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle) outline-none focus:border-(--color-accent-text) mb-2"
         />
         <div className="flex items-center gap-2">
           <select
@@ -128,7 +128,7 @@ export function TrayPopover() {
           commands.focusMainWindow();
           setOpen(false);
         }}
-        className="h-auto w-full py-1 text-blue-400 hover:text-blue-300"
+        className="h-auto w-full py-1 text-(--color-accent-text)"
       >
         Open BeadSpec →
       </Button>

@@ -167,12 +167,12 @@ function EpicTaskRow({ task, paused, project, onClaimed }: { task: Task; paused:
         className="h-auto min-w-0 flex-1 justify-start border-0 bg-transparent p-0 text-left font-normal hover:bg-transparent"
       >
         <div className="flex items-center gap-2">
-          <span className={`rounded border px-1.5 py-0.5 text-[10px] ${paletteClass(task.status)}`}>{task.status.replace('_', ' ')}</span>
-          {paused && <span className="rounded bg-violet-950/40 px-1.5 py-0.5 text-[10px] text-violet-300">Paused</span>}
+          <span className={`rounded border px-1.5 py-0.5 text-2xs ${paletteClass(task.status)}`}>{task.status.replace('_', ' ')}</span>
+          {paused && <span className="rounded bg-(--color-surface-hi) px-1.5 py-0.5 text-2xs text-(--color-fg-muted)">Paused</span>}
           <span className="truncate text-sm text-(--color-fg)">{task.title}</span>
         </div>
         <div className="mt-1 flex gap-1">
-          {labels.slice(0, 3).map(label => <span key={label} className={`rounded px-1.5 py-0.5 text-[10px] ${labelChipClass(label)}`}>{formatLabel(label)}</span>)}
+          {labels.slice(0, 3).map(label => <span key={label} className={`rounded px-1.5 py-0.5 text-2xs ${labelChipClass(label)}`}>{formatLabel(label)}</span>)}
         </div>
       </Button>
       {task.status === 'open' && !task.assignee && (
@@ -198,7 +198,7 @@ function EpicValidationPill({ project, change }: { project: string; change: stri
         variant="secondary"
         size="xs"
         onClick={() => validate.mutate()}
-        className={!result ? 'border-(--color-border-strong) text-(--color-fg-muted)' : result.valid ? 'border-green-800 bg-green-950/30 text-green-300' : 'border-red-800 bg-red-950/30 text-red-300'}
+        className={!result ? 'border-(--color-border-strong) text-(--color-fg-muted)' : result.valid ? 'border-(--color-success)/40 bg-(--color-success-subtle) text-(--color-success-fg)' : 'border-(--color-danger)/40 bg-(--color-danger-subtle) text-(--color-danger-fg)'}
       >
         {validate.isPending ? 'validating…' : !result ? 'Validate' : result.valid ? 'Validation: pass' : `Validation: fail (${result.errors.length})`}
       </Button>

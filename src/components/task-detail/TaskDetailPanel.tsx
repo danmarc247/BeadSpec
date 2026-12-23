@@ -104,7 +104,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   if (error || !task) {
     return (
       <div className="h-full flex items-center justify-center">
-        <div className="text-red-400 text-sm">
+        <div className="text-(--color-danger-fg) text-sm">
           Failed to load task: {String(error)}
         </div>
       </div>
@@ -142,7 +142,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
               gitRefsData &&
               gitRefsData.branches.length > 0 && (
                 <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-(--color-surface-hi) text-(--color-fg-muted) border border-(--color-border-strong)"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-2xs font-mono bg-(--color-surface-hi) text-(--color-fg-muted) border border-(--color-border-strong)"
                   title={gitRefsData.branches.join(", ")}
                 >
                   <Icon name="GitBranch" size="sm" />
@@ -154,7 +154,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
                   )}
                 </span>
               )}
-            <span className="text-[11px] text-(--color-fg-subtle) font-mono select-all">
+            <span className="text-2xs text-(--color-fg-subtle) font-mono select-all">
               {task.id}
             </span>
             <TaskHeaderActions task={task} project={project ?? ""} />
@@ -166,19 +166,19 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         {/* Compact metadata strip: status · priority · assignee · type */}
         <div className="flex items-center gap-1.5 flex-wrap mt-3">
           <StatusDropdown task={task} project={project ?? ""} />
-          <span className="text-neutral-700 text-xs">·</span>
+          <span className="text-(--color-fg-faint) text-xs">·</span>
           <PrioritySelector task={task} project={project ?? ""} />
-          <span className="text-neutral-700 text-xs">·</span>
+          <span className="text-(--color-fg-faint) text-xs">·</span>
           <AssigneePicker task={task} project={project ?? ""} />
           {task.task_type && (
             <>
-              <span className="text-neutral-700 text-xs">·</span>
+              <span className="text-(--color-fg-faint) text-xs">·</span>
               <span className="text-xs text-(--color-fg-subtle) capitalize">
                 {task.task_type}
               </span>
             </>
           )}
-          <span className="text-neutral-700 text-xs">·</span>
+          <span className="text-(--color-fg-faint) text-xs">·</span>
           <HumanQueueToggle task={task} project={project ?? ""} />
         </div>
 

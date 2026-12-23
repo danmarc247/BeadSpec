@@ -383,7 +383,7 @@ export function FilterBar({ view }: FilterBarProps) {
         )}
 
         {/* Search */}
-        <div className="flex flex-1 items-center gap-1.5 rounded-md border border-(--color-border-control) bg-(--color-bg) px-2.5 py-1.5 transition-colors focus-within:border-(--color-accent-text)">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-(--color-border-control) bg-(--color-bg) px-2.5 py-1.5 transition-colors focus-within:border-(--color-accent-text)">
           <Icon name="Search" size="sm" className="h-3 w-3 shrink-0 text-(--color-fg-subtle)" />
           <input
             id="filter-search"

@@ -94,10 +94,9 @@ export function CommentsSection({ taskId, project }: Props) {
         />
         <Button
           variant="primary"
-          size="sm"
           onClick={submit}
           disabled={submitting || !draft.trim()}
-          className="px-3 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-xs rounded-lg transition-colors self-end"
+          className="self-end"
         >
           {submitting ? '…' : 'Send'}
         </Button>

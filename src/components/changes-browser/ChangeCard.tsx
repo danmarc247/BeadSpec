@@ -103,7 +103,7 @@ function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
           'h-auto px-2 py-0.5 text-2xs font-mono',
           present
             ? 'border-(--color-border-strong) text-(--color-fg-muted) hover:text-(--color-fg) hover:border-(--color-fg-subtle) cursor-pointer'
-            : 'border-(--color-border) text-(--color-fg-subtle) cursor-not-allowed opacity-40',
+            : 'border-(--color-border) text-(--color-fg-faint) cursor-not-allowed',
         ].join(' ')}
       >
         {label}
@@ -146,7 +146,7 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
         openDashboard()
       } : undefined}
       className={[
-        'border rounded-xl px-4 py-3 flex flex-col gap-2.5 transition-colors',
+        'border rounded-lg px-4 py-3 flex flex-col gap-2.5 transition-colors',
         importedEpicId ? 'cursor-pointer' : '',
         change.is_archived
           ? 'border-(--color-border) bg-(--color-surface)/40 opacity-75'
@@ -235,7 +235,7 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
               variant="ghost"
               size="xs"
               onClick={(e) => { e.stopPropagation(); openDoc(change.name, `specs/${specId}/spec.md`) }}
-              className="h-auto px-2 py-0.5 text-xs bg-purple-900/30 text-purple-300 hover:bg-purple-800/40"
+              className="h-auto px-2 py-0.5 text-xs bg-(--color-surface-hi) text-(--color-fg-muted) hover:bg-(--color-surface-active)"
             >
               spec: {specId}
             </Button>

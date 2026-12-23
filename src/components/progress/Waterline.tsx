@@ -153,7 +153,7 @@ export function Waterline({
     <section
       data-tour="progress-overall"
       aria-label="Overall completion"
-      className="grid gap-6 rounded-xl border border-(--color-border) bg-(--color-surface) p-5 @wide:grid-cols-[14rem_minmax(0,1fr)] @wide:gap-8 @wide:p-6 progress-print-avoid-break"
+      className="grid gap-6 rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel) p-5 @wide:grid-cols-[14rem_minmax(0,1fr)] @wide:gap-8 @wide:p-6 progress-print-avoid-break"
     >
       {/* Left hero summary */}
       <div className="flex flex-col justify-between">

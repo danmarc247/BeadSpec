@@ -59,7 +59,7 @@ export function ReviewsHealthTab({ project }: { project: string }) {
                   active ? next.delete(kind) : next.add(kind)
                   return next
                 })}
-                className={`h-auto rounded px-2 py-1 ${active ? 'border-blue-800 bg-blue-950/30 text-blue-300' : 'border-(--color-border) text-(--color-fg-subtle)'}`}
+                className={`h-auto rounded px-2 py-1 ${active ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-fg)' : 'border-(--color-border) text-(--color-fg-subtle)'}`}
               >
                 {kind.replace('-review', '')}
               </Button>

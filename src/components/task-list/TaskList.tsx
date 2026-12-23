@@ -106,13 +106,13 @@ export function GroupHeaderRow({ label, count, collapsed, onToggle }: GroupHeade
       </span>
 
       {/* Count badge */}
-      <span className="text-[10px] bg-(--color-surface-hi) text-(--color-fg-subtle) border border-(--color-border-strong)/50 rounded-full px-1.5 leading-4 flex-shrink-0 tabular-nums">
+      <span className="text-2xs bg-(--color-surface-hi) text-(--color-fg-subtle) border border-(--color-border-strong)/50 rounded-full px-1.5 leading-4 flex-shrink-0 tabular-nums">
         {count}
       </span>
 
       {/* Hidden indicator */}
       {collapsed && count > 0 && (
-        <span className="text-[10px] text-(--color-fg-subtle) flex-shrink-0">
+        <span className="text-2xs text-(--color-fg-subtle) flex-shrink-0">
           ({count} hidden)
         </span>
       )}
@@ -128,7 +128,7 @@ function ReadyNoteRow({ taskId, note }: { taskId: string; note: ReadyNote }) {
   if (!text && unblockedBy.length === 0 && unblocks.length === 0) return null
 
   return (
-    <div className="flex flex-col gap-1 bg-(--color-surface)/30 px-4 pb-2 pt-0.5 text-[10px] leading-4 text-(--color-fg-subtle)">
+    <div className="flex flex-col gap-1 bg-(--color-surface)/30 px-4 pb-2 pt-0.5 text-2xs leading-4 text-(--color-fg-subtle)">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {text && <span>{text}</span>}
         {unblockedBy.length > 0 && (
@@ -145,7 +145,7 @@ function ReadyNoteRow({ taskId, note }: { taskId: string; note: ReadyNote }) {
             size="xs"
             aria-expanded={expanded}
             onClick={() => setExpanded(x => !x)}
-            className="h-auto w-fit border-0 bg-transparent px-0 py-0 text-[10px] font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
+            className="h-auto w-fit border-0 bg-transparent px-0 py-0 text-2xs font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
           >
             Unblocks {unblocks.length} {unblocks.length === 1 ? 'issue' : 'issues'}
             <Icon
@@ -185,7 +185,7 @@ function QuickStatusMenu({ onPick, onClose }: { onPick: (status: string) => void
       ref={menuRef}
       role="group"
       aria-label="Change status"
-      className="absolute inset-0 bg-(--color-bg)/96 backdrop-blur-sm flex items-center gap-1.5 px-3 z-10"
+      className="absolute inset-0 bg-(--color-bg)/96 flex items-center gap-1.5 px-3 z-10"
     >
       {CORE_STATUSES.map(s => (
         <Button
@@ -202,7 +202,7 @@ function QuickStatusMenu({ onPick, onClose }: { onPick: (status: string) => void
         variant="ghost"
         size="xs"
         onClick={onClose}
-        className="ml-auto h-auto border-0 bg-transparent px-0 py-0 text-[10px] font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
+        className="ml-auto h-auto border-0 bg-transparent px-0 py-0 text-2xs font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
       >
         esc
       </Button>
@@ -397,10 +397,10 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
       <Icon
         name={sortDir === 'asc' ? 'ArrowUp' : 'ArrowDown'}
         size="sm"
-        className="ml-1 inline h-2.5 w-2.5 text-blue-400"
+        className="ml-1 inline h-2.5 w-2.5 text-(--color-accent-text)"
       />
     ) : (
-      <Icon name="ArrowUpDown" size="sm" className="ml-1 inline h-2.5 w-2.5 text-neutral-700" />
+      <Icon name="ArrowUpDown" size="sm" className="ml-1 inline h-2.5 w-2.5 text-(--color-fg-faint)" />
     )
 
   return (

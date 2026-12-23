@@ -137,8 +137,8 @@ function NamespaceTree({ keys, selected, onSelect }: { keys: string[]; selected:
     <div className="space-y-1 overflow-auto">
       <Button variant="ghost" size="xs" onClick={() => onSelect('')} className={`h-auto w-full justify-start px-2 py-1 text-left ${selected === '' ? 'bg-(--color-surface-hi) text-(--color-fg)' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>All ({keys.length})</Button>
       {tree.map(([path, count]) => (
-        <Button key={path} variant="ghost" size="xs" onClick={() => onSelect(path)} className={`h-auto w-full justify-start px-2 py-1 text-left font-mono text-[10px] ${selected === path ? 'bg-blue-950/40 text-blue-300' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>
-          {path} <span className="text-neutral-700">({count})</span>
+        <Button key={path} variant="ghost" size="xs" onClick={() => onSelect(path)} className={`h-auto w-full justify-start px-2 py-1 text-left font-mono text-2xs ${selected === path ? 'bg-(--color-accent-subtle) font-medium text-(--color-fg)' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>
+          {path} <span className="text-(--color-fg-subtle)">({count})</span>
         </Button>
       ))}
     </div>
@@ -187,7 +187,7 @@ function MemoryDrawer({ entry, shownKey, namespace, onClose }: { entry: MemoryEn
         <div className="break-all font-mono text-xs text-(--color-fg-muted)">{shownKey}</div>
         <div className="mt-3 flex flex-wrap gap-1">
           {Object.entries(facets).filter(([k]) => !['raw', 'rest'].includes(k)).map(([k, v]) => v != null && (
-            <span key={k} className="rounded bg-(--color-surface-hi) px-1.5 py-0.5 text-[10px] text-(--color-fg-muted)">{k}: {String(v)}</span>
+            <span key={k} className="rounded bg-(--color-surface-hi) px-1.5 py-0.5 text-2xs text-(--color-fg-muted)">{k}: {String(v)}</span>
           ))}
         </div>
         <pre className="mt-4 whitespace-pre-wrap text-sm text-(--color-fg-muted) select-text">{entry.body}</pre>
@@ -197,7 +197,7 @@ function MemoryDrawer({ entry, shownKey, namespace, onClose }: { entry: MemoryEn
             label="Delete entry"
             onClick={() => remove.mutate()}
             disabled={remove.isPending}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-900/60 bg-red-950/50 text-red-100 hover:bg-red-900/60"
+            className="text-(--color-danger-fg) hover:bg-(--color-danger-subtle) hover:text-(--color-danger-fg)"
           >
             <Icon name="Trash2" size="sm" />
           </IconButton>

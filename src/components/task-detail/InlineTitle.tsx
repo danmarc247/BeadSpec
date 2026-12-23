@@ -57,7 +57,7 @@ export function InlineTitle({ task, project }: Props) {
           if (e.key === 'Escape') { e.preventDefault(); cancel() }
         }}
         className="flex-1 bg-(--color-surface-hi) text-base font-semibold text-(--color-fg) leading-snug
-                   px-2 py-0.5 rounded border border-blue-500 outline-none w-full"
+                   px-2 py-0.5 rounded border border-(--color-accent) outline-none w-full"
       />
     )
   }

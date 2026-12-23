@@ -126,7 +126,7 @@ export function RufloMemoryPanel({ taskId, title, labels }: Props) {
                   variant="ghost"
                   size="xs"
                   onClick={() => setSubTab(tab)}
-                  className={`h-auto rounded-sm border-0 px-2 py-0.5 text-[10px] capitalize ${subTab === tab ? 'bg-(--color-surface-hi) text-(--color-fg)' : 'text-(--color-fg-subtle)'}`}
+                  className={`h-auto rounded-sm border-0 px-2 py-0.5 text-2xs capitalize ${subTab === tab ? 'bg-(--color-surface-hi) text-(--color-fg)' : 'text-(--color-fg-subtle)'}`}
                 >
                   {tab}
                 </Button>
@@ -136,7 +136,7 @@ export function RufloMemoryPanel({ taskId, title, labels }: Props) {
               variant="link"
               size="xs"
               onClick={() => setState({ view: 'memory', memoryNamespace: `issue:${taskId}` })}
-              className="h-auto px-0 py-0 text-[10px] text-blue-400 hover:text-blue-300"
+              className="h-auto px-0 py-0 text-2xs text-(--color-accent-text)"
             >
               Open in Memory browser
             </Button>
@@ -151,7 +151,7 @@ export function RufloMemoryPanel({ taskId, title, labels }: Props) {
           )}
 
           {loadState.status === 'error' && (
-            <div className="px-4 py-3 text-xs text-red-400">Could not load memories</div>
+            <div className="px-4 py-3 text-xs text-(--color-danger-fg)">Could not load memories</div>
           )}
 
           {loadState.status === 'loaded' && loadState.memories.length === 0 && (
@@ -173,7 +173,7 @@ export function RufloMemoryPanel({ taskId, title, labels }: Props) {
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-xs font-medium text-(--color-fg-muted) truncate">{shortKey}</span>
-                      <span className="text-[10px] text-(--color-fg-subtle) shrink-0">{mem.namespace}</span>
+                      <span className="text-2xs text-(--color-fg-subtle) shrink-0">{mem.namespace}</span>
                     </div>
                     <div className="text-xs text-(--color-fg-subtle) whitespace-pre-wrap break-words">
                       {isExpanded ? mem.preview : excerpt(mem.preview)}

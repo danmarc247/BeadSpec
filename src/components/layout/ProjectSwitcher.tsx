@@ -122,7 +122,7 @@ export function ProjectSwitcher() {
       </Button>
 
       {connectError && (!open || !showAdd) && (
-        <div className="absolute top-full left-0 mt-1 text-xs text-red-400 bg-(--color-surface) border border-red-800 rounded px-2 py-1.5 z-50 max-w-xs whitespace-pre-wrap">
+        <div className="absolute top-full left-0 mt-1 text-xs text-(--color-danger-fg) bg-(--color-surface) border border-(--color-danger)/40 rounded px-2 py-1.5 z-50 max-w-xs whitespace-pre-wrap">
           {connectError}
         </div>
       )}
@@ -144,7 +144,7 @@ export function ProjectSwitcher() {
                 title={p.project_path}
                 className={[
                   'h-auto w-full justify-between gap-2 rounded-none px-3 py-2 text-left',
-                  p.project_path === activeProject ? 'text-blue-400' : 'text-(--color-fg)',
+                  p.project_path === activeProject ? 'text-(--color-accent-text)' : 'text-(--color-fg)',
                 ].join(' ')}
               >
                 <span className="truncate">{p.name}</span>
@@ -183,7 +183,7 @@ export function ProjectSwitcher() {
                     if (e.key === 'Escape') setShowAdd(false)
                   }}
                   placeholder="\\wsl.localhost\Ubuntu\home\user\project"
-                  className="w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-2 py-1 text-xs text-(--color-fg) outline-none focus:border-blue-500"
+                  className="w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-2 py-1 text-xs text-(--color-fg) outline-none focus:border-(--color-accent-text)"
                 />
                 <div className="flex flex-wrap gap-1.5">
                   <Button variant="primary" size="xs" onClick={() => addProject()} disabled={connecting || !addingPath.trim()}>
@@ -195,7 +195,7 @@ export function ProjectSwitcher() {
                     </Button>
                   )}
                 </div>
-                {connectError && <p role="alert" className="text-xs text-red-400 break-words">{connectError}</p>}
+                {connectError && <p role="alert" className="text-xs text-(--color-danger-fg) break-words">{connectError}</p>}
                 {discoveredRigs && (
                   <div className="max-h-52 overflow-y-auto">
                     {discoveredRigs.length === 0 && <p className="text-xs text-(--color-fg-muted)">No initialized Beads rigs</p>}

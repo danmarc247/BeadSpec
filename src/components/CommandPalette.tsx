@@ -148,7 +148,7 @@ export function CommandPalette() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search tasks, actions, views…"
-            className="flex-1 bg-transparent py-3.5 text-sm text-(--color-fg) placeholder-neutral-500 outline-none"
+            className="flex-1 bg-transparent py-3.5 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle) outline-none"
           />
         </div>
 
@@ -174,7 +174,7 @@ export function CommandPalette() {
                       onClick={r.action}
                       className={[
                         'h-auto w-full justify-start text-left px-4 py-2.5 gap-3 rounded-none border-0',
-                        i === selected ? 'bg-blue-600/20 text-blue-300' : 'text-(--color-fg) hover:bg-(--color-surface-hi)',
+                        i === selected ? 'bg-(--color-accent-subtle) text-(--color-fg)' : 'text-(--color-fg) hover:bg-(--color-surface-hi)',
                       ].join(' ')}
                       onMouseEnter={() => setSelected(i)}
                     >

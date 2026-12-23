@@ -62,18 +62,18 @@ function FormulaCard({ formula, isPouring, pourResult, onPour }: FormulaCardProp
       {ownResult && combinedOutput && (
         <div className={[
           'px-4 py-3 border-t',
-          failed ? 'border-red-900/40 bg-red-950/20' : 'border-(--color-border) bg-(--color-bg)',
+          failed ? 'border-(--color-danger)/40 bg-(--color-danger-subtle)' : 'border-(--color-border) bg-(--color-bg)',
         ].join(' ')}>
           {failed && (
             <div className="flex items-center gap-1.5 mb-2">
-              <Icon name="X" size="sm" className="flex-shrink-0 text-red-400" />
-              <span className="text-[10px] text-red-400 font-medium">Pour failed (exit {ownResult.output.exit_code})</span>
+              <Icon name="X" size="sm" className="flex-shrink-0 text-(--color-danger-fg)" />
+              <span className="text-2xs text-(--color-danger-fg) font-medium">Pour failed (exit {ownResult.output.exit_code})</span>
             </div>
           )}
           {succeeded && (
             <div className="flex items-center gap-1.5 mb-2">
-              <Icon name="Check" size="sm" className="flex-shrink-0 text-green-400" />
-              <span className="text-[10px] text-green-400 font-medium">Pour succeeded</span>
+              <Icon name="Check" size="sm" className="flex-shrink-0 text-(--color-success-fg)" />
+              <span className="text-2xs text-(--color-success-fg) font-medium">Pour succeeded</span>
             </div>
           )}
           <pre className="text-xs text-(--color-fg-muted) whitespace-pre-wrap font-mono leading-5 max-h-48 overflow-y-auto">
@@ -213,7 +213,7 @@ function ProjectFormulas({ project }: { project: string }) {
       <div className="flex-1 overflow-y-auto px-5 py-4">
         {isLoading ? (
           <div className="flex items-center justify-center py-16">
-            <span className="w-5 h-5 rounded-full border-2 border-blue-500 border-t-transparent animate-spin block" />
+            <span className="w-5 h-5 rounded-full border-2 border-(--color-accent) border-t-transparent animate-spin block" />
           </div>
         ) : bdNotFound ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
@@ -229,9 +229,9 @@ function ProjectFormulas({ project }: { project: string }) {
           </div>
         ) : rawErrorOutput ? (
           <div className="space-y-3">
-            <div className="flex items-center gap-2 px-4 py-3 bg-red-900/20 border border-red-800/40 rounded-lg">
-              <Icon name="X" size="md" className="flex-shrink-0 text-red-400" />
-              <span className="text-xs text-red-300 font-medium">Formula list unavailable</span>
+            <div className="flex items-center gap-2 px-4 py-3 bg-(--color-danger-subtle) border border-(--color-danger)/40 rounded-lg">
+              <Icon name="X" size="md" className="flex-shrink-0 text-(--color-danger-fg)" />
+              <span className="text-xs text-(--color-danger-fg) font-medium">Formula list unavailable</span>
             </div>
             <pre className="text-xs text-(--color-fg-muted) whitespace-pre-wrap font-mono bg-(--color-surface) border border-(--color-border) rounded-lg p-4 max-h-48 overflow-y-auto">
               {rawErrorOutput}

@@ -126,7 +126,7 @@ function SpecDetail({ summary, query, onNavigate }: { summary: SpecSummary; quer
         if (index === 0) return <div className="mx-auto max-w-3xl">{header}</div>
         const requirement = requirements[index - 1]
         return (
-          <article className="mx-auto max-w-3xl rounded-xl border border-(--color-border) bg-(--color-surface) px-4 py-4 @sm:px-5">
+          <article className="mx-auto max-w-3xl rounded-lg border border-(--color-border) bg-(--color-surface) px-4 py-4 @sm:px-5">
             <h3 className="mb-2 flex flex-wrap items-center gap-2 text-base font-semibold text-(--color-fg)">
               {requirement.name}
               {!requirement.recognised && <Chip tone="warning">Ignored by OpenSpec</Chip>}
