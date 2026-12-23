@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import type { DiffHunk, DiffLine, FilePatch } from '../../bindings'
 import { cn } from '../../lib/cn'
-import { visibleText } from './visibleText'
+import { visibleText } from '../../lib/visibleText'
 
 const KINDS: Record<DiffLine['kind'], { sign: string; label: string; bar: string; text: string }> = {
   context: { sign: '', label: '', bar: 'border-transparent', text: 'text-(--color-fg-muted)' },

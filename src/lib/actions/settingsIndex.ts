@@ -17,7 +17,7 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
       { label: 'OpenSpec', words: 'module plans' },
       { label: 'Gas City', words: 'module agents' },
       { label: 'Git & PR / Code views', words: 'module github pull request gitnexus' },
-      { label: 'Upstream Task Source', words: 'linear jira github gitlab tracker' },
+      { label: 'Issue tracker', words: 'linear jira github gitlab tracker' },
     ],
   },
   { section: 'Integrations', keywords: '', settings: [{ label: 'Ruflo integration', words: 'memory' }] },

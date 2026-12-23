@@ -93,6 +93,9 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `ruflo` | `on`, `off` |
+| `tracker` | `off`, `none` (switched on without a tracker), `unfinished` (no address yet), `linear`, `jira`, `github`, `gitlab` |
+| `trackerState` | `ready`, `no-token`, `wrong-token`, `offline`, `rate-limited` |
+| `trackerIssues` | Number of extra generated issues in the tracker, such as `5000` |
 | `tools` | `preview`, `failing` (Settings > Tools & Updates pretends to run a command that fails) |
 | `actor` | Name used by the Focus view (`me`) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |
@@ -110,6 +113,7 @@ The code is in `src/demo/`:
 | `project.ts` | Issue and OpenSpec data in memory, loaded from `test-data/harbor/` |
 | `filterTasks.ts` | Filter rules of `list_tasks`, checked against Rust with `test-data/list-tasks-cases.json` |
 | `gascity.ts`, `gitnexus.ts`, `traceability.ts` | The invented Gas City, code index, and commits with their pull requests |
+| `trackers.ts` | The issue tracker, from the same data as the mock servers |
 | `plugins.ts` | Tauri plugin calls (settings store, window, opener) |
 | `options.ts` | The URL options |
 

@@ -18,7 +18,7 @@ const services = (): ActionServices => ({
 
 const context = (more: Partial<ActionContext> = {}): ActionContext => ({
   project: { path: '/projects/harbor', name: 'harbor' }, hasBeads: true,
-  modules: { openspec: true, gascity: true, git: true, ruflo: true }, audience: 'developer', actor: 'me',
+  modules: { openspec: true, gascity: true, git: true, ruflo: true, tracker: true }, audience: 'developer', actor: 'me',
   views: ALL_VIEWS, currentView: 'all', issues: [issue('H-1')], fromSelection: false, canUndo: true,
   today: new Date(2026, 11, 23), known: () => ({ assignees: ['ann'], labels: ['dock'] }), services: services(), ...more,
 })
@@ -53,7 +53,7 @@ describe('the action list', () => {
 
   it('leaves out everything of a module that is off', () => {
     const owned = (module: ModuleId) => ACTIONS.filter(action => action.module === module)
-    for (const module of ['openspec', 'gascity', 'git', 'ruflo'] as const) {
+    for (const module of ['openspec', 'gascity', 'git', 'ruflo', 'tracker'] as const) {
       expect(owned(module).length, module).toBeGreaterThan(0)
       const offered = offeredActions(context({ modules: { ...context().modules, [module]: false } })).map(({ action }) => action)
       expect(offered.filter(action => action.module === module)).toEqual([])
