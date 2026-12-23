@@ -26,7 +26,7 @@ beadspec/
 │   ├── src/
 │   │   ├── bd/           # Beads HTTP/CLI transport, compatibility and runner
 │   │   ├── commands/     # Tauri IPC command handlers
-│   │   │   ├── app.rs        # Focus, tray badge, zoom, shortcuts
+│   │   │   ├── app.rs        # Shortcuts, program paths
 │   │   │   ├── openspec.rs   # OpenSpec integration commands
 │   │   │   └── recovery.rs   # Dolt health probe and recovery (not used in normal operation)
 │   │   ├── db/           # Project registry, journal sync and filesystem watchers
@@ -117,7 +117,7 @@ Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 `connect_project`, `disconnect_project`, `list_projects`, `get_project_backend_status`, `enable_project_journal`
 
 **App / window**
-`focus_main_window`, `update_tray_badge`, `set_start_at_login` *(stub — not yet implemented)*, `launch_to_tray`, `get_shortcut_status`, `register_quick_capture_shortcut`, `validate_binary_path`
+`get_shortcut_status`, `register_quick_capture_shortcut`, `validate_binary_path`
 
 **Recovery**
 `probe_dolt_health`, `attempt_dolt_recovery`. Only the recovery dialog calls the second one, and nothing in the app opens that dialog. If a project does not open, the page with the reason is shown instead.
