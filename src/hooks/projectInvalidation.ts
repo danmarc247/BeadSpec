@@ -9,9 +9,13 @@ const ISSUE_QUERY_FAMILIES = new Set([
   'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'human-queue',
 ])
 
+export function isProjectDataQuery(project: string, queryKey: readonly unknown[]): boolean {
+  return queryKey[1] === project && ISSUE_QUERY_FAMILIES.has(String(queryKey[0]))
+}
+
 /** Reconcile every projection of Beads and OpenSpec state without refreshing another workspace. */
 export function invalidateProjectData(client: QueryClient, project: string) {
   return client.invalidateQueries({
-    predicate: query => query.queryKey[1] === project && ISSUE_QUERY_FAMILIES.has(String(query.queryKey[0])),
+    predicate: query => isProjectDataQuery(project, query.queryKey),
   })
 }

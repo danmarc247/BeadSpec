@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { invalidateProjectData } from './projectInvalidation'
+import { invalidateProjectData, isProjectDataQuery } from './projectInvalidation'
 import { useLiveModeStore } from '../stores/liveModeStore'
 
 /**
@@ -17,7 +17,8 @@ export function useLiveRefresh(activeProject?: string) {
   const setPausedHidden = useLiveModeStore((s) => s.setPausedHidden)
 
   const wasEnabledRef = useRef(enabled)
-  const refreshInFlightRef = useRef(false)
+
+  useEffect(() => () => setPausedHidden(false), [setPausedHidden])
 
   useEffect(() => {
     const justEnabled = !wasEnabledRef.current && enabled
@@ -29,11 +30,17 @@ export function useLiveRefresh(activeProject?: string) {
     }
 
     let disposed = false
+    let refreshInFlight = false
     let timerId: number | null = null
 
+    const isProjectFetching = () =>
+      queryClient.isFetching({
+        predicate: (query) => isProjectDataQuery(activeProject, query.queryKey),
+      }) > 0
+
     const triggerRefresh = () => {
-      if (disposed || refreshInFlightRef.current || queryClient.isFetching() > 0) return
-      refreshInFlightRef.current = true
+      if (disposed || refreshInFlight || isProjectFetching()) return
+      refreshInFlight = true
       void invalidateProjectData(queryClient, activeProject)
         .then(() => {
           if (!disposed) markSynced()
@@ -42,7 +49,7 @@ export function useLiveRefresh(activeProject?: string) {
           // Individual query hooks handle and surface their own errors.
         })
         .finally(() => {
-          refreshInFlightRef.current = false
+          refreshInFlight = false
         })
     }
 
@@ -82,12 +89,16 @@ export function useLiveRefresh(activeProject?: string) {
       startTimer()
     }
 
-    document.addEventListener('visibilitychange', handleVisibilityChange)
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange)
+    }
 
     return () => {
       disposed = true
       stopTimer()
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange)
+      }
     }
   }, [activeProject, enabled, intervalMs, markSynced, queryClient, setPausedHidden])
 }

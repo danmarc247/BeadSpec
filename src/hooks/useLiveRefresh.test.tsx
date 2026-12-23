@@ -254,4 +254,102 @@ describe('useLiveRefresh', () => {
     })
     expect(tasksSpy).toHaveBeenCalledTimes(2)
   })
+
+  it('switches polling cleanly when activeProject changes and is not blocked by a hung fetch on the old project', async () => {
+    let resolveOld: ((value: string[]) => void) | null = null
+    let oldCalls = 0
+    const oldSpy = vi.fn(() => {
+      oldCalls += 1
+      if (oldCalls === 2) {
+        return new Promise<string[]>((resolve) => {
+          resolveOld = resolve
+        })
+      }
+      return Promise.resolve(['old'])
+    })
+    const newSpy = vi.fn(async () => ['new'])
+
+    function Observers({ project }: { project: string }) {
+      useLiveRefresh(project)
+      useQuery({ queryKey: ['tasks', PROJECT], queryFn: oldSpy })
+      useQuery({ queryKey: ['tasks', OTHER_PROJECT], queryFn: newSpy })
+      return null
+    }
+
+    await renderWithClient(client, <Observers project={PROJECT} />)
+    expect(oldSpy).toHaveBeenCalledTimes(1)
+    expect(newSpy).toHaveBeenCalledTimes(1)
+
+    // Enable Live Mode on PROJECT — starts hung fetch #2 on PROJECT.
+    await act(async () => {
+      useLiveModeStore.getState().setEnabled(true)
+      await Promise.resolve()
+    })
+    expect(oldSpy).toHaveBeenCalledTimes(2)
+    expect(useLiveModeStore.getState().lastSyncedAt).toBeNull()
+
+    // Switch activeProject to OTHER_PROJECT while PROJECT fetch is still pending.
+    await renderWithClient(client, <Observers project={OTHER_PROJECT} />)
+
+    // Advance one interval: OTHER_PROJECT must still refresh even though PROJECT is hung.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000)
+    })
+    expect(newSpy).toHaveBeenCalledTimes(2)
+    expect(oldSpy).toHaveBeenCalledTimes(2)
+    const syncedAtNew = useLiveModeStore.getState().lastSyncedAt
+    expect(syncedAtNew).toBe(Date.now())
+
+    // When the old hung fetch finally settles later, it must not overwrite lastSyncedAt.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000)
+      resolveOld?.(['late'])
+      await Promise.resolve()
+    })
+    expect(useLiveModeStore.getState().lastSyncedAt).toBe(syncedAtNew)
+  })
+
+  it('does not skip ticks when an unrelated non-project query is fetching', async () => {
+    const tasksSpy = vi.fn(async () => ['task-1'])
+    let resolveUnrelated: ((value: string) => void) | null = null
+
+    function Observers() {
+      useLiveRefresh(PROJECT)
+      useQuery({ queryKey: ['tasks', PROJECT], queryFn: tasksSpy })
+      useQuery({
+        queryKey: ['ruflo-memory'],
+        queryFn: () => new Promise<string>((resolve) => { resolveUnrelated = resolve }),
+      })
+      return null
+    }
+
+    await renderWithClient(client, <Observers />)
+    expect(tasksSpy).toHaveBeenCalledTimes(1)
+    expect(client.isFetching({ queryKey: ['ruflo-memory'] })).toBe(1)
+
+    await act(async () => {
+      useLiveModeStore.getState().setEnabled(true)
+      await Promise.resolve()
+    })
+    expect(tasksSpy).toHaveBeenCalledTimes(2)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000)
+    })
+    expect(tasksSpy).toHaveBeenCalledTimes(3)
+
+    resolveUnrelated?.('done')
+  })
+
+  it('clears isPausedHidden when unmounted while hidden', async () => {
+    await renderWithClient(client, <Harness project={PROJECT} />)
+    await act(async () => {
+      useLiveModeStore.getState().setEnabled(true)
+      setVisibilityState('hidden')
+    })
+    expect(useLiveModeStore.getState().isPausedHidden).toBe(true)
+
+    await unmount()
+    expect(useLiveModeStore.getState().isPausedHidden).toBe(false)
+  })
 })
