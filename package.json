@@ -34,6 +34,7 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
     "test:ui": "playwright test",
+    "screenshots": "playwright test --config playwright.screenshots.config.ts",
     "lint": "eslint src/"
   },
   "dependencies": {

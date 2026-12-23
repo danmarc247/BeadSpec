@@ -20,6 +20,6 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "tests", "playwright.config.ts"],
+  "include": ["src", "tests", "playwright.config.ts", "playwright.screenshots.config.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
