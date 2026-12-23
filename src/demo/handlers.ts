@@ -6,6 +6,7 @@ import {
 import { filterTasks } from './filterTasks'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
+import { buildDemoProgressOverview } from './progress'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { toTask, type DemoProject } from './project'
@@ -232,6 +233,12 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     getChangeDependencies: (_path, slug) => slug === 'add-berth-reservations'
       ? { upstream: [{ slug: 'upgrade-postgres', epic_id: 'harbor-c0e' }], downstream: [{ slug: 'offline-tablets', epic_id: 'harbor-q8c' }] }
       : { upstream: [], downstream: [] },
+    getProgressOverview: (_path, dayStarts) => {
+      if (scenario === 'loading') return never
+      if (scenario === 'error') return fail('connection_failed: could not load project progress')
+      const cleanDays = dayStarts.filter((n): n is number => typeof n === 'number')
+      return buildDemoProgressOverview(options, project, cleanDays)
+    },
     getEpicReadySnapshot: (_path, epicId) => {
       const label = project.get(epicId).labels.find(l => l.startsWith('openspec:'))
       const children = label ? project.labelled(label).filter(t => t.id !== epicId) : []

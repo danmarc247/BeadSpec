@@ -9,6 +9,7 @@ pub mod notifications;
 pub mod openspec_tasks;
 pub mod paths;
 mod process;
+pub mod progress;
 pub mod recovery_log;
 pub mod settings;
 mod ssh;
@@ -145,6 +146,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::openspec::reconcile_openspec_checkboxes,
         commands::openspec_validate_history::record_openspec_validation,
         commands::openspec_validate_history::list_openspec_validations,
+        commands::progress::get_progress_overview,
         commands::spec_review::files::read_change_source,
         commands::spec_review::files::read_main_specs,
         commands::spec_review::files::save_requirement,

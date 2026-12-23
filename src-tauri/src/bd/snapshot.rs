@@ -35,12 +35,33 @@ pub struct IssueRow {
     pub openspec_change: Option<String>,
     /// First non-empty line of `description`, used by OpenSpec task linking.
     pub description_first_line: Option<String>,
+    /// RFC 3339 timestamp when the issue was closed, if closed.
+    pub closed_at: Option<String>,
+    /// Reason recorded when the issue was closed, if any.
+    pub close_reason: Option<String>,
+    /// Date/timestamp until which a deferred issue is postponed, if set.
+    pub defer_until: Option<String>,
+    /// Last `Paused: ...` line in `notes`, if present.
+    pub paused_note: Option<String>,
     /// Whether bd commits this issue to Dolt history. It never does that for ephemeral ones.
     committed: bool,
     /// Text shown only in the issue itself, so that editing it still counts as a change.
     text_hash: u64,
     /// Unknown after a journaled comment: the journal carries the comment, not the count.
     comments: Option<i64>,
+}
+
+fn parse_paused_note(notes: &str) -> Option<String> {
+    let mut last: Option<String> = None;
+    for line in notes.lines() {
+        if let Some(rest) = line.trim_start().strip_prefix("Paused:") {
+            let reason = rest.trim();
+            if !reason.is_empty() {
+                last = Some(reason.to_owned());
+            }
+        }
+    }
+    last
 }
 
 impl IssueRow {
@@ -85,6 +106,19 @@ impl IssueRow {
             .and_then(|d| d.trim_start().lines().next())
             .filter(|line| !line.is_empty())
             .map(str::to_owned);
+        let closed_at = value["closed_at"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
+        let close_reason = value["close_reason"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
+        let defer_until = value["defer_until"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
+        let paused_note = value["notes"].as_str().and_then(parse_paused_note);
         let mut hasher = DefaultHasher::new();
         for key in [
             "description",
@@ -112,6 +146,10 @@ impl IssueRow {
             task_ref,
             openspec_change,
             description_first_line,
+            closed_at,
+            close_reason,
+            defer_until,
+            paused_note,
             committed: value["ephemeral"] != true && value["no_history"] != true,
             text_hash: hasher.finish(),
             comments: value["comment_count"].as_i64(),
@@ -126,6 +164,10 @@ impl IssueRow {
             && self.task_ref == other.task_ref
             && self.openspec_change == other.openspec_change
             && self.description_first_line == other.description_first_line
+            && self.closed_at == other.closed_at
+            && self.close_reason == other.close_reason
+            && self.defer_until == other.defer_until
+            && self.paused_note == other.paused_note
             && self.committed == other.committed
             && self.text_hash == other.text_hash
             && (self.comments == other.comments

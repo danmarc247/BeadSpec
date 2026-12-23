@@ -22,7 +22,11 @@ const rawPrimitiveExceptions = new Set([
 ])
 
 // Drawings of data, which no icon can replace.
-const drawings = new Set(['src/components/gas-city/shared/CitySkyline.tsx'])
+const drawings = new Set([
+  'src/components/gas-city/shared/CitySkyline.tsx',
+  'src/components/progress/TrendChart.tsx',
+  'src/components/progress/TrendLine.tsx',
+])
 
 const componentContractFiles = [
   ...filesUnder('src/components'),

@@ -11,6 +11,7 @@ const ALL_VIEWS: { id: TopLevelView; label: string; description: string; feature
   { id: 'all',     label: 'All',     description: 'All tasks across the project' },
   { id: 'focus',   label: 'Focus',   description: 'Tasks assigned to you' },
   { id: 'ready',   label: 'Ready',   description: 'Tasks with no blockers' },
+  { id: 'progress', label: 'Progress', description: 'How far open plans and items are, and what is active now' },
   { id: 'health',  label: 'Health',  description: 'Project health and metrics' },
   { id: 'activity', label: 'Activity', description: 'Workflow activity feed' },
   { id: 'processes', label: 'Code flows', description: 'How your code runs, step by step (GitNexus)' },

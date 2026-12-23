@@ -1,6 +1,6 @@
 import type { ActiveFilters } from './filterParser'
 
-export type AppView = 'all' | 'focus' | 'ready' | 'health' | 'changes' | 'activity' | 'processes' | 'memory' | 'gascity'
+export type AppView = 'all' | 'focus' | 'ready' | 'progress' | 'health' | 'changes' | 'activity' | 'processes' | 'memory' | 'gascity'
 
 /** What the OpenSpec view shows. */
 export interface OpenSpecState {
