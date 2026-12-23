@@ -71,6 +71,13 @@ function FlowBrowser({ project, status }: { project: string; status: GitnexusSta
   )
 }
 
+function filterFlows(flows: ProcessSummary[], search: string, cluster: string): ProcessSummary[] {
+  const text = search.trim().toLowerCase()
+  return flows.filter(flow =>
+    (!cluster || (flow.cluster ?? NO_CLUSTER) === cluster) &&
+    (flow.name.toLowerCase().includes(text) || flow.entry_file.toLowerCase().includes(text)))
+}
+
 function FlowList({ flows, selected, onSelect, loading }: {
   flows: ProcessSummary[]
   selected: string | null
@@ -87,12 +94,7 @@ function FlowList({ flows, selected, onSelect, loading }: {
     }
     return [...counts].sort(([a], [b]) => a.localeCompare(b))
   }, [flows])
-  const rows = useMemo(() => {
-    const text = search.trim().toLowerCase()
-    return flows.filter(flow =>
-      (!cluster || (flow.cluster ?? NO_CLUSTER) === cluster) &&
-      (flow.name.toLowerCase().includes(text) || flow.entry_file.toLowerCase().includes(text)))
-  }, [cluster, flows, search])
+  const rows = useMemo(() => filterFlows(flows, search, cluster), [cluster, flows, search])
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -111,6 +113,9 @@ function FlowList({ flows, selected, onSelect, loading }: {
           <option value="">All clusters ({flows.length})</option>
           {clusters.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}
         </select>
+        {!loading && (
+          <p role="status" className="text-xs text-(--color-fg-muted)">{rows.length} of {flows.length} flows</p>
+        )}
       </div>
       <div ref={setScroller} className="flex-1 overflow-auto">
         {loading ? (

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ProcessDetail, ProcessSummary, SymbolDetail } from '../../bindings'
 import { button, cleanup, click, fixture, gitnexusError, gitnexusStatus, renderApp } from '../gitnexus/__tests__/harness'
@@ -73,6 +74,20 @@ describe('ProcessBrowser', () => {
     await click(button(/^Get_task → Parse_json/))
     await click(button(new RegExp(`^${flow.steps[1].symbol}`)))
     expect(host.textContent).toContain('That does not prove nothing uses it')
+  })
+
+  it('counts the matches of a filter', async () => {
+    const { host } = await renderApp(<ProcessBrowser />, handlers)
+    expect(host.textContent).toContain(`${flows.length} of ${flows.length} flows`)
+
+    const select = host.querySelector('select')!
+    await act(async () => {
+      select.value = 'Commands'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    const expected = flows.filter(item => item.cluster === 'Commands').length
+    expect(expected).toBeLessThan(flows.length)
+    expect(host.textContent).toContain(`${expected} of ${flows.length} flows`)
   })
 
   it('tells an empty index from a failed read', async () => {
