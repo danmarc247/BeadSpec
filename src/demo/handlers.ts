@@ -209,7 +209,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     importChangeToBeads: () => ({ stdout: 'Created epic harbor-z01\nCreated 6 tasks', stderr: '', exit_code: 0 }),
     reconcileOpenspecCheckboxes: () => ({
       changes_scanned: project.changes.filter(c => !c.is_archived).length,
-      lines_flipped: 0, lines_already_correct: 14, issues_unmatched: 0, errors: [],
+      lines_flipped: 0, lines_already_correct: 14, issues_unmatched: 0, errors: [], differences: [],
     }),
 
     // Desktop integration
