@@ -7,20 +7,17 @@ function read(relativePath: string) {
 }
 
 describe('accessibility pass contract', () => {
-  it('uses the accent focus-visible ring on focusable primitives', () => {
+  it('uses the global accent-text focus-visible outline without per-component suppression', () => {
     const indexCss = read('src/index.css')
     const button = read('src/components/ui/Button.tsx')
     const iconButton = read('src/components/ui/IconButton.tsx')
     const tabs = read('src/components/ui/Tabs.tsx')
 
     expect(indexCss).toContain('*:focus-visible')
-    expect(indexCss).toContain('outline: 2px solid var(--color-accent)')
+    expect(indexCss).toContain('outline: 2px solid var(--color-accent-text)')
     expect(indexCss).toContain('outline-offset: 2px')
     for (const source of [button, iconButton, tabs]) {
-      expect(source).toContain('focus-visible:ring-2')
-      expect(source).toContain('focus-visible:ring-(--color-accent)')
-      expect(source).toContain('focus-visible:ring-offset-1')
-      expect(source).toContain('focus-visible:ring-offset-(--color-bg)')
+      expect(source).not.toContain('focus-visible:outline-none')
     }
   })
 
