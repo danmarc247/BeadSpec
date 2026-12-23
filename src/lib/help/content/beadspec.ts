@@ -157,8 +157,22 @@ It needs a token that may read issues. BeadSpec keeps the token in memory until 
       title: 'Live mode',
       text: 'With Live mode on, BeadSpec looks for changes by itself, so you do not have to press Refresh. You choose how often in the small menu next to the switch. It pauses while the window is hidden and catches up when you come back.',
       keywords: ['refresh', 'auto', 'automatic', 'update', 'sync', 'interval'],
-      related: ['beadspec.not-updating'],
+      related: ['beadspec.not-updating', 'beadspec.notifications'],
       shortcuts: ['refresh'],
+    },
+    {
+      id: 'beadspec.notifications',
+      kind: 'explain',
+      title: 'Messages about finished work',
+      text: `While Live mode is on, a short message tells you when other people or agents finish an issue or a plan. Several at once become one message. What you close yourself in this window is not reported.
+
+The bell at the top keeps the list. Its number counts new messages, and closing the list marks them as read. If the bell is crossed out, Live mode or the messages are switched off. Open it to see which.
+
+Choose in Settings > Notifications whether you hear about issues, plans or nothing. Messages appear only inside BeadSpec.`,
+      keywords: ['notification', 'bell', 'toast', 'alert', 'finished', 'closed', 'done', 'mute', 'silent', 'crossed out', 'unread'],
+      related: ['beadspec.live', 'beadspec.activity', 'beadspec.answer-decision'],
+      shortcuts: ['settings'],
+      source: { label: 'Notifications', url: `${GUIDE}/features/notifications` },
     },
     {
       id: 'beadspec.coding-agents',

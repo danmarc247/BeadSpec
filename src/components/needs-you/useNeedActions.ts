@@ -143,7 +143,7 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
   const toOpen: IssueChange = { kind: 'status', status: 'open' }
   const reopen = (id: string) => ({
     label: 'Reopen',
-    run: () => void apply(project, [infoOf(id, { status: 'closed' })], toOpen),
+    onClick: () => void apply(project, [infoOf(id, { status: 'closed' })], toOpen),
   })
 
   return {

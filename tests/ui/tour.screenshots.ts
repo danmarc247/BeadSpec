@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { ISSUE, expect, issueRow, mainNav, openTab, openView, test, workspaceTabs, type DemoQuery } from './demo'
 
 // A tour of the app: every view with an entry opened, and every dialog. The pictures are
@@ -23,21 +23,6 @@ const loaded = (page: Page) => expect(issueRow(page, ISSUE.title)).toBeVisible()
 const openIssue = async (page: Page) => {
   await issueRow(page, ISSUE.title).click()
   await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
-}
-
-/** Leaves out a picture of something this version of the app does not have. */
-const needs = async (page: Page, part: Locator, name: string) => {
-  // An open dialog hides the page behind it from roles, but not from labels.
-  await expect(page.getByLabel('Main views')).toBeAttached()
-  // The top bar can fill in after the navigation shows.
-  const exists = await part.first().waitFor({ timeout: 3000 }).then(() => true, () => false)
-  test.skip(!exists, `${name} is not part of this version yet`)
-}
-
-/** Reloads with an option that only versions with this feature know. */
-const reopenWith = async (page: Page, option: string) => {
-  await page.goto(`${page.url()}&${option}`)
-  await expect(mainNav(page)).toBeVisible()
 }
 
 const dialog = (page: Page) => page.getByRole('dialog')
@@ -744,12 +729,10 @@ const DIALOGS: Stop[] = [
   },
   {
     name: 'notifications',
+    query: { finished: 'history' },
     prepare: async page => {
-      const bell = page.getByRole('button', { name: /^Notifications/ })
-      await needs(page, bell, 'The notification bell')
-      await reopenWith(page, 'finished=history')
       await openIssue(page)
-      await bell.click()
+      await page.getByRole('button', { name: /^Notifications/ }).click()
       await page.getByRole('button', { name: /^3 issues finished/ }).click()
       await expect(page.getByRole('list', { name: /^3 issues finished/ })).toBeVisible()
     },

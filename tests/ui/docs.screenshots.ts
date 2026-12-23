@@ -48,6 +48,16 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'notifications',
+    query: { finished: 'history' },
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('button', { name: /^Notifications/ }).click()
+      await page.getByRole('button', { name: /^3 issues finished/ }).click()
+      await expect(page.getByRole('list', { name: /^3 issues finished/ })).toBeVisible()
+    },
+  },
+  {
     name: 'code-changes',
     prepare: async page => {
       await openIssue(page)

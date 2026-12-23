@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { commands, unwrap } from '../../ipc'
 import { useSettings } from '../../contexts/SettingsContext'
-import { NotificationPrefsPanel } from '../notifications/NotificationPrefs'
+import { useHasPlans } from '../notifications/useHasPlans'
 import { ToolManager } from '../tools/ToolManager'
 import type { AppSettings } from '../../stores/settingsStore'
 import {
   useGitViews,
   useModuleSettingsStore,
 } from '../../stores/moduleSettings'
+import { useLiveModeStore } from '../../stores/liveModeStore'
 import { useHasBeads } from '../../hooks/useProject'
 import { useTracker } from '../../hooks/useTracker'
 import { useTrackerSettingsStore } from '../../stores/trackerSettings'
@@ -113,7 +114,7 @@ function SettingsContent({ onClose, onOpenPage }: { onClose: () => void; onOpenP
       <QuickCaptureSection settings={settings} updateSettings={updateSettings} />
       <AppearanceSection settings={settings} updateSettings={updateSettings} />
       <TooltipsSection settings={settings} updateSettings={updateSettings} />
-      <NotificationsSection />
+      <NotificationsSection settings={settings} updateSettings={updateSettings} />
     </div>
   )
 }
@@ -546,11 +547,42 @@ function ToolsSection() {
   )
 }
 
-function NotificationsSection() {
+function NotificationsSection({ settings, updateSettings }: SectionProps) {
+  const hasPlans = useHasPlans()
+  const live = useLiveModeStore(s => s.enabled)
+  const prefs = settings.notificationPrefs
+  const update = (patch: Partial<AppSettings['notificationPrefs']>) =>
+    updateSettings({ notificationPrefs: { ...prefs, ...patch } })
+
   return (
     <div>
       <SectionHeader title="Notifications" />
-      <NotificationPrefsPanel />
+      <ToggleRow
+        label="Tell me when work is finished"
+        description={live
+          ? 'Shows a short message in the app and keeps a list under the bell'
+          : 'Works while Live is on. Live is off now, so no messages arrive.'}
+        checked={prefs.enabled}
+        onChange={enabled => update({ enabled })}
+      />
+      {prefs.enabled && (
+        <>
+          <ToggleRow
+            label="Issues"
+            description="When someone else or an agent closes an issue"
+            checked={prefs.issues}
+            onChange={issues => update({ issues })}
+          />
+          {hasPlans && (
+            <ToggleRow
+              label="Plans and specs"
+              description="When all tasks of an OpenSpec plan are done, or the plan is closed"
+              checked={prefs.plans}
+              onChange={plans => update({ plans })}
+            />
+          )}
+        </>
+      )}
     </div>
   )
 }

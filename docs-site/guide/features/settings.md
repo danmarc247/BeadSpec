@@ -75,11 +75,10 @@ Zoom can also be changed with `⌘+` / `⌘-` / `⌘0` (macOS) or `Ctrl+` / `Ctr
 
 ## Notifications
 
-Configure which events trigger system notifications. See [Notifications](/guide/features/notifications) for details.
+Messages in the app about finished work. They need Live. See [Notifications](/guide/features/notifications) for details.
 
 | Setting | Description |
 |---|---|
-| Global mute | Suppress all notifications |
-| Task assigned | Notify when a task is assigned to you |
-| Unblocked | Notify when a blocking dependency is resolved |
-| Comments | Notify when someone comments on your tasks |
+| Tell me when work is finished | Show messages and add them to the list under the bell |
+| Issues | When someone else or an agent closes an issue |
+| Plans and specs | When all tasks of an OpenSpec plan are done, or the plan is closed |
