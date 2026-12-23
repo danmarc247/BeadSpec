@@ -48,6 +48,15 @@ test('an issue gets "Open in" only after an environment is switched on', async (
   await expect(page.getByText('This is the demo. Nothing is opened.')).toBeVisible()
 })
 
+test('only the page scrolls, never the settings window around it', async ({ page, openDemo }) => {
+  await openDemo({ environments: 'on' })
+  const dialog = await openGuides(page)
+  await dialog.getByRole('heading', { name: 'Add-ons by other people' }).evaluate(heading => heading.scrollIntoView())
+  expect(await dialog.evaluate(element => [element, ...element.querySelectorAll('*')]
+    .filter(part => part.scrollTop > 0).map(part => part.getAttribute('data-settings-section')))).toEqual(['Agent environments'])
+  await expect(dialog.getByRole('button', { name: 'Close settings' })).toBeInViewport()
+})
+
 test('the command palette finds an environment by its name', async ({ page, openDemo }) => {
   await openDemo()
   await expect(issueRow(page, ISSUE.title)).toBeVisible()

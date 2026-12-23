@@ -98,7 +98,8 @@ function SettingsContent({ page }: { page: SettingsPage }) {
             </div>
             <IconButton label="Close settings" onClick={closeSettings}><Icon name="X" /></IconButton>
           </div>
-          <div ref={content} data-settings-section={page.title} className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pt-1 pb-6">
+          {/* Relative, so that hidden text for screen readers scrolls with the page and not with the window. */}
+          <div ref={content} data-settings-section={page.title} className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pt-1 pb-6">
             <page.Page />
           </div>
         </section>
