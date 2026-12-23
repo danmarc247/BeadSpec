@@ -180,7 +180,7 @@ const SHOTS: Shot[] = [
   {
     name: 'human-queue',
     prepare: async page => {
-      await page.getByRole('button', { name: /decision/ }).click()
+      await page.getByRole('button', { name: /decisions$/ }).click()
       await expect(page.getByText('Options: 30 days, 90 days, or 13 months')).toBeVisible()
     },
   },
