@@ -24,15 +24,18 @@ export interface HumanQueueItem extends HumanIssue {
   gone: boolean
 }
 
+/** `busy`: an action on this issue was already running, so nothing was started. */
+export type HumanQueueOutcome = 'done' | 'busy' | { error: string }
+
 export interface HumanQueue {
   items: HumanQueueItem[]
   /** The list could not be refreshed and may be out of date. */
   stale: boolean
   setDraft: (id: string, text: string) => void
-  /** Adds the draft as a comment and closes the issue. Resolves to whether bd accepted it. */
-  answer: (id: string) => Promise<boolean>
+  /** Adds the draft as a comment and closes the issue. */
+  answer: (id: string) => Promise<HumanQueueOutcome>
   /** Closes the issue without an answer. */
-  dismiss: (id: string) => Promise<boolean>
+  dismiss: (id: string) => Promise<HumanQueueOutcome>
 }
 
 const POLL_MS = 60_000
@@ -82,24 +85,25 @@ export function useHumanQueue(): HumanQueue {
     .map(key => key.slice(prefix.length))
     .filter(id => !waitingIds.has(id))
 
-  const run = async (id: string, action: HumanQueueAction, command: (project: string) => Promise<unknown>) => {
+  const run = async (id: string, action: HumanQueueAction, command: (project: string) => Promise<unknown>): Promise<HumanQueueOutcome> => {
     const key = prefix + id
     const current = actions[key]
-    if (!project || (current && current.error === null)) return false
+    if (!project || (current && current.error === null)) return 'busy'
     setActions(all => ({ ...all, [key]: { action, error: null } }))
     try {
       await command(project)
     } catch (error) {
-      setActions(all => ({ ...all, [key]: { action, error: errorMessage(error) } }))
+      const message = errorMessage(error)
+      setActions(all => ({ ...all, [key]: { action, error: message } }))
       // It may have failed because the issue is already closed.
       void client.invalidateQueries({ queryKey })
-      return false
+      return { error: message }
     }
     client.setQueryData<HumanIssue[]>(queryKey, issues => issues?.filter(issue => issue.id !== id))
     storeDraft(key, '')
     setActions(all => ({ ...all, [key]: undefined }))
     void invalidateProjectData(client, project)
-    return true
+    return 'done'
   }
 
   return {

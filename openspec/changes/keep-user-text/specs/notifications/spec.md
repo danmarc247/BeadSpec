@@ -27,6 +27,7 @@ The system SHALL provide a popover anchored to the human-queue chip that lists i
 
 - **WHEN** `bd human respond` fails
 - **THEN** the issue SHALL stay in the list with the typed text, the error and a way to try again
+- **AND** if the popover was closed in the meantime, a message SHALL name the issue and the error
 
 #### Scenario: User dismisses a decision item
 

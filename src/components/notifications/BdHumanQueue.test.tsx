@@ -114,6 +114,30 @@ describe('answering', () => {
     expect(waiting).toEqual([])
   })
 
+  it.each([
+    ['Answer', 'Send and close issue'],
+    ['Close without answering', 'Close issue'],
+  ])('reports a failure of "%s" when the list was closed in the meantime', async (start, confirm) => {
+    let release = () => {}
+    hold = new Promise(resolve => { release = resolve })
+    failWith = 'bd exited 1: database is locked'
+    await openQueue()
+    await click(button(start))
+    if (start === 'Answer') await type(textarea(), 'Allow it')
+    await click(button(confirm))
+    await click(button(/decisions?$/))
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    await act(async () => release())
+    await settle()
+    const messages = useToastStore.getState().toasts.map(toast => toast.message)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain(RULE.id)
+    expect(messages[0]).toContain('database is locked')
+
+    await click(button(/decisions?$/))
+    expect(alertText()).toContain('database is locked')
+  })
+
   it('sends one answer only, however often Enter is pressed', async () => {
     hold = new Promise(() => {})
     await answerRule()

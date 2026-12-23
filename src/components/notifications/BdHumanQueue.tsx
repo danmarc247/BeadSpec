@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, type KeyboardEvent } from 'react'
-import { useHumanQueue, type HumanQueue, type HumanQueueItem } from '../../hooks/useHumanQueue'
+import { useHumanQueue, type HumanQueue, type HumanQueueItem, type HumanQueueOutcome } from '../../hooks/useHumanQueue'
 import { useActiveProject } from '../../hooks/useProject'
 import { useAppState } from '../../contexts/HashStateContext'
 import { MarkdownView } from '../markdown/MarkdownView'
@@ -83,6 +83,12 @@ function HumanQueueItemRow({ item, queue, onViewIssue }: ItemRowProps) {
   const field = useRef<HTMLTextAreaElement>(null)
   const keepOpen = useRef<HTMLButtonElement>(null)
   const asked = useRef(false)
+  const onScreen = useRef(true)
+
+  useEffect(() => {
+    onScreen.current = true
+    return () => { onScreen.current = false }
+  }, [])
 
   useEffect(() => {
     if (!asked.current) return
@@ -97,11 +103,17 @@ function HumanQueueItemRow({ item, queue, onViewIssue }: ItemRowProps) {
 
   const send = async () => {
     if (!item.draft.trim()) return
-    if (await queue.answer(item.id)) toast(`Answer sent. ${item.id} is closed.`)
+    report(await queue.answer(item.id), `Answer sent. ${item.id} is closed.`, `Your answer to ${item.id} was not sent`, ' Your text is kept in the list.')
   }
 
   const dismiss = async () => {
-    if (await queue.dismiss(item.id)) toast(`${item.id} is closed without an answer.`)
+    report(await queue.dismiss(item.id), `${item.id} is closed without an answer.`, `${item.id} was not closed`)
+  }
+
+  /** The row shows an error itself, but the list may have been closed while bd was running. */
+  const report = (outcome: HumanQueueOutcome, success: string, failure: string, hint = '') => {
+    if (outcome === 'done') toast(success)
+    else if (outcome !== 'busy' && !onScreen.current) toast(`${failure}: ${outcome.error}.${hint}`, { duration: 10_000 })
   }
 
   const handleKeyDown = (event: KeyboardEvent) => {
