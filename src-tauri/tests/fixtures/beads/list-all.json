@@ -1,0 +1,439 @@
+[
+  {
+    "id": "harbor-0ws",
+    "title": "Dock scheduler accepts overlapping berths",
+    "status": "open",
+    "priority": 0,
+    "issue_type": "bug",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:36Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:36Z",
+    "labels": [
+      "repo:emb",
+      "worktree:emb"
+    ],
+    "dependency_count": 0,
+    "dependent_count": 2,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-tzl",
+    "title": "Harbour epic",
+    "status": "open",
+    "priority": 1,
+    "issue_type": "epic",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:40Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:40Z",
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-yrh",
+    "title": "Berth conflict report",
+    "status": "open",
+    "priority": 1,
+    "issue_type": "feature",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:37Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:37Z",
+    "dependencies": [
+      {
+        "issue_id": "harbor-yrh",
+        "depends_on_id": "harbor-0ws",
+        "type": "blocks",
+        "created_at": "2026-12-23T07:11:42Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 1,
+    "dependent_count": 0,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-mol-138",
+    "title": "mol-demo",
+    "description": "Demo with a variable and gate",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "molecule",
+    "created_at": "2026-12-23T07:12:10Z",
+    "updated_at": "2026-12-23T07:12:10Z",
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-mol-7qy",
+    "title": "Gate: human",
+    "description": "Async gate for step build",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "gate",
+    "created_at": "2026-12-23T07:12:10Z",
+    "updated_at": "2026-12-23T07:12:10Z",
+    "dependencies": [
+      {
+        "issue_id": "harbor-mol-7qy",
+        "depends_on_id": "harbor-mol-138",
+        "type": "parent-child",
+        "created_at": "2026-12-23T07:12:10Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      }
+    ],
+    "await_type": "human",
+    "dependency_count": 0,
+    "dependent_count": 1,
+    "comment_count": 0,
+    "parent": "harbor-mol-138"
+  },
+  {
+    "id": "harbor-mol-9rw",
+    "title": "Design dock",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "created_at": "2026-12-23T07:12:10Z",
+    "updated_at": "2026-12-23T07:12:10Z",
+    "dependencies": [
+      {
+        "issue_id": "harbor-mol-9rw",
+        "depends_on_id": "harbor-mol-138",
+        "type": "parent-child",
+        "created_at": "2026-12-23T07:12:10Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 0,
+    "dependent_count": 1,
+    "comment_count": 0,
+    "parent": "harbor-mol-138"
+  },
+  {
+    "id": "harbor-mol-xxf",
+    "title": "Build dock",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "created_at": "2026-12-23T07:12:10Z",
+    "updated_at": "2026-12-23T07:12:10Z",
+    "dependencies": [
+      {
+        "issue_id": "harbor-mol-xxf",
+        "depends_on_id": "harbor-mol-138",
+        "type": "parent-child",
+        "created_at": "2026-12-23T07:12:10Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      },
+      {
+        "issue_id": "harbor-mol-xxf",
+        "depends_on_id": "harbor-mol-9rw",
+        "type": "blocks",
+        "created_at": "2026-12-23T07:12:11Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      },
+      {
+        "issue_id": "harbor-mol-xxf",
+        "depends_on_id": "harbor-mol-7qy",
+        "type": "blocks",
+        "created_at": "2026-12-23T07:12:11Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 2,
+    "dependent_count": 0,
+    "comment_count": 0,
+    "parent": "harbor-mol-138"
+  },
+  {
+    "id": "harbor-wisp-1e1",
+    "title": "Gate: human",
+    "description": "Async gate for step build",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "gate",
+    "created_at": "2026-12-23T07:12:09Z",
+    "updated_at": "2026-12-23T07:12:09Z",
+    "dependencies": [
+      {
+        "issue_id": "harbor-wisp-1e1",
+        "depends_on_id": "harbor-wisp-eb6",
+        "type": "parent-child",
+        "created_at": "2026-12-23T07:12:09Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      }
+    ],
+    "ephemeral": true,
+    "await_type": "human",
+    "dependency_count": 0,
+    "dependent_count": 1,
+    "comment_count": 0,
+    "parent": "harbor-wisp-eb6"
+  },
+  {
+    "id": "harbor-wisp-d1t",
+    "title": "Build search",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "created_at": "2026-12-23T07:12:09Z",
+    "updated_at": "2026-12-23T07:12:09Z",
+    "dependencies": [
+      {
+        "issue_id": "harbor-wisp-d1t",
+        "depends_on_id": "harbor-wisp-eh7",
+        "type": "blocks",
+        "created_at": "2026-12-23T07:12:09Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      },
+      {
+        "issue_id": "harbor-wisp-d1t",
+        "depends_on_id": "harbor-wisp-1e1",
+        "type": "blocks",
+        "created_at": "2026-12-23T07:12:09Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      },
+      {
+        "issue_id": "harbor-wisp-d1t",
+        "depends_on_id": "harbor-wisp-eb6",
+        "type": "parent-child",
+        "created_at": "2026-12-23T07:12:09Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      }
+    ],
+    "ephemeral": true,
+    "dependency_count": 2,
+    "dependent_count": 0,
+    "comment_count": 0,
+    "parent": "harbor-wisp-eb6"
+  },
+  {
+    "id": "harbor-wisp-eb6",
+    "title": "mol-demo",
+    "description": "Demo with a variable and gate",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "molecule",
+    "created_at": "2026-12-23T07:12:09Z",
+    "updated_at": "2026-12-23T07:12:09Z",
+    "ephemeral": true,
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-wisp-eh7",
+    "title": "Design search",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "created_at": "2026-12-23T07:12:09Z",
+    "updated_at": "2026-12-23T07:12:09Z",
+    "dependencies": [
+      {
+        "issue_id": "harbor-wisp-eh7",
+        "depends_on_id": "harbor-wisp-eb6",
+        "type": "parent-child",
+        "created_at": "2026-12-23T07:12:09Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      }
+    ],
+    "ephemeral": true,
+    "dependency_count": 0,
+    "dependent_count": 1,
+    "comment_count": 0,
+    "parent": "harbor-wisp-eb6"
+  },
+  {
+    "id": "harbor-dxk",
+    "title": "Release molecule",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "molecule",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:53Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:53Z",
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-fwj",
+    "title": "Review gate",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "gate",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:52Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:52Z",
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-wisp-75s",
+    "title": "Hello from the mayor",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "message",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:51Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:51Z",
+    "ephemeral": true,
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-a8e",
+    "title": "In progress work",
+    "status": "in_progress",
+    "priority": 2,
+    "issue_type": "task",
+    "assignee": "rosa",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:49Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:50Z",
+    "started_at": "2026-12-23T07:11:50Z",
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-e13",
+    "title": "Explicitly blocked",
+    "status": "blocked",
+    "priority": 2,
+    "issue_type": "task",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:47Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:48Z",
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-a2w",
+    "title": "Deferred work",
+    "status": "deferred",
+    "priority": 2,
+    "issue_type": "task",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:46Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:47Z",
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-bdz",
+    "title": "Old closed work",
+    "status": "closed",
+    "priority": 2,
+    "issue_type": "task",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:42Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:45Z",
+    "closed_at": "2026-12-23T07:11:45Z",
+    "close_reason": "Closed",
+    "closed_by_session": "1d60f1b6-68e5-4ee2-9060-18cc1434936f",
+    "dependency_count": 0,
+    "dependent_count": 1,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-hpn",
+    "title": "Tide table importer",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "task",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:38Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:38Z",
+    "dependencies": [
+      {
+        "issue_id": "harbor-hpn",
+        "depends_on_id": "harbor-0ws",
+        "type": "blocks",
+        "created_at": "2026-12-23T07:11:43Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 1,
+    "dependent_count": 0,
+    "comment_count": 0
+  },
+  {
+    "id": "harbor-tzl.1",
+    "title": "Crane planner step",
+    "status": "open",
+    "priority": 3,
+    "issue_type": "task",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:41Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:41Z",
+    "dependencies": [
+      {
+        "issue_id": "harbor-tzl.1",
+        "depends_on_id": "harbor-tzl",
+        "type": "parent-child",
+        "created_at": "2026-12-23T07:11:41Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 0,
+    "dependent_count": 0,
+    "comment_count": 0,
+    "parent": "harbor-tzl"
+  },
+  {
+    "id": "harbor-jv4",
+    "title": "Print berth plan",
+    "status": "open",
+    "priority": 4,
+    "issue_type": "task",
+    "owner": "t@example.invalid",
+    "created_at": "2026-12-23T07:11:38Z",
+    "created_by": "tester",
+    "updated_at": "2026-12-23T07:11:38Z",
+    "dependencies": [
+      {
+        "issue_id": "harbor-jv4",
+        "depends_on_id": "harbor-bdz",
+        "type": "blocks",
+        "created_at": "2026-12-23T07:11:44Z",
+        "created_by": "tester",
+        "metadata": "{}"
+      }
+    ],
+    "dependency_count": 1,
+    "dependent_count": 0,
+    "comment_count": 0
+  }
+]

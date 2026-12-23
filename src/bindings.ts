@@ -36,6 +36,8 @@ export const commands = {
 	labels: string[],
 	search: string | null,
 } | null, statusFilter: string[] | null, labelFilter: string[] | null, sortCol: string | null, sortDir: string | null) => typedError<TasksResponse, string>(__TAURI_INVOKE("list_tasks", { projectPath, filters, statusFilter, labelFilter, sortCol, sortDir })),
+	/**  Issues Beads itself considers ready to start. */
+	listReadyIssues: (projectPath: string) => typedError<ReadyIssue[], string>(__TAURI_INVOKE("list_ready_issues", { projectPath })),
 	getTask: (projectPath: string, issueId: string) => typedError<TaskDetail, string>(__TAURI_INVOKE("get_task", { projectPath, issueId })),
 	getTaskHistory: (projectPath: string, issueId: string) => typedError<HistoryEntry[], string>(__TAURI_INVOKE("get_task_history", { projectPath, issueId })),
 	searchTasks: (projectPath: string, query: string) => typedError<SearchResult[], string>(__TAURI_INVOKE("search_tasks", { projectPath, query })),
@@ -442,6 +444,16 @@ export type ProjectMeta = {
 	schema_message: string,
 };
 
+/**  One row of `bd ready`, with the reason Beads gives when it gives one. */
+export type ReadyIssue = {
+	task: Task,
+	reason: string | null,
+	/**  Closed blockers that used to hold this issue back. */
+	unblocked_by: string[],
+	/**  Blocked issues that are waiting for this one. */
+	unblocks: string[],
+};
+
 export type ReanalyzeHandle = {
 	started: boolean,
 };
@@ -520,6 +532,8 @@ export type Task = {
 	assignee: string | null,
 	labels: string[],
 	worker_provenance: WorkerProvenance | null,
+	/**  True for records Beads and Gas City keep for themselves, not work items. */
+	is_system: boolean,
 	created_at: string,
 	updated_at: string,
 };

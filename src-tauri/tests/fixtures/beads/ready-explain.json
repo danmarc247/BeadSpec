@@ -1,0 +1,182 @@
+{
+  "blocked": [
+    {
+      "blocked_by": [
+        {
+          "id": "harbor-0ws",
+          "priority": 0,
+          "status": "open",
+          "title": "Dock scheduler accepts overlapping berths"
+        }
+      ],
+      "blocked_by_count": 1,
+      "created_at": "2026-12-23T07:11:37Z",
+      "created_by": "tester",
+      "id": "harbor-yrh",
+      "issue_type": "feature",
+      "owner": "t@example.invalid",
+      "priority": 1,
+      "status": "open",
+      "title": "Berth conflict report",
+      "updated_at": "2026-12-23T07:11:37Z"
+    },
+    {
+      "blocked_by": [
+        {
+          "id": "harbor-mol-9rw",
+          "priority": 2,
+          "status": "open",
+          "title": "Design dock"
+        },
+        {
+          "id": "harbor-mol-7qy",
+          "priority": 2,
+          "status": "open",
+          "title": "Gate: human"
+        }
+      ],
+      "blocked_by_count": 2,
+      "created_at": "2026-12-23T07:12:10Z",
+      "id": "harbor-mol-xxf",
+      "issue_type": "task",
+      "priority": 2,
+      "status": "open",
+      "title": "Build dock",
+      "updated_at": "2026-12-23T07:12:10Z"
+    },
+    {
+      "blocked_by": [
+        {
+          "id": "harbor-wisp-eh7",
+          "priority": 2,
+          "status": "open",
+          "title": "Design search"
+        },
+        {
+          "id": "harbor-wisp-1e1",
+          "priority": 2,
+          "status": "open",
+          "title": "Gate: human"
+        }
+      ],
+      "blocked_by_count": 2,
+      "created_at": "2026-12-23T07:12:09Z",
+      "ephemeral": true,
+      "id": "harbor-wisp-d1t",
+      "issue_type": "task",
+      "priority": 2,
+      "status": "open",
+      "title": "Build search",
+      "updated_at": "2026-12-23T07:12:09Z"
+    },
+    {
+      "blocked_by": [
+        {
+          "id": "harbor-0ws",
+          "priority": 0,
+          "status": "open",
+          "title": "Dock scheduler accepts overlapping berths"
+        }
+      ],
+      "blocked_by_count": 1,
+      "created_at": "2026-12-23T07:11:38Z",
+      "created_by": "tester",
+      "id": "harbor-hpn",
+      "issue_type": "task",
+      "owner": "t@example.invalid",
+      "priority": 2,
+      "status": "open",
+      "title": "Tide table importer",
+      "updated_at": "2026-12-23T07:11:38Z"
+    }
+  ],
+  "ready": [
+    {
+      "created_at": "2026-12-23T07:11:36Z",
+      "created_by": "tester",
+      "dependency_count": 0,
+      "dependent_count": 2,
+      "id": "harbor-0ws",
+      "issue_type": "bug",
+      "labels": [
+        "repo:emb",
+        "worktree:emb"
+      ],
+      "owner": "t@example.invalid",
+      "priority": 0,
+      "reason": "no blocking dependencies",
+      "resolved_blockers": null,
+      "status": "open",
+      "title": "Dock scheduler accepts overlapping berths",
+      "updated_at": "2026-12-23T07:11:36Z"
+    },
+    {
+      "created_at": "2026-12-23T07:11:40Z",
+      "created_by": "tester",
+      "dependency_count": 0,
+      "dependent_count": 0,
+      "id": "harbor-tzl",
+      "issue_type": "epic",
+      "owner": "t@example.invalid",
+      "priority": 1,
+      "reason": "no blocking dependencies",
+      "resolved_blockers": null,
+      "status": "open",
+      "title": "Harbour epic",
+      "updated_at": "2026-12-23T07:11:40Z"
+    },
+    {
+      "created_at": "2026-12-23T07:12:10Z",
+      "dependency_count": 0,
+      "dependent_count": 1,
+      "id": "harbor-mol-9rw",
+      "issue_type": "task",
+      "parent": "harbor-mol-138",
+      "priority": 2,
+      "reason": "no blocking dependencies",
+      "resolved_blockers": null,
+      "status": "open",
+      "title": "Design dock",
+      "updated_at": "2026-12-23T07:12:10Z"
+    },
+    {
+      "created_at": "2026-12-23T07:11:41Z",
+      "created_by": "tester",
+      "dependency_count": 0,
+      "dependent_count": 0,
+      "id": "harbor-tzl.1",
+      "issue_type": "task",
+      "owner": "t@example.invalid",
+      "parent": "harbor-tzl",
+      "priority": 3,
+      "reason": "no blocking dependencies",
+      "resolved_blockers": null,
+      "status": "open",
+      "title": "Crane planner step",
+      "updated_at": "2026-12-23T07:11:41Z"
+    },
+    {
+      "created_at": "2026-12-23T07:11:38Z",
+      "created_by": "tester",
+      "dependency_count": 1,
+      "dependent_count": 0,
+      "id": "harbor-jv4",
+      "issue_type": "task",
+      "owner": "t@example.invalid",
+      "priority": 4,
+      "reason": "1 blocker(s) resolved",
+      "resolved_blockers": [
+        "harbor-bdz"
+      ],
+      "status": "open",
+      "title": "Print berth plan",
+      "updated_at": "2026-12-23T07:11:38Z"
+    }
+  ],
+  "schema_version": 1,
+  "summary": {
+    "cycle_count": 0,
+    "total_blocked": 4,
+    "total_ready": 5
+  }
+}

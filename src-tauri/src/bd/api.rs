@@ -726,6 +726,24 @@ impl BeadsDataSource {
         }
         rows(parse_json(&self.run_cli(&args).await?)?)
     }
+    /// Ready and blocked rows with Beads' own reasons. `--explain` only exists in the
+    /// CLI, so HTTP projects use it too. Where it is unavailable (older Beads, attached
+    /// projects), the plain ready list still decides what is ready, without reasons.
+    pub async fn ready_explained(&self) -> Result<(Vec<Value>, Vec<Value>), String> {
+        let explained = self
+            .run_cli(&["ready", "--explain", "--json", "--limit", "0"])
+            .await
+            .and_then(|text| parse_json(&text));
+        if let Ok(value) = explained {
+            if let Some(ready) = value.get("ready") {
+                let list = |rows: Option<&Value>| {
+                    rows.and_then(Value::as_array).cloned().unwrap_or_default()
+                };
+                return Ok((list(Some(ready)), list(value.get("blocked"))));
+            }
+        }
+        Ok((self.ready(None).await?, Vec::new()))
+    }
     async fn blocked_close_message(&self, id: &str) -> Option<String> {
         let edges = self.dependencies(&[id.to_owned()]).await.ok()?;
         let mut blockers = Vec::new();
