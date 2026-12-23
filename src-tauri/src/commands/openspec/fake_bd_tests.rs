@@ -157,3 +157,31 @@ async fn change_summaries_reports_unknown_beads_state_when_bd_fails() {
         BeadsChangeState::Unknown { .. }
     ));
 }
+
+/// Prints what the list of changes costs. Point `BEADSPEC_TEST_PROJECT` at a project from
+/// `bun run test-data --changes 200`, also as a WSL path, and run it with `--ignored`.
+#[tokio::test]
+#[ignore = "measures a real project"]
+async fn cost_of_change_summaries() {
+    let path = std::env::var("BEADSPEC_TEST_PROJECT").unwrap();
+    let source = BeadsDataSource::connect(&path, "", "measure").await.ok();
+    for run in 0..8 {
+        let start = std::time::Instant::now();
+        let response = load_change_summaries(&path, source.as_ref()).await.unwrap();
+        let elapsed = start.elapsed();
+        let counted = response
+            .changes
+            .iter()
+            .filter(|change| matches!(change.tasks, TaskProgressState::Counted { .. }))
+            .count();
+        println!(
+            "run {run}: {elapsed:?}, {} changes, {counted} counted, {} bytes",
+            response.changes.len(),
+            serde_json::to_vec(&response).unwrap().len()
+        );
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+    }
+    if let Some(source) = source {
+        source.stop().await;
+    }
+}

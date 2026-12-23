@@ -48,6 +48,16 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'notifications',
+    query: { finished: 'history' },
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('button', { name: /^Notifications/ }).click()
+      await page.getByRole('button', { name: /^3 issues finished/ }).click()
+      await expect(page.getByRole('list', { name: /^3 issues finished/ })).toBeVisible()
+    },
+  },
+  {
     name: 'code-changes',
     prepare: async page => {
       await openIssue(page)
@@ -240,10 +250,11 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    name: 'human-queue',
+    name: 'needs-you',
     prepare: async page => {
-      await page.getByRole('button', { name: /decisions$/ }).click()
-      await expect(page.getByText('Options: 30 days, 90 days, or 13 months')).toBeVisible()
+      await openView(page, 'Needs you')
+      await page.getByRole('button', { name: /Decide the retention period/ }).click()
+      await expect(page.getByRole('group', { name: 'Your choice' })).toBeVisible()
     },
   },
   {
@@ -299,6 +310,16 @@ const SHOTS: Shot[] = [
     prepare: async page => {
       await expect(page.getByText('branch:main')).toBeVisible()
       await page.getByRole('textbox').fill('Show tide times on the berth map')
+    },
+  },
+  {
+    name: 'coding-agents',
+    viewport: { width: 1280, height: 1000 },
+    prepare: async page => {
+      await page.getByRole('button', { name: 'Settings' }).click()
+      await page.getByRole('button', { name: 'Set up: Coding agents' }).click()
+      await page.getByRole('button', { name: 'Update for OpenCode' }).click()
+      await expect(page.getByRole('region', { name: 'Update OpenCode?' })).toContainText('beadspec-mcp')
     },
   },
 ]

@@ -13,7 +13,7 @@ const ISSUE_QUERY_FAMILIES = new Set([
   'openspec-change-summaries', 'openspec-beads-progress', 'openspec-dependencies',
   'openspec-progress', 'openspec-changes', 'openspec-artifact', 'openspec-doc', 'openspec-specs',
   'spec-change', 'spec-review', 'spec-plan', 'spec-differences', 'spec-list',
-  'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'human-queue', 'tracker-beads',
+  'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'needs-you', 'needs-you-replies', 'needs-you-waiting', 'tracker-beads',
 ])
 
 export function isProjectDataQuery(project: string, queryKey: readonly unknown[]): boolean {
@@ -33,6 +33,13 @@ export function invalidateProjectData(client: QueryClient, project: string) {
     predicate: query => isProjectDataQuery(project, query.queryKey),
   })
 }
+
+/**
+ * The open issues that commits mention. Reading them searches the whole git history, so this is
+ * left to changes made here, instead of every change of an issue.
+ */
+export const refreshMentioned = (client: QueryClient, project: string) =>
+  client.invalidateQueries({ queryKey: ['needs-you-mentioned', project] })
 
 /**
  * Reconcile after `tasks_changed` for specific issue IDs: refreshes list/summary

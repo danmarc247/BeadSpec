@@ -15,7 +15,7 @@ See [Optional Integrations](/guide/integrations) for installation pointers.
 
 ## 1. Create or open a Beads project
 
-If you don't have a Beads project yet, create one:
+If you don't have a Beads project yet, BeadSpec can start one for you in any folder; see [A folder without Beads](/guide/features/projects#a-folder-without-beads). Or create one in a terminal:
 
 ```bash
 mkdir my-project && cd my-project
@@ -28,7 +28,7 @@ If you have an existing project, just navigate to its directory.
 
 ## 2. Launch BeadSpec
 
-Open BeadSpec from your Applications folder, Launchpad, or Start Menu. On first launch it will ask you to open a project folder — select the directory containing the `.beads/` folder.
+Open BeadSpec from your Applications folder, Launchpad, or Start Menu. The first time, a [short setup](/guide/features/projects#the-first-start) asks how you work and which project to open: choose one that was found, or the folder that contains `.beads/`. You can skip it.
 
 ## 3. Explore your issues
 
@@ -50,7 +50,7 @@ Click the **Dependencies** tab in issue detail to see what the issue needs first
 
 ## 6. Switch projects
 
-Use **File → Open Project** (or the project switcher in the sidebar) to open another Beads project. Each project gets its own isolated database connection.
+Open the project menu at the top left. **Add project** opens a folder on this computer, in WSL, or on another computer over SSH; see [Projects and Environments](/guide/features/projects).
 
 ## What's next?
 
@@ -58,4 +58,5 @@ Use **File → Open Project** (or the project switcher in the sidebar) to open a
 - [Views](/guide/features/views) — understand All, Focus, Ready, Health, and Changes views
 - [Workspace Tabs](/guide/features/workspace-tabs) — multi-tab and split-pane layout
 - [Optional Integrations](/guide/integrations) — OpenSpec and Ruflo
+- [Coding agents](/guide/coding-agents) — let your coding agents use BeadSpec
 - [Relationship with bd](/guide/relationship-with-bd) — understand what BeadSpec does vs what `bd` does

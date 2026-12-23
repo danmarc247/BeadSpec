@@ -1,0 +1,7 @@
+{
+ "type": "urn:gascity:error:session-conflict",
+ "title": "Session State Conflict",
+ "status": 409,
+ "detail": "invalid_interaction: pending interaction does not match request: pending interaction \"tmux-7efa884fd5ae7282\" does not match request \"tmux-0000\"",
+ "code": "session-conflict"
+}

@@ -1,3 +1,4 @@
+pub mod agents;
 pub mod bd;
 pub mod commands;
 pub mod db;
@@ -6,7 +7,9 @@ pub mod events;
 pub mod follow;
 pub mod gascity;
 pub mod gitnexus;
+pub mod locations;
 pub mod mcp;
+pub mod needs_you;
 pub mod notifications;
 pub mod openspec_tasks;
 pub mod paths;
@@ -86,6 +89,13 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::project::retry_connect_project,
         commands::project::disconnect_project,
         commands::project::list_projects,
+        commands::locations::pick_folder,
+        commands::locations::check_project_location,
+        commands::locations::look_at_environment,
+        commands::locations::list_ssh_hosts,
+        commands::locations::list_wsl_distributions,
+        commands::locations::preview_beads_setup,
+        commands::locations::run_beads_setup,
         commands::project::list_ssh_city_rigs,
         commands::project::list_wsl_city_rigs,
         commands::read::list_tasks,
@@ -156,6 +166,17 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::gascity::list_city_activity,
         commands::gascity::get_city_usage,
         commands::gascity::list_city_runs,
+        commands::gascity::get_city_needs,
+        commands::gascity::get_session_question,
+        commands::gascity::answer_city_session,
+        commands::gascity::reply_to_city_mail,
+        commands::gascity::mark_city_mail,
+        commands::needs_you::get_needs_you,
+        commands::needs_you::list_waiting_work,
+        commands::needs_you::list_replies,
+        commands::needs_you::answer_question,
+        commands::needs_you::close_question,
+        commands::needs_you::send_comment,
         commands::openspec::list_changes,
         commands::openspec::list_change_summaries,
         commands::openspec::read_change_artifact,
@@ -187,6 +208,9 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::app::get_shortcut_status,
         commands::app::register_quick_capture_shortcut,
         commands::app::validate_binary_path,
+        commands::agents::inspect_coding_agents,
+        commands::agents::preview_coding_agent_change,
+        commands::agents::apply_coding_agent_change,
         commands::tools::inspect_tools,
         commands::tools::run_tool_action,
         commands::tools::cancel_tool_action,
@@ -206,6 +230,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_notification::init())
@@ -224,6 +249,7 @@ pub fn run() {
         .manage(Arc::new(gascity::GasCity::default()))
         .manage(trackers::TrackerCredentials::default())
         .manage(follow::window::Follow::default())
+        .manage(commands::needs_you::ReplyCache::default())
         .setup(move |app| {
             builder.mount_events(app);
 

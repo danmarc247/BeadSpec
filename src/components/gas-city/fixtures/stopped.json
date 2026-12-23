@@ -1,4 +1,20 @@
 {
+  "get_city_needs": {
+    "failed": [],
+    "info": {
+      "city_name": "demo-city",
+      "city_path": "/work/demo-city",
+      "needs_details": false,
+      "partial": false,
+      "problems": [],
+      "source": "files",
+      "state": "supervisor_off"
+    },
+    "mail": [],
+    "questions": [],
+    "stuck": [],
+    "truncated": false
+  },
   "get_city_overview": {
     "agents": null,
     "info": {

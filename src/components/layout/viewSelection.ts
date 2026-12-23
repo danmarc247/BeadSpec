@@ -1,6 +1,7 @@
 import type { WorkspaceRole } from '../../stores/moduleSettings'
 
 export type TopLevelView =
+  | 'needs-you'
   | 'all'
   | 'focus'
   | 'ready'
@@ -29,6 +30,7 @@ export interface ViewItem {
 }
 
 export const ALL_VIEWS: ViewItem[] = [
+  { id: 'needs-you', label: 'Needs you', description: 'Questions, decisions and stuck work that wait for a person' },
   { id: 'all', label: 'All', description: 'All tasks across the project' },
   { id: 'focus', label: 'Focus', description: 'Tasks assigned to you' },
   { id: 'ready', label: 'Ready', description: 'Tasks with no blockers' },
@@ -63,7 +65,7 @@ export function getVisibleViews(ctx: ViewVisibilityContext): ViewItem[] {
   const withoutBeads = capabilities !== null && !capabilities.has_beads ? capabilities : null
 
   return ALL_VIEWS.flatMap(view => {
-    if (!hasProject && (view.id === 'activity' || view.id === 'processes' || view.id === 'memory')) return []
+    if (!hasProject && (view.id === 'needs-you' || view.id === 'activity' || view.id === 'processes' || view.id === 'memory')) return []
 
     // Global module toggles always take precedence
     if (view.feature === 'openspec' && !openspecEnabled) return []

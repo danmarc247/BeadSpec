@@ -65,15 +65,22 @@ describe('opening an issue', () => {
     expect(currentHash().view).toBe('all')
   })
 
-  it('works from the decision queue, keeping the id exactly as Beads wrote it', async () => {
+  it('works from "Needs you", keeping the id exactly as Beads wrote it', async () => {
     const mixedCase = { ...HARBOR.tasks[0], id: 'Harbor-7Qy' }
     const app = await renderApp({
-      hash: { view: 'activity' },
+      hash: { view: 'needs-you' },
       tasks: [mixedCase],
-      handlers: { bd_human_list: () => JSON.stringify([{ id: 'Harbor-7Qy', title: 'Pick a berth', prompt: '' }]) },
+      handlers: {
+        get_needs_you: () => ({
+          put_off: [], waiting_total: 0, revision: 1,
+          items: [{
+            kind: 'question', id: 'Harbor-7Qy', title: 'Pick a berth', issue_type: 'task', status: 'open', assignee: null, priority: 1,
+            since: '2026-12-01T00:00:00Z', holds: 0, text: 'Which berth?', reason: null, circle: [], finished_children: 0,
+          }],
+        }),
+      },
     })
-    await click(find('button', '1 decision'))
-    await click(find('button', /view/i, document.querySelector('[aria-label="Decisions waiting for you"]')!))
+    await click(find('button', 'Open issue'))
     expectOpen(app, 'Harbor-7Qy')
   })
 

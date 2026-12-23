@@ -1,13 +1,16 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { commands, unwrap } from '../../ipc'
 import { useSettings } from '../../contexts/SettingsContext'
-import { NotificationPrefsPanel } from '../notifications/NotificationPrefs'
+import { useHasPlans } from '../notifications/useHasPlans'
 import { ToolManager } from '../tools/ToolManager'
 import type { AppSettings } from '../../stores/settingsStore'
 import {
   useGitViews,
   useModuleSettingsStore,
 } from '../../stores/moduleSettings'
+import { openSetup, useOnboarding } from '../../stores/onboarding'
+import { useModules } from '../../hooks/useModules'
+import { useLiveModeStore } from '../../stores/liveModeStore'
 import { useHasBeads } from '../../hooks/useProject'
 import { useTracker } from '../../hooks/useTracker'
 import { useTrackerSettingsStore } from '../../stores/trackerSettings'
@@ -16,34 +19,78 @@ import { snapToStep } from '../../stores/zoomStore'
 import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { IconButton } from '../ui/IconButton'
+import { Switch } from '../ui/Switch'
 import { useShortcut } from '../shortcuts/useShortcut'
+import { SETTINGS_PAGES, type SettingsPageId } from './pages'
 
 // Global open-state managed via a module-level setter so SettingsButton can open it
 // without prop drilling.
-let _setOpen: ((v: boolean) => void) | null = null
-export function openSettingsDialog() { _setOpen?.(true) }
+type Place = 'closed' | 'all' | SettingsPageId
+let _show: ((place: Place) => void) | null = null
+export function openSettingsDialog() { _show?.('all') }
+export function openSettingsPage(page: SettingsPageId) { _show?.(page) }
 
 export function SettingsDialog() {
-  const [open, setOpen] = useState(false)
+  const [place, setPlace] = useState<Place>('closed')
+  const close = () => setPlace('closed')
 
   useEffect(() => {
-    _setOpen = setOpen
-    return () => { _setOpen = null }
+    _show = setPlace
+    return () => { _show = null }
   }, [])
 
-  useShortcut('settings', () => setOpen(true))
+  useShortcut('settings', () => setPlace('all'))
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root open={place !== 'closed'} onOpenChange={open => { if (!open) close() }}>
       <Dialog.Content className="top-24 max-w-2xl -translate-y-0 rounded-lg p-0 max-h-[70vh] overflow-y-auto">
-        <Dialog.Header className="sr-only">Settings</Dialog.Header>
-        <SettingsContent onClose={() => setOpen(false)} />
+        <Dialog.Header className="sr-only">{place === 'closed' || place === 'all' ? 'Settings' : SETTINGS_PAGES[place].title}</Dialog.Header>
+        {place === 'all' && <SettingsContent onClose={close} onOpenPage={setPlace} />}
+        {place !== 'all' && place !== 'closed' && <SettingsSubpage key={place} id={place} onBack={() => setPlace('all')} onClose={close} />}
       </Dialog.Content>
     </Dialog.Root>
   )
 }
 
-function SettingsContent({ onClose }: { onClose: () => void }) {
+function SettingsSubpage({ id, onBack, onClose }: { id: SettingsPageId; onBack: () => void; onClose: () => void }) {
+  const { title, Page } = SETTINGS_PAGES[id]
+  // The button that led here is gone, so the keyboard starts at the title.
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => heading.current?.focus(), [])
+  return (
+    <div className="flex flex-col">
+      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-(--color-border) bg-(--color-surface-raised) px-4 py-3">
+        <IconButton label="Back to all settings" onClick={onBack}><Icon name="ArrowLeft" size="sm" /></IconButton>
+        <h2 ref={heading} tabIndex={-1} className="flex-1 text-base font-semibold text-(--color-fg) outline-none">{title}</h2>
+        <IconButton label="Close settings" onClick={onClose}><Icon name="X" size="sm" /></IconButton>
+      </div>
+      <Page />
+    </div>
+  )
+}
+
+function PagesSection({ onOpenPage }: { onOpenPage: (page: SettingsPageId) => void }) {
+  return (
+    <div>
+      <SectionHeader title="Agents & Environments" />
+      {(Object.keys(SETTINGS_PAGES) as SettingsPageId[]).map(id => {
+        const { title, summary, open } = SETTINGS_PAGES[id]
+        return (
+          <div key={id} className="flex items-center justify-between gap-4 px-6 py-3">
+            <div>
+              <div className="text-sm text-(--color-fg)">{title}</div>
+              <div className="mt-0.5 text-xs text-(--color-fg-subtle)">{summary}</div>
+            </div>
+            <Button variant="secondary" size="sm" aria-label={`${open}: ${title}`} onClick={() => onOpenPage(id)}>{open}</Button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function SettingsContent({ onClose, onOpenPage }: { onClose: () => void; onOpenPage: (page: SettingsPageId) => void }) {
   const { settings, updateSettings } = useSettings()
 
   return (
@@ -61,15 +108,16 @@ function SettingsContent({ onClose }: { onClose: () => void }) {
         </Button>
       </div>
 
-      <ModulesAndWorkspaceModeSection settings={settings} updateSettings={updateSettings} />
+      <ModulesAndWorkspaceModeSection onClose={onClose} />
       <FeaturesSection settings={settings} updateSettings={updateSettings} />
+      <PagesSection onOpenPage={onOpenPage} />
       <ToolsSection />
       <BinaryPathsSection settings={settings} updateSettings={updateSettings} />
       <IdentitySection settings={settings} updateSettings={updateSettings} />
       <QuickCaptureSection settings={settings} updateSettings={updateSettings} />
       <AppearanceSection settings={settings} updateSettings={updateSettings} />
       <TooltipsSection settings={settings} updateSettings={updateSettings} />
-      <NotificationsSection />
+      <NotificationsSection settings={settings} updateSettings={updateSettings} />
     </div>
   )
 }
@@ -94,25 +142,7 @@ function ToggleRow({
         <div className="text-sm text-(--color-fg)">{label}</div>
         {description && <div className="text-xs text-(--color-fg-subtle) mt-0.5">{description}</div>}
       </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        role="switch"
-        aria-label={label}
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={[
-          'w-10 h-6 justify-start rounded-full p-0 transition-colors flex-shrink-0',
-          checked ? 'border-(--color-accent) bg-(--color-accent) hover:bg-(--color-accent-hover)' : 'border-(--color-border-control)',
-        ].join(' ')}
-      >
-        <span
-          className={[
-            'block w-4 h-4 rounded-full mx-0.5 transition-transform motion-reduce:transition-none',
-            checked ? 'translate-x-4 bg-(--color-accent-fg)' : 'translate-x-0 bg-(--color-fg-subtle)',
-          ].join(' ')}
-        />
-      </Button>
+      <Switch label={label} checked={checked} onChange={onChange} />
     </div>
   )
 }
@@ -122,42 +152,36 @@ interface SectionProps {
   updateSettings: (patch: Partial<AppSettings>) => void
 }
 
-function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionProps) {
-  const enableOpenSpec = useModuleSettingsStore(s => s.enableOpenSpec)
+function ModulesAndWorkspaceModeSection({ onClose }: { onClose: () => void }) {
+  const unfinished = useOnboarding(state => state.skipped)
   const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
-  const setEnableOpenSpec = useModuleSettingsStore(s => s.setEnableOpenSpec)
   const setEnableGasCity = useModuleSettingsStore(s => s.setEnableGasCity)
   const setEnableGitCodeViews = useModuleSettingsStore(s => s.setEnableGitCodeViews)
-  const applyPreset = useModuleSettingsStore(s => s.applyPreset)
+  const { openspec: openspecChecked, setOpenSpec, applyRole } = useModules()
 
   const { project, enabled: trackerEnabled } = useTracker()
   const updateTracker = useTrackerSettingsStore(s => s.update)
   const hasBeads = useHasBeads()
 
-  const openspecChecked = enableOpenSpec && settings.features.openspec
   // Both presets switch OpenSpec on, but an older version may have saved it as off.
   const savedPreset = useModuleSettingsStore(s => s.preset)
   const preset = openspecChecked ? savedPreset : 'custom'
   const role = useModuleSettingsStore(s => s.role)
 
-  const handleOpenSpecToggle = (next: boolean) => {
-    setEnableOpenSpec(next)
-    if (next && !settings.features.openspec) {
-      updateSettings({ features: { ...settings.features, openspec: true } })
-    }
-  }
-
-  const handleApplyPreset = (nextPreset: 'developer' | 'pm') => {
-    applyPreset(nextPreset)
-    if (!settings.features.openspec) {
-      updateSettings({ features: { ...settings.features, openspec: true } })
-    }
-  }
-
   return (
     <div>
       <SectionHeader title="Modules & Workspace Mode" />
+
+      <div className="flex items-center justify-between gap-4 border-b border-(--color-border) px-6 py-3">
+        <div>
+          <div className="text-sm text-(--color-fg)">Setup</div>
+          <div className="mt-0.5 text-xs text-(--color-fg-subtle)">
+            {unfinished ? 'You left it early. It goes on where you stopped.' : 'Goes through your view, project, tools and parts, one page each.'}
+          </div>
+        </div>
+        <Button onClick={() => { onClose(); openSetup() }}>{unfinished ? 'Finish the setup' : 'Run the setup'}</Button>
+      </div>
 
       {/* Workspace mode presets */}
       <div className="px-6 py-4 flex flex-col gap-2.5 border-b border-(--color-border)">
@@ -174,7 +198,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
             variant="secondary"
             size="sm"
             aria-pressed={preset === 'developer'}
-            onClick={() => handleApplyPreset('developer')}
+            onClick={() => applyRole('developer')}
             className={[
               'h-auto min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-md p-3 text-left font-normal',
               preset === 'developer'
@@ -191,7 +215,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
             variant="secondary"
             size="sm"
             aria-pressed={preset === 'pm'}
-            onClick={() => handleApplyPreset('pm')}
+            onClick={() => applyRole('manager')}
             className={[
               'h-auto min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-md p-3 text-left font-normal',
               preset === 'pm'
@@ -217,7 +241,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
         label="OpenSpec"
         description="Show OpenSpec changes browser, specs, and task panels"
         checked={openspecChecked}
-        onChange={handleOpenSpecToggle}
+        onChange={setOpenSpec}
       />
       <ToggleRow
         label="Gas City"
@@ -502,11 +526,42 @@ function ToolsSection() {
   )
 }
 
-function NotificationsSection() {
+function NotificationsSection({ settings, updateSettings }: SectionProps) {
+  const hasPlans = useHasPlans()
+  const live = useLiveModeStore(s => s.enabled)
+  const prefs = settings.notificationPrefs
+  const update = (patch: Partial<AppSettings['notificationPrefs']>) =>
+    updateSettings({ notificationPrefs: { ...prefs, ...patch } })
+
   return (
     <div>
       <SectionHeader title="Notifications" />
-      <NotificationPrefsPanel />
+      <ToggleRow
+        label="Tell me when work is finished"
+        description={live
+          ? 'Shows a short message in the app and keeps a list under the bell'
+          : 'Works while Live is on. Live is off now, so no messages arrive.'}
+        checked={prefs.enabled}
+        onChange={enabled => update({ enabled })}
+      />
+      {prefs.enabled && (
+        <>
+          <ToggleRow
+            label="Issues"
+            description="When someone else or an agent closes an issue"
+            checked={prefs.issues}
+            onChange={issues => update({ issues })}
+          />
+          {hasPlans && (
+            <ToggleRow
+              label="Plans and specs"
+              description="When all tasks of an OpenSpec plan are done, or the plan is closed"
+              checked={prefs.plans}
+              onChange={plans => update({ plans })}
+            />
+          )}
+        </>
+      )}
     </div>
   )
 }

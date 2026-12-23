@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useTracker, useTrackerInfo } from '../../hooks/useTracker'
 import { TRACKERS } from '../../lib/trackers/trackers'
+import { useOnboarding } from '../../stores/onboarding'
 import { useReading } from '../../stores/trackerReadings'
 import { useTrackerSettingsStore, type TrackerChoice } from '../../stores/trackerSettings'
 import { Button } from '../ui/Button'
@@ -29,6 +30,8 @@ function Steps({ close }: { close: () => void }) {
   const { project, settings, connection } = useTracker()
   const update = useTrackerSettingsStore(state => state.update)
   const { setState } = useAppState()
+  // Opened from the first setup, it leads back there.
+  const inSetup = useOnboarding(state => state.open)
   const [choice, setChoice] = useState<TrackerChoice>(settings.tracker)
   // Whoever chose a tracker already came here to finish or correct the rest.
   const [step, setStep] = useState<Step>(settings.enabled && settings.tracker !== 'none' ? 'place' : 'tracker')
@@ -75,7 +78,7 @@ function Steps({ close }: { close: () => void }) {
       <Dialog.Footer>
         {step !== 'tracker' && <Button variant="ghost" className="mr-auto" onClick={() => setStep(step === 'read' ? 'place' : 'tracker')}>Back</Button>}
         {step === 'read' && reading
-          ? <Button variant="primary" onClick={() => { close(); setState({ view: 'tracker' }) }}>Show the mapping</Button>
+          ? <Button variant="primary" onClick={() => { close(); if (!inSetup) setState({ view: 'tracker' }) }}>{inSetup ? 'Back to the setup' : 'Show the mapping'}</Button>
           : <Button onClick={close}>{step === 'read' ? 'Do this later' : 'Cancel'}</Button>}
         {step === 'tracker' && <Button variant="primary" onClick={chooseTracker}>{choice === 'none' ? 'Use no tracker' : 'Continue'}</Button>}
       </Dialog.Footer>

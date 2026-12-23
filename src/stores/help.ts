@@ -53,3 +53,9 @@ export function closeHelp() {
   opener = null
   target?.focus()
 }
+
+/** What Escape does inside the help: a search is cleared first, then the help closes. */
+export function stepOutOfHelp(target: EventTarget | null) {
+  if (target instanceof HTMLInputElement && useHelpStore.getState().query) setHelpQuery('')
+  else closeHelp()
+}

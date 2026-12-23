@@ -11,7 +11,7 @@ import type {
   TaskSummariesResponse,
   TasksPageResponse,
 } from '../bindings'
-import { historyOf } from './data'
+import { historyOf, REPLIED } from './data'
 import { filterTasks } from './filterTasks'
 import { loadChanges, loadTasks } from './sample'
 import type { DemoOptions } from './options'
@@ -29,6 +29,8 @@ export class DemoProject {
   readonly tasks = new Map<string, DemoTask>()
   readonly changes: ChangeInfo[] = []
   readonly specs: DemoSpecs
+  /** The day on which a deferred issue comes back. */
+  readonly deferUntil = new Map<string, string>()
   private readonly idsByLabel = new Map<string, Set<string>>()
   private readonly comments = new Map<string, HistoryEntry[]>()
   private readonly versions = new Map<string, number>()
@@ -67,6 +69,7 @@ export class DemoProject {
       this.insert({ ...task, labels })
       if (comments.length > 0) this.comments.set(task.id, comments)
     }
+    if (this.tasks.has(REPLIED.id)) this.comments.set(REPLIED.id, REPLIED.comments)
     for (const task of this.tasks.values()) {
       for (const id of task.dependencies) this.tasks.get(id)?.dependents.push(task.id)
     }
@@ -242,7 +245,7 @@ export class DemoProject {
 
   comment(id: string, body: string) {
     this.get(id)
-    const added = this.comments.get(id) ?? []
+    const added = [...this.comments.get(id) ?? []]
     const timestamp = new Date().toISOString()
     added.push({
       id: `${id}-n${added.length + 1}`, field: 'comment', old_value: null, new_value: null,

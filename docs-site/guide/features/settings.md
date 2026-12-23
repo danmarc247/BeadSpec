@@ -17,11 +17,19 @@ Both are enabled by default. If the corresponding binary is not found, BeadSpec 
 
 **Issue tracker** is off at first and belongs to the open project — see [Issue Trackers](/guide/features/issue-trackers).
 
+## Setup
+
+**Run the setup** in **Modules & Workspace Mode** goes through your view, project, tools and parts again, one page each. If you left it early, the button says **Finish the setup** and goes on where you stopped. See [The first start](/guide/features/projects#the-first-start).
+
 ## Integrations
 
 | Setting | Description |
 |---|---|
 | Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off by default. See [MCP server](/guide/mcp-server) |
+
+## Agents & Environments
+
+**Coding agents** sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with your issues and plans. See [Coding agents](/guide/coding-agents).
 
 ## Binary Paths
 
@@ -71,11 +79,10 @@ Zoom can also be changed with `⌘+` / `⌘-` / `⌘0` (macOS) or `Ctrl+` / `Ctr
 
 ## Notifications
 
-Configure which events trigger system notifications. See [Notifications](/guide/features/notifications) for details.
+Messages in the app about finished work. They need Live. See [Notifications](/guide/features/notifications) for details.
 
 | Setting | Description |
 |---|---|
-| Global mute | Suppress all notifications |
-| Task assigned | Notify when a task is assigned to you |
-| Unblocked | Notify when a blocking dependency is resolved |
-| Comments | Notify when someone comments on your tasks |
+| Tell me when work is finished | Show messages and add them to the list under the bell |
+| Issues | When someone else or an agent closes an issue |
+| Plans and specs | When all tasks of an OpenSpec plan are done, or the plan is closed |

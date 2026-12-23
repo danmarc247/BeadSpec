@@ -55,7 +55,7 @@ const ACTION_LABELS: Record<ToolActionKind, string> = {
   uninstall: 'Uninstall',
 }
 
-function environmentIcon(kind: EnvironmentKind): IconName {
+export function environmentIcon(kind: EnvironmentKind): IconName {
   switch (kind) {
     case 'ssh':
       return 'Server'
@@ -101,16 +101,18 @@ interface Props {
   targetPath?: string | null
   /** Show just this tool, without the text and the buttons for the whole list. */
   only?: string
+  /** With `only`: begin with the command for this, not yet run. */
+  start?: ToolActionKind
 }
 
-export function ToolManager({ targetPath: explicitTarget, only }: Props) {
+export function ToolManager({ targetPath: explicitTarget, only, start }: Props) {
   const activeProject = useActiveProject()
   const targetPath = explicitTarget !== undefined ? explicitTarget : activeProject
   // A confirmation or result belongs to one computer, so another project starts afresh.
-  return <ToolList key={targetPath ?? ''} targetPath={targetPath} only={only} />
+  return <ToolList key={targetPath ?? ''} targetPath={targetPath} only={only} start={start} />
 }
 
-function ToolList({ targetPath, only }: { targetPath: string | null; only?: string }) {
+function ToolList({ targetPath, only, start }: { targetPath: string | null } & Pick<Props, 'only' | 'start'>) {
   const { data: report, isLoading, isFetching, error, refetch, checkForUpdates } = useToolsReport(targetPath)
   const mutation = useRunToolAction(targetPath)
 
@@ -123,7 +125,7 @@ function ToolList({ targetPath, only }: { targetPath: string | null; only?: stri
     },
     [],
   )
-  const [pending, setPending] = useState<PendingAction | null>(null)
+  const [pending, setPending] = useState<PendingAction | null>(only && start ? { toolId: only, action: start } : null)
   const [resultsByTool, setResultsByTool] = useState<Record<string, ToolActionResult>>({})
   const [errorByTool, setErrorByTool] = useState<Record<string, string>>({})
 

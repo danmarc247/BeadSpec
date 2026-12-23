@@ -1,4 +1,5 @@
 // Own words, checked against `bd` 1.4.1. Beads is under the MIT licence; nothing is copied from it.
+import { aboutTool, toolFacts } from '../../toolFacts'
 import type { ProductHelp } from '../types'
 
 const DOCS = 'https://beads.gascity.com'
@@ -6,10 +7,7 @@ const DOCS = 'https://beads.gascity.com'
 export const BEADS_HELP = {
   id: 'beads',
   name: 'Beads',
-  summary: {
-    manager: 'The work list: who has what, and what waits for what.',
-    developer: 'A work list that lives with the project. Its command is `bd`.',
-  },
+  summary: toolFacts('beads').summary,
   module: null,
   checked: { version: '1.4.1', date: '2026-12-23' },
   licence: 'MIT',
@@ -19,14 +17,7 @@ export const BEADS_HELP = {
       id: 'beads.what',
       kind: 'explain',
       title: 'What is Beads?',
-      text: {
-        manager: `Beads keeps the work list of a project. Each piece of work is an issue with a state, a priority and an owner. Beads itself calls it a bead.
-
-What makes it useful is the links: Beads knows which issue waits for which, so it can say what can start now. People and AI agents use the same list.`,
-        developer: `Beads is an issue tracker that lives with the project. The data is in a Dolt database in \`.beads/\`, which Git ignores. You, your scripts and coding agents all use the same command, \`bd\`.
-
-An issue, or bead, has links to the issues it waits for. From these Beads works out what is ready to start.`,
-      },
+      text: aboutTool('beads'),
       keywords: ['bd', 'issue tracker', 'ticket', 'dolt', 'database'],
       related: ['beads.ready', 'beads.blocked', 'beads.decision', 'beadspec.what'],
     },
@@ -101,15 +92,15 @@ Open the issue and look at its Dependencies tab to see the chain.`,
       kind: 'explain',
       title: 'Decisions that wait for a person',
       text: {
-        manager: `Some issues are a question that only a person can answer. They are counted as “decisions” at the top of the window. Until somebody answers, the work behind them stands still.
+        manager: `Some issues are a question that only a person can answer. **Needs you** lists them. Until somebody answers, the work behind them stands still.
 
-Answering adds your text as a comment **and closes the issue**. If you only want to discuss it, open the issue and write a comment instead.`,
-        developer: `An issue with the label \`human\` waits for a person. BeadSpec counts them as “decisions” at the top of the window. Agents use this to ask instead of guessing.
+Your answer is added as a comment. You choose whether it also closes the issue, or whether work on it goes on.`,
+        developer: `An issue with the label \`human\` waits for a person. **Needs you** lists them. Agents use this to ask instead of guessing.
 
-An answer is stored as a comment **and closes the issue**. To discuss without closing, write a normal comment.`,
+An answer is stored as a comment. **Answer and close** also closes the issue, like \`bd human respond\`. **Answer and hand back** removes the label and keeps the issue open.`,
       },
       keywords: ['human', 'question', 'answer', 'needs you', 'approve', 'approval'],
-      related: ['beadspec.answer-decision', 'beads.blocked'],
+      related: ['beadspec.needs-you', 'beadspec.answer-decision', 'beads.blocked'],
       commands: [
         { command: 'bd human list', does: 'Lists the questions.', changes: null },
         { command: 'bd human respond <id> "<answer>"', does: 'Answers one.', changes: 'Adds a comment and closes the issue.' },

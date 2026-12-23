@@ -21,7 +21,7 @@ pub(crate) fn text(value: &Value, key: &str) -> Option<String> {
 }
 
 /// gc writes year 1 for "never".
-fn time(value: &Value, key: &str) -> Option<String> {
+pub(crate) fn time(value: &Value, key: &str) -> Option<String> {
     text(value, key).filter(|time| !time.starts_with("0001-"))
 }
 
