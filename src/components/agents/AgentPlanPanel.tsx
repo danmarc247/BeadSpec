@@ -42,6 +42,8 @@ export function AgentPlanPanel({ name, targetPath, request, demo, busy, onReplac
     <section
       aria-label={QUESTION[action](name)}
       data-testid={`agent-plan-${agentId}`}
+      data-tour="agent-plan"
+      data-tour-item={agentId}
       className="flex flex-col gap-3 rounded-md border border-(--color-border-strong) bg-(--color-bg) p-3"
     >
       <p className="text-sm font-medium text-(--color-fg)">{QUESTION[action](name)}</p>

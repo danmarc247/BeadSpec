@@ -72,6 +72,20 @@ const ACT: Record<string, (app: FrameLocator) => Promise<void>> = {
     await app.getByRole('textbox', { name: 'Symbol name' }).fill('notifySkipper')
     await app.getByRole('button', { name: 'Analyze' }).click()
   },
+  'agents.task': app => row(app, 'harbor-9k2.2').click(),
+  'agents.connect': app => app.getByRole('button', { name: 'Install for Claude Code' }).click(),
+  'agents.done': async app => {
+    await app.locator('[data-tour="issue-facts"]').getByRole('button', { name: /closed/i }).click()
+    await app.getByRole('button', { name: 'open', exact: true }).click()
+  },
+  'agents.memory': async app => {
+    await app.getByRole('textbox', { name: 'Add a comment' }).fill('A stay that ends at 12:00 and one that starts at 12:00 must both be accepted.')
+    await app.getByRole('button', { name: 'Send', exact: true }).click()
+  },
+  'agents.check': async app => {
+    await app.getByRole('button', { name: 'Ready', exact: true }).click()
+    await row(app, 'harbor-4fd').click()
+  },
   'trackers.read': app => app.getByRole('button', { name: 'Read from Jira' }).click(),
   'trackers.differs': app => app.getByRole('button', { name: /Email the skipper and the agent/ }).click(),
   'trackers.missing': app => app.getByRole('button', { name: /Only in Jira/ }).click(),

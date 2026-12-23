@@ -35,7 +35,7 @@ describe('introductions', () => {
   })
 
   it('keep code away from managers', () => {
-    expect(introductionsFor('manager').map(intro => intro.id)).toEqual(['beads', 'openspec', 'gas-city', 'trackers'])
+    expect(introductionsFor('manager').map(intro => intro.id)).toEqual(['beads', 'openspec', 'agents', 'gas-city', 'trackers'])
     const texts = introductionsFor('manager').flatMap((intro: Introduction) => [
       wordingFor(intro.title, 'manager'), wordingFor(intro.about, 'manager'), intro.sample ?? '',
       ...stepsFor(intro, 'manager').flatMap(step => textsOf('manager', step)),

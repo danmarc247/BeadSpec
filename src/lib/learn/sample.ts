@@ -1,5 +1,6 @@
 import type { AppHashState } from '../hashState'
 import type { IssueTab } from '../../stores/workspace'
+import type { SettingsPageId } from '../../components/settings/pages'
 import type { WorkspaceRole } from '../../stores/moduleSettings'
 import type { AppSettings } from '../../stores/settingsStore'
 import { docTabId, epicTabId } from '../../utils/paneTree'
@@ -17,6 +18,8 @@ export interface Mark {
 export interface Place {
   readonly state: AppHashState
   readonly issue?: { readonly id: string; readonly tab?: IssueTab }
+  /** The page of the settings window that is open. */
+  readonly settings?: SettingsPageId
   /** Show what the tracker answered, as if the reader had asked it before. */
   readonly trackerRead?: true
   /** The part to outline. */

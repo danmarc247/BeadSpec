@@ -28,6 +28,7 @@ The [Learn](/guide/features/learn) page shows two kinds of content. Both are typ
 - **`place`** is where the step starts: the view, the open issue, and the part to outline. A mark is a `data-tour` attribute in the app, with `data-tour-item` if there are several.
 - **`goal`** is how BeadSpec sees that the reader did it. It must not be met before they act.
 - **`changes`** prepares the sample issues. Every step can be opened on its own, so it cannot rely on what the reader did before.
+- **`settings`** of a place opens that page of the settings window.
 - **`tracker`** of an introduction connects the sample to a made-up Jira. **`trackerRead`** of a place reads it first.
 - **`commands`** are shown to developers only, and are checked against the recorded help of the tools.
 - The last step has the id `check`. It asks for something without an outline.

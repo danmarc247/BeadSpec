@@ -31,6 +31,14 @@ export function IntroductionPlayer({ id, audience }: { id: IntroductionId; audie
 
   // The way between the two halves for the keyboard. The sample is a window of its own, so both listen.
   const { frame, status } = sample
+
+  // A window that opens in the sample takes the focus, but the reader is still at the text.
+  useEffect(() => {
+    if (status !== 'ready' || document.activeElement !== frame.current) return
+    window.focus()
+    heading.current?.focus()
+  }, [status, frame])
+
   useEffect(() => {
     const inner = status === 'ready' ? frame.current?.contentWindow : null
     const swap = (event: KeyboardEvent) => {

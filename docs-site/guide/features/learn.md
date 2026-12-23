@@ -22,6 +22,7 @@ The developer wording is also [in this guide](/guide/how-the-tools-fit).
 |---|---|---|
 | Beads | Read an issue, see what blocks it, claim it and close it | 8 |
 | OpenSpec | Read a plan, review its requirements, follow it into Beads | 7 |
+| Coding agents | Give an agent a clear issue, connect it to BeadSpec, and check what it calls done | 5 |
 | Gas City | See which agent works on what, answer its question, know what it costs, how to stop it, and what to look at when you start a real one | 8 |
 | Jira and other trackers | See which outside issue belongs to which bead, where the two disagree, and what has no copy | 5 |
 | GitNexus | Follow a path through the code and look up what depends on a function | 7 |

@@ -109,7 +109,7 @@ function AgentList({ targetPath }: { targetPath: string | null }) {
 
           <ul className="divide-y divide-(--color-border) overflow-hidden rounded-lg border border-(--color-border) bg-(--color-surface)">
             {report.agents.map(agent => (
-              <li key={agent.id} data-testid={`agent-row-${agent.id}`} className="flex flex-col gap-2.5 px-4 py-3">
+              <li key={agent.id} data-testid={`agent-row-${agent.id}`} data-tour="agent-row" data-tour-item={agent.id} className="flex flex-col gap-2.5 px-4 py-3">
                 <AgentRow
                   agent={agent}
                   busy={apply.isPending}

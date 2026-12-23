@@ -1,5 +1,6 @@
 import type { HelpAudience } from '../help'
 import { forReader } from '../toolFacts'
+import { agents } from './content/agents'
 import { beads } from './content/beads'
 import { gasCity } from './content/gasCity'
 import { gitnexus } from './content/gitnexus'
@@ -10,7 +11,7 @@ import type { Introduction, IntroductionId, Step } from './types'
 export type { Introduction, IntroductionId, Step } from './types'
 
 /** In the order in which they are best read. */
-export const INTRODUCTIONS: readonly Introduction[] = [beads, openspec, gitnexus, gasCity, trackers]
+export const INTRODUCTIONS: readonly Introduction[] = [beads, openspec, agents, gitnexus, gasCity, trackers]
 
 export const introductionsFor = (audience: HelpAudience) => forReader(INTRODUCTIONS, audience)
 

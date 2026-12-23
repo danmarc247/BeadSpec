@@ -1,7 +1,9 @@
+import { openSettingsPage } from '../components/settings/SettingsDialog'
 import type { DemoProject } from '../demo/project'
 import { DEFAULT_FILTERS, decodeHash, encodeHash } from '../lib/hashState'
 import { selectorOf, type Mark, type Place, type SampleHandle } from '../lib/learn/sample'
 import { closeHelp, useHelpStore } from '../stores/help'
+import { closeSettings } from '../stores/settingsWindow'
 import { readTracker } from '../stores/trackerReadings'
 import { connectionOf, useTrackerSettingsStore } from '../stores/trackerSettings'
 import { activeTabId, useWorkspaceStore } from '../stores/workspace'
@@ -52,10 +54,11 @@ export function createSampleHandle(project: DemoProject): SampleHandle {
   }
 
   return {
-    show: async ({ state, issue, mark, trackerRead }: Place, outlineIt = true) => {
+    show: async ({ state, issue, mark, settings, trackerRead }: Place, outlineIt = true) => {
       current = mark
       outlined = outlineIt
       if (useHelpStore.getState().open) closeHelp()
+      closeSettings()
       const workspace = useWorkspaceStore.getState()
       workspace.resetAll()
       if (issue) {
@@ -64,9 +67,10 @@ export function createSampleHandle(project: DemoProject): SampleHandle {
       }
       history.replaceState(null, '', '#' + encodeHash({ filters: DEFAULT_FILTERS, ...state }, issue?.id ?? null))
       window.dispatchEvent(new PopStateEvent('popstate'))
+      if (settings) openSettingsPage(settings)
       if (trackerRead) {
-        const [settings] = Object.values(useTrackerSettingsStore.getState().projects)
-        const connection = settings && connectionOf(settings)
+        const [tracker] = Object.values(useTrackerSettingsStore.getState().projects)
+        const connection = tracker && connectionOf(tracker)
         if (connection) await readTracker(connection)
       }
       const target = await appears(mark)

@@ -43,4 +43,4 @@ export interface Introduction {
   readonly steps: readonly Step[]
 }
 
-export type IntroductionId = 'beads' | 'openspec' | 'gitnexus' | 'gas-city' | 'trackers'
+export type IntroductionId = 'beads' | 'openspec' | 'gitnexus' | 'gas-city' | 'trackers' | 'agents'
