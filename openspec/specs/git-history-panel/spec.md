@@ -1,19 +1,38 @@
 # Git History Panel Specification
 
-### Requirement: Commit references shown in task detail
-The task detail activity area SHALL display a "Git history" section listing commits whose messages contain the issue id (e.g. `beads-42`). The data is fetched by running `git log --oneline --all --grep=<id>` in the project root via `get_git_refs_for_issue`. The section renders lazily when the activity tab is viewed, cached per task until a sync event fires.
+### Requirement: Linked commits and pull requests
+The issue detail and the OpenSpec change view SHALL have a "Code changes" tab that lists linked commits and pull requests. Each entry SHALL state the fact that links it: the exact issue id or change name in its text, a `branch:` label, the external reference, changed files of the OpenSpec change, or a linked commit it contains. Data SHALL be read only when the tab is opened, and only by commands that do not change anything.
 
-#### Scenario: Commits referencing the issue id are found
-- **WHEN** the user views the activity tab for a task whose id appears in one or more git commit messages
-- **THEN** those commits are listed with short hash, subject, and author date
+#### Scenario: Commit names the issue
+- **WHEN** a commit message contains the whole issue id
+- **THEN** the commit is listed with short hash, subject, author, date and that reason
 
-#### Scenario: No commits reference the issue id
-- **WHEN** no git commits mention the issue id
-- **THEN** the Git history section shows "No commits reference this issue"
+#### Scenario: Similar issue id
+- **WHEN** a commit message contains `x.10` and the open issue is `x.1`
+- **THEN** the commit is not listed
+
+#### Scenario: Pull requests cannot be read
+- **WHEN** `gh` is missing, signed out or offline, or the remote is not on GitHub
+- **THEN** the tab says so and still lists the commits
+
+#### Scenario: Project is a fork
+- **WHEN** the project's own remote is a fork
+- **THEN** only pull requests of the fork are listed and the tab names the repository whose pull requests are left out
 
 #### Scenario: Project root is not a git repository
-- **WHEN** `get_git_refs_for_issue` finds no `.git` directory in the project root
-- **THEN** the Git history section is hidden entirely (not shown as empty)
+- **WHEN** the project is not in a git repository
+- **THEN** the tab says so and does not ask GitHub
+
+### Requirement: Diff viewer
+Opening a commit or pull request SHALL show its files, hunks and line numbers. Added and removed lines SHALL differ by a sign and not only by colour. Diffs over the limits SHALL be cut and say how much is missing. Diff programs, text converters and pagers from git settings SHALL NOT run.
+
+#### Scenario: Very long diff
+- **WHEN** a file has more changed lines than the limit
+- **THEN** the first lines are shown with the total number and a command that shows the rest
+
+#### Scenario: Changed symbol in the code index
+- **WHEN** a changed function is in the GitNexus index for the same file
+- **THEN** links to its impact and code flows are shown
 
 ### Requirement: Active branch indicator in task detail header
 If a git branch whose name contains the issue id exists in the project, the task detail header SHALL display a small "Active branch" badge with the branch name.

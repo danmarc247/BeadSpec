@@ -7,7 +7,7 @@ export interface OpenSpecState {
   tab?: 'specs'  // omit for the list of changes
   spec?: string  // open main spec
   change?: string  // open change
-  section?: 'overview' | 'requirements'  // omit to let the change decide
+  section?: 'overview' | 'requirements' | 'code'  // omit to let the change decide
   requirement?: string  // key of the requirement to show first
 }
 

@@ -202,15 +202,11 @@ The task detail pane SHALL render a "Related memories" accordion section. See th
 - **THEN** the "Related memories" section does not appear in the task detail pane
 
 ### Requirement: Git/Dolt history panel section in task detail
-The task detail activity area SHALL integrate git commit references, active branch indicator, and Dolt row-history entries. See the `git-history-panel` spec for full requirements.
+The task detail SHALL show an active branch indicator in its header, Dolt row-history entries in the activity tab, and linked commits and pull requests in the "Code changes" tab. See the `git-history-panel` spec for full requirements.
 
-#### Scenario: Git history section rendered in activity tab
-- **WHEN** the user opens the activity tab for a task in a git-tracked project
-- **THEN** a "Git history" sub-section appears within the activity tab content
-
-#### Scenario: Git history section absent for non-git project
-- **WHEN** the project root is not a git repository
-- **THEN** no Git history section is rendered in the activity tab
+#### Scenario: Linked commits have their own tab
+- **WHEN** the user opens the "Code changes" tab for a task in a git-tracked project
+- **THEN** the linked commits and pull requests are listed
 
 ### Requirement: Additive section ordering
 The three new sections (OpenSpec, Related Memories, Git/Dolt History) SHALL appear in the task detail pane in this order: OpenSpec panel first (most workflow-critical), Ruflo memories second, Git/Dolt history third. All three sections SHALL be individually collapsible and SHALL NOT cause layout shift for tasks where they are absent.

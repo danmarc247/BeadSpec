@@ -12,6 +12,7 @@ import { buildDemoProgressOverview } from './progress'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { toTask, type DemoProject } from './project'
+import { createTraceHandlers } from './traceability'
 
 /**
  * The fake backend. To add a command, add a handler with its name from src/bindings.ts:
@@ -219,16 +220,12 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     getReview: key => REVIEWS.find(entry => entry.key === key) ?? fail(`Review not found: ${key}`),
 
     // Git and Dolt history
-    getGitRefsForIssue: () => ({
-      commits: [{ hash: '4c1f0aa9b2e', subject: 'Reject overlapping reservations', date: hoursAgo(2.5) }],
-      branches: ['feat/reservations'],
-      diff: '+export async function createReservation(input) {\n+export function mapConstraintError(e) {',
-    }),
     getDoltHistoryForIssue: (_path, id) => [{
       diff_type: 'modified', from_id: id, to_id: id,
       from_title: 'Reject overlaps', to_title: project.get(id).title, from_status: 'open', to_status: 'in_progress',
     }],
 
+    ...createTraceHandlers(options, project),
     ...createGitnexusHandlers(
       scenario === 'openspec-only' || scenario === 'gascity-only' || scenario === 'beads-only' ? 'off' : gitnexus,
     ),

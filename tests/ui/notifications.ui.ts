@@ -124,7 +124,8 @@ for (const theme of THEMES) {
     expect(await measureContrast(bell(page).getByText('1'))).toBeGreaterThanOrEqual(4.5)
     await message(page).getByRole('button', { name: 'Open list' }).click()
     await expect(list(page)).toBeVisible()
-    expect(await isInside(page, list(page))).toBe(true)
+    // The list is placed just after it is added to the page.
+    await expect.poll(() => isInside(page, list(page))).toBe(true)
     for (const button of await list(page).getByRole('button').all()) {
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(24)
     }
