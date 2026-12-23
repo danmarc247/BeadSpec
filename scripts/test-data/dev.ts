@@ -3,12 +3,12 @@
 // Tauri keeps settings, window state and web view data in folders named after the app
 // identifier. A different identifier keeps them apart from the user's own, without any
 // special code in the app.
-import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createTestData, removeTestData, stopServer, type TestData } from './create.ts'
 import { OPTIONS_HELP, readOptions } from './options.ts'
+import { runManagedChild } from './process.ts'
 import { runCli } from './tools.ts'
 
 const ROOT = resolve(import.meta.dirname, '../..')
@@ -28,7 +28,7 @@ function clearAppData(testData: TestData) {
   for (const folder of appDataFolders(testData)) rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 }
 
-function startApp({ project, env }: TestData): Promise<number | null> {
+function startApp({ project, env }: TestData): Promise<number> {
   const { app } = JSON.parse(readFileSync(join(ROOT, 'src-tauri', 'tauri.conf.json'), 'utf8'))
   const [main, ...others] = app.windows
   // Merging replaces lists as a whole, so this one needs every window.
@@ -36,7 +36,8 @@ function startApp({ project, env }: TestData): Promise<number | null> {
 
   const home = homedir()
   const xauthority = join(home, '.Xauthority')
-  const child = spawn(
+  console.log(`\nStarting BeadSpec with the test project ${project}\n`)
+  return runManagedChild(
     process.execPath,
     [join(ROOT, 'node_modules', '@tauri-apps', 'cli', 'tauri.js'), 'dev', '--config', JSON.stringify(config)],
     {
@@ -52,14 +53,6 @@ function startApp({ project, env }: TestData): Promise<number | null> {
       },
     },
   )
-  console.log(`\nStarting BeadSpec with the test project ${project}\n`)
-  // Stay until the app has closed, then clean up. Ctrl+C reaches the app by itself.
-  process.on('SIGINT', () => {})
-  for (const signal of ['SIGTERM', 'SIGHUP'] as const) process.on(signal, () => child.kill('SIGINT'))
-  return new Promise((done, fail) => {
-    child.on('error', fail)
-    child.on('exit', done)
-  })
 }
 
 await runCli(async () => {
@@ -80,10 +73,13 @@ ${OPTIONS_HELP}`)
       mkdirSync(folder, { recursive: true })
       writeFileSync(join(folder, 'app.json'), JSON.stringify({ 'last-active-project': testData.project }))
     }
-    process.exitCode = (await startApp(testData)) ?? 0
+    process.exitCode = await startApp(testData)
   } finally {
-    clearAppData(testData)
-    if (options.folder) stopServer(testData.folder)
-    else removeTestData(testData.folder)
+    try {
+      stopServer(testData.folder)
+    } finally {
+      clearAppData(testData)
+      if (!options.folder) removeTestData(testData.folder)
+    }
   }
 })

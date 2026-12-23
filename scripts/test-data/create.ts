@@ -156,13 +156,12 @@ function writeFiles(project: string, seed: SeedProject, changes: number, now: nu
   }
 }
 
-/** Stops the Dolt server of the project, if it has one. Any bd command starts it again. */
+/** Stops the Dolt server and any `bd serve` proxy of the project. Any bd command starts them again. */
 export function stopServer(folder: string) {
   const { home, project } = paths(folder)
   const { backend }: { backend: Backend } = JSON.parse(readFileSync(join(folder, MARKER), 'utf8'))
-  if (backend !== 'server') return
-  const options = { cwd: project, env: isolatedEnv(home) }
-  if (existsSync(join(project, '.beads', 'dolt-server.pid'))) {
+  if (backend === 'server' && existsSync(join(project, '.beads', 'dolt-server.pid'))) {
+    const options = { cwd: project, env: isolatedEnv(home) }
     run(requireProgram('bd', 'https://github.com/gastownhall/beads'), ['dolt', 'stop'], options)
   }
 
@@ -173,7 +172,13 @@ export function stopServer(folder: string) {
   const { pid, port }: { pid: number; port: number } = JSON.parse(readFileSync(record, 'utf8'))
   // After a crash another program can have this process ID, but it would not use this port.
   const probe = `require('net').connect(${Number(port)}, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))`
-  if (spawnSync(process.execPath, ['-e', probe], { timeout: 10_000 }).status === 0) process.kill(pid)
+  if (spawnSync(process.execPath, ['-e', probe], { timeout: 10_000 }).status === 0) {
+    try {
+      process.kill(pid)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
+    }
+  }
 }
 
 /** Deletes a folder that `createTestData` created, and refuses any other. */
