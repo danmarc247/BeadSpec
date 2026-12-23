@@ -1,0 +1,1709 @@
+{
+  "target": {
+    "id": "Function:src-tauri/src/bd/api.rs:parse_json",
+    "name": "parse_json",
+    "type": "Function",
+    "filePath": "src-tauri/src/bd/api.rs"
+  },
+  "direction": "upstream",
+  "impactedCount": 45,
+  "risk": "CRITICAL",
+  "riskSharedAxes": "MEDIUM",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 8,
+    "processes_affected": 14,
+    "modules_affected": 5
+  },
+  "byDepthCounts": {
+    "1": 8,
+    "2": 15,
+    "3": 22
+  },
+  "affected_processes": [
+    {
+      "name": "get_task",
+      "type": "Function",
+      "filePath": "src-tauri/src/commands/read.rs",
+      "affected_process_count": 6,
+      "total_hits": 30,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ssh_city_rig_beads_and_openspec_round_trip",
+      "type": "Function",
+      "filePath": "src-tauri/src/commands/openspec.rs",
+      "affected_process_count": 7,
+      "total_hits": 28,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "dependencies",
+      "type": "Function",
+      "filePath": "src-tauri/src/bd/api.rs",
+      "affected_process_count": 5,
+      "total_hits": 17,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ready",
+      "type": "Function",
+      "filePath": "src-tauri/src/bd/api.rs",
+      "affected_process_count": 5,
+      "total_hits": 17,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "start",
+      "type": "Function",
+      "filePath": "src-tauri/src/db/poller.rs",
+      "affected_process_count": 5,
+      "total_hits": 17,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "connect_impl",
+      "type": "Function",
+      "filePath": "src-tauri/src/bd/api.rs",
+      "affected_process_count": 4,
+      "total_hits": 14,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "issues_for_change",
+      "type": "Function",
+      "filePath": "src-tauri/src/bd/api.rs",
+      "affected_process_count": 5,
+      "total_hits": 14,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "real_beads_transport_round_trip",
+      "type": "Function",
+      "filePath": "src-tauri/src/bd/api/tests.rs",
+      "affected_process_count": 4,
+      "total_hits": 14,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "bootstrap",
+      "type": "Function",
+      "filePath": "src-tauri/src/db/poller.rs",
+      "affected_process_count": 6,
+      "total_hits": 14,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "enable_journal",
+      "type": "Function",
+      "filePath": "src-tauri/src/bd/api.rs",
+      "affected_process_count": 4,
+      "total_hits": 8,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "open_event_stream",
+      "type": "Function",
+      "filePath": "src-tauri/src/bd/api.rs",
+      "affected_process_count": 3,
+      "total_hits": 8,
+      "earliest_broken_step": 3
+    },
+    {
+      "name": "probe_dolt_health",
+      "type": "Function",
+      "filePath": "src-tauri/src/commands/recovery.rs",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 3
+    },
+    {
+      "name": "spawn_or_get",
+      "type": "Function",
+      "filePath": "src-tauri/src/db/dolt_server.rs",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "guard",
+      "type": "Function",
+      "filePath": "src-tauri/src/db/recovery/mod.rs",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 3
+    }
+  ],
+  "affected_modules": [
+    {
+      "name": "Bd",
+      "hits": 23,
+      "impact": "direct"
+    },
+    {
+      "name": "Db",
+      "hits": 13,
+      "impact": "indirect"
+    },
+    {
+      "name": "Api",
+      "hits": 3,
+      "impact": "indirect"
+    },
+    {
+      "name": "Commands",
+      "hits": 3,
+      "impact": "indirect"
+    },
+    {
+      "name": "Recovery",
+      "hits": 3,
+      "impact": "indirect"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.config_value#2",
+        "name": "config_value",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_283_connect_impl",
+            "label": "Connect_impl → Field",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_5_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Native",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_142_connect_impl",
+            "label": "Connect_impl → Native",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_251_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Field",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_294_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Parse_json",
+            "processType": "intra_community",
+            "step": 4
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.connect_impl#3",
+        "name": "connect_impl",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_283_connect_impl",
+            "label": "Connect_impl → Field",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_282_connect_impl",
+            "label": "Connect_impl → Problem_message",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_281_connect_impl",
+            "label": "Connect_impl → Parse_json",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_142_connect_impl",
+            "label": "Connect_impl → Native",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.dependencies#1",
+        "name": "dependencies",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_217_dependencies",
+            "label": "Dependencies → Set_sync_mode",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_270_dependencies",
+            "label": "Dependencies → Native",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_212_dependencies",
+            "label": "Dependencies → Problem_message",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_213_dependencies",
+            "label": "Dependencies → Field",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_211_dependencies",
+            "label": "Dependencies → Parse_json",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.get_issue#1",
+        "name": "get_issue",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_33_get_task",
+            "label": "Get_task → Has_capability",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_2_get_task",
+            "label": "Get_task → Field",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_1_get_task",
+            "label": "Get_task → Problem_message",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_237_get_task",
+            "label": "Get_task → Native",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_6_get_task",
+            "label": "Get_task → Set_sync_mode",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_0_get_task",
+            "label": "Get_task → Parse_json",
+            "processType": "cross_community",
+            "step": 3
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.json_response#1",
+        "name": "json_response",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_0_get_task",
+            "label": "Get_task → Parse_json",
+            "processType": "cross_community",
+            "step": 9
+          },
+          {
+            "id": "proc_212_dependencies",
+            "label": "Dependencies → Problem_message",
+            "processType": "intra_community",
+            "step": 7
+          },
+          {
+            "id": "proc_282_connect_impl",
+            "label": "Connect_impl → Problem_message",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_281_connect_impl",
+            "label": "Connect_impl → Parse_json",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_137_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Parse_json",
+            "processType": "intra_community",
+            "step": 8
+          },
+          {
+            "id": "proc_233_ready",
+            "label": "Ready → Problem_message",
+            "processType": "intra_community",
+            "step": 7
+          },
+          {
+            "id": "proc_249_bootstrap",
+            "label": "Bootstrap → Parse_json",
+            "processType": "cross_community",
+            "step": 7
+          },
+          {
+            "id": "proc_1_get_task",
+            "label": "Get_task → Problem_message",
+            "processType": "cross_community",
+            "step": 9
+          },
+          {
+            "id": "proc_211_dependencies",
+            "label": "Dependencies → Parse_json",
+            "processType": "intra_community",
+            "step": 7
+          },
+          {
+            "id": "proc_232_ready",
+            "label": "Ready → Parse_json",
+            "processType": "intra_community",
+            "step": 7
+          },
+          {
+            "id": "proc_138_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Problem_message",
+            "processType": "intra_community",
+            "step": 8
+          },
+          {
+            "id": "proc_307_enable_journal",
+            "label": "Enable_journal → Parse_json",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_185_start",
+            "label": "Start → Parse_json",
+            "processType": "cross_community",
+            "step": 8
+          },
+          {
+            "id": "proc_186_start",
+            "label": "Start → Problem_message",
+            "processType": "cross_community",
+            "step": 8
+          },
+          {
+            "id": "proc_250_bootstrap",
+            "label": "Bootstrap → Problem_message",
+            "processType": "cross_community",
+            "step": 7
+          },
+          {
+            "id": "proc_265_open_event_stream",
+            "label": "Open_event_stream → Parse_json",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_295_enable_journal",
+            "label": "Enable_journal → Problem_message",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_266_open_event_stream",
+            "label": "Open_event_stream → Problem_message",
+            "processType": "intra_community",
+            "step": 5
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.list_cli_issues#1",
+        "name": "list_cli_issues",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_318_issues_for_change",
+            "label": "Issues_for_change → Parse_json",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_296_issues_for_change",
+            "label": "Issues_for_change → Field",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_190_issues_for_change",
+            "label": "Issues_for_change → Native",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_23_issues_for_change",
+            "label": "Issues_for_change → Rows",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_216_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Native",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_156_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Rows",
+            "processType": "intra_community",
+            "step": 3
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.ready#1",
+        "name": "ready",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_299_ready",
+            "label": "Ready → Native",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_234_ready",
+            "label": "Ready → Field",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_233_ready",
+            "label": "Ready → Problem_message",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_232_ready",
+            "label": "Ready → Parse_json",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_238_ready",
+            "label": "Ready → Set_sync_mode",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.refresh_policy#0",
+        "name": "refresh_policy",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_294_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Parse_json",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_5_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Native",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_251_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Field",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_142_connect_impl",
+            "label": "Connect_impl → Native",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_283_connect_impl",
+            "label": "Connect_impl → Field",
+            "processType": "intra_community",
+            "step": 2
+          }
+        ]
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.blocked_close_message#1",
+        "name": "blocked_close_message",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.connect#3",
+        "name": "connect",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.get_json#2",
+        "name": "get_json",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_217_dependencies",
+            "label": "Dependencies → Set_sync_mode",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_1_get_task",
+            "label": "Get_task → Problem_message",
+            "processType": "cross_community",
+            "step": 4
+          },
+          {
+            "id": "proc_0_get_task",
+            "label": "Get_task → Parse_json",
+            "processType": "cross_community",
+            "step": 4
+          },
+          {
+            "id": "proc_234_ready",
+            "label": "Ready → Field",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_6_get_task",
+            "label": "Get_task → Set_sync_mode",
+            "processType": "cross_community",
+            "step": 4
+          },
+          {
+            "id": "proc_212_dependencies",
+            "label": "Dependencies → Problem_message",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_137_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Parse_json",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_233_ready",
+            "label": "Ready → Problem_message",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_211_dependencies",
+            "label": "Dependencies → Parse_json",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_232_ready",
+            "label": "Ready → Parse_json",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_238_ready",
+            "label": "Ready → Set_sync_mode",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_139_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Field",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_213_dependencies",
+            "label": "Dependencies → Field",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_138_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Problem_message",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_2_get_task",
+            "label": "Get_task → Field",
+            "processType": "cross_community",
+            "step": 4
+          },
+          {
+            "id": "proc_143_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Set_sync_mode",
+            "processType": "intra_community",
+            "step": 3
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.issues_for_change#1",
+        "name": "issues_for_change",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_160_issues_for_change",
+            "label": "Issues_for_change → Has_capability",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_318_issues_for_change",
+            "label": "Issues_for_change → Parse_json",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_296_issues_for_change",
+            "label": "Issues_for_change → Field",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_190_issues_for_change",
+            "label": "Issues_for_change → Native",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_23_issues_for_change",
+            "label": "Issues_for_change → Rows",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.list_issues#0",
+        "name": "list_issues",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_190_issues_for_change",
+            "label": "Issues_for_change → Native",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_318_issues_for_change",
+            "label": "Issues_for_change → Parse_json",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_296_issues_for_change",
+            "label": "Issues_for_change → Field",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_23_issues_for_change",
+            "label": "Issues_for_change → Rows",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_143_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Set_sync_mode",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_160_issues_for_change",
+            "label": "Issues_for_change → Has_capability",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_137_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Parse_json",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_216_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Native",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_226_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Has_capability",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_156_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Rows",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_139_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Field",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_138_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Problem_message",
+            "processType": "intra_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.refresh_journal_status#0",
+        "name": "refresh_journal_status",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_186_start",
+            "label": "Start → Problem_message",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_187_start",
+            "label": "Start → Field",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_191_start",
+            "label": "Start → Set_sync_mode",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_185_start",
+            "label": "Start → Parse_json",
+            "processType": "cross_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.relevant_hook#1",
+        "name": "relevant_hook",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.start_server_locked#0",
+        "name": "start_server_locked",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_139_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Field",
+            "processType": "intra_community",
+            "step": 7
+          },
+          {
+            "id": "proc_213_dependencies",
+            "label": "Dependencies → Field",
+            "processType": "intra_community",
+            "step": 6
+          },
+          {
+            "id": "proc_295_enable_journal",
+            "label": "Enable_journal → Problem_message",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_265_open_event_stream",
+            "label": "Open_event_stream → Parse_json",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_186_start",
+            "label": "Start → Problem_message",
+            "processType": "cross_community",
+            "step": 7
+          },
+          {
+            "id": "proc_250_bootstrap",
+            "label": "Bootstrap → Problem_message",
+            "processType": "cross_community",
+            "step": 6
+          },
+          {
+            "id": "proc_185_start",
+            "label": "Start → Parse_json",
+            "processType": "cross_community",
+            "step": 7
+          },
+          {
+            "id": "proc_267_bootstrap",
+            "label": "Bootstrap → Field",
+            "processType": "cross_community",
+            "step": 6
+          },
+          {
+            "id": "proc_307_enable_journal",
+            "label": "Enable_journal → Parse_json",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_266_open_event_stream",
+            "label": "Open_event_stream → Problem_message",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_2_get_task",
+            "label": "Get_task → Field",
+            "processType": "cross_community",
+            "step": 8
+          },
+          {
+            "id": "proc_308_open_event_stream",
+            "label": "Open_event_stream → Field",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_233_ready",
+            "label": "Ready → Problem_message",
+            "processType": "intra_community",
+            "step": 6
+          },
+          {
+            "id": "proc_249_bootstrap",
+            "label": "Bootstrap → Parse_json",
+            "processType": "cross_community",
+            "step": 6
+          },
+          {
+            "id": "proc_137_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Parse_json",
+            "processType": "intra_community",
+            "step": 7
+          },
+          {
+            "id": "proc_281_connect_impl",
+            "label": "Connect_impl → Parse_json",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_187_start",
+            "label": "Start → Field",
+            "processType": "cross_community",
+            "step": 7
+          },
+          {
+            "id": "proc_212_dependencies",
+            "label": "Dependencies → Problem_message",
+            "processType": "intra_community",
+            "step": 6
+          },
+          {
+            "id": "proc_282_connect_impl",
+            "label": "Connect_impl → Problem_message",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_0_get_task",
+            "label": "Get_task → Parse_json",
+            "processType": "cross_community",
+            "step": 8
+          },
+          {
+            "id": "proc_234_ready",
+            "label": "Ready → Field",
+            "processType": "intra_community",
+            "step": 6
+          },
+          {
+            "id": "proc_138_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Problem_message",
+            "processType": "intra_community",
+            "step": 7
+          },
+          {
+            "id": "proc_211_dependencies",
+            "label": "Dependencies → Parse_json",
+            "processType": "intra_community",
+            "step": 6
+          },
+          {
+            "id": "proc_232_ready",
+            "label": "Ready → Parse_json",
+            "processType": "intra_community",
+            "step": 6
+          },
+          {
+            "id": "proc_1_get_task",
+            "label": "Get_task → Problem_message",
+            "processType": "cross_community",
+            "step": 8
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.write#5",
+        "name": "write",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_5_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Native",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_294_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Parse_json",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_202_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Has_capability",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_251_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Field",
+            "processType": "intra_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/commands/read.rs:load_task_detail",
+        "name": "load_task_detail",
+        "filePath": "src-tauri/src/commands/read.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_33_get_task",
+            "label": "Get_task → Has_capability",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_2_get_task",
+            "label": "Get_task → Field",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_6_get_task",
+            "label": "Get_task → Set_sync_mode",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_0_get_task",
+            "label": "Get_task → Parse_json",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_1_get_task",
+            "label": "Get_task → Problem_message",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_237_get_task",
+            "label": "Get_task → Native",
+            "processType": "cross_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/db/poller.rs:tests.bootstrap_does_not_accept_partial_history_after_page_failure",
+        "name": "bootstrap_does_not_accept_partial_history_after_page_failure",
+        "filePath": "src-tauri/src/db/poller.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/db/poller.rs:tests.bootstrap_does_not_accept_partial_history_at_batch_limit",
+        "name": "bootstrap_does_not_accept_partial_history_at_batch_limit",
+        "filePath": "src-tauri/src/db/poller.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/db/poller.rs:tests.bootstrap_loads_recent_window_even_with_over_100_batches_of_history",
+        "name": "bootstrap_loads_recent_window_even_with_over_100_batches_of_history",
+        "filePath": "src-tauri/src/db/poller.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/db/poller.rs:tests.bootstrap_recovers_retention_and_stops_at_initial_head",
+        "name": "bootstrap_recovers_retention_and_stops_at_initial_head",
+        "filePath": "src-tauri/src/db/poller.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src-tauri/src/db/poller.rs:tests.bootstrap_rejects_empty_or_reset_pages_before_captured_head",
+        "name": "bootstrap_rejects_empty_or_reset_pages_before_captured_head",
+        "filePath": "src-tauri/src/db/poller.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.enable_journal#0",
+        "name": "enable_journal",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_286_enable_journal",
+            "label": "Enable_journal → Native",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_328_enable_journal",
+            "label": "Enable_journal → Field",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_307_enable_journal",
+            "label": "Enable_journal → Parse_json",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_295_enable_journal",
+            "label": "Enable_journal → Problem_message",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.start_server#0",
+        "name": "start_server",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_138_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Problem_message",
+            "processType": "intra_community",
+            "step": 6
+          },
+          {
+            "id": "proc_139_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Field",
+            "processType": "intra_community",
+            "step": 6
+          },
+          {
+            "id": "proc_213_dependencies",
+            "label": "Dependencies → Field",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_211_dependencies",
+            "label": "Dependencies → Parse_json",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_232_ready",
+            "label": "Ready → Parse_json",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_1_get_task",
+            "label": "Get_task → Problem_message",
+            "processType": "cross_community",
+            "step": 7
+          },
+          {
+            "id": "proc_233_ready",
+            "label": "Ready → Problem_message",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_249_bootstrap",
+            "label": "Bootstrap → Parse_json",
+            "processType": "cross_community",
+            "step": 5
+          },
+          {
+            "id": "proc_137_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Parse_json",
+            "processType": "intra_community",
+            "step": 6
+          },
+          {
+            "id": "proc_187_start",
+            "label": "Start → Field",
+            "processType": "cross_community",
+            "step": 6
+          },
+          {
+            "id": "proc_212_dependencies",
+            "label": "Dependencies → Problem_message",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_282_connect_impl",
+            "label": "Connect_impl → Problem_message",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_281_connect_impl",
+            "label": "Connect_impl → Parse_json",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_234_ready",
+            "label": "Ready → Field",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_0_get_task",
+            "label": "Get_task → Parse_json",
+            "processType": "cross_community",
+            "step": 7
+          },
+          {
+            "id": "proc_266_open_event_stream",
+            "label": "Open_event_stream → Problem_message",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_2_get_task",
+            "label": "Get_task → Field",
+            "processType": "cross_community",
+            "step": 7
+          },
+          {
+            "id": "proc_308_open_event_stream",
+            "label": "Open_event_stream → Field",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_265_open_event_stream",
+            "label": "Open_event_stream → Parse_json",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_185_start",
+            "label": "Start → Parse_json",
+            "processType": "cross_community",
+            "step": 6
+          },
+          {
+            "id": "proc_267_bootstrap",
+            "label": "Bootstrap → Field",
+            "processType": "cross_community",
+            "step": 5
+          },
+          {
+            "id": "proc_186_start",
+            "label": "Start → Problem_message",
+            "processType": "cross_community",
+            "step": 6
+          },
+          {
+            "id": "proc_250_bootstrap",
+            "label": "Bootstrap → Problem_message",
+            "processType": "cross_community",
+            "step": 5
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/bd/api.rs:tests.task_detail_reads_only_its_own_edges_and_preserves_both_directions",
+        "name": "task_detail_reads_only_its_own_edges_and_preserves_both_directions",
+        "filePath": "src-tauri/src/bd/api.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/bd/api/tests.rs:disconnect_during_journal_enable_remains_permanent",
+        "name": "disconnect_during_journal_enable_remains_permanent",
+        "filePath": "src-tauri/src/bd/api/tests.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/bd/api/tests.rs:mock_source",
+        "name": "mock_source",
+        "filePath": "src-tauri/src/bd/api/tests.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/bd/api/tests.rs:native_single_anchor_keeps_raw_external_edges",
+        "name": "native_single_anchor_keeps_raw_external_edges",
+        "filePath": "src-tauri/src/bd/api/tests.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/bd/api/tests.rs:real_beads_transport_round_trip",
+        "name": "real_beads_transport_round_trip",
+        "filePath": "src-tauri/src/bd/api/tests.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_294_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Parse_json",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_202_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Has_capability",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_251_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Field",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_5_real_beads_transport",
+            "label": "Real_beads_transport_round_trip → Native",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/commands/openspec.rs:reconcile_tasks_checkboxes",
+        "name": "reconcile_tasks_checkboxes",
+        "filePath": "src-tauri/src/commands/openspec.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/commands/openspec.rs:tests.remote_artifact_script_rejects_symlinks_and_limits_active_imports",
+        "name": "remote_artifact_script_rejects_symlinks_and_limits_active_imports",
+        "filePath": "src-tauri/src/commands/openspec.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/commands/openspec.rs:tests.ssh_city_rig_beads_and_openspec_round_trip",
+        "name": "ssh_city_rig_beads_and_openspec_round_trip",
+        "filePath": "src-tauri/src/commands/openspec.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_139_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Field",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_143_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Set_sync_mode",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_226_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Has_capability",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_137_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Parse_json",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_216_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Native",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_156_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Rows",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_138_ssh_city_rig_beads_a",
+            "label": "Ssh_city_rig_beads_and_openspec_round_trip → Problem_message",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/commands/read.rs:get_task",
+        "name": "get_task",
+        "filePath": "src-tauri/src/commands/read.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_6_get_task",
+            "label": "Get_task → Set_sync_mode",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_0_get_task",
+            "label": "Get_task → Parse_json",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_237_get_task",
+            "label": "Get_task → Native",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_1_get_task",
+            "label": "Get_task → Problem_message",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_33_get_task",
+            "label": "Get_task → Has_capability",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_2_get_task",
+            "label": "Get_task → Field",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/db/dolt_server.rs:DoltServerRegistry.spawn_or_get#3",
+        "name": "spawn_or_get",
+        "filePath": "src-tauri/src/db/dolt_server.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": [
+          {
+            "id": "proc_377_spawn_or_get",
+            "label": "Spawn_or_get → Dirs_home",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/db/dolt_server.rs:verify_beads_db_ready",
+        "name": "verify_beads_db_ready",
+        "filePath": "src-tauri/src/db/dolt_server.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/db/dolt_server.rs:wait_for_port_async",
+        "name": "wait_for_port_async",
+        "filePath": "src-tauri/src/db/dolt_server.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/db/poller.rs:BeadsSync.bootstrap#0",
+        "name": "bootstrap",
+        "filePath": "src-tauri/src/db/poller.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_249_bootstrap",
+            "label": "Bootstrap → Parse_json",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_255_bootstrap",
+            "label": "Bootstrap → Set_sync_mode",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_267_bootstrap",
+            "label": "Bootstrap → Field",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_250_bootstrap",
+            "label": "Bootstrap → Problem_message",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_195_bootstrap",
+            "label": "Bootstrap → ActivityEvent",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_192_bootstrap",
+            "label": "Bootstrap → New",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/db/poller.rs:BeadsSync.reconcile#0",
+        "name": "reconcile",
+        "filePath": "src-tauri/src/db/poller.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/db/poller.rs:BeadsSync.start#0",
+        "name": "start",
+        "filePath": "src-tauri/src/db/poller.rs",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_97_start",
+            "label": "Start → Status",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_187_start",
+            "label": "Start → Field",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_191_start",
+            "label": "Start → Set_sync_mode",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_186_start",
+            "label": "Start → Problem_message",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_185_start",
+            "label": "Start → Parse_json",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/db/pool.rs:ProjectRegistry.get_or_connect#3",
+        "name": "get_or_connect",
+        "filePath": "src-tauri/src/db/pool.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/db/pool.rs:tests.pending_startup_cannot_register_after_shutdown",
+        "name": "pending_startup_cannot_register_after_shutdown",
+        "filePath": "src-tauri/src/db/pool.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/db/recovery/mod.rs:probe",
+        "name": "probe",
+        "filePath": "src-tauri/src/db/recovery/mod.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": [
+          {
+            "id": "proc_89_probe_dolt_health",
+            "label": "Probe_dolt_health → Probe",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_176_guard",
+            "label": "Guard → Probe",
+            "processType": "cross_community",
+            "step": 3
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/db/recovery/predicates.rs:no_clients_connected",
+        "name": "no_clients_connected",
+        "filePath": "src-tauri/src/db/recovery/predicates.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src-tauri/src/db/recovery/predicates.rs:working_set_clean",
+        "name": "working_set_clean",
+        "filePath": "src-tauri/src/db/recovery/predicates.rs",
+        "relationType": "CALLS",
+        "confidence": 0.5,
+        "processes": []
+      }
+    ]
+  }
+}

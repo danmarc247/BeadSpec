@@ -1,0 +1,66 @@
+{
+  "candidates": [
+    {
+      "impacted": 19,
+      "line": 45,
+      "symbol": {
+        "file": "src-tauri/src/bd/runner.rs",
+        "id": "Function:src-tauri/src/bd/runner.rs:BdRunner.new#1",
+        "kind": "Function",
+        "name": "new"
+      }
+    },
+    {
+      "impacted": 12,
+      "line": 84,
+      "symbol": {
+        "file": "src-tauri/src/recovery_log.rs",
+        "id": "Function:src-tauri/src/recovery_log.rs:LogEntry.new#3",
+        "kind": "Function",
+        "name": "new"
+      }
+    },
+    {
+      "impacted": 8,
+      "line": 41,
+      "symbol": {
+        "file": "src-tauri/src/db/poller.rs",
+        "id": "Function:src-tauri/src/db/poller.rs:BeadsSync.new#2",
+        "kind": "Function",
+        "name": "new"
+      }
+    },
+    {
+      "impacted": 1,
+      "line": 15,
+      "symbol": {
+        "file": "src-tauri/src/db/pool.rs",
+        "id": "Function:src-tauri/src/db/pool.rs:ProjectRegistry.new#0",
+        "kind": "Function",
+        "name": "new"
+      }
+    },
+    {
+      "impacted": 1,
+      "line": 38,
+      "symbol": {
+        "file": "src-tauri/src/db/watchers.rs",
+        "id": "Function:src-tauri/src/db/watchers.rs:OpenSpecWatcher.new#2",
+        "kind": "Function",
+        "name": "new"
+      }
+    },
+    {
+      "impacted": 1,
+      "line": 133,
+      "symbol": {
+        "file": "src-tauri/src/db/watchers.rs",
+        "id": "Function:src-tauri/src/db/watchers.rs:WatcherRegistry.new#0",
+        "kind": "Function",
+        "name": "new"
+      }
+    }
+  ],
+  "status": "ambiguous",
+  "total": 9
+}

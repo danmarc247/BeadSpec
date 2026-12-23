@@ -1,0 +1,9 @@
+{
+  "error": "Target 'NoSuchSymbolXYZ' not found",
+  "target": {
+    "name": "NoSuchSymbolXYZ"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

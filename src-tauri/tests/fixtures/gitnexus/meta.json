@@ -1,0 +1,77 @@
+{
+ "repoPath": "/work/repo",
+ "storagePath": "/work/repo/.gitnexus",
+ "lastCommit": "6c3d51cd44cd198f4fca73706e2ae6c85f7b6afb",
+ "indexedAt": "2026-12-23T06:53:09.703Z",
+ "contentRetention": "full",
+ "contentRetentionSchemaVersion": 1,
+ "ftsProfile": "full",
+ "runnerIdentity": {
+  "schemaVersion": 4,
+  "runtime": {
+   "executablePath": "/opt/node-v26.15.1-linux-x64/bin/node",
+   "version": "v26.15.1",
+   "platform": "linux",
+   "architecture": "x64",
+   "modulesAbi": "147",
+   "libc": "glibc:2.43"
+  },
+  "cliVersion": "1.6.12",
+  "invokedArtifact": {
+   "path": "/opt/gitnexus/node_modules/gitnexus/dist/cli/index.js",
+   "digest": "sha256:e2c96d62b26a1898e536457377f7b73c539b080c7e8c316869ffc6a790003eb4"
+  },
+  "build": {
+   "kind": "distribution",
+   "rootPath": "/opt/gitnexus/node_modules/gitnexus/dist",
+   "canonicalization": "gitnexus-analyzer-build-v2",
+   "digest": "sha256:262cf80deec8ff56ec019ac08406b7098bf40ae07756aa02ef8fa42720d3583e"
+  },
+  "dependencyRuntime": {
+   "manifestPath": "/opt/gitnexus/node_modules/gitnexus/package.json",
+   "lockfilePath": "/opt/gitnexus/package-lock.json",
+   "canonicalization": "gitnexus-analyzer-dependency-runtime-v4",
+   "packageCount": 255,
+   "artifactCount": 12676,
+   "digest": "sha256:8266fd574d4f46e6af7fdb1d519290adbfe58f29083286e06671121405c980df"
+  }
+ },
+ "branch": "main",
+ "remoteUrl": "/work/origin/BeadSpec",
+ "stats": {
+  "files": 601,
+  "nodes": 8636,
+  "edges": 14957,
+  "communities": 157,
+  "processes": 422,
+  "embeddings": 0
+ },
+ "capabilities": {
+  "graph": {
+   "provider": "ladybugdb",
+   "status": "available"
+  },
+  "fts": {
+   "provider": "ladybugdb-fts",
+   "status": "unavailable",
+   "skipReason": "extension-unavailable"
+  },
+  "vectorSearch": {
+   "provider": "ladybugdb-vector",
+   "status": "unavailable",
+   "exactScanLimit": 10000
+  }
+ },
+ "schemaFingerprint": "60fc01e4e4ed",
+ "scopeExtractionReceipt": 1,
+ "analysisFeatures": {
+  "graph.class-framework-annotations": 1
+ },
+ "springVendorPrefixes": "[\"Win\"]",
+ "cjkSegmentation": "none",
+ "embeddingDims": 384,
+ "indexCoverage": {
+  "maxFileSizeBytes": 524288,
+  "dirtyPaths": []
+ }
+}

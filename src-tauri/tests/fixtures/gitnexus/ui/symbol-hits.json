@@ -1,0 +1,23 @@
+[
+  {
+    "callers": 33,
+    "same_name_count": 1,
+    "symbol": {
+      "file": "src/contexts/HashStateContext.tsx",
+      "id": "Function:src/contexts/HashStateContext.tsx:useAppState",
+      "kind": "Function",
+      "name": "useAppState"
+    }
+  },
+  null,
+  {
+    "callers": 8,
+    "same_name_count": 9,
+    "symbol": {
+      "file": "src-tauri/src/events/activity.rs",
+      "id": "Function:src-tauri/src/events/activity.rs:ActivityRingBuffer.new#0",
+      "kind": "Function",
+      "name": "new"
+    }
+  }
+]
