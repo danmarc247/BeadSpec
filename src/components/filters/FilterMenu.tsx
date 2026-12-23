@@ -42,7 +42,7 @@ export function FilterMenu({ label, selected = 0, icon, className, children }: F
         align="start"
         collisionPadding={8}
         aria-label={label}
-        className="max-h-(--radix-popover-content-available-height) w-64 max-w-[calc(100vw-1rem)] overflow-y-auto p-1"
+        className="w-64 max-w-[calc(100vw-1rem)] p-1"
       >
         {children(() => setOpen(false))}
       </Popover.Content>

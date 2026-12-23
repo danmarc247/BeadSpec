@@ -55,7 +55,7 @@ export function TrayPopover() {
   if (!open) return null;
 
   return (
-    <div className="fixed bottom-16 right-4 z-50 w-72 bg-(--color-surface) border border-(--color-border-strong) rounded-xl shadow-2xl p-4">
+    <div className="fixed bottom-16 right-4 z-50 w-72 bg-(--color-surface) border border-(--color-border-strong) rounded-lg shadow-2xl p-4">
       <div className="flex items-center justify-between mb-3">
         <span className="text-sm font-semibold text-(--color-fg)">BeadSpec</span>
         <IconButton
@@ -69,7 +69,7 @@ export function TrayPopover() {
 
       {openCount !== null && (
         <div className="mb-3 text-sm text-(--color-fg-muted)">
-          <span className="text-white font-semibold">{openCount}</span> open
+          <span className="text-(--color-fg) font-semibold">{openCount}</span> open
           tasks
         </div>
       )}
@@ -99,7 +99,7 @@ export function TrayPopover() {
             value={priority}
             aria-label="Priority"
             onChange={(e) => setPriority(Number(e.target.value))}
-            className="bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-2 py-1 text-xs text-(--color-fg-muted) outline-none"
+            className="bg-(--color-surface-hi) border border-(--color-border-control) rounded-md px-2 py-1 text-xs text-(--color-fg-muted) outline-none"
           >
             {PRIORITIES.map(({ value }) => (
               <option key={value} value={value}>{priorityLabel(value)}</option>
@@ -124,7 +124,7 @@ export function TrayPopover() {
           commands.focusMainWindow();
           setOpen(false);
         }}
-        className="h-auto w-full py-1 text-blue-400 hover:text-blue-300"
+        className="h-auto w-full py-1 text-(--color-accent-text)"
       >
         Open BeadSpec →
       </Button>

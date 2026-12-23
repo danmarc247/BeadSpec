@@ -108,7 +108,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   if (error || !task) {
     return (
       <div className="h-full flex items-center justify-center">
-        <div className="text-red-400 text-sm">
+        <div className="text-(--color-danger-fg) text-sm">
           Failed to load task: {String(error)}
         </div>
       </div>
@@ -137,20 +137,20 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
       <BreadcrumbBar taskId={taskId} />
       {/* Header */}
       <div className="flex-shrink-0 px-6 pt-5 pb-4 border-b border-(--color-border)">
-        <div className="flex items-start justify-between gap-3 mb-2">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-2">
           <InlineTitle task={task} project={project ?? ""} />
-          <div className="flex items-center gap-2 flex-shrink-0 mt-1">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 mt-1">
             {/* Branch badge — shown when Git/code views are enabled and a branch references this task */}
             {enableGitCodeViews &&
               !gitRefsLoading &&
               gitRefsData &&
               gitRefsData.branches.length > 0 && (
                 <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-(--color-surface-hi) text-(--color-fg-muted) border border-(--color-border-strong)"
+                  className="inline-flex min-w-0 max-w-full items-center gap-1 px-1.5 py-0.5 rounded text-2xs font-mono bg-(--color-surface-hi) text-(--color-fg-muted)"
                   title={gitRefsData.branches.join(", ")}
                 >
                   <Icon name="GitBranch" size="sm" />
-                  {gitRefsData.branches[0]}
+                  <span className="truncate">{gitRefsData.branches[0]}</span>
                   {gitRefsData.branches.length > 1 && (
                     <span className="text-(--color-fg-subtle)">
                       +{gitRefsData.branches.length - 1}
@@ -158,7 +158,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
                   )}
                 </span>
               )}
-            <span className="text-[11px] text-(--color-fg-subtle) font-mono select-all">
+            <span className="text-2xs text-(--color-fg-subtle) font-mono select-all">
               {task.id}
             </span>
             <TaskHeaderActions task={task} project={project ?? ""} />
@@ -170,19 +170,19 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         {/* Compact metadata strip: status · priority · assignee · type */}
         <div className="flex items-center gap-1.5 flex-wrap mt-3">
           <StatusDropdown task={task} project={project ?? ""} />
-          <span className="text-neutral-700 text-xs">·</span>
+          <span className="text-(--color-fg-faint) text-xs">·</span>
           <PrioritySelector task={task} project={project ?? ""} />
-          <span className="text-neutral-700 text-xs">·</span>
+          <span className="text-(--color-fg-faint) text-xs">·</span>
           <AssigneePicker task={task} project={project ?? ""} />
           {task.task_type && (
             <>
-              <span className="text-neutral-700 text-xs">·</span>
+              <span className="text-(--color-fg-faint) text-xs">·</span>
               <span className="text-xs text-(--color-fg-subtle) capitalize">
                 {task.task_type}
               </span>
             </>
           )}
-          <span className="text-neutral-700 text-xs">·</span>
+          <span className="text-(--color-fg-faint) text-xs">·</span>
           <HumanQueueToggle task={task} project={project ?? ""} />
         </div>
 
@@ -200,13 +200,16 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         onValueChange={(value) => setActiveTab(value as TabId)}
         className="flex flex-1 min-h-0 flex-col"
       >
-        <Tabs.List className="flex-shrink-0 px-6">
-          {tabs.map((tab) => (
-            <Tabs.Trigger key={tab.id} value={tab.id} className="px-4 py-3 text-sm font-medium">
-              {tab.label}
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
+        {/* Half a window has room for all tabs only when they stand close together. */}
+        <div className="@container flex-shrink-0">
+          <Tabs.List className="flex-wrap gap-x-2 gap-y-0 px-5 @regular:gap-x-7">
+            {tabs.map((tab) => (
+              <Tabs.Trigger key={tab.id} value={tab.id} className="px-1 py-3">
+                {tab.label}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+        </div>
 
         {/* Tab content */}
         <Tabs.Content value="details" className="flex-1 min-h-0 overflow-y-auto">

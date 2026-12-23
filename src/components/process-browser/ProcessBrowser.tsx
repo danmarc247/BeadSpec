@@ -122,9 +122,9 @@ function FlowList({ flows, selected, onSelect, loading }: {
     <aside aria-label="Flows" className="flex min-h-0 flex-col border-r border-(--color-border)">
       <div className="space-y-2 border-b border-(--color-border) p-3">
         <label className="sr-only" htmlFor="process-search">Search flows by name or file</label>
-        <input id="process-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name or file" className="w-full rounded border border-(--color-border) bg-(--color-surface) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)" />
+        <input id="process-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name or file" className="w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)" />
         <label className="sr-only" htmlFor="process-cluster">Filter by cluster</label>
-        <select id="process-cluster" aria-label="Filter by cluster" value={cluster} onChange={e => setCluster(e.target.value)} className="w-full rounded border border-(--color-border) bg-(--color-surface) px-3 py-2 text-sm text-(--color-fg)">
+        <select id="process-cluster" aria-label="Filter by cluster" value={cluster} onChange={e => setCluster(e.target.value)} className="w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 text-sm text-(--color-fg)">
           <option value="">All clusters ({flows.length})</option>
           {clusters.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}
         </select>

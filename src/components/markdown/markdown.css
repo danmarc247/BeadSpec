@@ -22,7 +22,31 @@
 .markdown li > p:last-child { margin-bottom: 0; }
 .markdown .contains-task-list { list-style: none; padding-left: 0; }
 .markdown .contains-task-list .contains-task-list { padding-left: 1.5rem; }
-.markdown .task-list-item input { margin-right: 0.5rem; vertical-align: -0.1em; accent-color: var(--color-accent); }
+.markdown .task-list-item input { margin-right: 0.5rem; vertical-align: -0.1em; }
+/* These boxes are read-only, and browsers draw disabled boxes too pale to tell done from not done. */
+@media not (forced-colors: active) {
+  .markdown .task-list-item input {
+    appearance: none;
+    position: relative;
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 1px solid var(--color-border-control);
+    border-radius: 0.25rem;
+  }
+  .markdown .task-list-item input:checked { border-color: var(--color-accent); background: var(--color-accent); }
+  .markdown .task-list-item input:checked::before {
+    content: '';
+    position: absolute; /* out of the text flow, so the tick does not move the box */
+    left: 0.25rem;
+    top: 0.0625rem;
+    width: 0.25rem;
+    height: 0.5rem;
+    box-sizing: border-box;
+    border: solid var(--color-accent-fg);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+}
 
 .markdown code {
   font-family: var(--font-mono);

@@ -55,7 +55,7 @@ export function StatusDropdown({ task, project }: Props) {
           </Button>
         </Popover.Trigger>
 
-        <Popover.Content align="start" className="min-w-[130px] bg-(--color-surface) py-1">
+        <Popover.Content align="start" className="flex min-w-[130px] flex-col bg-(--color-surface) py-1">
             {STATUS_OPTIONS.map(s => (
               <Button
                 key={s}

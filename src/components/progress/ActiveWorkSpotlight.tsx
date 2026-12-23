@@ -46,7 +46,7 @@ export function ActiveWorkSpotlight({
     <section
       data-tour="progress-active"
       aria-label="Working on now"
-      className="rounded-xl border border-(--color-accent-border) bg-(--color-accent-subtle) p-4 progress-print-avoid-break"
+      className="progress-now rounded-xl border border-(--color-accent-border) bg-(--color-accent-subtle) p-4 progress-print-avoid-break"
     >
       {/* Header row with vivid active-blue badge + Live Mode sync indicator */}
       <div className="flex flex-wrap items-center justify-between gap-2">

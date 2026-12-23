@@ -68,14 +68,14 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
     <div data-tour="openspec-change-overview" className="@container h-full overflow-y-auto">
       <div className="mx-auto grid max-w-5xl gap-x-10 gap-y-8 px-4 py-5 @sm:px-6 @sm:py-6 @4xl:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0 space-y-8">
-          {plan.isPending && <Skeleton className="h-24 w-full rounded-xl" />}
+          {plan.isPending && <Skeleton className="h-24 w-full rounded-lg" />}
           {plan.error && (
             <Notice tone="warning" role="alert" action={<Button size="xs" onClick={() => void plan.refetch()}>Try again</Button>}>
               Could not find out where this change stands. {String(plan.error)}
             </Notice>
           )}
           {next && (
-            <div data-tour="openspec-next-step" className="rounded-xl border border-(--color-border-strong) bg-(--color-surface) px-5 py-4">
+            <div data-tour="openspec-next-step" className="rounded-lg border border-(--color-border-strong) bg-(--color-surface) px-5 py-4">
               <p className="text-xs font-medium text-(--color-fg-subtle)">Next step</p>
               <h3 className="mt-0.5 text-lg font-semibold text-(--color-fg)">{next.title}</h3>
               <p className="mt-1 max-w-[65ch] text-sm leading-6 text-(--color-fg-muted)">{next.text}</p>

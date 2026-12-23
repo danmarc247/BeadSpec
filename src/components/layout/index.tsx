@@ -191,7 +191,7 @@ function DetailPanel() {
 function ResizableDivider({ onMouseDown }: { onMouseDown: () => void }) {
   return (
     <div
-      className="w-1 flex-shrink-0 bg-(--color-surface-hi)/50 hover:bg-blue-500/60 cursor-col-resize transition-colors"
+      className="w-1 flex-shrink-0 bg-(--color-surface-hi)/50 hover:bg-(--color-accent)/60 cursor-col-resize transition-colors"
       onMouseDown={onMouseDown}
     />
   )

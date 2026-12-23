@@ -54,7 +54,7 @@ export const RequirementCard = memo(function RequirementCard({
       aria-current={isSelected || undefined}
       onClick={() => onSelect(item.key)}
       className={cn(
-        '@container rounded-xl border bg-(--color-surface) transition-shadow',
+        '@container rounded-lg border bg-(--color-surface) transition-shadow',
         isSelected ? 'border-(--color-accent) ring-1 ring-(--color-accent)' : 'border-(--color-border)',
       )}
     >

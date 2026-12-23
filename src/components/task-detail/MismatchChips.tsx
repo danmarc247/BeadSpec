@@ -44,7 +44,7 @@ export function MismatchChips({ labels }: { labels: string[] }) {
           key={chip.axis}
           aria-label={chip.label}
           title={chip.label}
-          className="inline-flex items-center gap-1 rounded border border-(--color-warning)/40 bg-(--color-warning-subtle) px-1.5 py-0.5 text-[10px] font-mono text-(--color-warning-fg)"
+          className="inline-flex items-center gap-1 rounded border border-(--color-warning)/40 bg-(--color-warning-subtle) px-1.5 py-0.5 text-2xs font-mono text-(--color-warning-fg)"
         >
           {chip.axis}: {chip.issue} <span>(current: {chip.current})</span>
         </span>

@@ -83,7 +83,7 @@ export function IconSteps({ steps }: { steps: readonly { icon: IconName; title: 
 
 export function FactList({ facts }: { facts: readonly { name: string; does?: string; text: ReactNode }[] }) {
   return (
-    <dl className="divide-y divide-(--color-border) rounded-lg border border-(--color-border) bg-(--color-surface)">
+    <dl className="divide-y divide-(--color-border) rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel)">
       {facts.map(fact => (
         <div key={fact.name} className="grid gap-x-6 px-4 py-3 text-sm @sm:grid-cols-[16rem_minmax(0,1fr)]">
           <dt><strong className="font-semibold">{fact.name}</strong>{fact.does && ` ${fact.does}`}</dt>

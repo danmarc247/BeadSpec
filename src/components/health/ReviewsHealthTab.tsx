@@ -59,14 +59,14 @@ export function ReviewsHealthTab({ project }: { project: string }) {
                   active ? next.delete(kind) : next.add(kind)
                   return next
                 })}
-                className={`h-auto rounded px-2 py-1 ${active ? 'border-blue-800 bg-blue-950/30 text-blue-300' : 'border-(--color-border) text-(--color-fg-subtle)'}`}
+                className={`h-auto rounded px-2 py-1 ${active ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-fg)' : 'border-(--color-border) text-(--color-fg-subtle)'}`}
               >
                 {kind.replace('-review', '')}
               </Button>
             )
           })}
           <label className="sr-only" htmlFor="reviews-search">Search reviews</label>
-          <input id="reviews-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search reviews" className="rounded border border-(--color-border) bg-(--color-bg) px-3 py-2 text-sm" />
+          <input id="reviews-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search reviews" className="rounded-md border border-(--color-border-control) bg-(--color-bg) px-3 py-2 text-sm" />
         </div>
       </div>
       {query.isLoading ? <div className="text-sm text-(--color-fg-subtle)">Loading…</div> : rowsCount === 0 ? (
