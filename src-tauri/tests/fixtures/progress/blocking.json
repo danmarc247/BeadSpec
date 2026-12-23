@@ -1,0 +1,320 @@
+{
+ "list": [
+  {
+   "id": "sem-9ib.1",
+   "title": "c",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-12-23T08:01:57Z",
+   "updated_at": "2026-12-23T08:01:57Z",
+   "dependencies": [
+    {
+     "issue_id": "sem-9ib.1",
+     "depends_on_id": "sem-9ib",
+     "type": "parent-child",
+     "created_at": "2026-12-23T08:01:57Z",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0,
+   "parent": "sem-9ib"
+  },
+  {
+   "id": "sem-9ib",
+   "title": "p",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "created_at": "2026-12-23T08:01:56Z",
+   "updated_at": "2026-12-23T08:01:56Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "id": "sem-9lf",
+   "title": "waits for spawner",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-12-23T08:01:50Z",
+   "updated_at": "2026-12-23T08:01:50Z",
+   "dependencies": [
+    {
+     "issue_id": "sem-9lf",
+     "depends_on_id": "sem-iwa",
+     "type": "waits-for",
+     "created_at": "2026-12-23T08:01:51Z",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "id": "sem-iwa.1",
+   "title": "spawned child",
+   "status": "closed",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-12-23T08:01:47Z",
+   "updated_at": "2026-12-23T08:01:52Z",
+   "closed_at": "2026-12-23T08:01:52Z",
+   "close_reason": "Closed",
+   "dependencies": [
+    {
+     "issue_id": "sem-iwa.1",
+     "depends_on_id": "sem-iwa",
+     "type": "parent-child",
+     "created_at": "2026-12-23T08:01:47Z",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0,
+   "parent": "sem-iwa"
+  },
+  {
+   "id": "sem-iwa",
+   "title": "spawner",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "created_at": "2026-12-23T08:01:45Z",
+   "updated_at": "2026-12-23T08:01:45Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "id": "sem-bnn.1",
+   "title": "leaf in deferred",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-12-23T08:00:35Z",
+   "updated_at": "2026-12-23T08:00:35Z",
+   "dependencies": [
+    {
+     "issue_id": "sem-bnn.1",
+     "depends_on_id": "sem-bnn",
+     "type": "parent-child",
+     "created_at": "2026-12-23T08:00:35Z",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0,
+   "parent": "sem-bnn"
+  },
+  {
+   "id": "sem-bnn",
+   "title": "group deferred",
+   "status": "deferred",
+   "priority": 2,
+   "issue_type": "epic",
+   "created_at": "2026-12-23T08:00:33Z",
+   "updated_at": "2026-12-23T08:00:36Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "id": "sem-d8b.1",
+   "title": "leaf in it",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-12-23T08:00:31Z",
+   "updated_at": "2026-12-23T08:00:31Z",
+   "dependencies": [
+    {
+     "issue_id": "sem-d8b.1",
+     "depends_on_id": "sem-d8b",
+     "type": "parent-child",
+     "created_at": "2026-12-23T08:00:31Z",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0,
+   "parent": "sem-d8b"
+  },
+  {
+   "id": "sem-d8b",
+   "title": "group blocked by hand",
+   "status": "blocked",
+   "priority": 2,
+   "issue_type": "epic",
+   "created_at": "2026-12-23T08:00:29Z",
+   "updated_at": "2026-12-23T08:00:32Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "id": "sem-7fu",
+   "title": "waits",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-12-23T08:00:26Z",
+   "updated_at": "2026-12-23T08:00:26Z",
+   "dependencies": [
+    {
+     "issue_id": "sem-7fu",
+     "depends_on_id": "sem-n9x",
+     "type": "waits-for",
+     "created_at": "2026-12-23T08:00:28Z",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "id": "sem-dns",
+   "title": "conditional",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-12-23T08:00:24Z",
+   "updated_at": "2026-12-23T08:00:24Z",
+   "dependencies": [
+    {
+     "issue_id": "sem-dns",
+     "depends_on_id": "sem-n9x",
+     "type": "conditional-blocks",
+     "created_at": "2026-12-23T08:00:25Z",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "id": "sem-1k9",
+   "title": "deferred question",
+   "status": "deferred",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-12-23T08:00:21Z",
+   "updated_at": "2026-12-23T08:00:22Z",
+   "labels": [
+    "human"
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "id": "sem-n9x",
+   "title": "blocker",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-12-23T08:00:18Z",
+   "updated_at": "2026-12-23T08:00:18Z",
+   "dependency_count": 0,
+   "dependent_count": 1,
+   "comment_count": 0
+  },
+  {
+   "id": "sem-eh8.1.1",
+   "title": "leaf two levels down",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-12-23T08:00:09Z",
+   "updated_at": "2026-12-23T08:00:09Z",
+   "dependencies": [
+    {
+     "issue_id": "sem-eh8.1.1",
+     "depends_on_id": "sem-eh8.1",
+     "type": "parent-child",
+     "created_at": "2026-12-23T08:00:09Z",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0,
+   "parent": "sem-eh8.1"
+  },
+  {
+   "id": "sem-eh8.1",
+   "title": "middle group",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "created_at": "2026-12-23T08:00:06Z",
+   "updated_at": "2026-12-23T08:00:06Z",
+   "dependencies": [
+    {
+     "issue_id": "sem-eh8.1",
+     "depends_on_id": "sem-eh8",
+     "type": "parent-child",
+     "created_at": "2026-12-23T08:00:06Z",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0,
+   "parent": "sem-eh8"
+  },
+  {
+   "id": "sem-eh8",
+   "title": "outer group",
+   "status": "open",
+   "priority": 2,
+   "issue_type": "epic",
+   "created_at": "2026-12-23T08:00:03Z",
+   "updated_at": "2026-12-23T08:00:03Z",
+   "dependencies": [
+    {
+     "issue_id": "sem-eh8",
+     "depends_on_id": "sem-n9x",
+     "type": "blocks",
+     "created_at": "2026-12-23T08:00:19Z",
+     "metadata": "{}"
+    }
+   ],
+   "dependency_count": 1,
+   "dependent_count": 0,
+   "comment_count": 0
+  },
+  {
+   "id": "sem-uvm",
+   "title": "created with defer",
+   "status": "deferred",
+   "priority": 2,
+   "issue_type": "task",
+   "created_at": "2026-12-23T08:00:02Z",
+   "updated_at": "2026-12-23T08:00:02Z",
+   "defer_until": "2027-01-31T23:00:00Z",
+   "dependency_count": 0,
+   "dependent_count": 0,
+   "comment_count": 0
+  }
+ ],
+ "ready": [
+  "sem-7fu",
+  "sem-9ib",
+  "sem-9ib.1",
+  "sem-9lf",
+  "sem-bnn.1",
+  "sem-d8b.1",
+  "sem-iwa",
+  "sem-n9x"
+ ]
+}

@@ -1,0 +1,441 @@
+[
+ {
+  "id": "harbor-r3j",
+  "title": "OpenSpec: add-berth-reservations",
+  "status": "open",
+  "priority": 1,
+  "issue_type": "epic",
+  "created_at": "2026-12-23T07:41:24Z",
+  "updated_at": "2026-12-23T07:41:24Z",
+  "labels": [
+   "openspec:add-berth-reservations"
+  ],
+  "dependency_count": 0,
+  "dependent_count": 1,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-2lb",
+  "title": "Blocked by a deferred item",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "task",
+  "created_at": "2026-12-23T07:41:47Z",
+  "updated_at": "2026-12-23T07:41:47Z",
+  "dependencies": [
+   {
+    "issue_id": "harbor-2lb",
+    "depends_on_id": "harbor-jzs",
+    "type": "blocks",
+    "created_at": "2026-12-23T07:41:48Z",
+    "metadata": "{}"
+   }
+  ],
+  "dependency_count": 1,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-wisp-9l0",
+  "title": "Wisp",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "task",
+  "created_at": "2026-12-23T07:41:47Z",
+  "updated_at": "2026-12-23T07:41:47Z",
+  "ephemeral": true,
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-b8q",
+  "title": "Release molecule",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "molecule",
+  "created_at": "2026-12-23T07:41:46Z",
+  "updated_at": "2026-12-23T07:41:46Z",
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-xrg",
+  "title": "Review gate",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "gate",
+  "created_at": "2026-12-23T07:41:46Z",
+  "updated_at": "2026-12-23T07:41:46Z",
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-c17",
+  "title": "Reopened work",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "task",
+  "created_at": "2026-12-23T07:41:44Z",
+  "updated_at": "2026-12-23T07:41:45Z",
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-258",
+  "title": "Upgrade to Postgres 18",
+  "status": "blocked",
+  "priority": 2,
+  "issue_type": "chore",
+  "created_at": "2026-12-23T07:41:43Z",
+  "updated_at": "2026-12-23T07:41:43Z",
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-68v",
+  "title": "Beta launch",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "milestone",
+  "created_at": "2026-12-23T07:41:41Z",
+  "updated_at": "2026-12-23T07:41:41Z",
+  "due_at": "2027-01-14T23:00:00Z",
+  "dependencies": [
+   {
+    "issue_id": "harbor-68v",
+    "depends_on_id": "harbor-r3j",
+    "type": "blocks",
+    "created_at": "2026-12-23T07:41:42Z",
+    "metadata": "{}"
+   }
+  ],
+  "dependency_count": 1,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-lrs",
+  "title": "Pick a logo",
+  "status": "closed",
+  "priority": 2,
+  "issue_type": "decision",
+  "created_at": "2026-12-23T07:41:40Z",
+  "updated_at": "2026-12-23T07:41:40Z",
+  "closed_at": "2026-12-23T07:41:40Z",
+  "close_reason": "Dismissed",
+  "labels": [
+   "human"
+  ],
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-awn",
+  "title": "Decide retention period",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "decision",
+  "created_at": "2026-12-23T07:41:39Z",
+  "updated_at": "2026-12-23T07:41:39Z",
+  "labels": [
+   "human"
+  ],
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-sl8",
+  "title": "Choose map provider",
+  "status": "closed",
+  "priority": 2,
+  "issue_type": "decision",
+  "created_at": "2026-12-23T07:41:39Z",
+  "updated_at": "2026-12-23T07:41:40Z",
+  "closed_at": "2026-12-23T07:41:40Z",
+  "close_reason": "Responded",
+  "labels": [
+   "human"
+  ],
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 1,
+  "comments_omitted": true
+ },
+ {
+  "id": "harbor-r0i",
+  "title": "Typo report",
+  "status": "closed",
+  "priority": 2,
+  "issue_type": "bug",
+  "created_at": "2026-12-23T07:41:38Z",
+  "updated_at": "2026-12-23T07:41:38Z",
+  "closed_at": "2026-12-23T07:41:38Z",
+  "close_reason": "wontfix: not a bug",
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-31u",
+  "title": "Overlap bug again",
+  "status": "closed",
+  "priority": 2,
+  "issue_type": "bug",
+  "created_at": "2026-12-23T07:41:37Z",
+  "updated_at": "2026-12-23T07:41:37Z",
+  "closed_at": "2026-12-23T07:41:37Z",
+  "dependencies": [
+   {
+    "issue_id": "harbor-31u",
+    "depends_on_id": "harbor-r3j.2",
+    "type": "duplicates",
+    "created_at": "2026-12-23T07:41:37Z",
+    "metadata": "{}"
+   }
+  ],
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-r3j.5",
+  "title": "Old calendar idea",
+  "status": "closed",
+  "priority": 2,
+  "issue_type": "task",
+  "created_at": "2026-12-23T07:41:36Z",
+  "updated_at": "2026-12-23T07:41:36Z",
+  "closed_at": "2026-12-23T07:41:36Z",
+  "labels": [
+   "openspec:add-berth-reservations"
+  ],
+  "dependencies": [
+   {
+    "issue_id": "harbor-r3j.5",
+    "depends_on_id": "harbor-r3j.3",
+    "type": "supersedes",
+    "created_at": "2026-12-23T07:41:36Z",
+    "metadata": "{}"
+   },
+   {
+    "issue_id": "harbor-r3j.5",
+    "depends_on_id": "harbor-r3j",
+    "type": "parent-child",
+    "created_at": "2026-12-23T07:41:36Z",
+    "metadata": "{}"
+   }
+  ],
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0,
+  "parent": "harbor-r3j"
+ },
+ {
+  "id": "harbor-jzs",
+  "title": "Someday",
+  "status": "deferred",
+  "priority": 2,
+  "issue_type": "task",
+  "created_at": "2026-12-23T07:41:35Z",
+  "updated_at": "2026-12-23T07:41:35Z",
+  "dependency_count": 0,
+  "dependent_count": 1,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-79m",
+  "title": "Offline tablets",
+  "status": "deferred",
+  "priority": 2,
+  "issue_type": "feature",
+  "created_at": "2026-12-23T07:41:33Z",
+  "updated_at": "2026-12-23T07:41:34Z",
+  "defer_until": "2027-01-31T23:00:00Z",
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-slt",
+  "title": "Leaf feature, no children",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "feature",
+  "created_at": "2026-12-23T07:41:31Z",
+  "updated_at": "2026-12-23T07:41:31Z",
+  "labels": [
+   "openspec:add-berth-reservations"
+  ],
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0
+ },
+ {
+  "id": "harbor-r3j.4.2",
+  "title": "Calendar drag and drop",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "task",
+  "created_at": "2026-12-23T07:41:30Z",
+  "updated_at": "2026-12-23T07:41:30Z",
+  "labels": [
+   "openspec:add-berth-reservations"
+  ],
+  "dependencies": [
+   {
+    "issue_id": "harbor-r3j.4.2",
+    "depends_on_id": "harbor-r3j.4",
+    "type": "parent-child",
+    "created_at": "2026-12-23T07:41:30Z",
+    "metadata": "{}"
+   }
+  ],
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0,
+  "parent": "harbor-r3j.4"
+ },
+ {
+  "id": "harbor-r3j.4.1",
+  "title": "Calendar month layout",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "task",
+  "created_at": "2026-12-23T07:41:29Z",
+  "updated_at": "2026-12-23T07:41:29Z",
+  "labels": [
+   "openspec:add-berth-reservations"
+  ],
+  "dependencies": [
+   {
+    "issue_id": "harbor-r3j.4.1",
+    "depends_on_id": "harbor-r3j.4",
+    "type": "parent-child",
+    "created_at": "2026-12-23T07:41:29Z",
+    "metadata": "{}"
+   }
+  ],
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0,
+  "parent": "harbor-r3j.4"
+ },
+ {
+  "id": "harbor-r3j.4",
+  "title": "Calendar view",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "epic",
+  "created_at": "2026-12-23T07:41:28Z",
+  "updated_at": "2026-12-23T07:41:28Z",
+  "labels": [
+   "openspec:add-berth-reservations"
+  ],
+  "dependencies": [
+   {
+    "issue_id": "harbor-r3j.4",
+    "depends_on_id": "harbor-r3j",
+    "type": "parent-child",
+    "created_at": "2026-12-23T07:41:28Z",
+    "metadata": "{}"
+   }
+  ],
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0,
+  "parent": "harbor-r3j"
+ },
+ {
+  "id": "harbor-r3j.3",
+  "title": "2.1 Search endpoint",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "task",
+  "created_at": "2026-12-23T07:41:27Z",
+  "updated_at": "2026-12-23T07:41:27Z",
+  "labels": [
+   "openspec:add-berth-reservations"
+  ],
+  "dependencies": [
+   {
+    "issue_id": "harbor-r3j.3",
+    "depends_on_id": "harbor-r3j.2",
+    "type": "blocks",
+    "created_at": "2026-12-23T07:41:33Z",
+    "metadata": "{}"
+   },
+   {
+    "issue_id": "harbor-r3j.3",
+    "depends_on_id": "harbor-r3j",
+    "type": "parent-child",
+    "created_at": "2026-12-23T07:41:27Z",
+    "metadata": "{}"
+   }
+  ],
+  "dependency_count": 1,
+  "dependent_count": 0,
+  "comment_count": 0,
+  "parent": "harbor-r3j"
+ },
+ {
+  "id": "harbor-r3j.2",
+  "title": "1.2 Reject overlapping reservations",
+  "status": "in_progress",
+  "priority": 2,
+  "issue_type": "task",
+  "assignee": "maya",
+  "created_at": "2026-12-23T07:41:26Z",
+  "updated_at": "2026-12-23T07:41:32Z",
+  "started_at": "2026-12-23T07:41:32Z",
+  "labels": [
+   "openspec:add-berth-reservations"
+  ],
+  "dependencies": [
+   {
+    "issue_id": "harbor-r3j.2",
+    "depends_on_id": "harbor-r3j",
+    "type": "parent-child",
+    "created_at": "2026-12-23T07:41:26Z",
+    "metadata": "{}"
+   }
+  ],
+  "dependency_count": 0,
+  "dependent_count": 1,
+  "comment_count": 0,
+  "parent": "harbor-r3j"
+ },
+ {
+  "id": "harbor-r3j.1",
+  "title": "1.1 Add reservation table",
+  "status": "closed",
+  "priority": 2,
+  "issue_type": "task",
+  "created_at": "2026-12-23T07:41:25Z",
+  "updated_at": "2026-12-23T07:41:31Z",
+  "closed_at": "2026-12-23T07:41:31Z",
+  "close_reason": "Implemented",
+  "labels": [
+   "openspec:add-berth-reservations"
+  ],
+  "dependencies": [
+   {
+    "issue_id": "harbor-r3j.1",
+    "depends_on_id": "harbor-r3j",
+    "type": "parent-child",
+    "created_at": "2026-12-23T07:41:25Z",
+    "metadata": "{}"
+   }
+  ],
+  "dependency_count": 0,
+  "dependent_count": 0,
+  "comment_count": 0,
+  "parent": "harbor-r3j"
+ }
+]

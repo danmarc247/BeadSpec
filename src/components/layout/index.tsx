@@ -17,6 +17,7 @@ import { ActivityFeed } from '../activity-feed/ActivityFeed'
 import { ProcessBrowser } from '../process-browser/ProcessBrowser'
 import { MemoryBrowser } from '../memory-browser/MemoryBrowser'
 import { GasCityView } from '../gas-city/GasCityView'
+import { ProgressView } from '../progress/ProgressView'
 import { RigBadge } from '../gas-city/RigBadge'
 import { GitnexusBadge } from '../gitnexus/GitnexusBadge'
 import { SessionsTab } from '../health/SessionsTab'
@@ -78,6 +79,7 @@ export function AppLayout() {
   const onMouseUp = useCallback(() => { dragging.current = false }, [])
 
   const openspecEnabled = settings.features.openspec
+  const isProgressView = state.view === 'progress'
   const isHealthView = state.view === 'health'
   const isChangesView = state.view === 'changes'
   const isActivityView = state.view === 'activity'
@@ -94,7 +96,11 @@ export function AppLayout() {
       onMouseUp={onMouseUp}
     >
         <TopBar />
-        {isHealthView ? (
+        {isProgressView ? (
+          <div className="flex-1 overflow-hidden">
+            <ProgressView />
+          </div>
+        ) : isHealthView ? (
           <div className="flex-1 overflow-hidden">
             <HealthPanel />
           </div>

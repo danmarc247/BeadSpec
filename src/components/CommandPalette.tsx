@@ -90,6 +90,10 @@ export function CommandPalette() {
       type: 'view', id: 'view-ready', label: 'Ready to Start view',
       action: () => { close(); setState({ view: 'ready' }) }
     },
+    {
+      type: 'view', id: 'view-progress', label: 'Progress — plans, completion, and active work',
+      action: () => { close(); setState({ view: 'progress' }) }
+    },
   ]
 
   const filtered = actions.filter(r => fuzzyMatch(r.label, query))

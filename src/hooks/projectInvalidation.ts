@@ -8,7 +8,7 @@ const ISSUE_QUERY_FAMILIES = new Set([
   'tasks', 'ready', 'task', 'task-history', 'doltHistory', 'task-summaries', 'task-counts', 'store-health',
   'search', 'breadcrumb-titles', 'lineage-deps', 'lineage-dependents', 'dep-graph',
   'epicSnapshot', 'epicChildren',
-  'ready-issues', 'progress-dashboard', 'reviews',
+  'ready-issues', 'progress', 'progress-dashboard', 'reviews',
   'openspec-change-summaries', 'openspec-beads-progress', 'openspec-dependencies',
   'openspec-progress', 'openspec-changes', 'openspec-artifact', 'openspec-doc', 'openspec-specs',
   'spec-change', 'spec-review', 'spec-plan', 'spec-list',
