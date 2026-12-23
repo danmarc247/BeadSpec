@@ -165,7 +165,7 @@ test('leaves room for the status counts in the top bar at 1280 pixels', async ({
   await openDemo({ finished: 'history' })
   const lastCount = page.getByRole('button', { name: /^Closed: \d+$/i })
   const counts = (await lastCount.boundingBox())!
-  const next = (await page.getByRole('button', { name: /decisions$/ }).boundingBox())!
+  const next = (await page.getByLabel('Live refresh controls').boundingBox())!
   expect(counts.x + counts.width).toBeLessThanOrEqual(next.x)
   expect(Math.abs(counts.y + counts.height / 2 - (next.y + next.height / 2))).toBeLessThan(8)
 })
