@@ -13,7 +13,7 @@ The switches are in **Settings → Your view** and take effect at once:
 
 ## Binary paths
 
-If a program is not on your `PATH`, enter its full path in **Settings → Binary Paths**. An empty field means that the program is looked up on the `PATH`. A new path for `dolt` takes effect after BeadSpec is restarted.
+If a program is not on your `PATH`, enter its full path in **Settings → Binary Paths**. An empty field means that the program is looked up on the `PATH`. The field `dolt` has no effect at present.
 
 ## OpenSpec
 

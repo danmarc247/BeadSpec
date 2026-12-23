@@ -81,7 +81,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 
 | Option | Values (first is the default) |
 |---|---|
-| `scenario` | `default`, `no-project`, `first-run` (opens the setup), `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `recovery`, `bd-missing`, `all-closed` (every issue is finished) |
+| `scenario` | `default`, `no-project`, `first-run` (opens the setup), `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `recovery` (a dialog that the desktop app does not open), `bd-missing`, `all-closed` (every issue is finished) |
 | `theme` | `dark`, `oled`, `light`, `cream`, `system` |
 | `density` | `default`, `compact`, `comfortable` |
 | `issues` | Number of extra generated issues, such as `5000` |

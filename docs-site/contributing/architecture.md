@@ -28,13 +28,13 @@ beadspec/
 │   │   ├── commands/     # Tauri IPC command handlers
 │   │   │   ├── app.rs        # Focus, tray badge, zoom, shortcuts
 │   │   │   ├── openspec.rs   # OpenSpec integration commands
-│   │   │   └── recovery.rs   # Dolt health probe and recovery
+│   │   │   └── recovery.rs   # Dolt health probe and recovery (not used in normal operation)
 │   │   ├── db/           # Project registry, journal sync and filesystem watchers
 │   │   ├── follow/       # Private channel through which beadspec-mcp asks the window to show something
 │   │   ├── agents/       # Sets up coding agents: skill and MCP entry, with a list of what BeadSpec wrote
 │   │   ├── mcp/          # MCP server for coding agents (the program beadspec-mcp)
 │   │   ├── notifications/ # Notification manager
-│   │   ├── recovery_log.rs # Recovery event log
+│   │   ├── recovery_log.rs # Log of the recovery code (not written in normal operation)
 │   │   ├── tray/         # System tray
 │   │   ├── settings.rs   # App settings persistence
 │   │   └── lib.rs        # Tauri setup, plugin registration, command registration
@@ -86,7 +86,7 @@ Layout is persisted to `layout.json` via `workspacePersist.ts` and restored on b
 
 `src/stores/settingsStore.ts` uses `@tauri-apps/plugin-store` to persist settings to `settings.json` in the app config directory. Settings include:
 - `features.openspec` / `features.ruflo` — feature flag toggles
-- `binaryPaths.bd/openspec/ruflo/dolt` — path overrides
+- `binaryPaths.bd/openspec/ruflo/gitnexus` — path overrides (`dolt` is stored too, but not used)
 - `actor` — identity for Focus view
 - `quickCaptureShortcut` — global shortcut string
 - `density` / `zoom` — appearance
@@ -120,7 +120,7 @@ Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 `focus_main_window`, `update_tray_badge`, `set_start_at_login` *(stub — not yet implemented)*, `launch_to_tray`, `get_shortcut_status`, `register_quick_capture_shortcut`, `validate_binary_path`
 
 **Recovery**
-`probe_dolt_health`, `attempt_dolt_recovery`
+`probe_dolt_health`, `attempt_dolt_recovery`. Only the recovery dialog calls the second one, and nothing in the app opens that dialog. If a project does not open, the page with the reason is shown instead.
 
 **External bd tools**
 `bd_preflight`, `bd_doctor`, `bd_lint`, `bd_stale`, `bd_orphans`, `bd_formula_list`, `bd_formula_pour`, `bd_human_list`, `bd_human_respond`, `bd_human_dismiss`
@@ -139,7 +139,7 @@ Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 | Layer | Technology |
 |---|---|
 | App shell | Tauri 2.0 |
-| Rust backend | `reqwest` for Beads HTTP, `sqlx` for recovery diagnostics, `specta`, `tauri-specta`, `tokio` |
+| Rust backend | `reqwest` for Beads HTTP, `sqlx` for its date types and the unused recovery code, `specta`, `tauri-specta`, `tokio` |
 | IPC bindings | Auto-generated via `specta` / `tauri-specta` |
 | Frontend | React 19, TypeScript, Vite 8 |
 | Server state | TanStack Query |

@@ -21,16 +21,15 @@ export function ConnectingOverlay() {
   if (!connecting) return null
 
   const projectName = projectBaseName(connecting.path)
-  // Healthy dolt cold-starts in 1–3 s. Anything past ~5 s means we're likely
-  // retrying or hitting a locked database; surface that to the user.
+  // Beads normally answers within a few seconds. After that, say that it is slow.
   const detail =
     elapsed < 3
-      ? 'Starting the Dolt database server…'
+      ? 'Opening the project with Beads…'
       : elapsed < 10
-        ? 'Taking longer than usual. Still trying…'
+        ? 'This is taking longer than usual.'
         : elapsed < 90
-          ? 'The database is not ready yet. Trying again.'
-          : 'The database has not answered for 90 seconds. If the connection fails, the reason is shown here.'
+          ? 'Beads has not answered yet.'
+          : 'Beads has not answered for 90 seconds. If the connection fails, the reason is shown here.'
 
   return (
     <div

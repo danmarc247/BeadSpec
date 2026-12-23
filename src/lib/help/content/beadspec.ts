@@ -368,7 +368,7 @@ BeadSpec checks the folder before it opens it, and offers to set up Beads in an 
 
 Choose the project again when it is fixed.`,
       },
-      keywords: ['connection failed', 'cannot connect', 'project not connected', 'recovery', 'dolt'],
+      keywords: ['connection failed', 'cannot connect', 'project not connected', 'dolt'],
       related: ['beadspec.bd-missing', 'beads.old-database', 'beadspec.health'],
       commands: [{ command: 'bd list', does: 'Lists the issues, or says what is wrong.', changes: null }],
       source: { label: 'Troubleshooting', url: `${GUIDE}/troubleshooting` },

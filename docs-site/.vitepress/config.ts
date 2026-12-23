@@ -46,7 +46,6 @@ export default defineConfig({
           { text: 'Quick Capture', link: '/guide/features/quick-capture' },
           { text: 'System Tray', link: '/guide/features/tray' },
           { text: 'Notifications', link: '/guide/features/notifications' },
-          { text: 'Recovery', link: '/guide/features/recovery' },
           { text: 'Settings', link: '/guide/features/settings' },
           { text: 'Learn', link: '/guide/features/learn' },
           { text: 'Help', link: '/guide/features/help' },
