@@ -182,6 +182,7 @@ describe.skipIf(!hasBd).each(TRACKER_IDS)('bd %s', id => {
     expect(created).toMatchObject({ title, assignee: null })
     expect(external_ref).toContain(harness.mock.urlOf(created.number))
 
+    await afterSync()
     await project.bd('update', OPEN_BEAD, '--title', 'Find free berths')
     expect((await project.push([OPEN_BEAD])).code).toBe(0)
     expect(harness.mock.issues()).toHaveLength(count + 1)
