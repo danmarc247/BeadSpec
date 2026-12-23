@@ -16,7 +16,7 @@ test('side panels reach from the top to the bottom of the window', async ({ page
   await openDemo()
   await openView(page, 'Memory')
   await page.getByRole('button', { name: /^branch:main \(/ }).click()
-  await page.getByRole('button', { name: /^branch:main\|.*exclusion constraint/ }).first().click()
+  await page.getByRole('button', { name: /^branch:main,.*type:trajectory/ }).first().click()
   const panel = page.getByRole('dialog')
   await expect.poll(() => box(panel)).toMatchObject({ y: 0, height: 800 })
   await page.keyboard.press('Escape')

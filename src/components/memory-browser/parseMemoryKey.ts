@@ -13,9 +13,15 @@ export interface MemoryFacets {
   rest: Record<string, string>
 }
 
+/** The parts of a key such as `branch:main,type:note`, or of an older one with `|`. */
+export const keyParts = (key: string) => key.split(key.includes('|') ? '|' : ',')
+
+/** Ruflo refuses the older `|` in new keys. */
+export const KEY_SEPARATOR = ','
+
 export function parseMemoryKey(key: string): MemoryFacets {
   const facets: MemoryFacets = { raw: key, rest: {} }
-  for (const segment of key.split('|')) {
+  for (const segment of keyParts(key)) {
     const idx = segment.indexOf(':')
     if (idx <= 0) continue
     const name = segment.slice(0, idx)
@@ -37,5 +43,5 @@ export function parseMemoryKey(key: string): MemoryFacets {
 
 /** A memory key as it is shown when Git details are hidden: without its branch, worktree and repo parts. */
 export function keyWithoutGit(key: string): string {
-  return key.split('|').filter(part => !isGitContextLabel(part)).join('|') || 'other'
+  return keyParts(key).filter(part => !isGitContextLabel(part)).join(KEY_SEPARATOR) || 'other'
 }

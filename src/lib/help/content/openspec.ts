@@ -118,7 +118,24 @@ The tasks in the plan and the issues are two lists. If their numbers differ, ask
 From then on there are two lists, \`tasks.md\` and Beads. Give an issue that you add later the same label, so that it is counted with the change.`,
       },
       keywords: ['import', 'tasks', 'epic', 'create issues'],
-      related: ['beads.epic', 'openspec.change'],
+      related: ['beads.epic', 'openspec.change', 'openspec.differences'],
+    },
+    {
+      id: 'openspec.differences',
+      kind: 'explain',
+      title: 'When tasks and issues differ',
+      text: {
+        manager: `A plan has two lists that say what is done: its tasks, which are ticked, and the issues, which are closed. Sometimes they disagree. A task is ticked while its issue is still open, for example.
+
+BeadSpec shows both facts and leaves the choice to you. Ask whoever did the work. If it is done, choose **Close issue**; you can undo that. If it is not, the tick has to go, and somebody has to remove it in the plan.`,
+        developer: `BeadSpec ticks a task in \`tasks.md\` when all its issues are closed, except in SSH projects. It never removes a tick, because a person or an agent set it for a reason.
+
+A tick on a task whose issue is still open is therefore shown in the overview of the change and in the issue. **Close issue** closes it like anywhere else, with undo. If the work is not done, remove the tick in \`tasks.md\` yourself.
+
+BeadSpec also lists tasks that were rewritten, removed or that fit several issues. It cannot settle those for you.`,
+      },
+      keywords: ['drift', 'mismatch', 'ticked', 'checkbox', 'tasks.md', 'sync', 'disagree', 'out of sync'],
+      related: ['openspec.import', 'openspec.change'],
     },
     {
       id: 'openspec.archive',

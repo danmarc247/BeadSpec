@@ -144,8 +144,8 @@ It needs a token that may read issues. BeadSpec keeps the token in memory until 
       kind: 'explain',
       title: 'Memory: notes that agents keep',
       text: {
-        manager: 'Memory shows notes that coding agents saved with a tool called Ruflo. It appears only when that tool is installed. It is mostly useful for developers.',
-        developer: 'Memory shows what agents saved with Ruflo, grouped by the parts of each key. It appears only when Ruflo is installed and switched on in Settings > Your view.',
+        manager: 'Memory shows notes that coding agents saved for this project with a tool called Ruflo. It appears only when that tool is installed. It is mostly useful for developers.',
+        developer: 'Memory shows what agents saved with Ruflo in the open project, grouped by the parts of each key. It appears only when Ruflo is installed and switched on in Settings > Your view. A project inside WSL needs Ruflo inside WSL. SSH projects are not supported.\n\n**Home folder** shows notes that BeadSpec 0.3 and older kept there.',
       },
       keywords: ['ruflo', 'agentdb', 'notes', 'namespace'],
       related: ['beadspec.modules'],

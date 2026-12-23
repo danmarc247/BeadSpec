@@ -126,13 +126,13 @@ Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 `bd_preflight`, `bd_doctor`, `bd_lint`, `bd_stale`, `bd_orphans`, `bd_formula_list`, `bd_formula_pour`, `bd_human_list`, `bd_human_respond`, `bd_human_dismiss`
 
 **Ruflo (optional)**
-`ruflo_memory_search`, `ruflo_version_probe`
+`ruflo_version_probe`, `ruflo_memory_list`, `ruflo_memory_text`, `ruflo_memory_search`, `ruflo_memory_store`, `ruflo_memory_delete`, `read_ruflo_events`. All of them run Ruflo through `src-tauri/src/ruflo.rs`, in the project folder.
 
 **Workspace context**
 `get_workspace_context`, `get_git_refs_for_issue`, `get_dolt_history_for_issue`
 
 **OpenSpec (optional)**
-`list_changes`, `read_change_artifact`, `get_change_progress`, `run_openspec_validate`, `import_change_to_beads`, `reconcile_openspec_checkboxes`
+`list_changes`, `read_change_artifact`, `get_change_progress`, `run_openspec_validate`, `import_change_to_beads`, `reconcile_openspec_checkboxes`, `list_plan_differences`
 
 ## Technology stack
 
