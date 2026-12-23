@@ -86,11 +86,15 @@ fn parse_options(args: impl IntoIterator<Item = String>) -> Result<Start, String
     Ok(Start::Serve(options))
 }
 
-/// Whether the person has this project in BeadSpec, or keeps it where BeadSpec looks.
-pub(crate) async fn is_known_project(path: &str, data_dir: &std::path::Path) -> bool {
+/// The path the app uses for a project that the person has in BeadSpec, or keeps where
+/// BeadSpec looks.
+pub(crate) async fn known_project_path(path: &str, data_dir: &std::path::Path) -> Option<String> {
     // Looking for projects can take seconds with WSL, and most are saved.
-    Known::saved(data_dir).find(path).is_ok()
-        || Known::load(&[], Some(data_dir)).await.find(path).is_ok()
+    let project = match Known::saved(data_dir).at_path(path) {
+        Some(project) => Some(project),
+        None => Known::load(&[], Some(data_dir)).await.at_path(path),
+    };
+    project.map(|project| project.path)
 }
 
 /// Everything the tools share.
@@ -101,6 +105,8 @@ struct Server {
     /// Projects named at the start.
     named: Vec<Project>,
     current: Mutex<Option<Project>>,
+    /// As last read.
+    settings: Mutex<Option<StoredSettings>>,
     /// Counts the changes of the offered tools.
     offer: watch::Sender<u64>,
     registry: ProjectRegistry,
@@ -133,6 +139,7 @@ impl Server {
             data_dir: crate::paths::app_data_dir(),
             named,
             current: Mutex::new(current),
+            settings: Mutex::default(),
             offer: watch::channel(0).0,
             registry: ProjectRegistry::new(),
             gas: GasCity::default(),
@@ -141,10 +148,23 @@ impl Server {
 
     /// Read on every call: the person may change them in the app at any time.
     fn settings(&self) -> StoredSettings {
-        self.data_dir
-            .as_deref()
-            .map(crate::settings::read_settings)
-            .unwrap_or_default()
+        let Some(data_dir) = self.data_dir.as_deref() else {
+            return StoredSettings::default();
+        };
+        let read = || crate::settings::read_settings(data_dir);
+        let found = read().or_else(|| {
+            // The app may be writing them right now.
+            std::thread::sleep(Duration::from_millis(30));
+            read()
+        });
+        let mut last = self
+            .settings
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if found.is_some() {
+            *last = found;
+        }
+        last.clone().unwrap_or_else(StoredSettings::all_off)
     }
 
     fn current(&self) -> Option<Project> {
@@ -252,9 +272,14 @@ async fn asked_to_stop() {
     #[cfg(unix)]
     {
         use tokio::signal::unix::{signal, SignalKind};
-        if let Ok(mut terminate) = signal(SignalKind::terminate()) {
+        let signals = (
+            signal(SignalKind::terminate()),
+            signal(SignalKind::hangup()),
+        );
+        if let (Ok(mut terminate), Ok(mut hangup)) = signals {
             tokio::select! {
                 _ = terminate.recv() => {}
+                _ = hangup.recv() => {}
                 _ = tokio::signal::ctrl_c() => {}
             }
             return;
@@ -276,9 +301,24 @@ async fn serve(options: Options) -> Result<(), String> {
         () = asked_to_stop() => {}
     }
     // Projects may have a Beads server of their own, which must not outlive this program.
-    server.registry.stop_all().await;
+    // A program that hangs must not hold this up: a client soon kills what does not end, and
+    // then nothing stops the programs started here. They end when the runtime does.
+    tokio::time::timeout(Duration::from_secs(3), server.registry.stop_all())
+        .await
+        .ok();
     Ok(())
 }
+
+/// Set for an agent of Gas City or a Git hook, these would make `bd` and `git` work on that
+/// project's data, whatever project was chosen here.
+const OTHER_PROJECT: [&str; 6] = [
+    "BEADS_DIR",
+    "BEADS_DOLT_SERVER_DATABASE",
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_COMMON_DIR",
+    "GIT_INDEX_FILE",
+];
 
 pub fn run() -> ExitCode {
     let options = match parse_options(std::env::args().skip(1)) {
@@ -293,6 +333,9 @@ pub fn run() -> ExitCode {
         }
     };
     // Before any other thread runs: this may change the environment.
+    for name in OTHER_PROJECT {
+        std::env::remove_var(name);
+    }
     crate::env_fix::complete_path(&["bd", "openspec"]);
     let runtime = match tokio::runtime::Runtime::new() {
         Ok(runtime) => runtime,

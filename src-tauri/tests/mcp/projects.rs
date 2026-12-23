@@ -193,3 +193,22 @@ fn switched_off_modules_offer_no_tools() {
     );
     assert!(!client.tool_names().contains(&"change_list".to_owned()));
 }
+
+/// The app may be writing the file, or a setting may have a value this version does not know.
+#[test]
+fn a_module_stays_off_while_the_settings_cannot_be_read() {
+    let home = Home::new();
+    let project = home.project("alpha");
+    std::fs::create_dir(project.join("openspec")).unwrap();
+    let off = json!({"enableOpenSpec": false});
+    home.store(
+        "settings.json",
+        json!({"modules": off, "settings": {"zoom": "large"}}),
+    );
+    let mut client = home.start(&project, &[]);
+    assert_eq!(client.fail("change_list", json!({}))["code"], "module_off");
+    write(&home.data(), "settings.json", "{\"modu");
+    assert_eq!(client.fail("change_list", json!({}))["code"], "module_off");
+    let mut client = home.start(&project, &[]);
+    assert_eq!(client.fail("change_list", json!({}))["code"], "module_off");
+}

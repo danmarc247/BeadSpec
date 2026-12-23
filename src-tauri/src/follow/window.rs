@@ -44,15 +44,20 @@ pub async fn stop(app: &AppHandle) {
     app.state::<Follow>().0.lock().await.take();
 }
 
-async fn show(app: AppHandle, request: FocusRequest) -> Outcome {
+async fn show(app: AppHandle, mut request: FocusRequest) -> Outcome {
     if !is_on(&app) {
         return Outcome::Off;
     }
     let Ok(data_dir) = app.path().app_data_dir() else {
         return Outcome::UnknownProject;
     };
-    if !crate::mcp::is_known_project(&request.project_path, &data_dir).await {
-        return Outcome::UnknownProject;
+    match crate::mcp::known_project_path(&request.project_path, &data_dir).await {
+        Some(path) => request.project_path = path,
+        None => return Outcome::UnknownProject,
+    }
+    // Looking for the project can take seconds.
+    if !is_on(&app) {
+        return Outcome::Off;
     }
     // The window stays where it is: an agent must not take the keyboard away from the person.
     let open = app.get_webview_window("main").is_some();

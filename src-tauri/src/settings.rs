@@ -88,6 +88,14 @@ pub struct ModuleSwitches {
     pub enable_git_code_views: bool,
 }
 
+impl ModuleSwitches {
+    const ALL_OFF: Self = Self {
+        enable_open_spec: false,
+        enable_gas_city: false,
+        enable_git_code_views: false,
+    };
+}
+
 impl Default for ModuleSwitches {
     fn default() -> Self {
         Self {
@@ -100,24 +108,50 @@ impl Default for ModuleSwitches {
 
 /// Mirrors the file layout written by @tauri-apps/plugin-store:
 /// `{ "settings": { ... }, "modules": { ... } }`
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
+#[derive(Debug, Clone, Default)]
 pub struct StoredSettings {
     pub settings: AppSettings,
     pub modules: ModuleSwitches,
 }
 
-/// Read the settings in the app's data folder. Anything missing or unreadable is the default.
-pub fn read_settings(data_dir: &Path) -> StoredSettings {
-    std::fs::read_to_string(data_dir.join("settings.json"))
-        .ok()
-        .and_then(|content| serde_json::from_str(&content).ok())
-        .unwrap_or_default()
+impl StoredSettings {
+    /// For a program that cannot tell what the person switched off.
+    pub fn all_off() -> Self {
+        Self {
+            settings: AppSettings::default(),
+            modules: ModuleSwitches::ALL_OFF,
+        }
+    }
+}
+
+/// Read the settings in the app's data folder. Missing ones are the default. `None` means that
+/// the file cannot be read, which also happens for a moment while the app writes it.
+pub fn read_settings(data_dir: &Path) -> Option<StoredSettings> {
+    let content = match std::fs::read_to_string(data_dir.join("settings.json")) {
+        Ok(content) => content,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Some(StoredSettings::default())
+        }
+        Err(_) => return None,
+    };
+    let mut store: serde_json::Map<String, serde_json::Value> =
+        serde_json::from_str(&content).ok()?;
+    // Each on its own, so that one unknown value does not switch a module back on.
+    let settings = store.remove("settings").map(serde_json::from_value);
+    let modules = store.remove("modules").map(serde_json::from_value);
+    Some(StoredSettings {
+        settings: settings.and_then(Result::ok).unwrap_or_default(),
+        modules: modules.map_or_else(ModuleSwitches::default, |modules| {
+            modules.unwrap_or(ModuleSwitches::ALL_OFF)
+        }),
+    })
 }
 
 pub fn load_settings(app: &AppHandle) -> AppSettings {
     app.path()
         .app_data_dir()
-        .map(|dir| read_settings(&dir).settings)
+        .ok()
+        .and_then(|dir| read_settings(&dir))
+        .map(|stored| stored.settings)
         .unwrap_or_default()
 }

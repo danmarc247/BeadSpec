@@ -112,18 +112,23 @@ impl Known {
         Self(projects)
     }
 
-    /// By id, path or name. The answer for a path that exists but is not known is the same as
-    /// for one that does not exist.
-    pub fn find(&self, wanted: &str) -> Result<Project, Problem> {
+    /// Only by path or address.
+    pub fn at_path(&self, wanted: &str) -> Option<Project> {
         let path = Path::new(wanted)
             .is_absolute()
             .then(|| canonical_path(wanted).ok())
             .flatten();
-        let exact = self.0.iter().find(|project| {
-            project.id == wanted || project.path == wanted || Some(&project.path) == path.as_ref()
-        });
-        if let Some(project) = exact {
-            return Ok(project.clone());
+        let fits =
+            |project: &&Project| project.path == wanted || Some(&project.path) == path.as_ref();
+        self.0.iter().find(fits).cloned()
+    }
+
+    /// By id, path or name. The answer for a path that exists but is not known is the same as
+    /// for one that does not exist.
+    pub fn find(&self, wanted: &str) -> Result<Project, Problem> {
+        let by_id = self.0.iter().find(|project| project.id == wanted);
+        if let Some(project) = by_id.cloned().or_else(|| self.at_path(wanted)) {
+            return Ok(project);
         }
         let mut named = self.0.iter().filter(|project| project.name == wanted);
         match (named.next(), named.next()) {
@@ -380,6 +385,13 @@ mod tests {
         let project = Project::at(&real.to_string_lossy(), None).unwrap();
         let known = Known(vec![project.clone()]);
         let link = dir.path().join("link");
-        assert_eq!(known.find(&link.to_string_lossy()), Ok(project));
+        assert_eq!(known.find(&link.to_string_lossy()), Ok(project.clone()));
+        // The window opens what it is given, so it must get the path and nothing else.
+        assert_eq!(
+            known.at_path(&link.to_string_lossy()),
+            Some(project.clone())
+        );
+        assert_eq!(known.at_path(&project.name), None);
+        assert_eq!(known.at_path(&project.id), None);
     }
 }
