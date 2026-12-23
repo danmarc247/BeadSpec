@@ -7,6 +7,7 @@ import { filterTasks } from './filterTasks'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
 import { createIssueChangeHandlers } from './issueChanges'
+import { createLocationHandlers } from './locations'
 import { createToolsHandlers } from './tools'
 import { buildDemoProgressOverview } from './progress'
 import { fail, type CommandHandlers } from './ipc'
@@ -88,15 +89,18 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     }
   }
 
+  const locations = createLocationHandlers(options, capabilities)
+
   return {
     // Projects
+    ...locations.handlers,
     listProjects: () => (scenario === 'first-run' ? [] : PROJECTS),
-    detectProjectCapabilities: () => capabilities(),
+    detectProjectCapabilities: path => locations.capabilitiesOf(path),
     connectProject: async path => {
       if (scenario === 'connecting') return never
       if (scenario === 'connect-error') return fail('server_not_running:3307')
       if (scenario === 'recovery') await emit('dolt-recovery-required', unhealthy)
-      return [...PROJECTS, REMOTE_PROJECT, WSL_PROJECT].find(p => p.project_path === path) ?? fail(`No Beads workspace found at ${path}`)
+      return [...PROJECTS, REMOTE_PROJECT, WSL_PROJECT].find(p => p.project_path === path) ?? locations.added.get(path) ?? fail(`No Beads workspace found at ${path}`)
     },
     retryConnectProject: () => PROJECTS[0],
     disconnectProject: () => null,

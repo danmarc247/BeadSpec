@@ -5,6 +5,8 @@ import {
   type HelpAudience, type HelpModule, type HelpTopic, type ProductHelp, type TopicEntry, type TopicId,
 } from '../../lib/help'
 import { SHORTCUTS, shortcutLabel } from '../../lib/shortcuts'
+import { openAddProject } from '../../stores/addProject'
+import { openSetup } from '../../stores/onboarding'
 import { goTo } from '../../stores/help'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
 import { MarkdownView } from '../markdown/MarkdownView'
@@ -20,6 +22,11 @@ const KIND_TITLES: { kind: HelpTopic['kind']; title: string }[] = [
   { kind: 'task', title: 'How to' },
   { kind: 'error', title: 'When something is wrong' },
 ]
+
+const OPENS = {
+  setup: { label: 'Open the setup', run: () => openSetup() },
+  'add-project': { label: 'Add a project', run: () => openAddProject() },
+}
 
 function TopicLink({ id, title }: { id: string; title: string }) {
   return (
@@ -74,6 +81,8 @@ export function TopicPage({ entry: { topic, product }, audience }: { entry: Topi
     <div className="space-y-5">
       <SwitchedOff module={product.module} />
       <MarkdownView source={wordingFor(topic.text, audience)} project={null} />
+
+      {topic.opens && <Button variant="primary" onClick={OPENS[topic.opens].run}>{OPENS[topic.opens].label}</Button>}
 
       {topic.shortcuts && topic.shortcuts.length > 0 && (
         <dl className="space-y-1 text-sm">

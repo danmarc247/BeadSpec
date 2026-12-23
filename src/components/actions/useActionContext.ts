@@ -15,6 +15,8 @@ import { useChangeHistory } from '../../stores/changeHistory'
 import { draftKey, getDraft, startDraft } from '../../stores/descriptionDrafts'
 import { openHelp, topicPage } from '../../stores/help'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
+import { openAddProject } from '../../stores/addProject'
+import { openSetup } from '../../stores/onboarding'
 import { openNewIssue } from '../../stores/newIssue'
 import { useSelection } from '../../stores/selection'
 import { useWorkspaceStore } from '../../stores/workspace'
@@ -147,6 +149,9 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       openHelp: () => openHelp(topicPage(viewTopic)),
       openShortcuts: () => openHelp({ kind: 'shortcuts' }),
       switchProject: () => useProjectStore.getState().setSwitcherOpen(true),
+      // The palette gives the focus back when it closes, so the dialog comes after that.
+      addProject: () => setTimeout(openAddProject),
+      openSetup: () => setTimeout(openSetup),
       refresh: () => void client.invalidateQueries(),
     }
 

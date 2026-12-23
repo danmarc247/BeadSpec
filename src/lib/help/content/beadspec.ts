@@ -192,21 +192,46 @@ If the list is empty, everything is taken or blocked. Then **Progress** shows wh
       shortcuts: ['palette', 'help', 'focusSearch'],
     },
     {
+      id: 'beadspec.setup',
+      kind: 'task',
+      title: 'Go through the setup again',
+      text: {
+        manager: `The setup asks a few things, one page each: how you work, which project you follow, whether anything is missing, and what you want to see.
+
+You can skip it at any time. It goes on where you stopped. It also is in Settings > Modules & Workspace Mode, and in the command palette as **Set up BeadSpec**.`,
+        developer: `The setup goes through your view, project, tools and optional parts, one page each. Nothing is installed or changed before you have seen the command.
+
+You can skip it at any time. It goes on where you stopped. It also is in Settings > Modules & Workspace Mode, and in the command palette as **Set up BeadSpec**.`,
+      },
+      keywords: ['onboarding', 'first start', 'wizard', 'welcome', 'role', 'begin'],
+      related: ['beadspec.projects', 'beadspec.modules', 'beadspec.tools'],
+      opens: 'setup',
+      source: { label: 'Quick start', url: `${GUIDE}/quick-start` },
+    },
+    {
       id: 'beadspec.projects',
       kind: 'task',
-      title: 'Open another project, also in WSL or over SSH',
+      title: 'Add a project, also in WSL or over SSH',
       text: {
-        manager: 'Choose the project button at the top left. Projects that BeadSpec found are in the list. For another one, enter the address that you got from a developer.',
-        developer: `Choose the project button at the top left. For a project that is not in the list, enter its address:
+        manager: `Choose the project button at the top left. Projects that BeadSpec knows are in the list. For another one, choose **Add project**.
 
-- a folder on this computer
-- a WSL folder, such as \`\\\\wsl.localhost\\Ubuntu\\home\\me\\project\`
-- an SSH address, such as \`ssh://host/srv/project\`
+- **This computer**: choose its folder.
+- **SSH**: a developer gives you the host and the folder.
 
-BeadSpec runs the tools where the project is. For a WSL project they have to be installed inside WSL.`,
+BeadSpec looks into the folder first and tells you what it found. If something is in the way, it says what to do next.`,
+        developer: `Choose the project button at the top left, then **Add project**.
+
+- **This computer**: choose a folder, or paste any address, such as \`ssh://host/srv/project\`.
+- **WSL**: choose the distribution, then the folder.
+- **SSH**: a name from your SSH settings or \`user@host\`, then the folder. **Test connection** lists the projects there.
+- **Gas City**: a city of this computer, or one of its rigs.
+
+BeadSpec checks the folder before it opens it, and offers to set up Beads in an empty one. The tools run where the project is.`,
       },
-      keywords: ['switch project', 'folder', 'windows', 'linux', 'wsl', 'ssh', 'remote', 'path'],
-      related: ['beadspec.tools', 'gitnexus.remote'],
+      keywords: ['switch project', 'open project', 'folder', 'windows', 'linux', 'wsl', 'ssh', 'remote', 'path', 'rig', 'environment'],
+      related: ['beadspec.ssh', 'beadspec.tools', 'beadspec.setup'],
+      opens: 'add-project',
+      source: { label: 'Projects and environments', url: `${GUIDE}/features/projects` },
     },
     {
       id: 'beadspec.tools',
@@ -254,6 +279,26 @@ Choose the project again when it is fixed.`,
       related: ['beadspec.bd-missing', 'beads.old-database', 'beadspec.health'],
       commands: [{ command: 'bd list', does: 'Lists the issues, or says what is wrong.', changes: null }],
       source: { label: 'Troubleshooting', url: `${GUIDE}/troubleshooting` },
+    },
+    {
+      id: 'beadspec.ssh',
+      kind: 'error',
+      title: 'The SSH connection does not work',
+      text: {
+        manager: `BeadSpec uses the SSH access that is set up on your computer. The message under **Test connection** says what is in the way.
+
+If it says that SSH has not met the computer before, or that the computer looks different, show the message to the person who runs that computer. Do not confirm anything that you cannot check.`,
+        developer: `BeadSpec runs your own \`ssh\` with your keys and settings. It never asks for a password and never accepts a host key.
+
+- **Not met before**: run the command shown, compare the fingerprint, answer yes only if it is right, then test again.
+- **Looks different**: the host key changed. Ask who runs the host before you remove the old key.
+- **Did not let you in**: load your key into the SSH agent, or name it in your SSH settings.
+
+In Windows, BeadSpec uses the OpenSSH of Windows, not the one inside WSL.`,
+      },
+      keywords: ['host key', 'known_hosts', 'verification failed', 'permission denied', 'publickey', 'password', 'fingerprint', 'connection refused', 'timed out'],
+      related: ['beadspec.projects', 'beadspec.connection'],
+      source: { label: 'Projects and environments', url: `${GUIDE}/features/projects` },
     },
     {
       id: 'beadspec.not-updating',

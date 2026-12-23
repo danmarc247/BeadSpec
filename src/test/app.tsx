@@ -25,6 +25,8 @@ export interface AppOptions {
   settings?: Record<string, unknown>
   /** Module switches as saved by an earlier session. */
   modules?: Partial<PersistedModuleSettings>
+  /** Local storage at start. */
+  local?: Record<string, string>
   /** Which issue holds up which others. */
   blocks?: Record<string, string[]>
 }
@@ -76,6 +78,7 @@ export async function renderApp(options: AppOptions = {}) {
   const stored: Record<string, unknown> = { 'last-active-project': project, ...options.stored }
   if (options.settings) stored.settings = options.settings
   if (options.modules) window.localStorage.setItem('beadspec:module-settings', JSON.stringify(options.modules))
+  for (const [key, value] of Object.entries(options.local ?? {})) window.localStorage.setItem(key, value)
   const calls: Array<{ command: string; args: Record<string, unknown> }> = []
   const meta = { project_path: PROJECT, project_id: 'p1', name: 'harbor', prefix: 'harbor', compatible: true, schema_message: '' }
 
@@ -128,7 +131,7 @@ export async function renderApp(options: AppOptions = {}) {
     'plugin:store|load': () => 1,
     'plugin:store|get': ({ key }) => {
       const value = stored[String(key)]
-      return [value ?? null, value !== undefined && value !== null]
+      return [value ?? null, value !== undefined]
     },
     'plugin:store|set': ({ key, value }) => { stored[String(key)] = value },
     'plugin:store|delete': ({ key }) => { delete stored[String(key)] },

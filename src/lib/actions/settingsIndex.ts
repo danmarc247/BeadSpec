@@ -13,6 +13,7 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
   {
     section: 'Modules & Workspace Mode', keywords: 'developer project manager pm preset',
     settings: [
+      { label: 'Setup', words: 'onboarding wizard first start welcome' },
       { label: 'Workspace preset', words: 'developer pm mode manager' },
       { label: 'OpenSpec', words: 'module plans' },
       { label: 'Gas City', words: 'module agents' },
