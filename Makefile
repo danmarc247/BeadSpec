@@ -1,6 +1,6 @@
 .PHONY: ci ci-rust ci-frontend ci-docs
 
-# Run all CI checks locally, matching GitHub Actions exactly.
+# Run the CI checks locally. GitHub Actions also runs them on Windows and macOS.
 # Runs `rustup update stable` first so clippy/fmt versions match CI.
 ci: ci-rust ci-frontend ci-docs
 
@@ -11,9 +11,10 @@ ci-rust:
 	cargo +stable test --manifest-path src-tauri/Cargo.toml
 
 ci-frontend:
-	bun install
+	bun install --frozen-lockfile
 	bun run typecheck
 	bun run lint
+	bun run test:unit
 	bunx vite build
 
 ci-docs:
