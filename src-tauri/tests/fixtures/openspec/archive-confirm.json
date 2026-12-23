@@ -1,0 +1,15 @@
+{
+  "archive": null,
+  "root": {
+    "path": "/work/harbor",
+    "source": "nearest"
+  },
+  "status": [
+    {
+      "severity": "error",
+      "code": "archive_confirmation_required",
+      "message": "Updating 1 spec(s) requires confirmation: rerun with --yes.",
+      "fix": "openspec archive <change-name> --json --yes"
+    }
+  ]
+}

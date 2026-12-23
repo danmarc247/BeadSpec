@@ -11,6 +11,7 @@ const ISSUE_QUERY_FAMILIES = new Set([
   'ready-issues', 'progress-dashboard', 'reviews',
   'openspec-change-summaries', 'openspec-beads-progress', 'openspec-dependencies',
   'openspec-progress', 'openspec-changes', 'openspec-artifact', 'openspec-doc', 'openspec-specs',
+  'spec-change', 'spec-review', 'spec-plan', 'spec-list',
   'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'human-queue',
 ])
 

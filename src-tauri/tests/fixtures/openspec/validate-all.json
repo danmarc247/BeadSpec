@@ -1,0 +1,87 @@
+{
+  "report": {
+    "kind": "validation-findings",
+    "version": "1.0",
+    "scope": "all",
+    "returnedItems": 37,
+    "totalItems": 55
+  },
+  "itemFindings": [
+    {
+      "id": "bd-formulas",
+      "type": "spec",
+      "valid": false,
+      "issues": [
+        {
+          "level": "ERROR",
+          "path": "file",
+          "message": "Spec must have a Purpose section. Missing required sections. Expected headers: \"## Purpose\" and \"## Requirements\". Example:\n## Purpose\n[brief purpose]\n\n## Requirements\n### Requirement: Clear requirement statement\nUsers SHALL ...\n\n#### Scenario: Descriptive name\n- **WHEN** ...\n- **THEN** ..."
+        }
+      ],
+      "durationMs": 0
+    },
+    {
+      "id": "beads-http-api",
+      "type": "spec",
+      "valid": true,
+      "issues": [
+        {
+          "level": "WARNING",
+          "path": "overview",
+          "line": 4,
+          "message": "Purpose section is still a placeholder rather than a Purpose anyone wrote (the sentence `openspec archive` writes for a new capability, or a `TBD`/`TODO` marker left in its place). Replace it with what this capability is for, editing the main spec directly: a `## Purpose` in a delta is read only when the capability is created, so it cannot replace this one."
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "cross-split-tab-drag",
+      "type": "change",
+      "valid": false,
+      "issues": [
+        {
+          "level": "ERROR",
+          "path": "task-workspace/spec.md",
+          "message": "MODIFIED \"Drag to Reorder Tabs Within a Pane\" omits scenario(s) the current spec still has: \"User drags a tab outside the source pane\". The modified block has 3 scenarios; the current spec has 2 scenarios. It adds 2 scenarios not in the current spec: \"User drops tab on another pane or edge zone\", \"User drags a tab to an invalid target\". Copy the omitted scenarios into the MODIFIED block (a MODIFIED requirement replaces the whole block, so archive refuses to drop them)."
+        }
+      ],
+      "durationMs": 46
+    },
+    {
+      "id": "ui-light-mode",
+      "type": "change",
+      "valid": true,
+      "issues": [
+        {
+          "level": "INFO",
+          "path": "app-settings/spec.md",
+          "message": "Archive would refuse this delta: app-settings MODIFIED failed for header \"### Requirement: Appearance section includes theme toggle\" - not found"
+        }
+      ],
+      "durationMs": 25
+    }
+  ],
+  "summary": {
+    "totals": {
+      "items": 55,
+      "passed": 43,
+      "failed": 12
+    },
+    "byType": {
+      "change": {
+        "items": 28,
+        "passed": 24,
+        "failed": 4
+      },
+      "spec": {
+        "items": 27,
+        "passed": 19,
+        "failed": 8
+      }
+    }
+  },
+  "root": {
+    "path": "/work/harbor",
+    "source": "nearest"
+  }
+}

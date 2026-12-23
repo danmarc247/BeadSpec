@@ -1,0 +1,48 @@
+{
+  "changeName": "worker-findings-dashboard",
+  "changeDir": "/work/harbor/openspec/changes/worker-findings-dashboard",
+  "schemaName": "spec-driven",
+  "contextFiles": {
+    "proposal": [
+      "/work/harbor/openspec/changes/worker-findings-dashboard/proposal.md"
+    ],
+    "specs": [
+      "/work/harbor/openspec/changes/worker-findings-dashboard/specs/bd-health-panel/spec.md",
+      "/work/harbor/openspec/changes/worker-findings-dashboard/specs/task-list/spec.md",
+      "/work/harbor/openspec/changes/worker-findings-dashboard/specs/worker-findings/spec.md"
+    ],
+    "design": [
+      "/work/harbor/openspec/changes/worker-findings-dashboard/design.md"
+    ],
+    "tasks": [
+      "/work/harbor/openspec/changes/worker-findings-dashboard/tasks.md"
+    ]
+  },
+  "progress": {
+    "total": 37,
+    "complete": 34,
+    "remaining": 3
+  },
+  "tasks": [
+    {
+      "id": "1",
+      "description": "1.1 Create `src-tauri/src/commands/workers.rs` with `WorkerF",
+      "done": true,
+      "sourcePath": "/work/harbor/openspec/changes/worker-findings-dashboard/tasks.md",
+      "line": 3
+    },
+    {
+      "id": "2",
+      "description": "1.2 Add a helper `parse_worker_provenance(notes: &str) -> Op",
+      "done": true,
+      "sourcePath": "/work/harbor/openspec/changes/worker-findings-dashboard/tasks.md",
+      "line": 4
+    }
+  ],
+  "taskTrackingConfigured": true,
+  "state": "ready",
+  "root": {
+    "path": "/work/harbor",
+    "source": "nearest"
+  }
+}

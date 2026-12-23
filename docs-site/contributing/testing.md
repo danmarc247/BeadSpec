@@ -70,8 +70,10 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `density` | `default`, `compact`, `comfortable` |
 | `issues` | Number of extra generated issues, such as `5000` |
 | `changes` | Number of extra generated OpenSpec changes, such as `300` |
+| `requirements` | Adds an OpenSpec change with this many requirements, such as `500` |
 | `delay` | Milliseconds added to every backend command |
 | `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild) |
+| `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `ruflo` | `on`, `off` |
 | `actor` | Name used by the Focus view (`me`) |
@@ -84,6 +86,8 @@ The code is in `src/demo/`:
 |---|---|
 | `handlers.ts` | One handler per backend command |
 | `data.ts` | The invented project. Never put real names, paths or issues here |
+| `openspec/` | The specs and changes of the invented project, as ordinary OpenSpec files |
+| `specs.ts` | Specs, changes and reviews in memory |
 | `project.ts` | Issue data in memory, and the filter rules of `list_tasks` |
 | `gascity.ts`, `gitnexus.ts` | The invented Gas City and code index |
 | `plugins.ts` | Tauri plugin calls (settings store, window, opener) |
