@@ -33,7 +33,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Less work for the interface:** the code loaded at the start is 0.9 MB instead of 2.6 MB, and views and dialogs are loaded after it. In the large sample project, typing ten letters in the search renders 2,800 components instead of 10,900, and scrolling through the list renders 400 instead of 4,900
 - **Settings** has a page for each topic, a list of them and a search, in place of one long list. The roles are now called "For project managers" and "For developers"
 - **Working on now** in Progress uses the colours of the theme, with an outline and a larger heading, in place of a bright blue box
-- **Memory** lists the notes under the title of their issue or plan, with their kind and date, and has a search and filters, in place of raw keys
+- **Memory** lists the notes under the title of their issue or plan, with their kind, first line and date, and has a search and filters, in place of raw keys
 - **Health** says what each check found and which issues are affected, and Sessions names what is known about a session. The original output opens on demand. Worker findings has its own tab
 - New installations start with the dark theme instead of following the system. A theme you chose stays
 - Quick Capture shows the project it adds to, and keeps your text when you close it or saving fails
@@ -51,6 +51,11 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - "Create new task" in the command palette works
 - Commits and branches of an issue no longer include those of issues with a similar ID, such as `app-1.10` for `app-1.1`
 - **Ticked tasks whose issue is still open** are shown in the overview of an OpenSpec change and in the issue, with a link to both and a button that closes the issue. Before, they were not shown. BeadSpec still never removes a tick
+- Pull requests are found when the project's GitHub remote uses a host alias from the SSH configuration
+- Changed files whose names are not UTF-8 can be opened in Code changes. Unreadable bytes are shown as `\xE9`
+- A merged pull request from a fork is no longer linked to an issue because its branch has the same name as the issue's branch
+- Commands in WSL and over SSH end there too when BeadSpec stops waiting for them
+- Formula names that `bd` would read as an option are refused
 - Reading commits never starts a diff program or text converter from the project's git settings
 - **Issue trackers:** the web address of GitHub Enterprise Cloud with data residency (`name.ghe.com`) works. Before, BeadSpec asked an address that does not exist
 - **Issue trackers:** a refused certificate, a proxy that asks for a sign-in and a missing single sign-on approval on GitHub have their own messages. BeadSpec uses the proxy of the Windows or macOS settings, in addition to `HTTPS_PROXY`
