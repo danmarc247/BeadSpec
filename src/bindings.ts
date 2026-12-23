@@ -178,6 +178,13 @@ export const commands = {
 	listCityActivity: (cityPath: string, routine: boolean) => typedError<CityActivity, string>(__TAURI_INVOKE("list_city_activity", { cityPath, routine })),
 	getCityUsage: (cityPath: string) => typedError<CityUsage, string>(__TAURI_INVOKE("get_city_usage", { cityPath })),
 	listCityRuns: (cityPath: string) => typedError<CityRuns, string>(__TAURI_INVOKE("list_city_runs", { cityPath })),
+	getNeedsYou: (projectPath: string) => typedError<NeedsYou, string>(__TAURI_INVOKE("get_needs_you", { projectPath })),
+	listWaitingWork: (projectPath: string) => typedError<WaitingItem[], string>(__TAURI_INVOKE("list_waiting_work", { projectPath })),
+	/**  Comments by others after your own last one, on open issues. */
+	listReplies: (projectPath: string) => typedError<Replies, string>(__TAURI_INVOKE("list_replies", { projectPath })),
+	answerQuestion: (projectPath: string, issueId: string, text: string, then: AnswerThen, commentAdded: boolean) => typedError<AnswerOutcome, string>(__TAURI_INVOKE("answer_question", { projectPath, issueId, text, then, commentAdded })),
+	putOffIssue: (projectPath: string, issueId: string, until: string) => typedError<PutOffOutcome, string>(__TAURI_INVOKE("put_off_issue", { projectPath, issueId, until })),
+	bringBackIssue: (projectPath: string, issueId: string, status: string, until: string | null) => typedError<PutOffOutcome, string>(__TAURI_INVOKE("bring_back_issue", { projectPath, issueId, status, until })),
 	/**  List all OpenSpec changes (active and archived) for the given project. */
 	listChanges: (projectPath: string) => typedError<ChangeInfo[], string>(__TAURI_INVOKE("list_changes", { projectPath })),
 	/**
@@ -317,6 +324,21 @@ export type AgentRow = {
 };
 
 export type AgentState = "working" | "idle" | "stopped" | "suspended" | "quarantined" | "unknown";
+
+export type AnswerOutcome = { kind: "done" } | 
+/**
+ *  The answer is saved as a comment, but the issue still waits. Trying again must not
+ *  write the comment a second time.
+ */
+{ kind: "comment_only"; error: string } | 
+/**  Somebody else answered or closed it first. Nothing was written. */
+{ kind: "not_waiting"; status: string };
+
+export type AnswerThen = 
+/**  The question is settled: `bd human respond`, which always closes the issue. */
+"close" | 
+/**  Work goes on: a comment, then the `human` label goes away. */
+"hand_back";
 
 /**  What archiving would do, found out by archiving a copy. */
 export type ArchivePreview = {
@@ -880,6 +902,47 @@ export type MemoryListResponse = {
 	total: number,
 };
 
+export type NeedKind = 
+/**  Carries the `human` label. */
+"question" | 
+/**  Started, and unchanged for a week. */
+"quiet" | 
+/**  Marked as blocked, but nothing says by what. */
+"blocked" | 
+/**  Issues that wait for each other. */
+"circle" | 
+/**  Everything inside is done, the group itself is still open. */
+"finished" | 
+/**  Was put off until a date that has passed. */
+"due";
+
+export type NeedsYou = {
+	items: NeedsYouItem[],
+	put_off: PutOffItem[],
+	waiting_total: number,
+	revision: number,
+};
+
+export type NeedsYouItem = {
+	kind: NeedKind,
+	id: string,
+	title: string,
+	issue_type: string,
+	status: string,
+	assignee: string | null,
+	priority: number,
+	/**  When it last changed, or when the last part of a finished group was closed. */
+	since: string,
+	/**  How many other open issues cannot go on before this one. */
+	holds: number,
+	/**  The full question. Only for questions; the rest is read when it is opened. */
+	text: string | null,
+	/**  Why somebody paused it, from its notes. */
+	reason: string | null,
+	circle: ItemRef[],
+	finished_children: number,
+};
+
 export type NextItem = {
 	id: string,
 	title: string,
@@ -1047,6 +1110,19 @@ export type ProjectRole = "city" |
 /**  A folder inside a city that is not one of its rigs. */
 "inside_city" | "rig" | "none";
 
+export type PutOffItem = {
+	id: string,
+	title: string,
+	until: string | null,
+	is_question: boolean,
+};
+
+export type PutOffOutcome = 
+/**  Holds what is needed to undo it. */
+{ kind: "done"; previous_status: string; previous_until: string | null } | 
+/**  The issue is not in a state for this any more. Nothing was written. */
+{ kind: "changed"; status: string };
+
 export type QuietItem = {
 	id: string,
 	title: string,
@@ -1065,6 +1141,24 @@ export type ReadyIssue = {
 
 /**  Result of an attempted recovery operation. */
 export type RecoveryResult = { outcome: "success"; port: number } | { outcome: "still_unsafe"; reason: string } | { outcome: "error"; message: string };
+
+export type Replies = {
+	items: ReplyItem[],
+	/**  Commented issues that were not looked at, because there are too many. */
+	unchecked: number,
+};
+
+export type ReplyItem = {
+	id: string,
+	title: string,
+	issue_type: string,
+	status: string,
+	priority: number,
+	author: string,
+	text: string,
+	at: string,
+	your_text: string,
+};
 
 /**  New text for the lines `start..end` of a delta spec. */
 export type RequirementEdit = {
@@ -1473,6 +1567,16 @@ export type ValidationReport = {
 export type ValidationResult = {
 	valid: boolean,
 	errors: string[],
+};
+
+export type WaitingItem = {
+	id: string,
+	title: string,
+	priority: number,
+	waits_for: ItemRef[],
+	waits_for_total: number,
+	/**  The issue behind it all that a person has to act on, if there is one. */
+	needs_you: string | null,
 };
 
 export type WorkCounts = {

@@ -137,6 +137,12 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::gascity::list_city_activity,
         commands::gascity::get_city_usage,
         commands::gascity::list_city_runs,
+        commands::needs_you::get_needs_you,
+        commands::needs_you::list_waiting_work,
+        commands::needs_you::list_replies,
+        commands::needs_you::answer_question,
+        commands::needs_you::put_off_issue,
+        commands::needs_you::bring_back_issue,
         commands::openspec::list_changes,
         commands::openspec::list_change_summaries,
         commands::openspec::read_change_artifact,
@@ -199,6 +205,7 @@ pub fn run() {
         .manage(app_state.clone())
         .manage(settings_state.clone())
         .manage(Arc::new(gascity::GasCity::default()))
+        .manage(commands::needs_you::ReplyCache::default())
         .setup(move |app| {
             builder.mount_events(app);
 
