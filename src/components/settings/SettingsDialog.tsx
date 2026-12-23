@@ -8,6 +8,8 @@ import {
   useGitViews,
   useModuleSettingsStore,
 } from '../../stores/moduleSettings'
+import { openSetup, useOnboarding } from '../../stores/onboarding'
+import { useModules } from '../../hooks/useModules'
 import { useLiveModeStore } from '../../stores/liveModeStore'
 import { useHasBeads } from '../../hooks/useProject'
 import { useTracker } from '../../hooks/useTracker'
@@ -18,6 +20,7 @@ import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
+import { Switch } from '../ui/Switch'
 import { useShortcut } from '../shortcuts/useShortcut'
 import { SETTINGS_PAGES, type SettingsPageId } from './pages'
 
@@ -105,7 +108,7 @@ function SettingsContent({ onClose, onOpenPage }: { onClose: () => void; onOpenP
         </Button>
       </div>
 
-      <ModulesAndWorkspaceModeSection settings={settings} updateSettings={updateSettings} />
+      <ModulesAndWorkspaceModeSection onClose={onClose} />
       <FeaturesSection settings={settings} updateSettings={updateSettings} />
       <PagesSection onOpenPage={onOpenPage} />
       <ToolsSection />
@@ -139,25 +142,7 @@ function ToggleRow({
         <div className="text-sm text-(--color-fg)">{label}</div>
         {description && <div className="text-xs text-(--color-fg-subtle) mt-0.5">{description}</div>}
       </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        role="switch"
-        aria-label={label}
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={[
-          'w-10 h-6 justify-start rounded-full p-0 transition-colors flex-shrink-0',
-          checked ? 'border-(--color-accent) bg-(--color-accent) hover:bg-(--color-accent-hover)' : 'border-(--color-border-control)',
-        ].join(' ')}
-      >
-        <span
-          className={[
-            'block w-4 h-4 rounded-full mx-0.5 transition-transform motion-reduce:transition-none',
-            checked ? 'translate-x-4 bg-(--color-accent-fg)' : 'translate-x-0 bg-(--color-fg-subtle)',
-          ].join(' ')}
-        />
-      </Button>
+      <Switch label={label} checked={checked} onChange={onChange} />
     </div>
   )
 }
@@ -167,42 +152,36 @@ interface SectionProps {
   updateSettings: (patch: Partial<AppSettings>) => void
 }
 
-function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionProps) {
-  const enableOpenSpec = useModuleSettingsStore(s => s.enableOpenSpec)
+function ModulesAndWorkspaceModeSection({ onClose }: { onClose: () => void }) {
+  const unfinished = useOnboarding(state => state.skipped)
   const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
-  const setEnableOpenSpec = useModuleSettingsStore(s => s.setEnableOpenSpec)
   const setEnableGasCity = useModuleSettingsStore(s => s.setEnableGasCity)
   const setEnableGitCodeViews = useModuleSettingsStore(s => s.setEnableGitCodeViews)
-  const applyPreset = useModuleSettingsStore(s => s.applyPreset)
+  const { openspec: openspecChecked, setOpenSpec, applyRole } = useModules()
 
   const { project, enabled: trackerEnabled } = useTracker()
   const updateTracker = useTrackerSettingsStore(s => s.update)
   const hasBeads = useHasBeads()
 
-  const openspecChecked = enableOpenSpec && settings.features.openspec
   // Both presets switch OpenSpec on, but an older version may have saved it as off.
   const savedPreset = useModuleSettingsStore(s => s.preset)
   const preset = openspecChecked ? savedPreset : 'custom'
   const role = useModuleSettingsStore(s => s.role)
 
-  const handleOpenSpecToggle = (next: boolean) => {
-    setEnableOpenSpec(next)
-    if (next && !settings.features.openspec) {
-      updateSettings({ features: { ...settings.features, openspec: true } })
-    }
-  }
-
-  const handleApplyPreset = (nextPreset: 'developer' | 'pm') => {
-    applyPreset(nextPreset)
-    if (!settings.features.openspec) {
-      updateSettings({ features: { ...settings.features, openspec: true } })
-    }
-  }
-
   return (
     <div>
       <SectionHeader title="Modules & Workspace Mode" />
+
+      <div className="flex items-center justify-between gap-4 border-b border-(--color-border) px-6 py-3">
+        <div>
+          <div className="text-sm text-(--color-fg)">Setup</div>
+          <div className="mt-0.5 text-xs text-(--color-fg-subtle)">
+            {unfinished ? 'You left it early. It goes on where you stopped.' : 'Goes through your view, project, tools and parts, one page each.'}
+          </div>
+        </div>
+        <Button onClick={() => { onClose(); openSetup() }}>{unfinished ? 'Finish the setup' : 'Run the setup'}</Button>
+      </div>
 
       {/* Workspace mode presets */}
       <div className="px-6 py-4 flex flex-col gap-2.5 border-b border-(--color-border)">
@@ -219,7 +198,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
             variant="secondary"
             size="sm"
             aria-pressed={preset === 'developer'}
-            onClick={() => handleApplyPreset('developer')}
+            onClick={() => applyRole('developer')}
             className={[
               'h-auto min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-md p-3 text-left font-normal',
               preset === 'developer'
@@ -236,7 +215,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
             variant="secondary"
             size="sm"
             aria-pressed={preset === 'pm'}
-            onClick={() => handleApplyPreset('pm')}
+            onClick={() => applyRole('manager')}
             className={[
               'h-auto min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-md p-3 text-left font-normal',
               preset === 'pm'
@@ -262,7 +241,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
         label="OpenSpec"
         description="Show OpenSpec changes browser, specs, and task panels"
         checked={openspecChecked}
-        onChange={handleOpenSpecToggle}
+        onChange={setOpenSpec}
       />
       <ToggleRow
         label="Gas City"

@@ -1,0 +1,57 @@
+import type { WorkspaceRole } from '../../../stores/moduleSettings'
+import { cn } from '../../../lib/cn'
+import { HelpLink } from '../../help/HelpLink'
+import { Icon, type IconName } from '../../ui/Icon'
+import { StepPage } from '../StepPage'
+import { useSetup } from '../setupContext'
+
+interface Stage { icon: IconName; title: string; tool: string; text: string }
+
+/** One piece of work from left to right, twice three stages. The long version is in lib/toolFacts. */
+const STAGES: Record<WorkspaceRole, readonly Stage[]> = {
+  manager: [
+    { icon: 'FileText', title: 'Plan', tool: 'Plans', text: 'Your team writes down why something changes and what the result must do.' },
+    { icon: 'ListTodo', title: 'Split up', tool: 'Work items', text: 'Each task of the plan becomes a work item. Somebody adds what waits for what.' },
+    { icon: 'UserRound', title: 'Take', tool: 'Agent teams, or anyone', text: 'A person or an AI worker takes an item that nothing holds up.' },
+    { icon: 'Hammer', title: 'Do', tool: 'Your team', text: 'The work is done and checked against the plan.' },
+    { icon: 'CircleCheck', title: 'Close', tool: 'Work items', text: 'Somebody closes the item. What waited for it can start.' },
+    { icon: 'Eye', title: 'Follow', tool: 'BeadSpec', text: 'You see how far it is, and step in where a decision is needed.' },
+  ],
+  developer: [
+    { icon: 'FileText', title: 'Plan', tool: 'OpenSpec', text: 'You write a change: why, what the result must do, and a task list.' },
+    { icon: 'ListTodo', title: 'Import', tool: 'Beads', text: 'Each task becomes an issue. You or an agent add what blocks what.' },
+    { icon: 'Bot', title: 'Take', tool: 'Coding agent, Gas City', text: 'An agent takes an issue that nothing blocks. You start it, or Gas City does.' },
+    { icon: 'CodeXml', title: 'Write', tool: 'GitNexus', text: 'The agent can ask what its change may affect, and then writes the code.' },
+    { icon: 'CircleCheck', title: 'Close', tool: 'Beads', text: 'The agent closes the issue, which can unblock the next one.' },
+    { icon: 'Eye', title: 'Follow', tool: 'BeadSpec', text: 'You see all of it, and step in where a decision is needed.' },
+  ],
+}
+
+export function TogetherStep() {
+  const { role } = useSetup()
+  const manager = role === 'manager'
+  return (
+    <StepPage
+      title={manager ? 'How the work moves' : 'How these fit together'}
+      lead={manager
+        ? 'BeadSpec shows one piece of work all the way from the plan to the result. You need only the work list; the rest is optional.'
+        : 'Each tool does one part and keeps its own data. Beads alone is enough to track work; add the others when you want them.'}
+    >
+      <ol className="grid grid-cols-3 gap-y-6 rounded-xl bg-(--color-surface) p-5">
+        {STAGES[role].map(({ icon, title, tool, text }, index) => (
+          <li key={title} className="relative pr-5">
+            {/* The line to the next stage. The last one of a row has none: the next row starts at the left, as in a text. */}
+            {index % 3 < 2 && <span aria-hidden className="absolute top-[1.125rem] right-2 left-11 h-px bg-(--color-border-strong)" />}
+            <span className={cn('relative flex size-9 items-center justify-center rounded-lg', index === 5 ? 'bg-(--color-accent) text-(--color-accent-fg)' : 'bg-(--color-surface-hi) text-(--color-fg)')}>
+              <Icon name={icon} size="md" />
+            </span>
+            <p className="mt-2.5 text-sm font-medium"><span className="mr-1.5 text-(--color-fg-subtle) tabular-nums">{index + 1}</span>{title}</p>
+            <p className="text-xs text-(--color-fg-subtle)">{tool}</p>
+            <p className="mt-1 text-sm text-pretty text-(--color-fg-muted)">{text}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 px-1"><HelpLink topic="beadspec.together" text="What does not happen by itself?" /></p>
+    </StepPage>
+  )
+}

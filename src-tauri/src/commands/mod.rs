@@ -6,6 +6,7 @@ pub mod external;
 pub mod gascity;
 pub mod gitnexus;
 pub mod issue_changes;
+pub mod locations;
 pub mod needs_you;
 pub mod openspec;
 pub mod openspec_validate_history;

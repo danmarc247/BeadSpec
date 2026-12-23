@@ -1,7 +1,7 @@
 import { emit } from '@tauri-apps/api/event'
-import type { HealthReport, ProjectBackendStatus, ProjectCapabilities, WriteResult } from '../bindings'
+import type { HealthReport, NotesPlace, ProjectBackendStatus, ProjectCapabilities, WriteResult } from '../bindings'
 import {
-  EVENTS, FORMULAS, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, hoursAgo,
+  EVENTS, FORMULAS, HOME_MEMORY, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, hoursAgo,
 } from './data'
 import { filterTasks } from './filterTasks'
 import { createFinishedWork } from './finishedWork'
@@ -10,6 +10,7 @@ import { createGitnexusHandlers } from './gitnexus'
 import { createAgentAppHandlers } from './agentApps'
 import { createAgentsHandlers } from './agents'
 import { createIssueChangeHandlers } from './issueChanges'
+import { createLocationHandlers } from './locations'
 import { createNeedsYouHandlers } from './needsYou'
 import { createToolsHandlers } from './tools'
 import { buildDemoProgressOverview } from './progress'
@@ -30,6 +31,11 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
   const written = (output = ''): WriteResult => ({ optimistic_id: 'demo', output })
   const needsBd = () => { if (scenario === 'bd-missing') fail('bd CLI not found') }
   const needsRuflo = () => { if (ruflo === 'off') fail('ruflo CLI not found') }
+  const needsRufloIn = (path: string, place: NotesPlace = 'project') => {
+    if (place === 'project' && path.startsWith('ssh://')) fail('Ruflo notes are not available for SSH projects.')
+    needsRuflo()
+  }
+  const memory = { project: MEMORY, home: HOME_MEMORY }
   const needsOpenspec = () => { if (openspec === 'off') fail('The OpenSpec command was not found. Install it with “npm install -g @fission-ai/openspec”, or set its path in Settings.') }
   const needsLocal = (path: string) => { if (path.startsWith('ssh://')) fail('This is not available for projects on another computer') }
 
@@ -95,6 +101,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     }
   }
 
+  const locations = createLocationHandlers(options, capabilities)
   const cityHandlers = createGasCityHandlers(
     scenario === 'openspec-only' || scenario === 'beads-only' ? 'none' : gascity,
     project,
@@ -102,13 +109,14 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
 
   return {
     // Projects
+    ...locations.handlers,
     listProjects: () => (scenario === 'first-run' ? [] : PROJECTS),
-    detectProjectCapabilities: () => capabilities(),
+    detectProjectCapabilities: path => locations.capabilitiesOf(path),
     connectProject: async path => {
       if (scenario === 'connecting') return never
       if (scenario === 'connect-error') return fail('server_not_running:3307')
       if (scenario === 'recovery') await emit('dolt-recovery-required', unhealthy)
-      return [...PROJECTS, REMOTE_PROJECT, WSL_PROJECT].find(p => p.project_path === path) ?? fail(`No Beads workspace found at ${path}`)
+      return [...PROJECTS, REMOTE_PROJECT, WSL_PROJECT].find(p => p.project_path === path) ?? locations.added.get(path) ?? fail(`No Beads workspace found at ${path}`)
     },
     retryConnectProject: () => PROJECTS[0],
     disconnectProject: () => null,
@@ -215,17 +223,30 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
 
     // Ruflo
     rufloVersionProbe: () => { needsRuflo(); return 'ruflo 3.1.0' },
-    rufloMemorySearch: () => {
-      needsRuflo()
-      return JSON.stringify({ results: MEMORY.slice(0, 3).map(entry => ({ ...entry, namespace: 'patterns' })) })
+    rufloMemorySearch: path => {
+      needsRufloIn(path)
+      return memory.project.slice(0, 3).map(({ key, namespace, text }) => ({ key, namespace, preview: `${text.slice(0, 60)}...` }))
     },
-    rufloMemoryList: prefix => {
-      needsRuflo()
-      const entries = MEMORY.filter(entry => !prefix || entry.key.startsWith(prefix))
-      return { entries, total: entries.length }
+    rufloMemoryList: (path, place) => {
+      needsRufloIn(path, place)
+      return scenario === 'empty' ? [] : memory[place].map(({ text: _text, ...entry }) => entry)
     },
-    rufloMemoryStore: () => { needsRuflo(); return null },
-    rufloMemoryDelete: () => { needsRuflo(); return null },
+    rufloMemoryText: (path, place, key) => {
+      needsRufloIn(path, place)
+      return memory[place].find(note => note.key === key)?.text ?? fail(`Ruflo failed: Key not found: ${key}`)
+    },
+    rufloMemoryStore: (path, key, text) => {
+      needsRufloIn(path)
+      if (key.includes('|')) fail('Ruflo does not accept | in a key. Put a comma between the parts instead.')
+      memory.project = [{ key, namespace: 'default', updated_at: Date.now(), text }, ...memory.project.filter(note => note.key !== key)]
+      return null
+    },
+    rufloMemoryDelete: (path, place, key) => {
+      needsRufloIn(path, place)
+      memory[place] = memory[place].filter(note => note.key !== key)
+      return null
+    },
+    readRufloEvents: () => { needsRuflo(); return null },
     listSessionSnapshots: () => {
       needsRuflo()
       return ['reservations API', 'login loop', 'nightly audit'].map((name, i) => ({
@@ -233,7 +254,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       }))
     },
     listReviews: () => REVIEWS,
-    getReview: key => REVIEWS.find(entry => entry.key === key) ?? fail(`Review not found: ${key}`),
+    getReview: (_path, key) => REVIEWS.find(entry => entry.key === key) ?? fail(`Review not found: ${key}`),
 
     // Git and Dolt history
     getDoltHistoryForIssue: (_path, id) => [{
@@ -338,6 +359,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       changes_scanned: project.changes.filter(c => !c.is_archived).length,
       lines_flipped: 0, lines_already_correct: 14, issues_unmatched: 0, errors: [], differences: [],
     }),
+    listPlanDifferences: (_path, change) => (scenario === 'loading' ? never : project.planDifferences(change)),
 
     ...createTrackerHandlers(options, project),
 

@@ -88,6 +88,8 @@ export const APP_ACTIONS: readonly Action[] = [
     run: ({ services }) => services.undo(),
   },
   { id: 'app.project', group: 'app', label: 'Open another project', icon: 'FolderOpen', level: 'A', undo: 'nothing', keywords: 'switch folder', run: ({ services }) => services.switchProject() },
+  { id: 'app.add-project', group: 'app', label: 'Add a project', icon: 'FolderPlus', level: 'A', undo: 'nothing', keywords: 'folder wsl ssh remote gas city connect', run: ({ services }) => services.addProject() },
+  { id: 'app.setup', group: 'app', label: 'Set up BeadSpec', icon: 'WandSparkles', level: 'A', undo: 'nothing', keywords: 'onboarding wizard welcome first start role tools', run: ({ services }) => services.openSetup() },
   { id: 'app.refresh', group: 'app', label: 'Refresh', icon: 'RefreshCw', shortcut: 'refresh', level: 'A', undo: 'nothing', keywords: 'reload', run: ({ services }) => services.refresh() },
   { id: 'app.help', group: 'app', label: 'Help', icon: 'CircleHelp', shortcut: 'help', level: 'A', undo: 'nothing', keywords: 'guide explain glossary words', run: ({ services }) => services.openHelp() },
   { id: 'app.shortcuts', group: 'app', label: 'Keyboard shortcuts', icon: 'Keyboard', level: 'A', undo: 'nothing', keywords: 'keys help', run: ({ services }) => services.openShortcuts() },

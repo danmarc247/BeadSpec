@@ -5,6 +5,8 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- **First setup** for project managers and for developers: your role, how the tools work together, a project, the tools it needs and the parts you want. Every step can be skipped, and you find it again in Settings, the help and the command palette. If you used BeadSpec before, it does not open by itself
+- **Add a project** in one dialog: from this computer, WSL, SSH or Gas City. BeadSpec looks before it opens, says in plain words what is wrong and what to do, and can set up Beads in an empty folder after showing the command. It never accepts an unknown SSH host for you and never asks for a password
 - **Two more themes:** OLED black (the dark theme on pure black) and Cream (light, on a warm background)
 - **New issue form** in the main window, with description, type, priority, assignee, labels, parent and OpenSpec change. Drafts are kept, and issues with a similar title are shown
 - **Command palette:** reaches every view, setting and issue action, shows what you used last, and says why something is unavailable
@@ -19,8 +21,12 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - The list of commits moved from the Activity tab to the new Code changes tab
 
 ### Fixed
+- **Memory shows the notes of the open project.** Until now BeadSpec asked Ruflo in the home folder, so related memories, trajectories, reviews and validation history were missing too. Notes that BeadSpec kept in the home folder are under **Home folder** in the Memory view
+- Notes open with their full text and show when they were saved. New keys use commas, because current Ruflo refuses `|`, and a note that could not be stored says why
+- BeadSpec no longer starts Ruflo every 3 seconds for each project, and no longer leaves Ruflo daemons running
 - "Create new task" in the command palette works
 - Commits and branches of an issue no longer include those of issues with a similar ID, such as `app-1.10` for `app-1.1`
+- **Ticked tasks whose issue is still open** are shown in the overview of an OpenSpec change and in the issue, with a link to both and a button that closes the issue. BeadSpec noticed them before, but told nobody. It still never removes a tick
 - Reading commits never starts a diff program or text converter from the project's git settings
 
 ## [0.3.0] - 2026-12-23

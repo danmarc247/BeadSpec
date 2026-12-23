@@ -81,7 +81,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 
 | Option | Values (first is the default) |
 |---|---|
-| `scenario` | `default`, `no-project`, `first-run`, `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `recovery`, `bd-missing` |
+| `scenario` | `default`, `no-project`, `first-run` (opens the setup), `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `recovery`, `bd-missing` |
 | `theme` | `dark`, `oled`, `light`, `cream`, `system` |
 | `density` | `default`, `compact`, `comfortable` |
 | `issues` | Number of extra generated issues, such as `5000` |
@@ -96,11 +96,14 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `needs` | `default`, `none`, `failing`: what waits in **Needs you** |
 | `ruflo` | `on`, `off` |
+| `tools` | `preview`, `failing` (pretends to run a command that fails), `missing` (only Gas City is installed) |
+| `place` | What **Add project** finds: `found`, `empty`, `plans-only` (OpenSpec without Beads), or a problem: `folder-missing`, `not-a-folder`, `no-permission`, `ssh-missing`, `host-key-unknown`, `host-key-changed`, `not-signed-in`, `host-not-found`, `host-unreachable`, `wsl-missing`, `distribution-missing`, `other` |
+| `found` | `some`, `none` (no project in the usual folders) |
+| `wsl` | `on`, `off` (a computer without WSL) |
 | `agents` | `mixed`, `no-server` (Settings > Coding agents without BeadSpec's MCP server) |
 | `tracker` | `off`, `none` (switched on without a tracker), `unfinished` (no address yet), `linear`, `jira`, `github`, `gitlab` |
 | `trackerState` | `ready`, `no-token`, `wrong-token`, `offline`, `rate-limited` |
 | `trackerIssues` | Number of extra generated issues in the tracker, such as `5000` |
-| `tools` | `preview`, `failing` (Settings > Tools & Updates pretends to run a command that fails) |
 | `environments` | `off`, `on` (all agent environments are switched on, so issues have **Open in**) |
 | `finished` | `none`, `single`, `bundle` (agents finish one issue or a whole plan with the first Live refresh, after 5 seconds), `history` (the bell already has messages). Turns Live on |
 | `actor` | Name used by the Focus view (`me`) |
@@ -120,6 +123,7 @@ The code is in `src/demo/`:
 | `filterTasks.ts` | Filter rules of `list_tasks`, checked against Rust with `test-data/list-tasks-cases.json` |
 | `finishedWork.ts` | Agents that finish work, for the notifications |
 | `gascity.ts`, `gitnexus.ts`, `traceability.ts` | The invented Gas City, code index, and commits with their pull requests |
+| `locations.ts` | Folders, hosts and WSL distributions for adding a project |
 | `trackers.ts` | The issue tracker, from the same data as the mock servers |
 | `plugins.ts` | Tauri plugin calls (settings store, window, opener) |
 | `options.ts` | The URL options |

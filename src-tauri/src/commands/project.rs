@@ -32,7 +32,7 @@ impl ProjectCapabilities {
 }
 
 /// The remote twin of [`detect_local_capabilities`] and [`enclosing_checkout`].
-const REMOTE_CAPABILITIES_PROBE: &str = r#"
+pub(crate) const REMOTE_CAPABILITIES_PROBE: &str = r#"
 [ -d openspec ] && printf 'openspec\n'
 [ -f city.toml ] && printf 'gascity\n'
 [ -d .gitnexus ] && printf 'gitnexus\n'

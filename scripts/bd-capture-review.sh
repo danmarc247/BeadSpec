@@ -42,6 +42,9 @@ if ! prefix="$(ruflo_key_prefix 2>/dev/null)"; then
   exit 3
 fi
 
+# Ruflo keeps notes in the current project, and refuses "|" in a key.
+prefix="${prefix//|/,}"
+
 sha="$(printf '%s' "$body" | shasum -a 256 | awk '{print $1}')"
 if [[ "$dedupe_sha" -eq 1 ]]; then
   if ruflo memory search -q "sha:${sha}" --format json 2>/dev/null | grep -q "$sha"; then
@@ -51,17 +54,17 @@ if [[ "$dedupe_sha" -eq 1 ]]; then
 fi
 
 ts="$(date +%s)"
-key="${prefix}|review:${kind}|branch:${branch}|sha:${sha}|"
+key="${prefix},review:${kind},branch:${branch},sha:${sha},"
 if [[ -n "$pr" ]]; then
-  key="${key}pr:${pr}|"
+  key="${key}pr:${pr},"
 fi
 if [[ -n "$title" ]]; then
   safe_title="$(printf '%s' "$title" | tr ' ' '_' | tr -cd 'A-Za-z0-9._/-')"
-  key="${key}title:${safe_title}|"
+  key="${key}title:${safe_title},"
 fi
 key="${key}ts:${ts}"
 
-if ! ruflo memory store -k "$key" -v "$body"; then
+if ! ruflo memory store --key="$key" --value="$body"; then
   echo "ruflo memory store failed" >&2
   exit 4
 fi

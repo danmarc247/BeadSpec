@@ -17,6 +17,10 @@ Both are enabled by default. If the corresponding binary is not found, BeadSpec 
 
 **Issue tracker** is off at first and belongs to the open project — see [Issue Trackers](/guide/features/issue-trackers).
 
+## Setup
+
+**Run the setup** in **Modules & Workspace Mode** goes through your view, project, tools and parts again, one page each. If you left it early, the button says **Finish the setup** and goes on where you stopped. See [The first start](/guide/features/projects#the-first-start).
+
 ## Integrations
 
 | Setting | Description |

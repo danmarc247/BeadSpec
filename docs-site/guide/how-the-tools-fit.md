@@ -4,8 +4,6 @@
 
 BeadSpec shows the data of separate tools in one window and runs their commands for you. Each tool keeps its own data and works without BeadSpec. You don’t need everything: Beads alone is enough to track work. Add OpenSpec for written plans, and Gas City to have several agents running at once.
 
-The same page is in BeadSpec under **Learn**, where project managers get their own wording.
-
 ## What each tool does
 
 | Tool | What it does | What it stores, and where |

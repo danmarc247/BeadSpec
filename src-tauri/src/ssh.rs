@@ -61,6 +61,15 @@ impl SshWorkspace {
         }
     }
 
+    /// What to type in a terminal to sign in. The parts were checked by `parse`, so a shell
+    /// reads them as they are.
+    pub(crate) fn terminal_command(&self) -> String {
+        match self.port {
+            Some(port) => format!("ssh -p {port} {}", self.destination),
+            None => format!("ssh {}", self.destination),
+        }
+    }
+
     pub(crate) fn with_path(&self, path: &str) -> Result<Self, String> {
         Ok(Self {
             path: normalize_path(path)?,

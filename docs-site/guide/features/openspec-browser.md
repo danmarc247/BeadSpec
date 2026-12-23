@@ -42,6 +42,15 @@ Issues imported via **Import to Beads** are automatically labelled `openspec:<ch
 
 If you create additional issues manually — follow-ups, sub-bugs, or split tasks discovered mid-implementation — apply the same `openspec:<change-id>` label (e.g. `openspec:my-feature-rename`) so those issues roll up into the progress view. Issues without the label are not counted.
 
+## When tasks and issues differ
+
+BeadSpec ticks a task in `tasks.md` when all its issues are closed. It never removes a tick. When a task is ticked but its issue is still open, the overview of the change lists it under **Tasks and issues that differ**, with links to the task and the issue. The OpenSpec section of the issue shows it too.
+
+- If the work is done, choose **Close issue**. You can undo it.
+- If the work is not done, remove the tick in `tasks.md` yourself.
+
+The list also names tasks whose text changed, issues whose task was removed from `tasks.md`, and tasks that fit several issues. BeadSpec offers no button for these, because it cannot tell what belongs together. Archived changes are not compared. In SSH projects BeadSpec only compares; it does not tick tasks there.
+
 ## Importing a change to Beads
 
 Use the **Import** button on a change to create Beads issues from its `tasks.md` in one step. BeadSpec imports unchecked numbered tasks under a Beads epic, tags them with the change ID, and skips existing tasks on retry. Re-validate runs the installed OpenSpec CLI directly.

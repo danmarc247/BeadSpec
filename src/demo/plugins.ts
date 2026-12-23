@@ -8,9 +8,10 @@ type StoreFiles = Record<string, Record<string, unknown>>
 /** Tauri plugin calls the app makes besides its own commands. Event calls are covered by mockIPC. */
 export function createPluginHandlers(options: DemoOptions): RawHandlers {
   const { theme, density, actor, scenario, environments } = options
-  const noProject = scenario === 'no-project' || scenario === 'first-run'
   const files: StoreFiles = {
-    'app.json': noProject ? {} : { 'last-active-project': PROJECT_PATH },
+    'app.json': scenario === 'first-run' ? {}
+      // No project now, but the app was used before.
+      : { 'last-active-project': scenario === 'no-project' ? null : PROJECT_PATH },
     'settings.json': { settings: { theme, density, actor, agentEnvironments: environments === 'on' ? ENVIRONMENT_IDS : [] } },
   }
   /** A resource id is the position of the file in this list, plus one. */

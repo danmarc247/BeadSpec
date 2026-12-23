@@ -5,6 +5,7 @@ import type {
   Task,
   TaskCounts,
   TaskDetail,
+  TaskDifference,
   TaskFilters,
   TaskLink,
   TaskSummariesResponse,
@@ -267,6 +268,18 @@ export class DemoProject {
   changeProgress(change: string) {
     const boxes = this.specs.document(change, 'tasks.md')?.match(/^\s*- \[[ x]\]/gim) ?? []
     return { done: boxes.filter(box => /x/i.test(box)).length, total: boxes.length }
+  }
+
+  /** Ticked tasks whose issue is not closed. The app links them by number and ID; here the titles are enough. */
+  planDifferences(change: string): TaskDifference[] {
+    const issues = this.labelled(`openspec:${change}`)
+    return this.document(change, 'tasks.md').split('\n').flatMap((text, i) => {
+      const [, task, title] = /^- \[x\] ([\d.]+ (.+))$/i.exec(text) ?? []
+      const open = issues.filter(issue => issue.title === title && issue.status !== 'closed')
+      return open.length > 0
+        ? [{ change, kind: 'ticked_but_open' as const, line: i + 1, task, issue_ids: open.map(issue => issue.id) }]
+        : []
+    })
   }
 
   private insert(task: DemoTask) {

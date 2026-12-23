@@ -8,6 +8,7 @@ pub mod events;
 pub mod follow;
 pub mod gascity;
 pub mod gitnexus;
+pub mod locations;
 pub mod mcp;
 pub mod needs_you;
 pub mod notifications;
@@ -16,6 +17,7 @@ pub mod paths;
 mod process;
 pub mod progress;
 pub mod recovery_log;
+pub mod ruflo;
 pub mod settings;
 mod ssh;
 pub mod tools;
@@ -89,6 +91,13 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::project::retry_connect_project,
         commands::project::disconnect_project,
         commands::project::list_projects,
+        commands::locations::pick_folder,
+        commands::locations::check_project_location,
+        commands::locations::look_at_environment,
+        commands::locations::list_ssh_hosts,
+        commands::locations::list_wsl_distributions,
+        commands::locations::preview_beads_setup,
+        commands::locations::run_beads_setup,
         commands::project::list_ssh_city_rigs,
         commands::project::list_wsl_city_rigs,
         commands::read::list_tasks,
@@ -118,11 +127,12 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::external::bd_human_list,
         commands::external::bd_human_respond,
         commands::external::bd_human_dismiss,
-        commands::external::ruflo_memory_search,
+        commands::ruflo_memory::ruflo_memory_search,
         commands::ruflo_memory::ruflo_memory_list,
+        commands::ruflo_memory::ruflo_memory_text,
         commands::ruflo_memory::ruflo_memory_store,
         commands::ruflo_memory::ruflo_memory_delete,
-        commands::external::ruflo_version_probe,
+        commands::ruflo_memory::ruflo_version_probe,
         commands::ruflo_sessions::list_session_snapshots,
         commands::external::get_workspace_context,
         commands::external::get_git_refs_for_issue,
@@ -147,6 +157,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::gitnexus::run_gitnexus_impact,
         commands::gitnexus::lookup_symbols,
         events::activity::list_recent_events,
+        events::activity::read_ruflo_events,
         commands::gascity::get_gas_city_context,
         commands::gascity::list_gas_cities,
         commands::gascity::get_city_overview,
@@ -179,6 +190,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::openspec::run_openspec_validate,
         commands::openspec::import_change_to_beads,
         commands::openspec::reconcile_openspec_checkboxes,
+        commands::openspec::list_plan_differences,
         commands::openspec_validate_history::record_openspec_validation,
         commands::openspec_validate_history::list_openspec_validations,
         commands::progress::get_progress_overview,
@@ -225,6 +237,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_notification::init())

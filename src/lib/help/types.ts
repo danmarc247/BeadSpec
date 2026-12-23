@@ -30,6 +30,8 @@ export interface HelpTopic {
   /** Ids of topics to read next. */
   readonly related?: readonly string[]
   readonly shortcuts?: readonly ShortcutId[]
+  /** A button that starts what the text describes. */
+  readonly opens?: 'setup' | 'add-project'
   /** Shown to developers only. */
   readonly commands?: readonly HelpCommand[]
   /** The official page. Defaults to the source of the product. */
