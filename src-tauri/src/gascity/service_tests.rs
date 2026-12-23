@@ -976,3 +976,72 @@ async fn a_reply_is_sent_once_and_marks_the_mail_as_read() {
     assert_eq!(changes[1].0, "/v0/city/demo-city/mail/m-1/read?rig=alpha");
     assert_eq!(changes.len(), 4);
 }
+
+/// A task that no session claims, and one that a worker claims but cannot commit.
+fn stuck_city() -> Routes {
+    let mut routes = running_city();
+    routes.retain(|(path, ..)| {
+        !["/sessions", "/beads", "/mail"]
+            .iter()
+            .any(|end| path.ends_with(end))
+    });
+    let events = "/v0/city/demo-city/events?type=session.";
+    let no_claim = format!("{events}demand_claim_divergence&since=15m&limit=200");
+    let unfinished = format!("{events}drain_acked_with_assigned_work&since=15m&limit=200");
+    let mut all: Routes = vec![
+        (no_claim.leak(), 200, api!("events-no-claim.json")),
+        (unfinished.leak(), 200, api!("events-unfinished.json")),
+        (
+            "/v0/city/demo-city/beads?status=open&limit=1000",
+            200,
+            api!("beads-open.json"),
+        ),
+        (
+            "/v0/city/demo-city/beads",
+            200,
+            api!("beads-claimed-codex.json"),
+        ),
+        (
+            "/v0/city/demo-city/sessions",
+            200,
+            api!("sessions-codex.json"),
+        ),
+        ("/v0/city/demo-city/mail", 200, api!("mail-repeated.json")),
+    ];
+    all.extend(routes);
+    all
+}
+
+#[tokio::test]
+async fn both_views_list_the_workers_that_do_not_get_on() {
+    let (machine, _server) = live_machine(stuck_city()).await;
+    let gas = machine.gas_city();
+    let overview = gas.overview(&machine.city(), false).await.unwrap();
+    let needs = gas.needs_you(&machine.city()).await.unwrap();
+    for stuck in [&overview.stuck, &needs.stuck] {
+        let tasks: Vec<_> = stuck
+            .iter()
+            .filter_map(|item| Some((item.bead.as_ref()?.id.as_str(), item.worker.as_ref()?)))
+            .map(|(id, worker)| (id, worker.problem, worker.evidence.clone()))
+            .collect();
+        assert_eq!(
+            tasks,
+            [
+                (
+                    "al-c7m",
+                    WorkerProblem::Unfinished,
+                    vec![WorkerEvidence::GitReadOnly]
+                ),
+                (
+                    "al-t1d",
+                    WorkerProblem::Replaced,
+                    vec![WorkerEvidence::TaskUnreadable]
+                ),
+            ]
+        );
+        assert!(
+            !stuck.iter().any(|item| item.kind == AttentionKind::Claim),
+            "each task once: {stuck:?}"
+        );
+    }
+}

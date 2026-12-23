@@ -6,8 +6,10 @@
 use super::api::{Api, ApiError};
 use super::model::*;
 use super::read::{agent_counts, flag, list, status_agents, text, time};
+use super::workers::{stuck_workers, WorkerInput, WorkerSignals};
 use super::{bounded, stuck, Answer, City, GasCity, Gather, StuckInput};
 use serde_json::{json, Value};
+use sqlx::types::chrono::Utc;
 use std::collections::HashMap;
 
 /// Active runs whose steps are looked at. Each one is a request of its own.
@@ -110,7 +112,7 @@ impl GasCity {
                 truncated: false,
             });
         }
-        let (status, mail, sessions, beads, pending, runs, stalled) = tokio::join!(
+        let (status, mail, sessions, beads, pending, runs, stalled, workers) = tokio::join!(
             city.api(&["status"], &[]),
             // Unread only. Without the name, mail between agents would fill the whole answer.
             city.api(&["mail"], &[("agent", "human"), ("limit", "200")]),
@@ -126,27 +128,41 @@ impl GasCity {
                     ("limit", "50")
                 ]
             ),
+            city.worker_answers(),
         );
+        let signals = WorkerSignals::new(workers, &mut gather);
+        let beads = gather.take(beads);
+        let in_progress = beads.as_ref().map(|beads| list(beads, "items"));
         let mut take = |answer: Answer| gather.take(answer).unwrap_or_default();
         let (status, mail, sessions) = (take(status), take(mail), take(sessions));
-        let (beads, pending) = (take(beads), take(pending));
+        let pending = take(pending);
         let (runs, stalled) = (take(runs), take(stalled));
 
         let reader = city.reader();
-        let sessions = reader.sessions(
-            list(&sessions, "items"),
-            list(&pending, "items"),
-            &HashMap::new(),
-        );
+        let all_sessions = list(&sessions, "items");
+        let sessions = reader.sessions(all_sessions, list(&pending, "items"), &HashMap::new());
         let working = reader.working(
-            list(&beads, "items"),
+            in_progress.unwrap_or_default(),
             Some(&sessions),
             status_agents(&status),
         );
         let failed = self
             .failed_work(&city, city_path, list(&runs, "runs"), &mut gather)
             .await;
-        let stuck = stuck(&StuckInput {
+        let workers = stuck_workers(
+            &WorkerInput {
+                reader: &reader,
+                signals: &signals,
+                in_progress,
+                sessions: all_sessions,
+                rows: &sessions,
+                mail: list(&mail, "items"),
+                suspended: flag(&status, "suspended"),
+            },
+            Utc::now(),
+        );
+        let stuck = stuck(StuckInput {
+            workers,
             city: &city,
             status: &status,
             agents: agent_counts(&status).as_ref(),

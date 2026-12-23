@@ -36,7 +36,8 @@
         "detail": "Folder not found: /work/beta",
         "kind": "rig",
         "target": "beta",
-        "title": "Rig beta is missing"
+        "title": "Rig beta is missing",
+        "worker": null
       }
     ],
     "stuck_total": 1,

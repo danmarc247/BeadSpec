@@ -167,6 +167,46 @@ pub enum AttentionKind {
     Agent,
     Rig,
     Health,
+    /// Has a `worker` that says more.
+    Worker,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkerProblem {
+    /// Runs, and does not claim the task it was given.
+    Idle,
+    /// Stops without claiming it, and the next session does the same.
+    Replaced,
+    /// Claimed the task, and stops again and again before it is done.
+    Unfinished,
+}
+
+/// What the data says about the cause. Without any, causes are only possibilities.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkerEvidence {
+    /// gc could not read the task when the worker stopped.
+    TaskUnreadable,
+    /// The worker wrote that it cannot write to `.git`.
+    GitReadOnly,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct StuckWorker {
+    pub problem: WorkerProblem,
+    pub agent: String,
+    /// How often it stopped in the last 15 minutes. Zero for an idle one.
+    pub stops: u32,
+    /// Other tasks that were given to the same idle agent.
+    pub waiting: u32,
+    pub provider: Option<String>,
+    /// `None` when no session says which tool it runs.
+    pub is_codex: Option<bool>,
+    pub model: Option<String>,
+    /// Only known for Codex, from how gc starts it.
+    pub sandboxed: Option<bool>,
+    pub evidence: Vec<WorkerEvidence>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -178,6 +218,7 @@ pub struct AttentionItem {
     pub at: Option<String>,
     /// Session, mail, order or rig that commands for this item refer to.
     pub target: Option<String>,
+    pub worker: Option<StuckWorker>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]

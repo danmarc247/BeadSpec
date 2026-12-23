@@ -1,0 +1,90 @@
+{
+    "items": [
+        {
+            "seq": 1310,
+            "type": "session.demand_claim_divergence",
+            "ts": "2026-12-23T08:32:14.1+01:00",
+            "actor": "alpha/codex",
+            "subject": "al-t1d",
+            "message": "unknown",
+            "payload": {
+                "session_id": "dc-wisp-jdt",
+                "template": "alpha/codex",
+                "drain_reason": "no_work",
+                "trigger_bead_id": "al-t1d",
+                "trigger_status_at_drain": "unreadable",
+                "classification": "unknown"
+            },
+            "session_id": "dc-wisp-jdt"
+        },
+        {
+            "seq": 1254,
+            "type": "session.demand_claim_divergence",
+            "ts": "2026-12-23T08:30:38.4+01:00",
+            "actor": "alpha/codex",
+            "subject": "al-t1d",
+            "message": "unknown",
+            "payload": {
+                "session_id": "dc-wisp-pbc",
+                "template": "alpha/codex",
+                "drain_reason": "no_work",
+                "trigger_bead_id": "al-t1d",
+                "trigger_status_at_drain": "unreadable",
+                "classification": "unknown"
+            },
+            "session_id": "dc-wisp-pbc"
+        },
+        {
+            "seq": 1201,
+            "type": "session.demand_claim_divergence",
+            "ts": "2026-12-23T08:28:37.9+01:00",
+            "actor": "alpha/codex",
+            "subject": "al-t1d",
+            "message": "unknown",
+            "payload": {
+                "session_id": "dc-wisp-9qz",
+                "template": "alpha/codex",
+                "drain_reason": "no_work",
+                "trigger_bead_id": "al-t1d",
+                "trigger_status_at_drain": "unreadable",
+                "classification": "unknown"
+            },
+            "session_id": "dc-wisp-9qz"
+        },
+        {
+            "seq": 1190,
+            "type": "session.demand_claim_divergence",
+            "ts": "2026-12-23T08:27:37.9+01:00",
+            "actor": "alpha/codex",
+            "subject": "al-b9n",
+            "message": "benign",
+            "payload": {
+                "session_id": "dc-wisp-9qy",
+                "template": "alpha/codex",
+                "drain_reason": "no_work",
+                "trigger_bead_id": "al-b9n",
+                "trigger_status_at_drain": "closed",
+                "classification": "benign"
+            },
+            "session_id": "dc-wisp-9qy"
+        },
+        {
+            "seq": 1180,
+            "type": "session.demand_claim_divergence",
+            "ts": "2026-12-23T08:26:37.9+01:00",
+            "actor": "alpha/codex",
+            "subject": "al-b9n",
+            "message": "benign",
+            "payload": {
+                "session_id": "dc-wisp-9qx",
+                "template": "alpha/codex",
+                "drain_reason": "no_work",
+                "trigger_bead_id": "al-b9n",
+                "trigger_status_at_drain": "closed",
+                "classification": "benign"
+            },
+            "session_id": "dc-wisp-9qx"
+        }
+    ],
+    "total": 5
+}
