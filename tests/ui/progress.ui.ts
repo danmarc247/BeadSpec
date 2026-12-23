@@ -70,19 +70,18 @@ for (const theme of THEMES) {
       await expect(overall).toContainText('45%')
       await expect(overall).toContainText('35 of 77 items done')
 
-      // Live Active-Work spotlight: active plans & active beads in vivid active blue
+      // What is worked on now stands out by its outline and heading, not by a colour of its own
       const spotlight = page.locator('[data-tour="progress-active"]')
       await expect(spotlight).toBeVisible()
       await expect(spotlight).toContainText('Working on now')
-      await expect(spotlight).toContainText('Active plans right now')
-      await expect(spotlight).toContainText('Active items right now')
+      await expect(spotlight.getByRole('heading', { name: 'Working on now' })).toBeInViewport()
       await expect(spotlight).toContainText('Berth reservations')
       await expect(spotlight).toContainText('Reject overlapping reservations at write time')
 
       // WCAG >= 4.5:1 contrast on active badge and active text in both light & dark themes
-      const badge = spotlight.getByText('Working on now', { exact: true })
+      const badge = spotlight.getByRole('heading', { name: 'Working on now' })
       expect(await measureContrast(badge)).toBeGreaterThanOrEqual(4.5)
-      const activeHeading = spotlight.getByRole('heading', { name: 'Active plans right now' })
+      const activeHeading = spotlight.getByRole('heading', { name: 'Plans', exact: true })
       expect(await measureContrast(activeHeading)).toBeGreaterThanOrEqual(4.5)
 
       // Toggle Live Mode directly from the spotlight strip and verify live indicator
@@ -118,9 +117,9 @@ for (const theme of THEMES) {
       await spotlight.getByRole('button', { name: /Reject overlapping reservations at write time/ }).click()
       await expect(workspaceTabs(page).first()).toContainText('Reject overlapping reservations')
 
-      // Return to Progress and click an active plan pill in the spotlight -> opens OpenSpec change
+      // Return to Progress and click an active plan in the spotlight -> opens OpenSpec change
       await openView(page, 'Progress')
-      await spotlight.getByRole('button', { name: /Berth reservations\s+61%/ }).click()
+      await spotlight.getByRole('button', { name: /^In progress Berth reservations.*61% done/ }).click()
       await expect(page.getByText('add-berth-reservations').first()).toBeVisible()
 
       // Return to Progress and drill into an OpenSpec plan from the list directly

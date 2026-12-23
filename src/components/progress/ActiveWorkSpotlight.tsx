@@ -46,33 +46,33 @@ export function ActiveWorkSpotlight({
     <section
       data-tour="progress-active"
       aria-label="Working on now"
-      className="progress-now rounded-xl border border-(--color-accent-border) bg-(--color-accent-subtle) p-4 progress-print-avoid-break"
+      className="rounded-xl border border-(--color-accent) bg-(--color-surface) p-5 progress-print-avoid-break"
     >
-      {/* Header row with vivid active-blue badge + Live Mode sync indicator */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-(--color-accent) px-2 py-0.5 text-xs font-semibold text-(--color-accent-fg)">
-            <Icon name="Activity" size="sm" />
-            <span>Working on now</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-(--color-accent) text-(--color-accent-fg)">
+            <Icon name="Activity" />
           </span>
-          <span className="text-sm font-medium text-(--color-fg)">
-            {totalActive === 0
-              ? 'Nothing is in progress right now'
-              : `${plural(totalActive, 'active item')}${
-                  totalActivePlans > 0
-                    ? ` across ${plural(totalActivePlans, 'open plan or group', 'open plans and groups')}`
-                    : ''
-                }`}
-          </span>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-(--color-fg)">Working on now</h2>
+            <p className="text-sm text-(--color-fg-muted)">
+              {totalActive === 0
+                ? 'Nothing is in progress right now'
+                : `${plural(totalActive, 'active item')}${
+                    totalActivePlans > 0
+                      ? ` across ${plural(totalActivePlans, 'open plan or group', 'open plans and groups')}`
+                      : ''
+                  }`}
+            </p>
+          </div>
         </div>
 
-        {/* Live Mode status indicator */}
         <div className="flex items-center gap-2 progress-print-hide">
           {liveEnabled ? (
             <span
               role="status"
               aria-live="polite"
-              className="inline-flex items-center gap-1.5 rounded-full border border-(--color-accent-border) bg-(--color-surface-raised) px-2.5 py-0.5 text-xs font-medium text-(--color-accent-text)"
+              className="inline-flex items-center gap-1.5 rounded-full bg-(--color-surface-hi) px-2.5 py-0.5 text-xs text-(--color-fg)"
             >
               <span
                 aria-hidden="true"
@@ -88,8 +88,7 @@ export function ActiveWorkSpotlight({
               variant="secondary"
               size="xs"
               onClick={() => setLiveEnabled(true)}
-              leadingIcon={<Icon name="Radio" size="sm" className="text-(--color-accent-text)" />}
-              className="border-(--color-accent-border) bg-(--color-surface-raised) text-(--color-accent-text)"
+              leadingIcon={<Icon name="Radio" size="sm" />}
             >
               Turn on live updates
             </Button>
@@ -98,29 +97,24 @@ export function ActiveWorkSpotlight({
       </div>
 
       {totalActive > 0 && (
-        <div className="mt-3 grid gap-3 @wide:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-          {/* Active OpenSpec Plans & Groups */}
+        <div className="mt-5 grid gap-x-8 gap-y-5 @wide:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           {totalActivePlans > 0 && (
             <div className="min-w-0">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-(--color-accent-text)">
-                Active plans right now
-              </h3>
-              <ul className="mt-1.5 flex flex-wrap gap-2">
+              <h3 className="text-xs text-(--color-fg-muted)">Plans</h3>
+              <ul className="mt-1">
                 {activePlans.map((fig) => (
                   <li key={fig.piece.key}>
                     <Button
-                      variant="secondary"
-                      size="sm"
+                      variant="ghost"
                       onClick={() => onOpenPlan(fig)}
-                      className="h-auto gap-2 rounded-lg border-(--color-accent-border) bg-(--color-surface-raised) px-3 py-1.5 text-left text-xs hover:border-(--color-accent) hover:bg-(--color-surface-hi)"
+                      className={rowClass}
                     >
-                      <span className="inline-flex items-center gap-1 rounded-sm bg-(--color-accent) px-1.5 py-0.5 text-2xs font-semibold text-(--color-accent-fg) tabular-nums">
-                        <Icon name="Play" size="sm" />
-                        <span>{fig.counts.active}</span>
-                      </span>
-                      <span className="font-medium text-(--color-fg)">{fig.piece.title}</span>
-                      <span className="text-(--color-fg-muted) tabular-nums">
-                        {formatPct(fig.unit.done, fig.unit.total)}
+                      <Sign />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm text-(--color-fg)">{fig.piece.title}</span>
+                        <span className="block text-xs text-(--color-fg-muted) tabular-nums">
+                          {plural(fig.counts.active, 'active item')}, {formatPct(fig.unit.done, fig.unit.total)} done
+                        </span>
                       </span>
                     </Button>
                   </li>
@@ -129,45 +123,27 @@ export function ActiveWorkSpotlight({
             </div>
           )}
 
-          {/* Active Beads right now */}
           <div className={totalActivePlans === 0 ? '@wide:col-span-2 min-w-0' : 'min-w-0'}>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-(--color-accent-text)">
-              Active items right now
-            </h3>
-            <ul className="mt-1.5 grid gap-1.5 @regular:grid-cols-2">
+            <h3 className="text-xs text-(--color-fg-muted)">Items</h3>
+            <ul className="mt-1 grid gap-x-4 @regular:grid-cols-2">
               {visibleItems.map((item) => (
                 <li key={item.id} className="min-w-0">
                   <Button
-                    variant="secondary"
-                    size="sm"
+                    variant="ghost"
                     onClick={() => onOpenTask(item.id)}
-                    className="group h-auto w-full items-start justify-start gap-2 whitespace-normal rounded-lg border-(--color-accent-border) bg-(--color-surface-raised) px-2.5 py-2 text-left hover:border-(--color-accent) hover:bg-(--color-surface-hi)"
+                    className={rowClass}
                   >
-                    <span
-                      aria-hidden="true"
-                      className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-(--color-accent) text-(--color-accent-fg)"
-                    >
-                      <Icon name="Play" size="sm" />
-                    </span>
+                    <Sign />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-medium text-(--color-fg) group-hover:underline">
-                        {item.title}
+                      <span className="block truncate text-sm text-(--color-fg)">{item.title}</span>
+                      <span className="block truncate text-xs text-(--color-fg-muted)">
+                        {item.status === 'hooked' && 'Hooked, '}{item.piece_title ?? 'Outside plans'}
                       </span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-(--color-fg-muted)">
-                        <span className="font-medium text-(--color-accent-text)">
-                          {item.status === 'hooked' ? 'Hooked' : 'In progress'}
+                      {item.quiet_days >= 7 && (
+                        <span className="block text-xs text-(--color-warning-fg)">
+                          No recorded change for {item.quiet_days} days
                         </span>
-                        {item.piece_title ? (
-                          <span className="truncate">{item.piece_title}</span>
-                        ) : (
-                          <span>Outside plans</span>
-                        )}
-                        {item.quiet_days >= 7 && (
-                          <span className="font-medium text-(--color-warning-fg)">
-                            No recorded change for {item.quiet_days} days
-                          </span>
-                        )}
-                      </span>
+                      )}
                     </span>
                   </Button>
                 </li>
@@ -183,4 +159,11 @@ export function ActiveWorkSpotlight({
       )}
     </section>
   )
+}
+
+const rowClass = '-mx-2 h-auto w-[calc(100%+1rem)] items-start justify-start gap-2.5 border-0 px-2 py-1.5 text-left font-normal whitespace-normal'
+
+/** Says "in progress" without relying on colour. */
+function Sign() {
+  return <Icon name="CirclePlay" role="img" aria-label="In progress" className="mt-0.5 shrink-0 text-(--color-accent)" />
 }

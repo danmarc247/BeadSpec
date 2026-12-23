@@ -50,7 +50,7 @@ interface ContrastPair {
 
 const PLANES = ['bg', 'surface', 'surface-hi', 'surface-active', 'surface-raised', 'accent-subtle']
 
-/** Everything drawn in the accent. "Working on now" in Progress has an accent of its own. */
+/** Everything drawn in the accent. */
 function accentPairs(planes: string[]): ContrastPair[] {
   return [
     ...planes.flatMap(bg => [{ fg: 'accent-text', bg, min: 4.5 }, { fg: 'accent', bg, min: 3 }]),
@@ -130,22 +130,8 @@ describe('design token WCAG contrast', () => {
     for (const plane of PLANES) expect(relativeLuminance(oled[plane]), plane).toBeLessThan(relativeLuminance(dark[plane]))
   })
 
-  it.each([
-    ['dark', dark, '.progress-now {'],
-    ['oled', oled, '.progress-now {'],
-    ['light', light, '[data-theme="cream"] .progress-now {'],
-    ['cream', cream, '[data-theme="cream"] .progress-now {'],
-  ])('"Working on now" keeps its vivid blue readable in the %s theme', (_name, palette, selector) => {
-    const now = parseColorTokens(extractBlock(indexCss, `\n${selector}`))
-    expect(Object.keys(now)).toContain('accent')
-    const own = { ...palette, ...now }
-    // Its accent is a fill, a ring and a border. Words use accent-text.
-    const used = accentPairs(['surface-raised', 'accent-subtle']).filter(pair => pair.fg !== 'accent')
-    expect(failures(own, [
-      ...used,
-      { fg: 'fg', bg: 'accent-subtle', min: 4.5 },
-      { fg: 'fg-muted', bg: 'accent-subtle', min: 4.5 },
-    ])).toEqual([])
+  it('"Working on now" has the colours of the theme and none of its own', () => {
+    expect(indexCss).not.toContain('progress-now')
   })
 
   it('paper always gets the light colours, also when the app is dark', () => {

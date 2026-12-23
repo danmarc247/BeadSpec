@@ -330,26 +330,6 @@
   }
 }
 
-/* "Working on now" in Progress keeps a vivid blue; everything else has the calm accent */
-.progress-now {
-  --color-accent: #2e62c9;
-  --color-accent-hover: #3c72da;
-  --color-accent-fg: #ffffff;
-  --color-accent-text: #87b1fd;
-  --color-accent-subtle: #1c2b47;
-  --color-accent-border: #2e4b83;
-}
-
-[data-theme="light"] .progress-now,
-[data-theme="cream"] .progress-now {
-  --color-accent: #285cc2;
-  --color-accent-hover: #1649ae;
-  --color-accent-fg: #ffffff;
-  --color-accent-text: #1f53b8;
-  --color-accent-subtle: #e6efff;
-  --color-accent-border: #a5bfec;
-}
-
 /* Progress dashboard visual helpers (zero raw colors in TSX) */
 .progress-hero-num {
   font-size: clamp(3.5rem, 6vw, 5rem);
@@ -545,15 +525,6 @@
     --color-chart-active: #4a78c6;
     --color-chart-stuck: #b7771c;
     --color-chart-rest: #dce0e7;
-  }
-
-  [data-theme] .progress-now {
-    --color-accent: #285cc2;
-    --color-accent-hover: #1649ae;
-    --color-accent-fg: #ffffff;
-    --color-accent-text: #1f53b8;
-    --color-accent-subtle: #e6efff;
-    --color-accent-border: #a5bfec;
   }
 
   .progress-print-hide {

@@ -18,6 +18,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ### Changed
 - **Settings** has a page for each topic, a list of them and a search, in place of one long list. The roles are now called "For project managers" and "For developers"
+- **Working on now** in Progress uses the colours of the theme, with an outline and a larger heading, in place of a bright blue box
 - **Memory** lists the notes under the title of their issue or plan, with their kind and date, and has a search and filters, in place of raw keys
 - **Health** says in plain sentences what each check found and which issues it is about, and Sessions names what is known about a session. The original output opens on demand. Worker findings has its own tab
 - New installations start with the dark theme instead of following the system. A theme you chose stays

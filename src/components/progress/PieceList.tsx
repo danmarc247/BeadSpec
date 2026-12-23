@@ -140,7 +140,7 @@ export function PieceList({
               className={[
                 'flex items-center gap-2 py-2.5 transition-colors duration-(--dur-1) progress-print-avoid-break',
                 fig.hasActiveWork
-                  ? 'progress-now border-l-2 border-l-(--color-accent) pl-2.5'
+                  ? 'border-l-2 border-l-(--color-accent) pl-2.5'
                   : '',
               ].join(' ')}
             >
