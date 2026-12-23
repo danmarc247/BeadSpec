@@ -57,14 +57,12 @@ describe('ToolManager', () => {
     const actionResult: ToolActionResult = {
       tool_id: 'openspec',
       action: 'update',
-      success: true,
-      exit_code: 0,
+      outcome: 'succeeded',
+      message: 'OpenSpec 0.14.1 is installed now.',
+      environment_label: 'This computer (Linux)',
       command_preview: 'npm install -g @fission-ai/openspec@latest',
-      stdout: 'added 1 package in 2s',
-      stderr: '',
+      output: 'added 1 package in 2s',
       truncated: false,
-      verified_version: '0.14.1',
-      tool: updatedOpenspec,
     }
     let currentReport = report
 
@@ -94,11 +92,11 @@ describe('ToolManager', () => {
     await click(button('Confirm & Run'))
 
     expect(argsOf('run_tool_action')).toEqual([
-      { targetPath: PROJECT, toolId: 'openspec', action: 'update' },
+      { targetPath: PROJECT, toolId: 'openspec', action: 'update', confirmedCommand: 'npm install -g @fission-ai/openspec@latest' },
     ])
     const resultBox = host.querySelector('[data-testid="tool-result-openspec"]')
-    expect(resultBox?.textContent).toContain('Succeeded')
-    expect(resultBox?.textContent).toContain('Verified version: v0.14.1')
+    expect(resultBox?.textContent).toContain('Done')
+    expect(resultBox?.textContent).toContain('OpenSpec 0.14.1 is installed now.')
     expect(resultBox?.textContent).toContain('added 1 package in 2s')
   })
 

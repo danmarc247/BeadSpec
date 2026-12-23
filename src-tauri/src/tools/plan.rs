@@ -1,17 +1,28 @@
-//! Deterministic, platform-aware action plan builder for allowlisted CLI tools.
+//! Builds the one command that installs, updates or removes a tool.
 //!
-//! Every executable command is constructed exclusively on the Rust backend from
-//! an allowlisted `(ToolId, ToolActionKind)` pair — arbitrary command text is
-//! never accepted from the frontend.
+//! A command is made here from an allowlisted tool, an action and what was found
+//! on the target. It never contains text from the UI or from release data. The
+//! text shown to the user is rendered from the command that runs, so the two
+//! cannot differ.
+//!
+//! Update and uninstall always use the way the copy was installed. When that is
+//! unknown there is no command: another package manager would change another copy.
+//!
+//! Sources, checked in December 2026:
+//! - Beads: `docs/getting-started/installation.md` and `docs/recovery/uninstalling.md`
+//!   in gastownhall/beads; winget-pkgs `GasTownHall.Beads`; Scoop main `beads`.
+//! - Gas City: https://docs.gascity.com/getting-started/installation (Homebrew or a
+//!   manual download; no install script and no Windows build).
+//! - OpenSpec: README of Fission-AI/OpenSpec (npm or Homebrew).
+//! - GitNexus: README of abhigyanpatwari/GitNexus (npm).
 
 use super::{InstallMethod, ToolActionKind, ToolActionPlan, ToolActionPlans, ToolId};
 
-pub const BEADS_INSTALL_SCRIPT_URL: &str =
-    "https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh";
-pub const GASCITY_INSTALL_SCRIPT_URL: &str =
-    "https://raw.githubusercontent.com/gastownhall/gascity/main/scripts/install.sh";
-pub const OPENSPEC_NPM_PACKAGE: &str = "@fission-ai/openspec";
-pub const GITNEXUS_NPM_PACKAGE: &str = "gitnexus";
+pub const BEADS_INSTALL_SCRIPT: &str = "set -o pipefail; curl -fsSL https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh | bash";
+const NODE_URL: &str = "https://nodejs.org";
+const BREW_URL: &str = "https://brew.sh";
+const WINGET_ID: &str = "GasTownHall.Beads";
+const SCOOP_PACKAGE: &str = "beads";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TargetOs {
@@ -42,18 +53,40 @@ impl TargetOs {
 pub struct TargetPlatform {
     pub os: TargetOs,
     pub arch: String,
-    pub is_remote: bool,
 }
 
-/// Server-built command ready for execution on Local, WSL, or SSH.
+/// The copy of a tool that was found on the target.
+#[derive(Debug, Clone, Copy)]
+pub struct InstalledCopy<'a> {
+    /// Where the shell finds it.
+    pub path: &'a str,
+    /// The file behind any links, when it could be resolved.
+    pub real_path: Option<&'a str>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExecutablePlan {
-    /// Direct binary execution without a shell wrapper.
+    /// A program with literal arguments; no shell reads them.
     Argv { program: String, args: Vec<String> },
-    /// Official POSIX shell snippet (Linux / macOS / WSL / SSH).
-    PosixShell { script: String },
-    /// Not runnable automatically in this environment.
+    /// A fixed script for `bash -c`.
+    Bash { script: &'static str },
+    /// Nothing to run here.
     Unsupported { reason: String },
+}
+
+impl ExecutablePlan {
+    /// The command as a person would type it.
+    pub fn preview(&self) -> String {
+        match self {
+            Self::Argv { program, args } => std::iter::once(program)
+                .chain(args)
+                .map(|part| quote_if_needed(part))
+                .collect::<Vec<_>>()
+                .join(" "),
+            Self::Bash { script } => (*script).into(),
+            Self::Unsupported { .. } => String::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,57 +95,61 @@ pub struct BuiltPlan {
     pub executable: ExecutablePlan,
 }
 
-/// Quote a single literal argument safely for POSIX `/bin/sh`.
-pub fn shell_quote(value: &str) -> String {
-    format!("'{}'", value.replace('\'', "'\\''"))
+fn quote_if_needed(value: &str) -> String {
+    let plain = |c: u8| c.is_ascii_alphanumeric() || b"/._-@:=+".contains(&c);
+    if !value.is_empty() && value.bytes().all(plain) {
+        value.into()
+    } else {
+        crate::wsl::quote_posix(value)
+    }
 }
 
-/// Infer how a tool was installed from its resolved path and available package managers.
-pub fn detect_install_method(
-    tool: ToolId,
-    resolved_path: Option<&str>,
-    package_managers: &[String],
-) -> InstallMethod {
-    let Some(path) = resolved_path else {
+/// Work out how a copy was installed. Only the resolved path is proof: npm and
+/// Homebrew both put links in `/opt/homebrew/bin` and `/usr/local/bin`.
+pub fn detect_install_method(tool: ToolId, copy: Option<InstalledCopy>) -> InstallMethod {
+    let Some(copy) = copy else {
         return InstallMethod::Unknown;
     };
-    let lower = path.to_ascii_lowercase();
+    let unify = |path: &str| path.replace('\\', "/").to_ascii_lowercase();
+    let path = unify(copy.path);
+    let real = copy.real_path.map_or_else(|| path.clone(), unify);
 
-    if lower.contains("/opt/homebrew/")
-        || lower.contains("/cellar/")
-        || lower.contains("/linuxbrew/")
-    {
+    if real.contains("/cellar/") {
         return InstallMethod::Homebrew;
     }
-    if lower.contains("scoop\\shims") || lower.contains("/scoop/") || lower.contains("\\scoop\\") {
+    // Other JavaScript package managers also use node_modules, but npm cannot
+    // update or remove what they installed.
+    if ["/.bun/", "/pnpm/", "/yarn/"]
+        .iter()
+        .any(|part| real.contains(part) || path.contains(part))
+    {
+        return InstallMethod::Unknown;
+    }
+    if path.contains("/scoop/") {
         return InstallMethod::Scoop;
     }
-    if lower.contains("winget") {
+    if path.contains("/winget/") {
         return InstallMethod::Winget;
     }
-    if lower.contains("node_modules")
-        || lower.contains("/.nvm/")
-        || lower.contains("/.volta/")
-        || lower.contains("/.fnm/")
-        || lower.contains("\\npm\\")
-        || (matches!(tool, ToolId::Openspec | ToolId::Gitnexus)
-            && (lower.ends_with(".cmd") || has_pm(package_managers, "npm")))
-    {
+    if real.contains("/node_modules/") || path.contains("/.volta/") || path.ends_with(".cmd") {
         return InstallMethod::Npm;
     }
-    if lower.contains("/go/bin/") || lower.contains("\\go\\bin\\") {
-        return InstallMethod::Go;
+    if matches!(tool, ToolId::Bd | ToolId::Gc) {
+        if path.contains("/go/bin/") {
+            return InstallMethod::Go;
+        }
+        if in_user_bin(&path) || path.contains("/appdata/local/programs/") {
+            return InstallMethod::Binary;
+        }
     }
-    if lower.contains("/.local/bin/")
-        || lower.contains("/.bd/bin/")
-        || lower.contains("/usr/local/bin/")
-        || lower.contains("/usr/bin/")
-        || lower.contains("\\appdata\\local\\programs\\")
-    {
-        return InstallMethod::Binary;
-    }
-
     InstallMethod::Unknown
+}
+
+/// Folders where people and install scripts put single programs. Distribution
+/// packages use `/usr/bin`, which only the package manager may change.
+fn in_user_bin(path: &str) -> bool {
+    let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
+    folder == "/usr/local/bin" || folder.ends_with("/.local/bin") || folder.ends_with("/.bd/bin")
 }
 
 fn has_pm(package_managers: &[String], name: &str) -> bool {
@@ -126,57 +163,62 @@ fn method_label(method: InstallMethod) -> &'static str {
         InstallMethod::Winget => "winget",
         InstallMethod::Scoop => "Scoop",
         InstallMethod::Go => "Go",
-        InstallMethod::Binary => "Release installer",
-        InstallMethod::Unknown => "Manual",
+        InstallMethod::Binary => "Direct download",
+        InstallMethod::Unknown => "By hand",
     }
 }
 
-fn is_safe_removal_path(path: &str) -> bool {
-    let trimmed = path.trim();
-    !trimmed.is_empty()
-        && !trimmed.chars().any(char::is_control)
-        && !trimmed.contains('\0')
-        && (trimmed.starts_with('/')
-            || (trimmed.len() >= 3
-                && trimmed.as_bytes()[0].is_ascii_alphabetic()
-                && trimmed.as_bytes()[1] == b':'))
+fn npm_package(tool: ToolId) -> Option<&'static str> {
+    match tool {
+        ToolId::Bd => Some("@beads/bd"),
+        ToolId::Openspec => Some("@fission-ai/openspec"),
+        ToolId::Gitnexus => Some("gitnexus"),
+        ToolId::Gc => None,
+    }
+}
+
+fn brew_formula(tool: ToolId) -> Option<&'static str> {
+    match tool {
+        ToolId::Bd => Some("beads"),
+        ToolId::Openspec => Some("openspec"),
+        ToolId::Gc => Some("gascity"),
+        ToolId::Gitnexus => None,
+    }
+}
+
+fn install_help(tool: ToolId) -> &'static str {
+    match tool {
+        ToolId::Bd => {
+            "https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md"
+        }
+        ToolId::Openspec => "https://github.com/Fission-AI/OpenSpec#readme",
+        ToolId::Gc => "https://docs.gascity.com/getting-started/installation",
+        ToolId::Gitnexus => "https://github.com/abhigyanpatwari/GitNexus#readme",
+    }
+}
+
+fn argv(program: &str, args: &[&str]) -> ExecutablePlan {
+    ExecutablePlan::Argv {
+        program: program.into(),
+        args: args.iter().map(|arg| (*arg).into()).collect(),
+    }
+}
+
+fn unsupported(reason: String) -> ExecutablePlan {
+    ExecutablePlan::Unsupported { reason }
 }
 
 pub fn build_all_plans(
     tool: ToolId,
     platform: &TargetPlatform,
     package_managers: &[String],
-    detected_method: InstallMethod,
-    resolved_path: Option<&str>,
+    copy: Option<InstalledCopy>,
 ) -> ToolActionPlans {
+    let plan = |action| build_plan(tool, action, platform, package_managers, copy).plan;
     ToolActionPlans {
-        install: build_plan(
-            tool,
-            ToolActionKind::Install,
-            platform,
-            package_managers,
-            detected_method,
-            resolved_path,
-        )
-        .plan,
-        update: build_plan(
-            tool,
-            ToolActionKind::Update,
-            platform,
-            package_managers,
-            detected_method,
-            resolved_path,
-        )
-        .plan,
-        uninstall: build_plan(
-            tool,
-            ToolActionKind::Uninstall,
-            platform,
-            package_managers,
-            detected_method,
-            resolved_path,
-        )
-        .plan,
+        install: plan(ToolActionKind::Install),
+        update: plan(ToolActionKind::Update),
+        uninstall: plan(ToolActionKind::Uninstall),
     }
 }
 
@@ -185,573 +227,524 @@ pub fn build_plan(
     action: ToolActionKind,
     platform: &TargetPlatform,
     package_managers: &[String],
-    detected_method: InstallMethod,
-    resolved_path: Option<&str>,
+    copy: Option<InstalledCopy>,
 ) -> BuiltPlan {
-    match tool {
-        ToolId::Openspec => build_npm_plan(OPENSPEC_NPM_PACKAGE, action, package_managers),
-        ToolId::Gitnexus => build_npm_plan(GITNEXUS_NPM_PACKAGE, action, package_managers),
-        ToolId::Bd => build_binary_tool_plan(
-            BinaryToolDef {
-                brew_formula: "bd",
-                winget_id: "GasTownHall.Beads",
-                scoop_pkg: "bd",
-                go_pkg: "github.com/gastownhall/beads/cmd/bd@latest",
-                install_script_url: BEADS_INSTALL_SCRIPT_URL,
-                releases_url: "https://github.com/gastownhall/beads/releases",
-                update_note: Some(
-                    "Reconnect your project or restart BeadSpec after updating bd if a local Dolt server is active.",
-                ),
-            },
-            action,
-            platform,
-            package_managers,
-            detected_method,
-            resolved_path,
+    let (method, executable) = match (action, copy) {
+        (ToolActionKind::Install, _) => install(tool, platform, package_managers),
+        (_, None) => (
+            InstallMethod::Unknown,
+            unsupported(format!("{} is not installed here.", tool.meta().name)),
         ),
-        ToolId::Gc => build_binary_tool_plan(
-            BinaryToolDef {
-                brew_formula: "gascity",
-                winget_id: "GasTownHall.GasCity",
-                scoop_pkg: "gascity",
-                go_pkg: "github.com/gastownhall/gascity/cmd/gc@latest",
-                install_script_url: GASCITY_INSTALL_SCRIPT_URL,
-                releases_url: "https://github.com/gastownhall/gascity/releases",
-                update_note: None,
-            },
-            action,
-            platform,
-            package_managers,
-            detected_method,
-            resolved_path,
-        ),
-    }
-}
-
-fn build_npm_plan(package: &str, action: ToolActionKind, package_managers: &[String]) -> BuiltPlan {
-    let args: Vec<String> = match action {
-        ToolActionKind::Install => vec!["install".into(), "-g".into(), package.into()],
-        ToolActionKind::Update => {
-            vec!["install".into(), "-g".into(), format!("{package}@latest")]
+        (_, Some(copy)) => {
+            let method = detect_install_method(tool, Some(copy));
+            let executable = change(tool, action, method, platform, package_managers, copy);
+            (method, executable)
         }
-        ToolActionKind::Uninstall => vec!["uninstall".into(), "-g".into(), package.into()],
     };
-    let preview = format!("npm {}", args.join(" "));
-    if has_pm(package_managers, "npm") {
-        BuiltPlan {
-            plan: ToolActionPlan {
-                action,
-                supported: true,
-                method: InstallMethod::Npm,
-                method_label: method_label(InstallMethod::Npm).into(),
-                command_preview: preview,
-                notes: vec![],
-            },
-            executable: ExecutablePlan::Argv {
-                program: "npm".into(),
-                args,
-            },
-        }
-    } else {
-        let reason =
-            "npm was not found in this environment. Install Node.js (including npm) first."
-                .to_string();
-        BuiltPlan {
-            plan: ToolActionPlan {
-                action,
-                supported: false,
-                method: InstallMethod::Npm,
-                method_label: method_label(InstallMethod::Npm).into(),
-                command_preview: preview,
-                notes: vec![reason.clone()],
-            },
-            executable: ExecutablePlan::Unsupported { reason },
-        }
+    let (supported, notes) = match &executable {
+        ExecutablePlan::Unsupported { reason } => (false, vec![reason.clone()]),
+        _ => (true, notes(tool, action, method)),
+    };
+    BuiltPlan {
+        plan: ToolActionPlan {
+            action,
+            supported,
+            method,
+            method_label: method_label(method).into(),
+            command_preview: executable.preview(),
+            notes,
+        },
+        executable,
     }
 }
 
-struct BinaryToolDef {
-    brew_formula: &'static str,
-    winget_id: &'static str,
-    scoop_pkg: &'static str,
-    go_pkg: &'static str,
-    install_script_url: &'static str,
-    releases_url: &'static str,
-    update_note: Option<&'static str>,
-}
-
-fn build_binary_tool_plan(
-    def: BinaryToolDef,
-    action: ToolActionKind,
+fn install(
+    tool: ToolId,
     platform: &TargetPlatform,
     package_managers: &[String],
-    detected_method: InstallMethod,
-    resolved_path: Option<&str>,
-) -> BuiltPlan {
-    let mut extra_notes: Vec<String> = Vec::new();
-    if matches!(action, ToolActionKind::Update | ToolActionKind::Uninstall) {
-        if let Some(note) = def.update_note {
-            extra_notes.push(note.into());
-        }
-    }
-
-    match platform.os {
-        TargetOs::MacOs => {
-            if has_pm(package_managers, "brew")
-                && (detected_method != InstallMethod::Go || action == ToolActionKind::Install)
-            {
-                return brew_plan(def.brew_formula, action, extra_notes);
-            }
-            if detected_method == InstallMethod::Go
-                && has_pm(package_managers, "go")
-                && action != ToolActionKind::Uninstall
-            {
-                return go_install_plan(def.go_pkg, action, extra_notes);
-            }
-            if action == ToolActionKind::Uninstall {
-                return unix_uninstall_plan(resolved_path, def.releases_url, extra_notes);
-            }
-            if has_pm(package_managers, "curl") {
-                return curl_install_plan(def.install_script_url, action, extra_notes);
-            }
-            unsupported_plan(
-                action,
-                format!(
-                    "Install Homebrew or curl, or download manually from {}.",
-                    def.releases_url
-                ),
-                extra_notes,
-            )
-        }
-        TargetOs::Linux => {
-            // Respect Homebrew on Linux/WSL/SSH if the tool was installed via Linuxbrew.
-            if detected_method == InstallMethod::Homebrew && has_pm(package_managers, "brew") {
-                return brew_plan(def.brew_formula, action, extra_notes);
-            }
-            if action == ToolActionKind::Uninstall {
-                return unix_uninstall_plan(resolved_path, def.releases_url, extra_notes);
-            }
-            if has_pm(package_managers, "curl") {
-                return curl_install_plan(def.install_script_url, action, extra_notes);
-            }
-            if has_pm(package_managers, "brew") {
-                return brew_plan(def.brew_formula, action, extra_notes);
-            }
-            if has_pm(package_managers, "go") {
-                return go_install_plan(def.go_pkg, action, extra_notes);
-            }
-            unsupported_plan(
-                action,
-                format!(
-                    "Install curl or Homebrew, or download manually from {}.",
-                    def.releases_url
-                ),
-                extra_notes,
-            )
-        }
-        TargetOs::Windows => {
-            if detected_method == InstallMethod::Scoop && has_pm(package_managers, "scoop") {
-                return scoop_plan(def.scoop_pkg, action, extra_notes);
-            }
-            if has_pm(package_managers, "winget") {
-                return winget_plan(def.winget_id, action, extra_notes);
-            }
-            if has_pm(package_managers, "scoop") {
-                return scoop_plan(def.scoop_pkg, action, extra_notes);
-            }
-            if action != ToolActionKind::Uninstall && has_pm(package_managers, "go") {
-                return go_install_plan(def.go_pkg, action, extra_notes);
-            }
-            unsupported_plan(
-                action,
-                format!(
-                    "winget or Scoop was not found. Download the Windows binary from {}.",
-                    def.releases_url
-                ),
-                extra_notes,
-            )
-        }
-    }
-}
-
-fn brew_plan(formula: &str, action: ToolActionKind, notes: Vec<String>) -> BuiltPlan {
-    let sub = match action {
-        ToolActionKind::Install => "install",
-        ToolActionKind::Update => "upgrade",
-        ToolActionKind::Uninstall => "uninstall",
+) -> (InstallMethod, ExecutablePlan) {
+    let has = |name| has_pm(package_managers, name);
+    let windows = platform.os == TargetOs::Windows;
+    let by_npm = |package: &str| {
+        (
+            InstallMethod::Npm,
+            argv("npm", &["install", "-g", &format!("{package}@latest")]),
+        )
     };
-    let args = vec![sub.to_string(), formula.to_string()];
-    BuiltPlan {
-        plan: ToolActionPlan {
-            action,
-            supported: true,
-            method: InstallMethod::Homebrew,
-            method_label: method_label(InstallMethod::Homebrew).into(),
-            command_preview: format!("brew {sub} {formula}"),
-            notes,
-        },
-        executable: ExecutablePlan::Argv {
-            program: "brew".into(),
-            args,
-        },
+    let by_brew = |formula| (InstallMethod::Homebrew, argv("brew", &["install", formula]));
+    let nothing = |reason: String| (InstallMethod::Unknown, unsupported(reason));
+
+    match tool {
+        ToolId::Openspec if has("npm") => by_npm("@fission-ai/openspec"),
+        ToolId::Openspec if has("brew") => by_brew("openspec"),
+        ToolId::Gitnexus if has("npm") => by_npm("gitnexus"),
+        ToolId::Openspec | ToolId::Gitnexus => nothing(format!(
+            "{} needs Node.js, which was not found here. Install Node.js from {NODE_URL}, then check again.",
+            tool.meta().name
+        )),
+        ToolId::Bd if windows && has("winget") => (InstallMethod::Winget, winget("install")),
+        ToolId::Bd if windows && has("scoop") => (
+            InstallMethod::Scoop,
+            argv("scoop", &["install", SCOOP_PACKAGE]),
+        ),
+        ToolId::Bd if windows => nothing(format!(
+            "Neither winget nor Scoop was found on this computer. See {} for other ways to install Beads.",
+            install_help(tool)
+        )),
+        ToolId::Bd if has("brew") => by_brew("beads"),
+        ToolId::Bd if has("curl") => (
+            InstallMethod::Binary,
+            ExecutablePlan::Bash {
+                script: BEADS_INSTALL_SCRIPT,
+            },
+        ),
+        ToolId::Bd if has("npm") => by_npm("@beads/bd"),
+        ToolId::Bd => nothing(format!(
+            "None of Homebrew, curl and npm was found here. See {} for other ways to install Beads.",
+            install_help(tool)
+        )),
+        ToolId::Gc if windows => nothing(
+            "Gas City has no Windows version. Open a project that is inside WSL to install it there."
+                .into(),
+        ),
+        ToolId::Gc if has("brew") => by_brew("gascity"),
+        ToolId::Gc => nothing(format!(
+            "BeadSpec installs Gas City with Homebrew, which also installs the programs it needs. Homebrew was not found here. Get it from {BREW_URL}, or follow {}.",
+            install_help(tool)
+        )),
     }
 }
 
-fn winget_plan(package_id: &str, action: ToolActionKind, notes: Vec<String>) -> BuiltPlan {
-    let sub = match action {
-        ToolActionKind::Install => "install",
-        ToolActionKind::Update => "upgrade",
-        ToolActionKind::Uninstall => "uninstall",
-    };
-    let mut args = vec![
-        sub.to_string(),
-        "--id".to_string(),
-        package_id.to_string(),
-        "--exact".to_string(),
-    ];
-    if action != ToolActionKind::Uninstall {
-        args.push("--accept-package-agreements".to_string());
-        args.push("--accept-source-agreements".to_string());
+fn winget(verb: &str) -> ExecutablePlan {
+    let mut args = vec![verb, "--id", WINGET_ID, "--exact", "--source", "winget"];
+    if verb != "uninstall" {
+        args.push("--accept-package-agreements");
     }
-    let preview = format!("winget {}", args.join(" "));
-    BuiltPlan {
-        plan: ToolActionPlan {
-            action,
-            supported: true,
-            method: InstallMethod::Winget,
-            method_label: method_label(InstallMethod::Winget).into(),
-            command_preview: preview,
-            notes,
-        },
-        executable: ExecutablePlan::Argv {
-            program: "winget".into(),
-            args,
-        },
-    }
+    args.extend(["--accept-source-agreements", "--disable-interactivity"]);
+    argv("winget", &args)
 }
 
-fn scoop_plan(package: &str, action: ToolActionKind, notes: Vec<String>) -> BuiltPlan {
-    let sub = match action {
-        ToolActionKind::Install => "install",
-        ToolActionKind::Update => "update",
-        ToolActionKind::Uninstall => "uninstall",
-    };
-    let args = vec![sub.to_string(), package.to_string()];
-    BuiltPlan {
-        plan: ToolActionPlan {
-            action,
-            supported: true,
-            method: InstallMethod::Scoop,
-            method_label: method_label(InstallMethod::Scoop).into(),
-            command_preview: format!("scoop {sub} {package}"),
-            notes,
-        },
-        executable: ExecutablePlan::Argv {
-            program: "scoop".into(),
-            args,
-        },
-    }
-}
-
-fn go_install_plan(go_pkg: &str, action: ToolActionKind, notes: Vec<String>) -> BuiltPlan {
-    let args = vec!["install".to_string(), go_pkg.to_string()];
-    BuiltPlan {
-        plan: ToolActionPlan {
-            action,
-            supported: true,
-            method: InstallMethod::Go,
-            method_label: method_label(InstallMethod::Go).into(),
-            command_preview: format!("go install {go_pkg}"),
-            notes,
-        },
-        executable: ExecutablePlan::Argv {
-            program: "go".into(),
-            args,
-        },
-    }
-}
-
-fn curl_install_plan(
-    script_url: &str,
+/// Update or uninstall the copy that was found, with the tool that installed it.
+fn change(
+    tool: ToolId,
     action: ToolActionKind,
-    mut notes: Vec<String>,
-) -> BuiltPlan {
-    let script = format!("curl -fsSL {script_url} | bash");
-    notes.push("Runs the official upstream release installer script.".into());
-    BuiltPlan {
-        plan: ToolActionPlan {
-            action,
-            supported: true,
-            method: InstallMethod::Binary,
-            method_label: method_label(InstallMethod::Binary).into(),
-            command_preview: script.clone(),
-            notes,
-        },
-        executable: ExecutablePlan::PosixShell { script },
-    }
-}
-
-fn unix_uninstall_plan(
-    resolved_path: Option<&str>,
-    releases_url: &str,
-    mut notes: Vec<String>,
-) -> BuiltPlan {
-    let Some(path) = resolved_path.filter(|p| is_safe_removal_path(p)) else {
-        return unsupported_plan(
-            ToolActionKind::Uninstall,
-            format!("Binary path could not be resolved for safe removal. See {releases_url}."),
-            notes,
-        );
+    method: InstallMethod,
+    platform: &TargetPlatform,
+    package_managers: &[String],
+    copy: InstalledCopy,
+) -> ExecutablePlan {
+    let update = action == ToolActionKind::Update;
+    let name = tool.meta().name;
+    let by_hand = |how: &str| {
+        unsupported(format!(
+            "{how} ({}). {} it the same way it was installed, or see {}.",
+            copy.path,
+            if update { "Update" } else { "Remove" },
+            install_help(tool)
+        ))
     };
-
-    if path.starts_with("/usr/bin/") || path.starts_with("/bin/") {
-        notes.push(
-            "This binary lives in a system directory and may require elevated permissions.".into(),
-        );
-    }
-    let preview = format!("rm -f {}", shell_quote(path));
-    BuiltPlan {
-        plan: ToolActionPlan {
-            action: ToolActionKind::Uninstall,
-            supported: true,
-            method: InstallMethod::Binary,
-            method_label: method_label(InstallMethod::Binary).into(),
-            command_preview: preview,
-            notes,
-        },
-        executable: ExecutablePlan::Argv {
-            program: "rm".into(),
-            args: vec!["-f".into(), path.to_string()],
-        },
+    let missing = |manager: &str| {
+        unsupported(format!(
+            "{name} was installed with {manager}, but {manager} was not found here."
+        ))
+    };
+    match method {
+        InstallMethod::Homebrew => {
+            let Some(formula) = brew_formula(tool) else {
+                return by_hand("BeadSpec does not know this Homebrew package");
+            };
+            if !has_pm(package_managers, "brew") {
+                return missing("Homebrew");
+            }
+            // The old Beads tap called its package `bd`; it gets no new versions.
+            let old_tap = tool == ToolId::Bd
+                && copy
+                    .real_path
+                    .is_some_and(|path| path.contains("/Cellar/bd/"));
+            match (old_tap, update) {
+                (true, true) => unsupported(
+                    "This copy came from the old Homebrew package `bd`, which gets no new versions. Uninstall it here, then install Beads again. Your issues stay."
+                        .into(),
+                ),
+                (true, false) => argv("brew", &["uninstall", "bd"]),
+                (false, true) => argv("brew", &["upgrade", formula]),
+                (false, false) => argv("brew", &["uninstall", formula]),
+            }
+        }
+        InstallMethod::Npm => {
+            let Some(package) = npm_package(tool) else {
+                return by_hand("BeadSpec does not know this npm package");
+            };
+            if !has_pm(package_managers, "npm") {
+                return missing("npm");
+            }
+            if update {
+                argv("npm", &["install", "-g", &format!("{package}@latest")])
+            } else {
+                argv("npm", &["uninstall", "-g", package])
+            }
+        }
+        InstallMethod::Winget if tool == ToolId::Bd => {
+            if !has_pm(package_managers, "winget") {
+                return missing("winget");
+            }
+            winget(if update { "upgrade" } else { "uninstall" })
+        }
+        InstallMethod::Scoop if tool == ToolId::Bd => {
+            if !has_pm(package_managers, "scoop") {
+                return missing("Scoop");
+            }
+            argv(
+                "scoop",
+                &[if update { "update" } else { "uninstall" }, SCOOP_PACKAGE],
+            )
+        }
+        InstallMethod::Binary | InstallMethod::Go if !update && removable(tool, platform, copy) => {
+            argv("rm", &["--", copy.path])
+        }
+        // The script writes to /usr/local/bin or ~/.local/bin and nowhere else.
+        InstallMethod::Binary
+            if update
+                && tool == ToolId::Bd
+                && platform.os != TargetOs::Windows
+                && !copy.path.contains("/.bd/bin/")
+                && has_pm(package_managers, "curl") =>
+        {
+            ExecutablePlan::Bash {
+                script: BEADS_INSTALL_SCRIPT,
+            }
+        }
+        InstallMethod::Binary => by_hand("This copy was downloaded directly"),
+        InstallMethod::Go => by_hand("This copy was built with Go"),
+        _ => by_hand("BeadSpec cannot tell how this copy was installed"),
     }
 }
 
-fn unsupported_plan(action: ToolActionKind, reason: String, mut notes: Vec<String>) -> BuiltPlan {
-    notes.push(reason.clone());
-    BuiltPlan {
-        plan: ToolActionPlan {
-            action,
-            supported: false,
-            method: InstallMethod::Unknown,
-            method_label: method_label(InstallMethod::Unknown).into(),
-            command_preview: String::new(),
-            notes,
-        },
-        executable: ExecutablePlan::Unsupported { reason },
+/// Only a file with the tool's own name, in a folder for single programs, is
+/// deleted. A path from Settings can point at anything.
+fn removable(tool: ToolId, platform: &TargetPlatform, copy: InstalledCopy) -> bool {
+    let Some((folder, file)) = copy.path.rsplit_once('/') else {
+        return false;
+    };
+    platform.os != TargetOs::Windows
+        && copy.path.starts_with('/')
+        && !copy.path.chars().any(char::is_control)
+        && !copy.path.split('/').any(|part| part == "..")
+        && file == tool.meta().binary
+        && (in_user_bin(copy.path) || folder.ends_with("/go/bin"))
+}
+
+/// What a person should know before they agree.
+fn notes(tool: ToolId, action: ToolActionKind, method: InstallMethod) -> Vec<String> {
+    use ToolActionKind::{Install, Uninstall, Update};
+    let mut notes: Vec<&str> = Vec::new();
+
+    if method == InstallMethod::Binary && action != Uninstall {
+        notes.push("This downloads a script from the Beads project on GitHub and runs it straight away. The script checks the download before it installs it.");
+        notes.push("It installs to /usr/local/bin if you may write there, otherwise to .local/bin in your home folder. It asks for administrator rights (sudo) only if it cannot write to either.");
     }
+    if method == InstallMethod::Winget && action != Uninstall {
+        notes.push("This accepts the licence terms of winget and of the package for you.");
+    }
+    match (tool, action) {
+        (ToolId::Bd, Update) => notes.push(
+            "Back up important projects first: a new version can change how issues are stored. Reopen your project afterwards.",
+        ),
+        (ToolId::Gc, Update) => notes.push(
+            "Homebrew also updates Beads (bd) when needed. Run `gc start` for each city afterwards.",
+        ),
+        (ToolId::Gc, Uninstall) => notes.push(
+            "First stop your cities with `gc stop`, then run `gc supervisor uninstall`. Otherwise its background service stays behind.",
+        ),
+        (ToolId::Openspec, Install | Update) if method == InstallMethod::Npm => {
+            notes.push("Needs Node.js 22.20 or newer.");
+        }
+        (ToolId::Gitnexus, Install | Update) => {
+            notes.push("Uses about 1.9 GB of disk space and needs Node.js 22.18 or 24.11 and newer.");
+        }
+        _ => {}
+    }
+    if action == Uninstall {
+        notes
+            .push("This removes only the program. Your projects, issues, plans and settings stay.");
+        if method == InstallMethod::Homebrew {
+            notes.push("Homebrew also removes programs that it installed only for this one, which can include Beads (bd) and Dolt.");
+        }
+    }
+    notes.into_iter().map(str::to_owned).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use InstallMethod as M;
+    use ToolActionKind as A;
+    use ToolId as T;
 
-    fn pms(items: &[&str]) -> Vec<String> {
-        items.iter().map(|s| (*s).to_string()).collect()
+    fn build(
+        tool: ToolId,
+        action: ToolActionKind,
+        os: TargetOs,
+        managers: &[&str],
+        copy: Option<(&str, Option<&str>)>,
+    ) -> BuiltPlan {
+        let managers: Vec<String> = managers.iter().map(|s| (*s).to_string()).collect();
+        let platform = TargetPlatform {
+            os,
+            arch: "x86_64".into(),
+        };
+        let copy = copy.map(|(path, real_path)| InstalledCopy { path, real_path });
+        build_plan(tool, action, &platform, &managers, copy)
+    }
+
+    fn command(
+        tool: ToolId,
+        action: ToolActionKind,
+        os: TargetOs,
+        managers: &[&str],
+        copy: Option<(&str, Option<&str>)>,
+    ) -> Option<String> {
+        let plan = build(tool, action, os, managers, copy).plan;
+        assert_eq!(plan.supported, !plan.command_preview.is_empty());
+        assert!(plan.supported || !plan.notes.is_empty());
+        plan.supported.then_some(plan.command_preview)
+    }
+
+    const ALL: [&str; 6] = ["brew", "npm", "curl", "go", "winget", "scoop"];
+    const WINGET_FLAGS: &str = "--id GasTownHall.Beads --exact --source winget";
+
+    #[test]
+    fn installs_use_the_documented_package_names() {
+        use TargetOs::{Linux, MacOs, Windows};
+        let install = |tool, os, managers: &[&str]| command(tool, A::Install, os, managers, None);
+        for os in [Linux, MacOs] {
+            assert_eq!(install(T::Bd, os, &ALL).unwrap(), "brew install beads");
+            assert_eq!(install(T::Gc, os, &ALL).unwrap(), "brew install gascity");
+            assert_eq!(
+                install(T::Bd, os, &["npm"]).unwrap(),
+                "npm install -g @beads/bd@latest"
+            );
+        }
+        assert_eq!(
+            install(T::Bd, Linux, &["curl", "npm"]).unwrap(),
+            BEADS_INSTALL_SCRIPT
+        );
+        assert_eq!(
+            install(T::Bd, Windows, &["winget", "scoop"]).unwrap(),
+            format!("winget install {WINGET_FLAGS} --accept-package-agreements --accept-source-agreements --disable-interactivity")
+        );
+        assert_eq!(
+            install(T::Bd, Windows, &["scoop"]).unwrap(),
+            "scoop install beads"
+        );
+        for os in [Linux, MacOs, Windows] {
+            assert_eq!(
+                install(T::Openspec, os, &ALL).unwrap(),
+                "npm install -g @fission-ai/openspec@latest"
+            );
+            assert_eq!(
+                install(T::Gitnexus, os, &ALL).unwrap(),
+                "npm install -g gitnexus@latest"
+            );
+        }
+        assert_eq!(
+            install(T::Openspec, MacOs, &["brew"]).unwrap(),
+            "brew install openspec"
+        );
     }
 
     #[test]
-    fn macos_homebrew_plans_for_bd_and_gc() {
-        let mac = TargetPlatform {
-            os: TargetOs::MacOs,
-            arch: "arm64".into(),
-            is_remote: false,
-        };
-        let managers = pms(&["brew", "npm", "curl"]);
-
-        let bd_install = build_plan(
-            ToolId::Bd,
-            ToolActionKind::Install,
-            &mac,
-            &managers,
-            InstallMethod::Unknown,
-            None,
-        );
-        assert!(bd_install.plan.supported);
-        assert_eq!(bd_install.plan.method, InstallMethod::Homebrew);
-        assert_eq!(bd_install.plan.command_preview, "brew install bd");
+    fn there_is_no_command_where_upstream_offers_none() {
+        // Gas City publishes no Windows build and no install script.
+        let gc = |os, managers: &[&str]| build(T::Gc, A::Install, os, managers, None).plan;
+        assert!(!gc(TargetOs::Windows, &ALL).supported);
+        assert!(gc(TargetOs::Windows, &ALL).notes[0].contains("WSL"));
+        assert!(!gc(TargetOs::Linux, &["curl", "npm", "go"]).supported);
+        assert!(gc(TargetOs::Linux, &["curl"]).notes[0].contains("Homebrew"));
         assert_eq!(
-            bd_install.executable,
+            command(T::Gitnexus, A::Install, TargetOs::Linux, &["curl"], None),
+            None
+        );
+    }
+
+    #[test]
+    fn update_and_uninstall_use_the_way_a_copy_was_installed() {
+        use TargetOs::{Linux, MacOs, Windows};
+        let both = |tool, os, path, real| {
+            [A::Update, A::Uninstall].map(|action| {
+                command(tool, action, os, &ALL, Some((path, real))).unwrap_or_default()
+            })
+        };
+        let cellar = Some("/opt/homebrew/Cellar/beads/1.4.2/bin/bd");
+        assert_eq!(
+            both(T::Bd, MacOs, "/opt/homebrew/bin/bd", cellar),
+            ["brew upgrade beads", "brew uninstall beads"]
+        );
+        let cellar = Some("/usr/local/Cellar/bd/0.60.0/bin/bd");
+        assert_eq!(
+            both(T::Bd, MacOs, "/usr/local/bin/bd", cellar),
+            ["", "brew uninstall bd"]
+        );
+        let modules = Some("/home/dev/.nvm/versions/node/v24/lib/node_modules/@beads/bd/bin/bd.js");
+        assert_eq!(
+            both(
+                T::Bd,
+                MacOs,
+                "/home/dev/.nvm/versions/node/v24/bin/bd",
+                modules
+            ),
+            [
+                "npm install -g @beads/bd@latest",
+                "npm uninstall -g @beads/bd"
+            ]
+        );
+        assert_eq!(
+            both(T::Bd, Linux, "/home/dev/.local/bin/bd", None),
+            [BEADS_INSTALL_SCRIPT, "rm -- /home/dev/.local/bin/bd"]
+        );
+        // The script does not update these two folders.
+        assert_eq!(
+            both(T::Bd, Linux, "/home/dev/.bd/bin/bd", None),
+            ["", "rm -- /home/dev/.bd/bin/bd"]
+        );
+        assert_eq!(
+            both(T::Bd, Linux, "/home/dev/go/bin/bd", None),
+            ["", "rm -- /home/dev/go/bin/bd"]
+        );
+        assert_eq!(
+            both(T::Gc, Linux, "/usr/local/bin/gc", None),
+            ["", "rm -- /usr/local/bin/gc"]
+        );
+        assert_eq!(
+            both(T::Bd, Windows, r"C:\Users\dev\scoop\shims\bd.exe", None),
+            ["scoop update beads", "scoop uninstall beads"]
+        );
+        let links = r"C:\Users\dev\AppData\Local\Microsoft\WinGet\Links\bd.exe";
+        assert_eq!(
+            both(T::Bd, Windows, links, None),
+            [
+                format!("winget upgrade {WINGET_FLAGS} --accept-package-agreements --accept-source-agreements --disable-interactivity"),
+                format!("winget uninstall {WINGET_FLAGS} --accept-source-agreements --disable-interactivity"),
+            ]
+        );
+        let openspec = r"C:\Users\dev\AppData\Roaming\npm\openspec.cmd";
+        assert_eq!(
+            both(T::Openspec, Windows, openspec, None),
+            [
+                "npm install -g @fission-ai/openspec@latest",
+                "npm uninstall -g @fission-ai/openspec"
+            ]
+        );
+        // Homebrew's OpenSpec has a node_modules folder inside its own Cellar folder.
+        let formula =
+            Some("/opt/homebrew/Cellar/openspec/2.4.2/libexec/lib/node_modules/@fission-ai/openspec/bin/openspec.js");
+        assert_eq!(
+            both(T::Openspec, MacOs, "/opt/homebrew/bin/openspec", formula),
+            ["brew upgrade openspec", "brew uninstall openspec"]
+        );
+    }
+
+    #[test]
+    fn never_deletes_or_replaces_a_copy_it_does_not_understand() {
+        for (tool, path, real) in [
+            (T::Bd, "/usr/bin/bd", None),
+            (T::Bd, "/home/dev/scripts/my-wrapper.sh", None),
+            (T::Bd, "/home/dev/.local/bin/my-wrapper", None),
+            (T::Bd, "/home/dev/.beads/bd", None),
+            (T::Bd, "/home/dev/src/../go/bin/bd", None),
+            (T::Openspec, "/home/dev/.local/bin/openspec", None),
+            (
+                T::Openspec,
+                "/home/dev/.bun/bin/openspec",
+                Some("/home/dev/.bun/install/global/node_modules/@fission-ai/openspec/bin/openspec.js"),
+            ),
+            (T::Gitnexus, "/opt/homebrew/bin/gitnexus", None),
+        ] {
+            assert_eq!(
+                command(tool, A::Uninstall, TargetOs::Linux, &ALL, Some((path, real))),
+                None,
+                "{path}"
+            );
+        }
+        let exe = r"C:\Users\dev\AppData\Local\Programs\bd\bd.exe";
+        for action in [A::Update, A::Uninstall] {
+            assert_eq!(
+                command(T::Bd, action, TargetOs::Windows, &ALL, Some((exe, None))),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn a_missing_package_manager_is_explained() {
+        let real = Some("/home/dev/lib/node_modules/gitnexus/dist/cli/index.js");
+        let copy = Some(("/home/dev/bin/gitnexus", real));
+        let plan = build(T::Gitnexus, A::Update, TargetOs::Linux, &["curl"], copy).plan;
+        assert_eq!(plan.method, M::Npm);
+        assert_eq!(
+            plan.notes,
+            ["GitNexus was installed with npm, but npm was not found here."]
+        );
+    }
+
+    #[test]
+    fn the_preview_is_the_command_that_runs() {
+        let path = "/home/o'brien $(id)/.local/bin/bd";
+        let built = build(
+            T::Bd,
+            A::Uninstall,
+            TargetOs::Linux,
+            &[],
+            Some((path, None)),
+        );
+        assert_eq!(
+            built.executable,
             ExecutablePlan::Argv {
-                program: "brew".into(),
-                args: vec!["install".into(), "bd".into()],
+                program: "rm".into(),
+                args: vec!["--".into(), path.into()]
             }
         );
-
-        let gc_update = build_plan(
-            ToolId::Gc,
-            ToolActionKind::Update,
-            &mac,
-            &managers,
-            InstallMethod::Homebrew,
-            Some("/opt/homebrew/bin/gc"),
+        assert_eq!(
+            built.plan.command_preview,
+            r"rm -- '/home/o'\''brien $(id)/.local/bin/bd'"
         );
-        assert!(gc_update.plan.supported);
-        assert_eq!(gc_update.plan.command_preview, "brew upgrade gascity");
-
-        let gc_uninstall = build_plan(
-            ToolId::Gc,
-            ToolActionKind::Uninstall,
-            &mac,
-            &managers,
-            InstallMethod::Homebrew,
-            Some("/opt/homebrew/bin/gc"),
-        );
-        assert_eq!(gc_uninstall.plan.command_preview, "brew uninstall gascity");
     }
 
     #[test]
-    fn windows_winget_and_npm_plans() {
-        let win = TargetPlatform {
-            os: TargetOs::Windows,
-            arch: "x86_64".into(),
-            is_remote: false,
+    fn people_are_told_about_scripts_background_services_and_kept_data() {
+        let notes = |tool, action, managers: &[&str], copy| {
+            build(tool, action, TargetOs::Linux, managers, copy)
+                .plan
+                .notes
+                .join("\n")
         };
-        let managers = pms(&["winget", "npm"]);
-
-        let bd = build_plan(
-            ToolId::Bd,
-            ToolActionKind::Install,
-            &win,
-            &managers,
-            InstallMethod::Unknown,
-            None,
-        );
-        assert!(bd.plan.supported);
-        assert_eq!(bd.plan.method, InstallMethod::Winget);
-        assert!(bd
-            .plan
-            .command_preview
-            .starts_with("winget install --id GasTownHall.Beads"));
-
-        let openspec = build_plan(
-            ToolId::Openspec,
-            ToolActionKind::Update,
-            &win,
-            &managers,
-            InstallMethod::Npm,
-            Some(r"C:\Users\dev\AppData\Roaming\npm\openspec.cmd"),
-        );
-        assert!(openspec.plan.supported);
-        assert_eq!(
-            openspec.plan.command_preview,
-            "npm install -g @fission-ai/openspec@latest"
-        );
-
-        let gitnexus = build_plan(
-            ToolId::Gitnexus,
-            ToolActionKind::Install,
-            &win,
-            &managers,
-            InstallMethod::Unknown,
-            None,
-        );
-        assert!(gitnexus.plan.supported);
-        assert_eq!(gitnexus.plan.command_preview, "npm install -g gitnexus");
+        let script = notes(T::Bd, A::Install, &["curl"], None);
+        assert!(script.contains("downloads a script") && script.contains("sudo"));
+        let gc = Some((
+            "/home/linuxbrew/.linuxbrew/bin/gc",
+            Some("/home/linuxbrew/.linuxbrew/Cellar/gascity/1.5.3/bin/gc"),
+        ));
+        let removal = notes(T::Gc, A::Uninstall, &["brew"], gc);
+        assert!(removal.contains("gc supervisor uninstall"));
+        assert!(removal.contains("issues, plans and settings stay"));
+        assert!(notes(T::Gitnexus, A::Install, &["npm"], None).contains("1.9 GB"));
     }
 
+    /// `false | bash` succeeds without pipefail, so a failed download looked installed.
+    #[cfg(unix)]
     #[test]
-    fn linux_and_remote_ssh_wsl_plans_use_curl_and_npm() {
-        let remote_linux = TargetPlatform {
-            os: TargetOs::Linux,
-            arch: "x86_64".into(),
-            is_remote: true,
-        };
-        let managers = pms(&["curl", "npm"]);
-
-        let bd_install = build_plan(
-            ToolId::Bd,
-            ToolActionKind::Install,
-            &remote_linux,
-            &managers,
-            InstallMethod::Unknown,
-            None,
-        );
-        assert!(bd_install.plan.supported);
-        assert_eq!(
-            bd_install.plan.command_preview,
-            format!("curl -fsSL {BEADS_INSTALL_SCRIPT_URL} | bash")
-        );
-
-        let bd_uninstall = build_plan(
-            ToolId::Bd,
-            ToolActionKind::Uninstall,
-            &remote_linux,
-            &managers,
-            InstallMethod::Binary,
-            Some("/home/dev/.local/bin/bd"),
-        );
-        assert!(bd_uninstall.plan.supported);
-        assert_eq!(
-            bd_uninstall.plan.command_preview,
-            "rm -f '/home/dev/.local/bin/bd'"
-        );
-
-        let openspec_uninstall = build_plan(
-            ToolId::Openspec,
-            ToolActionKind::Uninstall,
-            &remote_linux,
-            &managers,
-            InstallMethod::Npm,
-            Some("/usr/local/bin/openspec"),
-        );
-        assert!(openspec_uninstall.plan.supported);
-        assert_eq!(
-            openspec_uninstall.plan.command_preview,
-            "npm uninstall -g @fission-ai/openspec"
-        );
-    }
-
-    #[test]
-    fn missing_npm_marks_npm_tools_unsupported_with_clear_preview() {
-        let linux = TargetPlatform {
-            os: TargetOs::Linux,
-            arch: "x86_64".into(),
-            is_remote: false,
-        };
-        let managers = pms(&["curl"]);
-        let plan = build_plan(
-            ToolId::Gitnexus,
-            ToolActionKind::Install,
-            &linux,
-            &managers,
-            InstallMethod::Unknown,
-            None,
-        );
-        assert!(!plan.plan.supported);
-        assert_eq!(plan.plan.command_preview, "npm install -g gitnexus");
-        assert!(!plan.plan.notes.is_empty());
-    }
-
-    #[test]
-    fn detects_install_method_from_binary_path() {
-        assert_eq!(
-            detect_install_method(ToolId::Bd, Some("/opt/homebrew/bin/bd"), &[]),
-            InstallMethod::Homebrew
-        );
-        assert_eq!(
-            detect_install_method(ToolId::Bd, Some("/home/linuxbrew/.linuxbrew/bin/bd"), &[]),
-            InstallMethod::Homebrew
-        );
-        assert_eq!(
-            detect_install_method(
-                ToolId::Openspec,
-                Some("/home/dev/.nvm/versions/node/v22/bin/openspec"),
-                &pms(&["npm"])
-            ),
-            InstallMethod::Npm
-        );
-        assert_eq!(
-            detect_install_method(ToolId::Bd, Some(r"C:\Users\dev\scoop\shims\bd.exe"), &[]),
-            InstallMethod::Scoop
-        );
-        assert_eq!(
-            detect_install_method(ToolId::Gc, Some("/home/dev/.local/bin/gc"), &[]),
-            InstallMethod::Binary
-        );
-    }
-
-    #[test]
-    fn shell_quote_escapes_single_quotes() {
-        assert_eq!(shell_quote("/home/a'b/bd"), "'/home/a'\\''b/bd'");
+    fn a_failed_script_download_is_a_failure() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = tempfile::tempdir().unwrap();
+        let curl = folder.path().join("curl");
+        std::fs::write(&curl, "#!/bin/sh\nexit 22\n").unwrap();
+        std::fs::set_permissions(&curl, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = format!("{}:/usr/bin:/bin", folder.path().display());
+        let status = std::process::Command::new("bash")
+            .args(["-c", BEADS_INSTALL_SCRIPT])
+            .env("PATH", path)
+            .status()
+            .unwrap();
+        assert!(!status.success());
     }
 }

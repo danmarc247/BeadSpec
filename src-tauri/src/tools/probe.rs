@@ -1,80 +1,93 @@
 //! Environment and tool probing across Local, WSL, and Remote SSH targets.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use crate::bd::runner::{find_bd, spawn_managed_with_limit};
+use crate::bd::runner::{find_bd, spawn_managed_with_limit, ManagedOutput};
 use crate::commands::spec_review::workflow::find_openspec;
 use crate::gascity::LocalTools;
 use crate::settings::BinaryPaths;
 use crate::ssh::SshWorkspace;
 use crate::wsl::WslWorkspace;
 
-use super::plan::{TargetOs, TargetPlatform};
+use super::plan::{InstalledCopy, TargetOs, TargetPlatform};
 use super::version::parse_version;
 use super::{EnvironmentKind, ToolId};
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(6);
+const REMOTE_PROBE_TIMEOUT: Duration = Duration::from_secs(40);
 const PROBE_OUTPUT_LIMIT: usize = 256 * 1024;
 
-/// Remote POSIX shell probe script run once per inspection on WSL or SSH.
-/// Prints simple `KEY=VALUE` lines with no special escaping assumptions.
+/// Search path for looking at tools and for changing them, so that both see the
+/// same programs. `$base` keeps the path that BeadSpec's other commands get.
+///
+/// WSL adds the Windows folders to `PATH`. A Windows `npm` or `bd` found there
+/// would act on Windows while the wizard says WSL, so those folders are left out.
+pub(super) const TARGET_PATH_SCRIPT: &str = r#"
+set -f
+base=$PATH
+if [ "$1" = wsl ]; then
+  kept=
+  IFS=:
+  for dir in $PATH; do
+    case "$dir" in
+      /mnt/[A-Za-z]|/mnt/[A-Za-z]/*) ;;
+      *) kept="${kept:+$kept:}$dir" ;;
+    esac
+  done
+  unset IFS
+  PATH=$kept
+fi
+shift
+PATH="$PATH:$HOME/.bd/bin:$HOME/.local/bin:$HOME/go/bin:/home/linuxbrew/.linuxbrew/bin:/opt/homebrew/bin:/usr/local/bin"
+export PATH
+"#;
+
+/// Runs once per look at a WSL distribution or SSH host, after the script above.
+/// Prints `KEY=VALUE` lines; the last one proves that the script reached its end.
 const REMOTE_PROBE_SCRIPT: &str = r#"
-export PATH="$PATH:$HOME/.bd/bin:$HOME/.local/bin:$HOME/.cargo/bin:$HOME/go/bin:/home/linuxbrew/.linuxbrew/bin:/opt/homebrew/bin:/usr/local/bin"
-printf 'UNAME_S=%s\n' "$(uname -s 2>/dev/null || echo Linux)"
-printf 'UNAME_M=%s\n' "$(uname -m 2>/dev/null || echo x86_64)"
-pms=""
-for pm in brew npm curl go; do
-  if command -v "$pm" >/dev/null 2>&1; then
-    pms="$pms $pm"
-  fi
+printf 'UNAME_S=%s\n' "$(uname -s)"
+printf 'UNAME_M=%s\n' "$(uname -m)"
+pms=
+for pm in brew npm curl; do
+  if command -v "$pm" >/dev/null 2>&1; then pms="$pms $pm"; fi
 done
 printf 'PMS=%s\n' "$pms"
 
-probe_std() {
-  id="$1"
-  bin="$2"
-  p="$(command -v "$bin" 2>/dev/null || true)"
-  if [ -n "$p" ]; then
-    printf 'PATH_%s=%s\n' "$id" "$p"
-    v="$("$p" --version 2>&1 | head -n 1 | tr '\r\n' '  ')"
-    printf 'VER_%s=%s\n' "$id" "$v"
-  fi
+found() {
+  printf 'PATH_%s=%s\n' "$1" "$2"
+  printf 'REAL_%s=%s\n' "$1" "$(readlink -f "$2" 2>/dev/null)"
+  printf 'VER_%s=%s\n' "$1" "$3"
+  case ":$base:" in
+    *":${2%/*}:"*) ;;
+    *) printf 'HIDDEN_%s=%s\n' "$1" "${2%/*}" ;;
+  esac
 }
 
-probe_std bd bd
-probe_std openspec openspec
-probe_std gitnexus gitnexus
+for tool in bd openspec gitnexus; do
+  file=$(command -v "$tool" 2>/dev/null) || continue
+  found "$tool" "$file" "$("$file" --version 2>&1 </dev/null | head -n 1 | tr '\r\n' '  ')"
+done
 
-# Gas City: skip Graphviz's unrelated `gc` binary.
-gc_found=""
-gc_ver=""
-gc_note=""
-IFS=':'
+# Graphviz has a different program that is also named gc.
+other=
+IFS=:
 for dir in $PATH; do
-  cand="$dir/gc"
-  if [ -f "$cand" ] && [ -x "$cand" ]; then
-    out="$(DO_NOT_TRACK=1 GC_DISABLE_USAGE_METRICS=1 "$cand" version --json 2>/dev/null || true)"
+  unset IFS
+  file=$dir/gc
+  if [ -f "$file" ] && [ -x "$file" ]; then
+    out=$(DO_NOT_TRACK=1 GC_DISABLE_USAGE_METRICS=1 "$file" version --json 2>/dev/null </dev/null | tr '\r\n' '  ')
     case "$out" in
-      *'"version"'*)
-        gc_found="$cand"
-        gc_ver="$(printf '%s' "$out" | tr '\r\n' '  ')"
-        break
-        ;;
-      *)
-        gc_note="$cand did not answer as Gas City (Graphviz ships a tool named gc)."
-        ;;
+      *'"version"'*) found gc "$file" "$out"; other=; break ;;
+      *) other=$file ;;
     esac
   fi
 done
 unset IFS
-if [ -n "$gc_found" ]; then
-  printf 'PATH_gc=%s\n' "$gc_found"
-  printf 'VER_gc=%s\n' "$gc_ver"
-elif [ -n "$gc_note" ]; then
-  printf 'NOTE_gc=%s\n' "$gc_note"
-fi
+if [ -n "$other" ]; then printf 'OTHER_gc=%s\n' "$other"; fi
+echo DONE=1
 "#;
 
 #[derive(Debug, Clone)]
@@ -113,7 +126,22 @@ pub struct ToolProbeResult {
     pub installed: bool,
     pub resolved_path: Option<String>,
     pub installed_version: Option<String>,
+    /// The file behind any links; it shows which installer owns the copy.
+    pub real_path: Option<String>,
     pub note: Option<String>,
+}
+
+impl ToolProbeResult {
+    pub fn copy(&self) -> Option<InstalledCopy<'_>> {
+        self.resolved_path.as_deref().map(|path| InstalledCopy {
+            path,
+            real_path: self.real_path.as_deref(),
+        })
+    }
+}
+
+fn other_gc_note(path: &str) -> String {
+    format!("{path} is a different program with the same name. Graphviz also has a gc.")
 }
 
 #[derive(Debug, Clone)]
@@ -136,24 +164,6 @@ pub(crate) async fn probe_environment(
     }
 }
 
-pub(crate) async fn probe_single_tool(
-    target: &TargetEnvironment,
-    tool: ToolId,
-    binary_paths: &BinaryPaths,
-) -> Result<ToolProbeResult, String> {
-    match target {
-        TargetEnvironment::Local => Ok(probe_local_tool(tool, binary_paths).await),
-        TargetEnvironment::Wsl(wsl) => {
-            let env = probe_wsl(wsl).await?;
-            Ok(env.tools.get(&tool).cloned().unwrap_or_default())
-        }
-        TargetEnvironment::Ssh(ssh) => {
-            let env = probe_ssh(ssh).await?;
-            Ok(env.tools.get(&tool).cloned().unwrap_or_default())
-        }
-    }
-}
-
 fn local_os() -> TargetOs {
     if cfg!(target_os = "macos") {
         TargetOs::MacOs
@@ -173,44 +183,46 @@ pub fn normalize_arch(raw: &str) -> String {
     }
 }
 
+/// `PATH` plus the folders where Homebrew lives. Used to look for package
+/// managers and to run them.
+pub(super) fn local_path() -> OsString {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let extra: &[&str] = if cfg!(windows) {
+        &[]
+    } else {
+        &[
+            "/opt/homebrew/bin",
+            "/home/linuxbrew/.linuxbrew/bin",
+            "/usr/local/bin",
+        ]
+    };
+    let dirs = std::env::split_paths(&path).chain(extra.iter().map(PathBuf::from));
+    std::env::join_paths(dirs).unwrap_or(path)
+}
+
+fn is_program(path: &Path) -> bool {
+    // winget is an app execution alias, a kind of link that cannot be opened as a file.
+    path.is_file() || (cfg!(windows) && path.symlink_metadata().is_ok_and(|meta| !meta.is_dir()))
+}
+
 fn detect_local_package_managers(os: TargetOs) -> Vec<String> {
     let candidates: &[(&str, &[&str])] = match os {
         TargetOs::Windows => &[
             ("winget", &["winget.exe"]),
             ("scoop", &["scoop.cmd", "scoop.ps1", "scoop"]),
             ("npm", &["npm.cmd", "npm.exe"]),
-            ("go", &["go.exe"]),
-            ("curl", &["curl.exe"]),
         ],
-        TargetOs::MacOs => &[
-            ("brew", &["brew"]),
-            ("npm", &["npm"]),
-            ("curl", &["curl"]),
-            ("go", &["go"]),
-        ],
-        TargetOs::Linux => &[
-            ("brew", &["brew"]),
-            ("npm", &["npm"]),
-            ("curl", &["curl"]),
-            ("go", &["go"]),
-        ],
+        TargetOs::MacOs => &[("brew", &["brew"]), ("npm", &["npm"]), ("curl", &["curl"])],
+        TargetOs::Linux => &[("brew", &["brew"]), ("npm", &["npm"]), ("curl", &["curl"])],
     };
 
-    let path_var = std::env::var_os("PATH").unwrap_or_default();
-    let mut dirs: Vec<PathBuf> = std::env::split_paths(&path_var).collect();
-    if os == TargetOs::MacOs {
-        dirs.push(PathBuf::from("/opt/homebrew/bin"));
-        dirs.push(PathBuf::from("/usr/local/bin"));
-    } else if os == TargetOs::Linux {
-        dirs.push(PathBuf::from("/home/linuxbrew/.linuxbrew/bin"));
-        dirs.push(PathBuf::from("/usr/local/bin"));
-    }
+    let dirs: Vec<PathBuf> = std::env::split_paths(&local_path()).collect();
 
     let mut found = Vec::new();
     for (label, names) in candidates {
         let present = dirs
             .iter()
-            .any(|dir| names.iter().any(|name| dir.join(name).is_file()));
+            .any(|dir| names.iter().any(|name| is_program(&dir.join(name))));
         if present {
             found.push((*label).to_string());
         }
@@ -221,7 +233,7 @@ fn detect_local_package_managers(os: TargetOs) -> Vec<String> {
 async fn probe_local(binary_paths: &BinaryPaths) -> EnvironmentProbe {
     let os = local_os();
     let arch = normalize_arch(std::env::consts::ARCH);
-    let label = format!("Local ({} {arch})", os.display_name());
+    let label = format!("This computer ({})", os.display_name());
     let package_managers = detect_local_package_managers(os);
 
     let (bd, openspec, gc, gitnexus) = tokio::join!(
@@ -234,11 +246,7 @@ async fn probe_local(binary_paths: &BinaryPaths) -> EnvironmentProbe {
     EnvironmentProbe {
         environment_kind: EnvironmentKind::Local,
         environment_label: label,
-        platform: TargetPlatform {
-            os,
-            arch,
-            is_remote: false,
-        },
+        platform: TargetPlatform { os, arch },
         package_managers,
         tools: HashMap::from([
             (ToolId::Bd, bd),
@@ -289,25 +297,27 @@ async fn probe_local_tool(tool: ToolId, binary_paths: &BinaryPaths) -> ToolProbe
                         let ver = parse_version(&stdout).map(|v| v.to_string());
                         return ToolProbeResult {
                             installed: true,
+                            real_path: real_path(&path),
                             resolved_path: Some(path.to_string_lossy().into_owned()),
                             installed_version: ver,
                             note: None,
                         };
                     }
                 }
-                note = Some(format!(
-                    "{} did not answer as Gas City (Graphviz ships a tool named gc).",
-                    path.display()
-                ));
+                note = Some(other_gc_note(&path.to_string_lossy()));
             }
             ToolProbeResult {
-                installed: false,
-                resolved_path: None,
-                installed_version: None,
                 note,
+                ..ToolProbeResult::default()
             }
         }
     }
+}
+
+fn real_path(path: &Path) -> Option<String> {
+    dunce::canonicalize(path)
+        .ok()
+        .map(|path| path.to_string_lossy().into_owned())
 }
 
 fn find_gitnexus_local(configured: &str) -> Option<PathBuf> {
@@ -359,6 +369,7 @@ async fn probe_local_binary(
 
     ToolProbeResult {
         installed: true,
+        real_path: real_path(path),
         resolved_path: Some(resolved),
         installed_version: version,
         note: None,
@@ -366,34 +377,54 @@ async fn probe_local_binary(
 }
 
 async fn probe_wsl(wsl: &WslWorkspace) -> Result<EnvironmentProbe, String> {
-    let root = wsl.with_path("/")?;
-    let output = root
+    let script = format!("{TARGET_PATH_SCRIPT}{REMOTE_PROBE_SCRIPT}");
+    let output = wsl
+        .with_path("/")?
         .run_with_options(
-            &["sh", "-c", REMOTE_PROBE_SCRIPT],
+            &["sh", "-c", &script, "beadspec", "wsl"],
             &[],
-            Duration::from_secs(15),
+            REMOTE_PROBE_TIMEOUT,
             PROBE_OUTPUT_LIMIT,
         )
         .await?;
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    Ok(parse_remote_probe_output(
-        &stdout,
+    read_remote_probe(
+        &output,
         EnvironmentKind::Wsl,
-        format!("WSL · {}", wsl.distro),
-    ))
+        format!("WSL: {}", wsl.distro),
+    )
 }
 
 async fn probe_ssh(ssh: &SshWorkspace) -> Result<EnvironmentProbe, String> {
-    let root = ssh.with_path("/")?;
-    let output = root
-        .run_with_timeout(&["sh", "-c", REMOTE_PROBE_SCRIPT], Duration::from_secs(15))
+    let script = format!("{TARGET_PATH_SCRIPT}{REMOTE_PROBE_SCRIPT}");
+    let output = ssh
+        .with_path("/")?
+        .run_with_timeout(
+            &["sh", "-c", &script, "beadspec", "ssh"],
+            REMOTE_PROBE_TIMEOUT,
+        )
         .await?;
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    Ok(parse_remote_probe_output(
-        &stdout,
+    read_remote_probe(
+        &output,
         EnvironmentKind::Ssh,
-        format!("SSH · {}", ssh.destination()),
-    ))
+        format!("SSH host: {}", ssh.host_label()),
+    )
+}
+
+/// A look that broke off half way must not read as "nothing is installed".
+fn read_remote_probe(
+    output: &ManagedOutput,
+    kind: EnvironmentKind,
+    label: String,
+) -> Result<EnvironmentProbe, String> {
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    if output.exit_code != Some(0) || !stdout.lines().any(|line| line == "DONE=1") {
+        let detail = String::from_utf8_lossy(&output.stderr);
+        return Err(format!(
+            "Looking for tools did not finish ({label}). {}",
+            detail.trim()
+        ));
+    }
+    Ok(parse_remote_probe_output(&stdout, kind, label))
 }
 
 pub fn parse_remote_probe_output(
@@ -401,89 +432,50 @@ pub fn parse_remote_probe_output(
     environment_kind: EnvironmentKind,
     environment_label: String,
 ) -> EnvironmentProbe {
-    let mut os = TargetOs::Linux;
-    let mut arch = "x86_64".to_string();
-    let mut package_managers = Vec::new();
-    let mut paths: HashMap<&str, String> = HashMap::new();
-    let mut versions: HashMap<&str, String> = HashMap::new();
-    let mut notes: HashMap<&str, String> = HashMap::new();
-
-    for line in stdout.lines() {
-        let Some((key, val)) = line.split_once('=') else {
-            continue;
-        };
-        let val = val.trim();
-        match key {
-            "UNAME_S" => {
-                if val.eq_ignore_ascii_case("darwin") {
-                    os = TargetOs::MacOs;
-                } else {
-                    os = TargetOs::Linux;
-                }
-            }
-            "UNAME_M" => arch = normalize_arch(val),
-            "PMS" => {
-                package_managers = val.split_whitespace().map(str::to_string).collect();
-            }
-            "PATH_bd" if !val.is_empty() => {
-                paths.insert("bd", val.into());
-            }
-            "PATH_openspec" if !val.is_empty() => {
-                paths.insert("openspec", val.into());
-            }
-            "PATH_gc" if !val.is_empty() => {
-                paths.insert("gc", val.into());
-            }
-            "PATH_gitnexus" if !val.is_empty() => {
-                paths.insert("gitnexus", val.into());
-            }
-            "VER_bd" if !val.is_empty() => {
-                versions.insert("bd", val.into());
-            }
-            "VER_openspec" if !val.is_empty() => {
-                versions.insert("openspec", val.into());
-            }
-            "VER_gc" if !val.is_empty() => {
-                versions.insert("gc", val.into());
-            }
-            "VER_gitnexus" if !val.is_empty() => {
-                versions.insert("gitnexus", val.into());
-            }
-            "NOTE_gc" if !val.is_empty() => {
-                notes.insert("gc", val.into());
-            }
-            _ => {}
-        }
-    }
-
-    let mut tools = HashMap::new();
-    for id in ToolId::ALL {
-        let key = id.as_str();
-        let resolved_path = paths.get(key).cloned();
-        let installed = resolved_path.is_some();
-        let installed_version = versions
-            .get(key)
-            .and_then(|raw| parse_version(raw))
-            .map(|v| v.to_string());
-        let note = notes.get(key).cloned();
-        tools.insert(
-            id,
-            ToolProbeResult {
-                installed,
-                resolved_path,
-                installed_version,
+    let values: HashMap<&str, &str> = stdout
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .map(|(key, value)| (key, value.trim()))
+        .filter(|(_, value)| !value.is_empty())
+        .collect();
+    let value = |key: &str| values.get(key).copied();
+    let os = match value("UNAME_S") {
+        Some(name) if name.eq_ignore_ascii_case("darwin") => TargetOs::MacOs,
+        _ => TargetOs::Linux,
+    };
+    let package_managers = value("PMS")
+        .unwrap_or_default()
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
+    let tools = ToolId::ALL
+        .into_iter()
+        .map(|id| {
+            let tool_value = |kind: &str| value(&format!("{kind}_{}", id.as_str()));
+            let note = tool_value("HIDDEN")
+                .map(|folder| {
+                    format!("BeadSpec cannot use this copy yet: commands it sends to this computer do not look in {folder}. Add that folder to PATH for non-interactive shells there.")
+                })
+                .or_else(|| tool_value("OTHER").map(other_gc_note));
+            let probe = ToolProbeResult {
+                installed: tool_value("PATH").is_some(),
+                resolved_path: tool_value("PATH").map(str::to_owned),
+                real_path: tool_value("REAL").map(str::to_owned),
+                installed_version: tool_value("VER")
+                    .and_then(parse_version)
+                    .map(|version| version.to_string()),
                 note,
-            },
-        );
-    }
+            };
+            (id, probe)
+        })
+        .collect();
 
     EnvironmentProbe {
         environment_kind,
         environment_label,
         platform: TargetPlatform {
             os,
-            arch,
-            is_remote: true,
+            arch: normalize_arch(value("UNAME_M").unwrap_or_default()),
         },
         package_managers,
         tools,
@@ -525,12 +517,13 @@ mod tests {
         let output = "\
 UNAME_S=Linux
 UNAME_M=aarch64
-PMS= curl npm go
+PMS= curl npm
 PATH_bd=/home/dev/.local/bin/bd
 VER_bd=bd version 1.4.2 (abc123)
 PATH_openspec=/usr/local/bin/openspec
 VER_openspec=@fission-ai/openspec/0.12.0 linux-arm64 node-v22.0.0
-NOTE_gc=/usr/bin/gc did not answer as Gas City (Graphviz ships a tool named gc).
+HIDDEN_bd=/home/dev/.local/bin
+OTHER_gc=/usr/bin/gc
 ";
         let probe =
             parse_remote_probe_output(output, EnvironmentKind::Ssh, "SSH · build-box".into());
@@ -538,12 +531,13 @@ NOTE_gc=/usr/bin/gc did not answer as Gas City (Graphviz ships a tool named gc).
         assert_eq!(probe.environment_label, "SSH · build-box");
         assert_eq!(probe.platform.os, TargetOs::Linux);
         assert_eq!(probe.platform.arch, "arm64");
-        assert_eq!(probe.package_managers, vec!["curl", "npm", "go"]);
+        assert_eq!(probe.package_managers, vec!["curl", "npm"]);
 
         let bd = &probe.tools[&ToolId::Bd];
         assert!(bd.installed);
         assert_eq!(bd.resolved_path.as_deref(), Some("/home/dev/.local/bin/bd"));
         assert_eq!(bd.installed_version.as_deref(), Some("1.4.2"));
+        assert!(bd.note.as_deref().unwrap().contains("/home/dev/.local/bin"));
 
         let ospec = &probe.tools[&ToolId::Openspec];
         assert!(ospec.installed);
@@ -565,5 +559,89 @@ NOTE_gc=/usr/bin/gc did not answer as Gas City (Graphviz ships a tool named gc).
         assert_eq!(probe.platform.os, TargetOs::MacOs);
         assert_eq!(probe.platform.arch, "arm64");
         assert_eq!(probe.package_managers, vec!["brew", "npm", "curl"]);
+    }
+
+    #[test]
+    fn a_look_that_broke_off_is_an_error_not_an_empty_computer() {
+        for (stdout, exit_code) in [
+            ("", Some(0)),
+            ("UNAME_S=Linux\nPMS= npm\n", Some(0)),
+            ("DONE=1\n", Some(1)),
+        ] {
+            let output = ManagedOutput {
+                stdout: stdout.into(),
+                stderr: b"connection closed".to_vec(),
+                exit_code,
+                truncated: false,
+            };
+            let error = read_remote_probe(&output, EnvironmentKind::Ssh, "SSH host: box".into())
+                .unwrap_err();
+            assert!(error.contains("connection closed"), "{error}");
+        }
+    }
+
+    /// Runs the real scripts with fake programs in an isolated home folder.
+    #[cfg(unix)]
+    #[test]
+    fn the_probe_script_reads_real_folders_and_ignores_windows_programs_in_wsl() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let root = tempfile::tempdir().unwrap();
+        let program = |path: &str, body: &str| {
+            let file = root.path().join(path);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, format!("#!/bin/sh\n{body}\n")).unwrap();
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+        };
+        program("home/.local/bin/bd", "echo 'bd version 1.4.2 (abc)'");
+        program("graphviz/gc", "echo 'usage: gc [-necCaDUrsv?]' >&2; exit 1");
+        program("city/gc", r#"printf '{\n "version": "1.5.3"\n}\n'"#);
+        program("lib/node_modules/gitnexus/cli.js", "echo 1.6.12");
+        std::fs::create_dir_all(root.path().join("bin")).unwrap();
+        symlink(
+            "../lib/node_modules/gitnexus/cli.js",
+            root.path().join("bin/gitnexus"),
+        )
+        .unwrap();
+
+        let at = |path: &str| root.path().join(path).display().to_string();
+        let path = format!(
+            "{}:{}:{}:/usr/bin:/bin:/mnt/c/nodejs",
+            at("graphviz"),
+            at("city"),
+            at("bin")
+        );
+        let run = |script: &str, kind: &str| {
+            let output = std::process::Command::new("sh")
+                .args(["-c", script, "beadspec", kind])
+                .env_clear()
+                .env("PATH", &path)
+                .env("HOME", at("home"))
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            String::from_utf8(output.stdout).unwrap()
+        };
+        let output = run(&format!("{TARGET_PATH_SCRIPT}{REMOTE_PROBE_SCRIPT}"), "ssh");
+        assert!(output.ends_with("DONE=1\n"), "{output}");
+        let probe = parse_remote_probe_output(&output, EnvironmentKind::Ssh, "box".into());
+
+        let bd = &probe.tools[&ToolId::Bd];
+        assert_eq!(bd.installed_version.as_deref(), Some("1.4.2"));
+        assert!(bd.note.as_deref().unwrap().contains(".local/bin"));
+        let gc = &probe.tools[&ToolId::Gc];
+        assert_eq!(gc.resolved_path, Some(at("city/gc")));
+        assert_eq!(gc.installed_version.as_deref(), Some("1.5.3"));
+        assert_eq!(gc.note, None);
+        let gitnexus = &probe.tools[&ToolId::Gitnexus];
+        assert!(gitnexus
+            .real_path
+            .as_deref()
+            .unwrap()
+            .contains("/node_modules/"));
+
+        let show_path = format!("{TARGET_PATH_SCRIPT}printf %s \"$PATH\"");
+        assert!(run(&show_path, "ssh").contains("/mnt/c/nodejs"));
+        assert!(!run(&show_path, "wsl").contains("/mnt/c"));
+        assert!(run(&show_path, "wsl").starts_with(&at("graphviz")));
     }
 }

@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex};
 use crate::settings::AppSettings;
 use crate::tools::{ToolActionKind, ToolActionResult, ToolsEnvironmentReport};
 
-/// Inspect installed status, versions, package managers, and action plans for
-/// `bd`, `openspec`, `gc`, and `gitnexus` in the active environment (Local, WSL, or SSH).
+/// Which tools are installed where the project lives, and the command for each change.
+/// Only `check_latest` contacts the internet.
 #[tauri::command]
 #[specta::specta]
 pub async fn inspect_tools(
@@ -22,14 +22,15 @@ pub async fn inspect_tools(
     crate::tools::inspect(target_path, check_latest, &binary_paths).await
 }
 
-/// Run a server-generated install, update, or uninstall plan for an allowlisted
-/// tool (`bd`, `openspec`, `gc`, `gitnexus`) and re-probe its verified version.
+/// Install, update or remove one tool. `confirmed_command` is the text the user
+/// agreed to; any other command is refused.
 #[tauri::command]
 #[specta::specta]
 pub async fn run_tool_action(
     target_path: Option<String>,
     tool_id: String,
     action: ToolActionKind,
+    confirmed_command: String,
     settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<ToolActionResult, String> {
     let binary_paths = settings
@@ -37,5 +38,19 @@ pub async fn run_tool_action(
         .unwrap_or_else(|err| err.into_inner())
         .binary_paths
         .clone();
-    crate::tools::run_action(target_path, tool_id, action, &binary_paths).await
+    crate::tools::run_action(
+        target_path,
+        &tool_id,
+        action,
+        &confirmed_command,
+        &binary_paths,
+    )
+    .await
+}
+
+/// Stop the running install, update or removal. Returns false when none is running.
+#[tauri::command]
+#[specta::specta]
+pub fn cancel_tool_action() -> bool {
+    crate::tools::exec::cancel_running()
 }

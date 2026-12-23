@@ -210,6 +210,7 @@ export function createToolsHandlers() {
   return {
     inspectTools: (targetPath: string | null, checkLatest: boolean) =>
       buildDemoToolsReport(targetPath, checkLatest),
+    cancelToolAction: () => false,
     runToolAction: () =>
       fail('Demo mode is read-only. Tool actions are shown as previews and are not executed.'),
   }

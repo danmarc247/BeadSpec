@@ -3,6 +3,7 @@ import type {
   EnvironmentKind,
   InstallMethod,
   ToolActionKind,
+  ToolActionOutcome,
   ToolActionPlan,
   ToolActionResult,
   ToolStatus,
@@ -23,10 +24,17 @@ interface PendingAction {
 }
 
 const STATUS_BADGE: Record<ToolStatusKind, { variant: BadgeVariant; label: string }> = {
+  installed: { variant: 'default', label: 'Installed' },
   up_to_date: { variant: 'success', label: 'Up to date' },
   update_available: { variant: 'warning', label: 'Update available' },
   missing: { variant: 'muted', label: 'Not installed' },
   outdated_unsupported: { variant: 'danger', label: 'Unsupported version' },
+}
+
+const OUTCOME_BADGE: Record<ToolActionOutcome, { variant: BadgeVariant; label: string }> = {
+  succeeded: { variant: 'success', label: 'Done' },
+  failed: { variant: 'danger', label: 'Failed' },
+  cancelled: { variant: 'warning', label: 'Stopped' },
 }
 
 const METHOD_LABELS: Record<InstallMethod, string> = {
@@ -116,7 +124,11 @@ export function ToolManager({ targetPath: explicitTarget }: { targetPath?: strin
       return next
     })
     try {
-      const res = await mutation.mutateAsync({ toolId: tool.id, action })
+      const res = await mutation.mutateAsync({
+        toolId: tool.id,
+        action,
+        command: planForAction(tool, action).command_preview,
+      })
       setResultsByTool((prev) => ({ ...prev, [tool.id]: res }))
       setPending(null)
     } catch (err) {
@@ -434,10 +446,6 @@ function ActionOutputPanel({
   result: ToolActionResult
   onDismiss: () => void
 }) {
-  const combinedOutput = [result.stdout.trim(), result.stderr.trim()]
-    .filter((part) => part.length > 0)
-    .join('\n')
-
   return (
     <div
       data-testid={`tool-result-${result.tool_id}`}
@@ -445,25 +453,19 @@ function ActionOutputPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={result.success ? 'success' : 'danger'}>
-            {result.success ? 'Succeeded' : `Failed (exit ${result.exit_code ?? 'unknown'})`}
+          <Badge variant={OUTCOME_BADGE[result.outcome].variant}>
+            {OUTCOME_BADGE[result.outcome].label}
           </Badge>
-          <span className="text-xs text-(--color-fg-muted)">
-            {result.verified_version
-              ? `Verified version: v${result.verified_version}`
-              : result.tool.installed
-                ? 'Tool detected (version unavailable)'
-                : 'Verified: not installed'}
-          </span>
+          <span className="text-xs text-(--color-fg)">{result.message}</span>
         </div>
         <Button variant="ghost" size="xs" aria-label="Dismiss output" onClick={onDismiss}>
           <Icon name="X" size="sm" />
         </Button>
       </div>
 
-      {combinedOutput && (
+      {result.output && (
         <pre className="max-h-36 overflow-auto rounded-sm border border-(--color-border) bg-(--color-surface) p-2 font-mono text-2xs text-(--color-fg-muted)">
-          {combinedOutput}
+          {result.output}
         </pre>
       )}
       {result.truncated && (

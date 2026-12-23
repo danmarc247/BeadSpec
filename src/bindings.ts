@@ -260,15 +260,17 @@ export const commands = {
 	 */
 	validateBinaryPath: (path: string) => typedError<null, string>(__TAURI_INVOKE("validate_binary_path", { path })),
 	/**
-	 *  Inspect installed status, versions, package managers, and action plans for
-	 *  `bd`, `openspec`, `gc`, and `gitnexus` in the active environment (Local, WSL, or SSH).
+	 *  Which tools are installed where the project lives, and the command for each change.
+	 *  Only `check_latest` contacts the internet.
 	 */
 	inspectTools: (targetPath: string | null, checkLatest: boolean) => typedError<ToolsEnvironmentReport, string>(__TAURI_INVOKE("inspect_tools", { targetPath, checkLatest })),
 	/**
-	 *  Run a server-generated install, update, or uninstall plan for an allowlisted
-	 *  tool (`bd`, `openspec`, `gc`, `gitnexus`) and re-probe its verified version.
+	 *  Install, update or remove one tool. `confirmed_command` is the text the user
+	 *  agreed to; any other command is refused.
 	 */
-	runToolAction: (targetPath: string | null, toolId: string, action: ToolActionKind) => typedError<ToolActionResult, string>(__TAURI_INVOKE("run_tool_action", { targetPath, toolId, action })),
+	runToolAction: (targetPath: string | null, toolId: string, action: ToolActionKind, confirmedCommand: string) => typedError<ToolActionResult, string>(__TAURI_INVOKE("run_tool_action", { targetPath, toolId, action, confirmedCommand })),
+	/**  Stop the running install, update or removal. Returns false when none is running. */
+	cancelToolAction: () => __TAURI_INVOKE<boolean>("cancel_tool_action"),
 };
 
 /* Types */
@@ -1428,6 +1430,10 @@ export type TasksResponse = {
 
 export type ToolActionKind = "install" | "update" | "uninstall";
 
+export type ToolActionOutcome = 
+/**  The command worked, and a second look at the target confirms the result. */
+"succeeded" | "failed" | "cancelled";
+
 export type ToolActionPlan = {
 	action: ToolActionKind,
 	supported: boolean,
@@ -1446,14 +1452,13 @@ export type ToolActionPlans = {
 export type ToolActionResult = {
 	tool_id: string,
 	action: ToolActionKind,
-	success: boolean,
-	exit_code: number | null,
+	outcome: ToolActionOutcome,
+	/**  One plain sentence about what happened. */
+	message: string,
+	environment_label: string,
 	command_preview: string,
-	stdout: string,
-	stderr: string,
+	output: string,
 	truncated: boolean,
-	verified_version: string | null,
-	tool: ToolStatus,
 };
 
 export type ToolStatus = {
@@ -1474,7 +1479,9 @@ export type ToolStatus = {
 	plans: ToolActionPlans,
 };
 
-export type ToolStatusKind = "up_to_date" | "update_available" | "missing" | "outdated_unsupported";
+export type ToolStatusKind = 
+/**  Installed, but its version or the newest version is not known. */
+"installed" | "up_to_date" | "update_available" | "missing" | "outdated_unsupported";
 
 export type ToolsEnvironmentReport = {
 	environment_kind: EnvironmentKind,

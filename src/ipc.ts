@@ -206,6 +206,11 @@ export function runToolAction(
   targetPath: string | null,
   toolId: string,
   action: ToolActionKind,
+  confirmedCommand: string,
 ): Promise<ToolActionResult> {
-  return unwrap(commands.runToolAction(targetPath, toolId, action))
+  return unwrap(commands.runToolAction(targetPath, toolId, action, confirmedCommand))
+}
+
+export function cancelToolAction(): Promise<boolean> {
+  return commands.cancelToolAction()
 }

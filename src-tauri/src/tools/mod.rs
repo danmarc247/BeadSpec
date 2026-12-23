@@ -1,6 +1,7 @@
-//! Local, WSL, and Remote SSH CLI tool inspection and install/update/uninstall wizard.
+//! Finds, installs, updates and removes the command-line tools BeadSpec works with,
+//! on the computer where the open project lives: this one, WSL or an SSH host.
 //!
-//! Manages the four official BeadSpec companion tools:
+//! The tools:
 //! - Beads (`bd`)
 //! - OpenSpec (`openspec`)
 //! - Gas City (`gc`)
@@ -16,11 +17,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::settings::BinaryPaths;
 
+use self::exec::{ActionSlot, ExecEnd};
 use self::latest::{fetch_latest_versions, LatestLookup, LatestMap};
-use self::plan::{build_all_plans, build_plan, detect_install_method};
-use self::probe::{
-    probe_environment, probe_single_tool, EnvironmentProbe, TargetEnvironment, ToolProbeResult,
-};
+use self::plan::{build_all_plans, build_plan, detect_install_method, ExecutablePlan};
+use self::probe::{probe_environment, EnvironmentProbe, TargetEnvironment, ToolProbeResult};
 use self::version::classify_status;
 
 /// Allowlisted companion tools managed by BeadSpec.
@@ -62,29 +62,29 @@ impl ToolId {
             Self::Bd => ToolMetadata {
                 name: "Beads",
                 binary: "bd",
-                description: "Issue tracker CLI and local Dolt database engine (required, v1.3+).",
+                description: "Stores your issues and their history. BeadSpec needs it to show them.",
                 homepage: "https://github.com/gastownhall/beads",
                 min_supported_version: Some("1.3.0"),
             },
             Self::Openspec => ToolMetadata {
                 name: "OpenSpec",
                 binary: "openspec",
-                description: "Spec-driven change proposals, validation, and archiving.",
+                description: "Keeps written plans for changes, and checks them. Needed to review and create plans.",
                 homepage: "https://github.com/Fission-AI/OpenSpec",
                 min_supported_version: None,
             },
             Self::Gc => ToolMetadata {
                 name: "Gas City",
                 binary: "gc",
-                description: "Multi-agent city supervisor, convoys, rigs, and orders.",
+                description: "Runs coding agents that work on your issues. Optional.",
                 homepage: "https://github.com/gastownhall/gascity",
                 min_supported_version: None,
             },
             Self::Gitnexus => ToolMetadata {
                 name: "GitNexus",
                 binary: "gitnexus",
-                description: "Codebase symbol graph, execution flows, and impact analysis.",
-                homepage: "https://www.npmjs.com/package/gitnexus",
+                description: "Maps your code, to show what a change can affect. Optional.",
+                homepage: "https://github.com/abhigyanpatwari/GitNexus",
                 min_supported_version: None,
             },
         }
@@ -111,6 +111,8 @@ pub enum ToolActionKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum ToolStatusKind {
+    /// Installed, but its version or the newest version is not known.
+    Installed,
     UpToDate,
     UpdateAvailable,
     Missing,
@@ -187,18 +189,26 @@ pub struct ToolsEnvironmentReport {
     pub tools: Vec<ToolStatus>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ToolActionOutcome {
+    /// The command worked, and a second look at the target confirms the result.
+    Succeeded,
+    Failed,
+    Cancelled,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ToolActionResult {
     pub tool_id: String,
     pub action: ToolActionKind,
-    pub success: bool,
-    pub exit_code: Option<i32>,
+    pub outcome: ToolActionOutcome,
+    /// One plain sentence about what happened.
+    pub message: String,
+    pub environment_label: String,
     pub command_preview: String,
-    pub stdout: String,
-    pub stderr: String,
+    pub output: String,
     pub truncated: bool,
-    pub verified_version: Option<String>,
-    pub tool: ToolStatus,
 }
 
 fn build_tool_status(
@@ -214,26 +224,14 @@ fn build_tool_status(
         None => (None, None),
     };
 
-    let install_method =
-        detect_install_method(id, probe.resolved_path.as_deref(), &env.package_managers);
+    let install_method = detect_install_method(id, probe.copy());
     let status = classify_status(
         probe.installed,
         probe.installed_version.as_deref(),
         latest_version.as_deref(),
         meta.min_supported_version,
     );
-    let plans = build_all_plans(
-        id,
-        &env.platform,
-        &env.package_managers,
-        install_method,
-        probe.resolved_path.as_deref(),
-    );
-
-    let mut notes = Vec::new();
-    if let Some(note) = &probe.note {
-        notes.push(note.clone());
-    }
+    let plans = build_all_plans(id, &env.platform, &env.package_managers, probe.copy());
 
     ToolStatus {
         id: id.as_str().into(),
@@ -249,7 +247,7 @@ fn build_tool_status(
         min_supported_version: meta.min_supported_version.map(str::to_string),
         install_method,
         latest_check_error,
-        notes,
+        notes: probe.note.iter().cloned().collect(),
         plans,
     }
 }
@@ -296,52 +294,131 @@ pub async fn inspect(
     })
 }
 
+/// Runs the command the user confirmed, and nothing else: when a fresh look at
+/// the target leads to another command, it is not run.
 pub async fn run_action(
     target_path: Option<String>,
-    tool_id_raw: String,
+    tool_id: &str,
     action: ToolActionKind,
+    confirmed_command: &str,
     binary_paths: &BinaryPaths,
 ) -> Result<ToolActionResult, String> {
-    let tool_id = ToolId::parse(&tool_id_raw)?;
+    let tool = ToolId::parse(tool_id)?;
     let target = TargetEnvironment::resolve(target_path.as_deref())?;
+    let slot = ActionSlot::take()?;
     let env = probe_environment(&target, binary_paths).await?;
-
-    let before_probe = env.tools.get(&tool_id).cloned().unwrap_or_default();
-    let detected_method = detect_install_method(
-        tool_id,
-        before_probe.resolved_path.as_deref(),
-        &env.package_managers,
-    );
+    let before = env.tools.get(&tool).cloned().unwrap_or_default();
     let built = build_plan(
-        tool_id,
+        tool,
         action,
         &env.platform,
         &env.package_managers,
-        detected_method,
-        before_probe.resolved_path.as_deref(),
+        before.copy(),
     );
+    if let ExecutablePlan::Unsupported { reason } = built.executable {
+        return Err(reason);
+    }
+    let install = action == ToolActionKind::Install;
+    if built.plan.command_preview != confirmed_command || install == before.installed {
+        return Err(
+            "Something changed on that computer since you opened this page. Nothing was run. Check again and look at the new command."
+                .into(),
+        );
+    }
 
-    let outcome = exec::execute_plan(&target, &built.executable).await?;
-
-    // Re-probe the tool after running the command to verify its actual new state & version.
-    let after_probe = probe_single_tool(&target, tool_id, binary_paths)
-        .await
-        .unwrap_or_default();
-    let verified_version = after_probe.installed_version.clone();
-    let tool_status = build_tool_status(tool_id, &env, &after_probe, None);
-
+    let run = exec::execute_plan(&target, &built.executable, &slot).await?;
+    let (outcome, message) = match run.end {
+        ExecEnd::Cancelled => (
+            ToolActionOutcome::Cancelled,
+            format!(
+                "Stopped. {} may be only partly changed. Check again to see its state.",
+                tool.meta().name
+            ),
+        ),
+        ExecEnd::TimedOut => (
+            ToolActionOutcome::Failed,
+            "Stopped, because the command did not finish in 30 minutes.".into(),
+        ),
+        ExecEnd::Exited(Some(0)) => {
+            let after = probe_environment(&target, binary_paths)
+                .await
+                .map(|env| env.tools.get(&tool).cloned().unwrap_or_default());
+            verify(tool, action, &before, after)
+        }
+        ExecEnd::Exited(Some(255)) if matches!(target, TargetEnvironment::Ssh(_)) => (
+            ToolActionOutcome::Failed,
+            "The connection to the SSH host failed or broke. Check again to see what was changed."
+                .into(),
+        ),
+        ExecEnd::Exited(code) => (
+            ToolActionOutcome::Failed,
+            match code {
+                Some(code) => format!("The command failed with exit code {code}."),
+                None => "The command was ended by the system.".into(),
+            },
+        ),
+    };
     Ok(ToolActionResult {
-        tool_id: tool_id.as_str().into(),
+        tool_id: tool.as_str().into(),
         action,
-        success: outcome.success,
-        exit_code: outcome.exit_code,
+        outcome,
+        message,
+        environment_label: env.environment_label,
         command_preview: built.plan.command_preview,
-        stdout: outcome.stdout,
-        stderr: outcome.stderr,
-        truncated: outcome.truncated,
-        verified_version,
-        tool: tool_status,
+        output: run.output,
+        truncated: run.truncated,
     })
+}
+
+/// An exit code of 0 is not proof: npm "removes" a package that belongs to another
+/// Node.js, and an installer can write a copy that a different one hides.
+fn verify(
+    tool: ToolId,
+    action: ToolActionKind,
+    before: &ToolProbeResult,
+    after: Result<ToolProbeResult, String>,
+) -> (ToolActionOutcome, String) {
+    let name = tool.meta().name;
+    let failed = |message: String| (ToolActionOutcome::Failed, message);
+    let after = match after {
+        Ok(after) => after,
+        Err(error) => {
+            return failed(format!(
+                "The command finished, but the result could not be checked. {error}"
+            ))
+        }
+    };
+    let path = after.resolved_path.as_deref().unwrap_or_default();
+    let version = after.installed_version.as_deref();
+    let done = |verb: &str| {
+        let version = version.map_or_else(String::new, |version| format!(" {version}"));
+        (
+            ToolActionOutcome::Succeeded,
+            format!("{name}{version} is {verb}."),
+        )
+    };
+    match action {
+        ToolActionKind::Uninstall if after.installed => failed(format!(
+            "The command finished, but {name} is still there: {path}. This can be a second copy."
+        )),
+        ToolActionKind::Uninstall => (
+            ToolActionOutcome::Succeeded,
+            format!("{name} is no longer installed."),
+        ),
+        _ if !after.installed => failed(format!(
+            "The command finished, but BeadSpec cannot find {name}. The output below may say where it was put."
+        )),
+        ToolActionKind::Install => done("installed"),
+        ToolActionKind::Update
+            if after.installed_version == before.installed_version =>
+        {
+            failed(format!(
+                "The command finished, but {name} is still {} at {path}. The new version may not be available there yet, or a second copy was updated.",
+                version.map_or("the same".into(), |version| format!("version {version}"))
+            ))
+        }
+        ToolActionKind::Update => done("installed now"),
+    }
 }
 
 #[cfg(test)]
@@ -363,12 +440,77 @@ mod tests {
         }
     }
 
+    fn copy(version: Option<&str>) -> ToolProbeResult {
+        ToolProbeResult {
+            installed: true,
+            resolved_path: Some("/home/dev/.local/bin/bd".into()),
+            installed_version: version.map(str::to_owned),
+            ..ToolProbeResult::default()
+        }
+    }
+
+    #[test]
+    fn success_needs_proof_on_the_target() {
+        use ToolActionKind::{Install, Uninstall, Update};
+        use ToolActionOutcome::{Failed, Succeeded};
+        let none = ToolProbeResult::default;
+        let (old, new) = (|| copy(Some("1.4.1")), || copy(Some("1.4.2")));
+        for (action, before, after, expected) in [
+            (Install, none(), Ok(new()), Succeeded),
+            (Install, none(), Ok(none()), Failed),
+            (Update, old(), Ok(new()), Succeeded),
+            (Update, old(), Ok(old()), Failed),
+            (Update, old(), Ok(none()), Failed),
+            (Uninstall, old(), Ok(none()), Succeeded),
+            (Uninstall, old(), Ok(old()), Failed),
+            (Uninstall, old(), Err("connection lost".to_owned()), Failed),
+        ] {
+            let (outcome, message) = verify(ToolId::Bd, action, &before, after);
+            assert_eq!(outcome, expected, "{action:?}: {message}");
+        }
+    }
+
+    /// The whole path with a fake Beads in a scratch folder: a stale confirmation
+    /// runs nothing, a correct one removes exactly the file that was shown.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn runs_only_the_confirmed_command() {
+        use std::os::unix::fs::PermissionsExt;
+        let _turn = exec::tests::TURN.lock().await;
+        let home = tempfile::tempdir().unwrap();
+        let folder = home.path().join(".local/bin");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::create_dir_all(home.path().join("project/.beads")).unwrap();
+        let bd = folder.join("bd");
+        std::fs::write(&bd, "#!/bin/sh\necho bd version 1.4.1\n").unwrap();
+        std::fs::set_permissions(&bd, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let paths = BinaryPaths {
+            bd: bd.display().to_string(),
+            ..BinaryPaths::default()
+        };
+        let run = |command: String| {
+            let paths = paths.clone();
+            async move { run_action(None, "bd", ToolActionKind::Uninstall, &command, &paths).await }
+        };
+
+        let error = run("rm -- /home/dev/.local/bin/bd".into())
+            .await
+            .unwrap_err();
+        assert!(error.contains("Nothing was run"), "{error}");
+        assert!(bd.exists());
+
+        let result = run(format!("rm -- {}", bd.display())).await.unwrap();
+        assert!(!bd.exists(), "{result:?}");
+        assert!(home.path().join("project/.beads").exists());
+    }
+
     #[tokio::test]
     async fn run_action_rejects_unknown_tool_id_before_probing() {
         let err = run_action(
             None,
-            "not-a-tool; rm -rf /".into(),
+            "not-a-tool; rm -rf /",
             ToolActionKind::Install,
+            "",
             &BinaryPaths::default(),
         )
         .await

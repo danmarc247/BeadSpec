@@ -86,9 +86,9 @@ async fn fetch_json_version(client: &reqwest::Client, url: &str, field: &str) ->
         Ok(resp) => resp,
         Err(err) => {
             let msg = if err.is_timeout() {
-                "Timed out checking latest release".to_string()
+                "The download site did not answer in time".to_string()
             } else {
-                "Offline or registry unreachable".to_string()
+                "No connection to the download site".to_string()
             };
             return LatestLookup::Unavailable(msg);
         }
@@ -97,7 +97,9 @@ async fn fetch_json_version(client: &reqwest::Client, url: &str, field: &str) ->
     let status = response.status();
     if status == reqwest::StatusCode::FORBIDDEN || status == reqwest::StatusCode::TOO_MANY_REQUESTS
     {
-        return LatestLookup::Unavailable("Release API rate limit reached".into());
+        return LatestLookup::Unavailable(
+            "GitHub allows no more checks for now. Try again in an hour".into(),
+        );
     }
     if !status.is_success() {
         return LatestLookup::Unavailable(format!(
@@ -117,7 +119,7 @@ async fn fetch_json_version(client: &reqwest::Client, url: &str, field: &str) ->
 
     match parse_version(raw) {
         Some(ver) => LatestLookup::Version(ver.to_string()),
-        None => LatestLookup::Unavailable(format!("Unrecognized release version '{raw}'")),
+        None => LatestLookup::Unavailable("The newest version number could not be read".into()),
     }
 }
 

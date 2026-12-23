@@ -35,6 +35,8 @@ export function useToolsReport(targetPath: string | null) {
 export interface RunToolActionVars {
   toolId: string
   action: ToolActionKind
+  /** The command text the user agreed to. The backend refuses any other. */
+  command: string
 }
 
 export function useRunToolAction(targetPath: string | null) {
@@ -42,24 +44,8 @@ export function useRunToolAction(targetPath: string | null) {
   const key = toolsQueryKey(targetPath)
 
   return useMutation<ToolActionResult, unknown, RunToolActionVars>({
-    mutationFn: ({ toolId, action }) => runToolAction(targetPath, toolId, action),
-    onSuccess: (result) => {
-      queryClient.setQueryData<ToolsEnvironmentReport>(key, (prev) => {
-        if (!prev) return prev
-        return {
-          ...prev,
-          tools: prev.tools.map((t) => {
-            if (t.id !== result.tool_id) return t
-            // Preserve previously known latest_version if post-action re-probe omitted it.
-            const latestVersion = result.tool.latest_version ?? t.latest_version
-            return {
-              ...result.tool,
-              latest_version: latestVersion,
-              latest_check_error: result.tool.latest_check_error ?? t.latest_check_error,
-            }
-          }),
-        }
-      })
+    mutationFn: ({ toolId, action, command }) => runToolAction(targetPath, toolId, action, command),
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: key })
       void queryClient.invalidateQueries({ queryKey: ['gitnexus-status'] })
       void queryClient.invalidateQueries({ queryKey: ['gas-city'] })

@@ -246,6 +246,13 @@ impl WslWorkspace {
         Ok(())
     }
 
+    /// Shell lines that set the same `PATH` as the other commands in this distribution get.
+    pub(crate) async fn path_script(&self) -> String {
+        let login_path = resolve_distro_path(&self.distro).await;
+        let path = login_path.map_or_else(String::new, |path| format!("{}:", quote_posix(&path)));
+        format!("PATH={path}\"{LINUX_FALLBACK_PATH}:$PATH\"\nexport PATH\n")
+    }
+
     /// Spawn a tethered `bd serve` inside WSL whose lifetime is tied to stdin EOF.
     /// Dropping the returned stdin handle signals `bd serve` to shut down cleanly.
     pub(crate) async fn spawn_tethered_bd_serve(

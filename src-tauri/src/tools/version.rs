@@ -69,11 +69,11 @@ pub fn parse_version(raw: &str) -> Option<SemVer> {
         if let Ok(value) = serde_json::from_str::<serde_json::Value>(trimmed) {
             for key in ["version", "tag_name"] {
                 if let Some(s) = value.get(key).and_then(|v| v.as_str()) {
-                    if let Some(parsed) = parse_version_text(s) {
-                        return Some(parsed);
-                    }
+                    return parse_version_text(s);
                 }
             }
+            // Another field may hold the version of something else.
+            return None;
         }
     }
 
@@ -168,13 +168,11 @@ pub fn classify_status(
         }
     }
 
-    if let (Some(cur), Some(lat)) = (&current, &latest) {
-        if cur < lat {
-            return ToolStatusKind::UpdateAvailable;
-        }
+    match (current, latest) {
+        (Some(current), Some(latest)) if current < latest => ToolStatusKind::UpdateAvailable,
+        (Some(_), Some(_)) => ToolStatusKind::UpToDate,
+        _ => ToolStatusKind::Installed,
     }
-
-    ToolStatusKind::UpToDate
 }
 
 #[cfg(test)]
@@ -222,6 +220,7 @@ mod tests {
         assert!(parse_version("1.2").is_none());
         assert!(parse_version("1.2.3.4").is_none());
         assert!(parse_version("2026-12-23").is_none());
+        assert!(parse_version(r#"{ "version": "dev", "dolt": "2.6.0" }"#).is_none());
     }
 
     #[test]
@@ -260,14 +259,18 @@ mod tests {
             classify_status(true, Some("1.5.0"), Some("1.4.2"), Some("1.3.0")),
             ToolStatusKind::UpToDate
         );
-        // Offline (latest unknown) still catches unsupported version, otherwise up_to_date.
+        // Without a newest version to compare with, "up to date" would be a guess.
         assert_eq!(
             classify_status(true, Some("1.2.0"), None, Some("1.3.0")),
             ToolStatusKind::OutdatedUnsupported
         );
         assert_eq!(
             classify_status(true, Some("1.4.0"), None, Some("1.3.0")),
-            ToolStatusKind::UpToDate
+            ToolStatusKind::Installed
+        );
+        assert_eq!(
+            classify_status(true, None, Some("1.4.2"), Some("1.3.0")),
+            ToolStatusKind::Installed
         );
     }
 }
