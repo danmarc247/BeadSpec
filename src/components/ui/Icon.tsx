@@ -1,8 +1,8 @@
-import * as LucideIcons from 'lucide-react'
 import type { LucideIcon, LucideProps } from 'lucide-react'
+import * as icons from './icons'
 
 export type IconSize = 'sm' | 'md' | 'lg'
-export type IconName = keyof typeof LucideIcons
+export type IconName = keyof typeof icons
 
 export interface IconProps extends Omit<LucideProps, 'ref' | 'size'> {
   name: IconName
@@ -15,10 +15,8 @@ const ICON_SIZES: Record<IconSize, number> = {
   lg: 20,
 }
 
-const icons = LucideIcons as unknown as Record<IconName, LucideIcon>
-
 export function Icon({ name, size = 'md', strokeWidth = 1.5, className, ...props }: IconProps) {
-  const Component = icons[name]
+  const Component: LucideIcon | undefined = icons[name]
   if (!Component) return null
 
   return (
