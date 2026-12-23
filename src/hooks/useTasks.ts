@@ -5,7 +5,7 @@ import type { ReadyIssue, Task } from '../bindings'
 import { useAppState } from '../contexts/HashStateContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { buildTaskView, listState } from '../lib/taskView'
-import { useActiveProject, useProjectStore, useWorkspaceContext } from './useProject'
+import { useActiveProject, useProjectCapabilities, useProjectStore, useWorkspaceContext } from './useProject'
 
 const NO_TASKS: Task[] = []
 const NO_READY: ReadyIssue[] = []
@@ -13,10 +13,12 @@ const NO_READY: ReadyIssue[] = []
 /** Every issue of the active project. Filtering happens in lib/taskView, on this one copy. */
 export function useTasks() {
   const project = useActiveProject()
+  const capabilities = useProjectCapabilities()
+  const hasBeads = capabilities === null || capabilities.has_beads
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['tasks', project],
     queryFn: () => unwrap(commands.listTasks(project!, null, null, null, null, null)),
-    enabled: !!project,
+    enabled: !!project && hasBeads,
     staleTime: 30_000,
   })
   const allTasks = data?.tasks ?? NO_TASKS
@@ -34,10 +36,12 @@ export function useTasks() {
 /** The issues Beads itself reports as ready. */
 function useReadyIssues(enabled: boolean) {
   const project = useActiveProject()
+  const capabilities = useProjectCapabilities()
+  const hasBeads = capabilities === null || capabilities.has_beads
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['ready', project],
     queryFn: () => unwrap(commands.listReadyIssues(project!)),
-    enabled: enabled && !!project,
+    enabled: enabled && !!project && hasBeads,
     staleTime: 30_000,
   })
   return { readyIssues: data ?? NO_READY, hasData: data !== undefined, isLoading, error, refetch }

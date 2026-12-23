@@ -4,8 +4,12 @@ import { commands, unwrap } from '../ipc'
 import { openShortcutModal } from './shortcuts/ShortcutModal'
 import { useShortcut } from './shortcuts/useShortcut'
 import { useAppState } from '../contexts/HashStateContext'
-import { useActiveProject } from '../hooks/useProject'
+import { useFeatureFlag } from '../contexts/SettingsContext'
+import { useActiveProject, useProjectCapabilities } from '../hooks/useProject'
 import { useOpenTask } from '../hooks/useOpenTask'
+import { useModuleSettingsStore } from '../stores/moduleSettings'
+import { useRufloAvailable } from './memory-browser/useRufloAvailable'
+import { getVisibleViews, viewSelectionState } from './layout/viewSelection'
 import { Dialog } from './ui/Dialog'
 import { Button } from './ui/Button'
 import { Icon } from './ui/Icon'
@@ -39,6 +43,12 @@ export function CommandPalette() {
   const { setState } = useAppState()
   const { openTask } = useOpenTask()
   const project = useActiveProject()
+  const capabilities = useProjectCapabilities()
+  const hasBeads = capabilities === null || capabilities.has_beads
+  const openspecEnabled = useFeatureFlag('openspec')
+  const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
+  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const ruflo = useRufloAvailable()
   const queryClient = useQueryClient()
 
   useShortcut('palette', () => { setOpen(true); setQuery(''); setDebouncedQuery(''); setSelected(0) })
@@ -55,7 +65,7 @@ export function CommandPalette() {
   const { data: taskResults = [] } = useQuery({
     queryKey: ['search', project, debouncedQuery],
     queryFn: () => unwrap(commands.searchTasks(project!, debouncedQuery)),
-    enabled: !!project && debouncedQuery.length > 0,
+    enabled: !!project && hasBeads && debouncedQuery.length > 0,
     staleTime: 5_000,
   })
 
@@ -65,35 +75,47 @@ export function CommandPalette() {
 
   const close = useCallback(() => setOpen(false), [])
 
+  const visibleViews = getVisibleViews({
+    hasProject: Boolean(project),
+    openspecEnabled,
+    gasCityEnabled: enableGasCity,
+    gitCodeViewsEnabled: enableGitCodeViews,
+    rufloAvailable: ruflo.available,
+    capabilities,
+  })
+
+  const viewLabels: Record<string, string> = {
+    all: 'All tasks',
+    focus: 'Focus view — my urgent tasks',
+    ready: 'Ready to Start view',
+    progress: 'Progress — plans, completion, and active work',
+    health: 'Health — checks, formulas, sessions, and reviews',
+    activity: 'Activity — workflow feed',
+    processes: 'Code flows — GitNexus execution flows',
+    memory: 'Memory — Ruflo memory browser',
+    changes: 'OpenSpec — specs and changes browser',
+    gascity: 'Gas City — agent teams and rigs',
+  }
+
   const actions: Result[] = [
     {
       type: 'action', id: 'refresh', label: 'Refresh',
       action: () => { close(); queryClient.invalidateQueries() }
     },
-    {
-      type: 'action', id: 'new-task', label: 'Create new task',
+    ...(hasBeads ? [{
+      type: 'action' as const, id: 'new-task', label: 'Create new task',
       action: () => { close(); /* TODO: open new task form */ }
-    },
+    }] : []),
     {
       type: 'action', id: 'shortcuts', label: 'Keyboard shortcuts',
       action: () => { close(); openShortcutModal() }
     },
-    {
-      type: 'view', id: 'view-all', label: 'All tasks',
-      action: () => { close(); setState({ view: 'all' }) }
-    },
-    {
-      type: 'view', id: 'view-focus', label: 'Focus view — my urgent tasks',
-      action: () => { close(); setState({ view: 'focus' }) }
-    },
-    {
-      type: 'view', id: 'view-ready', label: 'Ready to Start view',
-      action: () => { close(); setState({ view: 'ready' }) }
-    },
-    {
-      type: 'view', id: 'view-progress', label: 'Progress — plans, completion, and active work',
-      action: () => { close(); setState({ view: 'progress' }) }
-    },
+    ...visibleViews.map(v => ({
+      type: 'view' as const,
+      id: `view-${v.id}`,
+      label: viewLabels[v.id] ?? v.label,
+      action: () => { close(); setState(viewSelectionState(v.id)) },
+    })),
   ]
 
   const filtered = actions.filter(r => fuzzyMatch(r.label, query))

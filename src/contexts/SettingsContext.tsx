@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
 import { loadSettings, saveSettings, AppSettings, DEFAULT_SETTINGS } from '../stores/settingsStore'
 import type { FeatureFlags } from '../stores/settingsStore'
+import { useModuleSettingsStore } from '../stores/moduleSettings'
 
 interface SettingsContextValue {
   settings: AppSettings
@@ -13,6 +14,9 @@ const SettingsContext = createContext<SettingsContextValue>({
 })
 
 function migrateFromLocalStorage(loaded: AppSettings): AppSettings {
+  if (typeof localStorage === 'undefined' || typeof localStorage.getItem !== 'function') {
+    return loaded
+  }
   let migrated = loaded
   let changed = false
 
@@ -85,5 +89,7 @@ export function useSettings() {
 
 export function useFeatureFlag(key: keyof FeatureFlags): boolean {
   const { settings } = useContext(SettingsContext)
+  const enableOpenSpec = useModuleSettingsStore(s => s.enableOpenSpec)
+  if (key === 'openspec') return settings.features.openspec && enableOpenSpec
   return settings.features[key]
 }

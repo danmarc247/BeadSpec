@@ -26,8 +26,9 @@ import { RefreshButton } from './RefreshButton'
 import { LiveModeToggle } from './LiveModeToggle'
 import { SettingsButton } from './SettingsButton'
 import { HelpButton } from './HelpButton'
-import { useSettings } from '../../contexts/SettingsContext'
-import { useActiveProject } from '../../hooks/useProject'
+import { useFeatureFlag, useSettings } from '../../contexts/SettingsContext'
+import { useActiveProject, useProjectCapabilities } from '../../hooks/useProject'
+import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useThemeEffect } from '../../lib/theme'
 import { Icon } from '../ui/Icon'
 import { Tabs } from '../ui/Tabs'
@@ -78,14 +79,20 @@ export function AppLayout() {
   }, [saveWidth])
   const onMouseUp = useCallback(() => { dragging.current = false }, [])
 
-  const openspecEnabled = settings.features.openspec
+  const openspecEnabled = useFeatureFlag('openspec')
+  const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
+  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const capabilities = useProjectCapabilities()
+  const hasBeads = capabilities === null || capabilities.has_beads
   const isProgressView = state.view === 'progress'
-  const isHealthView = state.view === 'health'
-  const isChangesView = state.view === 'changes'
+  const isHealthView = state.view === 'health' && hasBeads
+  const isChangesView = state.view === 'changes' && openspecEnabled
   const isActivityView = state.view === 'activity'
-  const isProcessesView = state.view === 'processes'
+  const isProcessesView = state.view === 'processes' && enableGitCodeViews
   const isMemoryView = state.view === 'memory'
-  const isGasCityView = state.view === 'gascity'
+  const isGasCityView = state.view === 'gascity' && enableGasCity
+  const showFallbackOpenSpec = !hasBeads && !isProgressView && !isChangesView && !isActivityView && !isProcessesView && !isMemoryView && !isGasCityView && openspecEnabled && (capabilities?.has_openspec ?? false)
+  const showFallbackGasCity = !hasBeads && !showFallbackOpenSpec && !isProgressView && !isChangesView && !isActivityView && !isProcessesView && !isMemoryView && !isGasCityView && enableGasCity && (capabilities?.has_gas_city ?? false)
 
   if (!isLoaded) return <div className="h-screen w-screen bg-(--color-bg)" />
 
@@ -104,7 +111,7 @@ export function AppLayout() {
           <div className="flex-1 overflow-hidden">
             <HealthPanel />
           </div>
-        ) : isChangesView && openspecEnabled ? (
+        ) : isChangesView || showFallbackOpenSpec ? (
           <div className="flex-1 overflow-hidden">
             <OpenSpecView />
           </div>
@@ -120,7 +127,7 @@ export function AppLayout() {
           <div className="flex-1 overflow-hidden">
             <MemoryBrowser />
           </div>
-        ) : isGasCityView ? (
+        ) : isGasCityView || showFallbackGasCity ? (
           <div className="flex-1 overflow-hidden">
             <GasCityView />
           </div>
@@ -151,6 +158,13 @@ export function AppLayout() {
 }
 
 function TopBar() {
+  const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
+  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const capabilities = useProjectCapabilities()
+  const hasBeads = capabilities === null || capabilities.has_beads
+  const showRigBadge = enableGasCity && (capabilities === null || capabilities.has_beads || capabilities.has_gas_city)
+  const showGitnexusBadge = enableGitCodeViews && (capabilities === null || capabilities.has_beads || capabilities.has_gitnexus || capabilities.has_git)
+
   return (
     <div className="flex-shrink-0 border-b border-(--color-border)/80 bg-(--color-bg)">
       <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2">
@@ -164,18 +178,18 @@ function TopBar() {
           </div>
           <div className="w-px h-5 bg-(--color-surface-hi)" />
           <ProjectSwitcher />
-          <RigBadge />
+          {showRigBadge && <RigBadge />}
         </div>
 
         {/* KpiBar — fills middle */}
         <div className="min-w-0 flex-1">
-          <KpiBar />
+          {hasBeads && <KpiBar />}
         </div>
 
         {/* Human queue chip + live mode + refresh + settings */}
         <div className="flex flex-shrink-0 flex-wrap items-center gap-2 max-w-full">
-          <BdHumanQueueChip />
-          <GitnexusBadge />
+          {hasBeads && <BdHumanQueueChip />}
+          {showGitnexusBadge && <GitnexusBadge />}
           <LiveModeToggle />
           <RefreshButton />
           <HelpButton />

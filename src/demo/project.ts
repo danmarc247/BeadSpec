@@ -47,14 +47,14 @@ export class DemoProject {
   }
 
   constructor({ scenario, issues, changes, requirements }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements'>) {
-    if (scenario !== 'empty') {
+    if (scenario !== 'empty' && scenario !== 'gascity-only' && scenario !== 'beads-only') {
       // Archiving renames a change, so every project needs its own copies.
       this.changes.push(...CHANGES.map(change => ({ ...change })))
       if (requirements > 0) this.changes.push({ ...generatedChange(0), name: LARGE_CHANGE, slug: LARGE_CHANGE, specs: ['deadlines', 'exceptions'] })
       this.changes.push(...Array.from({ length: changes }, (_, i) => generatedChange(i)))
     }
     this.specs = new DemoSpecs(this.changes, name => this.changeProgress(name), requirements)
-    if (scenario === 'empty') return
+    if (scenario === 'empty' || scenario === 'openspec-only' || scenario === 'gascity-only') return
 
     for (let i = 0; i < changes; i++) {
       this.progress.set(generatedChange(i).slug, [i % 9, 8])

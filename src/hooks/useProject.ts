@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { load } from '@tauri-apps/plugin-store'
 import { emitTo } from '@tauri-apps/api/event'
 import { commands, unwrap } from '../ipc'
-import type { ProjectMeta, WorkspaceContext } from '../bindings'
+import type { ProjectCapabilities, ProjectMeta, WorkspaceContext } from '../bindings'
 
 const STORE_KEY = 'last-active-project'
 const STORE_FILE = 'app.json'
@@ -31,11 +31,13 @@ interface ProjectState {
   activeProject: string | null
   activeProjectId: string | null
   workspaceContext: WorkspaceContext | null
+  capabilities: ProjectCapabilities | null
   connecting: ConnectingState | null
   /** Whether the project menu in the top bar is open. */
   switcherOpen: boolean
   setActiveProject: (path: string | null, projectId?: string | null) => void
   setWorkspaceContext: (ctx: WorkspaceContext | null) => void
+  setCapabilities: (caps: ProjectCapabilities | null) => void
   setConnecting: (state: ConnectingState | null) => void
   setSwitcherOpen: (open: boolean) => void
 }
@@ -44,14 +46,18 @@ export const useProjectStore = create<ProjectState>((set) => ({
   activeProject: null,
   activeProjectId: null,
   workspaceContext: null,
+  capabilities: null,
   connecting: null,
   switcherOpen: false,
   setActiveProject: (path, projectId = null) => {
-    set({ activeProject: path, activeProjectId: projectId })
+    set(path === null
+      ? { activeProject: null, activeProjectId: null, capabilities: null, workspaceContext: null }
+      : { activeProject: path, activeProjectId: projectId })
     saveActiveProject(path)
     emitTo('quick-capture', ACTIVE_PROJECT_EVENT, { path, projectId } satisfies ActiveProjectChangedPayload).catch(() => {})
   },
   setWorkspaceContext: (ctx) => set({ workspaceContext: ctx }),
+  setCapabilities: (capabilities) => set({ capabilities }),
   setConnecting: (state) => set({ connecting: state }),
   setSwitcherOpen: (open) => set({ switcherOpen: open }),
 }))
@@ -67,6 +73,10 @@ export function useActiveProjectId() {
 
 export function useWorkspaceContext() {
   return useProjectStore(s => s.workspaceContext)
+}
+
+export function useProjectCapabilities() {
+  return useProjectStore(s => s.capabilities)
 }
 
 /** Call once on app init to restore last project */
@@ -91,12 +101,14 @@ export async function connectProjectWithContext(path: string): Promise<ProjectMe
     status: 'Connecting to Beads…',
   })
   try {
-    // Fetch workspace context in parallel with connect_project
-    const [meta, ctx] = await Promise.all([
+    // Fetch workspace context and capabilities in parallel with connect_project
+    const [meta, ctx, caps] = await Promise.all([
       unwrap(commands.connectProject(path)),
       unwrap(commands.getWorkspaceContext(path)).catch(() => null),
+      unwrap(commands.detectProjectCapabilities(path)).catch(() => null),
     ])
     useProjectStore.getState().setWorkspaceContext(ctx)
+    useProjectStore.getState().setCapabilities(caps)
     useProjectStore.getState().setActiveProject(meta.project_path, meta.project_id)
     return meta
   } finally {

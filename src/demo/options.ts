@@ -8,6 +8,7 @@ const CHOICES = {
   scenario: [
     'default', 'no-project', 'first-run', 'empty', 'unlabelled', 'loading',
     'connecting', 'error', 'connect-error', 'recovery', 'bd-missing',
+    'openspec-only', 'gascity-only', 'beads-only',
   ],
   theme: ['dark', 'light', 'system'],
   density: ['default', 'compact', 'comfortable'],
