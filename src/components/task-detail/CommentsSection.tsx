@@ -81,9 +81,11 @@ export function CommentsSection({ taskId, project }: Props) {
       ))}
 
       {/* Composer */}
+      <p id={`comment-note-${taskId}`} className="text-xs text-(--color-fg-subtle)">A comment cannot be changed or deleted after sending.</p>
       <div className="flex gap-2 mt-2">
         <textarea
           aria-label="Add a comment"
+          aria-describedby={`comment-note-${taskId}`}
           rows={2}
           value={draft}
           readOnly={submitting}

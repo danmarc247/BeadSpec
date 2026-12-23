@@ -577,7 +577,9 @@ impl BeadsDataSource {
             return false;
         }
         let names = if args.first() == Some(&"create")
-            && args.iter().any(|arg| matches!(*arg, "--deps" | "--parent"))
+            && args
+                .iter()
+                .any(|arg| arg.starts_with("--deps") || arg.starts_with("--parent"))
         {
             vec![hook, "on_update"]
         } else {
@@ -815,8 +817,9 @@ impl BeadsDataSource {
         }
         Ok((self.ready(None).await?, Vec::new()))
     }
-    async fn blocked_close_message(&self, id: &str) -> Option<String> {
-        let edges = self.dependencies(&[id.to_owned()]).await.ok()?;
+    /// Open issues that `id` has to wait for before it can be closed.
+    pub(crate) async fn open_blockers(&self, id: &str) -> Result<Vec<String>, String> {
+        let edges = self.dependencies(&[id.to_owned()]).await?;
         let mut blockers = Vec::new();
         for edge in edges {
             if field(&edge, "issue_id") != id || field(&edge, "type") != "blocks" {
@@ -829,6 +832,10 @@ impl BeadsDataSource {
                 }
             }
         }
+        Ok(blockers)
+    }
+    async fn blocked_close_message(&self, id: &str) -> Option<String> {
+        let blockers = self.open_blockers(id).await.ok()?;
         (!blockers.is_empty()).then(|| format!("blocked by open issues [{}]", blockers.join(", ")))
     }
 

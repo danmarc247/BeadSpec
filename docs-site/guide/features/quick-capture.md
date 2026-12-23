@@ -17,11 +17,9 @@ The shortcut can be changed in **Settings → Quick Capture**.
 
 ## What you can capture
 
-The Quick Capture window lets you set:
-- **Title** (required)
-- **Priority** (P0–P4, defaults to P2)
+Quick Capture asks for a title only. The issue becomes a task with priority P2. The window shows which project it goes to.
 
-More fields (labels, description, assignee) can be added after capture by opening the issue in the full task list.
+For a description, type, priority, assignee, labels or parent, press `N` in the main window.
 
 ## Workspace context chips
 
@@ -29,9 +27,9 @@ If BeadSpec has an active project open, Quick Capture automatically shows label 
 
 ## Submitting
 
-Press `Enter` (or click **Add**) to create the issue. The window dismisses automatically. The issue appears in the task list within a second or two via real-time sync.
+Press `Enter` (or click **Create issue**) to create the issue. The window dismisses automatically. The issue appears in the task list within a second or two via real-time sync.
 
-Press `Escape` to dismiss without creating an issue.
+Press `Escape` to close the window. Your text is still there when you open it again, and also when saving fails.
 
 ## Troubleshooting
 

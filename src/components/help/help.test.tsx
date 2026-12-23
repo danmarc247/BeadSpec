@@ -61,7 +61,7 @@ describe('opening the help', () => {
   it('opens from the palette after the palette is gone', async () => {
     await renderApp()
     await press({ key: 'k', code: 'KeyK', ctrlKey: true })
-    await click(find('[role=dialog] button', 'Help'))
+    await click(find('[role=dialog] [role=option]', /^Help/))
     expect(document.querySelector('[role=dialog]')).toBeNull()
     expect(document.activeElement).toBe(heading())
     await press(ESCAPE)

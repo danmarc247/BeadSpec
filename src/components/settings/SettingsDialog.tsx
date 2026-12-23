@@ -73,7 +73,7 @@ function SettingsContent({ onClose }: { onClose: () => void }) {
 
 function SectionHeader({ title }: { title: string }) {
   return (
-    <div className="px-6 py-3 border-b border-(--color-border)">
+    <div data-settings-section={title} className="px-6 py-3 border-b border-(--color-border)">
       <h3 className="text-xs font-semibold uppercase tracking-widest text-(--color-fg-subtle)">{title}</h3>
     </div>
   )
