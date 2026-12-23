@@ -4,10 +4,11 @@ import { SHORTCUTS, isMac, matchesCombo, type ShortcutDef, type ShortcutId } fro
 const FIELDS = 'input:not([type=checkbox],[type=radio],[type=button],[type=range]), textarea, select, [contenteditable=""], [contenteditable=true]'
 const CONTROLS = 'button, a[href], summary, [role=button], [role=tab], [role=switch], [role=menuitem]'
 
-function isBlocked(event: KeyboardEvent, def: ShortcutDef): boolean {
+function isBlocked(event: KeyboardEvent, def: ShortcutDef, combo: string): boolean {
   const target = event.target
   if (!(target instanceof Element)) return false
-  if (!def.inFields && target.closest(FIELDS)) return true
+  const inFields = typeof def.inFields === 'object' ? def.inFields.includes(combo) : def.inFields
+  if (!inFields && target.closest(FIELDS)) return true
   if (!def.inDialogs && target.closest('[role=dialog], [role=menu]')) return true
   // Enter and Space belong to a focused button, except on issue rows.
   return (event.key === 'Enter' || event.key === ' ') &&
@@ -30,7 +31,7 @@ export function useShortcut(id: ShortcutId, handler: (comboIndex: number) => voi
     const onKeyDown = (event: KeyboardEvent) => {
       if (!latest.current.enabled || event.defaultPrevented || event.isComposing) return
       const index = def.combos.findIndex(combo => matchesCombo(event, combo, mac))
-      if (index === -1 || isBlocked(event, def)) return
+      if (index === -1 || isBlocked(event, def, def.combos[index])) return
       event.preventDefault()
       latest.current.handler(index)
     }

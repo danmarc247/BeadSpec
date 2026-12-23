@@ -4,7 +4,7 @@ import { Badge } from './ui/Badge'
 export function TestDataBadge() {
   if (!import.meta.env.VITE_TEST_DATA) return null
   return (
-    <Badge className="fixed bottom-2 left-2 z-50 border-(--color-warning) bg-(--color-surface) pointer-events-none">
+    <Badge className="fixed bottom-2 left-2 z-50 border-(--color-border-strong) bg-(--color-surface) pointer-events-none">
       Test data
     </Badge>
   )

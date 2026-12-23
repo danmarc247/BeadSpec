@@ -48,7 +48,7 @@ export function ActivityFeed() {
 
   if (!project) return (
     <div className="h-full flex flex-col overflow-hidden">
-      <PanelHeader title="Activity Feed" description="Recent workflow events" />
+      <PanelHeader title="Activity Feed" description="Recent workflow events" help="beadspec.activity" />
       <EmptyState
         icon={<Icon name="FolderOpen" size="lg" />}
         title="No project connected"
@@ -59,7 +59,7 @@ export function ActivityFeed() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <PanelHeader title="Activity Feed" description="Recent workflow events" />
+      <PanelHeader title="Activity Feed" description="Recent workflow events" help="beadspec.activity" />
       <ViewFilterBar view={view} />
       <p className="px-5 py-2 text-xs text-(--color-fg-muted)">
         {(query.data?.length ?? 0) >= ACTIVITY_LIMIT && `Only the newest ${countText(ACTIVITY_LIMIT, activityFilters.noun)} are listed. `}

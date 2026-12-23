@@ -470,10 +470,16 @@ mod tests {
             claim(false).await.unwrap_err().kind,
             GitnexusErrorKind::Busy
         );
-        assert!(state(&project).await.analyzing);
+        let running = state(&project).await;
+        assert!(running.analyzing);
+        assert!(running
+            .analyzing_seconds
+            .is_some_and(|seconds| seconds < 60));
         std::fs::remove_file(project.root.join(".fake/analyze.wait")).unwrap();
         run.await.unwrap().unwrap();
-        assert!(!state(&project).await.analyzing);
+        let done = state(&project).await;
+        assert!(!done.analyzing);
+        assert_eq!(done.analyzing_seconds, None);
         assert_eq!(
             gitnexus.processes().await.unwrap().len(),
             422,
@@ -488,6 +494,21 @@ mod tests {
             .collect();
         assert_eq!(analyze[0], ["analyze", "--index-only"]);
         assert_eq!(analyze[1], ["analyze", "--index-only", "--force"]);
+    }
+
+    #[tokio::test]
+    async fn status_counts_the_files_before_the_first_index() {
+        let project = FakeProject::new();
+        std::fs::write(project.root.join(".gitignore"), ".fake/\nbuild/\n").unwrap();
+        std::fs::write(project.root.join("a.ts"), "").unwrap();
+        std::fs::create_dir(project.root.join("build")).unwrap();
+        std::fs::write(project.root.join("build/out.js"), "").unwrap();
+        git(&project.root, &["add", ".gitignore"]);
+        // One tracked and one new file; the ignored ones do not count.
+        assert_eq!(state(&project).await.files, Some(2));
+
+        project.write_index(&git(&project.root, &["rev-parse", "HEAD"]));
+        assert_eq!(state(&project).await.files, None);
     }
 
     #[tokio::test]

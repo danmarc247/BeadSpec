@@ -6,6 +6,7 @@ import type {
   TaskCounts,
   TaskDetail,
   TaskFilters,
+  TaskLink,
   TaskSummariesResponse,
   TasksPageResponse,
 } from '../bindings'
@@ -19,6 +20,7 @@ import { DemoSpecs, LARGE_CHANGE } from './specs'
 export interface DemoTask extends TaskDetail {
   /** Ruflo worker that filed the issue, if any. */
   worker: string | null
+  parent: string | null
 }
 
 /** The in-memory project behind the demo. Writes change it, so later reads show them. */
@@ -122,9 +124,21 @@ export class DemoProject {
         task_type: found.task_type,
         dependencies: [...found.dependencies],
         dependents: [...found.dependents],
+        links: this.linksOf(found),
       })
     }
     return { revision: this._revision, tasks, missing }
+  }
+
+  private linksOf({ id, parent, dependencies, dependents }: DemoTask): TaskLink[] {
+    const link = (kind: string, outgoing: boolean) => (other: string) => ({ id: other, kind, outgoing })
+    const parts = [...this.tasks.values()].filter(task => task.parent === id && task.status !== 'deleted').map(task => task.id)
+    return [
+      ...dependencies.map(link('blocks', true)),
+      ...(parent ? [parent] : []).map(link('parent-child', true)),
+      ...dependents.map(link('blocks', false)),
+      ...parts.map(link('parent-child', false)),
+    ]
   }
 
   counts(labels: string[] = []): TaskCounts {
@@ -163,7 +177,7 @@ export class DemoProject {
     const id = `harbor-n${++this.created}`
     this.insert({
       id, title, description, status: 'open', priority: priority ?? 2, task_type: type ?? 'task', assignee: null,
-      labels: [], dependencies: [], dependents: [], created_at: now, updated_at: now, worker: null,
+      labels: [], dependencies: [], dependents: [], created_at: now, updated_at: now, worker: null, parent: null,
     })
     this._revision += 1
     return id

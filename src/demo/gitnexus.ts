@@ -1,6 +1,6 @@
 import { emit } from '@tauri-apps/api/event'
 import type {
-  GitnexusAnalyzeProgress, GitnexusRisk, GitnexusState, GitnexusStatus, ImpactDirection, ProcessDetail, ProcessSummary,
+  GitnexusAnalyzeProgress, GitnexusError, GitnexusRisk, GitnexusState, GitnexusStatus, ImpactDirection, ProcessDetail, ProcessSummary,
   SymbolDetail, SymbolRef,
 } from '../bindings'
 import { hoursAgo } from './data'
@@ -117,10 +117,12 @@ type GitnexusHandlers = Pick<CommandHandlers,
 export function createGitnexusHandlers(option: DemoOptions['gitnexus'], analyzeMs = 3000): GitnexusHandlers {
   const STATES: Record<typeof option, GitnexusState> = {
     fresh: 'fresh', stale: 'stale', off: 'not_installed', unindexed: 'not_indexed', broken: 'unreadable',
+    outdated: 'not_indexed', 'too-large': 'not_indexed',
   }
   let state = STATES[option]
   let indexedAt = hoursAgo(state === 'stale' ? 72 : 0.2)
-  let analyzing = false
+  let startedAt: number | null = null
+  let error: GitnexusError | null = null
 
   const status = (project: string): GitnexusStatus => {
     const shown = project.startsWith('ssh://') && state !== 'not_installed' ? 'remote' : state
@@ -133,8 +135,10 @@ export function createGitnexusHandlers(option: DemoOptions['gitnexus'], analyzeM
       commits_behind: readable ? (shown === 'stale' ? 12 : 0) : null,
       symbols: readable ? 1204 : null,
       flows: readable ? FLOWS.length : null,
-      analyzing,
-      analyze_error: null,
+      files: shown === 'not_indexed' ? (option === 'too-large' ? 48_210 : 164) : null,
+      analyzing: startedAt !== null,
+      analyzing_seconds: startedAt === null ? null : Math.floor((Date.now() - startedAt) / 1000),
+      analyze_error: error,
     }
   }
   const needsIndex = (project: string) => {
@@ -147,12 +151,18 @@ export function createGitnexusHandlers(option: DemoOptions['gitnexus'], analyzeM
     getGitnexusStatus: status,
     runGitnexusAnalyze: project => {
       const progress = (stage: GitnexusAnalyzeProgress['stage']): GitnexusAnalyzeProgress =>
-        ({ project_path: project, stage, error: null })
+        ({ project_path: project, stage, error })
       if (state === 'not_installed') fail({ kind: 'not_installed', message: 'GitNexus is not installed.' })
-      if (analyzing) fail({ kind: 'busy', message: 'This project is already being indexed.' })
-      analyzing = true
+      if (startedAt !== null) fail({ kind: 'busy', message: 'This project is already being indexed.' })
+      startedAt = Date.now()
+      error = null
       setTimeout(() => {
-        analyzing = false
+        startedAt = null
+        if (option === 'too-large') {
+          error = { kind: 'out_of_memory', message: 'GitNexus ran out of memory.' }
+          void emit('gitnexus_analyze_progress', progress('failed'))
+          return
+        }
         state = 'fresh'
         indexedAt = new Date().toISOString()
         void emit('gitnexus_analyze_progress', progress('finished'))

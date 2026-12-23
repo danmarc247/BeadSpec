@@ -1,38 +1,37 @@
 # Dependency Graph
 
-The dependency graph visualizes all issue relationships as an interactive node graph. It uses React Flow for rendering and Cytoscape.js for layout computation.
+The dependency graph shows what has to be done before an issue, and what can start once it is closed.
 
-![Dependency graph with nodes coloured by status](/screenshots/dependency-graph.png)
+![An issue in the middle, the issue it needs on the left and the issues that wait for it on the right](/screenshots/dependency-graph.png)
 
 ## Opening the graph
 
-Click the **Graph** tab in the main navigation, or press `G` from anywhere in the app (when no input is focused).
-
-## Interacting with nodes
-
-- **Click** a node to open that issue's detail panel on the right
-- **Drag** nodes to reposition them (layout resets on reload)
-- **Scroll** to zoom in/out
-- **Click and drag** on the background to pan
-- **Double-click** a node to navigate to that issue in the task list
+Open an issue and choose the **Dependencies** tab. An issue without any links says so.
 
 ## Reading the graph
 
-- Nodes are colored by status: open (blue), in progress (amber), blocked (red), closed (grey)
-- Edges point from dependent → dependency (i.e., an arrow from A to B means "A depends on B" — B must be done first)
-- A red node with no outgoing edges that has blocked dependents is a **critical path item**
+Read it from left to right. One sentence above the graph sums it up, for example "Nothing stands in its way. Two items can start when it is closed."
 
-## Filtering the graph
+| Column | What it holds |
+|---|---|
+| **Needed first** | Issues that have to be closed before this one |
+| **This item** | The issue you opened, with an outline |
+| **Can start after it** | Issues that wait for this one |
 
-The filter bar above the graph applies the same filter syntax as the task list. Use it to focus on a subset of issues — for example, `status:open` to hide closed issues, or `label:sprint-1` to see only this sprint's work.
+Every card says its state in words, next to a sign. Amber is only used for an issue that is marked as blocked although nothing open stands in its way, because then a person has to look at it.
 
-## Layout options
+Parent and related issues do not block anything. They are named above the graph and listed in the list view.
 
-Use the **Layout** button to switch between:
-- **Dagre** (default) — top-down hierarchical layout, ideal for dependency chains
-- **Cose** — force-directed layout, better for dense graphs
-- **Breadthfirst** — left-to-right tree
+## Moving around
 
-## Limitations
+- **Click** a card to open that issue. `Backspace` goes back.
+- The button that appears on a card opens the issue in a new tab.
+- **+2** on a card shows two more issues behind it. **−** hides them again.
+- **Drag** or scroll to move the graph, pinch or use the buttons below it to zoom. **Show everything** fits the whole graph.
+- A small overview appears below the graph when it does not fit.
 
-Very large graphs (500+ nodes) may have reduced layout performance. Use filtering to focus on the relevant subset.
+Every action also works with the keyboard: `Tab` moves from card to card, `Enter` opens one.
+
+## The list
+
+**Show as list** shows the same issues as text, in the same order. BeadSpec remembers your choice. Until you choose, it uses the list in a narrow or low pane and for more than 50 issues.

@@ -7,7 +7,7 @@ const pastTheEdge = (page: Page) =>
 test('the overview says what runs, what needs you and what is stuck', async ({ page, openDemo }) => {
   await openDemo()
   await openView(page, 'Gas City')
-  await expect(page.getByText('One thing needs you, 2 agents are working on a bead')).toBeVisible()
+  await expect(page.getByText('One thing needs you, 1 agent is working on a bead, 1 is stuck')).toBeVisible()
   await expect(page.getByText('Email or text message for skippers?')).toBeVisible()
   await expect(page.getByText('harbor/coder-2 is not getting started')).toBeVisible()
   await expect(page.getByText('Order refresh-tide-tables did not succeed')).toBeVisible()
@@ -48,7 +48,7 @@ test('remains usable in a 520px window across every tab', async ({ page, openDem
   await openDemo()
   await openView(page, 'Gas City')
   for (const [name, text] of [
-    ['Overview', '2 agents are working on a bead'],
+    ['Overview', '1 agent is working on a bead, 1 is stuck'],
     ['Agents', 'Reads every change before it is merged'],
     ['Rigs', 'tidepool'],
     ['Convoys', 'Clearer messages for skippers'],

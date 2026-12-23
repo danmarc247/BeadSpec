@@ -8,21 +8,59 @@ const analyze = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'Analyze' }).click()
 }
 
-test('explains how to install GitNexus and hides the badge without it', async ({ page, openDemo }) => {
+test('shows the install command in the setup and hides the badge without GitNexus', async ({ page, openDemo }) => {
   await openDemo({ gitnexus: 'off' })
   await openView(page, 'Code flows')
-  await expect(page.getByText('PolyForm Noncommercial')).toBeVisible()
+  await expect(page.getByText('Free for noncommercial use only.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Index this project' })).toBeDisabled()
   await expect(badge(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Install GitNexus' }).click()
+  await expect(page.getByTestId('tool-command-preview-gitnexus')).toHaveText('npm install -g gitnexus@latest')
+  await page.getByRole('button', { name: 'May I use it at work?' }).click()
+  await expect(page.getByRole('complementary', { name: 'Help' }).getByRole('heading', { name: 'May I use GitNexus at work?' })).toBeFocused()
 })
 
-test('indexes a project and then shows its flows', async ({ page, openDemo }) => {
+test('indexes a project, says that the map is ready and leads to a first flow', async ({ page, openDemo }) => {
   await openDemo({ gitnexus: 'unindexed' })
   await openView(page, 'Code flows')
+  await expect(page.getByText('This project has 164 files.')).toBeVisible()
   await page.getByRole('button', { name: 'Index this project' }).click()
+  await expect(page.getByText(/^Running for 0:0/)).toBeVisible()
   await expect(badge(page)).toHaveText(/indexing/)
-  await expect(page.getByRole('button', { name: /^CreateReservation → FormatRange/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your map is ready' })).toBeVisible()
   await expect(badge(page)).toHaveText(/up to date/)
+  await page.getByRole('button', { name: 'Open CreateReservation → FormatRange' }).click()
+  await expect(page.getByRole('heading', { name: 'CreateReservation → FormatRange' })).toBeVisible()
+})
+
+test('asks for an update of an old GitNexus before indexing', async ({ page, openDemo }) => {
+  await openDemo({ gitnexus: 'outdated' })
+  await openView(page, 'Code flows')
+  await expect(page.getByText('BeadSpec needs GitNexus 1.6.5 or newer.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Update GitNexus' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Index this project' })).toBeDisabled()
+})
+
+test('says what to do when a project is too large', async ({ page, openDemo }) => {
+  await openDemo({ gitnexus: 'too-large' })
+  await openView(page, 'Code flows')
+  await page.getByRole('button', { name: 'Index this project' }).click()
+  await expect(page.getByRole('alert')).toContainText('Close other programs and try again')
+  await expect(page.getByRole('button', { name: 'Index this project' })).toBeEnabled()
+})
+
+test('explains GitNexus and returns to the flows, also in a narrow window', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'Code flows')
+  const toggle = page.getByRole('button', { name: 'What is GitNexus?', exact: true })
+  await toggle.click()
+  await expect(page.getByRole('heading', { name: 'GitNexus draws a map of your code' })).toBeVisible()
+  await expect(page.getByText('importSpreadsheet', { exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 520, height: 800 })
+  const overflow = await page.locator('[data-tour=gitnexus-about]').evaluate(element => element.scrollWidth - element.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+  await toggle.click()
+  await expect(page.getByText('7 of 7 flows')).toBeVisible()
 })
 
 test('rebuilds an index that cannot be read', async ({ page, openDemo }) => {

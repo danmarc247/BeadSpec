@@ -2,7 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { vi } from 'vitest'
-import type { ReadyIssue, Task, TaskDetail, WorkspaceContext } from '../bindings'
+import type { ReadyIssue, Task, TaskDetail, TaskLink, WorkspaceContext } from '../bindings'
 import type { PersistedModuleSettings } from '../stores/moduleSettings'
 import harbor from './fixtures/harbor.json'
 
@@ -25,6 +25,8 @@ export interface AppOptions {
   settings?: Record<string, unknown>
   /** Module switches as saved by an earlier session. */
   modules?: Partial<PersistedModuleSettings>
+  /** Which issue holds up which others. */
+  blocks?: Record<string, string[]>
 }
 
 // The first test of a file loads the whole app, which takes seconds on a busy machine.
@@ -77,6 +79,13 @@ export async function renderApp(options: AppOptions = {}) {
   const calls: Array<{ command: string; args: Record<string, unknown> }> = []
   const meta = { project_path: PROJECT, project_id: 'p1', name: 'harbor', prefix: 'harbor', compatible: true, schema_message: '' }
 
+  const blocks = Object.entries(options.blocks ?? {}).flatMap(([from, others]) => others.map(to => ({ from, to })))
+  const linksOf = (id: string): TaskLink[] => [
+    ...blocks.filter(edge => edge.to === id).map(edge => ({ id: edge.from, kind: 'blocks', outgoing: true })),
+    ...blocks.filter(edge => edge.from === id).map(edge => ({ id: edge.to, kind: 'blocks', outgoing: false })),
+  ]
+  const neighbours = (id: string, outgoing: boolean) => linksOf(id).filter(link => link.outgoing === outgoing).map(link => link.id)
+
   const defaults: Handlers = {
     connect_project: () => meta,
     get_workspace_context: () => options.workspace ?? null,
@@ -86,7 +95,7 @@ export async function renderApp(options: AppOptions = {}) {
     get_task: ({ issueId }) => {
       const task = tasks.find(t => t.id === issueId)
       if (!task) throw 'not found'
-      return detailOf(task)
+      return { ...detailOf(task), dependencies: neighbours(task.id, true), dependents: neighbours(task.id, false) }
     },
     get_task_summaries: ({ ids }) => {
       const wanted = Array.isArray(ids) ? ids.map(String) : []
@@ -101,8 +110,9 @@ export async function renderApp(options: AppOptions = {}) {
           status: task.status,
           priority: task.priority,
           task_type: task.task_type,
-          dependencies: [],
-          dependents: [],
+          dependencies: neighbours(task.id, true),
+          dependents: neighbours(task.id, false),
+          links: linksOf(task.id),
         })
       }
       return { revision: 1, tasks: found, missing }
