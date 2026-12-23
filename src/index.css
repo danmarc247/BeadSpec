@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./components/markdown/markdown.css" layer(components);
 
 @theme {
   --color-bg: var(--color-neutral-950);

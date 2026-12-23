@@ -15,7 +15,6 @@ import { InlineAction } from './InlineAction'
 import { InsideLinkContext, IssueIndex, MarkdownContext } from './markdownContext'
 import { extractCandidateSymbols, rehypeReferences } from './references'
 import { SymbolMention } from './SymbolMention'
-import './markdown.css'
 
 interface Props {
   /** Markdown source. It is shown read-only and is never rewritten. */

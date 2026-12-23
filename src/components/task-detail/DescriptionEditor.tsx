@@ -207,6 +207,23 @@ function DraftEditor({ draft, latest, project, focusOnOpen, onChange, onSave, on
 
   return (
     <div onBlur={handleBlur}>
+      {draft.status === 'failed' && !conflict && (
+        <Notice message={`Could not save: ${draft.error}. Your text is kept here.`}>
+          <Button variant="secondary" size="xs" onMouseDown={keepFocus} onClick={() => onSave(true)}>Try again</Button>
+        </Notice>
+      )}
+      {conflict && (
+        <Notice message="This description was changed somewhere else while you were editing. Nothing has been overwritten.">
+          <Button variant="secondary" size="xs" onMouseDown={keepFocus} onClick={onOverwrite}>Replace it with mine</Button>
+          <Button variant="ghost" size="xs" onMouseDown={keepFocus} onClick={onDiscard}>Discard mine</Button>
+          <details className="w-full">
+            <summary className="cursor-pointer text-xs">Show the other version</summary>
+            <div className="mt-2 rounded border border-(--color-border) p-3">
+              {latest ? <MarkdownView source={latest} project={project} /> : 'The other version is empty.'}
+            </div>
+          </details>
+        </Notice>
+      )}
       <div className="flex flex-wrap items-center gap-1 rounded-t-lg border border-(--color-border-strong) bg-(--color-surface) px-1.5 py-1">
         {FORMATS.map(({ format, label, icon }) => (
           <IconButton key={format} type="button" label={label} disabled={preview} onMouseDown={keepFocus} onClick={() => applyFormat(format)} className={TOOL_CLASS}>
@@ -241,24 +258,6 @@ function DraftEditor({ draft, latest, project, focusOnOpen, onChange, onSave, on
 
       <p className="mt-1.5 text-xs text-(--color-fg-muted)">Markdown. {modifier}+Enter saves, Esc cancels.</p>
 
-      {draft.status === 'failed' && (
-        <Notice message={`Could not save: ${draft.error}. Your text is kept here.`}>
-          <Button variant="secondary" size="xs" onMouseDown={keepFocus} onClick={() => onSave(true)}>Try again</Button>
-        </Notice>
-      )}
-      {conflict && (
-        <Notice message="This description was changed somewhere else while you were editing. Nothing has been overwritten.">
-          <Button variant="secondary" size="xs" onMouseDown={keepFocus} onClick={onOverwrite}>Replace it with mine</Button>
-          <Button variant="ghost" size="xs" onMouseDown={keepFocus} onClick={onDiscard}>Discard mine</Button>
-          <details className="w-full">
-            <summary className="cursor-pointer text-xs">Show the other version</summary>
-            <div className="mt-2 rounded border border-(--color-border) p-3">
-              {latest ? <MarkdownView source={latest} project={project} /> : 'The other version is empty.'}
-            </div>
-          </details>
-        </Notice>
-      )}
-
       {pickingIssue && (
         <TaskPickerModal
           onClose={() => setPickingIssue(false)}
@@ -276,7 +275,7 @@ const TOOL_CLASS = 'inline-flex h-7 w-7 items-center justify-center rounded-md t
 
 function Notice({ message, children }: { message: string; children: React.ReactNode }) {
   return (
-    <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-(--color-danger) px-3 py-2 text-sm text-(--color-fg)">
+    <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-(--color-danger) px-3 py-2 text-sm text-(--color-fg)">
       <Icon name="TriangleAlert" size="sm" className="text-(--color-danger)" />
       <span className="flex-1">{message}</span>
       {children}

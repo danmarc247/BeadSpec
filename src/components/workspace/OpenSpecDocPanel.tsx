@@ -64,9 +64,9 @@ function OpenSpecDocReferenceNav({
         const baseClass = [
           'rounded border px-2 py-1 text-xs transition-colors',
           reference.current
-            ? 'border-blue-500/50 bg-blue-500/10 text-blue-200'
+            ? 'border-(--color-accent) bg-(--color-surface-hi) text-(--color-accent)'
             : reference.present
-              ? 'border-(--color-border-strong) text-(--color-fg-muted) hover:border-neutral-500 hover:bg-(--color-surface-hi)/60 hover:text-(--color-fg)'
+              ? 'border-(--color-border-strong) text-(--color-fg-muted) hover:border-(--color-fg-subtle) hover:bg-(--color-surface-hi)/60 hover:text-(--color-fg)'
               : 'cursor-not-allowed border-(--color-border) text-(--color-fg-subtle) opacity-60',
         ].join(' ')
 
