@@ -20,7 +20,7 @@ export function WorkerCauses({ worker, cityPath, session }: WorkerCausesProps) {
   return (
     <div className="space-y-3 text-sm">
       <p className="text-(--color-fg-muted)">
-        {isKnown ? 'One cause shows in the data. The others are possible too.' : 'Gas City does not say why. These are possible causes, the likely ones first.'}
+        {isKnown ? 'One cause shows in the data. The others are possible too.' : 'Gas City does not report a reason. These are possible causes, the most likely first.'}
       </p>
       <ol className="space-y-4">
         {causes.map(cause => (

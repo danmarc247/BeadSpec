@@ -137,7 +137,7 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
     void refresh()
   }
   const tooLate = (status: string, what: string) =>
-    new TooLate(`Somebody ${status === 'closed' ? 'closed' : 'answered'} this in the meantime. ${what}`)
+    new TooLate(`This was ${status === 'closed' ? 'closed' : 'answered'} in the meantime. ${what}`)
 
   const infoOf = (id: string, shown: Partial<IssueInfo> & Pick<IssueInfo, 'status'>): IssueInfo => {
     const known = client.getQueryData<{ tasks: Task[] }>(['tasks', project])?.tasks.find(task => task.id === id)

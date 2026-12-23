@@ -37,7 +37,7 @@ export const ENVIRONMENTS_ABOUT: readonly EnvironmentAbout[] = [
     ],
     details: {
       use: {
-        manager: 'Developers start several agents in it and see at a glance which one waits for an answer. The agents go on when the window is closed.',
+        manager: 'Developers start several agents in it and see which one waits for an answer. The agents go on when the window is closed.',
         developer: 'You start agents in panes or spaces and see which one waits for you. They go on running when you close the window. There are two separate programs: Herdr in the terminal, and the Herdr desktop app.',
       },
       example: {
@@ -45,8 +45,8 @@ export const ENVIRONMENTS_ABOUT: readonly EnvironmentAbout[] = [
         developer: 'One agent works on `harbor-9k2.3`, another on `harbor-4fd`. Herdr shows that the second one waits for an answer. BeadSpec shows both issues in progress once the agents have claimed them.',
       },
       limits: {
-        manager: 'It shows no issues or plans by itself. “Idle” means that an agent is waiting, not that its issue is finished.',
-        developer: 'Without add-ons it shows no issues or plans. The two programs share neither agents nor add-ons. “Idle” means that an agent is waiting, not that its issue is finished.',
+        manager: 'Without add-ons it shows no issues or plans. “Idle” means that an agent is waiting. Its issue may not be finished.',
+        developer: 'Without add-ons it shows no issues or plans. The two programs share neither agents nor add-ons. “Idle” means that an agent is waiting. Its issue may not be finished.',
       },
       need: NOT_NEEDED,
       missing: MISSING,
@@ -74,7 +74,7 @@ export const ENVIRONMENTS_ABOUT: readonly EnvironmentAbout[] = [
         developer: 'An agent claims `harbor-4fd` in OpenChamber. If the assignee is its OpenCode session, **Open in** on that issue leads back to the session.',
       },
       limits: {
-        manager: 'It shows no issues from Beads by itself. “Idle” there does not say whether the work succeeded.',
+        manager: 'Without an add-on it shows no issues from Beads. “Idle” there does not say whether the work succeeded.',
         developer: 'It ignores the MCP servers and hooks of your Claude Code, so set up OpenCode instead. It shows no issues from Beads without an add-on. “Idle” there does not say whether the work succeeded.',
       },
       need: NOT_NEEDED,
@@ -193,7 +193,7 @@ export const ENVIRONMENTS_ABOUT: readonly EnvironmentAbout[] = [
       },
       limits: {
         manager: 'It shows no issues from Beads, and BeadSpec cannot open it for you. There is no version for Windows yet.',
-        developer: 'It shows no issues from Beads. BeadSpec cannot open it, because only its own command knows the ID of a workspace. Work that you have not committed is missing from a new workspace. There is no Windows version yet.',
+        developer: 'It shows no issues from Beads. BeadSpec cannot open it, because the ID of a workspace is available only from Paradev’s own command. Work that you have not committed is missing from a new workspace. There is no Windows version yet.',
       },
       need: NOT_NEEDED,
       missing: MISSING,

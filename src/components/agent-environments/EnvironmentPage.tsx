@@ -115,10 +115,10 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
         {has('no') && <SupportTable caption={`What does not work with ${product.name}`} claims={product.support} results={['no']} />}
       </Section>
 
-      <Section title="What nobody has tested">
+      <Section title="Not tested">
         <p className="text-sm text-(--color-fg-muted)">
-          None of this was tried in a running copy of {product.name}. “Works” rests on docs and source code, or on our conclusion from them.
-          {has('unchecked') && ' This could not be answered even from there:'}
+          None of this was tried in a running copy of {product.name}. “Works” is based on docs and source code, or on conclusions drawn from them.
+          {has('unchecked') && ' These points could not be answered from those sources:'}
         </p>
         {has('unchecked') && <SupportTable caption={`What was not checked for ${product.name}`} claims={product.support} results={['unchecked']} />}
       </Section>
@@ -253,7 +253,7 @@ function Findings({ look, isOn, environment }: { look: Look; isOn: boolean; envi
           </ul>
         </div>
       ))}
-      {!report && !isOn && <p>BeadSpec has not looked for it. Looking does not start it, and changes nothing.</p>}
+      {!report && !isOn && <p>BeadSpec has not searched for it yet. The search does not start it and changes nothing.</p>}
       <div>
         <Button size="md" loading={isFetching} leadingIcon={<Icon name="Search" size="sm" />} onClick={again}>
           {report ? 'Look again' : `Look for ${environment.name}`}

@@ -153,8 +153,8 @@ export function CityMessageDetail({ item, project, actions }: DetailProps<NeedIt
 export function CityProblemDetail({ item, actions }: DetailProps<NeedItem & { kind: 'failed' | 'stuck' }>) {
   const isManager = useModuleSettingsStore(s => s.role === 'manager')
   const text = item.kind === 'failed'
-    ? 'Gas City does not try this again by itself. The rest of the workflow may wait for it.'
-    : item.attention.detail ?? 'Gas City reports that this does not move.'
+    ? 'Gas City does not retry this automatically. The rest of the workflow may be waiting for it.'
+    : item.attention.detail ?? 'Gas City reports no progress on this.'
   return (
     <DetailLayout footer={
       <div className="flex flex-wrap items-center gap-2">

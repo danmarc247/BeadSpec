@@ -1011,7 +1011,7 @@
         "found": true,
         "id": "codex",
         "limits": [
-          "Codex chooses skills mostly by name. If it does not think of BeadSpec, mention it."
+          "Codex chooses skills mostly by name. If it does not use BeadSpec, mention BeadSpec in your prompt."
         ],
         "name": "Codex",
         "parts": [
@@ -1050,7 +1050,7 @@
         "found": true,
         "id": "opencode",
         "limits": [
-          "The two versions write their settings differently, and the wrong form can stop OpenCode 1 from starting. BeadSpec writes nothing for a version it does not know.",
+          "The two versions write their settings differently, and the wrong form can stop OpenCode 1 from starting. BeadSpec writes nothing for any other version.",
           "After you change between OpenCode 1 and 2, look at this page again."
         ],
         "name": "OpenCode",
@@ -1209,7 +1209,7 @@
         "found": true,
         "id": "codex",
         "limits": [
-          "Codex chooses skills mostly by name. If it does not think of BeadSpec, mention it."
+          "Codex chooses skills mostly by name. If it does not use BeadSpec, mention BeadSpec in your prompt."
         ],
         "name": "Codex",
         "parts": [
@@ -1247,7 +1247,7 @@
         "found": true,
         "id": "opencode",
         "limits": [
-          "The two versions write their settings differently, and the wrong form can stop OpenCode 1 from starting. BeadSpec writes nothing for a version it does not know.",
+          "The two versions write their settings differently, and the wrong form can stop OpenCode 1 from starting. BeadSpec writes nothing for any other version.",
           "After you change between OpenCode 1 and 2, look at this page again."
         ],
         "name": "OpenCode",

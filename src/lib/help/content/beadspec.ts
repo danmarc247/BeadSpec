@@ -380,12 +380,12 @@ Choose the project again when it is fixed.`,
       text: {
         manager: `BeadSpec uses the SSH access that is set up on your computer. The message under **Test connection** describes the problem.
 
-If it says that SSH has not met the computer before, or that the computer looks different, show the message to the person who is responsible for that computer. Do not confirm anything that you cannot check.`,
+If it says that the SSH key of the computer is not confirmed yet, or that it has changed, show the message to the person who is responsible for that computer. Do not confirm anything that you cannot check.`,
         developer: `BeadSpec runs your own \`ssh\` with your keys and settings. It never asks for a password and never accepts a host key.
 
-- **Not met before**: run the command shown, compare the fingerprint, answer yes only if it is right, then test again.
-- **Looks different**: the host key changed. Ask who runs the host before you remove the old key.
-- **Did not let you in**: load your key into the SSH agent, or name it in your SSH settings.
+- **Key not confirmed yet**: run the command shown, compare the fingerprint, answer yes only if it is right, then test again.
+- **Key has changed**: ask who runs the host before you remove the old key.
+- **Sign-in refused**: load your key into the SSH agent, or name it in your SSH settings.
 
 In Windows, BeadSpec uses the OpenSSH of Windows, not the one inside WSL.`,
       },

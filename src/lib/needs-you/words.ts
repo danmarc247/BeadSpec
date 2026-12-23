@@ -3,7 +3,7 @@ import { timesText } from '../gas-city/repeated'
 import type { NeedAction, NeedItem } from './items'
 
 export const ACTION_LABELS: Record<NeedAction, { title: string; hint: string }> = {
-  answer: { title: 'Answer', hint: 'Somebody asked you something' },
+  answer: { title: 'Answer', hint: 'A question for you' },
   decide: { title: 'Decide', hint: 'Work goes on once you choose' },
   repair: { title: 'Repair', hint: 'Something is stuck or failed' },
   close: { title: 'Close', hint: 'Looks finished, but is still open' },
@@ -37,13 +37,13 @@ export function sinceText({ kind, since }: Pick<NeedItem, 'kind' | 'since'>, now
 export function reasonOf(item: NeedItem, now = Date.now()): string {
   switch (item.kind) {
     case 'question': return item.action === 'decide' ? 'Waits for your decision' : 'Waits for your answer'
-    case 'reply': return `${item.reply.author || 'Somebody'} replied to you`
+    case 'reply': return item.reply.author ? `${item.reply.author} replied to you` : 'You have a new reply'
     case 'session': return `An agent waits for ${item.session.waiting_for === 'approval' || item.session.waiting_for === 'tool-approval' ? 'your permission' : 'your answer'}`
     case 'mail': return `Message from ${item.message.from}${item.earlier.length > 0 ? `, sent ${timesText(item.earlier.length + 1)}` : ''}`
     case 'due': return 'You put this off, and the date has passed'
     case 'failed': return item.step.run_title ? `A step of ${item.step.run_title} failed` : 'A workflow run failed'
     case 'stuck': return item.attention.detail ?? 'Stuck in Gas City'
-    case 'blocked': return item.issue.reason ? `Paused: ${item.issue.reason}` : 'Marked as blocked, but nothing says by what'
+    case 'blocked': return item.issue.reason ? `Paused: ${item.issue.reason}` : 'Marked as blocked, without a reason'
     case 'quiet': return `Started, but no change for ${age(item.issue.since, now) ?? 'a week'}`
     case 'circle': return `${issues(item.issue.circle.length)} wait for each other`
     case 'finished': return item.issue.finished_children === 1 ? 'Its only part is done' : `All ${item.issue.finished_children} parts are done`
@@ -57,4 +57,4 @@ export function holdsText(holds: number): string | null {
 }
 
 /** Said by "Put off", because the date is stored in the issue and everybody sees it. */
-export const PUT_OFF_NOTE = 'The issue is marked as put off for everybody, so nobody and no agent picks it up until then. It comes back here on that day.'
+export const PUT_OFF_NOTE = 'The issue is put off for all people and agents until then. It comes back here on that day.'

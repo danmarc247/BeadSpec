@@ -328,7 +328,7 @@ function DependencyChipRow({ label, links, direction, changesBySlug, onOpenEpic 
               variant="ghost"
               size="xs"
               onClick={(e) => { e.stopPropagation(); onOpenEpic(link.epic_id) }}
-              aria-label={`${label} ${link.slug} — open epic ${link.epic_id}`}
+              aria-label={`${label} ${link.slug}, open epic ${link.epic_id}`}
               className={[
                 'h-auto px-1.5 py-0.5 text-2xs font-mono',
                 chipPalette,

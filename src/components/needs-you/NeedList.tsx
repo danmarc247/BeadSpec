@@ -69,7 +69,7 @@ export function NeedList(props: Props) {
       if (open.has('unsent')) for (const item of unsent) result.push({ type: 'unsent', key: `unsent ${item.id}`, item })
     }
     if (waitingTotal > 0) {
-      result.push({ type: 'section', key: 'section waiting', id: 'waiting', title: 'Waiting for other work', hint: 'Goes on by itself, nothing to do', count: waitingTotal })
+      result.push({ type: 'section', key: 'section waiting', id: 'waiting', title: 'Waiting for other work', hint: 'Continues automatically, nothing to do', count: waitingTotal })
       if (open.has('waiting')) {
         if (waiting.error) result.push({ type: 'note', key: 'note waiting', text: `This part could not be loaded: ${errorMessage(waiting.error)}`, retry: () => void waiting.refetch() })
         else if (!waiting.data) result.push({ type: 'note', key: 'note waiting', text: 'Loading…' })
@@ -211,7 +211,7 @@ function PutOffRow({ item, actions }: { item: PutOffItem; actions: NeedActions }
     <div className="flex items-start gap-3 px-5 py-2">
       <div className="min-w-0 flex-1">
         <PlainButton onClick={() => openTask(item.id)} className="min-h-6 max-w-full whitespace-normal text-sm font-normal text-(--color-fg) hover:underline">{item.title}</PlainButton>
-        <p className="text-xs text-(--color-fg-muted)">{item.until ? `Until ${formatAbsolute(item.until)}` : 'Without a date, so it does not come back by itself'}</p>
+        <p className="text-xs text-(--color-fg-muted)">{item.until ? `Until ${formatAbsolute(item.until)}` : 'Without a date, so it does not come back automatically'}</p>
         {error && <p role="alert" className="mt-1 text-xs text-(--color-danger-fg)">{error}</p>}
       </div>
       <Button

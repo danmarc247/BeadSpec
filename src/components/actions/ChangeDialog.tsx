@@ -167,7 +167,7 @@ function Review({ issues, affected, change, refusals, noUndo, children }: Review
       )}
       {refusals && <p className="mt-3">Closing anyway ignores all of this. Work that waits for {affected.length === 1 ? 'this issue' : 'these issues'} can start at once.</p>}
       {children}
-      {affected.length > 0 && <p className="mt-3 text-xs">{noUndo ?? 'You can undo this until you close BeadSpec, as long as nobody changes the issues again.'}</p>}
+      {affected.length > 0 && <p className="mt-3 text-xs">{noUndo ?? 'You can undo this until you close BeadSpec, as long as the issues are not changed again.'}</p>}
     </>
   )
 }
@@ -235,7 +235,7 @@ function explain({ outcome }: IssueResult): string {
   switch (outcome.kind) {
     case 'failed': return outcome.refusal ? describeRefusal(outcome.refusal) : outcome.error
     case 'conflict': return outcome.now
-      ? `Changed by somebody else in the meantime: ${statusLabel(outcome.now.status)}, ${priorityLabel(outcome.now.priority)}, ${outcome.now.assignee ? `assigned to ${outcome.now.assignee}` : 'not assigned'}.`
+      ? `Changed in the meantime: ${statusLabel(outcome.now.status)}, ${priorityLabel(outcome.now.priority)}, ${outcome.now.assignee ? `assigned to ${outcome.now.assignee}` : 'not assigned'}.`
       : 'It no longer exists.'
     case 'not_started': return 'Not started.'
     default: return ''

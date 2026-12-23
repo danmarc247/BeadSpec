@@ -46,9 +46,9 @@ BeadSpec runs the `ssh` program of your system with your own settings and keys. 
 
 | Message | What to do |
 |---|---|
-| SSH has not met this computer before | Run the command shown in a terminal. Compare the fingerprint with the one from the person who runs the computer, and answer yes only if both are the same. Then test again |
-| This computer looks different from last time | Its key has changed. Ask the person who runs it before you remove the old key |
-| The computer did not let you in | Load your key into the SSH agent with `ssh-add`, or name it in `~/.ssh/config` |
+| The SSH key of this computer is not confirmed yet | Run the command shown in a terminal. Compare the fingerprint with the one from the person who runs the computer, and answer yes only if both are the same. Then test again |
+| The SSH key of this computer has changed | Ask the person who runs it before you remove the old key |
+| The computer refused the sign-in | Load your key into the SSH agent with `ssh-add`, or name it in `~/.ssh/config` |
 | No computer with this name was found | Check the spelling, or connect to your VPN |
 | The computer does not answer | Check that it is running and reachable |
 

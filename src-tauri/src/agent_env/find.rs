@@ -509,7 +509,7 @@ fn remote_place(
     let read = output.and_then(|output| {
         read_remote(&String::from_utf8_lossy(&output.stdout)).ok_or_else(|| {
             let detail = String::from_utf8_lossy(&output.stderr);
-            format!("The look did not finish. {}", detail.trim())
+            format!("The search did not finish. {}", detail.trim())
         })
     });
     let (os, apps, error) = match read {

@@ -25,7 +25,7 @@ export function MemoryTrajectoryTab({ taskId }: { taskId: string }) {
 
   if (query.error) return <div role="alert" className="px-4 py-3 text-xs text-(--color-danger-fg)">Could not load memories. {String(query.error)}</div>
   if (query.isLoading) return <div className="px-4 py-3 text-xs text-(--color-fg-subtle)">Loading…</div>
-  if (entries.length === 0) return <div className="px-4 py-3 text-xs text-(--color-fg-subtle)">No trajectory memories yet — they appear as you work through openspec-beads-work.</div>
+  if (entries.length === 0) return <div className="px-4 py-3 text-xs text-(--color-fg-subtle)">No trajectory memories yet. They are added when you work with the openspec-beads-work skill.</div>
 
   return (
     <div className="divide-y divide-(--color-border)">

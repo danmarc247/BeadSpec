@@ -140,8 +140,7 @@ function AgentList({ targetPath }: { targetPath: string | null }) {
               same agents with their own settings, so one setup per agent is enough.
             </p>
             <p>
-              An agent that you start with another settings folder does not see this setup. Each row
-              shows the folder it is about.
+              The setup does not apply to an agent that is started with another settings folder. Each row shows its folder.
             </p>
           </div>
         </>

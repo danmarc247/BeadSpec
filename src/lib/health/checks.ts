@@ -34,7 +34,7 @@ const words = (value: unknown) => typeof value === 'string' && value.trim() ? va
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 const reading = (state: CheckState, text: string, findings: Finding[] = []): Reading => ({ state, text, findings })
-const UNCLEAR = reading('unknown', 'BeadSpec does not understand this answer. You can read it below.')
+const UNCLEAR = reading('unknown', 'BeadSpec cannot interpret this answer. It is shown below.')
 
 /** Without the keys that have no value. */
 function finding({ title, issue, detail, fix }: { [Key in keyof Finding]?: string }): Finding {

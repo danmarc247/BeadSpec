@@ -116,7 +116,7 @@ test('impact asks which symbol is meant and never calls one unused', async ({ pa
 
   await analyze(page, 'verifyWebhook')
   await expect(page.getByText('Risk unknown')).toBeVisible()
-  await expect(page.getByText('That does not prove nothing uses it.')).toBeVisible()
+  await expect(page.getByText('The symbol may still be used.')).toBeVisible()
 
   await analyze(page, 'noSuchName')
   await expect(page.getByText('Not in the index')).toBeVisible()

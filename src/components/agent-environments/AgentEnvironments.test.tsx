@@ -47,7 +47,7 @@ describe('agent environments', () => {
     expect(queryButton('Open in')).toBeUndefined()
     for (const name of ['T3 Code', 'Paseo', 'Herdr', 'Rex', 'Paradev', 'OpenChamber']) {
       await click(button(`Guide for ${name}`))
-      expect(text()).toContain('What nobody has tested')
+      expect(text()).toContain('Not tested')
       expect(text()).toContain('2026-12-23')
       expect(text()).toContain('None of this was tried in a running copy')
     }
@@ -92,12 +92,12 @@ describe('agent environments', () => {
 
   it('says when a computer could not be reached', async () => {
     const report: AgentAppsReport = {
-      places: [{ kind: 'ssh', label: 'SSH host: build', os: 'linux', error: 'The look did not finish.', apps: [] }],
+      places: [{ kind: 'ssh', label: 'SSH host: build', os: 'linux', error: 'The search did not finish.', apps: [] }],
       mcp_program: null,
     }
     await render(['paseo'], { find_agent_apps: () => report })
     await click(button('Guide for Paseo, switched On'))
-    expect(text()).toContain('The look did not finish.')
+    expect(text()).toContain('The search did not finish.')
     expect(text()).not.toContain('Not found')
   })
 })

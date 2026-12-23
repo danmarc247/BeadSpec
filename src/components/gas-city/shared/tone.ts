@@ -48,10 +48,10 @@ export function shownState(agent: Pick<AgentRow, 'state' | 'session'>, stuck: Re
 
 export const AGENT_STATE: Record<ShownAgentState, { label: string; tone: Tone; icon: IconName; help: string }> = {
   working: { label: 'Working', tone: 'info', icon: 'CirclePlay', help: 'Running, with a bead in progress' },
-  stuck: { label: 'Stuck', tone: 'warning', icon: 'CircleAlert', help: 'It has a bead, but does not get on with it' },
+  stuck: { label: 'Stuck', tone: 'warning', icon: 'CircleAlert', help: 'It has a bead, but makes no progress' },
   idle: { label: 'Idle', tone: 'neutral', icon: 'Circle', help: 'Running, but not working on a bead' },
   stopped: { label: 'Not running', tone: 'neutral', icon: 'CircleDashed', help: 'Gas City starts it when there is work, or it is off' },
-  suspended: { label: 'Paused', tone: 'neutral', icon: 'CirclePause', help: 'Somebody suspended this agent' },
+  suspended: { label: 'Paused', tone: 'neutral', icon: 'CirclePause', help: 'This agent was suspended' },
   quarantined: { label: 'Failing', tone: 'danger', icon: 'CircleX', help: 'It kept failing, so Gas City stopped restarting it' },
   unknown: { label: 'Unknown', tone: 'neutral', icon: 'CircleHelp', help: 'BeadSpec could not read its state' },
 }

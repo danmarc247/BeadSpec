@@ -34,7 +34,7 @@ export function CitySection<T extends { info: SectionInfo }>({ query, needs = 'n
     <div className="space-y-4">
       {info.needs_details && <LoadDetails needs={needs} what={what} loading={query.isFetching} />}
       {info.partial
-        ? <Problems folded title="Gas City could not read everything. What is missing here is unknown, not zero." problems={info.problems} />
+        ? <Problems folded title="Gas City could not read everything. Missing values are unknown and do not mean zero." problems={info.problems} />
         : info.problems.length > 0 && <Problems title="There is a problem with this city." problems={info.problems} />}
       {children(query.data)}
     </div>

@@ -96,7 +96,7 @@ impl Store {
         };
         write().map_err(|_| {
             format!(
-                "BeadSpec could not note what it changed in {}.",
+                "BeadSpec could not record what it changed in {}.",
                 self.file.display()
             )
         })

@@ -27,7 +27,7 @@ export function SetupGuide({ gc, unsure }: { gc: GasCityList['gc']; unsure: bool
     return (
       <Card className="p-5">
         <h2 className="text-base font-semibold">This project is inside WSL</h2>
-        <p className="mt-1 text-sm text-(--color-fg-muted)">BeadSpec looks for Gas City on Windows, so it cannot see a city inside WSL yet. Use gc in a WSL terminal for now.</p>
+        <p className="mt-1 text-sm text-(--color-fg-muted)">BeadSpec looks for Gas City on Windows, so it cannot find a city inside WSL yet. Use gc in a WSL terminal for now.</p>
       </Card>
     )
   }

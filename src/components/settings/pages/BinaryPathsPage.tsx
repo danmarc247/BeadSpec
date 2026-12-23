@@ -23,7 +23,7 @@ export function BinaryPathsPage() {
             id={`settings-path-${id}`}
             value={binaryPaths[id]}
             onChange={event => updateSettings({ binaryPaths: { ...binaryPaths, [id]: event.target.value } })}
-            placeholder="Found by itself"
+            placeholder="Found automatically"
             spellCheck={false}
             className="font-mono @compact:w-72 @compact:shrink-0"
           />

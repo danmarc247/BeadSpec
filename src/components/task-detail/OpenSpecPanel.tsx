@@ -289,7 +289,7 @@ function ValidationHistory({ projectRoot, changeName }: { projectRoot: string; c
       <summary className="cursor-pointer px-2 py-1.5 text-xs text-(--color-fg-muted)">Validation history ({entries.length})</summary>
       <div className="border-t border-(--color-border)/60">
         {entries.length === 0 ? (
-          <div className="px-2 py-2 text-xs text-(--color-fg-subtle)">No validations recorded yet — click Re-validate above.</div>
+          <div className="px-2 py-2 text-xs text-(--color-fg-subtle)">No validations recorded yet. Choose Re-validate above.</div>
         ) : visible.map((entry, idx) => {
           const open = expanded.has(idx)
           return (

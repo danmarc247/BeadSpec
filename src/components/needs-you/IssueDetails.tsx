@@ -18,8 +18,8 @@ type IssueItem = Extract<NeedItem, { kind: 'reply' | 'quiet' | 'blocked' | 'circ
 
 /** What is going on, and what each button changes, in plain words. */
 const EXPLAIN: Record<IssueItem['kind'], string> = {
-  reply: 'Somebody wrote after your last comment.',
-  quiet: 'Somebody started this and then nothing changed. Ask how it is going, or open it for others.',
+  reply: 'There is a new comment after your last one.',
+  quiet: 'This was started, but nothing has changed since. Ask how it is going, or open it for others.',
   blocked: 'Work on this has stopped, and no other issue is named as the reason. Say what is missing, or let the work go on.',
   circle: 'None of these can start, because each waits for another. Open one and remove the dependency that is not needed.',
   due: 'You can take it up again, or put it off once more.',

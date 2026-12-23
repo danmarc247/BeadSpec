@@ -56,7 +56,7 @@ pub fn comparable_fields(fields: &Fields) -> Value {
 }
 
 fn unusual(what: &str) -> String {
-    format!("{what} has a form that BeadSpec does not know")
+    format!("{what} has a form that BeadSpec does not support")
 }
 
 fn bad_line(line: usize) -> String {

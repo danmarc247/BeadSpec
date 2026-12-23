@@ -9,8 +9,8 @@ import { TextInput } from '../../ui/Field'
 import { SettingRow, SettingsGroup, SwitchRow } from '../parts'
 
 const ROLES: ReadonlyArray<{ role: WorkspaceRole; name: string; text: string }> = [
-  { role: 'manager', name: 'For project managers', text: 'Plans, progress and decisions, in plain words and without code.' },
-  { role: 'developer', name: 'For developers', text: 'Everything, also Git, code flows and what a change can affect.' },
+  { role: 'manager', name: 'For project managers', text: 'Plans, progress and decisions, without code terms.' },
+  { role: 'developer', name: 'For developers', text: 'All parts, including Git, code flows and what a change can affect.' },
 ]
 
 export function YourViewPage() {

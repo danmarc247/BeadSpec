@@ -55,7 +55,7 @@ export function QuestionDetail({ item, project, actions }: DetailProps<NeedItem 
   return (
     <DetailLayout footer={isClosing ? (
       <div role="group" aria-label="Close without an answer" className="space-y-3">
-        <p className="text-sm">Close {issue.id} without an answer? Whoever asked will not get one.{text && ' The text you started will be deleted.'}</p>
+        <p className="text-sm">Close {issue.id} without an answer? The person or agent who asked will not get one.{text && ' The text you started will be deleted.'}</p>
         <ActionError actions={actions} itemKey={item.key} />
         <div className="flex flex-wrap gap-2">
           <Button variant="danger" loading={name === 'dismiss'} disabled={isBusy} onClick={() => void actions.closeUnanswered(item, issue.id)}>Close issue</Button>

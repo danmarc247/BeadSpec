@@ -41,7 +41,7 @@ export function RequirementEditor({ project, source, item, actions, onSaved }: R
       if (result.outcome === 'conflict') {
         // Reloading moves the section if needed, or shows that this requirement changed too.
         await invalidateSpecs(client, project)
-        setError('Someone else just changed this file, so nothing was saved. The newest version is loaded now. Check it, then save again.')
+        setError('This file was changed in the meantime, so nothing was saved. The newest version is loaded now. Check it, then save again.')
         return false
       }
       const name = readRequirement(text)?.name ?? requirement.name

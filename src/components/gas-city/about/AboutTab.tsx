@@ -39,8 +39,7 @@ export function AboutTab() {
         <div className="max-w-xl">
           <h2 className="text-xl font-semibold text-balance">Gas City runs a team of coding agents on your projects</h2>
           <p className="mt-2 text-sm leading-6 text-(--color-fg-muted)">
-            It is a free, separate program called <code className="font-mono text-(--color-fg)">gc</code>. One agent in a terminal is easy to follow. With many agents you need
-            something that starts them, hands out the work and restarts what fails. Gas City does that, and BeadSpec shows you what is going on.
+            It is a free, separate program called <code className="font-mono text-(--color-fg)">gc</code>. It starts the agents, hands out the work and restarts agents that fail. BeadSpec shows what the agents are doing.
           </p>
         </div>
         <figure>
@@ -62,7 +61,7 @@ export function AboutTab() {
       <section>
         <h3 className="mb-2 text-sm font-semibold">Gas City, Beads and OpenSpec</h3>
         <FactList facts={TOOLS} />
-        <p className="mt-2 text-xs text-(--color-fg-muted)">Beads and OpenSpec also work without Gas City. Gas City needs Beads, and knows nothing about OpenSpec.</p>
+        <p className="mt-2 text-xs text-(--color-fg-muted)">Beads and OpenSpec also work without Gas City. Gas City needs Beads and has no link to OpenSpec.</p>
       </section>
 
       <Glossary />

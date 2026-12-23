@@ -15,7 +15,7 @@ export const PROBLEMS: Record<LocationProblemKind, { title: string; text: string
     text: 'Choose the folder that holds your project. It is usually the one with a folder named .beads or openspec in it.',
   },
   no_permission: {
-    title: 'You may not open this folder',
+    title: 'You do not have access to this folder',
     text: 'Your user account has no right to read it. Ask the owner of the folder for access, or choose another folder.',
   },
   ssh_missing: {
@@ -23,15 +23,15 @@ export const PROBLEMS: Record<LocationProblemKind, { title: string; text: string
     text: 'BeadSpec uses the SSH program of your system. Windows has it under Optional features as “OpenSSH Client”. Add it, then test again.',
   },
   host_key_unknown: {
-    title: 'SSH has not met this computer before',
+    title: 'The SSH key of this computer is not confirmed yet',
     text: 'BeadSpec never accepts a new computer for you. Run this command in a terminal and compare the fingerprint it shows with the one from the person who runs the computer. Answer yes only if both are the same. Then test again here.',
   },
   host_key_changed: {
-    title: 'This computer looks different from last time',
-    text: 'Its SSH key has changed. That happens after a new installation, but also when someone gets between you and it. Do not connect before the person who runs the computer has confirmed the change.',
+    title: 'The SSH key of this computer has changed',
+    text: 'This happens after a new installation, but also when the connection is intercepted. Do not connect before the person who runs the computer has confirmed the change.',
   },
   not_signed_in: {
-    title: 'The computer did not let you in',
+    title: 'The computer refused the sign-in',
     text: 'BeadSpec signs in with your own SSH keys and never asks for a password. If your key has a passphrase, add it to your SSH agent first. This command shows in a terminal whether signing in works.',
   },
   host_not_found: {
@@ -52,7 +52,7 @@ export const PROBLEMS: Record<LocationProblemKind, { title: string; text: string
   },
   other: {
     title: 'BeadSpec could not look into this folder',
-    text: 'Something unexpected was in the way. The technical details below say what. Nothing was changed.',
+    text: 'An unexpected error occurred. The technical details are below. Nothing was changed.',
   },
 }
 

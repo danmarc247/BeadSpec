@@ -149,7 +149,7 @@ describe('another computer', () => {
     const { sent } = await open({ look_at_environment: ({ address }) => { if (address) throw problem; return { home: null, projects: [] } } }, 'ssh')
     await type(field('Host'), 'build-box')
     await click(button('Test connection'))
-    const alert = find('[role=alert]', /has not met/)
+    const alert = find('[role=alert]', /is not confirmed yet/)
     expect(alert.textContent).toContain('ssh build-box')
     expect(alert.textContent).toContain('Host key verification failed.')
     expect(alert.textContent).not.toMatch(/accept anyway|trust/i)

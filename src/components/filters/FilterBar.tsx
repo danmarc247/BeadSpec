@@ -369,7 +369,7 @@ export function FilterBar({ view }: FilterBarProps) {
             label="Workspace scope"
             description={workspaceScope === 'on'
               ? `Active: ${workspaceContext.label_worktree}, ${workspaceContext.label_repo}`
-              : 'Off — showing all tasks'
+              : 'Off: all tasks are shown'
             }
           >
             <Button

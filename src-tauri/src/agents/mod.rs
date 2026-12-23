@@ -308,7 +308,10 @@ impl Place {
         let look = self.look(&[id]).await?;
         let agreed = look.plan(id, action, replace_own)?;
         if describe(id, action, replace_own, &agreed).token != token {
-            return Err("Something changed since you looked. Nothing was written. Look at the change again.".into());
+            return Err(
+                "Something changed in the meantime. Nothing was written. Check the change again."
+                    .into(),
+            );
         }
         let mut done = 0;
         for part in &agreed {

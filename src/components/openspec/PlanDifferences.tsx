@@ -67,7 +67,7 @@ export function PlanDifferences({ project, change, issueId }: PlanDifferencesPro
         )}
         {differences.some(({ kind }) => kind === 'ticked_but_open') && (
           <p className="mt-2 text-xs leading-5 text-(--color-fg-muted)">
-            If the work is done, close the issue. If it is not, remove the tick in {TASKS_FILE}: BeadSpec never does that by itself.
+            If the work is done, close the issue. If it is not, remove the tick in {TASKS_FILE}. BeadSpec never does that automatically.
           </p>
         )}
       </Section>

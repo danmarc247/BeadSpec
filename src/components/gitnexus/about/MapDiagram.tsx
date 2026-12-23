@@ -5,9 +5,9 @@ import type { IconName } from '../../ui/Icon'
 
 const PARTS = {
   code: { icon: 'FileCode', name: 'Your code', text: 'The source files of your project, without those that git ignores. GitNexus only reads them.' },
-  parser: { icon: 'ScanText', name: 'Parser', text: 'Takes each file apart by the rules of its language and writes down every function and every call. It follows rules and does not guess like an AI model.' },
+  parser: { icon: 'ScanText', name: 'Parser', text: 'Reads each file by the rules of its language and records every function and every call. No AI model is involved.' },
   map: { icon: 'Waypoints', name: 'Map', text: 'All functions and the calls between them, in a database in your project. It is also called the code index.' },
-  views: { icon: 'Route', name: 'BeadSpec', text: 'Follows the lines on the map. Forwards, they show how the code runs. Backwards, they show what a change can affect.' },
+  views: { icon: 'Route', name: 'BeadSpec', text: 'Follows the calls on the map: forwards to show how the code runs, and backwards to show what a change can affect.' },
 } as const satisfies Record<string, { icon: IconName; name: string; text: string }>
 
 type Part = keyof typeof PARTS

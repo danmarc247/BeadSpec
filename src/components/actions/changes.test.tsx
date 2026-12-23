@@ -205,7 +205,7 @@ describe('several issues', () => {
     await choosePriority(/Backlog/)
     issues.set(C, { status: 'in_progress', assignee: 'rosa' })
     await click(inDialog('Change 2 issues'))
-    expect(find('li', new RegExp(C), dialog()!).textContent).toContain('Changed by somebody else in the meantime: In Progress, P2 Medium, assigned to rosa.')
+    expect(find('li', new RegExp(C), dialog()!).textContent).toContain('Changed in the meantime: In Progress, P2 Medium, assigned to rosa.')
     expect(issues.get(C).priority).toBe(2)
   })
 

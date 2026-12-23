@@ -58,7 +58,7 @@ impl AgentId {
                 works: &[
                     "The skill and the tools. The Codex app, command and editor extension share this setup.",
                 ],
-                limits: &["Codex chooses skills mostly by name. If it does not think of BeadSpec, mention it."],
+                limits: &["Codex chooses skills mostly by name. If it does not use BeadSpec, mention BeadSpec in your prompt."],
                 afterwards: "Restart Codex.",
             },
             Self::Opencode => &Agent {
@@ -68,7 +68,7 @@ impl AgentId {
                 skill_shared_with: SHARED_FOLDER,
                 works: &["The skill and the tools, with OpenCode 1 and OpenCode 2."],
                 limits: &[
-                    "The two versions write their settings differently, and the wrong form can stop OpenCode 1 from starting. BeadSpec writes nothing for a version it does not know.",
+                    "The two versions write their settings differently, and the wrong form can stop OpenCode 1 from starting. BeadSpec writes nothing for any other version.",
                     "After you change between OpenCode 1 and 2, look at this page again.",
                 ],
                 afterwards: "Restart OpenCode.",
@@ -124,7 +124,7 @@ impl AgentId {
         let parsed = version.and_then(parse_version);
         match (self, parsed) {
             (Self::Opencode, None) => Some("The version of OpenCode could not be read. Versions 1 and 2 need different settings, and the wrong one can stop it from starting. So BeadSpec writes nothing.".into()),
-            (Self::Opencode, Some(version)) if !matches!(version.major, 1 | 2) => Some(format!("BeadSpec knows the settings of OpenCode 1 and 2, but not of {version}. The wrong form can stop it from starting, so BeadSpec writes nothing.")),
+            (Self::Opencode, Some(version)) if !matches!(version.major, 1 | 2) => Some(format!("BeadSpec supports the settings of OpenCode 1 and 2, but not of {version}. The wrong form can stop it from starting, so BeadSpec writes nothing.")),
             (Self::Pi, None) => Some("The version of Pi could not be read. The tools need Pi 0.99.0 or newer.".into()),
             (Self::Pi, Some(version)) if (version.major, version.minor) < (0, 99) => Some(format!("Pi {version} is too old: it cannot use MCP servers. Update Pi to 0.99.0 or newer.")),
             _ => None,

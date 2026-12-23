@@ -91,7 +91,7 @@ describe('AgentsPage', () => {
     const { argsOf } = await renderApp(<AgentsPage />, {
       inspect_coding_agents: () => local(),
       preview_coding_agent_change: plan,
-      apply_coding_agent_change: () => { throw 'Something changed since you looked. Nothing was written.' },
+      apply_coding_agent_change: () => { throw 'Something changed in the meantime. Nothing was written.' },
     })
     await click(button('Remove BeadSpec from Codex'))
     await click(button('Remove'))

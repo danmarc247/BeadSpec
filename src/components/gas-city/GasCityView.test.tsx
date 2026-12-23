@@ -73,7 +73,7 @@ describe('a running city', () => {
     // A person or an unknown name holds this one. It is not called stuck.
     expect(text()).toContain('worker-gone, not an agent of this city')
     // The recorded status was incomplete, and says so.
-    expect(text()).toContain('unknown, not zero')
+    expect(text()).toContain('Missing values are unknown and do not mean zero')
     for (const call of gasCalls(calls)) expect(call.args.loadDetails ?? false).toBe(false)
   })
 
@@ -95,7 +95,7 @@ describe('a running city', () => {
     const problem = { ...overview.stuck[0], kind: 'worker', title: 'al-t1d is not picked up', target: 'dc-wisp-rf78', worker }
     await show({ ...running, get_city_overview: { ...overview, needs_you: [], needs_you_total: 0, working: [], stuck: [problem], stuck_total: 1, info: { ...overview.info, partial: false } } })
     expect(text()).toContain('al-t1d is not picked up')
-    expect(text()).toContain('Gas City does not say why.')
+    expect(text()).toContain('Gas City does not report a reason.')
     expect(text()).toContain('session peek dc-wisp-rf78')
     expect(text()).not.toMatch(/All quiet|Codex sandbox/)
   })
@@ -190,7 +190,7 @@ describe('a running city', () => {
   it('explains a word where it appears', async () => {
     await show(running, { view: 'gascity', gasCityTab: 'agents' })
     await click(button('session: what does it mean?'))
-    expect(text()).toContain('one running copy in its own terminal')
+    expect(text()).toContain('One running copy of an agent, in its own terminal')
     await click(button('All Gas City words'))
     expect(hash().gasCityTab).toBe('about')
   })

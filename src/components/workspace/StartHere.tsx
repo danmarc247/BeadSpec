@@ -22,7 +22,7 @@ import { suggest, type Reason, type Suggestion } from './startSuggestions'
 const REASONS: Record<Reason, { icon: IconName; tone: Tone; action: string; why: (when: string) => string }> = {
   decision: { icon: 'MessageCircleQuestionMark', tone: 'warning', action: 'Answer', why: () => 'Waits for your answer' },
   mine: { icon: 'CircleDot', tone: 'info', action: 'Continue', why: when => `You are working on this, last changed ${when}` },
-  ready: { icon: 'Circle', tone: 'neutral', action: 'Look at it', why: () => 'Ready to start, nobody has taken it' },
+  ready: { icon: 'Circle', tone: 'neutral', action: 'Look at it', why: () => 'Ready to start and not assigned' },
 }
 
 /** An empty pane: what to do next instead of a blank area. */

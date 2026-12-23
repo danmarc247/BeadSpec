@@ -82,7 +82,7 @@ export function nextStep({ plan, review, openQuestions, isArchived }: ChangePosi
       review.openComments > 0 && `${count(review.openComments, 'comment is', 'comments are')} open`,
       openQuestions > 0 && `${count(openQuestions, 'question has', 'questions have')} no answer`,
     ].filter(part => part !== false)
-    return { title: 'Review the requirements', text: `${list(parts)}. Settle them before work continues, while changes are cheap.`, action: 'review' }
+    return { title: 'Review the requirements', text: `${list(parts)}. Settle them before work continues.`, action: 'review' }
   }
   const tasks = plan.tasks_total - plan.tasks_done
   return {

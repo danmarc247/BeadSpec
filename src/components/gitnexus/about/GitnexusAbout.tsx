@@ -25,12 +25,12 @@ const STORED: { name: string; text: ReactNode }[] = [
 ]
 
 const LIMITS: { name: string; text: ReactNode }[] = [
-  { name: 'It is a snapshot', text: 'The map describes one commit. It is out of date after new commits, and it does not contain edits you have not committed.' },
+  { name: 'One commit', text: 'The map describes one commit. It is out of date after new commits, and it does not contain uncommitted edits.' },
   {
-    name: 'No callers is no proof',
+    name: 'Callers can be missing',
     text: <>Code that is started by name is easy to miss. In Harbor, a table of jobs starts <Path>cleanOldPositions</Path>, and GitNexus finds nothing that calls it. Search all text before you delete anything.</>,
   },
-  { name: 'Risk is a count', text: 'The level comes from the number of functions and flows. It knows nothing about what matters to your users.' },
+  { name: 'Risk level', text: 'The level is calculated from the number of functions and flows. It does not show how important they are to your users.' },
   { name: 'Large files are left out', text: 'GitNexus skips files over 512 KB.' },
 ]
 
@@ -43,8 +43,7 @@ export function GitnexusAbout() {
       <section className="max-w-2xl">
         <h2 className="text-xl font-semibold text-balance">GitNexus draws a map of your code</h2>
         <p className="mt-2 text-sm leading-6 text-(--color-fg-muted)">
-          It is a separate, optional program. It reads your source code and records which function calls which. BeadSpec uses that map to answer two
-          questions: how does this code run, and what else can break when you change it? You can use everything else in BeadSpec without it.
+          It is a separate, optional program. It reads your source code and records which function calls which. BeadSpec uses that map to show how code runs and what a change can break. All other parts of BeadSpec work without it.
         </p>
       </section>
 
@@ -71,8 +70,7 @@ export function GitnexusAbout() {
       <section className="max-w-2xl text-sm">
         <h3 className="mb-2 font-semibold">Free for noncommercial use only</h3>
         <p className="leading-6 text-(--color-fg-muted)">
-          GitNexus is under the {GITNEXUS_LICENCE.name} licence. For commercial work you need a separate licence from its authors. This is not the licence of
-          BeadSpec. BeadSpec does not contain GitNexus and installs it only when you say so.
+          GitNexus is under the {GITNEXUS_LICENCE.name} licence. For commercial work you need a separate licence from its authors. BeadSpec has its own licence, does not contain GitNexus, and installs it only when you ask for it.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" leadingIcon={<Icon name="Scale" size="sm" />} onClick={() => open(GITNEXUS_LICENCE.url)}>Read the licence</Button>
@@ -111,8 +109,7 @@ function Example() {
         <p>
           <strong className="font-semibold">{count} functions, low risk.</strong>{' '}
           <span className="text-(--color-fg-muted)">
-            So test two things: a reservation that arrives over the web, and the import of the old spreadsheet. The import is the one people forget, because its
-            code is in another folder.
+            So test two things: a reservation that arrives over the web, and the import of the old spreadsheet. The import is easy to miss, because its code is in another folder.
           </span>
         </p>
         <p className="text-xs text-(--color-fg-muted)">Recorded with GitNexus {GITNEXUS_HELP.checked.version}. For your own code, open the Impact tab of an issue.</p>

@@ -83,7 +83,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
             link('herdr-beads', 'https://github.com/miiraheart/herdr-beads')),
           openspec: claim('limits', 'conclusion', 'Agents can run openspec in Herdr. To see plans in Herdr you need an add-on.', HERDR_REPO,
             link('herdr-openspec', 'https://github.com/optioni/herdr-openspec')),
-          gitnexus: claim('limits', 'conclusion', 'Works only through the setup of each agent. Herdr and GitNexus do not know each other.', HERDR_REPO),
+          gitnexus: claim('limits', 'conclusion', 'Works only through the setup of each agent. Herdr and GitNexus have no link to each other.', HERDR_REPO),
           gascity_runs: claim('limits', 'docs', 'Only for test cities, with a Gas City built from its newest source. With Gas City 1.5.3, keep tmux.',
             link('Gas City docs: Herdr', 'https://docs.gascity.com/reference/herdr-provider'),
             link('Gas City issue 8934', 'https://github.com/gastownhall/gascity/issues/8934'),
@@ -149,7 +149,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
             link('herdr-beads-dashboard', 'https://github.com/janlink/herdr-beads-dashboard')),
           openspec: claim('limits', 'conclusion', 'Agents can run openspec in Herdr. The add-on that shows plans also changes them.', HERDR_APP_REPO,
             link('herdr-openspec by AshMcConnell', 'https://github.com/AshMcConnell/herdr-openspec')),
-          gitnexus: claim('limits', 'conclusion', 'Works only through the setup of each agent. Herdr and GitNexus do not know each other.', HERDR_APP_REPO),
+          gitnexus: claim('limits', 'conclusion', 'Works only through the setup of each agent. Herdr and GitNexus have no link to each other.', HERDR_APP_REPO),
           gascity_runs: claim('no', 'docs', 'Not with a released Gas City: the connection (runtime-herdr-core) needs a newer one, and starts no agents on macOS.',
             link('Gas City packs', 'https://github.com/gastownhall/gascity-packs'),
             link('Gas City packs issue 680', 'https://github.com/gastownhall/gascity-packs/issues/680')),
@@ -194,7 +194,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
     ],
     goodToKnow: [
       'A chat outside a project belongs to no BeadSpec project. The agent must choose one first.',
-      'The board for OpenSpec notices changes from BeadSpec only after you choose Refresh there.',
+      'The board for OpenSpec shows changes from BeadSpec only after you choose Refresh there.',
       'The VS Code version does not support add-ons.',
       '“Idle” in OpenChamber does not say whether the work succeeded.',
     ],
@@ -270,7 +270,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
     ],
     goodToKnow: [
       'T3 Code shows no issues or plans itself. Keep BeadSpec open next to it.',
-      'Threads that are already open do not notice a new setup. Start a new one.',
+      'A new setup has no effect in threads that are already open. Start a new one.',
     ],
     open: 'Opens T3 Code with a draft that names the issue. Nothing is sent until you send it. The link (t3code://) stays on this computer. It is in T3 Code’s source, but not in its user docs, so an update could change it.',
     products: [{
@@ -282,7 +282,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
         { text: 'Connect BeadSpec to each coding agent that you use: in BeadSpec, under Settings → Coding agents.' },
         { text: 'Start a new thread in T3 Code and ask: “Which BeadSpec project is this?”' },
         {
-          text: 'Instead of step 2 you can add the server once in T3 Code, under Settings → Tools. It then reaches all agents except Pi. Do one or the other, not both.',
+          text: 'Instead of step 2 you can add the server once in T3 Code, under Settings → Tools. It then reaches all agents except Pi. Use only one of the two ways.',
           commands: [{ where: 'Name', text: 'beadspec' }, { where: 'Command', text: '{beadspec-mcp}' }],
         },
       ],
@@ -316,7 +316,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
       'Pi needs version 0.99.0 or newer.',
     ],
     goodToKnow: [
-      'Agents that are already running do not notice a new setup. Start a new one.',
+      'A new setup has no effect on agents that are already running. Start a new one.',
       'Paseo’s plugins can do everything that your user account can do. Install only what you trust.',
     ],
     open: 'Opens the project folder in Paseo’s desktop app. Paseo has no way to fill in a prompt, so copy it here and paste it there.',
@@ -408,7 +408,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
       support: {
         beads: claim('limits', 'conclusion', 'Agents can run bd in Rex. We found no view of issues for Rex.', REX_CLI),
         openspec: claim('limits', 'conclusion', 'Agents can run openspec in Rex. We found no view of plans for Rex.', REX_CLI),
-        gitnexus: claim('limits', 'conclusion', 'Works only through the setup of each agent. Rex and GitNexus do not know each other.', REX_CLI),
+        gitnexus: claim('limits', 'conclusion', 'Works only through the setup of each agent. Rex and GitNexus have no link to each other.', REX_CLI),
         gascity_runs: claim('limits', 'source', 'Possible on macOS and Linux with the add-on rex-gascity. We saw no test of it with Rex 1.x or Gas City 1.5.3, so tmux stays the safer choice.', REX_GASCITY),
         gascity_shown: claim('limits', 'source', 'Only with an optional part of the add-on rex-gascity. It changes your Rex settings file, and we did not check what it can control.', REX_GASCITY),
         mcp: claim('limits', 'conclusion', 'Set it up in each agent. Rex itself loads no MCP servers.', REX_CLI),
@@ -450,7 +450,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
       '“Idle” in Paradev does not mean that the work succeeded.',
       'BeadSpec does not run Paradev’s command, because it can rename the older ~/.superset folder. So it cannot always tell the version.',
     ],
-    open: 'Not offered. Paradev opens a workspace by its own ID, and only its command knows that ID. You can copy the prompt.',
+    open: 'Not offered. Paradev opens a workspace by its own ID, which is available only from its command. You can copy the prompt.',
     products: [{
       app: 'paradev',
       name: 'Paradev',

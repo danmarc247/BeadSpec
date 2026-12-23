@@ -214,7 +214,7 @@ function ImpactResult({ result, onOpen, onBack }: {
         title="Used by"
         direction={report}
         onOpen={onOpen}
-        empty="No callers found in the index. That does not prove nothing uses it."
+        empty="No callers found in the index. The symbol may still be used."
       />
 
       {report.flows.length > 0 && (

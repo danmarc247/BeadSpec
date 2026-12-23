@@ -27,10 +27,10 @@ export function ConnectingOverlay() {
     elapsed < 3
       ? 'Starting the Dolt database server…'
       : elapsed < 10
-        ? 'Taking longer than usual — still trying…'
+        ? 'Taking longer than usual. Still trying…'
         : elapsed < 90
-          ? 'Something is wrong — retrying. Recovery dialog will appear if this fails.'
-          : 'Recovery dialog should appear with diagnostics.'
+          ? 'The database is not ready yet. Trying again.'
+          : 'The database has not answered for 90 seconds. If the connection fails, the reason is shown here.'
 
   return (
     <div

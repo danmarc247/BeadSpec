@@ -8,7 +8,7 @@ export function AddOns({ product }: { product: Product }) {
   return (
     <>
       <p className="text-sm text-(--color-fg-muted)">
-        None of these were tested by us, and BeadSpec does not install them. They can do what you can do on this computer, so look at them before you install one.
+        These add-ons are untested, and BeadSpec does not install them. They run with the rights of your user account, so check them before you install one.
       </p>
       <ul className="divide-y divide-(--color-border) border-y border-(--color-border)">
         {product.addOns.map(addOn => (

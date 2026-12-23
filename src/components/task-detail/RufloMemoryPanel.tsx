@@ -96,7 +96,7 @@ export function RufloMemoryPanel({ taskId, title, labels }: Props) {
                 <div role="alert" className="px-4 py-3 text-xs text-(--color-danger-fg)">Could not load memories. {String(search.error)}</div>
               )}
               {!search.isLoading && !search.error && memories.length === 0 && (
-                <div className="px-4 py-2 text-xs text-(--color-fg-subtle)">No related memories found — they appear as Ruflo learns from this work.</div>
+                <div className="px-4 py-2 text-xs text-(--color-fg-subtle)">No related memories found. They appear here when Ruflo stores notes about this work.</div>
               )}
               <div className="divide-y divide-(--color-border)">
                 {memories.map(hit => {

@@ -88,7 +88,7 @@ impl<R: Runtime> NotificationManager<R> {
         self.send_if(
             self.prefs.unblock,
             "Task Unblocked",
-            &format!("\"{blocker_title}\" was closed — \"{task_title}\" (#{task_id}) is now ready"),
+            &format!("\"{blocker_title}\" was closed. \"{task_title}\" (#{task_id}) is now ready"),
         )
     }
 

@@ -73,7 +73,7 @@ describe('ProcessBrowser', () => {
     })
     await click(button(/^Get_task → Parse_json/))
     await click(button(new RegExp(`^${flow.steps[1].symbol}`)))
-    expect(host.textContent).toContain('That does not prove nothing uses it')
+    expect(host.textContent).toContain('The symbol may still be used')
   })
 
   it('counts the matches of a filter', async () => {

@@ -14,7 +14,7 @@ export function CityBanner() {
   if (needsMissingGc(city, gc)) {
     return (
       <Banner tone="warning" icon="Unplug" title={`BeadSpec cannot find gc${host ? ` on ${host}` : ''}`} command={<CopyCommand label="Install it with Homebrew" command="brew install gascity" />}>
-        You see what the city’s files say. For more, gc must be installed and on the PATH{host ? ' of that computer' : ''}. {gc.note}
+        Only the information in the city’s files is shown. For more, gc must be installed and on the PATH{host ? ' of that computer' : ''}. {gc.note}
       </Banner>
     )
   }
@@ -24,7 +24,7 @@ export function CityBanner() {
     case 'running':
       return null
     case 'starting':
-      return <Banner tone="info" icon="Loader" title="The city is starting">This can take a minute. The page updates by itself.</Banner>
+      return <Banner tone="info" icon="Loader" title="The city is starting">This can take a minute. The page updates automatically.</Banner>
     case 'stopped':
       return (
         <Banner tone="neutral" icon="Moon" title="This city is off" command={start}>

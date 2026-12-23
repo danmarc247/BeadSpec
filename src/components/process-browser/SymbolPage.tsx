@@ -57,7 +57,7 @@ export function SymbolPage({ project, status, symbolId }: {
           </header>
 
           <Section title="Callers" count={query.data.callers.length} incomplete={query.data.callers_incomplete}
-            empty="No callers found in the index. That does not prove nothing uses it: dynamic calls and calls from other languages can be missing.">
+            empty="No callers found in the index. The symbol may still be used: dynamic calls and calls from other languages can be missing.">
             {query.data.callers.map(symbol => <SymbolRow key={symbol.id} symbol={symbol} onSelect={open} />)}
           </Section>
           <Section title="Calls" count={query.data.callees.length} incomplete={query.data.callees_incomplete}

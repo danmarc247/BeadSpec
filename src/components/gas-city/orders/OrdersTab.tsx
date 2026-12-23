@@ -33,7 +33,7 @@ function OrderList({ data, loadingResults, search, onSearch }: { data: CityOrder
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-(--color-fg-muted)">
-          An <Term id="order">order</Term> starts work by itself: a script, or a <Term id="formula">formula</Term> for an agent.
+          An <Term id="order">order</Term> starts work automatically: a script, or a <Term id="formula">formula</Term> for an agent.
         </p>
         <SearchField label="Search orders" value={search} onChange={onSearch} />
       </div>

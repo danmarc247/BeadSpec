@@ -68,7 +68,7 @@ describe('ImpactPanel', () => {
 
     expect(host.textContent).toContain('Risk unknown')
     expect(host.textContent).toContain(unknown.upstream.risk_note!)
-    expect(host.textContent).toContain('That does not prove nothing uses it.')
+    expect(host.textContent).toContain('The symbol may still be used.')
     expect(host.textContent).not.toMatch(/nothing calls this|low risk/i)
   })
 

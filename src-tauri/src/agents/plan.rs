@@ -423,11 +423,11 @@ impl Look<'_> {
             let path = self.short(path);
             match problem {
                 Some(problem) => Some(format!(
-                    "{path} {problem}. BeadSpec leaves the file alone until that is repaired."
+                    "{path} {problem}. BeadSpec does not change the file until that is repaired."
                 )),
-                None if !writable && state != Current => {
-                    Some(format!("{path} is read-only. BeadSpec leaves it alone."))
-                }
+                None if !writable && state != Current => Some(format!(
+                    "{path} is read-only, so BeadSpec does not change it."
+                )),
                 None => None,
             }
         };
@@ -741,7 +741,7 @@ impl Look<'_> {
         let keep = |note: String| self.keep(part, &view.path, Some(note), false);
         let Some(entry) = &view.entry else {
             if let Some(problem) = &view.problem {
-                let note = "BeadSpec leaves the file alone until that is repaired.";
+                let note = "BeadSpec does not change the file until that is repaired.";
                 let note = format!("The file {problem}. {note}");
                 return Ok(match view.record {
                     Some(_) => self.stuck(part, &view.path, note),

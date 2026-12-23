@@ -351,7 +351,7 @@ fn change(
     match method {
         InstallMethod::Homebrew => {
             let Some(formula) = brew_formula(tool) else {
-                return by_hand("BeadSpec does not know this Homebrew package");
+                return by_hand("BeadSpec does not recognise this Homebrew package");
             };
             if !has_pm(package_managers, "brew") {
                 return missing("Homebrew");
@@ -373,7 +373,7 @@ fn change(
         }
         InstallMethod::Npm => {
             let Some(package) = npm_package(tool) else {
-                return by_hand("BeadSpec does not know this npm package");
+                return by_hand("BeadSpec does not recognise this npm package");
             };
             if !has_pm(package_managers, "npm") {
                 return missing("npm");
