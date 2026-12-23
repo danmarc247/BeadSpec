@@ -23,7 +23,7 @@ interface DescriptionDraftsState {
   justSaved: string | null
 }
 
-const SAVED_NOTE_MS = 4000
+export const SAVED_NOTE_MS = 4000
 
 /**
  * Descriptions being edited. They live outside the editor, and in local storage, so that
@@ -137,9 +137,11 @@ function patchDraft(key: string, patch: Partial<DescriptionDraft>) {
   if (draft) setDraft(key, { ...draft, ...patch })
 }
 
+let savedNoteTimer: ReturnType<typeof setTimeout> | undefined
+
 function noteSaved(key: string) {
+  // An earlier note's timer would cut this one short.
+  clearTimeout(savedNoteTimer)
   useDescriptionDrafts.setState({ justSaved: key })
-  setTimeout(() => {
-    if (useDescriptionDrafts.getState().justSaved === key) useDescriptionDrafts.setState({ justSaved: null })
-  }, SAVED_NOTE_MS)
+  savedNoteTimer = setTimeout(() => useDescriptionDrafts.setState({ justSaved: null }), SAVED_NOTE_MS)
 }

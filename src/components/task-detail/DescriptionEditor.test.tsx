@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
-import { useQuery } from '@tanstack/react-query'
+import { QueryClient, useQuery } from '@tanstack/react-query'
 import { act } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TaskDetail } from '../../bindings'
 import { commands, unwrap } from '../../ipc'
-import { draftKey, getDraft, useDescriptionDrafts } from '../../stores/descriptionDrafts'
+import { draftKey, editDraft, getDraft, saveDraft, SAVED_NOTE_MS, startDraft, useDescriptionDrafts } from '../../stores/descriptionDrafts'
 import { blur, button, cleanupApps, click, findButton, mockCommands, press, renderApp, settle, textarea, type } from '../../test/renderApp'
 import { useToastStore } from '../ui/useToast'
 import { DescriptionEditor } from './DescriptionEditor'
 
 const PROJECT = '/repo'
 const ID = 'demo-app-19c'
+const KEY = draftKey(PROJECT, ID)
 
 /** Stands in for Beads: one stored description, reachable only through IPC commands. */
 let stored: string | null
@@ -121,6 +122,32 @@ describe('saving', () => {
     expect(status(host)).toBe('Saved')
     expect(host.querySelector('.markdown')?.textContent).toBe('after')
     expect(document.activeElement).toBe(button('Edit'))
+  })
+
+  it('shows "Saved" for its full time after a second save', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      stored = 'one'
+      const client = new QueryClient()
+      const saveText = async (text: string) => {
+        startDraft(KEY, stored ?? '')
+        editDraft(KEY, text)
+        const saving = saveDraft(client, PROJECT, ID, { close: true })
+        await vi.advanceTimersByTimeAsync(1)
+        expect(await saving).toBe('saved')
+      }
+      const noted = () => useDescriptionDrafts.getState().justSaved === KEY
+
+      await saveText('two')
+      await vi.advanceTimersByTimeAsync(SAVED_NOTE_MS - 100)
+      await saveText('three')
+      await vi.advanceTimersByTimeAsync(SAVED_NOTE_MS - 100)
+      expect(noted()).toBe(true)
+      await vi.advanceTimersByTimeAsync(100)
+      expect(noted()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('keeps the draft when a save fails, and saves it on retry', async () => {
