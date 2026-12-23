@@ -22,7 +22,7 @@ export const openspec: Introduction = {
       },
       task: 'Select **proposal** on this card.',
       done: {
-        manager: 'The proposal says why: about twice a week in summer, two boats get the same berth. Below that it lists what will change. If a wish is not in there, it is not part of this plan.',
+        manager: 'The proposal says why: about twice a week in summer, two boats get the same berth. Below that it lists what will change. Anything that is not listed there is not part of this plan.',
         developer: 'This is the file `proposal.md`, as it is in the project. It says why, and what will change. You review it like any other file, for example in a pull request.',
       },
       place: { state: { view: 'changes' }, mark: { tour: 'openspec-change', item: BERTHS } },
@@ -42,7 +42,7 @@ export const openspec: Introduction = {
         developer: 'A **requirement** is one rule with SHALL. Its scenarios say GIVEN, WHEN and THEN, and each of them can become a test. This one settles two edge cases: the status is 409, and two ranges that only touch do not overlap.',
       },
       task: 'Read it, then select **Accept**.',
-      done: 'This mark helps you with your own review, and is stored on this computer only. OpenSpec does not record who agreed to a plan. Your team has to settle that itself.',
+      done: 'This mark helps you with your own review, and is stored on this computer only. OpenSpec does not record who agreed to a plan. Your team has to record that somewhere else.',
       place: {
         state: { view: 'changes', openspec: { change: BERTHS, section: 'requirements', requirement: 'berth-reservations\nReject overlapping reservations' } },
         mark: { tour: 'openspec-requirement', item: 'Reject overlapping reservations' },
@@ -52,10 +52,10 @@ export const openspec: Introduction = {
     },
     {
       id: 'difference',
-      title: 'What would be different',
+      title: 'What the plan changes',
       text: 'The software already sends emails. This plan changes the rule for them. New words are marked and old ones are struck through: emails go out within 1 minute instead of 5, and are tried for 24 hours instead of 6.',
       task: 'Select **Comment** on this requirement, write a question, and save it.',
-      done: '**Copy feedback** at the top collects your comments as one text. You give it to whoever writes the plan, a person or an agent. The plan itself has not changed.',
+      done: '**Copy feedback** at the top collects your comments as one text. You can give it to the author of the plan, a person or an agent. The plan itself has not changed.',
       place: {
         state: { view: 'changes', openspec: { change: BERTHS, section: 'requirements', requirement: 'notifications\nEmail delivery' } },
         mark: { tour: 'openspec-requirement', item: 'Email delivery' },
@@ -67,8 +67,8 @@ export const openspec: Introduction = {
       id: 'issues',
       title: 'From the plan to issues',
       text: {
-        manager: 'The tasks of this plan were copied to Beads, where they are issues with a name and a status. BeadSpec ticks a task in the plan when its issues are closed. If the plan changes later, the issues stay as they are, and somebody has to adjust them.',
-        developer: '**Import to Beads** creates one issue per task, and an **epic** that holds them together. BeadSpec ticks the task in `tasks.md` when all its issues are closed. The other way round, nothing happens: if you edit the plan, the issues stay as they are.',
+        manager: 'The tasks of this plan were copied to Beads, where they are issues with a name and a status. BeadSpec ticks a task in the plan when its issues are closed. If the plan changes later, the issues stay as they are and have to be adjusted by hand.',
+        developer: '**Import to Beads** creates one issue per task, and an **epic** that holds them together. BeadSpec ticks the task in `tasks.md` when all its issues are closed. This works in one direction only: if you edit the plan, the issues stay as they are.',
       },
       task: 'Under **Linked issues**, select **Open harbor-9k2**.',
       done: 'This page belongs to the epic, the issue that holds the work of this plan together. It shows which of its issues are closed, under way, or have to wait.',
@@ -96,12 +96,12 @@ export const openspec: Introduction = {
       id: 'finish',
       title: { manager: 'Close a finished plan', developer: 'Archive a finished change' },
       text: {
-        manager: 'All 7 tasks of this plan are ticked, so BeadSpec suggests closing it. But look at **Linked issues**: 0 of 1 is closed. The two lists disagree, and only the team can say which one is right.',
-        developer: 'All 7 tasks are ticked, so BeadSpec suggests archiving. But under **Linked issues**, 0 of 1 is closed. The two lists disagree, and neither tool knows which one is right.',
+        manager: 'All 7 tasks of this plan are ticked, so BeadSpec suggests closing it. Under **Linked issues**, however, 0 of 1 is closed. The two lists disagree, and the team has to find out which one is right.',
+        developer: 'All 7 tasks are ticked, so BeadSpec suggests archiving. Under **Linked issues**, however, 0 of 1 is closed. The two lists disagree, and neither tool can tell which one is right.',
       },
       task: 'Select **Preview archive**. That changes nothing.',
       done: {
-        manager: 'This is what the specs would gain. Only **Archive change** really closes the plan, and it cannot be undone here. In a real project, ask about the open issue first.',
+        manager: 'This is what the specs would gain. Only **Archive change** closes the plan, and it cannot be undone here. In a real project, ask about the open issue first.',
         developer: 'BeadSpec tried it on a copy and shows what the specs would gain. Only **Archive change** moves the folder. There is no undo here, except going back in Git.',
       },
       place: { state: { view: 'changes', openspec: { change: WIND, section: 'overview' } }, mark: { tour: 'openspec-next-step' } },
@@ -115,9 +115,9 @@ export const openspec: Introduction = {
     {
       id: 'check',
       title: 'Now without help',
-      text: 'One of these plans is only an idea so far. It has a proposal, but nobody has written its tasks yet.',
+      text: 'One of these plans is only an idea so far. It has a proposal, but its tasks have not been written yet.',
       task: 'Find it, and select **Review** on its card.',
-      done: 'It is **offline-tablets**. Without tasks and issues there is nothing to count, so there is no progress to report either.',
+      done: 'It is **offline-tablets**. It has no tasks and no issues yet, so there is no progress to report.',
       place: { state: { view: 'changes' }, mark: { tour: 'openspec-change', item: 'offline-tablets' } },
       goal: { type: 'view', state: { view: 'changes', openspec: { change: 'offline-tablets' } } },
       topic: 'openspec.new',

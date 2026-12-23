@@ -7,7 +7,7 @@ export const gasCity: Introduction = {
   title: 'Gas City: several agents at once',
   about: {
     manager: 'See which agents work on what, who waits for you, what it costs, and who can stop it.',
-    developer: 'Know city, rig, agent, session, convoy, order and mail, what a city costs, and how to stop it.',
+    developer: 'See what city, rig, agent, session, convoy, order and mail mean, what a city costs, and how to stop it.',
   },
   sample: 'The city port-city is made up. No agent is running, and nothing costs money.',
   steps: [
@@ -32,13 +32,13 @@ export const gasCity: Introduction = {
       id: 'work',
       title: 'Agents take issues from the same list',
       text: {
-        manager: 'Agents have no list of their own. They take issues from Beads, like people do. So you follow their work where you follow all other work.',
-        developer: 'Agents have no list of their own. An agent claims an issue in Beads, like you do. Handing an issue to an agent is called to **sling** it.',
+        manager: 'Agents have no list of their own. They take issues from Beads, as people do, so you can follow their work together with all other work.',
+        developer: 'Agents have no list of their own. An agent claims an issue in Beads, as you do. Handing an issue to an agent is called to **sling** it.',
       },
       task: 'Open **Show the berth number in the reservation email**, the issue that coder-1 works on.',
       done: {
-        manager: 'It is a normal issue. Where a person’s name would be, it says harbor/coder-1. When an agent closes its issue, that only means the agent says it is finished. Agree on who checks the result.',
-        developer: 'It is a normal issue, assigned to `harbor/coder-1`. In our test run with Codex, the agent committed its file and closed the issue with a one-sentence reason. That only means the agent says it is finished: read the diff and run the tests.',
+        manager: 'It is a normal issue. Where a person’s name would be, it says harbor/coder-1. When an agent closes its issue, it reports the work as finished; the result has not been checked. Agree on who checks the result.',
+        developer: 'It is a normal issue, assigned to `harbor/coder-1`. In our test run with Codex, the agent committed its file and closed the issue with a one-sentence reason. The result has not been checked at that point: read the diff and run the tests.',
       },
       place: { state: { view: 'gascity', gasCityTab: 'agents' }, mark: { tour: 'gas-city-agent', item: 'harbor/coder-1' } },
       goal: { type: 'open', issue: 'harbor-t1a' },
@@ -48,9 +48,9 @@ export const gasCity: Introduction = {
     {
       id: 'convoy',
       title: 'A convoy counts a group of issues',
-      text: 'A **convoy** is a list of issues that somebody wants to follow together. It does no work itself. It tells you how many of them are done.',
+      text: 'A **convoy** is a group of issues that are followed together. It shows how many of them are done.',
       task: 'Open **Clearer messages for skippers**.',
-      done: 'Two of the three are done. The one that is left is the issue of coder-1 from the step before.',
+      done: 'Two of the three are done. The third is the issue of coder-1 from the previous step.',
       place: { state: { view: 'gascity', gasCityTab: 'convoys' }, mark: { tour: 'gas-city-convoy', item: 'harbor-cv2' } },
       goal: { type: 'visible', mark: { tour: 'gas-city-convoy-beads', item: 'harbor-cv2' } },
       commands: [{ command: 'gc convoy list', does: 'Lists the open convoys.', changes: null }],
@@ -58,10 +58,10 @@ export const gasCity: Introduction = {
     },
     {
       id: 'orders',
-      title: 'Orders start work without you',
-      text: 'An **order** is a standing instruction. It starts a script or an agent at a set time, or when something happens, such as a new issue. So agents can work, and cost money, while nobody is watching.',
+      title: 'Orders start work automatically',
+      text: 'An **order** is a standing instruction. It starts a script or an agent at a set time, or when something happens, such as a new issue. Agents can therefore work, and cost money, while they are not watched.',
       task: 'Select the tab **Orders**.',
-      done: '**nightly-tests** starts every day at 02:00. **refresh-tide-tables** failed the last time. **weekly-dependency-check** is switched off. In a real city, look here for what runs on its own.',
+      done: '**nightly-tests** starts every day at 02:00. **refresh-tide-tables** failed the last time. **weekly-dependency-check** is switched off. In a real city, this tab shows what is started automatically.',
       place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-tab', item: 'orders' } },
       goal: { type: 'view', state: { view: 'gascity', gasCityTab: 'orders' } },
       commands: [
@@ -85,12 +85,12 @@ export const gasCity: Introduction = {
       id: 'cost',
       title: 'What it costs, and how to stop it',
       text: {
-        manager: 'Gas City is free. The AI models that its agents use are not. **Usage** shows an estimate, here 14.20 dollars in 24 hours. It is not a bill, and it does not stop anything. A limit has to be set with the provider of the model.',
-        developer: 'Gas City is free. The models that its agents use are not. **Usage** shows an estimate, here $14.20 in 24 hours. It is not a bill, and it does not stop anything. Set a limit with the provider of the model.',
+        manager: 'Gas City is free, but the AI models that its agents use cost money. **Usage** shows an estimate, here 14.20 dollars in 24 hours. It is not a bill, and it does not limit the cost. A limit has to be set with the provider of the model.',
+        developer: 'Gas City is free, but the models that its agents use cost money. **Usage** shows an estimate, here $14.20 in 24 hours. It is not a bill, and it does not limit the cost. Set a limit with the provider of the model.',
       },
       task: 'Select **Commands** at the top, and look for the one that stops the city.',
       done: {
-        manager: 'Stopping ends all agents of this city. The issues stay in Beads. BeadSpec shows the command, but does not run it, so know who in your team can.',
+        manager: 'Stopping ends all agents of this city. The issues stay in Beads. BeadSpec shows the command, but does not run it. Find out who in your team can do that.',
         developer: '`gc stop` ends the agents and takes the city off the list, until `gc start` brings it back. `gc suspend` only pauses it. The issues stay in Beads. BeadSpec shows these commands, but does not run them.',
       },
       place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-commands' } },
@@ -111,8 +111,8 @@ export const gasCity: Introduction = {
       },
       task: 'Open the line **Session** of coder-1.',
       done: {
-        manager: 'With these commands a developer sees what the agent is doing. That is needed once after the start: an agent can wait for an answer that nobody sees. If its issue does not get on, BeadSpec shows it in **Needs you**.',
-        developer: 'Look into this terminal once after the start. In our run with Codex 0.180 on Linux, the agent asked “Hooks need review” there and waited. If an issue does not get on, BeadSpec lists it in **Needs you** with the likely causes.',
+        manager: 'With these commands a developer sees what the agent is doing. That is needed once after the start, because an agent may be waiting for an answer there. If its issue makes no progress, BeadSpec shows it in **Needs you**.',
+        developer: 'Check this terminal once after the start. In our run with Codex 0.180 on Linux, the agent asked “Hooks need review” there and waited. If an issue makes no progress, BeadSpec lists it in **Needs you** with the likely causes.',
       },
       place: { state: { view: 'gascity', gasCityTab: 'agents' }, mark: { tour: 'gas-city-agent', item: 'harbor/coder-1' } },
       goal: { type: 'visible', mark: { tour: 'gas-city-session', item: 'pc-harbor-coder-1' } },
@@ -128,7 +128,7 @@ export const gasCity: Introduction = {
       title: 'Now without help',
       text: 'One agent has taken an issue, and has done nothing since.',
       task: 'Find out which agent it is, and open its issue.',
-      done: 'It is coder-2, with **Report files the tide importer could not read**. The issue is **in progress**, so in the issue list alone you would not notice. That is why the overview has the part **Stuck or failing**.',
+      done: 'It is coder-2, with **Report files the tide importer could not read**. The issue is **in progress**, so the issue list does not show the problem. The overview shows it under **Stuck or failing**.',
       place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-stuck' } },
       goal: { type: 'open', issue: 'harbor-t2b' },
       commands: [{ command: 'gc session peek pc-harbor-coder-2', does: 'Prints the last lines of its terminal.', changes: null }],
