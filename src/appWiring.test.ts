@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const read = (folder: string, name: RegExp) =>
@@ -18,4 +18,11 @@ describe('events', () => {
     expect(heard.length).toBeGreaterThan(5)
     expect(heard.filter(({ name }) => !sentByWindows.has(name) && !backend.includes(`"${name}"`))).toEqual([])
   })
+})
+
+it('the docs site has the pictures that its configuration names', () => {
+  const config = readFileSync('docs-site/.vitepress/config.ts', 'utf8')
+  const pictures = [...config.matchAll(/'(?:\/BeadSpec)?(\/[^']+\.(?:ico|png|svg))'/g)].map(match => match[1])
+  expect(pictures).toHaveLength(2)
+  expect(pictures.filter(path => !existsSync(`docs-site/public${path}`))).toEqual([])
 })
