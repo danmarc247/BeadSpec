@@ -10,7 +10,7 @@ use super::runner::{apply_no_window, find_bd};
 use crate::ssh::SshWorkspace;
 use crate::wsl::{normalize_linux_path, WslWorkspace};
 pub(crate) use journal::JournalCursor;
-use policy::{commit_policy_requires_cli, supported_version};
+use policy::{commit_policy_requires_cli, is_proxied_dolt_mode, supported_version};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use specta::Type;
@@ -540,7 +540,7 @@ impl BeadsDataSource {
         let policy = match (commit, export, push, backup, local_only) {
             (Some(commit), Some(export), Some(push), Some(backup), Some(local_only)) => {
                 commit_policy_requires_cli(mode, &commit)
-                    || (mode != "proxied"
+                    || (!is_proxied_dolt_mode(mode)
                         && (export == "true"
                             || backup == "true"
                             || (push == "true" && local_only != "true")))
@@ -618,9 +618,9 @@ impl BeadsDataSource {
         if self.inner.closed.load(Ordering::Acquire) {
             return Err("Project is disconnected".into());
         }
-        {
+        let reaped = {
             let mut session = self.inner.session.lock().await;
-            if let Some(server) = session.as_mut() {
+            let exited = if let Some(server) = session.as_mut() {
                 if server
                     .child
                     .try_wait()
@@ -628,10 +628,21 @@ impl BeadsDataSource {
                     .is_some()
                 {
                     session.take();
+                    true
+                } else {
+                    false
                 }
-            }
+            } else {
+                false
+            };
             if let Some(server) = session.as_ref() {
                 return Ok(server.base.clone());
+            }
+            exited
+        };
+        if reaped {
+            if let Some(beads_dir) = self.local_beads_dir() {
+                cleanup_detached_dolt_proxy(beads_dir).await;
             }
         }
         self.set_sync_mode(
@@ -1045,6 +1056,7 @@ impl BeadsDataSource {
             }
         })
         .await;
+        let local_beads_dir = self.local_beads_dir();
         match ready {
             Ok(Ok((base, capabilities))) => {
                 *self.inner.session.lock().await = Some(HttpSession {
@@ -1056,17 +1068,20 @@ impl BeadsDataSource {
                 Ok(())
             }
             Ok(Err(error)) => {
-                shutdown_server_child(child, tether).await;
+                shutdown_server_child(child, tether, local_beads_dir).await;
                 Err(error)
             }
             Err(_) => {
-                shutdown_server_child(child, tether).await;
+                shutdown_server_child(child, tether, local_beads_dir).await;
                 Err(format!(
                     "Beads HTTP server did not become ready within {} seconds",
                     startup_timeout.as_secs()
                 ))
             }
         }
+    }
+    fn local_beads_dir(&self) -> Option<&Path> {
+        (!self.inner.target.is_linux_remote()).then_some(self.inner.beads_dir.as_path())
     }
     pub async fn stop(&self) {
         if !self.inner.closed.swap(true, Ordering::AcqRel) {
@@ -1076,8 +1091,9 @@ impl BeadsDataSource {
         self.stop_server_locked().await;
     }
     async fn stop_server_locked(&self) {
+        let local_beads_dir = self.local_beads_dir();
         if let Some(mut session) = self.inner.session.lock().await.take() {
-            shutdown_server_child(session.child, session._tether.take()).await;
+            shutdown_server_child(session.child, session._tether.take(), local_beads_dir).await;
         }
     }
     pub async fn enable_journal(&self) -> Result<ProjectBackendStatus, String> {
@@ -1120,18 +1136,100 @@ impl BeadsDataSource {
 /// When a stdin tether is present (WSL), close stdin first and allow a brief
 /// grace window so the Linux wrapper receives EOF and terminates `bd serve`
 /// cleanly before we fall back to forceful termination.
-async fn shutdown_server_child(mut child: Child, tether: Option<tokio::process::ChildStdin>) {
+async fn shutdown_server_child(
+    mut child: Child,
+    tether: Option<tokio::process::ChildStdin>,
+    local_beads_dir: Option<&Path>,
+) {
     if let Some(tether) = tether {
         drop(tether);
         if tokio::time::timeout(Duration::from_secs(3), child.wait())
             .await
             .is_ok()
         {
+            if let Some(beads_dir) = local_beads_dir {
+                cleanup_detached_dolt_proxy(beads_dir).await;
+            }
             return;
         }
     }
     let _ = child.kill().await;
     let _ = child.wait().await;
+    if let Some(beads_dir) = local_beads_dir {
+        cleanup_detached_dolt_proxy(beads_dir).await;
+    }
+}
+
+#[derive(Deserialize)]
+struct DoltProxyPid {
+    pid: i64,
+    port: i64,
+}
+
+/// In `bd 1.4.1` server mode, `bd serve` spawns a Dolt proxy whose PID and
+/// loopback port are written to `.beads/dolt/proxy.pid` and that can survive
+/// after `bd serve` exits. Validate `pid > 0` and `port > 0`, confirm that
+/// `127.0.0.1:<port>` is actually listening (avoiding a reused PID), then
+/// terminate the proxy process.
+async fn cleanup_detached_dolt_proxy(beads_dir: &Path) {
+    let proxy_pid_path = beads_dir.join("dolt").join("proxy.pid");
+    let Ok(raw) = tokio::fs::read_to_string(&proxy_pid_path).await else {
+        return;
+    };
+    let Ok(info) = serde_json::from_str::<DoltProxyPid>(&raw) else {
+        return;
+    };
+    if info.pid <= 0 || info.port <= 0 {
+        return;
+    }
+    let Ok(port) = u16::try_from(info.port) else {
+        return;
+    };
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+    let listening = matches!(
+        tokio::time::timeout(
+            Duration::from_millis(500),
+            tokio::net::TcpStream::connect(addr),
+        )
+        .await,
+        Ok(Ok(_))
+    );
+    if !listening {
+        return;
+    }
+    terminate_proxy_pid(info.pid).await;
+}
+
+async fn terminate_proxy_pid(pid: i64) {
+    if pid <= 0 {
+        return;
+    }
+    #[cfg(unix)]
+    {
+        if let Ok(pid) = i32::try_from(pid) {
+            if pid > 0 {
+                // SAFETY: `pid > 0` signals only that specific process (never 0 or -1).
+                unsafe { libc::kill(pid, libc::SIGTERM) };
+            }
+        }
+    }
+    #[cfg(windows)]
+    {
+        if let Ok(pid) = u32::try_from(pid) {
+            if pid > 0 {
+                let mut command = Command::new("taskkill");
+                apply_no_window(&mut command);
+                let _ = command
+                    .args(["/PID", &pid.to_string(), "/T", "/F"])
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .hide_console()
+                    .status()
+                    .await;
+            }
+        }
+    }
 }
 
 pub(crate) fn encode_segment(segment: &str) -> String {
@@ -1361,10 +1459,101 @@ esac
             .spawn()
             .unwrap();
         let tether = child.stdin.take();
-        shutdown_server_child(child, tether).await;
+        shutdown_server_child(child, tether, None).await;
         assert!(
             marker.exists(),
             "tethered child was killed before stdin EOF cleanup could finish"
         );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn cleanup_detached_dolt_proxy_ignores_invalid_pids_and_ports() {
+        let dir = tempfile::tempdir().unwrap();
+        let dolt_dir = dir.path().join("dolt");
+        std::fs::create_dir_all(&dolt_dir).unwrap();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+
+        for payload in [
+            format!(r#"{{"pid": 0, "port": {port}}}"#),
+            format!(r#"{{"pid": -1, "port": {port}}}"#),
+            format!(r#"{{"pid": -42, "port": {port}}}"#),
+            r#"{"pid": 999999, "port": 0}"#.to_string(),
+            r#"{"pid": 999999, "port": -5}"#.to_string(),
+            r#"{"pid": 999999, "port": 70000}"#.to_string(),
+            "not-json".to_string(),
+        ] {
+            std::fs::write(dolt_dir.join("proxy.pid"), payload).unwrap();
+            cleanup_detached_dolt_proxy(dir.path()).await;
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn cleanup_detached_dolt_proxy_skips_when_port_is_not_listening() {
+        let dir = tempfile::tempdir().unwrap();
+        let dolt_dir = dir.path().join("dolt");
+        std::fs::create_dir_all(&dolt_dir).unwrap();
+
+        let unused_port = {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            listener.local_addr().unwrap().port()
+        };
+        let mut child = Command::new("sleep")
+            .arg("60")
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        let pid = child.id().unwrap();
+
+        std::fs::write(
+            dolt_dir.join("proxy.pid"),
+            format!(r#"{{"pid": {pid}, "port": {unused_port}}}"#),
+        )
+        .unwrap();
+
+        cleanup_detached_dolt_proxy(dir.path()).await;
+        assert!(
+            child.try_wait().unwrap().is_none(),
+            "must not kill PID when port is not listening"
+        );
+        let _ = child.kill().await;
+        let _ = child.wait().await;
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn shutdown_server_child_terminates_port_verified_detached_dolt_proxy() {
+        let dir = tempfile::tempdir().unwrap();
+        let dolt_dir = dir.path().join("dolt");
+        std::fs::create_dir_all(&dolt_dir).unwrap();
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let mut proxy_child = Command::new("sleep")
+            .arg("60")
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        let proxy_pid = proxy_child.id().unwrap();
+        std::fs::write(
+            dolt_dir.join("proxy.pid"),
+            format!(r#"{{"pid": {proxy_pid}, "port": {port}}}"#),
+        )
+        .unwrap();
+
+        let server_child = Command::new("sleep")
+            .arg("60")
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        shutdown_server_child(server_child, None, Some(dir.path())).await;
+
+        let exited = tokio::time::timeout(Duration::from_secs(2), proxy_child.wait())
+            .await
+            .expect("port-verified proxy process should terminate after SIGTERM")
+            .unwrap();
+        assert!(!exited.success());
     }
 }
