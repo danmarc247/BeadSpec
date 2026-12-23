@@ -5,6 +5,7 @@ pub mod gascity;
 pub mod gitnexus;
 pub mod openspec;
 pub mod openspec_validate_history;
+pub mod progress;
 pub mod project;
 pub mod read;
 pub mod recovery;

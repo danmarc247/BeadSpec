@@ -16,7 +16,10 @@ fn step(line: &str) -> Option<bool> {
             .then(|| line[digits..].strip_prefix(['.', ')']))
             .flatten()
     })?;
-    let (inside, after) = after_marker.trim_start().strip_prefix('[')?.split_once(']')?;
+    let (inside, after) = after_marker
+        .trim_start()
+        .strip_prefix('[')?
+        .split_once(']')?;
     let mark = inside.trim();
     // `- [A](url)` is a link, but a box that holds only spaces is a step even then.
     let is_blank_box = mark.is_empty() && !inside.is_empty();

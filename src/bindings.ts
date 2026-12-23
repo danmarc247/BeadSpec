@@ -211,6 +211,11 @@ export const commands = {
 	reconcileOpenspecCheckboxes: (projectPath: string) => typedError<SyncReport, string>(__TAURI_INVOKE("reconcile_openspec_checkboxes", { projectPath })),
 	recordOpenspecValidation: (projectPath: string, changeSlug: string, resultJson: string) => typedError<null, string>(__TAURI_INVOKE("record_openspec_validation", { projectPath, changeSlug, resultJson })),
 	listOpenspecValidations: (projectPath: string, changeSlug: string) => typedError<ValidationHistoryEntry[], string>(__TAURI_INVOKE("list_openspec_validations", { projectPath, changeSlug })),
+	/**
+	 *  Return ready-made Progress Dashboard totals, per-day series, stuck causes, and
+	 *  currently active items (`in_progress`/`hooked`) using the shared `IssueSnapshot`.
+	 */
+	getProgressOverview: (projectPath: string, dayStarts: (number | null)[]) => typedError<ProgressOverview, string>(__TAURI_INVOKE("get_progress_overview", { projectPath, dayStarts })),
 	/**  Read the requirements and documents of a change, with the main specs it changes. */
 	readChangeSource: (projectPath: string, change: string) => typedError<ChangeSource, string>(__TAURI_INVOKE("read_change_source", { projectPath, change })),
 	/**  Read all main specs and which active changes touch them. */
@@ -264,6 +269,19 @@ export type Acceptance = {
 	text: string,
 	/**  Seconds since 1970. */
 	at: number,
+};
+
+/**  An item currently being worked on (`in_progress` or `hooked`), for the Live Active-Work spotlight. */
+export type ActiveItem = {
+	id: string,
+	title: string,
+	piece_key: string | null,
+	piece_title: string | null,
+	piece_kind: PieceKind | null,
+	priority: number,
+	updated_at: string,
+	quiet_days: number,
+	status: string,
 };
 
 export type ActivityEvent = {
@@ -353,6 +371,11 @@ export type CapabilitySource = {
 	/**  The main spec. `None` for a new capability. */
 	main: SpecFile | null,
 };
+
+/**  What a stuck item waits for. Sorted by what a reader should see first. */
+export type CauseKind = "decision" | "marked" | 
+/**  The items wait for each other. */
+"circle" | "postponed";
 
 /**
  *  Beads-import progress for a change. Counts non-feature/non-epic Beads
@@ -578,6 +601,18 @@ export type CityUsage = {
 	last_24h: UsageWindow | null,
 };
 
+export type ClosedPlan = {
+	name: string,
+	folder: string,
+	slug: string,
+	/**  ISO date (`YYYY-MM-DD`) parsed from the archived folder prefix, if present. */
+	closed_on: string | null,
+	/**  Epoch ms of `closed_on` (UTC noon) for period comparison, if parsed. */
+	closed_on_ms: number | null,
+	items: number,
+	left_open: number,
+};
+
 /**  Generic output from a shelled-out CLI command. */
 export type CommandOutput = {
 	stdout: string,
@@ -614,6 +649,13 @@ export type ConvoyRow = {
 	updated_at: string | null,
 };
 
+export type DayCount = {
+	day: number,
+	added: number,
+	added_later: number,
+	finished: number,
+};
+
 export type DifferenceKind = 
 /**  The box is ticked, but an issue of the task is not closed. */
 "ticked_but_open" | 
@@ -636,6 +678,15 @@ export type DoltRevision = {
 	to_title: string | null,
 	from_status: string | null,
 	to_status: string | null,
+};
+
+/**  Why a closed record is not counted as finished work. */
+export type DropRule = "replaced" | "duplicate" | "dismissed" | "not_planned";
+
+export type DroppedItem = {
+	id: string,
+	title: string,
+	rule: DropRule,
 };
 
 export type EpicReadySnapshot = {
@@ -786,6 +837,20 @@ export type IssueMatch = {
 	overlap_count: number,
 };
 
+export type ItemRef = {
+	id: string,
+	title: string,
+};
+
+/**  Exactly one per item. The first rule that matches wins, in this order. */
+export type ItemState = "done" | 
+/**  Set aside on purpose, itself or with its group. */
+"postponed" | 
+/**  Nobody can go on until somebody decides or solves something. */
+"stuck" | "active" | 
+/**  Something before it is not finished yet, and that is moving. */
+"waiting" | "ready";
+
 export type LiveUpdateMode = "streaming" | "polling" | "disabled" | "reconnecting";
 
 export type MailRow = {
@@ -811,6 +876,13 @@ export type MemoryEntry = {
 export type MemoryListResponse = {
 	entries: MemoryEntry[],
 	total: number,
+};
+
+export type NextItem = {
+	id: string,
+	title: string,
+	priority: number,
+	unblocks: number,
 };
 
 export type OrderRow = {
@@ -839,6 +911,8 @@ export type OrphanInfo = {
 	data_dir: string,
 	safety: SafetyDecision,
 };
+
+export type PieceKind = "plan" | "group";
 
 /**  One document of the change's workflow, as its schema defines it. */
 export type PlanArtifact = {
@@ -882,6 +956,58 @@ export type ProcessSummary = {
 	entry_file: string,
 };
 
+export type ProgressNotes = {
+	dropped: DroppedItem[],
+	dropped_total: number,
+	unknown_labels: string[],
+	custom_statuses: string[],
+	system_count: number,
+	shared_count: number,
+};
+
+export type ProgressOverview = {
+	pieces: ProgressPiece[],
+	shared: SharedItem[],
+	closed_plans: ClosedPlan[],
+	outside: ProgressSeries,
+	causes: StuckCause[],
+	causes_total: number,
+	/**  Items currently `in_progress` or `hooked` across the project (open plans, groups, outside). */
+	active_items: ActiveItem[],
+	notes: ProgressNotes,
+	items_error: string | null,
+	plans_error: string | null,
+	revision: number,
+	elapsed_ms: number,
+	transport: string,
+};
+
+export type ProgressPiece = {
+	key: string,
+	kind: PieceKind,
+	title: string,
+	/**  OpenSpec change folder / slug for plans, or None for standalone Beads groups. */
+	slug: string | null,
+	epic_id: string | null,
+	has_proposal: boolean,
+	has_tasks: boolean,
+	counts: StateCounts,
+	checklist: ChangeProgress | null,
+	checklist_error: boolean,
+	first_day: number | null,
+	series: ProgressSeries,
+	areas: string[],
+	next: NextItem[],
+	quiet: QuietItem[],
+	active_items: ActiveItem[],
+};
+
+export type ProgressSeries = {
+	counts: StateCounts,
+	before: DayCount,
+	days: DayCount[],
+};
+
 export type ProjectBackendStatus = {
 	project_path: string,
 	read_transport: Transport,
@@ -909,6 +1035,12 @@ export type ProjectMeta = {
 export type ProjectRole = "city" | 
 /**  A folder inside a city that is not one of its rigs. */
 "inside_city" | "rig" | "none";
+
+export type QuietItem = {
+	id: string,
+	title: string,
+	quiet_days: number,
+};
 
 /**  One row of `bd ready`, with the reason Beads gives when it gives one. */
 export type ReadyIssue = {
@@ -1045,6 +1177,14 @@ export type SessionSnapshot = {
 	metadata: string | null,
 };
 
+export type SharedItem = {
+	pieces: number[],
+	state: ItemState,
+	added_day: number | null,
+	added_later: boolean,
+	finished_day: number | null,
+};
+
 /**  Status of the quick-capture shortcut — exposed to the frontend. */
 export type ShortcutStatus = {
 	shortcut: string,
@@ -1083,6 +1223,15 @@ export type SpecReview = {
 	comments?: ReviewComment[],
 };
 
+export type StateCounts = {
+	done: number,
+	active: number,
+	ready: number,
+	waiting: number,
+	stuck: number,
+	postponed: number,
+};
+
 /**  Size and garbage-collection guidance for the local Beads store. */
 export type StoreHealth = {
 	supported: boolean,
@@ -1102,6 +1251,19 @@ export type StoredReview = {
 	review: SpecReview,
 	/**  Set when the stored file was damaged. It names the copy that was kept. */
 	damaged_copy: string | null,
+};
+
+export type StuckCause = {
+	id: string,
+	title: string,
+	kind: CauseKind,
+	priority: number,
+	reason: string | null,
+	until: string | null,
+	updated_at: string,
+	pieces: number[],
+	holds: number,
+	held: ItemRef[],
 };
 
 export type SupervisorInfo = {

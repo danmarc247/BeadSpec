@@ -32,7 +32,7 @@ const rows: Row[] = [
   ['harbor-9k2.2', 'Reject overlapping reservations at write time', 'in_progress', 0, 'task', 'maya', ['openspec:add-berth-reservations', 'area:api'], ['harbor-9k2.1']],
   ['harbor-9k2.3', 'Expose reservation search endpoint', 'open', 1, 'task', null, ['openspec:add-berth-reservations', 'area:api'], ['harbor-9k2.1']],
   ['harbor-9k2.4', 'Reservation calendar view', 'open', 2, 'task', null, ['openspec:add-berth-reservations', 'area:web'], ['harbor-9k2.2', 'harbor-9k2.3']],
-  ['harbor-9k2.5', 'Email the skipper when a berth is reassigned', 'blocked', 2, 'task', 'jonas', ['openspec:add-berth-reservations', 'area:notifications'], ['harbor-9k2.2']],
+  ['harbor-9k2.5', 'Email the skipper when a berth is reassigned', 'open', 2, 'task', 'jonas', ['openspec:add-berth-reservations', 'area:notifications'], ['harbor-9k2.2']],
   ['harbor-9k2.6', 'Document the reservation API', 'open', 3, 'chore', null, ['openspec:add-berth-reservations', 'docs'], ['harbor-9k2.3']],
   ['harbor-4fd', 'Tide table import drops the last row of each file', 'open', 0, 'bug', null, ['area:importer', 'human']],
   ['harbor-7qa', 'Login redirect loops when the session cookie is expired', 'in_progress', 0, 'bug', 'priya', ['area:auth']],
