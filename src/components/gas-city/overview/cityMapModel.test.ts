@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { AgentRow } from '../../../bindings'
 import running from '../fixtures/running.json'
-import { districts, shortName, skyline, uptimeText } from './cityMap'
+import { districts, shortName, skyline, uptimeText } from './cityMapModel'
 
 const agents = running.list_city_agents.agents as AgentRow[]
 const rigs = running.list_gas_cities.cities[0].rigs

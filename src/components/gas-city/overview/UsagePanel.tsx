@@ -1,7 +1,7 @@
 import type { UsageWindow } from '../../../bindings'
 import { Nothing, Panel } from '../shared/Panel'
 import { useUsage } from '../useGasCity'
-import { uptimeText } from './cityMap'
+import { uptimeText } from './cityMapModel'
 
 const compactFormat = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 })
 const moneyFormat = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' })

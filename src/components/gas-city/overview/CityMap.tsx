@@ -7,7 +7,7 @@ import { BeadButton } from '../shared/BeadButton'
 import { useCity } from '../shared/cityContext'
 import { useCityNavigation } from '../shared/useCityNavigation'
 import { AGENT_STATE, TONE_TEXT } from '../shared/tone'
-import { shortName, type District } from './cityMap'
+import { shortName, type District } from './cityMapModel'
 
 /** Who works on what: one block per rig, with its agents inside. */
 export function CityMap({ places, loading, known }: { places: District[]; loading: boolean; known: boolean }) {
