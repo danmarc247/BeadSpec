@@ -57,6 +57,7 @@ function indexFor(audience: HelpAudience): Entry[] {
 const startsWord = (text: string, word: string) => ` ${text}`.includes(` ${word}`)
 
 function scoreWord(entry: Entry, word: string): number {
+  if (` ${entry.title} `.includes(` ${word} `)) return 9
   if (startsWord(entry.title, word)) return 8
   if (startsWord(entry.words, word)) return 5
   // Short pieces inside other words are noise: "rig" in "right".

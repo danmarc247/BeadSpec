@@ -12,6 +12,7 @@ import { ArchiveDialog } from './ArchiveDialog'
 import { ChangeOverview } from './ChangeOverview'
 import { Chip, Notice } from './parts'
 import { RequirementReview } from './RequirementReview'
+import { HelpLink } from '../help/HelpLink'
 
 interface ChangePageProps {
   project: string
@@ -42,6 +43,7 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
         <div className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-(--color-border) px-4 @sm:px-5">
           <Button variant="ghost" size="xs" className="-ml-2" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={() => onNavigate({})}>Changes</Button>
           <h2 className="min-w-0 truncate font-mono text-sm font-semibold text-(--color-fg)">{change}</h2>
+          <HelpLink topic="openspec.change" />
           {isArchived && <Chip>Archived</Chip>}
           <Tabs.List className="ml-auto border-b-0 pt-1.5" aria-label="Parts of the change">
             <Tabs.Trigger value="overview">Overview</Tabs.Trigger>

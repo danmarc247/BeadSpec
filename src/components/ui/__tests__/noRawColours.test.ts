@@ -82,7 +82,6 @@ const LEGACY_ALLOW_LIST: Record<string, number> = {
   'src/components/reviews/ReviewRow.tsx': 11,
   'src/components/settings/SettingsDialog.tsx': 15,
   'src/components/shared/ViewHelpHeader.tsx': 1,
-  'src/components/shortcuts/ShortcutModal.tsx': 3,
   'src/components/task-detail/ActivityTimeline.tsx': 8,
   'src/components/task-detail/AssigneePicker.tsx': 1,
   'src/components/task-detail/BreadcrumbBar.tsx': 1,

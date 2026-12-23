@@ -45,6 +45,7 @@ export default defineConfig({
           { text: 'Notifications', link: '/guide/features/notifications' },
           { text: 'Recovery', link: '/guide/features/recovery' },
           { text: 'Settings', link: '/guide/features/settings' },
+          { text: 'Help', link: '/guide/features/help' },
         ],
       },
       {

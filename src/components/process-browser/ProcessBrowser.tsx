@@ -26,7 +26,7 @@ export function ProcessBrowser() {
   const project = useActiveProject()
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <PanelHeader title="Code flows" description="How your code runs, step by step, from the GitNexus index" />
+      <PanelHeader title="Code flows" description="How your code runs, step by step, from the GitNexus index" help="gitnexus.flows" />
       {project ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <GitnexusGate project={project}>

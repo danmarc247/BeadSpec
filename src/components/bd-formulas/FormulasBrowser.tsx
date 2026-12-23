@@ -12,6 +12,7 @@ import type { Formula } from './types'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { PourConfirmDialog } from './PourConfirmDialog'
+import { HelpLink } from '../help/HelpLink'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -188,7 +189,10 @@ function ProjectFormulas({ project }: { project: string }) {
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-(--color-border) flex-shrink-0">
         <div>
-          <h2 className="text-base font-semibold text-(--color-fg)">Formulas</h2>
+          <div className="flex items-center gap-1">
+            <h2 className="text-base font-semibold text-(--color-fg)">Formulas</h2>
+            <HelpLink topic="beads.formulas" />
+          </div>
           <p className="text-xs text-(--color-fg-muted) mt-0.5">Pour bd formulas into the connected project</p>
         </div>
         <Button
