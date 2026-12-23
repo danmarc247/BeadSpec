@@ -1,4 +1,4 @@
-import { formatDistanceStrict } from 'date-fns'
+import { formatDuration } from '../format/duration'
 import { timesText } from '../gas-city/repeated'
 import type { NeedAction, NeedItem } from './items'
 
@@ -14,7 +14,7 @@ const issues = (count: number) => `${count} ${count === 1 ? 'issue' : 'issues'}`
 /** How long ago, such as "3 days", or null without a date. */
 export function age(since: string | null, now = Date.now()): string | null {
   const at = since === null ? NaN : Date.parse(since)
-  return Number.isNaN(at) ? null : formatDistanceStrict(Math.min(at, now), now)
+  return Number.isNaN(at) ? null : formatDuration(now - at)
 }
 
 /** What the time of an item stands for, such as "Waiting for 6 minutes". */
@@ -44,7 +44,7 @@ export function reasonOf(item: NeedItem, now = Date.now()): string {
     case 'failed': return item.step.run_title ? `A step of ${item.step.run_title} failed` : 'A workflow run failed'
     case 'stuck': return item.attention.detail ?? 'Stuck in Gas City'
     case 'blocked': return item.issue.reason ? `Paused: ${item.issue.reason}` : 'Marked as blocked, without a reason'
-    case 'quiet': return `Started, but no change for ${age(item.issue.since, now) ?? 'a week'}`
+    case 'quiet': return `Started, but no change for ${age(item.issue.since, now) ?? 'some time'}`
     case 'circle': return `${issues(item.issue.circle.length)} wait for each other`
     case 'finished': return item.issue.finished_children === 1 ? 'Its only part is done' : `All ${item.issue.finished_children} parts are done`
     case 'plan': return item.tasks === 1 ? 'Its only task is done' : `All ${item.tasks} tasks of this plan are done`
@@ -57,4 +57,4 @@ export function holdsText(holds: number): string | null {
 }
 
 /** Said by "Put off", because the date is stored in the issue and everybody sees it. */
-export const PUT_OFF_NOTE = 'The issue is put off for all people and agents until then. It comes back here on that day.'
+export const PUT_OFF_NOTE = 'The issue is put off for all people and agents until then. It comes back here at that time.'

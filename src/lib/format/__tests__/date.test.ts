@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { formatAbsolute, formatRelative } from '../date'
+import { formatAbsolute, formatRelative, formatUntil } from '../date'
 
 describe('date formatting helpers', () => {
   it('formats relative timestamps with a suffix', () => {
     const twoHoursAgo = Date.now() - 2 * 60 * 60 * 1000
 
     expect(formatRelative(twoHoursAgo)).toMatch(/2 hours ago/)
+  })
+
+  it('says until when with the time only where it matters', () => {
+    const now = new Date(2026, 10, 5, 14, 0)
+    const at = (...parts: [number, number, number, number, number]) => formatUntil(new Date(...parts).toISOString(), now)
+    expect(formatUntil('2026-11-06', now)).toBe('Nov 6, 2026')
+    expect(at(2026, 10, 6, 0, 0)).toBe('Nov 6, 2026')
+    expect(at(2026, 10, 5, 18, 5)).toBe('6:05 PM')
+    expect(at(2026, 10, 6, 1, 30)).toBe('Nov 6, 2026 1:30 AM')
+    expect(formatUntil('soon', now)).toBe('soon')
   })
 
   it('formats absolute dates without time by default', () => {

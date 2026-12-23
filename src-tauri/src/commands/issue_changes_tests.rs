@@ -1,7 +1,7 @@
 use super::*;
 
-fn today() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 12, 23).unwrap()
+fn now() -> DateTime<FixedOffset> {
+    DateTime::parse_from_rfc3339("2026-12-23T21:30:00+01:00").unwrap()
 }
 fn issue(extra: Value) -> IssueState {
     let mut issue = json!({"id": "B-1", "issue_type": "task", "status": "open", "priority": 2,
@@ -226,10 +226,22 @@ fn refuses_values_that_mean_something_else_to_bd() {
         IssueChange::PutOff {
             until: "tomorrow".into(),
         },
+        IssueChange::PutOff {
+            until: "2026-12-23T20:30:00Z".into(),
+        },
     ] {
-        assert!(change.check(today()).is_err(), "{change:?}");
+        assert!(change.check(now()).is_err(), "{change:?}");
     }
-    assert!(label("openspec:add-berths").check(today()).is_ok());
+    assert!(label("openspec:add-berths").check(now()).is_ok());
+    // bd stores the time, and lists the issue as ready again once it has passed.
+    let in_an_hour = IssueChange::PutOff {
+        until: "2026-12-23T21:30:00Z".into(),
+    };
+    assert!(in_an_hour.check(now()).is_ok());
+    assert_eq!(
+        args(&in_an_hour.write(&issue(json!({})))),
+        "update B-1 --status=deferred --defer=2026-12-23T21:30:00Z --if-revision=-42"
+    );
 }
 
 #[test]
@@ -309,7 +321,7 @@ mod with_a_stand_in {
         bd.answer("update", &json!({}));
         let source = bd.connect().await;
         let issues = [seen("B-1"), seen("B-2"), seen("B-3")];
-        let results = change_all(&source, &issues, &status("in_progress"), today())
+        let results = change_all(&source, &issues, &status("in_progress"), now())
             .await
             .unwrap();
         // The stand-in changes nothing, which must not be reported as done.
@@ -337,7 +349,7 @@ mod with_a_stand_in {
         let bd = FakeBd::new();
         bd.answer("show", &json!([row("B-1", "blocked")]));
         let source = bd.connect().await;
-        let results = change_all(&source, &[seen("B-1")], &status("blocked"), today())
+        let results = change_all(&source, &[seen("B-1")], &status("blocked"), now())
             .await
             .unwrap();
         assert_eq!(results[0].outcome, ChangeOutcome::Unchanged);

@@ -1,3 +1,4 @@
+import { formatDuration } from '../../../lib/format/duration'
 import type { AgentRow, CityRig } from '../../../bindings'
 import type { SkylineBuilding } from '../shared/CitySkyline'
 import { shownState } from '../shared/tone'
@@ -45,9 +46,8 @@ export function shortName(agent: Pick<AgentRow, 'name' | 'rig'>): string {
 
 export function uptimeText(seconds: number): string {
   const minutes = Math.floor(seconds / 60)
-  if (minutes < 1) return 'less than a minute'
+  if (minutes < 1) return formatDuration(0)
   if (minutes < 60) return `${minutes} min`
   const hours = Math.floor(minutes / 60)
-  if (hours < 48) return `${hours} h ${minutes % 60} min`
-  return `${Math.floor(hours / 24)} days`
+  return hours < 48 ? `${hours} h ${minutes % 60} min` : formatDuration(seconds * 1000)
 }

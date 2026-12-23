@@ -336,6 +336,17 @@ describe('putting off', () => {
     expect(document.activeElement).toBe(list())
     expect(listed()).toEqual(['Title of h-1'])
   })
+
+  it('can last for an hour, counted from the click', async () => {
+    const app = await renderApp({ hash: VIEW, handlers: { ...backend([issue('h-1')]), ...changing() } })
+    await click(find('button', 'Put off until…'))
+    const before = Date.now()
+    await click(find('button', /^In 1 hour/))
+    const [{ change }] = asked(app, 'change_issues') as unknown as Asked[]
+    const until = change.kind === 'put_off' ? Date.parse(change.until) : NaN
+    expect(until).toBeGreaterThanOrEqual(before + 3_600_000)
+    expect(until).toBeLessThanOrEqual(Date.now() + 3_600_000)
+  })
 })
 
 describe('replies', () => {

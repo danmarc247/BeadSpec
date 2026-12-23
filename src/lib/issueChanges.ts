@@ -1,5 +1,6 @@
 import type { CloseRefusal, IssueChange, SeenIssue, Shown, Task } from '../bindings'
-import { formatDay } from './format/date'
+import { HOUR_MS } from './format/duration'
+import { formatUntil } from './format/date'
 import { priorityLabel } from './priority'
 import { statusLabel } from './status'
 
@@ -51,7 +52,7 @@ export function describeChange(change: IssueChange): string {
     case 'add_label': return `Add label ${change.label}`
     case 'remove_label': return `Remove label ${change.label}`
     case 'release': return 'Open it for others'
-    case 'put_off': return `Put off until ${formatDay(change.until)}`
+    case 'put_off': return `Put off until ${formatUntil(change.until)}`
     case 'close': return change.force ? 'Close anyway' : 'Close'
   }
 }
@@ -65,7 +66,7 @@ export function changedText(change: IssueChange, what: string): string {
     case 'add_label': return `${what}: label ${change.label} added`
     case 'remove_label': return `${what}: label ${change.label} removed`
     case 'release': return `${what}: open for others again`
-    case 'put_off': return `${what}: put off until ${formatDay(change.until)}`
+    case 'put_off': return `${what}: put off until ${formatUntil(change.until)}`
     case 'close': return `${what}: closed`
   }
 }
@@ -94,10 +95,14 @@ export function dayAfter(from: Date, days: number): string {
   return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
 }
 
-/** The days that putting off offers by name. */
-export function putOffDays(today: Date): Array<{ name: string; until: string }> {
+/** The times and days that putting off offers by name. */
+export function putOffChoices(now: Date): Array<{ name: string; until: string }> {
   // Sunday is 0, so this is the Monday after today, never today itself.
-  const toMonday = ((8 - today.getDay()) % 7) || 7
-  return ([['Tomorrow', 1], ['Next Monday', toMonday], ['In two weeks', 14], ['In a month', 30]] as const)
-    .map(([name, days]) => ({ name, until: dayAfter(today, days) }))
+  const toMonday = ((8 - now.getDay()) % 7) || 7
+  return [
+    ...([['In 1 hour', 1], ['In 4 hours', 4]] as const)
+      .map(([name, hours]) => ({ name, until: new Date(now.getTime() + hours * HOUR_MS).toISOString() })),
+    ...([['Tomorrow', 1], ['Next Monday', toMonday], ['In two weeks', 14], ['In a month', 30]] as const)
+      .map(([name, days]) => ({ name, until: dayAfter(now, days) })),
+  ]
 }

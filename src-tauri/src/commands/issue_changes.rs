@@ -10,7 +10,7 @@ use crate::commands::read::issue_labels;
 use crate::db::pool::ProjectRegistry;
 use crate::progress::parse_ts_ms;
 use serde_json::{json, Map, Value};
-use sqlx::types::chrono::{Local, NaiveDate};
+use sqlx::types::chrono::{DateTime, FixedOffset, Local, NaiveDate};
 use std::sync::Arc;
 use tauri::State;
 
@@ -39,7 +39,7 @@ pub enum IssueChange {
     /// Gives up work that somebody started: open again, with no name on it. bd keeps an issue
     /// from everybody else for as long as it has a name.
     Release,
-    /// `until` is a day in local time, as YYYY-MM-DD.
+    /// `until` is a day in local time, as YYYY-MM-DD, or a moment, as an RFC 3339 timestamp.
     PutOff {
         until: String,
     },
@@ -194,7 +194,7 @@ impl IssueState {
 }
 
 impl IssueChange {
-    fn check(&self, today: NaiveDate) -> Result<(), String> {
+    fn check(&self, now: DateTime<FixedOffset>) -> Result<(), String> {
         match self {
             Self::Status { status } if !is_word(status) => {
                 Err(format!("'{status}' is not a status"))
@@ -207,9 +207,16 @@ impl IssueChange {
             } if name.trim().is_empty() => Err("Enter a name".into()),
             Self::AddLabel { label } | Self::RemoveLabel { label } => check_label(label),
             Self::PutOff { until } => {
+                if let Some(at) = parse_ts_ms(until) {
+                    return if at <= now.timestamp_millis() as f64 {
+                        Err("Choose a time after now".into())
+                    } else {
+                        Ok(())
+                    };
+                }
                 let day = NaiveDate::parse_from_str(until, "%Y-%m-%d")
                     .map_err(|_| format!("'{until}' is not a date"))?;
-                if day <= today {
+                if day <= now.date_naive() {
                     return Err("Choose a day after today".into());
                 }
                 Ok(())
@@ -543,9 +550,9 @@ pub async fn change_all(
     source: &BeadsDataSource,
     issues: &[SeenIssue],
     change: &IssueChange,
-    today: NaiveDate,
+    now: DateTime<FixedOffset>,
 ) -> Result<Vec<ChangeResult>, String> {
-    change.check(today)?;
+    change.check(now)?;
     for issue in issues {
         check_id(&issue.id)?;
     }
@@ -785,7 +792,7 @@ pub async fn change_issues(
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<Vec<ChangeResult>, String> {
     let source = registry.get(&project_path).await?;
-    change_all(&source, &issues, &change, Local::now().date_naive()).await
+    change_all(&source, &issues, &change, Local::now().fixed_offset()).await
 }
 
 #[tauri::command]

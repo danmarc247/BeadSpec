@@ -105,10 +105,12 @@ describe('choices', () => {
     expect(choices('issue.status').options.find(option => option.id === 'closed')?.change).toMatchObject({ kind: 'close', force: false })
   })
 
-  it('offers days after today, and a Monday that is not today', () => {
+  it('offers hours, days after today, and a Monday that is not today', () => {
     const until = (today: Date) => choices('issue.putOff', { today }).options.map(({ change }) => change.kind === 'put_off' && change.until)
-    expect(until(new Date(2026, 11, 23))).toEqual(['2026-12-24', '2026-12-28', '2027-01-06', '2027-01-22'])
-    expect(until(new Date(2026, 11, 28))[1]).toBe('2027-01-04')
+    const evening = new Date(2026, 11, 23, 22, 15)
+    expect(until(evening).slice(0, 2)).toEqual([new Date(2026, 11, 23, 23, 15), new Date(2026, 11, 24, 2, 15)].map(date => date.toISOString()))
+    expect(until(evening).slice(2)).toEqual(['2026-12-24', '2026-12-28', '2027-01-06', '2027-01-22'])
+    expect(until(new Date(2026, 11, 28))[3]).toBe('2027-01-04')
   })
 
   it('reads typed values and says what is wrong with them', () => {

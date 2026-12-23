@@ -1,14 +1,14 @@
 import { useId, useState } from 'react'
-import { dayAfter, putOffDays } from '../../lib/issueChanges'
-import { formatDay } from '../../lib/format/date'
+import { dayAfter, putOffChoices } from '../../lib/issueChanges'
+import { formatUntil } from '../../lib/format/date'
 import { PUT_OFF_NOTE } from '../../lib/needs-you/words'
 import { fieldClass } from '../filters/fieldClass'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 
-/** Choose the day on which an item comes back. */
-export function PutOffMenu({ disabled, loading, onChoose }: { disabled: boolean; loading: boolean; onChoose: (day: string) => void }) {
+/** Choose the time or the day at which an item comes back. */
+export function PutOffMenu({ disabled, loading, onChoose }: { disabled: boolean; loading: boolean; onChoose: (until: string) => void }) {
   const [open, setOpen] = useState(false)
   const [day, setDay] = useState('')
   const field = useId()
@@ -29,10 +29,10 @@ export function PutOffMenu({ disabled, loading, onChoose }: { disabled: boolean;
       {open && (
         <Popover.Content align="end" aria-label="Put off until" className="w-72 max-w-[calc(100vw-2rem)] p-3">
           <div className="flex flex-col">
-            {putOffDays(today).map(({ name, until }) => (
-              <Button key={name} variant="ghost" className="justify-between" onClick={() => choose(until)}>
+            {putOffChoices(today).map(({ name, until }, index) => (
+              <Button key={name} variant="ghost" className="justify-between" onClick={() => choose(putOffChoices(new Date())[index].until)}>
                 {name}
-                <span className="text-xs font-normal text-(--color-fg-muted)">{formatDay(until)}</span>
+                <span className="text-xs font-normal text-(--color-fg-muted)">{formatUntil(until)}</span>
               </Button>
             ))}
           </div>

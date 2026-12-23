@@ -5,7 +5,7 @@ import { useWaitingWork } from '../../hooks/useNeedsYou'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { cn } from '../../lib/cn'
 import { errorMessage } from '../../lib/errorMessage'
-import { formatAbsolute } from '../../lib/format/date'
+import { formatUntil } from '../../lib/format/date'
 import type { NeedAction, NeedItem } from '../../lib/needs-you/items'
 import { ACTION_LABELS, holdsText, reasonOf } from '../../lib/needs-you/words'
 import { useTextDrafts } from '../../stores/textDrafts'
@@ -211,7 +211,7 @@ function PutOffRow({ item, actions }: { item: PutOffItem; actions: NeedActions }
     <div className="flex items-start gap-3 px-5 py-2">
       <div className="min-w-0 flex-1">
         <PlainButton onClick={() => openTask(item.id)} className="min-h-6 max-w-full whitespace-normal text-sm font-normal text-(--color-fg) hover:underline">{item.title}</PlainButton>
-        <p className="text-xs text-(--color-fg-muted)">{item.until ? `Until ${formatAbsolute(item.until)}` : 'Without a date, so it does not come back automatically'}</p>
+        <p className="text-xs text-(--color-fg-muted)">{item.until ? `Until ${formatUntil(item.until)}` : 'Without a date, so it does not come back automatically'}</p>
         {error && <p role="alert" className="mt-1 text-xs text-(--color-danger-fg)">{error}</p>}
       </div>
       <Button

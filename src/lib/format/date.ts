@@ -1,4 +1,4 @@
-import { format, formatDistanceToNow } from 'date-fns'
+import { format, formatDistanceToNow, isSameDay } from 'date-fns'
 
 export type DateInput = Date | string | number
 
@@ -22,4 +22,13 @@ export function formatAbsolute(ts: DateInput, opts: { includeTime?: boolean } = 
 /** A day given as YYYY-MM-DD, which is a local day and not midnight in Greenwich. */
 export function formatDay(day: string): string {
   return formatAbsolute(`${day}T00:00`)
+}
+
+/** The day or the time until which something is put off. The time is left out at midnight, and the day when it is today. */
+export function formatUntil(until: string, now = new Date()): string {
+  if (/^\d{4}-\d\d-\d\d$/.test(until)) return formatDay(until)
+  const date = toValidDate(until)
+  if (!date) return until
+  if (date.getHours() === 0 && date.getMinutes() === 0) return formatAbsolute(date)
+  return isSameDay(date, now) ? format(date, 'h:mm a') : formatAbsolute(date, { includeTime: true })
 }

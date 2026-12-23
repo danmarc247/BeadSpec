@@ -27,7 +27,7 @@ For a question you can choose:
 
 - **Answer and close**: adds your answer and closes the issue (`bd human respond`).
 - **Answer and hand back**: adds your answer as a comment and removes the `human` label. The issue stays open, so work on it can go on.
-- **Put off until…**: defers the issue in Beads. It is not offered as ready work before that day. Find it under **Put off**, where you can bring it back at any time.
+- **Put off until…**: defers the issue in Beads. You can choose 1 hour, 4 hours or a day. Until then the issue is not offered as ready work. Find it under **Put off**, where you can bring it back at any time.
 - **Close without an answer**: closes the issue after you confirm (`bd human dismiss`).
 
 If the issue was changed in the meantime, nothing is overwritten and the view says so. **Open it for others** also takes the name of the last holder off the issue, because `bd` otherwise reserves the issue for that person.
