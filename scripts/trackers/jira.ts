@@ -34,7 +34,7 @@ function toText(value: unknown): string {
 }
 
 /** Jira's REST API, version 3 (Cloud) and 2 (Data Center): search, issues and transitions. */
-export function jiraApi({ store, origin, pageSize }: ApiContext): TrackerApi {
+export function jiraApi({ store, origin, pageSize, dataCenter }: ApiContext): TrackerApi {
   const { project, states } = store.tracker
   const key = (issue: MockIssue) => `${project.key}-${issue.number}`
   const time = (iso: string) => new Date(iso).toISOString().replace('Z', '+0000')
@@ -109,14 +109,14 @@ export function jiraApi({ store, origin, pageSize }: ApiContext): TrackerApi {
     // Cloud: email and API token. Data Center: a personal access token.
     credential(headers) {
       const basic = /^Basic (.+)$/.exec(headers.authorization ?? '')?.[1]
-      return basic ? /:(.+)$/.exec(Buffer.from(basic, 'base64').toString())?.[1] ?? null : bearer(headers)
+      return basic && !dataCenter ? /:(.+)$/.exec(Buffer.from(basic, 'base64').toString())?.[1] ?? null : bearer(headers)
     },
     error,
     isWrite: ({ method }) => method !== 'GET',
     handle({ method, path, query, body }) {
       const [, version, rest] = /^\/rest\/api\/([23])(\/.*)$/.exec(path) ?? []
       const unknown = () => error(404, `The Jira mock has no ${method} ${path}`)
-      if (!version) return unknown()
+      if (!version || (dataCenter && version !== '2')) return unknown()
 
       if (method === 'GET' && rest === (version === '2' ? '/search' : '/search/jql')) {
         const found = search(query.get('jql') ?? '')

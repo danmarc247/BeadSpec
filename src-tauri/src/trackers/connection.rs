@@ -74,6 +74,14 @@ fn is_loopback(url: &Url) -> bool {
             .is_ok_and(|ip| ip.is_loopback())
 }
 
+/// GitHub Enterprise Cloud with data residency: `harbor.ghe.com`, with its API on
+/// `api.harbor.ghe.com`.
+const GITHUB_RESIDENCY: &str = ".ghe.com";
+
+fn is_jira_cloud(host: &str) -> bool {
+    host.ends_with(".atlassian.net")
+}
+
 fn is_key(text: &str) -> bool {
     text.len() <= 50
         && text.starts_with(|c: char| c.is_ascii_uppercase())
@@ -173,6 +181,16 @@ impl TrackerConnection {
             url.set_path(&path);
         }
         let host = url.host_str().unwrap_or_default().to_owned();
+        let is_cloud_host = match kind {
+            TrackerKind::Jira => is_jira_cloud(&host),
+            TrackerKind::Github => host.ends_with(GITHUB_RESIDENCY),
+            TrackerKind::Gitlab => host == "gitlab.com",
+            TrackerKind::Linear => false,
+        };
+        if is_cloud_host {
+            // These have no folders, so the rest is the page that was open in the browser.
+            url.set_path("/");
+        }
         match kind {
             TrackerKind::Linear if host != "api.linear.app" && !is_local => {
                 return Err(TrackerError::invalid(
@@ -185,8 +203,29 @@ impl TrackerConnection {
                     .map_err(|_| not_valid())?;
                 url.set_path("/");
             }
+            TrackerKind::Github if host.ends_with(GITHUB_RESIDENCY) => {
+                if !host.starts_with("api.") {
+                    url.set_host(Some(&format!("api.{host}")))
+                        .map_err(|_| not_valid())?;
+                }
+            }
             TrackerKind::Github if url.path() == "/" && !is_local && !host.starts_with("api.") => {
                 url.set_path("/api/v3/");
+            }
+            TrackerKind::Github if !matches!(url.path(), "/" | "/api/v3/") => {
+                return Err(TrackerError::invalid(
+                    "Enter only the address of the server, without the part after the name.",
+                ));
+            }
+            TrackerKind::Gitlab => {
+                if let Some(folder) = url.path().strip_suffix("api/v4/").map(str::to_owned) {
+                    url.set_path(&folder);
+                }
+            }
+            TrackerKind::Jira if host == "api.atlassian.com" => {
+                return Err(TrackerError::invalid(
+                    "Enter the address of your Jira in the browser, such as https://example.atlassian.net. API tokens with scopes, which need another address, do not work in BeadSpec.",
+                ));
             }
             _ => {}
         }
@@ -217,6 +256,18 @@ impl Place {
             Some(port) => format!("{host}:{port}"),
             None => host.to_owned(),
         }
+    }
+
+    /// Jira Cloud takes a token only together with the account. Without this check it would be
+    /// asked like a Jira Data Center.
+    pub fn check_account(&self) -> Result<(), TrackerError> {
+        let host = self.base.host_str().unwrap_or_default();
+        if self.kind == TrackerKind::Jira && self.account.is_none() && is_jira_cloud(host) {
+            return Err(TrackerError::invalid(
+                "Enter the email address of your Atlassian account. Jira Cloud needs it together with the token.",
+            ));
+        }
+        Ok(())
     }
 
     pub fn is_local(&self) -> bool {

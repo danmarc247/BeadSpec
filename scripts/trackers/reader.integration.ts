@@ -8,14 +8,28 @@ import { MOCK_TOKEN, TRACKER_IDS, startMock, type TrackerMock } from './mock.ts'
 const cargo = findProgram('cargo')
 if (!cargo && process.env.CI) throw new Error('cargo is not on the PATH')
 
+/** The servers of companies: in a folder, with subgroups, or with another address for the API. */
+const OWN_SERVERS = [
+  { id: 'gitlab', options: { folder: '/gitlab', project: 'harbor-example/apps/harbor' }, project: 'harbor-example/apps/harbor' },
+  { id: 'github', options: { folder: '/api/v3', enterprise: true }, project: 'harbor-example/harbor' },
+  { id: 'jira', options: { folder: '/jira', dataCenter: true }, project: 'HRB' },
+] as const
+
 let mocks: TrackerMock[] = []
+let own: TrackerMock[] = []
 // Small pages: every list of issues needs more than one request.
-beforeAll(async () => { mocks = await Promise.all(TRACKER_IDS.map(id => startMock(id, { pageSize: 4 }))) })
-afterAll(() => Promise.all(mocks.map(mock => mock.close())))
+beforeAll(async () => {
+  mocks = await Promise.all(TRACKER_IDS.map(id => startMock(id, { pageSize: 4 })))
+  own = await Promise.all(OWN_SERVERS.map(({ id, options }) => startMock(id, { pageSize: 4, ...options })))
+})
+afterAll(() => Promise.all([...mocks, ...own].map(mock => mock.close())))
 
 // The first run compiles the app.
 it.skipIf(!cargo)('reads every tracker', { timeout: 1_200_000 }, async () => {
-  const settings = { token: MOCK_TOKEN, ...Object.fromEntries(mocks.map(mock => [mock.id, mock.origin])) }
+  const settings = {
+    token: MOCK_TOKEN, ...Object.fromEntries(mocks.map(mock => [mock.id, mock.origin])),
+    own: own.map(({ id, origin }, index) => ({ kind: id, address: origin, project: OWN_SERVERS[index].project, account: '' })),
+  }
   const code = await new Promise<number | null>((done, failed) => {
     // Without blocking, because the mocks are in this process.
     const child = spawn(cargo!, ['test', '--test', 'trackers', '--', '--ignored', '--test-threads=1'], {

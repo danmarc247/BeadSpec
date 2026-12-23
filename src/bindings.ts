@@ -2292,7 +2292,9 @@ export type TrackerError = {
 
 export type TrackerErrorKind = 
 /**  Something in the settings cannot be right. No request was sent. */
-"invalid" | "no_token" | "wrong_token" | "no_access" | "not_found" | "offline" | "timed_out" | "rate_limited" | 
+"invalid" | "no_token" | "wrong_token" | "no_access" | "not_found" | "offline" | 
+/**  The computer does not trust the certificate of the server. */
+"certificate" | "timed_out" | "rate_limited" | 
 /**  The tracker has a problem of its own. */
 "unavailable" | "too_large" | 
 /**  The answer is not what this tracker sends. */

@@ -36,6 +36,8 @@ export interface ApiContext {
   pageSize: number
   /** GitHub Enterprise: web addresses do not contain "github.com". */
   enterprise: boolean
+  /** Jira Data Center: only a personal access token, and only version 2 of the API. */
+  dataCenter: boolean
 }
 
 /** Values of a JSON object from outside, or an empty object. */

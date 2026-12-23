@@ -4,6 +4,7 @@ use super::{Token, TrackerError, TrackerErrorKind, TrackerKind};
 use reqwest::header::{HeaderMap, HeaderValue};
 use reqwest::{Response, StatusCode, Url};
 use serde_json::Value;
+use std::error::Error;
 use std::time::Duration;
 use tokio::time::Instant;
 
@@ -172,6 +173,13 @@ impl Client {
             {
                 return Err(self.refused(StatusCode::UNAUTHORIZED));
             }
+            if status == StatusCode::FORBIDDEN && headers.contains_key("x-github-sso") {
+                return Err(TrackerError::new(
+                    TrackerErrorKind::NoAccess,
+                    "This organization uses single sign-on. Authorize the token for it on GitHub.",
+                )
+                .with_detail(format!("{} answered with status 403.", self.host())));
+            }
             if !status.is_success() {
                 return Err(self.refused(status));
             }
@@ -223,11 +231,23 @@ impl Client {
         if error.is_timeout() {
             return self.timed_out();
         }
+        let host = self.host();
+        if let Some(reason) = refused_certificate(error) {
+            return TrackerError::new(
+                TrackerErrorKind::Certificate,
+                format!("The certificate of {host} is not accepted. {reason}"),
+            );
+        }
+        if proxy_wants_sign_in(error) {
+            return TrackerError::new(
+                TrackerErrorKind::Offline,
+                format!("The proxy of your network asks for a sign-in, so {host} was not reached."),
+            );
+        }
         TrackerError::new(
             TrackerErrorKind::Offline,
             format!(
-                "{} cannot be reached. Check the internet connection, VPN and address.",
-                self.host()
+                "{host} cannot be reached. Check the internet connection, VPN, proxy and address."
             ),
         )
     }
@@ -281,7 +301,7 @@ impl Client {
             300..=399 => new(
                 TrackerErrorKind::NotFound,
                 format!(
-                    "{name} says that this moved. Check the address and the name of the project."
+                    "{name} sends BeadSpec to another address, which it does not follow. Check the address and the name of the project. A sign-in page of your company in front of the server has the same effect."
                 ),
             ),
             401 => new(
@@ -307,6 +327,36 @@ impl Client {
             status.as_u16()
         ))
     }
+}
+
+/// The errors below `error`, from the outside in. An I/O error hides the one that it holds.
+fn causes(error: &reqwest::Error) -> impl Iterator<Item = &(dyn Error + 'static)> {
+    std::iter::successors(error.source(), |&cause| {
+        match cause.downcast_ref::<std::io::Error>() {
+            Some(io) => io.get_ref().map(|inner| inner as &(dyn Error + 'static)),
+            None => cause.source(),
+        }
+    })
+}
+
+/// Why the certificate was refused, if that was the problem.
+fn refused_certificate(error: &reqwest::Error) -> Option<&'static str> {
+    use rustls::{CertificateError as Reason, Error::InvalidCertificate};
+    causes(error).find_map(|cause| match cause.downcast_ref::<rustls::Error>()? {
+        InvalidCertificate(Reason::Expired | Reason::ExpiredContext { .. }) => {
+            Some("It has expired, or the clock of this computer is wrong.")
+        }
+        InvalidCertificate(Reason::NotValidForName | Reason::NotValidForNameContext { .. }) => {
+            Some("It belongs to another host name.")
+        }
+        InvalidCertificate(_) => Some("This computer does not trust the authority that issued it."),
+        _ => None,
+    })
+}
+
+fn proxy_wants_sign_in(error: &reqwest::Error) -> bool {
+    // The type of this error is not public.
+    causes(error).any(|cause| cause.to_string() == "proxy authorization required")
 }
 
 fn authorization(place: &Place, token: &Token) -> (&'static str, String) {

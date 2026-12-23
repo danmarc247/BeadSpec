@@ -7,7 +7,7 @@ const seconds = (iso: string) => iso.replace(/\.\d+Z$/, 'Z')
 export function githubApi({ store, origin, pageSize, enterprise }: ApiContext): TrackerApi {
   const { project } = store.tracker
   // bd only recognises addresses on the host of the API that also contain "github.com".
-  const web = `${origin}${enterprise ? '' : '/github.com'}/${project.key}`
+  const web = `${new URL(origin).origin}${enterprise ? '' : '/github.com'}/${project.key}`
   const [owner, name] = project.key.split('/')
   const repository = {
     id: Number(project.id), name, full_name: project.key, private: false, html_url: web, default_branch: 'main',

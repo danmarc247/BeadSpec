@@ -76,6 +76,8 @@ pub enum TrackerErrorKind {
     NoAccess,
     NotFound,
     Offline,
+    /// The computer does not trust the certificate of the server.
+    Certificate,
     TimedOut,
     RateLimited,
     /// The tracker has a problem of its own.
@@ -133,6 +135,7 @@ pub async fn read_issues(
     limits: &Limits,
 ) -> Result<TrackerReading, TrackerError> {
     let place = connection.check()?;
+    place.check_account()?;
     let mut client = Client::new(&place, token, limits)?;
     let team = match place.kind {
         TrackerKind::Linear => linear::find_team(&mut client, &place).await?,

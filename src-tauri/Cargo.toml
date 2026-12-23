@@ -35,9 +35,12 @@ tauri-plugin-window-state = "2"
 tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-# Beads loopback API; rustls supplies the provider omitted by the updater's
-# unified reqwest features. Proxies and redirects are disabled in the client.
-reqwest = { version = "0.13.3", default-features = false, features = ["json", "stream", "query", "rustls"] }
+# rustls supplies the provider omitted by the updater's unified reqwest features, and checks
+# certificates with the trust store of the system. Clients of local services switch proxies off;
+# the others use the proxy of the environment or of the system.
+reqwest = { version = "0.13.3", default-features = false, features = ["json", "stream", "query", "rustls", "system-proxy"] }
+# Only to recognise a refused certificate in an error of reqwest.
+rustls = { version = "0.23", default-features = false }
 # Recovery diagnostics
 sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "mysql", "macros", "chrono"] }
 # Async runtime
@@ -90,3 +93,7 @@ libc = "0.2"
 # Rust 1.90. Replaced with an equivalent local Debug wrapper struct.
 specta = { path = "vendor/specta" }
 specta-serde = { path = "vendor/specta-serde" }
+
+[dev-dependencies]
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "pem"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"] }

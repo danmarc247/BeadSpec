@@ -34,6 +34,15 @@ While the servers run, you can look at them and change them over HTTP:
 
 In a test, call `startMock(id)` from `scripts/trackers/mock.ts`. It has the same functions.
 
+Options make a mock behave like the server of a company:
+
+| Option | Effect |
+|---|---|
+| `folder: '/gitlab'` | The whole server is in this folder. Other addresses answer with 404 |
+| `project: 'group/subgroup/name'` | Another path or key of the project |
+| `dataCenter: true` | Jira Data Center: accepts only a personal access token and version 2 of the API |
+| `enterprise: true` | GitHub Enterprise: the web pages are not in a folder named `github.com`. Add `folder: '/api/v3'` for GitHub Enterprise Server |
+
 ## Run the tests
 
 ```bash
@@ -41,7 +50,7 @@ bun run test:unit       # Includes the tests of the mocks themselves
 bun run test:trackers   # Runs the real bd against the mocks, about 4 minutes
 ```
 
-`test:trackers` also runs the reader of BeadSpec (`src-tauri/src/trackers`) against the mocks: `scripts/trackers/reader.integration.ts` starts them and `src-tauri/tests/trackers.rs` has the tests. This part needs Rust, but not `bd`.
+`test:trackers` also runs the reader of BeadSpec (`src-tauri/src/trackers`) against the mocks: `scripts/trackers/reader.integration.ts` starts them and `src-tauri/tests/trackers.rs` has the tests. This part needs Rust, but not `bd`. The certificates of a company's own authority and proxies are tested in `src-tauri/tests/tracker_network.rs`, which needs no mocks.
 
 `test:trackers` skips the tests that need `bd` if it is not installed. In CI that is an error. The integration workflow runs it on Linux and Windows.
 

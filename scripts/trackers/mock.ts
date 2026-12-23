@@ -34,6 +34,7 @@ export interface RecordedRequest {
 
 export interface TrackerMock {
   id: TrackerId
+  /** Address of the server, with its folder if it has one. */
   origin: string
   /** Address to give to bd. */
   endpoint: string
@@ -59,6 +60,12 @@ export interface MockOptions {
   pageSize?: number
   /** GitHub Enterprise: web addresses do not contain "github.com". */
   enterprise?: boolean
+  /** Jira Data Center: only a personal access token, and only version 2 of the API. */
+  dataCenter?: boolean
+  /** A folder that holds the whole server, such as `/gitlab`. Everything outside it is unknown. */
+  folder?: string
+  /** Another path or key of the project, such as one with subgroups. */
+  project?: string
   /** The time that counts as now for the sample issues. */
   now?: number
 }
@@ -91,8 +98,10 @@ function faultReply(fault: Exclude<Fault, 'timeout' | 'malformed'>, api: Tracker
 }
 
 /** Starts a local server that behaves like one tracker, with the issues of the Harbor sample project. */
-export async function startMock(id: TrackerId, { port = 0, pageSize = 100, enterprise = false, now }: MockOptions = {}): Promise<TrackerMock> {
-  const store = new IssueStore(id, readTrackers(now))
+export async function startMock(id: TrackerId, { port = 0, pageSize = 100, enterprise = false, dataCenter = false, folder = '', project, now }: MockOptions = {}): Promise<TrackerMock> {
+  const data = readTrackers(now)
+  if (project) data.trackers[id].project.key = project
+  const store = new IssueStore(id, data)
   const requests: RecordedRequest[] = []
   let fault: { kind: Fault; left: number } | null = null
   let api: TrackerApi
@@ -151,8 +160,9 @@ export async function startMock(id: TrackerId, { port = 0, pageSize = 100, enter
 
   async function handle(request: IncomingMessage, response: ServerResponse) {
     const url = new URL(request.url ?? '/', mock.origin)
+    if (!url.pathname.startsWith(`${folder}/`)) return send(response, { status: 404, body: { error: 'Not in the folder of the server' } })
     const text = await readBody(request)
-    const call: ApiCall = { method: request.method ?? 'GET', path: url.pathname, query: url.searchParams, body: text ? JSON.parse(text) : undefined }
+    const call: ApiCall = { method: request.method ?? 'GET', path: url.pathname.slice(folder.length), query: url.searchParams, body: text ? JSON.parse(text) : undefined }
     if (call.path.startsWith('/_mock/')) return send(response, control(call))
 
     const record: RecordedRequest = {
@@ -180,8 +190,8 @@ export async function startMock(id: TrackerId, { port = 0, pageSize = 100, enter
     server.once('error', failed)
     server.listen(port, '127.0.0.1', done)
   })
-  mock.origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-  api = APIS[id]({ store, origin: mock.origin, pageSize, enterprise })
+  mock.origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}${folder}`
+  api = APIS[id]({ store, origin: mock.origin, pageSize, enterprise, dataCenter })
   mock.endpoint = api.endpoint
   return mock
 }

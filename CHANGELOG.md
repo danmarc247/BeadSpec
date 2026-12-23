@@ -50,6 +50,8 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - Commits and branches of an issue no longer include those of issues with a similar ID, such as `app-1.10` for `app-1.1`
 - **Ticked tasks whose issue is still open** are shown in the overview of an OpenSpec change and in the issue, with a link to both and a button that closes the issue. Before, they were not shown. BeadSpec still never removes a tick
 - Reading commits never starts a diff program or text converter from the project's git settings
+- **Issue trackers:** the web address of GitHub Enterprise Cloud with data residency (`name.ghe.com`) works. Before, BeadSpec asked an address that does not exist
+- **Issue trackers:** a refused certificate, a proxy that asks for a sign-in and a missing single sign-on approval on GitHub have their own messages. BeadSpec uses the proxy of the Windows or macOS settings, in addition to `HTTPS_PROXY`
 
 ## [0.3.0] - 2026-12-23
 

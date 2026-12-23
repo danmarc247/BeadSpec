@@ -18,6 +18,8 @@ impl Mock {
             std::env::var("BEADSPEC_TEST_TRACKERS").expect("run `bun run test:trackers`");
         let settings: Value = serde_json::from_str(&settings).unwrap();
         let token = settings["token"].as_str().unwrap();
+        let own: Vec<TrackerConnection> = serde_json::from_value(settings["own"].clone()).unwrap();
+        assert!(!own.is_empty());
         let mocks = [
             (TrackerKind::Linear, "linear", "HAR", ""),
             (TrackerKind::Jira, "jira", "HRB", "maya@harbor.example"),
@@ -29,18 +31,24 @@ impl Mock {
         mocks
             .map(|(kind, name, project, account)| {
                 let address = settings[name].as_str().unwrap();
+                TrackerConnection {
+                    kind,
+                    address: address.into(),
+                    project: project.into(),
+                    account: account.into(),
+                }
+            })
+            .into_iter()
+            .chain(own)
+            .map(|connection| {
+                let address = &connection.address;
                 assert!(address.starts_with("http://127.0.0.1:"), "{address}");
                 Self {
-                    connection: TrackerConnection {
-                        kind,
-                        address: address.into(),
-                        project: project.into(),
-                        account: account.into(),
-                    },
+                    connection,
                     token: token.into(),
                 }
             })
-            .into()
+            .collect()
     }
 
     async fn read(&self) -> Result<TrackerReading, TrackerError> {

@@ -207,6 +207,168 @@ fn an_own_github_server_gets_its_api_folder() {
     );
 }
 
+/// People copy the address from the browser, often with the page that is open.
+#[test]
+fn understands_the_address_of_each_kind_of_server() {
+    let address = |kind, address| {
+        let project = if kind == TrackerKind::Jira {
+            "HRB"
+        } else {
+            "a/b"
+        };
+        at(kind, address, project)
+            .normalized()
+            .map(|connection| connection.address)
+            .map_err(|error| error.kind)
+    };
+    for (kind, text, expected) in [
+        (
+            TrackerKind::Github,
+            "https://harbor.ghe.com",
+            "https://api.harbor.ghe.com",
+        ),
+        (
+            TrackerKind::Github,
+            "https://harbor.ghe.com/harbor/web",
+            "https://api.harbor.ghe.com",
+        ),
+        (
+            TrackerKind::Github,
+            "https://api.harbor.ghe.com/",
+            "https://api.harbor.ghe.com",
+        ),
+        (
+            TrackerKind::Github,
+            "https://github.company.example:8443/",
+            "https://github.company.example:8443/api/v3",
+        ),
+        (
+            TrackerKind::Gitlab,
+            "https://gitlab.com/harbor/web",
+            "https://gitlab.com",
+        ),
+        (
+            TrackerKind::Gitlab,
+            "https://company.example/gitlab/",
+            "https://company.example/gitlab",
+        ),
+        (
+            TrackerKind::Gitlab,
+            "https://company.example/gitlab/api/v4",
+            "https://company.example/gitlab",
+        ),
+        (
+            TrackerKind::Gitlab,
+            "https://harbor.gitlab-dedicated.com",
+            "https://harbor.gitlab-dedicated.com",
+        ),
+        (
+            TrackerKind::Jira,
+            "https://harbor.atlassian.net/jira/software/projects/HRB/boards/1",
+            "https://harbor.atlassian.net",
+        ),
+        (
+            TrackerKind::Jira,
+            "https://company.example:8443/jira/",
+            "https://company.example:8443/jira",
+        ),
+    ] {
+        assert_eq!(address(kind, text).unwrap(), expected, "{text}");
+    }
+    // GitHub Enterprise Server has no folder, so this is a page and not the server.
+    assert_eq!(
+        address(
+            TrackerKind::Github,
+            "https://github.company.example/harbor/web"
+        ),
+        Err(TrackerErrorKind::Invalid)
+    );
+    // Tokens with scopes use this address. Its answers do not lead to the pages of the issues.
+    assert_eq!(
+        address(TrackerKind::Jira, "https://api.atlassian.com/ex/jira/1234"),
+        Err(TrackerErrorKind::Invalid)
+    );
+}
+
+#[tokio::test]
+async fn asks_own_servers_at_the_right_address() {
+    for (kind, folder, project, expected) in [
+        (
+            TrackerKind::Gitlab,
+            "/gitlab/",
+            "harbor/apps/web",
+            "GET /gitlab/api/v4/projects/harbor%2Fapps%2Fweb/issues?",
+        ),
+        (
+            TrackerKind::Gitlab,
+            "",
+            "harbor/web",
+            "GET /api/v4/projects/harbor%2Fweb/issues?",
+        ),
+        (
+            TrackerKind::Github,
+            "/api/v3",
+            "harbor/web",
+            "GET /api/v3/repos/harbor/web/issues?",
+        ),
+        (
+            TrackerKind::Jira,
+            "/jira",
+            "HRB",
+            "GET /jira/rest/api/2/search?",
+        ),
+    ] {
+        let server = Server::start(move |_, _| {
+            Some(ok(if kind == TrackerKind::Jira {
+                r#"{"issues": [], "total": 0}"#
+            } else {
+                "[]"
+            }))
+        })
+        .await;
+        let connection = at(kind, &format!("{}{folder}", server.address), project);
+        read_issues(&connection, &token(), &quick()).await.unwrap();
+        let request = &server.requests()[0];
+        assert!(request.starts_with(expected), "{request}");
+        let header = match kind {
+            TrackerKind::Gitlab => format!("private-token: {SECRET}"),
+            _ => format!("authorization: Bearer {SECRET}"),
+        };
+        assert!(request.contains(&header), "{request}");
+    }
+}
+
+/// Asks the settings only. With `read_issues`, a mistake here would contact Atlassian.
+#[test]
+fn jira_cloud_needs_the_email_address_before_anything_is_sent() {
+    let mut connection = at(TrackerKind::Jira, "https://harbor.atlassian.net", "HRB");
+    let error = connection.check().unwrap().check_account().unwrap_err();
+    assert_eq!(error.kind, TrackerErrorKind::Invalid);
+    assert!(error.message.contains("email address"), "{}", error.message);
+    connection.account = "maya@harbor.example".into();
+    assert!(connection.check().unwrap().check_account().is_ok());
+    let own = at(TrackerKind::Jira, "https://jira.company.example", "HRB");
+    assert!(own.check().unwrap().check_account().is_ok());
+}
+
+#[tokio::test]
+async fn names_a_token_that_the_organisation_did_not_approve() {
+    let error = github_error(quick(), |_, _| {
+        Some(with_headers(
+            403,
+            "x-github-sso: required; url=https://github.com/orgs/harbor/sso\r\n",
+            "{}",
+        ))
+    })
+    .await;
+    assert_eq!(error.kind, TrackerErrorKind::NoAccess);
+    assert!(
+        error.message.contains("single sign-on"),
+        "{}",
+        error.message
+    );
+}
+
 #[test]
 fn refuses_project_names_that_could_change_the_request() {
     let is_valid = |kind, project| at(kind, "https://x.example", project).normalized().is_ok();

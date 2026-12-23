@@ -231,3 +231,38 @@ describe('GitLab', () => {
     expect((await call('gitlab', 'GET', `${PROJECT}/milestones?iids[]=${iid}`)).body).toHaveLength(1)
   })
 })
+
+describe('a mock of an own server', () => {
+  const get = async (url: string, headers: Record<string, string>) => {
+    const response = await fetch(url, { headers })
+    return { status: response.status, body: await response.json() }
+  }
+
+  it('lives in a folder and knows nothing outside it', async () => {
+    const mock = await startMock('gitlab', { folder: '/gitlab', project: 'harbor-example/apps/harbor' })
+    try {
+      const path = `/api/v4/projects/${encodeURIComponent('harbor-example/apps/harbor')}/issues`
+      const { status, body } = await get(mock.origin + path, AUTH.gitlab(MOCK_TOKEN))
+      expect([status, body[0].web_url.startsWith(`${mock.origin}/harbor-example/apps/harbor/-/issues/`)]).toEqual([200, true])
+      expect((await get(new URL(mock.origin).origin + path, AUTH.gitlab(MOCK_TOKEN))).status).toBe(404)
+    } finally { await mock.close() }
+  })
+
+  it('has the pages of GitHub Enterprise Server outside /api/v3', async () => {
+    const mock = await startMock('github', { folder: '/api/v3', enterprise: true })
+    try {
+      const { body } = await get(`${mock.origin}/repos/harbor-example/harbor/issues`, AUTH.github(MOCK_TOKEN))
+      expect(body[0].html_url).toBe(`${new URL(mock.origin).origin}/harbor-example/harbor/issues/${body[0].number}`)
+    } finally { await mock.close() }
+  })
+
+  it('takes only a personal access token as Jira Data Center, and has no version 3', async () => {
+    const mock = await startMock('jira', { folder: '/jira', dataCenter: true })
+    try {
+      const token = { authorization: `Bearer ${MOCK_TOKEN}` }
+      expect((await get(`${mock.origin}/rest/api/2/issue/HRB-101`, token)).status).toBe(200)
+      expect((await get(`${mock.origin}/rest/api/3/issue/HRB-101`, token)).status).toBe(404)
+      expect((await get(`${mock.origin}/rest/api/2/issue/HRB-101`, AUTH.jira(MOCK_TOKEN))).status).toBe(401)
+    } finally { await mock.close() }
+  })
+})
