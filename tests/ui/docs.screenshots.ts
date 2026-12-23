@@ -68,6 +68,15 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'openspec-review',
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await page.getByRole('button', { name: 'Review add-berth-reservations' }).click()
+      await page.getByRole('navigation', { name: 'Outline' }).getByRole('button', { name: /Email delivery/ }).click()
+      await expect(page.getByRole('article', { name: 'Email delivery' })).toBeVisible()
+    },
+  },
+  {
     name: 'health-checks',
     prepare: async page => {
       await openView(page, 'Health')

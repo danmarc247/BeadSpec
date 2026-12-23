@@ -1,0 +1,94 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import type { OpenSpecState } from '../../hooks/useHashState'
+import { isRemote, useChangeReview, useChangeValidation, useReviewActions } from '../../hooks/useSpecReview'
+import { listChanges } from '../../ipc'
+import { Button } from '../ui/Button'
+import { ErrorState } from '../ui/ErrorState'
+import { Icon } from '../ui/Icon'
+import { Skeleton } from '../ui/Skeleton'
+import { Tabs } from '../ui/Tabs'
+import { ArchiveDialog } from './ArchiveDialog'
+import { ChangeOverview } from './ChangeOverview'
+import { Chip, Notice } from './parts'
+import { RequirementReview } from './RequirementReview'
+
+interface ChangePageProps {
+  project: string
+  change: string
+  section: OpenSpecState['section']
+  requirement: string | undefined
+  onNavigate: (state: OpenSpecState) => void
+}
+
+/** Mount with a `key` per project and change, so that no state leaks into the next one. */
+export function ChangePage({ project, change, section, requirement, onNavigate }: ChangePageProps) {
+  const review = useChangeReview(project, change)
+  const validation = useChangeValidation(project, review)
+  const actions = useReviewActions(project, change)
+  const [archiving, setArchiving] = useState(false)
+  const { data: changes } = useQuery({ queryKey: ['openspec-changes', project], queryFn: () => listChanges(project) })
+  const slug = changes?.find(c => c.name === change)?.slug ?? change.replace(/^\d{4}-\d\d-\d\d-/, '')
+
+  const remote = isRemote(project)
+  const isArchived = review.source?.is_archived ?? false
+  const canWrite = !remote && !isArchived
+  const current = section ?? (review.items.length > 0 ? 'requirements' : 'overview')
+  const open = (next: NonNullable<OpenSpecState['section']>, key?: string) => onNavigate({ change, section: next, requirement: key })
+
+  return (
+    <div data-tour="openspec-change-page" className="@container flex h-full flex-col">
+      <Tabs.Root value={current} onValueChange={value => open(value as typeof current)} className="flex min-h-0 flex-1 flex-col">
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-(--color-border) px-4 @sm:px-5">
+          <Button variant="ghost" size="xs" className="-ml-2" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={() => onNavigate({})}>Changes</Button>
+          <h2 className="min-w-0 truncate font-mono text-sm font-semibold text-(--color-fg)">{change}</h2>
+          {isArchived && <Chip>Archived</Chip>}
+          <Tabs.List className="ml-auto border-b-0 pt-1.5" aria-label="Parts of the change">
+            <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
+            <Tabs.Trigger value="requirements">
+              Requirements{review.progress.total > 0 && <span className="ml-1.5 tabular-nums text-(--color-fg-subtle)">{review.progress.accepted}/{review.progress.total}</span>}
+            </Tabs.Trigger>
+          </Tabs.List>
+        </div>
+        {remote && (
+          <Notice tone="info" className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">
+            This project is on another computer. You can read, accept and comment here; your review stays on this computer. Editing, creating and archiving need the project’s own computer.
+          </Notice>
+        )}
+        {review.damagedCopy && (
+          <Notice tone="warning" role="alert" className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">
+            The saved review of this change was damaged, so the review starts again. The old file was kept as <span className="break-all font-mono text-xs">{review.damagedCopy}</span>.
+          </Notice>
+        )}
+        {review.error ? (
+          <ErrorState title="Could not open this change" description={String(review.error)} retry={review.retry} />
+        ) : review.isLoading ? (
+          <div role="status" aria-label="Loading the change" className="mx-auto w-full max-w-4xl space-y-4 p-6">
+            {[1, 2, 3].map(i => <Skeleton key={i} className="h-36 w-full rounded-xl" />)}
+          </div>
+        ) : (
+          <>
+            <Tabs.Content value="overview" className="min-h-0 flex-1">
+              <ChangeOverview
+                project={project} slug={slug} review={review} validation={validation} canWrite={canWrite}
+                onReview={key => open('requirements', key)} onArchive={() => setArchiving(true)}
+              />
+            </Tabs.Content>
+            <Tabs.Content value="requirements" className="min-h-0 flex-1">
+              <RequirementReview
+                project={project} review={review} validation={validation} actions={actions} canEdit={canWrite}
+                initial={requirement} onFinish={() => open('overview')}
+              />
+            </Tabs.Content>
+          </>
+        )}
+      </Tabs.Root>
+      {archiving && (
+        <ArchiveDialog
+          project={project} change={change} progress={review.progress} onClose={() => setArchiving(false)}
+          onArchived={name => onNavigate({ change: name, section: 'overview' })}
+        />
+      )}
+    </div>
+  )
+}

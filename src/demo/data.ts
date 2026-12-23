@@ -119,12 +119,11 @@ export const PROGRESS: Record<string, [done: number, total: number]> = {
   'remove-soap-endpoint': [4, 4],
 }
 
-/** Artifact text by file name. `spec` stands in for every specs/<name>/spec.md. */
+/** Text of documents that a generated change has no file for. */
 export const DOCS: Record<string, string> = {
-  'proposal.md': '## Why\n\nClerks reserve berths by phone and record them in a spreadsheet. Double bookings happen about twice a week in summer.\n\n## What changes\n\n- Reservations are stored per berth and time range\n- Overlapping reservations are rejected by the server\n- Skippers get an email when their berth changes\n\n## Impact\n\n| Area | Change |\n|---|---|\n| `api/reservations` | New endpoints |\n| `web/calendar` | New view |\n',
-  'design.md': '## Context\n\nThe berth table has no notion of time.\n\n## Decisions\n\n### Use an exclusion constraint\n\nThe database is the only place that sees every write.\n',
-  'tasks.md': '## 1. Storage\n\n- [x] 1.1 Add reservation table and migration\n- [ ] 1.2 Reject overlapping reservations at write time\n\n## 2. API\n\n- [ ] 2.1 Expose reservation search endpoint\n',
-  spec: '## ADDED Requirements\n\n### Requirement: Reject overlapping reservations\n\nThe system SHALL reject a reservation that overlaps another reservation for the same berth.\n\n#### Scenario: Overlap\n\n- **WHEN** a clerk reserves berth 4 from 10:00 to 12:00 and it is already reserved from 11:00\n- **THEN** the request fails and names the existing reservation\n',
+  'proposal.md': '## Why\n\nThe module has grown over the years.\n\n## What Changes\n\n- Remove what nobody uses\n',
+  'design.md': '## Decisions\n\n### Small steps\n\nEach step can be released.\n',
+  'tasks.md': '- [ ] 1.1 Find unused code\n',
 }
 
 const historyEntry = (id: string, hours: number, actor: string, entry: Partial<HistoryEntry>): HistoryEntry => ({
