@@ -1,19 +1,20 @@
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { useHotkeys } from 'react-hotkeys-hook'
 import { commands, unwrap } from '../../ipc'
 import type { Task } from '../../bindings'
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigationHistory } from '../../hooks/useNavigationHistory'
 import { useActiveProject } from '../../hooks/useProject'
-import { useWorkspaceStore } from '../../stores/workspace'
+import { useOpenTask } from '../../hooks/useOpenTask'
+import { invalidateProjectData } from '../../hooks/projectInvalidation'
+import { activeTabId, useWorkspaceStore } from '../../stores/workspace'
+import { useShortcut } from '../shortcuts/useShortcut'
 import { TaskListItem } from './TaskListItem'
 import { StatusPill } from '../ui/StatusPill'
-import { EmptyState } from '../ui/EmptyState'
+import { useToast } from '../ui/useToast'
 import { useAppState } from '../../contexts/HashStateContext'
 import { groupTasks, deserializeGroupConfig, type GroupedSection } from '../../lib/filterParser'
-import { readGroupBy, writeGroupBy } from '../../stores/layoutStore'
-import { useLineageForTask } from '../../hooks/useDependencyLineage'
+import { CORE_STATUSES } from '../../lib/status'
+import type { ReadyNote } from '../../lib/taskView'
 import { TaskLinkChip } from '../common/TaskLinkChip'
 import { useDensity } from '../../contexts/DensityContext'
 import type { Density } from '../../contexts/DensityContext'
@@ -26,7 +27,9 @@ const DENSITY_ROW_HEIGHT: Record<Density, number> = {
   default:     54,
   comfortable: 66,
 }
-const DENSITY_LINEAGE_HEIGHT: Record<Density, number> = {
+/** The line under each row is part of its height. */
+const ROW_BORDER = 1
+const DENSITY_READY_HEIGHT: Record<Density, number> = {
   compact:     78,
   default:     92,
   comfortable: 108,
@@ -39,7 +42,12 @@ type SortDir = 'asc' | 'desc'
 
 export type VirtualListItem =
   | { type: 'header'; sectionKey: string; label: string; count: number; collapsed: boolean }
-  | { type: 'task'; task: Task; flatIndex: number }
+  | { type: 'task'; sectionKey: string; task: Task; flatIndex: number }
+
+/** An issue with several labels can be in several sections, so its id alone is not unique. */
+function rowKey(item: VirtualListItem): string {
+  return item.type === 'header' ? `header:${item.sectionKey}` : `task:${item.sectionKey}:${item.task.id}`
+}
 
 export function buildVirtualItems(
   sections: GroupedSection[],
@@ -61,7 +69,7 @@ export function buildVirtualItems(
     }
     if (!collapsed.has(section.key)) {
       for (const task of section.tasks) {
-        items.push({ type: 'task', task, flatIndex: flatIdx++ })
+        items.push({ type: 'task', sectionKey: section.key, task, flatIndex: flatIdx++ })
       }
     }
   }
@@ -112,73 +120,85 @@ export function GroupHeaderRow({ label, count, collapsed, onToggle }: GroupHeade
   )
 }
 
-// ─── TaskRowLineage ───────────────────────────────────────────────────────────
+// ─── Reason shown under each row of the Ready view ───────────────────────────
 
-function TaskRowLineage({ taskId }: { taskId: string }) {
-  const rowRef = useRef<HTMLDivElement>(null)
-  const [inView, setInView] = useState(false)
-  const [unlocksExpanded, setUnlocksExpanded] = useState(false)
-
-  useEffect(() => {
-    const el = rowRef.current
-    if (!el) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true)
-          observer.unobserve(el)
-        }
-      },
-      { threshold: 0.1 },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-
-  const { unblockedBy, unblocks } = useLineageForTask(taskId, { enabled: inView })
-  const hasLineage = unblockedBy.length > 0 || unblocks.length > 0
+function ReadyNoteRow({ taskId, note }: { taskId: string; note: ReadyNote }) {
+  const [expanded, setExpanded] = useState(false)
+  const { text, unblockedBy, unblocks } = note
+  if (!text && unblockedBy.length === 0 && unblocks.length === 0) return null
 
   return (
-    <div ref={rowRef}>
-      {hasLineage && (
-        <div className="px-3 pb-2 pt-0.5 flex flex-col gap-1 bg-(--color-surface)/30">
-          {unblockedBy.length > 0 && (
-            <div className="flex items-start gap-1.5 flex-wrap">
-              <span className="text-[10px] text-(--color-fg-subtle) flex-shrink-0 leading-4 mt-0.5">
-                Unblocked by:
-              </span>
-              {unblockedBy.map(dep => (
-                <TaskLinkChip key={dep.id} id={dep.id} title={dep.title} fromTaskId={taskId} />
-              ))}
-            </div>
-          )}
-
-          {unblocks.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={e => { e.stopPropagation(); setUnlocksExpanded(x => !x) }}
-                className="h-auto w-fit border-0 bg-transparent px-0 py-0 text-[10px] font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
-              >
-                <span>Unblocks: {unblocks.length} task{unblocks.length !== 1 ? 's' : ''}</span>
-                <Icon
-                  name="ChevronRight"
-                  size="sm"
-                  className={`h-2.5 w-2.5 transition-transform ${unlocksExpanded ? 'rotate-90' : ''}`}
-                />
-              </Button>
-              {unlocksExpanded && (
-                <div className="flex items-start gap-1.5 flex-wrap pl-1">
-                  {unblocks.map(dep => (
-                    <TaskLinkChip key={dep.id} id={dep.id} title={dep.title} fromTaskId={taskId} />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+    <div className="flex flex-col gap-1 bg-(--color-surface)/30 px-4 pb-2 pt-0.5 text-[10px] leading-4 text-(--color-fg-subtle)">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {text && <span>{text}</span>}
+        {unblockedBy.length > 0 && (
+          <span className="flex flex-wrap items-center gap-1.5">
+            Unblocked by:
+            {unblockedBy.map(dep => (
+              <TaskLinkChip key={dep.id} id={dep.id} title={dep.title} fromTaskId={taskId} />
+            ))}
+          </span>
+        )}
+        {unblocks.length > 0 && (
+          <Button
+            variant="ghost"
+            size="xs"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(x => !x)}
+            className="h-auto w-fit border-0 bg-transparent px-0 py-0 text-[10px] font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
+          >
+            Unblocks {unblocks.length} {unblocks.length === 1 ? 'issue' : 'issues'}
+            <Icon
+              name="ChevronRight"
+              size="sm"
+              className={`h-2.5 w-2.5 transition-transform ${expanded ? 'rotate-90' : ''}`}
+            />
+          </Button>
+        )}
+      </div>
+      {expanded && (
+        <div className="flex flex-wrap items-start gap-1.5">
+          {unblocks.map(dep => (
+            <TaskLinkChip key={dep.id} id={dep.id} title={dep.title} fromTaskId={taskId} />
+          ))}
         </div>
       )}
+    </div>
+  )
+}
+
+// ─── Quick status menu (Space) ───────────────────────────────────────────────
+
+function QuickStatusMenu({ onPick, onClose }: { onPick: (status: string) => void; onClose: () => void }) {
+  const menuRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { menuRef.current?.querySelector('button')?.focus() }, [])
+
+  return (
+    <div
+      ref={menuRef}
+      role="group"
+      aria-label="Change status"
+      className="absolute inset-0 bg-(--color-bg)/96 backdrop-blur-sm flex items-center gap-1.5 px-3 z-10"
+    >
+      {CORE_STATUSES.map(s => (
+        <Button
+          key={s}
+          variant="ghost"
+          size="xs"
+          onClick={() => onPick(s)}
+          className="h-auto border-0 p-0 hover:opacity-90 transition-opacity"
+        >
+          <StatusPill status={s} />
+        </Button>
+      ))}
+      <Button
+        variant="ghost"
+        size="xs"
+        onClick={onClose}
+        className="ml-auto h-auto border-0 bg-transparent px-0 py-0 text-[10px] font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
+      >
+        esc
+      </Button>
     </div>
   )
 }
@@ -187,20 +207,20 @@ function TaskRowLineage({ taskId }: { taskId: string }) {
 
 interface TaskListProps {
   tasks: Task[]
-  isLoading?: boolean
   selectedIds?: string[]
   onSelectionChange?: (ids: string[]) => void
-  showLineage?: boolean
+  /** Why each issue is ready, by id; only in the Ready view. */
+  readyNotes?: ReadonlyMap<string, ReadyNote>
 }
 
-const STATUSES = ['open', 'in_progress', 'blocked', 'closed']
-
-export function TaskList({ tasks, isLoading, selectedIds = [], onSelectionChange, showLineage = false }: TaskListProps) {
-  const { openPreview, openPinned } = useWorkspaceStore()
-  const { clear: clearHistory } = useNavigationHistory()
+export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNotes }: TaskListProps) {
+  const hasNotes = readyNotes !== undefined
+  const { openTask } = useOpenTask()
+  const activeTaskId = useWorkspaceStore(activeTabId)
+  const { toast } = useToast()
   const project = useActiveProject()
   const queryClient = useQueryClient()
-  const { state, setState } = useAppState()
+  const { state } = useAppState()
   const { density } = useDensity()
 
   const [sortField, setSortField] = useState<SortField>('priority')
@@ -240,27 +260,11 @@ export function TaskList({ tasks, isLoading, selectedIds = [], onSelectionChange
     [sections, collapsed],
   )
 
-  // Flat task list from visible items only (used for keyboard navigation bounds)
+  // Tasks in expanded sections, with their row; index = flatIndex (used for keyboard navigation)
   const visibleTasks = useMemo(
-    () => virtualItems.filter((vi): vi is Extract<VirtualListItem, { type: 'task' }> => vi.type === 'task'),
+    () => virtualItems.flatMap((item, row) => item.type === 'task' ? [{ task: item.task, row }] : []),
     [virtualItems],
   )
-
-  // ── Tauri store persistence: task 3.3 (on mount, read stored groupBy) ───────
-  useEffect(() => {
-    if (state.groupBy != null) return  // hash wins
-    readGroupBy().then(stored => {
-      if (stored) setState({ groupBy: stored })
-    })
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Tauri store persistence: task 3.4 (write on groupBy change) ─────────────
-  const prevGroupByRef = useRef(state.groupBy)
-  useEffect(() => {
-    if (prevGroupByRef.current === state.groupBy) return
-    prevGroupByRef.current = state.groupBy
-    writeGroupBy(state.groupBy ?? null)  // fire-and-forget
-  }, [state.groupBy])
 
   // ── Collapse toggle ───────────────────────────────────────────────────────────
   const toggleCollapse = useCallback((key: string) => {
@@ -293,75 +297,55 @@ export function TaskList({ tasks, isLoading, selectedIds = [], onSelectionChange
     estimateSize: (index) => {
       const item = virtualItems[index]
       if (item?.type === 'header') return 36
-      return showLineage ? DENSITY_LINEAGE_HEIGHT[density] : DENSITY_ROW_HEIGHT[density]
+      return hasNotes ? DENSITY_READY_HEIGHT[density] : DENSITY_ROW_HEIGHT[density]
     },
-    measureElement: showLineage ? (el) => el.getBoundingClientRect().height : undefined,
+    measureElement: hasNotes ? (el) => el.getBoundingClientRect().height : undefined,
+    getItemKey: useCallback((index: number) => rowKey(virtualItems[index]), [virtualItems]),
     overscan: 5,
   })
 
-  useEffect(() => { rowVirtualizer.measure() }, [density, showLineage]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { rowVirtualizer.measure() }, [density, hasNotes]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Keyboard navigation (operates on flatIndex, skips headers) ───────────────
-  useHotkeys('j', () => {
-    setFocusedFlatIdx(i => {
-      const next = i === null ? 0 : Math.min(i + 1, visibleTasks.length - 1)
-      // Find the virtual index for this flat index to scroll to it
-      const vIdx = virtualItems.findIndex(vi => vi.type === 'task' && vi.flatIndex === next)
-      if (vIdx >= 0) rowVirtualizer.scrollToIndex(vIdx)
-      return next
-    })
-  }, { enableOnFormTags: false })
+  // ── Keyboard navigation (skips headers) ──────────────────────────────────────
+  const closeQuickStatus = () => {
+    const row = quickStatusFlatIdx === null ? undefined : visibleTasks[quickStatusFlatIdx]?.row
+    setQuickStatusFlatIdx(null)
+    // The menu had the keyboard focus; give it back to its row.
+    parentRef.current?.querySelector<HTMLElement>(`[data-index="${row}"] [data-issue-row]`)?.focus()
+  }
 
-  useHotkeys('k', () => {
-    setFocusedFlatIdx(i => {
-      const next = i === null ? 0 : Math.max(i - 1, 0)
-      const vIdx = virtualItems.findIndex(vi => vi.type === 'task' && vi.flatIndex === next)
-      if (vIdx >= 0) rowVirtualizer.scrollToIndex(vIdx)
-      return next
-    })
-  }, { enableOnFormTags: false })
+  const moveFocus = (step: 1 | -1, preview: boolean) => {
+    if (visibleTasks.length === 0) return
+    const next = focusedFlatIdx === null
+      ? 0
+      : Math.max(0, Math.min(focusedFlatIdx + step, visibleTasks.length - 1))
+    setQuickStatusFlatIdx(null)
+    setFocusedFlatIdx(next)
+    rowVirtualizer.scrollToIndex(visibleTasks[next].row)
+    if (preview) openTask(visibleTasks[next].task.id)
+  }
 
-  useHotkeys('down', (e) => {
-    e.preventDefault()
-    setFocusedFlatIdx(i => {
-      const next = i === null ? 0 : Math.min(i + 1, visibleTasks.length - 1)
-      const vIdx = virtualItems.findIndex(vi => vi.type === 'task' && vi.flatIndex === next)
-      if (vIdx >= 0) rowVirtualizer.scrollToIndex(vIdx)
-      const taskItem = visibleTasks[next]
-      if (taskItem) { clearHistory(); openPreview(taskItem.task.id) }
-      return next
-    })
-  }, { enableOnFormTags: false })
+  const focused = focusedFlatIdx === null ? undefined : visibleTasks[focusedFlatIdx]
 
-  useHotkeys('up', (e) => {
-    e.preventDefault()
-    setFocusedFlatIdx(i => {
-      const next = i === null ? 0 : Math.max(i - 1, 0)
-      const vIdx = virtualItems.findIndex(vi => vi.type === 'task' && vi.flatIndex === next)
-      if (vIdx >= 0) rowVirtualizer.scrollToIndex(vIdx)
-      const taskItem = visibleTasks[next]
-      if (taskItem) { clearHistory(); openPreview(taskItem.task.id) }
-      return next
-    })
-  }, { enableOnFormTags: false })
+  useShortcut('focusNext', () => moveFocus(1, false))
+  useShortcut('focusPrevious', () => moveFocus(-1, false))
+  useShortcut('previewNext', () => moveFocus(1, true))
+  useShortcut('previewPrevious', () => moveFocus(-1, true))
+  useShortcut('pinFocused', () => { if (focused) openTask(focused.task.id, { pin: true }) }, focused !== undefined)
+  useShortcut('quickStatus', () => setQuickStatusFlatIdx(focusedFlatIdx), focused !== undefined)
+  useShortcut('dismiss', closeQuickStatus, quickStatusFlatIdx !== null)
 
-  useHotkeys('enter', () => {
-    if (focusedFlatIdx === null) return
-    const taskItem = visibleTasks[focusedFlatIdx]
-    if (taskItem) { clearHistory(); openPinned(taskItem.task.id) }
-  }, { enableOnFormTags: false, enabled: focusedFlatIdx !== null })
-
-  useHotkeys('space', (e) => {
-    e.preventDefault()
-    setQuickStatusFlatIdx(focusedFlatIdx)
-  }, { enableOnFormTags: false, enabled: focusedFlatIdx !== null })
-
-  useHotkeys('escape', () => setQuickStatusFlatIdx(null), { enabled: quickStatusFlatIdx !== null })
-
-  useHotkeys('/', (e) => {
-    e.preventDefault()
-    document.getElementById('filter-search')?.focus()
-  }, { enableOnFormTags: false })
+  const changeStatus = async (task: Task, status: string) => {
+    closeQuickStatus()
+    if (!project || status === task.status) return
+    try {
+      await unwrap(commands.changeTaskStatus(project, task.id, status, false))
+    } catch (err) {
+      toast(`Could not change the status of ${task.id}: ${String(err)}`)
+    } finally {
+      void invalidateProjectData(queryClient, project)
+    }
+  }
 
   // ── Sort handler ──────────────────────────────────────────────────────────────
   const handleSort = (field: SortField) => {
@@ -374,22 +358,14 @@ export function TaskList({ tasks, isLoading, selectedIds = [], onSelectionChange
     if (e.shiftKey && lastClickedFlatIdx !== null && onSelectionChange) {
       const lo = Math.min(flatIndex, lastClickedFlatIdx)
       const hi = Math.max(flatIndex, lastClickedFlatIdx)
-      const rangeIds = visibleTasks
-        .filter(vi => vi.flatIndex >= lo && vi.flatIndex <= hi)
-        .map(vi => vi.task.id)
+      const rangeIds = visibleTasks.slice(lo, hi + 1).map(v => v.task.id)
       onSelectionChange([...new Set([...selectedIds, ...rangeIds])])
     } else {
-      clearHistory()
-      openPreview(task.id)
+      openTask(task.id)
       setLastClickedFlatIdx(flatIndex)
       setFocusedFlatIdx(flatIndex)
     }
-  }, [lastClickedFlatIdx, visibleTasks, selectedIds, onSelectionChange, openPreview, clearHistory])
-
-  const handleRowDoubleClick = useCallback((task: Task) => {
-    clearHistory()
-    openPinned(task.id)
-  }, [openPinned, clearHistory])
+  }, [lastClickedFlatIdx, visibleTasks, selectedIds, onSelectionChange, openTask])
 
   const sortLabel = (field: SortField) => {
     const labels: Record<SortField, string> = {
@@ -469,14 +445,14 @@ export function TaskList({ tasks, isLoading, selectedIds = [], onSelectionChange
 
             return (
               <div
-                key={item.type === 'header' ? `header-${item.sectionKey}` : item.task.id}
+                key={virtualRow.key}
                 data-index={virtualRow.index}
-                ref={showLineage ? rowVirtualizer.measureElement : undefined}
+                ref={hasNotes ? rowVirtualizer.measureElement : undefined}
                 style={{
                   position: 'absolute',
                   top: virtualRow.start,
                   left: 0, right: 0,
-                  ...(showLineage ? {} : { height: virtualRow.size }),
+                  ...(hasNotes ? {} : { height: virtualRow.size }),
                 }}
               >
                 {item.type === 'header' ? (
@@ -488,7 +464,7 @@ export function TaskList({ tasks, isLoading, selectedIds = [], onSelectionChange
                   />
                 ) : (
                   <div className="relative w-full border-b border-(--color-border)/40">
-                    <div style={{ height: 54 }}>
+                    <div style={{ height: DENSITY_ROW_HEIGHT[density] - ROW_BORDER }}>
                       <TaskListItem
                         task={item.task}
                         provenance={item.task.worker_provenance
@@ -497,48 +473,21 @@ export function TaskList({ tasks, isLoading, selectedIds = [], onSelectionChange
                               firstLine: item.task.worker_provenance.notes_first_line,
                             }
                           : null}
-                        isActive={(() => {
-                          const { root: r, activePaneId: ap } = useWorkspaceStore.getState()
-                          return r.kind === 'leaf' && r.activeTabId === item.task.id && r.id === ap
-                        })()}
+                        isActive={activeTaskId === item.task.id}
                         isFocused={focusedFlatIdx === item.flatIndex}
                         isSelected={selectedIds.includes(item.task.id)}
                         onClick={e => handleRowClick(item.task, item.flatIndex, e)}
-                        onDoubleClick={() => handleRowDoubleClick(item.task)}
+                        onDoubleClick={() => openTask(item.task.id, { pin: true })}
+                        onFocus={() => setFocusedFlatIdx(item.flatIndex)}
                       />
                     </div>
 
-                    {showLineage && <TaskRowLineage taskId={item.task.id} />}
+                    {readyNotes?.has(item.task.id) && (
+                      <ReadyNoteRow taskId={item.task.id} note={readyNotes.get(item.task.id)!} />
+                    )}
 
-                    {/* Quick status picker (Space) */}
                     {quickStatusFlatIdx === item.flatIndex && (
-                      <div className="absolute inset-0 bg-(--color-bg)/96 backdrop-blur-sm flex items-center gap-1.5 px-3 z-10">
-                        {STATUSES.map(s => (
-                          <Button
-                            key={s}
-                            variant="ghost"
-                            size="xs"
-                            onClick={() => {
-                              if (project) {
-                                unwrap(commands.changeTaskStatus(project, item.task.id, s, false))
-                                  .then(() => queryClient.invalidateQueries({ queryKey: ['tasks', project] }))
-                              }
-                              setQuickStatusFlatIdx(null)
-                            }}
-                            className="h-auto border-0 p-0 hover:opacity-90 transition-opacity"
-                          >
-                            <StatusPill status={s} />
-                          </Button>
-                        ))}
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => setQuickStatusFlatIdx(null)}
-                          className="ml-auto h-auto border-0 bg-transparent px-0 py-0 text-[10px] font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
-                        >
-                          esc
-                        </Button>
-                      </div>
+                      <QuickStatusMenu onPick={s => changeStatus(item.task, s)} onClose={closeQuickStatus} />
                     )}
                   </div>
                 )}
@@ -546,14 +495,6 @@ export function TaskList({ tasks, isLoading, selectedIds = [], onSelectionChange
             )
           })}
         </div>
-
-        {sorted.length === 0 && !isLoading && (
-          <EmptyState
-            icon={<Icon name="Search" size="sm" />}
-            title="No tasks match"
-            description="Try adjusting your filters or search query."
-          />
-        )}
       </div>
     </div>
   )

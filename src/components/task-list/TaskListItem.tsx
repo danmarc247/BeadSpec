@@ -51,9 +51,10 @@ interface TaskListItemProps {
   isSelected?: boolean
   onClick?: (e: React.MouseEvent) => void
   onDoubleClick?: () => void
+  onFocus?: () => void
 }
 
-export function TaskListItem({ task, provenance, isActive, isFocused, isSelected, onClick, onDoubleClick }: TaskListItemProps) {
+export function TaskListItem({ task, provenance, isActive, isFocused, isSelected, onClick, onDoubleClick, onFocus }: TaskListItemProps) {
   const visibleLabels = task.labels.slice(0, 2)
   const hasMetadata = Boolean(provenance) || visibleLabels.length > 0
   const isPaused = task.labels.includes('openspec:paused')
@@ -66,9 +67,12 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
       size="md"
       onClick={onClick}
       onDoubleClick={onDoubleClick}
+      onFocus={onFocus}
+      data-issue-row={task.id}
+      aria-current={isActive || undefined}
       style={{ fontSize: 'var(--font-size)' }}
       className={[
-        'relative w-full h-full justify-start rounded-none border-0 border-b border-(--color-border)/40 pl-4 pr-3 text-left font-normal transition-all overflow-hidden',
+        'relative flex w-full h-full justify-start rounded-none border-0 pl-4 pr-3 text-left font-normal transition-all overflow-hidden',
         isActive
           ? 'bg-blue-950/30 ring-1 ring-inset ring-blue-500/20'
           : isSelected
@@ -87,7 +91,7 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
           <span className={`text-xs truncate flex-1 ${isActive ? 'text-(--color-fg)' : 'text-(--color-fg-muted)'}`}>
             {task.title}
           </span>
-          <StatusPill status={isPaused ? 'paused' : task.status} title={pauseReason} />
+          <StatusPill status={isPaused ? 'paused' : task.status} title={pauseReason} className="py-0 leading-4" />
         </div>
         {hasMetadata && (
           <div className="flex items-center gap-1 mt-1">

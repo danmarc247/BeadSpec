@@ -1,0 +1,124 @@
+import type { ReadyIssue, Task } from '../bindings'
+import { applyFilters, type ActiveFilters } from './filterParser'
+import { isDefaultStatusFilter } from './hashState'
+
+export interface TaskViewInput {
+  /** Every issue of the project. */
+  tasks: Task[]
+  /** What Beads reports as ready; only given in the Ready view. */
+  ready?: Task[]
+  /** Whose issues to list; only given in the Focus view. */
+  actor?: string
+  filters: ActiveFilters
+  /** Labels that tie an issue to this checkout. */
+  scopeLabels: string[]
+  scopeOn: boolean
+  showSystem: boolean
+}
+
+export interface TaskView {
+  /** Issues of the project, without Beads' own records unless they are shown. */
+  projectTasks: Task[]
+  /** What this view covers before scope and filters. */
+  viewTasks: Task[]
+  /** What the filters choose from; the base for every count next to a filter. */
+  candidates: Task[]
+  /** The rows to list. */
+  visible: Task[]
+  /** The filters in force, which can be fewer than the ones stored. */
+  filters: ActiveFilters
+  /** False when no issue carries the workspace labels, so scope would hide everything. */
+  scopeUsable: boolean
+  scopeApplied: boolean
+  /** Matching issues that only the workspace scope keeps out. */
+  hiddenByScope: number
+  systemCount: number
+}
+
+function hasAllLabels(task: Task, labels: string[]): boolean {
+  return labels.every(label => task.labels.includes(label))
+}
+
+function isAssignedTo(task: Task, actor: string): boolean {
+  const name = actor.trim().toLowerCase()
+  if (!name) return false
+  return task.assignee?.toLowerCase() === name || task.labels.some(l => l.toLowerCase() === `assignee:${name}`)
+}
+
+/** Everything the list, the filter bar and the header show, from one set of rules. */
+export function buildTaskView(input: TaskViewInput): TaskView {
+  const { tasks, ready, actor, scopeLabels, scopeOn, showSystem } = input
+  const shown = (list: Task[]) => showSystem ? list : list.filter(t => !t.is_system)
+
+  const projectTasks = shown(tasks)
+  let viewTasks = ready ? shown(ready) : projectTasks
+  if (actor !== undefined) viewTasks = viewTasks.filter(t => isAssignedTo(t, actor))
+
+  // Beads already decided which statuses are ready, so only a status the user picked applies.
+  const { status, ...otherFilters } = input.filters
+  const filters = ready && isDefaultStatusFilter(input.filters) ? otherFilters : { ...otherFilters, status }
+
+  const scopeUsable = scopeLabels.length > 0 && tasks.some(t => hasAllLabels(t, scopeLabels))
+  const scopeApplied = scopeOn && scopeUsable
+  const candidates = scopeApplied ? viewTasks.filter(t => hasAllLabels(t, scopeLabels)) : viewTasks
+  const visible = applyFilters(candidates, filters)
+
+  return {
+    projectTasks,
+    viewTasks,
+    candidates,
+    visible,
+    filters,
+    scopeUsable,
+    scopeApplied,
+    hiddenByScope: scopeApplied ? applyFilters(viewTasks, filters).length - visible.length : 0,
+    systemCount: (ready ?? tasks).filter(t => t.is_system).length,
+  }
+}
+
+export type ListState =
+  | 'no-project' | 'loading' | 'error' | 'empty-project'
+  | 'nothing-ready' | 'nothing-assigned' | 'no-match' | 'list'
+
+/** Which one of its states the issue list is in. */
+export function listState({ hasProject, isLoading, failed, mode, view }: {
+  hasProject: boolean
+  isLoading: boolean
+  /** The load failed and there is nothing older to show. */
+  failed: boolean
+  mode: 'all' | 'focus' | 'ready'
+  view: TaskView
+}): ListState {
+  if (!hasProject) return 'no-project'
+  if (failed) return 'error'
+  if (isLoading) return 'loading'
+  if (view.visible.length > 0) return 'list'
+  if (view.projectTasks.length === 0) return 'empty-project'
+  if (view.viewTasks.length === 0 && mode === 'ready') return 'nothing-ready'
+  if (view.viewTasks.length === 0 && mode === 'focus') return 'nothing-assigned'
+  return 'no-match'
+}
+
+export interface TaskRef { id: string; title: string }
+
+export interface ReadyNote {
+  text: string | null
+  unblockedBy: TaskRef[]
+  unblocks: TaskRef[]
+}
+
+/** The short reason shown under a ready issue. Ids that are not listed anywhere are left out. */
+export function readyNote(issue: ReadyIssue, tasksById: ReadonlyMap<string, Task>): ReadyNote {
+  const resolve = (ids: string[]) => ids.flatMap(id => {
+    const task = tasksById.get(id)
+    return task ? [{ id, title: task.title }] : []
+  })
+  const unblockedBy = resolve(issue.unblocked_by)
+  return {
+    // Naming the closed blockers says more than Beads' own sentence about them.
+    text: unblockedBy.length > 0 ? null : issue.reason === 'no blocking dependencies' ? 'No blockers' : issue.reason,
+    unblockedBy,
+    unblocks: resolve(issue.unblocks),
+  }
+}
+

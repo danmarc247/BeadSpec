@@ -630,6 +630,37 @@ mod tests {
         );
     }
 
+    /// The frontend tests run on what these commands really return for the recorded
+    /// issues. Set UPDATE_FIXTURES=1 to write the file again after a change here.
+    #[test]
+    fn frontend_fixture_is_what_the_commands_return() {
+        let list = fixture(include_str!("../../tests/fixtures/beads/list-all.json"));
+        let explain = fixture(include_str!(
+            "../../tests/fixtures/beads/ready-explain.json"
+        ));
+        let tasks: Vec<_> = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(task_from_issue)
+            .collect();
+        let expected = json!({
+            "tasks": tasks,
+            "ready": ready_issues(
+                explain["ready"].as_array().unwrap(),
+                explain["blocked"].as_array().unwrap(),
+            ),
+        });
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../src/test/fixtures/harbor.json");
+        if std::env::var_os("UPDATE_FIXTURES").is_some() {
+            let text = serde_json::to_string_pretty(&expected).unwrap() + "\n";
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, text).unwrap();
+        }
+        assert_eq!(fixture(&std::fs::read_to_string(&path).unwrap()), expected);
+    }
+
     fn fixture(text: &str) -> Value {
         serde_json::from_str(text).unwrap()
     }

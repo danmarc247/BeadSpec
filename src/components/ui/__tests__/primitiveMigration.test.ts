@@ -19,7 +19,6 @@ function filesUnder(relativeDir: string): string[] {
 const rawPrimitiveExceptions = new Set([
   'src/components/ui/Button.tsx',
   'src/components/ui/IconButton.tsx',
-  'src/components/ui/BdAutocomplete.tsx',
 ])
 
 const componentContractFiles = [

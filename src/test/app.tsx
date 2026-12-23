@@ -1,0 +1,199 @@
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
+import { vi } from 'vitest'
+import type { ReadyIssue, Task, TaskDetail, WorkspaceContext } from '../bindings'
+import harbor from './fixtures/harbor.json'
+
+/** Recorded issues of a small project; see frontend_fixture_is_what_the_commands_return in read.rs. */
+export const HARBOR: { tasks: Task[]; ready: ReadyIssue[] } = harbor
+export const PROJECT = '/projects/harbor'
+
+type Handler = (args: Record<string, unknown>) => unknown
+export type Handlers = Record<string, Handler>
+
+export interface AppOptions {
+  /** Replies per command, in place of the default ones. Throw a string to fail like Rust does. */
+  handlers?: Handlers
+  hash?: object
+  project?: string | null
+  tasks?: Task[]
+  workspace?: WorkspaceContext | null
+  /** Contents of layout.json and app.json at start. */
+  stored?: Record<string, unknown>
+  settings?: Record<string, unknown>
+}
+
+// The first test of a file loads the whole app, which takes seconds on a busy machine.
+vi.setConfig({ testTimeout: 60_000 })
+
+let root: Root | undefined
+
+/** Browser parts that jsdom does not have. */
+function installBrowser() {
+  class NoObserver { observe() {} unobserve() {} disconnect() {} takeRecords() { return [] } }
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('ResizeObserver', NoObserver)
+  vi.stubGlobal('IntersectionObserver', NoObserver)
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+  const items = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => { items.set(key, value) },
+    removeItem: (key: string) => { items.delete(key) },
+  })
+  // The list is virtual: without a size it would show no rows.
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 900 })
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 600 })
+  // The graph library reads the window from the events it gets.
+  Object.defineProperty(UIEvent.prototype, 'view', { configurable: true, get: () => window })
+  HTMLElement.prototype.scrollIntoView = () => {}
+  HTMLElement.prototype.scrollTo = () => {}
+}
+
+export function detailOf(task: Task): TaskDetail {
+  const { worker_provenance: _worker, is_system: _system, ...shared } = task
+  return { ...shared, description: null, dependencies: [], dependents: [] }
+}
+
+/**
+ * Start the whole app against a mocked Tauri backend. Modules are loaded afresh, so
+ * stores and caches never leak from one test into the next.
+ */
+export async function renderApp(options: AppOptions = {}) {
+  installBrowser()
+  vi.resetModules()
+  document.body.innerHTML = '<div id="root"></div>'
+  window.history.replaceState(null, '', options.hash ? '#' + encodeURIComponent(JSON.stringify(options.hash)) : '/')
+
+  const project = options.project === undefined ? PROJECT : options.project
+  const tasks = options.tasks ?? HARBOR.tasks
+  const stored: Record<string, unknown> = { 'last-active-project': project, ...options.stored }
+  if (options.settings) stored.settings = options.settings
+  const calls: Array<{ command: string; args: Record<string, unknown> }> = []
+  const meta = { project_path: PROJECT, project_id: 'p1', name: 'harbor', prefix: 'harbor', compatible: true, schema_message: '' }
+
+  const defaults: Handlers = {
+    connect_project: () => meta,
+    get_workspace_context: () => options.workspace ?? null,
+    list_projects: () => [meta],
+    list_tasks: () => ({ tasks, total_count: tasks.length }),
+    list_ready_issues: () => HARBOR.ready,
+    get_task: ({ issueId }) => {
+      const task = tasks.find(t => t.id === issueId)
+      if (!task) throw 'not found'
+      return detailOf(task)
+    },
+    search_tasks: ({ query }) => tasks.filter(t => t.title.toLowerCase().includes(String(query).toLowerCase())),
+    get_git_refs_for_issue: () => ({ commits: [], branches: [], diff: '' }),
+    get_task_history: () => [],
+    list_changes: () => [],
+    bd_human_list: () => 'null',
+    get_shortcut_status: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: true }),
+    'plugin:store|load': () => 1,
+    'plugin:store|get': ({ key }) => {
+      const value = stored[String(key)]
+      return [value ?? null, value !== undefined && value !== null]
+    },
+    'plugin:store|set': ({ key, value }) => { stored[String(key)] = value },
+    'plugin:store|delete': ({ key }) => { delete stored[String(key)] },
+    'plugin:store|save': () => null,
+  }
+
+  mockWindows('main')
+  mockIPC((command, payload) => {
+    const args = (payload ?? {}) as Record<string, unknown>
+    calls.push({ command, args })
+    const handler = options.handlers?.[command] ?? defaults[command]
+    if (handler) return handler(args)
+    throw `${command} is not available in this test`
+  }, { shouldMockEvents: true })
+
+  const { default: App } = await import('../App')
+  await act(async () => {
+    root = createRoot(document.getElementById('root')!)
+    root.render(<App />)
+  })
+  await settle()
+
+  const { useWorkspaceStore, activeTabId } = await import('../stores/workspace')
+  return {
+    calls,
+    stored,
+    activeTab: () => activeTabId(useWorkspaceStore.getState()),
+    workspace: () => useWorkspaceStore.getState(),
+  }
+}
+
+export async function closeApp() {
+  await act(async () => { root?.unmount() })
+  root = undefined
+  clearMocks()
+  vi.unstubAllGlobals()
+}
+
+/** Let pending replies and the updates they cause finish. */
+export async function settle(ms = 0) {
+  for (let i = 0; i < 8; i++) {
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) })
+  }
+}
+
+export function text(): string {
+  return document.body.textContent ?? ''
+}
+
+/** The element with this accessible name or text. Throws with the page text when missing. */
+export function find(selector: string, name: string | RegExp, within: ParentNode = document): HTMLElement {
+  const matches = (value: string) => typeof name === 'string' ? value.trim() === name : name.test(value)
+  const element = Array.from(within.querySelectorAll<HTMLElement>(selector))
+    .find(el => matches(el.getAttribute('aria-label') ?? el.textContent ?? ''))
+  if (!element) throw new Error(`No ${selector} named ${String(name)} in: ${text().slice(0, 600)}`)
+  return element
+}
+
+export async function click(element: Element, init: MouseEventInit = {}) {
+  await act(async () => {
+    const options = { bubbles: true, cancelable: true, button: 0, ...init }
+    element.dispatchEvent(new MouseEvent('mousedown', options))
+    element.dispatchEvent(new MouseEvent('mouseup', options))
+    element.dispatchEvent(new MouseEvent('click', options))
+  })
+  await settle()
+}
+
+export async function doubleClick(element: Element) {
+  await act(async () => { element.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })) })
+  await settle()
+}
+
+export async function focus(element: HTMLElement) {
+  await act(async () => { element.focus() })
+}
+
+/** Press a key the way a browser reports it. Returns whether the app handled it. */
+export async function press(init: KeyboardEventInit & { key: string }, target: Element = document.activeElement ?? document.body) {
+  const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+  await act(async () => { target.dispatchEvent(event) })
+  await settle()
+  return event.defaultPrevented
+}
+
+export async function type(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  await act(async () => {
+    const prototype = input instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype
+    Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(input, value)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await settle()
+}
+
+export function rowIds(): string[] {
+  return Array.from(document.querySelectorAll('[data-issue-row]')).map(el => el.getAttribute('data-issue-row')!)
+}
+
+export function row(id: string): HTMLElement {
+  const element = document.querySelector<HTMLElement>(`[data-issue-row="${id}"]`)
+  if (!element) throw new Error(`No row ${id}; rows are ${rowIds().join(', ')}`)
+  return element
+}

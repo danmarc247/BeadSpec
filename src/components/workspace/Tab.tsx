@@ -53,7 +53,7 @@ export function Tab({ taskId, paneId, label, isPreview, isActive, onContextMenu 
       ].join(' ')}
     >
       {isDoc && <span className="text-(--color-fg-subtle) text-xs leading-none">·</span>}
-      <span className="max-w-[160px] truncate">{label}</span>
+      <span title={label === taskId ? taskId : `${label} (${taskId})`} className="max-w-[160px] truncate">{label}</span>
       <IconButton
         label="Close tab"
         onClick={handleClose}

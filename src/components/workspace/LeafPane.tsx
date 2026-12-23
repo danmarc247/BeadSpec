@@ -1,12 +1,15 @@
 // LeafPane — composes TabBar + TaskDetailPanel for a single pane slot.
+import { useQueries } from '@tanstack/react-query'
+import { commands, unwrap } from '../../ipc'
 import { useWorkspaceStore } from '../../stores/workspace'
+import { useTasks } from '../../hooks/useTasks'
 import { useActiveProject } from '../../hooks/useProject'
 import { TabBar } from './TabBar'
 import { TaskDetailPanel } from '../task-detail/TaskDetailPanel'
 import { OpenSpecDocPanel } from './OpenSpecDocPanel'
 import { EpicDashboard } from '../epic-dashboard/EpicDashboard'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
-import type { LeafPane as LeafPaneType, TabId } from '../../utils/paneTree'
+import { parseDocTabId, type LeafPane as LeafPaneType, type TabId } from '../../utils/paneTree'
 import { useDroppable } from '@dnd-kit/core'
 import { useDragActive } from './WorkspaceDndProvider'
 import { Button } from '../ui/Button'
@@ -50,14 +53,6 @@ export function LeafPane({ node, isRoot = false }: LeafPaneProps) {
       </div>
     </div>
   )
-}
-
-function parseDocTabId(id: string): { change: string; artifact: string } | null {
-  if (!id.startsWith('doc:')) return null
-  const rest = id.slice(4)
-  const colonIdx = rest.indexOf(':')
-  if (colonIdx === -1) return null
-  return { change: rest.slice(0, colonIdx), artifact: rest.slice(colonIdx + 1) }
 }
 
 function ActiveTab({ tab, paneId }: { tab: TabId; paneId: string }) {
@@ -118,23 +113,22 @@ export function EmptyPlaceholder({ paneId, isRoot }: { paneId: string; isRoot: b
   )
 }
 
+/** Titles for the tab bar, from what is already loaded. An issue still loading shows its id. */
 function useTabTitles(tabs: TabId[], project: string | null): { taskId: string; title: string }[] {
-  // Read task titles from the TanStack Query cache — no extra fetches.
-  // The task list populates these entries; worst case we show the tab id.
-  const { getQueryData } = (window as unknown as { __REACT_QUERY_CLIENT__?: { getQueryData: <T>(key: unknown[]) => T | undefined } }).__REACT_QUERY_CLIENT__ ?? {}
-  return tabs.map((tab) => {
-    const tabId = tab.id
-    let title = tabId
-    try {
-      if (getQueryData && tab.kind === 'task') {
-        const cached = getQueryData<{ title: string }>(['task', project, tabId])
-        if (cached?.title) title = cached.title
-      } else if (tab.kind === 'doc') {
-        title = `${tab.change}/${tab.artifact.split('/').pop() ?? tab.artifact}`
-      } else if (tab.kind === 'epic') {
-        title = `${tab.change} · dashboard`
-      }
-    } catch { /* ignore */ }
-    return { taskId: tabId, title }
+  const { allTasks } = useTasks()
+  // Observe the detail of each open issue without fetching, so an edited title shows at once.
+  const details = useQueries({
+    queries: tabs.map((tab) => ({
+      queryKey: ['task', project, tab.id],
+      queryFn: () => unwrap(commands.getTask(project!, tab.id)),
+      enabled: false,
+    })),
+  })
+  return tabs.map((tab, i) => {
+    if (tab.kind === 'epic') return { taskId: tab.id, title: `${tab.change} · dashboard` }
+    const doc = tab.kind === 'doc' ? tab : parseDocTabId(tab.id)
+    if (doc) return { taskId: tab.id, title: `${doc.change}/${doc.artifact.split('/').pop() ?? doc.artifact}` }
+    const title = details[i].data?.title ?? allTasks.find((t) => t.id === tab.id)?.title
+    return { taskId: tab.id, title: title ?? tab.id }
   })
 }

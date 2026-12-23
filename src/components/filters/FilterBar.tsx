@@ -8,6 +8,8 @@ import {
   parseFilterDimensions,
   detectDimensionGroups,
   countsExcludingDim,
+  hasActiveFilters,
+  type ActiveFilters,
   serializeGroupConfig,
   deserializeGroupConfig,
   type GroupConfig,
@@ -17,22 +19,14 @@ import { useAppState } from '../../contexts/HashStateContext'
 import { useWorkspaceContext } from '../../hooks/useProject'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import type { Task } from '../../bindings'
+import { PRIORITIES, priorityLabel } from '../../lib/priority'
+import { statusLabel, statusesInUse } from '../../lib/status'
+import type { TaskView } from '../../lib/taskView'
 
 // ─── Structural label prefixes excluded from grouping sub-menu ────────────────
 const STRUCTURAL_PREFIXES = new Set(['worker'])
 
-const STATUS_OPTIONS = [
-  { value: 'open',        label: 'Open' },
-  { value: 'in_progress', label: 'In Progress' },
-  { value: 'blocked',     label: 'Blocked' },
-  { value: 'closed',      label: 'Closed' },
-]
-const PRIORITY_OPTIONS = [
-  { value: '1', label: 'P1 Critical' },
-  { value: '2', label: 'P2 High' },
-  { value: '3', label: 'P3 Medium' },
-  { value: '4', label: 'P4 Low' },
-]
+const PRIORITY_OPTIONS = PRIORITIES.map(p => ({ value: String(p.value), label: priorityLabel(p.value) }))
 
 // Colors per cluster name for chips
 const CLUSTER_CHIP_COLORS: Record<string, string> = {
@@ -278,32 +272,35 @@ function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
 // ─── FilterBar ────────────────────────────────────────────────────────────────
 
 interface FilterBarProps {
-  allTasks: Task[]
-  visibleTasks: Task[]
+  view: TaskView
 }
 
-export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
+export function FilterBar({ view }: FilterBarProps) {
   const { state, setState } = useAppState()
-  const activeFilters: Record<string, string[] | string> = state.filters ?? {}
+  const { filters: activeFilters, candidates, projectTasks, visible } = view
   const [filtersOpen, setFiltersOpen] = useState(false)
   const workspaceContext = useWorkspaceContext()
   const rufloEnabled = useFeatureFlag('ruflo')
 
-  // workspaceScope: 'on' unless explicitly set to 'off' in hash
-  const workspaceScope = state.workspaceScope === 'off' ? 'off' : 'on'
+  const workspaceScope = view.scopeApplied ? 'on' : 'off'
   const toggleWorkspaceScope = () => {
     setState({ workspaceScope: workspaceScope === 'on' ? 'off' : undefined })
   }
 
-  // All possible label-prefix dimensions (from all tasks)
-  const allLabels = useMemo(() => allTasks.flatMap(t => t.labels), [allTasks])
+  // All possible label-prefix dimensions, whatever the scope and filters are
+  const allLabels = useMemo(() => projectTasks.flatMap(t => t.labels), [projectTasks])
   const { dimensions: rawDimensions } = useMemo(() => parseFilterDimensions(allLabels), [allLabels])
   const dimensions = useMemo(
     () => rufloEnabled ? rawDimensions : rawDimensions.filter(d => !d.key.toLowerCase().includes('ruflo')),
     [rawDimensions, rufloEnabled],
   )
   const groups = useMemo(() => detectDimensionGroups(dimensions), [dimensions])
-
+  const statusOptions = useMemo(
+    () => statusesInUse(projectTasks.map(t => t.status)).map(value => ({ value, label: statusLabel(value) })),
+    [projectTasks],
+  )
+  const statusCounts = useMemo(() => countsExcludingDim(candidates, activeFilters, 'status'), [candidates, activeFilters])
+  const priorityCounts = useMemo(() => countsExcludingDim(candidates, activeFilters, 'priority'), [candidates, activeFilters])
 
   const toggle = (dim: string, value: string) => {
     const raw = activeFilters[dim]
@@ -311,7 +308,7 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
     const next = current.includes(value)
       ? current.filter(v => v !== value)
       : [...current, value]
-    const updated: Record<string, string[] | string> = { ...activeFilters }
+    const updated = { ...state.filters }
     if (next.length) updated[dim] = next
     else delete updated[dim]
     setState({ filters: updated })
@@ -350,7 +347,7 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
       {/* Row A: Scope + Search */}
       <div className="flex items-center gap-1.5 px-3 pt-2 pb-1">
         {/* Workspace scope chip — leftmost, only shown for git projects */}
-        {workspaceContext !== null && (
+        {workspaceContext !== null && view.scopeUsable && (
           <Tooltip
             label="Workspace scope"
             description={workspaceScope === 'on'
@@ -362,6 +359,7 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
               variant="secondary"
               size="xs"
               onClick={toggleWorkspaceScope}
+              aria-pressed={workspaceScope === 'on'}
               className={[
                 'flex-shrink-0 rounded-lg px-2.5 py-1.5',
                 workspaceScope === 'on'
@@ -385,7 +383,7 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
             placeholder="Search…"
             value={searchValue}
             onChange={e => {
-              const updated: Record<string, string[] | string> = { ...activeFilters }
+              const updated = { ...state.filters }
               if (e.target.value) updated.search = e.target.value
               else delete updated.search
               setState({ filters: updated })
@@ -396,14 +394,14 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
       </div>
 
       {/* Row B: Dropdowns + Clear */}
-      <div className="flex items-center gap-1.5 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-1.5 px-3 py-2">
         {/* Status */}
         <FilterPill
           label="Status"
-          options={STATUS_OPTIONS}
+          options={statusOptions}
           active={Array.isArray(activeFilters.status) ? activeFilters.status as string[] : []}
           onToggle={v => toggle('status', v)}
-          counts={countsExcludingDim(allTasks, activeFilters, 'status')}
+          counts={statusCounts}
         />
 
         {/* Priority */}
@@ -412,7 +410,7 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
           options={PRIORITY_OPTIONS}
           active={Array.isArray(activeFilters.priority) ? activeFilters.priority as string[] : []}
           onToggle={v => toggle('priority', v)}
-          counts={countsExcludingDim(allTasks, activeFilters, 'priority')}
+          counts={priorityCounts}
         />
 
         {/* More filters button */}
@@ -448,7 +446,7 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
               <FiltersPopover
                 groups={groups}
                 activeFilters={activeFilters}
-                allTasks={allTasks}
+                allTasks={candidates}
                 onToggle={toggle}
               />
             </Popover.Content>
@@ -456,10 +454,10 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
         )}
 
         {/* Group by dropdown */}
-        <GroupByDropdown allTasks={allTasks} visibleTasks={visibleTasks} />
+        <GroupByDropdown allTasks={projectTasks} visibleTasks={visible} />
 
         {/* Clear all — shown if any filter or group is active */}
-        {(Object.values(activeFilters).some(v => Array.isArray(v) ? v.length > 0 : !!v) || groupByConfig !== null) && (
+        {(hasActiveFilters(activeFilters) || groupByConfig !== null) && (
           <Button
             variant="ghost"
             size="xs"
@@ -493,6 +491,48 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
           ))}
         </div>
       )}
+
+      <ListNotices view={view} />
+    </div>
+  )
+}
+
+/** Says what is kept out of the list, with the control that brings it back. */
+function ListNotices({ view }: { view: TaskView }) {
+  const { state, setState } = useAppState()
+  const { hiddenByScope, systemCount } = view
+  const showSystem = state.systemItems === 'on'
+  if (hiddenByScope === 0 && systemCount === 0) return null
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 text-xs text-(--color-fg-subtle)">
+      {hiddenByScope > 0 && (
+        <span role="status" className="flex items-center gap-1.5">
+          {hiddenByScope} {hiddenByScope === 1 ? 'issue' : 'issues'} hidden by Workspace scope
+          <Button variant="link" size="xs" onClick={() => setState({ workspaceScope: 'off' })} className="h-auto p-0">
+            Show all
+          </Button>
+        </span>
+      )}
+      {systemCount > 0 && (
+        <Button
+          variant="ghost"
+          size="xs"
+          role="switch"
+          aria-checked={showSystem}
+          title="Gates, molecules, wisps, templates and other records Beads keeps for itself"
+          onClick={() => setState({ systemItems: showSystem ? undefined : 'on' })}
+          className="h-auto gap-1.5 border-0 px-0 py-0 font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg)"
+        >
+          <span
+            aria-hidden
+            className={`relative h-3 w-5 flex-shrink-0 rounded-full transition-colors ${showSystem ? 'bg-(--color-accent)' : 'bg-(--color-border-strong)'}`}
+          >
+            <span className={`absolute left-0.5 top-0.5 h-2 w-2 rounded-full bg-(--color-bg) transition-transform ${showSystem ? 'translate-x-2' : ''}`} />
+          </span>
+          Show system items ({systemCount})
+        </Button>
+      )}
     </div>
   )
 }
@@ -512,7 +552,7 @@ function FiltersPopover({
   onToggle,
 }: {
   groups: ReturnType<typeof detectDimensionGroups>
-  activeFilters: Record<string, string[] | string>
+  activeFilters: ActiveFilters
   allTasks: Task[]
   onToggle: (dim: string, value: string) => void
 }) {
@@ -643,7 +683,7 @@ function DimSection({
                     <Icon name="Check" size="sm" className="h-2 w-2 text-white" />
                   )}
                 </span>
-                <span className="flex-1 truncate">{val}</span>
+                <span className="flex-1 truncate text-left">{val}</span>
                 <span className={`text-[10px] tabular-nums ${count === 0 ? 'text-neutral-800' : 'text-(--color-fg-subtle)'}`}>
                   {count}
                 </span>
@@ -672,29 +712,18 @@ function FilterPill({
   const [open, setOpen] = useState(false)
 
   const activeCount = active.length
-  const allDisabled = options.every(o => (counts[o.value] ?? 0) === 0 && !active.includes(o.value))
-
-  // Three-bucket sort: active first, then available (count > 0), then disabled
-  const sortedOptions = [
-    ...options.filter(o => active.includes(o.value)),
-    ...options.filter(o => !active.includes(o.value) && (counts[o.value] ?? 0) > 0),
-    ...options.filter(o => !active.includes(o.value) && (counts[o.value] ?? 0) === 0),
-  ]
 
   return (
-    <Popover.Root open={open && !allDisabled} onOpenChange={setOpen}>
+    <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
         <Button
           variant="secondary"
           size="xs"
-          disabled={allDisabled}
           className={[
             'rounded-lg px-2.5 py-1.5',
-            allDisabled
-              ? 'border-(--color-border) text-(--color-fg-subtle) bg-(--color-surface-hi)/60 cursor-not-allowed opacity-50'
-              : activeCount
-                ? 'border-blue-500/70 text-blue-300 bg-blue-900/20'
-                : 'border-(--color-border-strong)/50 text-(--color-fg-muted) hover:border-neutral-500 hover:text-(--color-fg-muted) bg-(--color-surface-hi)/60',
+            activeCount
+              ? 'border-blue-500/70 text-blue-300 bg-blue-900/20'
+              : 'border-(--color-border-strong)/50 text-(--color-fg-muted) hover:border-neutral-500 hover:text-(--color-fg-muted) bg-(--color-surface-hi)/60',
           ].join(' ')}
         >
           <span>{label}</span>
@@ -713,24 +742,22 @@ function FilterPill({
 
       <Popover.Content align="start" className="min-w-40 rounded-xl border-(--color-border) bg-(--color-bg) p-0 shadow-2xl">
         <div className="py-1.5">
-          {sortedOptions.map(opt => {
+          {options.map(opt => {
             const count = counts[opt.value] ?? 0
             const isActive = active.includes(opt.value)
-            const disabled = count === 0 && !isActive
             return (
               <Button
                 key={opt.value}
                 variant="ghost"
                 size="xs"
-                onClick={() => !disabled && onToggle(opt.value)}
-                disabled={disabled}
+                role="checkbox"
+                aria-checked={isActive}
+                onClick={() => onToggle(opt.value)}
                 className={[
                   'h-auto w-full justify-start gap-2 rounded-none border-0 px-3 py-1.5 font-normal',
-                  disabled
-                    ? 'text-neutral-700 cursor-not-allowed opacity-50'
-                    : isActive
-                      ? 'text-blue-300 hover:bg-blue-900/20'
-                      : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)/40',
+                  isActive
+                    ? 'text-blue-300 hover:bg-blue-900/20'
+                    : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)/40',
                 ].join(' ')}
               >
                 <span className={[
@@ -741,8 +768,8 @@ function FilterPill({
                     <Icon name="Check" size="sm" className="h-2 w-2 text-white" />
                   )}
                 </span>
-                <span className="flex-1 capitalize">{opt.label}</span>
-                <span className={`text-[10px] tabular-nums ${count === 0 ? 'text-neutral-700' : 'text-(--color-fg-subtle)'}`}>
+                <span className="flex-1 text-left">{opt.label}</span>
+                <span className={`text-[10px] tabular-nums text-(--color-fg-subtle) ${count === 0 ? 'opacity-60' : ''}`}>
                   {count}
                 </span>
               </Button>
