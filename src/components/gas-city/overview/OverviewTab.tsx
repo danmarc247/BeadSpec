@@ -1,4 +1,4 @@
-import type { AttentionItem, AttentionKind, CityOverview, OrderRow, WorkingItem } from '../../../bindings'
+import type { AttentionItem, AttentionKind, CityOverview, CityState, OrderRow, WorkingItem } from '../../../bindings'
 import { cn } from '../../../lib/cn'
 import { formatRelative } from '../../../lib/format/date'
 import { Card } from '../../ui/Card'
@@ -34,13 +34,13 @@ export function OverviewTab() {
       {data => {
         const known = !data.info.needs_details
         return <>
-          <Summary data={data} places={places} />
+          <Summary data={data} places={places} listed={agents.data?.total ?? 0} />
           <div className={cn('grid gap-4', known && 'lg:grid-cols-2')}>
             {known && (
               <Attention title="Needs you" icon="Hand" items={data.needs_you} total={data.needs_you_total} nothing={live ? 'Nothing is waiting for you.' : data.unread_mail === 0 ? 'No unread mail for you.' : 'Not known.'} />
             )}
             {(known || data.stuck_total > 0) && (
-              <Attention title="Stuck or failing" icon="TriangleAlert" items={[...data.stuck, ...failedOrders]} total={data.stuck_total + failedOrders.length} nothing={!live ? 'No rig is missing. The rest is only checked while the city runs.' : orders.isLoading ? 'Nothing so far. Still checking the orders.' : 'Nothing looks stuck.'} />
+              <Attention title="Stuck or failing" icon="TriangleAlert" items={[...data.stuck, ...failedOrders]} total={data.stuck_total + failedOrders.length} nothing={nothingStuck(city.state, orders.isLoading)} />
             )}
           </div>
           <CityMap places={places} loading={agents.isPending} known={live || !agents.data?.info.needs_details} />
@@ -57,10 +57,12 @@ export function OverviewTab() {
   )
 }
 
-function Summary({ data, places }: { data: CityOverview; places: District[] }) {
+function Summary({ data, places, listed }: { data: CityOverview; places: District[]; listed: number }) {
   const { openTab } = useCity()
   const { agents, work } = data
   const unknown = 'Unknown'
+  // The city's own count leaves out agents that start on demand.
+  const total = Math.max(agents?.total ?? 0, listed)
   return (
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-5 pt-4">
@@ -75,7 +77,7 @@ function Summary({ data, places }: { data: CityOverview; places: District[] }) {
         <CitySkyline buildings={skyline(places)} label={skylineLabel(places)} />
       </div>
       {!data.info.needs_details && <dl className="grid grid-cols-2 border-t border-(--color-border) md:grid-cols-4">
-        <Stat icon="Bot" label="Agents running" value={agents ? `${agents.running}` : unknown} detail={agents ? `of ${agents.total}, with built-in helpers` : undefined} onClick={() => openTab('agents')} />
+        <Stat icon="Bot" label="Agents running" value={agents ? `${agents.running}` : unknown} detail={agents ? `of ${total}, with built-in helpers` : undefined} onClick={() => openTab('agents')} />
         <Stat icon="CircleDot" label="Beads in progress" value={work ? `${work.in_progress}` : unknown} detail={work ? `${work.ready} ready to start` : undefined} />
         <Stat icon="Mail" label="Unread mail for you" value={data.unread_mail === null ? unknown : `${data.unread_mail}`} onClick={() => openTab('mail')} />
         <Stat icon="FolderGit2" label="Rigs" value={`${data.rig_count}`} detail="projects in this city" onClick={() => openTab('rigs')} />
@@ -84,10 +86,20 @@ function Summary({ data, places }: { data: CityOverview; places: District[] }) {
   )
 }
 
+/** Claims, runs and orders are only read from a city that runs on this computer. */
+function nothingStuck(state: CityState, checkingOrders: boolean): string {
+  if (state === 'remote') return 'No rig is missing. The rest cannot be checked from this computer.'
+  if (state !== 'running') return 'No rig is missing. The rest is only checked while the city runs.'
+  return checkingOrders ? 'Nothing so far. Still checking the orders.' : 'Nothing looks stuck.'
+}
+
 function headline({ info, agents, needs_you_total, working }: CityOverview, places: District[]): string {
   if (info.state !== 'running') {
     const own = places.reduce((sum, place) => sum + place.agents.length, 0)
-    return own === 0 ? 'No agents set up yet' : `${own} ${own === 1 ? 'agent' : 'agents'} set up, none running`
+    if (own === 0) return 'No agents set up yet'
+    const setUp = `${own} ${own === 1 ? 'agent' : 'agents'} set up`
+    if (agents && agents.running > 0) return `${setUp}, ${agents.running} running with the built-in helpers`
+    return agents || info.state === 'stopped' || info.state === 'supervisor_off' ? `${setUp}, none running` : setUp
   }
   if (agents?.running === 0) return `${info.city_name} is running, but no agent is`
   const busy = working.filter(item => item.live).length

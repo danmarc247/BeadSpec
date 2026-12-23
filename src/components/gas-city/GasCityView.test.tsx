@@ -65,6 +65,7 @@ describe('a running city', () => {
   it('says what needs you, what is stuck and who works on what', async () => {
     const calls = await show(running)
     expect(text()).toContain('2 things need you, 1 agent is working on a bead')
+    expect(text()).toContain('of 10, with built-in helpers')
     expect(text()).toContain('Need a decision')
     expect(text()).toContain('Rig beta is missing')
     expect(button('Open Refactor session store, al-di9')).toBeTruthy()
@@ -243,7 +244,18 @@ describe('other situations', () => {
     await show({ ...stopped, list_gas_cities: withState('remote', remote), get_city_overview: { ...stopped.get_city_overview, info: info('remote') } })
     expect(text()).toContain('This city is on dev@host:2222')
     expect(text()).toContain('only work on the computer itself')
+    // Reading its files does not tell whether it runs.
+    expect(text()).toContain('4 agents set up')
+    expect(text()).not.toContain('none running')
     expect(button('Load the overview')).toBeTruthy()
+  })
+
+  it('counts the running agents of a city on another computer once they are read', async () => {
+    const remote = 'ssh://dev@host:2222/srv/city'
+    const overview = { ...running.get_city_overview, stuck: [], stuck_total: 0, info: { ...info('remote'), needs_details: false, source: 'cli' } }
+    await show({ ...running, list_gas_cities: withState('remote', remote), get_city_overview: overview })
+    expect(text()).toContain('5 agents set up, 7 running with the built-in helpers')
+    expect(text()).toContain('No rig is missing. The rest cannot be checked from this computer.')
   })
 
   it('lets the user choose when the project is in two cities', async () => {
