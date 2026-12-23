@@ -116,6 +116,14 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'keyboard-shortcuts',
+    prepare: async page => {
+      await expect(issueRow(page, ISSUE.title)).toBeVisible()
+      await page.keyboard.press('Shift+?')
+      await expect(page.getByRole('dialog', { name: 'Keyboard Shortcuts' })).toBeVisible()
+    },
+  },
+  {
     name: 'settings',
     prepare: async page => {
       await expect(issueRow(page, ISSUE.title)).toBeVisible()
