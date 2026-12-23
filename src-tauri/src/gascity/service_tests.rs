@@ -1018,6 +1018,14 @@ async fn both_views_list_the_workers_that_do_not_get_on() {
     let gas = machine.gas_city();
     let overview = gas.overview(&machine.city(), false).await.unwrap();
     let needs = gas.needs_you(&machine.city()).await.unwrap();
+    assert_eq!(overview.needs_you.len(), 1, "the same mail, three times");
+    assert_eq!(
+        overview.needs_you[0].detail.as_deref(),
+        Some("Mail from alpha/codex, 3 times")
+    );
+    assert_eq!(overview.needs_you[0].target.as_deref(), Some("dc-wisp-9yt"));
+    assert_eq!(overview.unread_mail, Some(3));
+    assert_eq!(needs.mail.len(), 3, "each has to be marked as read");
     for stuck in [&overview.stuck, &needs.stuck] {
         let tasks: Vec<_> = stuck
             .iter()

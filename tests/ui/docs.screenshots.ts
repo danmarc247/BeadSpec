@@ -258,6 +258,14 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'gas-city-stuck',
+    prepare: async page => {
+      await openView(page, 'Needs you')
+      await page.getByRole('button', { name: /harbor-h1w is not picked up/ }).click()
+      await expect(page.getByText('The worker cannot read its tasks')).toBeVisible()
+    },
+  },
+  {
     name: 'command-palette',
     prepare: async page => {
       await expect(issueRow(page, ISSUE.title)).toBeVisible()

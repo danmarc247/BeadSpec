@@ -1105,10 +1105,29 @@ fn needs_you(sessions: &[SessionRow], mail: &[MailRow]) -> Vec<AttentionItem> {
             worker: None,
         })
     });
-    let mail = mail.iter().map(|message| AttentionItem {
+    // An agent that is started again and again writes the same mail each time. Newest first.
+    let mut letters: Vec<(&MailRow, usize)> = Vec::new();
+    let mut first: HashMap<(&str, String), usize> = HashMap::new();
+    for message in mail {
+        let words: Vec<_> = message.subject.split_whitespace().collect();
+        let subject = words.join(" ").to_lowercase();
+        let has_subject = subject != "(no subject)";
+        let place = *first
+            .entry((&message.from, subject))
+            .or_insert(letters.len());
+        match letters.get_mut(place) {
+            Some((_, times)) if has_subject => *times += 1,
+            _ => letters.push((message, 1)),
+        }
+    }
+    let mail = letters.into_iter().map(|(message, times)| AttentionItem {
         kind: AttentionKind::Mail,
         title: message.subject.clone(),
-        detail: Some(format!("Mail from {}", message.from)),
+        detail: Some(match times {
+            1 => format!("Mail from {}", message.from),
+            2 => format!("Mail from {}, twice", message.from),
+            _ => format!("Mail from {}, {times} times", message.from),
+        }),
         bead: Some(message.bead.clone()),
         at: message.created_at.clone(),
         target: Some(message.bead.id.clone()),

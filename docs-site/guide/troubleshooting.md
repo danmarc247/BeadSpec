@@ -44,6 +44,12 @@ The activity feed contains retained journal and session activity, bounded to sev
 2. If installed, check **Settings → Binary Paths → ruflo** or ensure `ruflo` is on your PATH.
 3. If not installed, the panel intentionally hides — see [Integrations → Ruflo](/guide/integrations#ruflo).
 
+## A Gas City agent does not start on its task
+
+**Symptom**: The agent looks active or idle, but the issue stays open. Or the agent sends the same “BLOCKED” mail again and again.
+
+**Fix**: See [Agents that do not get on](/guide/features/gas-city#agents-that-do-not-get-on).
+
 ## Launch at login doesn't work
 
 **Symptom**: "Launch at login" has no effect.

@@ -462,6 +462,62 @@ describe('Gas City', () => {
     expect(document.querySelector('article')?.textContent).toContain('session attach s-1')
   })
 
+  const blocked = (id: string, minute: number) => ({ id, rig: null, from: 'harbor/codex', subject: 'BLOCKED: Cannot commit', body: `Text of ${id}`, at: `2026-12-23T07:${minute}:00Z` })
+  const mailbox = () => {
+    const unread = new Map([blocked('m-3', 30), blocked('m-2', 20), blocked('m-1', 10)].map(message => [message.id, message]))
+    const all = new Map(unread)
+    return handlers({
+      get_city_needs: () => ({ ...cityNeeds, questions: [], mail: [...unread.values()] }),
+      mark_city_mail: ({ mailId, read }) => { if (read) unread.delete(String(mailId)); else unread.set(String(mailId), all.get(String(mailId))!); return null },
+      reply_to_city_mail: ({ mailId }) => { unread.delete(String(mailId)); return true },
+    })
+  }
+
+  it('lists the same mail once, with every text, and marks all of them as read', async () => {
+    const app = await renderApp({ hash: VIEW, handlers: mailbox() })
+    expect(listed()).toEqual(['BLOCKED: Cannot commit'])
+    for (const id of ['m-3', 'm-2', 'm-1']) expect(document.querySelector('article')?.textContent).toContain(`Text of ${id}`)
+    await click(find('button', 'Mark all 3 as read'))
+    expect(asked(app, 'mark_city_mail').map(({ mailId, read }) => [mailId, read])).toEqual([['m-3', true], ['m-2', true], ['m-1', true]])
+    expect(listed()).toEqual([])
+    await click(find('button', 'Undo'))
+    expect(asked(app, 'mark_city_mail').slice(3).map(({ mailId, read }) => [mailId, read])).toEqual([['m-3', false], ['m-2', false], ['m-1', false]])
+    expect(listed()).toEqual(['BLOCKED: Cannot commit'])
+  })
+
+  it('replies once, to the newest of them', async () => {
+    const app = await renderApp({ hash: VIEW, handlers: mailbox() })
+    await typeText(box(), 'Commits are allowed now')
+    await click(find('button', 'Send reply'))
+    expect(asked(app, 'reply_to_city_mail').map(({ mailId }) => mailId)).toEqual(['m-3'])
+    expect(asked(app, 'mark_city_mail').map(({ mailId }) => mailId)).toEqual(['m-2', 'm-1'])
+    expect(listed()).toEqual([])
+  })
+
+  const attention: CityNeeds['stuck'][number] = {
+    kind: 'worker', title: 'h-7 is not picked up', detail: 'It was given to harbor/codex, which stopped 6 times in 15 minutes without claiming it.', at: '2026-12-23T07:00:00Z',
+    target: 's-9', bead: { id: 'h-7', title: 'Print the plan', status: 'open', issue_type: 'task', rig: 'harbor', project_path: PROJECT },
+    worker: { problem: 'replaced', agent: 'harbor/codex', stops: 6, waiting: 0, provider: 'Codex CLI', is_codex: true, model: 'gpt-5.5', sandboxed: true, evidence: ['task_unreadable'] },
+  }
+
+  it('says why a worker may not start on its task, and what to do', async () => {
+    await renderApp({ hash: VIEW, handlers: handlers({ get_city_needs: () => ({ ...cityNeeds, questions: [], stuck: [attention] }) }) })
+    expect(listed()).toEqual(['h-7 is not picked up'])
+    const causes = [...document.querySelectorAll('article ol > li')].map(el => el.firstElementChild?.textContent)
+    expect(causes).toEqual(['The worker cannot read its tasks · found in the data', 'Its account cannot use the model · possible', 'It asks something in its terminal · possible'])
+    const detail = document.querySelector('article')?.textContent
+    expect(detail).toContain('prefix_rule(pattern=["bd"], decision="allow")')
+    expect(detail).toContain('session attach s-9')
+  })
+
+  it('keeps commands behind a click for managers', async () => {
+    await renderApp({ hash: VIEW, modules: { preset: 'pm', role: 'manager', enableGitCodeViews: false }, handlers: handlers({ get_city_needs: () => ({ ...cityNeeds, questions: [], stuck: [attention] }) }) })
+    const visible = document.querySelector('article')!.cloneNode(true) as HTMLElement
+    visible.querySelectorAll('details').forEach(el => el.remove())
+    expect(visible.textContent).toContain('A developer has to give it access to the task list.')
+    expect(visible.textContent).not.toMatch(/prefix_rule|gc --city/)
+  })
+
   it('is not asked when the module is off', async () => {
     const app = await renderApp({
       hash: VIEW, handlers: handlers(), modules: { enableGasCity: false, enableOpenSpec: false, enableGitCodeViews: false },
