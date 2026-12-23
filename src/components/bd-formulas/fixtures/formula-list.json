@@ -1,0 +1,50 @@
+[
+  {
+    "name": "incident-review",
+    "type": "workflow",
+    "description": "Timeline, causes and follow-up issues",
+    "source": "/projects/harbor/.beads/formulas/incident-review.formula.json",
+    "steps": 3,
+    "vars": 0
+  },
+  {
+    "name": "mol-do-work",
+    "type": "workflow",
+    "description": "Simple work formula — read the bead, do what it says, c...",
+    "source": "/projects/harbor/.beads/formulas/mol-do-work.formula.toml",
+    "steps": 2,
+    "vars": 1
+  },
+  {
+    "name": "release-checklist",
+    "type": "workflow",
+    "description": "Tag, build, publish and announce a release",
+    "source": "/projects/harbor/.beads/formulas/release-checklist.formula.json",
+    "steps": 4,
+    "vars": 1
+  },
+  {
+    "name": "review-steps",
+    "type": "expansion",
+    "description": "Adds a review and a fix step after a step",
+    "source": "/projects/harbor/.beads/formulas/review-steps.formula.json",
+    "steps": 0,
+    "vars": 0
+  },
+  {
+    "name": "security-gate",
+    "type": "aspect",
+    "description": "Asks for a security check before every publish step",
+    "source": "/home/dev/.beads/formulas/security-gate.formula.json",
+    "steps": 0,
+    "vars": 0
+  },
+  {
+    "name": "weekly-triage",
+    "type": "workflow",
+    "description": "",
+    "source": "/home/dev/.beads/formulas/weekly-triage.formula.json",
+    "steps": 1,
+    "vars": 2
+  }
+]
