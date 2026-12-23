@@ -13,12 +13,15 @@ const PATCH_LIMIT: usize = 4 * 1024 * 1024;
 
 /// How every diff is made. Merges are compared with the branch they were merged into.
 /// `--no-ext-diff` and `--no-textconv` keep git from starting programs that the project or
-/// the user configured.
+/// the user configured, and `-O/dev/null` from reading a file that sorts the output.
 const SHOW: &[&str] = &[
     "show",
     "--format=",
     "--no-ext-diff",
     "--no-textconv",
+    "--no-color",
+    "-O/dev/null",
+    "--ignore-submodules=none",
     "-m",
     "--first-parent",
     "-M",
@@ -373,7 +376,32 @@ pub(super) fn parse_patch(text: &str, mut budget: u32) -> Vec<(ChangedFile, File
             file.is_binary = true;
         }
     }
-    files
+    join_type_changes(files)
+}
+
+/// When a file becomes a link, or the other way round, git writes two patches for its path:
+/// one that deletes it and one that adds it.
+fn join_type_changes(files: Vec<(ChangedFile, FilePatch)>) -> Vec<(ChangedFile, FilePatch)> {
+    let mut joined: Vec<(ChangedFile, FilePatch)> = Vec::with_capacity(files.len());
+    for (file, patch) in files {
+        match joined.last_mut() {
+            Some((last, all))
+                if last.path == file.path
+                    && last.status == FileStatus::Deleted
+                    && file.status == FileStatus::Added =>
+            {
+                last.status = FileStatus::TypeChanged;
+                last.is_binary |= file.is_binary;
+                last.additions += file.additions;
+                last.deletions += file.deletions;
+                all.hunks.extend(patch.hunks);
+                all.shown_lines += patch.shown_lines;
+                all.total_lines += patch.total_lines;
+            }
+            _ => joined.push((file, patch)),
+        }
+    }
+    joined
 }
 
 fn mark_no_newline(patch: &mut FilePatch, last_kept: bool) {

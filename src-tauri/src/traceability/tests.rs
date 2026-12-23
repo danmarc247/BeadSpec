@@ -350,6 +350,54 @@ async fn a_merge_shows_what_it_brought_in() {
 }
 
 #[tokio::test]
+async fn git_settings_do_not_change_what_is_shown() {
+    let repo = Repo::new();
+    repo.write("a.txt", "one\n");
+    let first = repo.commit("Start");
+    repo.git(&["checkout", "-q", "-b", "side"]);
+    repo.write("a.txt", "two\n");
+    repo.git(&["add", "a.txt"]);
+    let module = format!("160000,{first},module");
+    repo.git(&["update-index", "--add", "--cacheinfo", &module]);
+    repo.git(&["commit", "-q", "-m", "Change"]);
+    let change = repo.git(&["rev-parse", "HEAD"]);
+    repo.git(&["checkout", "-q", "main"]);
+    repo.git(&["merge", "-q", "--no-ff", "side"]);
+    let merge = repo.git(&["rev-parse", "HEAD"]);
+    for (name, value) in [
+        ("color.diff", "always"),
+        ("diff.orderFile", "/missing/order"),
+        ("log.diffMerges", "combined"),
+        ("diff.ignoreSubmodules", "all"),
+    ] {
+        repo.git(&["config", name, value]);
+        for hash in [&change, &merge] {
+            let listed = commit_files(&repo.workspace(), hash).await.unwrap();
+            assert_eq!(listed.total, 2, "{name}");
+            assert_eq!(repo.patch(hash, "a.txt").await.total_lines, 2, "{name}");
+        }
+        repo.git(&["config", "--unset", name]);
+    }
+}
+
+#[tokio::test]
+async fn a_file_that_became_a_link_shows_both_sides() {
+    let repo = Repo::new();
+    repo.write("a", "one\n");
+    repo.commit("Start");
+    std::fs::remove_file(repo.root().join("a")).unwrap();
+    std::os::unix::fs::symlink("target", repo.root().join("a")).unwrap();
+    let hash = repo.commit("Link");
+    let patch = repo.patch(&hash, "a").await;
+    let expected = [(LineKind::Removed, "one"), (LineKind::Added, "target")];
+    assert_eq!(texts(&patch), expected);
+    // A pull request has only the patch text to tell what happened.
+    let files = diff::parse_patch(&repo.git(&["show", "--format=", &hash]), u32::MAX);
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].0.status, FileStatus::TypeChanged);
+}
+
+#[tokio::test]
 async fn paths_work_when_the_project_is_a_subfolder() {
     let repo = Repo::new();
     repo.write("app/a.txt", "x\n");

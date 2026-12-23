@@ -21,6 +21,8 @@ const GIT_SETTINGS: &[&str] = &[
     "-c",
     "log.showRoot=true",
     "-c",
+    "log.diffMerges=separate",
+    "-c",
     "color.ui=false",
     "-c",
     "diff.relative=false",
