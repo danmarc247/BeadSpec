@@ -75,8 +75,10 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `density` | `default`, `compact`, `comfortable` |
 | `issues` | Number of extra generated issues, such as `5000` |
 | `changes` | Number of extra generated OpenSpec changes, such as `300` |
+| `requirements` | Adds an OpenSpec change with this many requirements, such as `500` |
 | `delay` | Milliseconds added to every backend command |
 | `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild) |
+| `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `ruflo` | `on`, `off` |
 | `actor` | Name used by the Focus view (`me`) |
@@ -89,6 +91,9 @@ The code is in `src/demo/`:
 |---|---|
 | `handlers.ts` | One handler per backend command |
 | `data.ts` | Demo-only data (other projects, Ruflo, activity). The shared sample project lives in `test-data/harbor/` |
+| `sample.ts` | Loads issues and OpenSpec changes from `test-data/harbor/` |
+| `openspec/` | Demo OpenSpec specs and delta changes for the review workspace |
+| `specs.ts` | Specs, changes and reviews in memory |
 | `project.ts` | Issue and OpenSpec data in memory, loaded from `test-data/harbor/` |
 | `filterTasks.ts` | Filter rules of `list_tasks`, checked against Rust with `test-data/list-tasks-cases.json` |
 | `gascity.ts`, `gitnexus.ts` | The invented Gas City and code index |

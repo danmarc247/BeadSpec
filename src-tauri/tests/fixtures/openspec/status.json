@@ -1,0 +1,106 @@
+{
+  "changeName": "worker-findings-dashboard",
+  "schemaName": "spec-driven",
+  "planningHome": {
+    "kind": "repo",
+    "root": "/work/harbor",
+    "changesDir": "/work/harbor/openspec/changes",
+    "defaultSchema": "spec-driven"
+  },
+  "changeRoot": "/work/harbor/openspec/changes/worker-findings-dashboard",
+  "artifactPaths": {
+    "proposal": {
+      "outputPath": "proposal.md",
+      "resolvedOutputPath": "/work/harbor/openspec/changes/worker-findings-dashboard/proposal.md",
+      "existingOutputPaths": [
+        "/work/harbor/openspec/changes/worker-findings-dashboard/proposal.md"
+      ]
+    },
+    "specs": {
+      "outputPath": "specs/**/*.md",
+      "resolvedOutputPath": "/work/harbor/openspec/changes/worker-findings-dashboard/specs/**/*.md",
+      "existingOutputPaths": [
+        "/work/harbor/openspec/changes/worker-findings-dashboard/specs/bd-health-panel/spec.md",
+        "/work/harbor/openspec/changes/worker-findings-dashboard/specs/task-list/spec.md",
+        "/work/harbor/openspec/changes/worker-findings-dashboard/specs/worker-findings/spec.md"
+      ]
+    },
+    "design": {
+      "outputPath": "design.md",
+      "resolvedOutputPath": "/work/harbor/openspec/changes/worker-findings-dashboard/design.md",
+      "existingOutputPaths": [
+        "/work/harbor/openspec/changes/worker-findings-dashboard/design.md"
+      ]
+    },
+    "tasks": {
+      "outputPath": "tasks.md",
+      "resolvedOutputPath": "/work/harbor/openspec/changes/worker-findings-dashboard/tasks.md",
+      "existingOutputPaths": [
+        "/work/harbor/openspec/changes/worker-findings-dashboard/tasks.md"
+      ]
+    }
+  },
+  "isPlanningComplete": true,
+  "isComplete": true,
+  "applyRequires": [
+    "tasks"
+  ],
+  "nextSteps": [
+    "All planning artifacts are complete. Run openspec instructions apply --change \"worker-findings-dashboard\" --json to inspect implementation progress."
+  ],
+  "actionContext": {
+    "mode": "repo-local",
+    "sourceOfTruth": "repo",
+    "planningArtifacts": [
+      "proposal",
+      "specs",
+      "design",
+      "tasks"
+    ],
+    "linkedContext": [],
+    "allowedEditRoots": [
+      "/work/harbor"
+    ],
+    "requiresAffectedAreaSelection": false,
+    "constraints": [
+      "Repo-local change artifacts and implementation edits are scoped to this project."
+    ]
+  },
+  "artifacts": [
+    {
+      "id": "proposal",
+      "outputPath": "proposal.md",
+      "status": "done",
+      "requires": []
+    },
+    {
+      "id": "specs",
+      "outputPath": "specs/**/*.md",
+      "status": "done",
+      "requires": [
+        "proposal"
+      ]
+    },
+    {
+      "id": "design",
+      "outputPath": "design.md",
+      "status": "done",
+      "requires": [
+        "proposal"
+      ]
+    },
+    {
+      "id": "tasks",
+      "outputPath": "tasks.md",
+      "status": "done",
+      "requires": [
+        "specs",
+        "design"
+      ]
+    }
+  ],
+  "root": {
+    "path": "/work/harbor",
+    "source": "nearest"
+  }
+}

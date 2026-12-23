@@ -1,0 +1,85 @@
+{
+  "id": "odd-one",
+  "title": "P",
+  "deltaCount": 7,
+  "deltas": [
+    {
+      "spec": "alpha",
+      "operation": "ADDED",
+      "description": "Add requirement: The system SHALL do this.\nIt MUST also do that over\ntwo lines.\n- bullet one\n- bullet two",
+      "requirement": {
+        "name": "First",
+        "text": "The system SHALL do this.\nIt MUST also do that over\ntwo lines.\n- bullet one\n- bullet two",
+        "scenarios": [
+          {
+            "name": "Bare words",
+            "rawText": "Given a thing\nWHEN it happens\nAND also\nTHEN good\n  with a continuation"
+          },
+          {
+            "name": "Edge case",
+            "rawText": "Some prose only.\n\n##### Deeper\nmore"
+          }
+        ]
+      }
+    },
+    {
+      "spec": "alpha",
+      "operation": "ADDED",
+      "description": "Add requirement: The system MUST x.",
+      "requirement": {
+        "name": "Second copy",
+        "text": "The system MUST x.",
+        "scenarios": [
+          {
+            "name": "S",
+            "rawText": "- **GIVEN** g\n- **WHEN** a\n- **BUT** c\n- **THEN** b"
+          }
+        ]
+      }
+    },
+    {
+      "spec": "alpha",
+      "operation": "MODIFIED",
+      "description": "Modify requirement: The system SHALL change more.",
+      "requirement": {
+        "name": "Changes",
+        "text": "The system SHALL change more.",
+        "scenarios": [
+          {
+            "name": "S1",
+            "rawText": "- **WHEN** a\n- **THEN** b"
+          }
+        ]
+      }
+    },
+    {
+      "spec": "alpha",
+      "operation": "REMOVED",
+      "description": "Remove requirement: - `### Requirement: Bullet gone`",
+      "requirement": {
+        "name": "Gone",
+        "text": "- `### Requirement: Bullet gone`",
+        "scenarios": []
+      }
+    },
+    {
+      "spec": "alpha",
+      "operation": "REMOVED",
+      "description": "Remove requirement: Requirement: Bullet gone",
+      "requirement": {
+        "name": "Bullet gone",
+        "text": "Requirement: Bullet gone",
+        "scenarios": []
+      }
+    },
+    {
+      "spec": "alpha",
+      "operation": "RENAMED",
+      "description": "Rename requirement from \"Old name\" to \"New name\"",
+      "rename": {
+        "from": "Old name",
+        "to": "New name"
+      }
+    }
+  ]
+}

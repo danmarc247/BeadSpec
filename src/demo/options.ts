@@ -12,6 +12,7 @@ const CHOICES = {
   theme: ['dark', 'light', 'system'],
   density: ['default', 'compact', 'comfortable'],
   gitnexus: ['fresh', 'stale', 'off', 'unindexed', 'broken'],
+  openspec: ['on', 'off'],
   gascity: ['running', 'starting', 'off', 'none', 'not-installed'],
   ruflo: ['on', 'off'],
   shortcut: ['free', 'taken'],
@@ -29,6 +30,8 @@ export interface DemoOptions extends Choices {
   issues: number
   /** Extra generated OpenSpec changes. */
   changes: number
+  /** Adds an OpenSpec change with this many requirements. */
+  requirements: number
   /** Milliseconds added to every backend command. */
   delay: number
 }
@@ -55,6 +58,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     theme: choice('theme'),
     density: choice('density'),
     gitnexus: choice('gitnexus'),
+    openspec: choice('openspec'),
     gascity: choice('gascity'),
     ruflo: choice('ruflo'),
     shortcut: choice('shortcut'),
@@ -62,6 +66,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     actor: params.get('actor') ?? 'me',
     issues: count('issues'),
     changes: count('changes'),
+    requirements: count('requirements'),
     delay: count('delay'),
   }
 }

@@ -3,6 +3,7 @@ import { historyOf } from './data'
 import { loadChanges, loadTasks } from './sample'
 import type { DemoOptions } from './options'
 import { fail } from './ipc'
+import { DemoSpecs, LARGE_CHANGE } from './specs'
 
 export interface DemoTask extends TaskDetail {
   /** Ruflo worker that filed the issue, if any. */
@@ -13,19 +14,34 @@ export interface DemoTask extends TaskDetail {
 export class DemoProject {
   readonly tasks = new Map<string, DemoTask>()
   readonly changes: ChangeInfo[] = []
-  /** Files of each change by path, such as `tasks.md`. */
-  private readonly documents = new Map<string, Record<string, string>>()
+  readonly specs: DemoSpecs
   private readonly idsByLabel = new Map<string, Set<string>>()
   private readonly comments = new Map<string, HistoryEntry[]>()
   private created = 0
 
-  constructor({ scenario, issues, changes }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes'>) {
+  constructor({ scenario, issues, changes, requirements }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements'>) {
+    const documents = new Map<string, Record<string, string>>()
+    if (scenario !== 'empty') {
+      for (const { info, files } of loadChanges(changes)) {
+        this.changes.push(info)
+        documents.set(info.name, files)
+      }
+      if (requirements > 0) {
+        this.changes.push({
+          name: LARGE_CHANGE,
+          slug: LARGE_CHANGE,
+          is_archived: false,
+          has_proposal: true,
+          has_design: false,
+          has_tasks: false,
+          last_modified: String(Math.floor(Date.now() / 1000)),
+          specs: ['deadlines', 'exceptions'],
+        })
+      }
+    }
+    this.specs = new DemoSpecs(this.changes, name => this.changeProgress(name), requirements, documents)
     if (scenario === 'empty') return
 
-    for (const { info, files } of loadChanges(changes)) {
-      this.changes.push(info)
-      this.documents.set(info.name, files)
-    }
     for (const { comments, ...task } of loadTasks(issues, changes)) {
       const labels = scenario === 'unlabelled' ? task.labels.filter(label => !/^(branch|repo|worktree):/.test(label)) : task.labels
       this.insert({ ...task, labels })
@@ -118,12 +134,12 @@ export class DemoProject {
 
   /** Text of a file in a change, such as `proposal.md` or `specs/webhooks/spec.md`. */
   document(change: string, path: string): string {
-    return this.documents.get(change)?.[path] ?? fail('File not found')
+    return this.specs.document(change, path) ?? fail('File not found')
   }
 
   /** Checked and total boxes in a change's tasks.md. */
   changeProgress(change: string) {
-    const boxes = this.documents.get(change)?.['tasks.md']?.match(/^\s*- \[[ x]\]/gim) ?? []
+    const boxes = this.specs.document(change, 'tasks.md')?.match(/^\s*- \[[ x]\]/gim) ?? []
     return { done: boxes.filter(box => /x/i.test(box)).length, total: boxes.length }
   }
 
