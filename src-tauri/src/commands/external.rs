@@ -243,9 +243,7 @@ pub async fn bd_formula_list(
 
 /// Run `bd mol pour <formula_name>` in the given project. Write op — 30s timeout.
 ///
-/// `formula_name` must be a non-empty string containing only alphanumeric
-/// characters, hyphens, underscores, and dots.  Returns an error if the name
-/// fails validation so that the backend never constructs a shell-injection path.
+/// Returns an error when [`is_valid_formula_name`] refuses the name.
 #[tauri::command]
 #[specta::specta]
 pub async fn bd_formula_pour(
@@ -255,21 +253,8 @@ pub async fn bd_formula_pour(
     registry: State<'_, Arc<ProjectRegistry>>,
     _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
-    if formula_name.is_empty()
-        || !formula_name
-            .chars()
-            .all(|c| c.is_alphanumeric() || c == '-' || c == '_' || c == '.')
-    {
-        return Err(format!(
-            "invalid formula_name '{formula_name}': only alphanumeric, hyphens, underscores, and dots are allowed"
-        ));
-    }
-    run_project_bd(
-        &project_id,
-        registry.inner(),
-        &["mol", "pour", &formula_name],
-    )
-    .await
+    let args = formula_pour_args(&formula_name)?;
+    run_project_bd(&project_id, registry.inner(), &args).await
 }
 
 /// Run `bd human list --json` in the given project. Read op — 10s timeout.
@@ -452,16 +437,23 @@ pub async fn get_git_refs_for_issue(
 
 // ── Validation helpers (exported for tests) ───────────────────────────────────
 
-/// Returns `true` if `name` is a safe formula identifier: non-empty and
-/// consisting solely of alphanumeric characters, hyphens, underscores, and dots.
-///
-/// This is the same predicate used inside `bd_formula_pour` to guard against
-/// shell-injection payloads.
+/// Returns `true` if `name` is a safe formula identifier: letters and digits of any language,
+/// hyphens, underscores and dots. The first character is a letter, a digit or an underscore,
+/// because `bd` would read `--dry-run` as an option and `..` as a folder.
 pub fn is_valid_formula_name(name: &str) -> bool {
-    !name.is_empty()
+    name.starts_with(|c: char| c.is_alphanumeric() || c == '_')
         && name
             .chars()
-            .all(|c| c.is_alphanumeric() || c == '-' || c == '_' || c == '.')
+            .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+fn formula_pour_args(name: &str) -> Result<[&str; 3], String> {
+    if !is_valid_formula_name(name) {
+        return Err(format!(
+            "invalid formula_name '{name}': only letters, digits, hyphens, underscores and dots are allowed, and no hyphen or dot at the start"
+        ));
+    }
+    Ok(["mol", "pour", name])
 }
 
 /// Returns `true` if `id` is a safe Beads issue ID: alphanumeric characters, hyphens,
@@ -522,7 +514,7 @@ pub async fn get_dolt_history_for_issue(
 
 #[cfg(test)]
 mod ipc_allowlist_tests {
-    use super::{is_valid_formula_name, is_valid_issue_id};
+    use super::{formula_pour_args, is_valid_issue_id};
 
     #[test]
     fn native_diff_maps_added_modified_removed_and_filters_issue_id() {
@@ -542,7 +534,7 @@ mod ipc_allowlist_tests {
     // ── (a) Disallowed args are rejected ─────────────────────────────────────
 
     /// Shell metacharacters and path-traversal sequences must fail formula name
-    /// validation so that `bd_formula_pour` never constructs an injection path.
+    /// validation, and so must names that `bd` would read as an option.
     #[test]
     fn formula_name_rejects_metacharacters() {
         let dangerous = [
@@ -557,11 +549,14 @@ mod ipc_allowlist_tests {
             "foo bar",  // space
             "",         // empty
             "foo\nbar", // newline
+            "--dry-run",
+            "-h",
+            "..",
         ];
         for name in &dangerous {
             assert!(
-                !is_valid_formula_name(name),
-                "expected is_valid_formula_name({name:?}) == false"
+                formula_pour_args(name).is_err(),
+                "expected formula_pour_args({name:?}) to fail"
             );
         }
     }
@@ -569,12 +564,17 @@ mod ipc_allowlist_tests {
     /// Safe identifiers must pass formula name validation.
     #[test]
     fn formula_name_accepts_safe_identifiers() {
-        let safe = ["my-formula", "formula_v2", "v1.0.0", "UPPERCASE", "abc123"];
+        let safe = [
+            "my-formula",
+            "formula_v2",
+            "v1.0.0",
+            "UPPERCASE",
+            "abc123",
+            "_draft",
+            "prüfung",
+        ];
         for name in &safe {
-            assert!(
-                is_valid_formula_name(name),
-                "expected is_valid_formula_name({name:?}) == true"
-            );
+            assert_eq!(formula_pour_args(name), Ok(["mol", "pour", *name]));
         }
     }
 
