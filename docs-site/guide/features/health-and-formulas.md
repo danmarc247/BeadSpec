@@ -16,6 +16,8 @@ BeadSpec runs these checks when you open the tab, and again with **Check again**
 
 ![Checks with a sentence for each result](/screenshots/health-checks.png)
 
+The last two are left out when **Git & PR / Code views** is off in Settings.
+
 A blue mark means that something is worth a look; nothing is broken. Red means a problem, or a check that could not run. A grey question mark means that `bd` gave no clear answer. `bd doctor` does this for projects that keep their database in their own folder.
 
 **What bd … answered** under each check shows the original output.

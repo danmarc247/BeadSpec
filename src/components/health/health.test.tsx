@@ -60,6 +60,16 @@ describe('the checks', () => {
     expect(app.calls.filter(call => call.command === 'bd_doctor').length).toBeGreaterThan(1)
   })
 
+  it('leave out commits and pull requests without the Git views', async () => {
+    const app = await renderApp({
+      hash: { view: 'health' }, handlers: answers,
+      modules: { preset: 'pm', enableOpenSpec: true, enableGasCity: true, enableGitCodeViews: false },
+    })
+    await settle(5)
+    expect(document.querySelectorAll('[data-check]').length).toBe(3)
+    expect(app.calls.some(call => call.command === 'bd_preflight')).toBe(false)
+  })
+
   it('stop at once when bd is missing, and say what to do', async () => {
     const app = await open({ bd_doctor: () => { throw 'bd CLI not found — install Beads 1.3 or newer' } })
     expect(text()).toContain('The program bd is missing')

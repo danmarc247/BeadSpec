@@ -4,6 +4,7 @@ import { commands, getStoreHealth, unwrap } from '../../ipc'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { cn } from '../../lib/cn'
 import { overallText, readCheck, type Answer, type CheckId, type CheckState, type Finding } from '../../lib/health/checks'
+import { useGitViews } from '../../stores/moduleSettings'
 import { visibleText } from '../../lib/visibleText'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
 import { openSettingsPage } from '../settings/SettingsDialog'
@@ -14,13 +15,23 @@ import { Icon, type IconName } from '../ui/Icon'
 import { ProjectBackendPanel } from './ProjectBackendPanel'
 import { RawOutput } from './RawOutput'
 
-const CHECKS: ReadonlyArray<{ id: CheckId; title: string; command: string; run: (project: string) => ReturnType<typeof commands.bdDoctor> }> = [
+interface Check {
+  id: CheckId
+  title: string
+  command: string
+  /** About commits or pull requests, so it goes away with the Git views. */
+  git?: boolean
+  run: (project: string) => ReturnType<typeof commands.bdDoctor>
+}
+
+const CHECKS: readonly Check[] = [
   { id: 'doctor', title: 'Installation and database', command: 'bd doctor', run: commands.bdDoctor },
   { id: 'lint', title: 'Complete descriptions', command: 'bd lint', run: commands.bdLint },
   { id: 'stale', title: 'Forgotten issues', command: 'bd stale', run: commands.bdStale },
-  { id: 'orphans', title: 'Finished, but still open', command: 'bd orphans', run: commands.bdOrphans },
-  { id: 'preflight', title: 'Before a pull request', command: 'bd preflight', run: commands.bdPreflight },
+  { id: 'orphans', title: 'Finished, but still open', command: 'bd orphans', git: true, run: commands.bdOrphans },
+  { id: 'preflight', title: 'Before a pull request', command: 'bd preflight', git: true, run: commands.bdPreflight },
 ]
+const WITHOUT_GIT = CHECKS.filter(check => !check.git)
 
 const STATES: Record<CheckState, { icon: IconName; className: string; label: string }> = {
   good: { icon: 'CircleCheck', className: 'text-(--color-success)', label: 'In order' },
@@ -33,7 +44,7 @@ const STATES: Record<CheckState, { icon: IconName; className: string; label: str
 type Answers = Partial<Record<CheckId, Answer>>
 
 /** One after the other, because bd works on one command at a time. */
-function useChecks(project: string) {
+function useChecks(project: string, checks: readonly Check[]) {
   const [answers, setAnswers] = useState<Answers>({})
   const [round, setRound] = useState(0)
   const [stopped, setStopped] = useState<'bd-missing' | 'not-connected' | null>(null)
@@ -45,7 +56,7 @@ function useChecks(project: string) {
     setStopped(null)
     setRunning(true)
     void (async () => {
-      for (const check of CHECKS) {
+      for (const check of checks) {
         const answer = await unwrap(check.run(project)).then(
           text => ({ ok: true, text }),
           reason => ({ ok: false, text: reason instanceof Error ? reason.message : String(reason) }),
@@ -63,14 +74,15 @@ function useChecks(project: string) {
       setRunning(false)
     })()
     return () => { isCurrent = false }
-  }, [project, round])
+  }, [project, checks, round])
 
   return { answers, stopped, running, again: () => setRound(number => number + 1) }
 }
 
 export function ChecksTab({ project }: { project: string }) {
-  const { answers, stopped, running, again } = useChecks(project)
-  const states = CHECKS.flatMap(({ id }) => {
+  const checks = useGitViews() ? CHECKS : WITHOUT_GIT
+  const { answers, stopped, running, again } = useChecks(project, checks)
+  const states = checks.flatMap(({ id }) => {
     const answer = answers[id]
     return answer ? [readCheck(id, answer).state] : []
   })
@@ -94,7 +106,7 @@ export function ChecksTab({ project }: { project: string }) {
               <Button variant="secondary" size="sm" loading={running} leadingIcon={<Icon name="RefreshCw" size="sm" />} onClick={again}>Check again</Button>
             </div>
             <ul className="divide-y divide-(--color-border) rounded-lg border border-transparent bg-(--color-surface) px-4 shadow-(--shadow-panel)">
-              {CHECKS.map(({ id, title, command }) => (
+              {checks.map(({ id, title, command }) => (
                 <CheckRow key={id} id={id} title={title} command={command} answer={answers[id]} />
               ))}
             </ul>
