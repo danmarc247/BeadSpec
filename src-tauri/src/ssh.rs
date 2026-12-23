@@ -77,6 +77,28 @@ impl SshWorkspace {
         args: &[&str],
         timeout: Duration,
     ) -> Result<ManagedOutput, String> {
+        let output = self.run_limited(args, timeout, 32 * 1024 * 1024).await?;
+        if output.truncated {
+            return Err("SSH command output exceeded 32 MiB".into());
+        }
+        Ok(output)
+    }
+
+    /// Like `run`, but keeps the first `limit` bytes of a longer output and marks it `truncated`.
+    pub(crate) async fn run_truncating(
+        &self,
+        args: &[&str],
+        limit: usize,
+    ) -> Result<ManagedOutput, String> {
+        self.run_limited(args, Duration::from_secs(25), limit).await
+    }
+
+    async fn run_limited(
+        &self,
+        args: &[&str],
+        timeout: Duration,
+        limit: usize,
+    ) -> Result<ManagedOutput, String> {
         // A browser refresh can request many artifacts at once. Stay below the
         // default OpenSSH limit for simultaneous unauthenticated connections.
         static CONNECTIONS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
@@ -87,13 +109,9 @@ impl SshWorkspace {
         let ssh_args = self.command_args(args)?;
         let ssh_args: Vec<&str> = ssh_args.iter().map(String::as_str).collect();
         let cwd = std::env::temp_dir();
-        let output =
-            spawn_managed_with_limit("ssh", &ssh_args, &cwd, timeout, &[], 32 * 1024 * 1024)
-                .await
-                .map_err(|error| format!("SSH to {} failed: {error}", self.destination))?;
-        if output.truncated {
-            return Err("SSH command output exceeded 32 MiB".into());
-        }
+        let output = spawn_managed_with_limit("ssh", &ssh_args, &cwd, timeout, &[], limit)
+            .await
+            .map_err(|error| format!("SSH to {} failed: {error}", self.destination))?;
         if output.exit_code == Some(255) {
             return Err(format!(
                 "SSH to {} failed: {}",
@@ -171,7 +189,7 @@ fn normalize_path(path: &str) -> Result<String, String> {
     ))
 }
 
-fn remote_command(path: &str, args: &[&str]) -> Result<String, String> {
+pub(crate) fn remote_command(path: &str, args: &[&str]) -> Result<String, String> {
     if args.is_empty() || args.iter().any(|arg| arg.contains('\0')) {
         return Err("Invalid SSH command arguments".into());
     }

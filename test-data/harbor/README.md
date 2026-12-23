@@ -7,6 +7,7 @@ A small fictional project for the browser demo, the documentation screenshots, i
 | `issues.jsonl` | Issues with labels, dependencies and comments, in the format of `bd import`. One issue per line |
 | `files/` | The files of the project, including `openspec/`. Copy them as they are |
 | `project.json` | Name, issue prefix, author, and the times that belong to the files |
+| `trackers.json` | Issues in Linear, Jira, GitHub and GitLab, and the beads they belong to. See `docs/developers/tracker-mocks.md` |
 
 Large projects are not stored here. `test-data/seed.ts` generates extra issues and changes.
 
@@ -17,6 +18,7 @@ Large projects are not stored here. `test-data/seed.ts` generates extra issues a
 All times are relative to `referenceTime` in `project.json` (`2026-01-01T00:00:00Z`). To make the project look recent, add the distance between `referenceTime` and now to:
 
 - `created_at`, `updated_at`, `closed_at` and `comments[].created_at` in `issues.jsonl`
+- every time in `trackers.json`
 - `changeTimes` in `project.json`, which are the modification times of the files in each change
 
 `shiftTime` in `test-data/seed.ts` does this. The dates in the names of archived changes stay as they are.

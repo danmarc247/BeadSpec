@@ -296,5 +296,21 @@ for (const theme of THEMES) {
         `Activity date filter popover contrast failures (${theme}):\n${JSON.stringify(datePopover.failures, null, 2)}`,
       ).toEqual([])
     })
+
+    test('renders linked commits and a diff with accessible contrast', async ({ page, openDemo }) => {
+      await openDemo({ theme })
+      await issueRow(page, ISSUE.title).click()
+      await openTab(page, 'Code changes')
+      await expect(page.getByText('#48', { exact: true })).toBeVisible()
+      const list = await auditRegionContrast(page, '[data-tour="code-changes"]')
+      expect(list.checked).toBeGreaterThan(10)
+      expect(list.failures, `Code changes list (${theme}):\n${JSON.stringify(list.failures, null, 2)}`).toEqual([])
+
+      await page.getByRole('region', { name: 'Commits' }).getByRole('button', { name: 'Reject overlapping reservations', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Impact of createReservation' })).toBeVisible()
+      const diff = await auditRegionContrast(page, '[data-tour="code-changes"]')
+      expect(diff.checked).toBeGreaterThan(30)
+      expect(diff.failures, `Diff (${theme}):\n${JSON.stringify(diff.failures, null, 2)}`).toEqual([])
+    })
   })
 }

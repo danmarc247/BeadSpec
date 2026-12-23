@@ -1,4 +1,4 @@
-import { commands, type GitnexusError } from '../bindings'
+import { commands, type GitnexusError, type TraceError } from '../bindings'
 
 type Commands = typeof commands
 /** What a command yields once the typed `{ status, data }` wrapper is removed. */
@@ -18,7 +18,7 @@ export type CommandHandlers = {
 export type RawHandlers = Record<string, (args: Record<string, unknown>) => unknown>
 
 /** Reject the way a Rust `Err` does: with the plain value, not an Error. */
-export function fail(error: string | GitnexusError): never {
+export function fail(error: string | GitnexusError | TraceError): never {
   throw error
 }
 
