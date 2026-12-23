@@ -76,6 +76,19 @@ export function buildTaskView(input: TaskViewInput): TaskView {
   }
 }
 
+let lastInput: TaskViewInput | undefined
+let lastView: TaskView | undefined
+
+/** `buildTaskView`, worked out once for the list and the header, which ask the same at the same time. */
+export function sharedTaskView(input: TaskViewInput): TaskView {
+  const isSame = lastInput !== undefined && (Object.keys(input) as Array<keyof TaskViewInput>).every(key => key === 'scopeLabels'
+    ? input.scopeLabels.join('\n') === lastInput!.scopeLabels.join('\n')
+    : input[key] === lastInput![key])
+  if (!isSame || !lastView) lastView = buildTaskView(input)
+  lastInput = input
+  return lastView
+}
+
 export type ListState =
   | 'no-project' | 'loading' | 'error' | 'empty-project'
   | 'all-finished' | 'nothing-ready' | 'nothing-assigned' | 'no-match' | 'list'

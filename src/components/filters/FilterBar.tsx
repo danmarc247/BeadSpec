@@ -76,11 +76,48 @@ interface GroupByDropdownProps {
 }
 
 function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
-  const setState = useSetAppState()
   const [open, setOpen] = useState(false)
-
   const config = useGroupConfig()
   const isActive = config !== null
+
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <Button
+          variant="secondary"
+          size="xs"
+          className={[
+            'rounded-md px-2.5 py-1.5',
+            isActive
+              ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text) hover:bg-(--color-accent-subtle)'
+              : 'border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:border-(--color-border-strong) hover:text-(--color-fg)',
+          ].join(' ')}
+        >
+          <Icon name="Group" size="sm" className="h-3 w-3" />
+          <span>Group</span>
+          {isActive && (
+            <span className="rounded-sm bg-(--color-accent) px-1.5 text-2xs font-semibold leading-4 text-(--color-accent-fg)">
+              {getGroupByLabel(config)}
+            </span>
+          )}
+          <Icon
+            name="ChevronDown"
+            size="sm"
+            className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </Button>
+      </Popover.Trigger>
+
+      <Popover.Content align="start" className="min-w-44 p-0">
+        <GroupByOptions allTasks={allTasks} visibleTasks={visibleTasks} config={config} close={() => setOpen(false)} />
+      </Popover.Content>
+    </Popover.Root>
+  )
+}
+
+/** What can be grouped by. Reads the labels of every issue, so it exists only while the menu is open. */
+function GroupByOptions({ allTasks, visibleTasks, config, close }: GroupByDropdownProps & { config: GroupConfig; close: () => void }) {
+  const setState = useSetAppState()
 
   // Derive all label-prefix options from allTasks; eligibility from visibleTasks
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
@@ -120,157 +157,127 @@ function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
 
   const selectConfig = (next: GroupConfig) => {
     setState({ groupBy: serializeGroupConfig(next) })
-    setOpen(false)
+    close()
   }
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger asChild>
-        <Button
-          variant="secondary"
-          size="xs"
-          className={[
-            'rounded-md px-2.5 py-1.5',
-            isActive
-              ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text) hover:bg-(--color-accent-subtle)'
-              : 'border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:border-(--color-border-strong) hover:text-(--color-fg)',
-          ].join(' ')}
-        >
-          <Icon name="Group" size="sm" className="h-3 w-3" />
-          <span>Group</span>
-          {isActive && (
-            <span className="rounded-sm bg-(--color-accent) px-1.5 text-2xs font-semibold leading-4 text-(--color-accent-fg)">
-              {getGroupByLabel(config)}
-            </span>
+    <div className="py-1.5">
+      {/* None option */}
+      <Button
+        variant="ghost"
+        size="xs"
+        onClick={() => selectConfig(null)}
+        className={[
+          'h-auto w-full justify-start gap-2 rounded-none border-0 px-3 py-1.5 font-normal',
+          config === null
+            ? 'bg-(--color-accent-subtle) text-(--color-fg)'
+            : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)',
+        ].join(' ')}
+      >
+        <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border ${config === null ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)'}`}>
+          {config === null && (
+            <Icon name="Check" size="sm" className="h-2.5 w-2.5" />
           )}
-          <Icon
-            name="ChevronDown"
-            size="sm"
-            className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`}
-          />
-        </Button>
-      </Popover.Trigger>
+        </span>
+        <span>None</span>
+      </Button>
 
-      <Popover.Content align="start" className="min-w-44 p-0">
-        <div className="py-1.5">
-          {/* None option */}
+      {/* Divider: By field */}
+      <div className="mx-3 my-1 border-t border-(--color-border)" />
+      <div className="px-3 pb-1">
+        <span className="text-2xs font-medium text-(--color-fg-subtle)">By field</span>
+      </div>
+      {[...GROUP_BY_FIELD_OPTIONS].sort((a, b) => {
+        const selA = config?.type === 'field' && `field:${config.field}` === a.value
+        const selB = config?.type === 'field' && `field:${config.field}` === b.value
+        const ea = (fieldEligibility[a.value] || selA) ? 0 : 1
+        const eb = (fieldEligibility[b.value] || selB) ? 0 : 1
+        return ea - eb
+      }).map(opt => {
+        const isSelected = config?.type === 'field' && `field:${config.field}` === opt.value
+        const eligible = fieldEligibility[opt.value]
+        const isDisabled = !eligible && !isSelected
+        return (
           <Button
+            key={opt.value}
             variant="ghost"
             size="xs"
-            onClick={() => selectConfig(null)}
+            disabled={isDisabled}
+            onClick={() => {
+              if (isDisabled) return
+              if (isSelected) selectConfig(null)
+              else selectConfig(deserializeGroupConfig(opt.value) as GroupConfig)
+            }}
             className={[
               'h-auto w-full justify-start gap-2 rounded-none border-0 px-3 py-1.5 font-normal',
-              config === null
+              isSelected
                 ? 'bg-(--color-accent-subtle) text-(--color-fg)'
-                : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)',
+                : eligible
+                  ? 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)'
+                  : 'cursor-default text-(--color-fg-faint)',
             ].join(' ')}
           >
-            <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border ${config === null ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)'}`}>
-              {config === null && (
+            <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border ${isSelected ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)'}`}>
+              {isSelected && (
                 <Icon name="Check" size="sm" className="h-2.5 w-2.5" />
               )}
             </span>
-            <span>None</span>
+            <span>{opt.label}</span>
           </Button>
+        )
+      })}
 
-          {/* Divider: By field */}
-          <div className="mx-3 my-1 border-t border-(--color-border)" />
-          <div className="px-3 pb-1">
-            <span className="text-2xs font-medium text-(--color-fg-subtle)">By field</span>
-          </div>
-          {[...GROUP_BY_FIELD_OPTIONS].sort((a, b) => {
-            const selA = config?.type === 'field' && `field:${config.field}` === a.value
-            const selB = config?.type === 'field' && `field:${config.field}` === b.value
-            const ea = (fieldEligibility[a.value] || selA) ? 0 : 1
-            const eb = (fieldEligibility[b.value] || selB) ? 0 : 1
-            return ea - eb
-          }).map(opt => {
-            const isSelected = config?.type === 'field' && `field:${config.field}` === opt.value
-            const eligible = fieldEligibility[opt.value]
-            const isDisabled = !eligible && !isSelected
-            return (
-              <Button
-                key={opt.value}
-                variant="ghost"
-                size="xs"
-                disabled={isDisabled}
-                onClick={() => {
-                  if (isDisabled) return
-                  if (isSelected) selectConfig(null)
-                  else selectConfig(deserializeGroupConfig(opt.value) as GroupConfig)
-                }}
-                className={[
-                  'h-auto w-full justify-start gap-2 rounded-none border-0 px-3 py-1.5 font-normal',
-                  isSelected
-                    ? 'bg-(--color-accent-subtle) text-(--color-fg)'
-                    : eligible
-                      ? 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)'
-                      : 'cursor-default text-(--color-fg-faint)',
-                ].join(' ')}
-              >
-                <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border ${isSelected ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)'}`}>
-                  {isSelected && (
-                    <Icon name="Check" size="sm" className="h-2.5 w-2.5" />
-                  )}
-                </span>
-                <span>{opt.label}</span>
-              </Button>
-            )
-          })}
-
-          {/* Divider: By label prefix */}
-          <div className="mx-3 my-1 border-t border-(--color-border)" />
-          <div className="px-3 pb-1">
-            <span className="text-2xs font-medium text-(--color-fg-subtle)">By label prefix</span>
-          </div>
-          {allLabelPrefixes.length === 0 ? (
-            <div className="px-3 py-1.5 text-xs text-(--color-fg-faint)">
-              No label prefixes found
-            </div>
-          ) : (
-            [...allLabelPrefixes].sort((a, b) => {
-              const selA = config?.type === 'label-prefix' && config.prefix === a
-              const selB = config?.type === 'label-prefix' && config.prefix === b
-              const ea = (visibleLabelPrefixSet.has(a) || selA) ? 0 : 1
-              const eb = (visibleLabelPrefixSet.has(b) || selB) ? 0 : 1
-              return ea - eb || a.localeCompare(b)
-            }).map(prefix => {
-              const isSelected = config?.type === 'label-prefix' && config.prefix === prefix
-              const eligible = visibleLabelPrefixSet.has(prefix)
-              const isDisabled = !eligible && !isSelected
-              return (
-                <Button
-                  key={prefix}
-                  variant="ghost"
-                  size="xs"
-                  disabled={isDisabled}
-                  onClick={() => {
-                    if (isDisabled) return
-                    if (isSelected) selectConfig(null)
-                    else selectConfig({ type: 'label-prefix', prefix })
-                  }}
-                  className={[
-                    'h-auto w-full justify-start gap-2 rounded-none border-0 px-3 py-1.5 font-normal',
-                    isSelected
-                      ? 'bg-(--color-accent-subtle) text-(--color-fg)'
-                      : eligible
-                        ? 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)'
-                        : 'cursor-default text-(--color-fg-faint)',
-                  ].join(' ')}
-                >
-                  <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border ${isSelected ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)'}`}>
-                    {isSelected && (
-                      <Icon name="Check" size="sm" className="h-2.5 w-2.5" />
-                    )}
-                  </span>
-                  <span className="font-mono">{prefix}</span>
-                </Button>
-              )
-            })
-          )}
+      {/* Divider: By label prefix */}
+      <div className="mx-3 my-1 border-t border-(--color-border)" />
+      <div className="px-3 pb-1">
+        <span className="text-2xs font-medium text-(--color-fg-subtle)">By label prefix</span>
+      </div>
+      {allLabelPrefixes.length === 0 ? (
+        <div className="px-3 py-1.5 text-xs text-(--color-fg-faint)">
+          No label prefixes found
         </div>
-      </Popover.Content>
-    </Popover.Root>
+      ) : (
+        [...allLabelPrefixes].sort((a, b) => {
+          const selA = config?.type === 'label-prefix' && config.prefix === a
+          const selB = config?.type === 'label-prefix' && config.prefix === b
+          const ea = (visibleLabelPrefixSet.has(a) || selA) ? 0 : 1
+          const eb = (visibleLabelPrefixSet.has(b) || selB) ? 0 : 1
+          return ea - eb || a.localeCompare(b)
+        }).map(prefix => {
+          const isSelected = config?.type === 'label-prefix' && config.prefix === prefix
+          const eligible = visibleLabelPrefixSet.has(prefix)
+          const isDisabled = !eligible && !isSelected
+          return (
+            <Button
+              key={prefix}
+              variant="ghost"
+              size="xs"
+              disabled={isDisabled}
+              onClick={() => {
+                if (isDisabled) return
+                if (isSelected) selectConfig(null)
+                else selectConfig({ type: 'label-prefix', prefix })
+              }}
+              className={[
+                'h-auto w-full justify-start gap-2 rounded-none border-0 px-3 py-1.5 font-normal',
+                isSelected
+                  ? 'bg-(--color-accent-subtle) text-(--color-fg)'
+                  : eligible
+                    ? 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)'
+                    : 'cursor-default text-(--color-fg-faint)',
+              ].join(' ')}
+            >
+              <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border ${isSelected ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)'}`}>
+                {isSelected && (
+                  <Icon name="Check" size="sm" className="h-2.5 w-2.5" />
+                )}
+              </span>
+              <span className="font-mono">{prefix}</span>
+            </Button>
+          )
+        })
+      )}
+    </div>
   )
 }
 

@@ -4,7 +4,7 @@ import { commands, unwrap } from '../ipc'
 import type { ReadyIssue, Task } from '../bindings'
 import { useAppStateValue } from '../contexts/HashStateContext'
 import { useSettings } from '../contexts/SettingsContext'
-import { buildTaskView, listState } from '../lib/taskView'
+import { listState, sharedTaskView } from '../lib/taskView'
 import { isGitContextKey, useGitViews } from '../stores/moduleSettings'
 import { useActiveProject, useHasBeads, useProjectStore, useWorkspaceContext } from './useProject'
 
@@ -72,7 +72,7 @@ export function useTaskView() {
     [gitViews, storedFilters],
   )
 
-  const view = useMemo(() => buildTaskView({
+  const view = useMemo(() => sharedTaskView({
     tasks: allTasks,
     ready: isReady ? readyIssues.map(r => r.task) : undefined,
     actor,

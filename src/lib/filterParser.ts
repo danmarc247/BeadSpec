@@ -296,7 +296,7 @@ export function hasActiveFilters(filters: ActiveFilters): boolean {
  * If workspaceFilter is provided and enabled, an AND-filter requiring all
  * workspaceFilter.labels to be present is applied as a pre-pass before user filters.
  */
-export function applyFilters<T extends { id: string; title: string; status: string; priority: number; labels: string[] }>(
+export function applyFilters<T extends Filterable>(
   tasks: T[],
   activeFilters: ActiveFilters,
   workspaceFilter?: WorkspaceFilter,
@@ -309,41 +309,34 @@ export function applyFilters<T extends { id: string; title: string; status: stri
     )
   }
 
-  return filtered.filter(task => {
-    for (const [dimension, selectedValues] of Object.entries(activeFilters)) {
-      if (!selectedValues) continue
+  const tests = Object.entries(activeFilters).flatMap(([dimension, selected]) => testFor(dimension, selected) ?? [])
+  return tests.length === 0 ? [...filtered] : filtered.filter(task => tests.every(test => test(task)))
+}
 
-      if (dimension === 'search') {
-        const q = (selectedValues as string).toLowerCase()
-        if (!q) continue
-        if (!task.title.toLowerCase().includes(q) && !task.id.toLowerCase().includes(q)) return false
-        continue
-      }
+type Filterable = { id: string; title: string; status: string; priority: number; labels: string[] }
 
-      const vals = selectedValues as string[]
-      if (!vals.length) continue
+/** Lower case title and id. Kept per issue, because each letter in the search compares every issue several times. */
+const searchTexts = new WeakMap<object, readonly [title: string, id: string]>()
 
-      if (dimension === 'status') {
-        if (!vals.includes(task.status)) return false
-        continue
-      }
-      if (dimension === 'priority') {
-        if (!vals.includes(String(task.priority))) return false
-        continue
-      }
+function searchTextOf(task: Filterable) {
+  let texts = searchTexts.get(task)
+  if (!texts) searchTexts.set(task, texts = [task.title.toLowerCase(), task.id.toLowerCase()])
+  return texts
+}
 
-      const taskPrefixValues = task.labels
-        .filter(l => l.startsWith(dimension + ':'))
-        .map(l => l.slice(dimension.length + 1))
-
-      const taskValues = dimension === 'tags'
-        ? task.labels.filter(l => !l.includes(':'))
-        : taskPrefixValues
-
-      if (!vals.some(v => taskValues.includes(v))) return false
-    }
-    return true
-  })
+/** The test of one filter, worked out once for the whole list. Null when the filter is empty. */
+function testFor(dimension: string, selected: string[] | string | undefined): ((task: Filterable) => boolean) | null {
+  if (!selected?.length) return null
+  if (dimension === 'search') {
+    const query = (selected as string).toLowerCase()
+    return task => searchTextOf(task).some(text => text.includes(query))
+  }
+  const values = selected as string[]
+  if (dimension === 'status') return task => values.includes(task.status)
+  if (dimension === 'priority') return task => values.includes(String(task.priority))
+  if (dimension === 'tags') return task => task.labels.some(label => !label.includes(':') && values.includes(label))
+  const wanted = new Set(values.map(value => `${dimension}:${value}`))
+  return task => task.labels.some(label => wanted.has(label))
 }
 
 /**
@@ -352,7 +345,7 @@ export function applyFilters<T extends { id: string; title: string; status: stri
  * (OR-within), while every other active filter still narrows the counts.
  */
 export function countsExcludingDim(
-  tasks: Array<{ id: string; title: string; status: string; priority: number; labels: string[] }>,
+  tasks: Filterable[],
   activeFilters: ActiveFilters,
   dim: string,
 ): Record<string, number> {
