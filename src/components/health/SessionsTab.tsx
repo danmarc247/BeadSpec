@@ -93,9 +93,9 @@ export function SessionsTab({ project }: { project: string }) {
       </div>
       {selected && (
         <Dialog.Root open onOpenChange={(open) => { if (!open) setSelected(null) }}>
-          <Dialog.Content className="left-auto right-0 top-0 h-full w-96 max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-4">
+          <Dialog.Content className="left-auto right-0 top-0 h-full max-h-none w-96 max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-4">
             <Dialog.Header className="sr-only">Session snapshot details</Dialog.Header>
-            <Button variant="ghost" size="xs" onClick={() => setSelected(null)} className="mb-4 h-auto border-0 text-(--color-fg-subtle) hover:text-(--color-fg-muted)">Close</Button>
+            <Button variant="ghost" size="xs" onClick={() => setSelected(null)} className="-ml-2 mb-4 h-auto self-start border-0 text-(--color-fg-subtle) hover:text-(--color-fg-muted)">Close</Button>
             <div className="text-sm font-medium text-(--color-fg)">{selected.name}</div>
             <div className="mt-1 text-xs text-(--color-fg-subtle)">{formattedSnapshotDate(selected.created_at)}</div>
             <pre className="mt-4 whitespace-pre-wrap text-xs text-(--color-fg-muted)">{selected.metadata ?? '{}'}</pre>

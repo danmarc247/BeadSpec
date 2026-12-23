@@ -63,6 +63,38 @@ pub fn repair_path() {
     eprintln!("[env] repaired PATH = {}", joined.to_string_lossy());
 }
 
+/// Add the folders of the interactive shell and the usual install folders behind the ones on
+/// `PATH`, if one of `tools` is not found. Unlike [`repair_path`] this never changes which
+/// program an existing `PATH` finds, and prints nothing.
+pub fn complete_path(tools: &[&str]) {
+    let original = std::env::var_os("PATH").unwrap_or_default();
+    let mut dirs: Vec<PathBuf> = std::env::split_paths(&original).collect();
+    let found = |tool: &&str| {
+        let suffixes: &[&str] = if cfg!(windows) {
+            &[".exe", ".cmd", ".bat"]
+        } else {
+            &[""]
+        };
+        dirs.iter().any(|dir| {
+            suffixes
+                .iter()
+                .any(|suffix| dir.join(format!("{tool}{suffix}")).is_file())
+        })
+    };
+    if tools.iter().all(found) {
+        return;
+    }
+    if let Some(shell_path) = shell_path() {
+        dirs.extend(std::env::split_paths(&shell_path));
+    }
+    dirs.extend(fallback_dirs().into_iter().map(expand_tilde));
+    let mut seen = HashSet::new();
+    dirs.retain(|dir| seen.insert(dir.clone()));
+    if let Ok(joined) = std::env::join_paths(dirs) {
+        std::env::set_var("PATH", joined);
+    }
+}
+
 /// Spawn the user's interactive login shell and capture its `PATH`. Returns
 /// `None` on Windows, on shell-spawn failure, or on timeout.
 fn shell_path() -> Option<String> {

@@ -229,7 +229,7 @@ export function ProgressView() {
               </p>
             </div>
           </div>
-          <div className="grid gap-6 rounded-xl border border-(--color-border) bg-(--color-surface) p-6 @wide:grid-cols-[14rem_minmax(0,1fr)]">
+          <div className="grid gap-6 rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel) p-6 @wide:grid-cols-[14rem_minmax(0,1fr)]">
             <div className="space-y-3">
               <Skeleton className="h-16 w-28" />
               <Skeleton className="h-4 w-44" />
@@ -432,7 +432,7 @@ export function ProgressView() {
 
         {/* Filter returned no match */}
         {overview.pieces.length > 0 && matchedFigures.length === 0 ? (
-          <div className="rounded-xl border border-(--color-border) bg-(--color-surface) p-6">
+          <div className="rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel) p-6">
             <EmptyState
               title="No plan matches these filters"
               description="Try a different search or clear one of the active filters."
@@ -447,7 +447,7 @@ export function ProgressView() {
           /* No plans and no groups — only ungrouped items */
           <section
             data-tour="progress-overall"
-            className="rounded-xl border border-(--color-border) bg-(--color-surface) p-5"
+            className="rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel) p-5"
           >
             <p className="text-base font-medium text-(--color-fg)">
               {plural(summary.outsideOpen, 'open item')}, {summary.outsideFinished} finished and{' '}

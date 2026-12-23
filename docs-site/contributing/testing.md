@@ -57,6 +57,8 @@ Place unit tests in the same file as the code under test (in a `#[cfg(test)] mod
 
 Use `tempfile` (already a dev dependency) for filesystem fixtures.
 
+The tests in `src-tauri/tests/mcp/` start the real `beadspec-mcp` program and talk to it over stdin and stdout. `cargo test --test mcp` runs those that need no other tools; `bun run test:integration` also runs those in `real.rs`.
+
 ### Frontend
 
 Tests use [Vitest](https://vitest.dev/) and live in `src/**/__tests__/` or alongside their component as `*.test.ts` / `*.test.tsx`.
@@ -161,6 +163,8 @@ To test two worktrees at the same time, give one another port: `DEMO_PORT=5300 b
 
 To take only some, add a filter: `bun run screenshots -g "task-list|settings"`. The list of screenshots is in `tests/ui/docs.screenshots.ts`.
 
+`bun run screenshots:tour` takes a larger set for reviewing the app as a whole: every view with an entry opened, and every dialog, in the dark theme at 1280 x 800. It writes numbered PNG files to `build/tour/`, or to `SCREENSHOT_DIR`. Pictures of a feature that this version does not have are skipped with a message. The list is in `tests/ui/tour.screenshots.ts`; add an entry when you add a view or a dialog.
+
 ## Test data and integration tests
 
 The browser demo, docs screenshots, disposable test projects, and backend integration tests all share one fictional sample project in `test-data/harbor/` (see `test-data/harbor/README.md`). All scripts run on Node only so they work on Linux, macOS, and Windows.
@@ -188,7 +192,7 @@ The script refuses to overwrite or delete any folder that it did not create or t
 
 ### Backend integration tests
 
-`bun run test:integration` builds and runs `src-tauri/tests/integration.rs` against real disposable projects in both **embedded** and **server** (Dolt) modes, then removes every temporary folder and stops any server or proxy processes.
+`bun run test:integration` builds and runs `src-tauri/tests/integration.rs` and the ignored tests of `src-tauri/tests/mcp/` against real disposable projects in both **embedded** and **server** (Dolt) modes, then removes every temporary folder and stops any server or proxy processes.
 
 Requires `bd`, `dolt`, and `openspec` on `PATH` (when any are missing locally, the script prints a notice and skips; in `CI`, missing tools fail the run). Extra arguments are forwarded to the Rust test binary, for example:
 

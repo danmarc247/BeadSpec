@@ -168,6 +168,7 @@ Each requires the corresponding CLI tool. OpenSpec and Ruflo can be toggled in *
 | **OpenSpec** | See below |
 | **Ruflo** | Memory browser and search, session snapshots, captured reviews, Ruflo filter chips |
 | **GitNexus** | Impact analysis and the Processes view |
+| **Coding agents** | An [MCP server](docs-site/guide/mcp-server.md) for projects, issues and changes. It needs no extra tool |
 
 #### OpenSpec integration
 

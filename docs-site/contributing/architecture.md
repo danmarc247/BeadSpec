@@ -30,6 +30,8 @@ beadspec/
 │   │   │   ├── openspec.rs   # OpenSpec integration commands
 │   │   │   └── recovery.rs   # Dolt health probe and recovery
 │   │   ├── db/           # Project registry, journal sync and filesystem watchers
+│   │   ├── follow/       # Private channel through which beadspec-mcp asks the window to show something
+│   │   ├── mcp/          # MCP server for coding agents (the program beadspec-mcp)
 │   │   ├── notifications/ # Notification manager
 │   │   ├── recovery_log.rs # Recovery event log
 │   │   ├── tray/         # System tray
@@ -90,6 +92,12 @@ Layout is persisted to `layout.json` via `workspacePersist.ts` and restored on b
 - `tooltips` — tooltip behavior
 - `notificationPrefs` — notification toggles
 
+### Actions
+
+Everything a user can do is one entry in `src/lib/actions/`: name, icon, shortcut, when it applies, why it is unavailable, how risky it is and whether it can be undone. The buttons, the menu of a row, the command palette and the keys all read this list. Add an entry instead of a handler in a component. Entries that belong to a module name it, and are gone when it is off.
+
+Changes to issues go through `useIssueChanges`. It shows them at once, sends them to the project they were started in, and remembers what is needed to take them back.
+
 ### Keyboard shortcuts
 
 Use `react-hotkeys-hook` with platform detection. Never hardcode `Ctrl` or `Cmd` — use the `mod` modifier provided by the library, which maps to `Cmd` on macOS and `Ctrl` elsewhere.
@@ -99,7 +107,7 @@ Use `react-hotkeys-hook` with platform detection. Never hardcode `Ctrl` or `Cmd`
 Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 
 **Writes (via Beads data source)**
-`create_task`, `update_task_field`, `change_task_status`, `add_label`, `remove_label`, `add_comment`, `delete_task`, `link_dependency`, `unlink_dependency`
+`create_issue`, `change_issues`, `undo_issue_change`, `create_task`, `update_task_field`, `change_task_status`, `add_label`, `remove_label`, `add_comment`, `delete_task`, `link_dependency`, `unlink_dependency`
 
 **Reads (via Beads data source; native history)**
 `list_tasks`, `get_task`, `get_task_history`, `search_tasks`

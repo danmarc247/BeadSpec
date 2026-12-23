@@ -79,7 +79,7 @@ export function ImportModal({ changeName, changeSlug, onClose, allTasks }: Impor
         {/* Header */}
         <Dialog.Header className="flex items-center justify-between text-sm">
           <span>
-            Import <span className="font-mono text-blue-400">{changeName}</span> to Beads
+            Import <span className="font-mono text-(--color-accent-text)">{changeName}</span> to Beads
           </span>
           {modalState.phase !== 'running' && (
             <IconButton
@@ -96,14 +96,14 @@ export function ImportModal({ changeName, changeSlug, onClose, allTasks }: Impor
         <Dialog.Body className="px-5 py-5">
           {modalState.phase === 'running' && (
             <div className="flex flex-col items-center gap-4 py-8">
-              <span className="w-8 h-8 rounded-full border-2 border-blue-500 border-t-transparent animate-spin block" />
+              <span className="w-8 h-8 rounded-full border-2 border-(--color-accent) border-t-transparent animate-spin block" />
               <p className="text-sm text-(--color-fg-muted)">Creating Beads issues…</p>
             </div>
           )}
 
           {modalState.phase === 'success' && (
             <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-2 text-green-400">
+              <div className="flex items-center gap-2 text-(--color-success-fg)">
                 <Icon name="CircleCheck" size="lg" className="flex-shrink-0" />
                 <span className="text-sm font-medium">Import complete</span>
               </div>
@@ -135,12 +135,12 @@ export function ImportModal({ changeName, changeSlug, onClose, allTasks }: Impor
 
           {modalState.phase === 'error' && (
             <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-2 text-red-400">
+              <div className="flex items-center gap-2 text-(--color-danger-fg)">
                 <Icon name="CircleX" size="lg" className="flex-shrink-0" />
                 <span className="text-sm font-medium">Import failed (exit {modalState.output.exit_code})</span>
               </div>
               {(modalState.output.stderr || modalState.output.stdout) && (
-                <pre className="text-xs font-mono text-red-300 bg-red-950/20 border border-red-900/40 rounded-lg p-3 max-h-48 overflow-y-auto whitespace-pre-wrap leading-5">
+                <pre className="text-xs font-mono text-(--color-danger-fg) bg-(--color-danger-subtle) border border-(--color-danger)/40 rounded-lg p-3 max-h-48 overflow-y-auto whitespace-pre-wrap leading-5">
                   {[modalState.output.stderr, modalState.output.stdout].filter(Boolean).join('\n').trim()}
                 </pre>
               )}

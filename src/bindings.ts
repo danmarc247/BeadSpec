@@ -16,6 +16,9 @@ export const commands = {
 	deleteTask: (projectPath: string, issueId: string) => typedError<WriteResult, string>(__TAURI_INVOKE("delete_task", { projectPath, issueId })),
 	linkDependency: (projectPath: string, blockedId: string, blockingId: string) => typedError<WriteResult, string>(__TAURI_INVOKE("link_dependency", { projectPath, blockedId, blockingId })),
 	unlinkDependency: (projectPath: string, blockedId: string, blockingId: string) => typedError<WriteResult, string>(__TAURI_INVOKE("unlink_dependency", { projectPath, blockedId, blockingId })),
+	changeIssues: (projectPath: string, issues: SeenIssue[], change: IssueChange) => typedError<ChangeResult[], string>(__TAURI_INVOKE("change_issues", { projectPath, issues, change })),
+	undoIssueChange: (projectPath: string, change: IssueChange, before: IssueState, after: IssueState) => typedError<UndoOutcome, string>(__TAURI_INVOKE("undo_issue_change", { projectPath, change, before, after })),
+	createIssue: (projectPath: string, issue: NewIssue) => typedError<string, string>(__TAURI_INVOKE("create_issue", { projectPath, issue })),
 	connectProject: (projectPath: string) => typedError<ProjectMeta, string>(__TAURI_INVOKE("connect_project", { projectPath })),
 	detectProjectCapabilities: (projectPath: string) => typedError<ProjectCapabilities, string>(__TAURI_INVOKE("detect_project_capabilities", { projectPath })),
 	getProjectBackendStatus: (projectPath: string) => typedError<ProjectBackendStatus, string>(__TAURI_INVOKE("get_project_backend_status", { projectPath })),
@@ -455,6 +458,12 @@ export type ChangeInfo = {
 	specs: string[],
 };
 
+export type ChangeOutcome = { kind: "changed"; before: IssueState; after: IssueState } | 
+/**  It already was like that. Nothing was written, so there is nothing to undo. */
+{ kind: "unchanged" } | 
+/**  Somebody else changed it first. Nothing was written. */
+{ kind: "conflict"; now: IssueState | null } | { kind: "failed"; error: string; refusal: CloseRefusal | null };
+
 /**  Where a change stands. */
 export type ChangePlan = {
 	schema: string,
@@ -469,6 +478,11 @@ export type ChangePlan = {
 export type ChangeProgress = {
 	done: number,
 	total: number,
+};
+
+export type ChangeResult = {
+	id: string,
+	outcome: ChangeOutcome,
 };
 
 /**  Everything needed to review a change. */
@@ -643,6 +657,13 @@ export type CityUsage = {
 	last_24h: UsageWindow | null,
 };
 
+/**  Everything that stands in the way of closing, because `force` overrides all of it at once. */
+export type CloseRefusal = {
+	blockers: string[],
+	open_children: string[],
+	held_by: string | null,
+};
+
 export type ClosedPlan = {
 	name: string,
 	folder: string,
@@ -782,6 +803,27 @@ export type FilePatch = {
 };
 
 export type FileStatus = "added" | "modified" | "deleted" | "renamed" | "copied" | "type_changed";
+
+/**  What the window should show. Also the payload of [`FOCUS_EVENT`]. */
+export type FocusRequest = {
+	project_path: string,
+	target: FocusTarget,
+};
+
+export type FocusTarget = { kind: "issue"; id: string } | { kind: "change"; name: string } | { kind: "view"; view: FocusView };
+
+/**  Views a client can name. The window maps them to its own. */
+export type FocusView = 
+/**  All issues. */
+"issues" | 
+/**  Issues assigned to the person. */
+"focus" | 
+/**  Issues that can be started. */
+"ready" | 
+/**  How far changes and issues are. */
+"progress" | "openspec" | "gas_city" | 
+/**  What GitNexus knows about the code. */
+"code_flows" | "activity" | "health";
 
 export type GasCityContext = {
 	project_path: string,
@@ -925,11 +967,33 @@ export type ImpactFlowGroup = {
 
 export type InstallMethod = "homebrew" | "npm" | "winget" | "scoop" | "go" | "binary" | "unknown";
 
+export type IssueChange = { kind: "status"; status: string } | { kind: "priority"; priority: number } | 
+/**  `None` takes the assignee away. */
+{ kind: "assignee"; assignee: string | null } | { kind: "add_label"; label: string } | { kind: "remove_label"; label: string } | 
+/**  `until` is a day in local time, as YYYY-MM-DD. */
+{ kind: "put_off"; until: string } | 
+/**  `force` also closes an issue that is blocked, has open children or is held by somebody else. */
+{ kind: "close"; reason: string | null; force: boolean };
+
 export type IssueMatch = {
 	id: string,
 	title: string,
 	/**  How many files of the flow the issue's commits changed. */
 	overlap_count: number,
+};
+
+/**  Everything a change here can touch, and the version it was read at. */
+export type IssueState = {
+	id: string,
+	issue_type: string,
+	status: string,
+	priority: number,
+	assignee: string | null,
+	labels: string[],
+	defer_until: string | null,
+	close_reason: string | null,
+	/**  `None` before bd 1.4, which has no guard against a write in between. */
+	revision: string | null,
 };
 
 export type ItemRef = {
@@ -1027,6 +1091,16 @@ export type MemoryListResponse = {
 
 /**  Where a name was found. */
 export type MentionPlace = "message" | "title" | "description" | "branch_name";
+
+export type NewIssue = {
+	title: string,
+	description: string | null,
+	issue_type: string,
+	priority: number,
+	assignee: string | null,
+	labels: string[],
+	parent: string | null,
+};
 
 export type NextItem = {
 	id: string,
@@ -1361,6 +1435,14 @@ export type SectionInfo = {
 	problems: string[],
 	/**  More data exists, but reading it would start database servers. */
 	needs_details: boolean,
+};
+
+/**  The issue as the person saw it when they chose the change. */
+export type SeenIssue = {
+	id: string,
+	status: string,
+	priority: number,
+	assignee: string | null,
 };
 
 export type SessionRow = {
@@ -1794,6 +1876,10 @@ export type TrackerReading = {
 };
 
 export type Transport = "http" | "cli";
+
+export type UndoOutcome = { kind: "undone"; now: IssueState } | 
+/**  The issue is not as the change left it. Nothing was written. */
+{ kind: "changed_since"; now: IssueState | null } | { kind: "failed"; error: string };
 
 export type UsageWindow = {
 	model_calls: number,

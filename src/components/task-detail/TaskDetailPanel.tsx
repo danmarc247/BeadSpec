@@ -1,8 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { claimTask, commands, unwrap } from "../../ipc";
 import type { TaskDetail, GitRefs } from "../../bindings";
+import { useIssueChanges } from "../../hooks/useIssueChanges";
 import { useActiveProject } from "../../hooks/useProject";
+import { statusChange } from "../../lib/actions/issueActions";
 import { useWorkspaceStore, type IssueTab as TabId } from "../../stores/workspace";
 import { DetailPanelSkeleton } from "../ui/Skeleton";
 import { InlineTitle } from "./InlineTitle";
@@ -33,7 +35,9 @@ import { useTasks } from "../../hooks/useTasks";
 import { findScopeChangeChild } from "../../lib/findScopeChangeChild";
 import { formatAbsolute } from "../../lib/format/date";
 import { Button } from "../ui/Button";
+import { ActionMenu } from "../actions/ActionMenu";
 import { Icon } from "../ui/Icon";
+import { IconButton } from "../ui/IconButton";
 import { Tabs } from "../ui/Tabs";
 import { useToast } from "../ui/useToast";
 
@@ -105,7 +109,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   if (error || !task) {
     return (
       <div className="h-full flex items-center justify-center">
-        <div className="text-red-400 text-sm">
+        <div className="text-(--color-danger-fg) text-sm">
           Failed to load task: {String(error)}
         </div>
       </div>
@@ -130,24 +134,24 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   );
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
+    <div data-issue-detail={taskId} className="h-full flex flex-col overflow-hidden">
       <BreadcrumbBar taskId={taskId} />
       {/* Header */}
       <div className="flex-shrink-0 px-6 pt-5 pb-4 border-b border-(--color-border)">
-        <div className="flex items-start justify-between gap-3 mb-2">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-2">
           <InlineTitle task={task} project={project ?? ""} />
-          <div className="flex items-center gap-2 flex-shrink-0 mt-1">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 mt-1">
             {/* Branch badge — shown when Git/code views are enabled and a branch references this task */}
             {enableGitCodeViews &&
               !gitRefsLoading &&
               gitRefsData &&
               gitRefsData.branches.length > 0 && (
                 <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-(--color-surface-hi) text-(--color-fg-muted) border border-(--color-border-strong)"
+                  className="inline-flex min-w-0 max-w-full items-center gap-1 px-1.5 py-0.5 rounded text-2xs font-mono bg-(--color-surface-hi) text-(--color-fg-muted)"
                   title={gitRefsData.branches.join(", ")}
                 >
                   <Icon name="GitBranch" size="sm" />
-                  {gitRefsData.branches[0]}
+                  <span className="truncate">{gitRefsData.branches[0]}</span>
                   {gitRefsData.branches.length > 1 && (
                     <span className="text-(--color-fg-subtle)">
                       +{gitRefsData.branches.length - 1}
@@ -155,7 +159,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
                   )}
                 </span>
               )}
-            <span className="text-[11px] text-(--color-fg-subtle) font-mono select-all">
+            <span className="text-2xs text-(--color-fg-subtle) font-mono select-all">
               {task.id}
             </span>
             <TaskHeaderActions task={task} project={project ?? ""} />
@@ -167,19 +171,19 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         {/* Compact metadata strip: status · priority · assignee · type */}
         <div className="flex items-center gap-1.5 flex-wrap mt-3">
           <StatusDropdown task={task} project={project ?? ""} />
-          <span className="text-neutral-700 text-xs">·</span>
+          <span className="text-(--color-fg-faint) text-xs">·</span>
           <PrioritySelector task={task} project={project ?? ""} />
-          <span className="text-neutral-700 text-xs">·</span>
+          <span className="text-(--color-fg-faint) text-xs">·</span>
           <AssigneePicker task={task} project={project ?? ""} />
           {task.task_type && (
             <>
-              <span className="text-neutral-700 text-xs">·</span>
+              <span className="text-(--color-fg-faint) text-xs">·</span>
               <span className="text-xs text-(--color-fg-subtle) capitalize">
                 {task.task_type}
               </span>
             </>
           )}
-          <span className="text-neutral-700 text-xs">·</span>
+          <span className="text-(--color-fg-faint) text-xs">·</span>
           <HumanQueueToggle task={task} project={project ?? ""} />
         </div>
 
@@ -197,13 +201,16 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         onValueChange={(value) => setActiveTab(value as TabId)}
         className="flex flex-1 min-h-0 flex-col"
       >
-        <Tabs.List className="flex-shrink-0 px-6">
-          {tabs.map((tab) => (
-            <Tabs.Trigger key={tab.id} value={tab.id} className="px-4 py-3 text-sm font-medium">
-              {tab.label}
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
+        {/* Half a window has room for all tabs only when they stand close together. */}
+        <div className="@container flex-shrink-0">
+          <Tabs.List className="flex-wrap gap-x-1 gap-y-0 px-3 @regular:gap-x-7 @regular:px-5">
+            {tabs.map((tab) => (
+              <Tabs.Trigger key={tab.id} value={tab.id} className="px-1 py-3">
+                {tab.label}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+        </div>
 
         {/* Tab content */}
         <Tabs.Content value="details" className="flex-1 min-h-0 overflow-y-auto">
@@ -264,6 +271,8 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
 function TaskHeaderActions({ task, project }: { task: TaskDetail; project: string }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { apply } = useIssueChanges();
+  const [menuOpen, setMenuOpen] = useState(false);
   const taskKey = ["task", project, task.id] as const;
 
   const rollback = (previous: TaskDetail | undefined) => {
@@ -289,24 +298,23 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
     onSettled: invalidateTask,
   });
 
-  const close = useMutation({
-    mutationFn: () => unwrap(commands.changeTaskStatus(project, task.id, 'closed', false)),
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey: taskKey });
-      const previous = queryClient.getQueryData<TaskDetail>(taskKey);
-      queryClient.setQueryData<TaskDetail>(taskKey, (old) =>
-        old ? { ...old, status: 'closed' } : old,
-      );
-      return { previous };
-    },
-    onError: (error, _variables, context) => {
-      rollback(context?.previous);
-      toast(`Close failed: ${messageFromError(error, "Could not close task.")}`);
-    },
-    onSettled: invalidateTask,
-  });
+  const menu = (
+    <ActionMenu
+      open={menuOpen}
+      onOpenChange={setMenuOpen}
+      issues={[task]}
+      without={["issue.open"]}
+      align="end"
+      trigger={
+        <IconButton size="sm" label="More actions">
+          <Icon name="Ellipsis" size="sm" />
+        </IconButton>
+      }
+    />
+  );
 
-  if (!project || task.status === "closed") return null;
+  if (!project) return null;
+  if (task.status === "closed") return menu;
 
   return (
     <>
@@ -323,11 +331,11 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
       <Button
         variant="secondary"
         size="xs"
-        onClick={() => close.mutate()}
-        disabled={close.isPending}
+        onClick={() => void apply(project, [task], statusChange("closed"))}
       >
         Close
       </Button>
+      {menu}
     </>
   );
 }

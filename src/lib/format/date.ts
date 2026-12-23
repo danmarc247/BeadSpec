@@ -18,3 +18,8 @@ export function formatAbsolute(ts: DateInput, opts: { includeTime?: boolean } = 
   if (!date) return ''
   return format(date, opts.includeTime ? 'MMM d, yyyy h:mm a' : 'MMM d, yyyy')
 }
+
+/** A day given as YYYY-MM-DD, which is a local day and not midnight in Greenwich. */
+export function formatDay(day: string): string {
+  return formatAbsolute(`${day}T00:00`)
+}

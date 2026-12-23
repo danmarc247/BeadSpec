@@ -40,10 +40,8 @@ describe('motion polish contract', () => {
     const toast = read('src/components/ui/Toast.tsx')
     const useToast = read('src/components/ui/useToast.ts')
 
-    expect(commandPalette).toContain('data-[state=open]:animate-in')
-    expect(commandPalette).toContain('data-[state=open]:zoom-in-95')
-    expect(commandPalette).toContain('data-[state=closed]:zoom-out-95')
-    expect(commandPalette).toContain('motion-reduce:animate-none')
+    // The shared dialog brings the animation.
+    expect(commandPalette).toContain('<Dialog.Content')
 
     expect(useToast).toContain('dismissing?: boolean')
     expect(useToast).toContain('TOAST_EXIT_MS = 150')
@@ -54,7 +52,7 @@ describe('motion polish contract', () => {
   it('uses optimistic task and memory mutations with rollback', () => {
     const taskDetail = read('src/components/task-detail/TaskDetailPanel.tsx')
     const memoryBrowser = read('src/components/memory-browser/MemoryBrowser.tsx')
-    const statusDropdown = read('src/components/task-detail/StatusDropdown.tsx')
+    const changes = read('src/hooks/useIssueChanges.ts')
 
     for (const source of [taskDetail, memoryBrowser]) {
       expect(source).toContain('onMutate')
@@ -66,10 +64,9 @@ describe('motion polish contract', () => {
     }
 
     expect(taskDetail).toContain('claimTask(project, task.id)')
-    expect(taskDetail).toContain("changeTaskStatus(project, task.id, 'closed', false)")
     expect(taskDetail).toContain("status: 'in_progress'")
-    expect(taskDetail).toContain("status: 'closed'")
     expect(memoryBrowser).toContain('entries.filter((item) => item.key !== entry.key)')
-    expect(statusDropdown).toContain('invalidateProjectData(')
+    // The tests in changeRunner.test.ts and changes.test.tsx cover what it does.
+    expect(changes).toContain('showValues(client, path, [withChange(issue, change)])')
   })
 })

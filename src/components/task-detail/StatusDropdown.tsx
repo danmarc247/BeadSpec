@@ -1,65 +1,11 @@
 import { useState } from 'react'
-import { commands, unwrap } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
-import { useQueryClient } from '@tanstack/react-query'
-import { invalidateProjectData } from '../../hooks/projectInvalidation'
+import { useIssueChanges } from '../../hooks/useIssueChanges'
+import { statusChange } from '../../lib/actions/issueActions'
 import { STATUS_PALETTE } from '../../lib/palettes'
-import { useToast } from '../ui/useToast'
-import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
-
-interface BlockerConfirmDialogProps {
-  blockingIds: string[]
-  onConfirm: () => void
-  onCancel: () => void
-}
-
-function BlockerConfirmDialog({ blockingIds, onConfirm, onCancel }: BlockerConfirmDialogProps) {
-  return (
-    <Dialog.Root open onOpenChange={(open) => { if (!open) onCancel() }}>
-      <Dialog.Content className="max-w-md p-6">
-        <Dialog.Header className="sr-only">Close anyway?</Dialog.Header>
-        <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-full bg-(--color-warning-subtle) border border-(--color-warning)/40 flex items-center justify-center flex-shrink-0">
-            <Icon name="AlertTriangle" size="lg" className="text-(--color-warning)" />
-          </div>
-          <div className="flex-1">
-            <h3 className="text-sm font-semibold text-(--color-fg)">Close anyway?</h3>
-            <p className="mt-1 text-xs text-(--color-fg-muted)">
-              This issue is blocked by open {blockingIds.length === 1 ? 'issue' : 'issues'}:
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1">
-              {blockingIds.map(id => (
-                <code key={id} className="font-mono bg-(--color-surface-hi) px-1.5 py-0.5 rounded text-(--color-fg) text-xs">
-                  {id}
-                </code>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="mt-6 flex justify-end gap-2">
-          <Button
-            variant="secondary"
-            size="xs"
-            onClick={onCancel}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="danger"
-            size="xs"
-            onClick={onConfirm}
-            className="border-(--color-warning)/40 bg-(--color-warning-subtle) text-(--color-warning-fg) hover:border-(--color-warning)"
-          >
-            Close anyway
-          </Button>
-        </div>
-      </Dialog.Content>
-    </Dialog.Root>
-  )
-}
 
 interface Props {
   task: TaskDetail
@@ -87,44 +33,16 @@ function statusLabel(s: string) {
 
 export function StatusDropdown({ task, project }: Props) {
   const [open, setOpen] = useState(false)
-  const [blockerDialog, setBlockerDialog] = useState<{ ids: string[] } | null>(null)
-  const queryClient = useQueryClient()
-  const { toast } = useToast()
-
-  const doChange = async (status: Status, force: boolean) => {
-    const taskKey = ['task', project, task.id] as const
-    await queryClient.cancelQueries({ queryKey: taskKey })
-    const previousData = queryClient.getQueryData(taskKey)
-    queryClient.setQueryData<TaskDetail>(taskKey, old => old && { ...old, status })
-    try {
-      await unwrap(commands.changeTaskStatus(project, task.id, status, force))
-    } catch (err) {
-      queryClient.setQueryData(taskKey, previousData)
-      const msg = String(err)
-      const m = status === 'closed' && !force
-        ? msg.match(/blocked by open issues \[([^\]]+)\]/)
-        : null
-      if (m) {
-        const ids = m[1].split(',').map(s => s.trim()).filter(Boolean)
-        setBlockerDialog({ ids })
-      } else {
-        toast(`Failed to update status: ${msg}`)
-      }
-    } finally {
-      void invalidateProjectData(queryClient, project)
-    }
-  }
+  const { apply } = useIssueChanges()
 
   const select = (status: Status) => {
     setOpen(false)
-    if (status === task.status) return
-    doChange(status, false)
+    void apply(project, [task], statusChange(status))
   }
 
   const colorClass = statusClass(task.status)
 
   return (
-    <>
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
           <Button
@@ -137,7 +55,7 @@ export function StatusDropdown({ task, project }: Props) {
           </Button>
         </Popover.Trigger>
 
-        <Popover.Content align="start" className="min-w-[130px] bg-(--color-surface) py-1">
+        <Popover.Content align="start" className="flex min-w-[130px] flex-col bg-(--color-surface) py-1">
             {STATUS_OPTIONS.map(s => (
               <Button
                 key={s}
@@ -154,14 +72,5 @@ export function StatusDropdown({ task, project }: Props) {
             ))}
         </Popover.Content>
       </Popover.Root>
-
-      {blockerDialog && (
-        <BlockerConfirmDialog
-          blockingIds={blockerDialog.ids}
-          onConfirm={() => { setBlockerDialog(null); doChange('closed', true) }}
-          onCancel={() => setBlockerDialog(null)}
-        />
-      )}
-    </>
   )
 }

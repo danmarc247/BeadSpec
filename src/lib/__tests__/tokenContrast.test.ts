@@ -48,82 +48,103 @@ interface ContrastPair {
   min: number
 }
 
-function buildContrastPairs(): ContrastPair[] {
-  const pairs: ContrastPair[] = []
-  const textTokens = ['fg', 'fg-muted', 'fg-subtle']
-  const planes = ['bg', 'surface', 'surface-hi', 'surface-active', 'surface-raised', 'accent-subtle']
+const PLANES = ['bg', 'surface', 'surface-hi', 'surface-active', 'surface-raised', 'accent-subtle']
 
-  for (const fg of textTokens) {
-    for (const bg of planes) {
-      pairs.push({ fg, bg, min: 4.5 })
-    }
-  }
-
-  for (const bg of ['bg', 'surface', 'surface-raised']) {
-    pairs.push({ fg: 'fg-faint', bg, min: 3 })
-  }
-
-  for (const bg of ['bg', 'surface', 'surface-hi', 'surface-raised', 'accent-subtle']) {
-    pairs.push({ fg: 'accent-text', bg, min: 4.5 })
-    pairs.push({ fg: 'border-control', bg, min: 3 })
-  }
-
-  pairs.push(
+/** Everything drawn in the accent. "Working on now" in Progress has an accent of its own. */
+function accentPairs(planes: string[]): ContrastPair[] {
+  return [
+    ...planes.flatMap(bg => [{ fg: 'accent-text', bg, min: 4.5 }, { fg: 'accent', bg, min: 3 }]),
     { fg: 'accent-fg', bg: 'accent', min: 4.5 },
     { fg: 'accent-fg', bg: 'accent-hover', min: 4.5 },
-    { fg: 'accent-fg', bg: 'danger-solid', min: 4.5 },
+  ]
+}
+
+function buildContrastPairs(): ContrastPair[] {
+  const pairs: ContrastPair[] = accentPairs(PLANES)
+
+  for (const bg of PLANES) {
+    for (const fg of ['fg', 'fg-muted', 'fg-subtle']) pairs.push({ fg, bg, min: 4.5 })
+    pairs.push({ fg: 'border-control', bg, min: 3 })
+  }
+  for (const bg of ['bg', 'surface', 'surface-raised']) pairs.push({ fg: 'fg-faint', bg, min: 3 })
+
+  // Secondary buttons on a menu or dialog get this fill when the pointer is on them.
+  pairs.push(
+    { fg: 'fg', bg: 'border-strong', min: 4.5 },
+    { fg: 'danger-solid-fg', bg: 'danger-solid', min: 4.5 },
   )
 
   for (const tone of ['info', 'success', 'warning', 'danger']) {
-    for (const bg of ['bg', 'surface', 'surface-hi', 'surface-raised']) {
-      pairs.push({ fg: tone, bg, min: 3 })
-      pairs.push({ fg: `${tone}-fg`, bg, min: 4.5 })
+    for (const bg of PLANES) {
+      pairs.push({ fg: tone, bg, min: 3 }, { fg: `${tone}-fg`, bg, min: 4.5 })
     }
     pairs.push(
       { fg: `${tone}-fg`, bg: `${tone}-subtle`, min: 4.5 },
       { fg: 'fg', bg: `${tone}-subtle`, min: 4.5 },
+      { fg: 'fg-muted', bg: `${tone}-subtle`, min: 4.5 },
       { fg: tone, bg: `${tone}-subtle`, min: 3 },
     )
+  }
+
+  for (const chart of ['done', 'active', 'stuck']) {
+    for (const bg of ['bg', 'surface']) pairs.push({ fg: `chart-${chart}`, bg, min: 3 })
   }
 
   return pairs
 }
 
+function failures(palette: Record<string, string>, pairs: ContrastPair[]): string[] {
+  return pairs.flatMap(({ fg, bg, min }) => {
+    const [front, back] = [palette[fg], palette[bg]]
+    if (!front || !back) return [`missing token ${front ? bg : fg}`]
+    const ratio = contrastRatio(front, back)
+    return ratio < min ? [`${fg} (${front}) on ${bg} (${back}) = ${ratio.toFixed(2)}:1 (< ${min}:1)`] : []
+  })
+}
+
 const indexCss = readFileSync(join(process.cwd(), 'src/index.css'), 'utf8')
 const darkBlock = extractBlock(indexCss, '@theme')
 const lightBlock = extractBlock(indexCss, '[data-theme="light"]')
-const themes = {
-  dark: parseColorTokens(darkBlock),
-  light: parseColorTokens(lightBlock),
-} as const
+const dark = parseColorTokens(darkBlock)
+const light = parseColorTokens(lightBlock)
 const pairs = buildContrastPairs()
 
 describe('design token WCAG contrast', () => {
-  it('verifies all 156 required contrast pairs across dark and light themes', () => {
-    expect(pairs.length * 2).toBe(156)
+  it('checks every pair the design allows', () => {
+    expect(pairs).toHaveLength(113)
   })
 
-  for (const themeName of ['dark', 'light'] as const) {
-    it(`passes every text (>=4.5:1) and non-text (>=3:1) pair in ${themeName} theme`, () => {
-      const palette = themes[themeName]
-      const failures: string[] = []
+  it.each([['dark', dark], ['light', light]])('text has 4.5:1 and signs have 3:1 in the %s theme', (_name, palette) => {
+    expect(failures(palette, pairs)).toEqual([])
+  })
 
-      for (const { fg, bg, min } of pairs) {
-        const fgHex = palette[fg]
-        const bgHex = palette[bg]
-        if (!fgHex || !bgHex) {
-          failures.push(`${themeName}: missing token ${!fgHex ? fg : bg}`)
-          continue
-        }
-        const ratio = contrastRatio(fgHex, bgHex)
-        if (ratio < min) {
-          failures.push(`${themeName}: ${fg} (${fgHex}) on ${bg} (${bgHex}) = ${ratio.toFixed(2)}:1 (< ${min}:1)`)
-        }
-      }
+  it('the light theme sets every colour of the dark one', () => {
+    expect(Object.keys(light).sort()).toEqual(Object.keys(dark).sort())
+  })
 
-      expect(failures, failures.join('\n')).toEqual([])
-    })
-  }
+  it.each([
+    ['dark', dark, '.progress-now {'],
+    ['light', light, '[data-theme="light"] .progress-now {'],
+  ])('"Working on now" keeps its vivid blue readable in the %s theme', (_name, palette, selector) => {
+    const now = parseColorTokens(extractBlock(indexCss, `\n${selector}`))
+    expect(Object.keys(now)).toContain('accent')
+    const own = { ...palette, ...now }
+    // Its accent is a fill, a ring and a border. Words use accent-text.
+    const used = accentPairs(['surface-raised', 'accent-subtle']).filter(pair => pair.fg !== 'accent')
+    expect(failures(own, [
+      ...used,
+      { fg: 'fg', bg: 'accent-subtle', min: 4.5 },
+      { fg: 'fg-muted', bg: 'accent-subtle', min: 4.5 },
+    ])).toEqual([])
+  })
+
+  it('paper always gets the light colours, also when the app is dark', () => {
+    const print = parseColorTokens(extractBlock(indexCss.slice(indexCss.indexOf('@media print')), ':root'))
+    const onPaper = { ...dark, ...print }
+    const words = pairs.filter(({ fg, bg, min }) =>
+      min === 4.5 && /^(fg|accent|info|success|warning|danger)/.test(fg) && !['surface-active', 'border-strong'].includes(bg))
+    expect(failures(onPaper, words)).toEqual([])
+  })
 
   it('declares Inter Variable matching @fontsource-variable/inter', () => {
     expect(darkBlock).toContain("--font-sans: 'Inter Variable'")
@@ -142,6 +163,7 @@ describe('design token WCAG contrast', () => {
       '--radius-md:',
       '--radius-lg:',
       '--radius-xl:',
+      '--shadow-panel:',
       '--shadow-popover:',
       '--shadow-dialog:',
     ]) {
@@ -154,6 +176,7 @@ describe('design token WCAG contrast', () => {
       '--control-h:',
       '--nav-h:',
       '--gutter:',
+      '--shell-gap:',
       '--dur-1:',
       '--dur-2:',
       '--dur-3:',
@@ -163,6 +186,14 @@ describe('design token WCAG contrast', () => {
       'pointer: coarse',
     ]) {
       expect(indexCss, `expected src/index.css to contain ${rule}`).toContain(rule)
+    }
+  })
+
+  it('reads at 14 px, and compact keeps the sizes from before', () => {
+    expect(darkBlock).toContain('--text-sm: 0.875rem;')
+    const compact = extractBlock(indexCss, '\n[data-density="compact"]')
+    for (const size of ['--text-sm: 0.8125rem;', '--text-xs: 0.75rem;', '--row-h: 2rem;', '--control-h: 1.75rem;']) {
+      expect(compact).toContain(size)
     }
   })
 })

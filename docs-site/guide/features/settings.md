@@ -17,6 +17,12 @@ Both are enabled by default. If the corresponding binary is not found, BeadSpec 
 
 **Issue tracker** is off at first and belongs to the open project — see [Issue Trackers](/guide/features/issue-trackers).
 
+## Integrations
+
+| Setting | Description |
+|---|---|
+| Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off by default. See [MCP server](/guide/mcp-server) |
+
 ## Binary Paths
 
 Override the path BeadSpec uses to find each CLI tool. Leave blank to use auto-detection from `PATH`.

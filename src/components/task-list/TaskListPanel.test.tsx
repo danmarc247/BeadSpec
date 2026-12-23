@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { HARBOR, click, closeApp, detailOf, find, focus, press, renderApp, row, rowIds, settle, text, type } from '../../test/app'
-import type { Task } from '../../bindings'
+import { HARBOR, click, closeApp, find, focus, press, renderApp, row, rowIds, settle, text, type } from '../../test/app'
+import { changeableIssues } from '../../test/issues'
 
 afterEach(closeApp)
 
@@ -64,7 +64,7 @@ describe('states', () => {
     await renderApp({ tasks: [] })
     expect(panel().textContent).toContain('No issues yet')
     expect(panel().textContent).toContain('Ctrl+Shift+N')
-    expect(panel().textContent).toContain('bd create')
+    expect(panel().textContent).toContain('New issue')
   })
 
   it('offers to clear filters that match nothing', async () => {
@@ -198,8 +198,9 @@ it('drops the selection when another project opens', async () => {
 
 describe('rows', () => {
   it('are as high as the density allows', async () => {
-    for (const [density, height] of [['compact', '42px'], ['default', '54px'], ['comfortable', '66px']]) {
+    for (const [density, height] of [['compact', '54px'], ['default', '60px'], ['comfortable', '68px']]) {
       await renderApp({ settings: { density } })
+      expect(document.documentElement.dataset.density).toBe(density)
       expect(row('harbor-0ws').closest<HTMLElement>('[data-index]')!.style.height, density).toBe(height)
       // The row itself, plus the line under it, fills that and no more.
       expect(parseInt(row('harbor-0ws').parentElement!.style.height) + 1, density).toBe(parseInt(height))
@@ -208,15 +209,9 @@ describe('rows', () => {
   })
 
   it('and tabs show a new title, label or priority at once', async () => {
-    let tasks: Task[] = HARBOR.tasks
-    const change = (patch: Partial<Task>) => { tasks = tasks.map(t => t.id === 'harbor-yrh' ? { ...t, ...patch } : t) }
+    const issues = changeableIssues()
     await renderApp({
-      handlers: {
-        list_tasks: () => ({ tasks, total_count: tasks.length }),
-        get_task: ({ issueId }) => detailOf(tasks.find(t => t.id === issueId)!),
-        update_task_field: ({ field, value }) => change({ [String(field)]: field === 'priority' ? Number(value) : value }),
-        add_label: ({ label }) => change({ labels: [String(label)] }),
-      },
+      handlers: { ...issues.handlers, update_task_field: ({ issueId, field, value }) => issues.set(String(issueId), { [String(field)]: value }) },
     })
     await click(row('harbor-yrh'))
     const tab = () => document.querySelector('[role=tab][aria-selected=true]')!

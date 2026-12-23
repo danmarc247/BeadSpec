@@ -37,7 +37,7 @@ function TabSlotDropzone({ paneId, index }: TabSlotDropzoneProps) {
     <div
       ref={setNodeRef}
       className={`w-2 self-stretch flex-shrink-0 transition-colors
-        ${isOver ? 'bg-blue-500' : 'bg-transparent'}`}
+        ${isOver ? 'bg-(--color-accent)' : 'bg-transparent'}`}
       style={{ pointerEvents: 'none' }}
     />
   )
@@ -60,7 +60,7 @@ export function TabBar({ paneId, tabs, tasks }: TabBarProps) {
     <div
       ref={setBarRef}
       className={`flex overflow-x-auto border-b border-(--color-border) bg-(--color-bg) shrink-0 relative transition-colors
-        ${isBarOver ? 'ring-1 ring-blue-500/40 bg-blue-900/10' : ''}`}
+        ${isBarOver ? 'ring-1 ring-(--color-accent-border) bg-(--color-accent-subtle)' : ''}`}
     >
       <SortableContext items={tabs.map((t) => t.id)} strategy={horizontalListSortingStrategy}>
         {tabs.map((tab) => {

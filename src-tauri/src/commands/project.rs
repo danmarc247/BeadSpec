@@ -67,19 +67,36 @@ struct Checkout {
 /// to the checkout's root and, for a linked worktree, in the main checkout.
 /// Outside git a `.beads/` further up is not used: it can be an unrelated one in the home folder.
 fn enclosing_checkout(folder: &Path) -> Option<Checkout> {
-    let mut has_beads = false;
+    let folders = checkout_folders(folder)?;
+    let has_beads = folders.iter().any(|dir| dir.join(".beads").is_dir());
+    Some(Checkout { has_beads })
+}
+
+/// The folder, its parents up to the checkout's root, and the main checkout of a worktree.
+fn checkout_folders(folder: &Path) -> Option<Vec<std::path::PathBuf>> {
+    let mut folders = Vec::new();
     for dir in folder.ancestors() {
-        has_beads |= dir.join(".beads").is_dir();
+        folders.push(dir.to_path_buf());
         let git = dir.join(".git");
         if git.is_dir() {
-            return Some(Checkout { has_beads });
+            return Some(folders);
         }
         if git.is_file() {
-            has_beads |= main_checkout(dir).is_some_and(|main| main.join(".beads").is_dir());
-            return Some(Checkout { has_beads });
+            folders.extend(main_checkout(dir));
+            return Some(folders);
         }
     }
     None
+}
+
+/// Whether Beads data belongs to a local project. A `.beads/redirect`, a link, or an empty
+/// `.beads/` below another project can lead `bd` to the issues of an unrelated one.
+pub(crate) fn owns_beads(project: &Path, beads_dir: &Path) -> bool {
+    checkout_folders(project)
+        .unwrap_or_else(|| vec![project.to_path_buf()])
+        .iter()
+        .filter_map(|folder| dunce::canonicalize(folder).ok())
+        .any(|folder| beads_dir.starts_with(folder))
 }
 
 /// The main checkout that a linked worktree belongs to.
