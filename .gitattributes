@@ -1,0 +1,2 @@
+# The sample project is copied byte for byte and must be the same on every platform.
+test-data/** text eol=lf

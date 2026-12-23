@@ -1,8 +1,9 @@
 import { emit } from '@tauri-apps/api/event'
 import type { HealthReport, ProjectBackendStatus, WriteResult } from '../bindings'
 import {
-  DOCS, EVENTS, FORMULAS, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, hoursAgo,
+  EVENTS, FORMULAS, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, hoursAgo,
 } from './data'
+import { filterTasks } from './filterTasks'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
 import { buildDemoProgressOverview } from './progress'
@@ -77,14 +78,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     listTasks: (_path, filters, statusFilter, labelFilter, sortCol, sortDir) => {
       if (scenario === 'loading') return never
       if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
-      return project.query({
-        statuses: [...(statusFilter ?? []), ...(filters?.status ?? [])],
-        labels: [...(labelFilter ?? []), ...(filters?.labels ?? [])],
-        priorities: filters?.priority ?? [],
-        search: filters?.search ?? null,
-        sortCol,
-        sortDir,
-      })
+      const tasks = filterTasks(project.tasks.values(), filters, statusFilter, labelFilter, sortCol, sortDir)
+      return { tasks: tasks.map(toTask), total_count: tasks.length, revision: project.revision }
     },
     listReadyIssues: () => {
       if (scenario === 'loading') return never
@@ -94,14 +89,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     listTasksPage: (_path, filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit) => {
       if (scenario === 'loading') return never
       if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
-      return project.queryPage({
-        statuses: [...(statusFilter ?? []), ...(filters?.status ?? [])],
-        labels: [...(labelFilter ?? []), ...(filters?.labels ?? [])],
-        priorities: filters?.priority ?? [],
-        search: filters?.search ?? null,
-        sortCol,
-        sortDir,
-      }, offset, limit)
+      return project.queryPage(filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit)
     },
     getTask: (_path, id) => {
       const { worker: _worker, ...detail } = project.get(id)
@@ -112,8 +100,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     getIssueRevision: () => project.revision,
     getTaskHistory: (_path, id) => project.history(id),
     searchTasks: (_path, query) => {
-      const { tasks } = project.query({ statuses: [], labels: [], priorities: [], search: query, sortCol: null, sortDir: 'asc' })
-      return tasks.slice(0, 20).map(({ id, title, status }) => ({ id, title, status, score: 60 }))
+      const filters = { status: [], priority: [], labels: [], search: query }
+      return filterTasks(project.tasks.values(), filters, null, null, null, 'asc').slice(0, 20).map(({ id, title, status }) => ({ id, title, status, score: 60 }))
     },
     listWorkerFindings: () => [...project.tasks.values()].flatMap(task => {
       const { id, title, priority, status, created_at, worker_provenance: provenance } = toTask(task)
@@ -231,11 +219,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
         }),
       }
     },
-    readChangeArtifact: (_path, name, artifact) => {
-      const change = project.changes.find(c => c.name === name)
-      const missing = !change || (artifact === 'design.md' && !change.has_design) || (artifact === 'tasks.md' && !change.has_tasks)
-      return missing ? fail('File not found') : project.specs.document(name, artifact) ?? DOCS[artifact] ?? fail('File not found')
-    },
+    readChangeArtifact: (_path, name, artifact) => project.document(name, artifact),
     getChangeProgress: (_path, name) => project.changeProgress(name),
     getChangeBeadsProgress: (_path, slug) => {
       const issues = project.labelled(`openspec:${slug}`)
@@ -269,7 +253,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       }
     },
     runOpenspecValidate: (_path, name) => name === 'upgrade-postgres'
-      ? { valid: false, errors: ['specs/data-layer/spec.md: requirement has no scenario'] }
+      ? { valid: false, errors: ['ADDED "Supported database version" must include at least one scenario'] }
       : { valid: true, errors: [] },
     listOpenspecValidations: (_path, slug) => [
       { change_slug: slug, valid: false, errors: ['tasks.md: no tasks'], ts_epoch: Date.parse(hoursAgo(55)) / 1000, ts_iso: hoursAgo(55) },
