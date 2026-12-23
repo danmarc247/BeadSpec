@@ -28,6 +28,7 @@ export class DemoProject {
   readonly specs: DemoSpecs
   private readonly idsByLabel = new Map<string, Set<string>>()
   private readonly comments = new Map<string, HistoryEntry[]>()
+  private readonly versions = new Map<string, number>()
   private created = 0
   private _revision = 1
 
@@ -70,6 +71,11 @@ export class DemoProject {
 
   get(id: string): DemoTask {
     return this.tasks.get(id) ?? fail(`Issue not found: ${id}`)
+  }
+
+  /** Moves with every change of a field, but not of labels, comments or links, like bd's own. */
+  version(id: string): number {
+    return this.versions.get(id) ?? 1
   }
 
   labelled(label: string): DemoTask[] {
@@ -186,6 +192,7 @@ export class DemoProject {
     else if (field === 'title' || field === 'description' || field === 'assignee' || field === 'status') task[field] = value
     else fail(`Unsupported field: ${field}`)
     task.updated_at = new Date().toISOString()
+    this.versions.set(id, this.version(id) + 1)
     this._revision += 1
   }
 
