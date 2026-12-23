@@ -84,6 +84,33 @@ const SPECS: &str = "openspec/specs";
 
 // ── Local files ───────────────────────────────────────────────────────────────
 
+/// Canonical path to `<project>/openspec`, provided it is a real folder inside the project.
+fn openspec_root(project: &Path) -> Option<PathBuf> {
+    let project_root = project.canonicalize().ok()?;
+    let openspec = project.join("openspec");
+    if !std::fs::symlink_metadata(&openspec)
+        .ok()?
+        .file_type()
+        .is_dir()
+    {
+        return None;
+    }
+    let resolved = openspec.canonicalize().ok()?;
+    resolved.starts_with(&project_root).then_some(resolved)
+}
+
+fn is_dir_inside(openspec: &Path, path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_dir())
+        && path
+            .canonicalize()
+            .is_ok_and(|target| target.starts_with(openspec))
+}
+
+fn is_file_inside(openspec: &Path, path: &Path) -> bool {
+    path.canonicalize()
+        .is_ok_and(|target| target.is_file() && target.starts_with(openspec))
+}
+
 fn read_file(project: &Path, relative: &str) -> Result<SpecFile, String> {
     let bytes = std::fs::read(project.join(relative))
         .map_err(|error| format!("Cannot read {relative}: {error}"))?;
@@ -94,7 +121,13 @@ fn read_file(project: &Path, relative: &str) -> Result<SpecFile, String> {
 /// OpenSpec CLI this skips dot entries and does not follow linked folders. Linked files
 /// count when they stay inside `openspec/`.
 fn markdown_files(project: &Path, root: &str) -> Result<Vec<String>, String> {
-    let openspec = project.join("openspec").canonicalize().ok();
+    let Some(openspec) = openspec_root(project) else {
+        return Ok(Vec::new());
+    };
+    let root_path = project.join(root);
+    if !is_dir_inside(&openspec, &root_path) {
+        return Ok(Vec::new());
+    }
     let mut files = Vec::new();
     let mut pending = vec![root.to_string()];
     while let Some(dir) = pending.pop() {
@@ -114,14 +147,10 @@ fn markdown_files(project: &Path, root: &str) -> Result<Vec<String>, String> {
             let path = format!("{dir}/{name}");
             if kind.is_dir() {
                 pending.push(path);
-            } else if name.ends_with(".md") {
-                let linked_inside = || {
-                    let target = entry.path().canonicalize().ok()?;
-                    Some(target.is_file() && target.starts_with(openspec.as_ref()?))
-                };
-                if kind.is_file() || linked_inside() == Some(true) {
-                    files.push(path);
-                }
+            } else if name.ends_with(".md")
+                && (kind.is_file() || is_file_inside(&openspec, &entry.path()))
+            {
+                files.push(path);
             }
         }
     }
@@ -131,20 +160,27 @@ fn markdown_files(project: &Path, root: &str) -> Result<Vec<String>, String> {
 
 fn change_folder(project: &Path, change: &str) -> Result<(String, bool), String> {
     check_change_name(change)?;
+    let missing = || format!("The change “{change}” does not exist any more");
+    let openspec = openspec_root(project).ok_or_else(missing)?;
     [(CHANGES, false), (ARCHIVE, true)]
         .into_iter()
         .map(|(root, archived)| (format!("{root}/{change}"), archived))
-        .find(|(dir, _)| project.join(dir).is_dir())
-        .ok_or_else(|| format!("The change “{change}” does not exist any more"))
+        .find(|(dir, _)| is_dir_inside(&openspec, &project.join(dir)))
+        .ok_or_else(missing)
 }
 
 fn read_change(project: &Path, change: &str) -> Result<ChangeSource, String> {
     let (dir, is_archived) = change_folder(project, change)?;
+    let openspec = openspec_root(project);
     let mut files = Vec::new();
     for path in markdown_files(project, &dir)? {
         if let Some(id) = capability_id(&path, &dir) {
             let main = format!("{SPECS}/{id}/spec.md");
-            if !is_archived && project.join(&main).is_file() {
+            if !is_archived
+                && openspec
+                    .as_ref()
+                    .is_some_and(|root| is_file_inside(root, &project.join(&main)))
+            {
                 files.push(read_file(project, &main)?);
             }
         }
@@ -279,7 +315,7 @@ if [ -d openspec/specs ]; then
 fi
 printf '\000'
 for dir in openspec/changes/*/specs; do
-    [ -d "$dir" ] && [ ! -L "$dir" ] || continue
+    [ -d "$dir" ] && [ ! -L "$dir" ] && [ ! -L "${dir%/specs}" ] || continue
     find "$dir" -name '.?*' -prune -o -type f -name spec.md -exec printf '%s\000' {} +
 done
 exit 0
@@ -374,11 +410,16 @@ fn save_edit(project: &Path, change: &str, edit: &RequirementEdit) -> Result<Sav
     if edit.text.trim().is_empty() {
         return Err("A requirement cannot be empty".into());
     }
-    // Write through a link instead of replacing it.
+    // Write through a link instead of replacing it, while staying inside openspec/.
+    let openspec = openspec_root(project)
+        .ok_or_else(|| format!("{} is not a spec of this change", edit.path))?;
     let target: PathBuf = project
         .join(&edit.path)
         .canonicalize()
         .map_err(|error| format!("Cannot open {}: {error}", edit.path))?;
+    if !target.starts_with(&openspec) {
+        return Err(format!("{} is outside the openspec folder", edit.path));
+    }
     let bytes =
         std::fs::read(&target).map_err(|error| format!("Cannot read {}: {error}", edit.path))?;
     if hex_hash(&bytes) != edit.expected_hash {
@@ -585,10 +626,31 @@ mod tests {
         let dir = login_project();
         let outside = dir.path().join("secret.md");
         std::fs::write(&outside, "secret").unwrap();
+        let outside_dir = tempfile::tempdir().unwrap();
+        std::fs::write(outside_dir.path().join("spec.md"), "outside").unwrap();
         let change = dir.path().join("openspec/changes/add-login");
         std::os::unix::fs::symlink(&outside, change.join("linked.md")).unwrap();
         std::os::unix::fs::symlink(dir.path(), change.join("folder")).unwrap();
+        std::os::unix::fs::symlink(
+            outside_dir.path(),
+            dir.path().join("openspec/changes/linked-change"),
+        )
+        .unwrap();
+        let linked_specs = dir.path().join("openspec/changes/linked-specs");
+        std::fs::create_dir_all(&linked_specs).unwrap();
+        std::os::unix::fs::symlink(outside_dir.path(), linked_specs.join("specs")).unwrap();
+        std::fs::create_dir_all(dir.path().join("openspec/specs/identity/keys")).unwrap();
+        std::os::unix::fs::symlink(
+            &outside,
+            dir.path().join("openspec/specs/identity/keys/spec.md"),
+        )
+        .unwrap();
+
         expect_login_change(&read_change(dir.path(), "add-login").unwrap());
+        assert!(read_change(dir.path(), "linked-change").is_err());
+        let mut outside_edit = edit("new", "outside", 0, 1);
+        outside_edit.path = "openspec/changes/linked-specs/specs/spec.md".into();
+        assert!(save_edit(dir.path(), "linked-specs", &outside_edit).is_err());
     }
 
     fn edit(text: &str, expected: &str, start: u32, end: u32) -> RequirementEdit {

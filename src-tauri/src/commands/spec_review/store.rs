@@ -133,7 +133,12 @@ impl ReviewStore {
     fn lock(&self) -> Result<File, String> {
         let open = || {
             std::fs::create_dir_all(&self.dir)?;
-            let file = File::create(self.dir.join(".lock"))?;
+            let file = std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create(true)
+                .truncate(false)
+                .open(self.dir.join(".lock"))?;
             file.lock()?;
             Ok(file)
         };
@@ -212,13 +217,20 @@ impl ReviewStore {
 
     /// Keep the review when a change gets another folder name, as archiving does.
     fn rename(&self, from: &str, to: &str) -> Result<(), String> {
-        if !self.path(from).exists() {
+        if from == to || !self.path(from).exists() {
             return Ok(());
         }
         let _lock = self.lock()?;
         let review = self.load(from)?.review;
         self.save(to, review)?;
-        std::fs::remove_file(self.path(from)).map_err(|error| error.to_string())
+        if self.path(from) != self.path(to) {
+            match std::fs::remove_file(self.path(from)) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error.to_string()),
+            }
+        }
+        Ok(())
     }
 }
 
@@ -483,6 +495,8 @@ mod tests {
         store.rename("c", "2026-12-23-c").unwrap();
         assert_eq!(store.get("2026-12-23-c").unwrap().review, review);
         assert_eq!(store.get("c").unwrap().review, SpecReview::default());
+        store.rename("2026-12-23-c", "2026-12-23-c").unwrap();
+        assert_eq!(store.get("2026-12-23-c").unwrap().review, review);
         store.rename("never reviewed", "x").unwrap();
     }
 

@@ -301,8 +301,18 @@ fn read_validation(output: &Value) -> Result<ValidationReport, String> {
 
 /// Copy what archiving reads, and hash it. Other changes stay behind.
 fn copy_for_archive(project: &Path, change: &str, target: &Path) -> Result<String, String> {
+    let openspec = Path::new("openspec");
+    if std::fs::symlink_metadata(project.join(openspec))
+        .map_err(|error| format!("Cannot prepare the preview of openspec: {error}"))?
+        .file_type()
+        .is_symlink()
+    {
+        return Err(
+            "openspec is a link. Archive this change with “openspec archive” instead.".into(),
+        );
+    }
     let mut hash = Sha256::new();
-    let mut pending = vec![PathBuf::from("openspec")];
+    let mut pending = vec![openspec.to_path_buf()];
     let changes = Path::new("openspec").join("changes");
     let failed = |path: &Path, error: std::io::Error| {
         format!("Cannot prepare the preview of {}: {error}", path.display())
@@ -432,10 +442,12 @@ fn compare_specs(before: &Path, after: &Path) -> Result<Vec<SpecMerge>, String> 
             entries => entries?,
         };
         for entry in entries {
-            let path = entry?.path();
-            if path.is_dir() {
+            let entry = entry?;
+            let path = entry.path();
+            let kind = entry.file_type()?;
+            if kind.is_dir() {
                 specs(root, &path, found)?;
-            } else if path.file_name().is_some_and(|name| name == "spec.md") {
+            } else if kind.is_file() && path.file_name().is_some_and(|name| name == "spec.md") {
                 let id = dir.strip_prefix(root).unwrap_or(dir).to_string_lossy();
                 let text = String::from_utf8_lossy(&std::fs::read(&path)?).into_owned();
                 found.insert(id.replace('\\', "/"), text);
