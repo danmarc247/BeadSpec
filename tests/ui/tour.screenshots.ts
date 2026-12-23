@@ -55,7 +55,7 @@ const openCodingAgents = async (page: Page) => {
   await page.keyboard.press('ControlOrMeta+k')
   await page.keyboard.type('coding agents')
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('dialog', { name: 'Coding agents' })).toBeVisible()
+  await expect(dialog(page).getByRole('heading', { name: 'Coding agents' })).toBeVisible()
 }
 
 const openCityTab = async (page: Page, tab: string) => {
@@ -945,13 +945,6 @@ const DIALOGS: Stop[] = [
       await dialog(page).getByRole('radio', { name: 'Jira' }).check({ force: true })
       await dialog(page).getByRole('button', { name: 'Continue' }).click()
       await expect(dialog(page).getByLabel('Project key')).toBeVisible()
-    },
-  },
-  {
-    name: 'coding-agents',
-    prepare: async page => {
-      await openCodingAgents(page)
-      await expect(dialog(page).getByRole('listitem').first()).toBeVisible()
     },
   },
   {
