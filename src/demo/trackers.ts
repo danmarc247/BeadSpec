@@ -62,7 +62,7 @@ function extraIssues(kind: TrackerKind, count: number): OutsideIssue[] {
 }
 
 type TrackerHandlers = Pick<CommandHandlers,
-  'inspectTrackerConnection' | 'saveTrackerToken' | 'forgetTrackerToken' | 'listTrackerBeads' | 'readTrackerIssues'>
+  'inspectTrackerConnection' | 'saveTrackerToken' | 'forgetTrackerToken' | 'listTrackerBeads' | 'readTrackerIssues' | 'stopTrackerReading'>
 
 /** Contacts nothing. The messages are those of src-tauri/src/trackers. */
 export function createTrackerHandlers(options: DemoOptions, demo: DemoProject): TrackerHandlers {
@@ -100,6 +100,7 @@ export function createTrackerHandlers(options: DemoOptions, demo: DemoProject): 
         }
       })
     },
+    stopTrackerReading: () => null,
     readTrackerIssues: connection => {
       const { host } = info(connection)
       const { name } = FACTS[connection.kind]
@@ -112,7 +113,7 @@ export function createTrackerHandlers(options: DemoOptions, demo: DemoProject): 
       const issues = TRACKER_LINKS.filter(link => link.tracker === connection.kind).map(outsideIssue)
       return {
         issues: [...issues, ...extraIssues(connection.kind, options.trackerIssues)],
-        read_at: new Date().toISOString(), capped: false, requests: 1,
+        read_at: new Date().toISOString(), capped: false, pull_requests: [], requests: 1,
       }
     },
   }

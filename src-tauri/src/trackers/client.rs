@@ -111,7 +111,14 @@ impl Client {
         debug_assert!(query.trim_start().starts_with("query "));
         let url = self.url(&["graphql"]);
         let body = serde_json::json!({ "query": query, "variables": variables });
-        self.send(self.http.post(url).json(&body)).await
+        let answer = self.send(self.http.post(url).json(&body)).await?;
+        // GraphQL can send a part of the data together with errors.
+        match answer.body["errors"].as_array() {
+            Some(errors) if !errors.is_empty() => {
+                Err(self.unexpected("it reports errors for this query"))
+            }
+            _ => Ok(answer),
+        }
     }
 
     /// Each part becomes one segment, whatever characters it has.
@@ -160,7 +167,9 @@ impl Client {
                 }
                 return Err(self.rate_limited(status, wait));
             }
-            if matches!(code, Some("AUTHENTICATION_ERROR")) {
+            if matches!(code, Some("AUTHENTICATION_ERROR"))
+                || (self.kind == TrackerKind::Jira && is_jira_guest(&headers))
+            {
                 return Err(self.refused(StatusCode::UNAUTHORIZED));
             }
             if !status.is_success() {
@@ -346,6 +355,19 @@ fn is_rate_limit(status: StatusCode, headers: &HeaderMap, code: Option<&str>) ->
         || (status == StatusCode::FORBIDDEN
             && (headers.contains_key("retry-after")
                 || number(headers, "x-ratelimit-remaining") == Some(0)))
+}
+
+/// Jira can answer a refused token as if nobody had signed in, with a list of no issues.
+fn is_jira_guest(headers: &HeaderMap) -> bool {
+    headers
+        .get_all("x-seraph-loginreason")
+        .iter()
+        .any(|reason| {
+            matches!(
+                reason.as_bytes(),
+                b"AUTHENTICATED_FAILED" | b"AUTHENTICATION_DENIED"
+            )
+        })
 }
 
 /// How long the tracker wants us to wait.

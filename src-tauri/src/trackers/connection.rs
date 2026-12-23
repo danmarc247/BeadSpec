@@ -226,7 +226,7 @@ impl Place {
     /// Whether a web address is on the pages of this tracker.
     pub fn is_web_host(&self, url: &Url) -> bool {
         if self.is_local() {
-            return url.scheme() == "http" && url.origin() == self.base.origin();
+            return url.origin() == self.base.origin();
         }
         let api = self.base.host_str().unwrap_or_default();
         let web = match self.kind {
@@ -236,6 +236,14 @@ impl Place {
         url.scheme() == "https"
             && url.host_str() == Some(web)
             && url.port_or_known_default() == self.base.port_or_known_default()
+    }
+
+    /// The key of an issue that the tracker listed for this project, such as `HAR-42`. Jira still
+    /// finds a renamed project by its old key, but lists its issues with the new one. The number
+    /// stays the same, and Jira knows the issue by both keys.
+    pub fn issue_key(&self, value: &serde_json::Value) -> Option<String> {
+        let (_, number) = value.as_str()?.rsplit_once('-')?;
+        Some(format!("{}-{}", self.project, number.parse::<u64>().ok()?))
     }
 
     /// The address of an issue page, unless it leads somewhere else.

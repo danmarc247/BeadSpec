@@ -134,6 +134,11 @@ async fn read_github(server: &Server, limits: &Limits) -> Result<TrackerReading,
     .await
 }
 
+fn keys(reading: &TrackerReading) -> Vec<&str> {
+    let issues = reading.issues.iter();
+    issues.map(|issue| issue.key.as_str()).collect()
+}
+
 /// What a person sees of an error, which must never contain the credential.
 async fn github_error(
     limits: Limits,
@@ -233,6 +238,7 @@ fn finds_the_issue_that_a_reference_means() {
     let github = at(TrackerKind::Github, "", "Harbor-Example/harbor");
     let enterprise = at(TrackerKind::Github, "https://github.example/api/v3", "o/r");
     let gitlab = at(TrackerKind::Gitlab, "https://gitlab.example/git", "g/s/p");
+    let tunnel = at(TrackerKind::Gitlab, "https://localhost:8443", "g/p");
     for (connection, text, expected) in [
         (
             &linear,
@@ -300,6 +306,17 @@ fn finds_the_issue_that_a_reference_means() {
         ),
         (&gitlab, "gl-21", "#21"),
         (&gitlab, "gh-21", "elsewhere"),
+        (
+            &gitlab,
+            "https://gitlab.example/gitg/s/p/-/issues/21",
+            "elsewhere",
+        ),
+        (&tunnel, "https://localhost:8443/g/p/-/issues/21", "#21"),
+        (
+            &tunnel,
+            "https://localhost:8443/x/g/p/-/issues/21",
+            "elsewhere",
+        ),
     ] {
         assert_eq!(link(connection, text), expected, "{text}");
     }
@@ -360,7 +377,7 @@ async fn reads_thousands_of_issues_and_says_when_there_are_more() {
     let reading = read_github(&server, &quick()).await.unwrap();
     assert_eq!(
         (reading.issues.len(), reading.capped, reading.requests),
-        (6000, false, 60)
+        (6000, false, 61)
     );
 
     let limits = Limits {
@@ -370,7 +387,7 @@ async fn reads_thousands_of_issues_and_says_when_there_are_more() {
     let reading = read_github(&server, &limits).await.unwrap();
     assert_eq!(
         (reading.issues.len(), reading.capped, reading.requests),
-        (250, true, 63 - 60)
+        (250, true, 3)
     );
 }
 
@@ -392,12 +409,8 @@ async fn leaves_out_pull_requests_and_links_to_other_places() {
     })
     .await;
     let reading = read_github(&server, &quick()).await.unwrap();
-    let keys: Vec<_> = reading
-        .issues
-        .iter()
-        .map(|issue| issue.key.as_str())
-        .collect();
-    assert_eq!(keys, ["#1", "#3"]);
+    assert_eq!(keys(&reading), ["#1", "#3"]);
+    assert_eq!(reading.pull_requests, ["#2"]);
     assert_eq!(reading.issues[1].title.len(), 500);
     // This server is not github.com, so neither address belongs to it.
     assert!(reading.issues.iter().all(|issue| issue.url.is_none()));
@@ -520,4 +533,122 @@ async fn says_that_a_tracker_cannot_be_reached() {
     .await
     .unwrap_err();
     assert_eq!(error.kind, TrackerErrorKind::Offline);
+}
+
+#[tokio::test]
+async fn reads_archived_linear_issues_but_not_deleted_ones() {
+    let server = Server::start(|request, _| {
+        Some(ok(if request.contains("query Team") {
+            r#"{"data":{"teams":{"nodes":[{"id":"t","key":"HAR"}]}}}"#
+        } else {
+            r#"{"data":{"issues":{"nodes":[{"identifier":"HAR-1"},{"identifier":"HAR-2","trashed":true}],"pageInfo":{"hasNextPage":false}}}}"#
+        }))
+    })
+    .await;
+    let connection = at(TrackerKind::Linear, &server.address, "HAR");
+    let reading = read_issues(&connection, &token(), &quick()).await.unwrap();
+    assert_eq!(keys(&reading), ["HAR-1"]);
+    let request = &server.requests()[1];
+    assert!(request.contains("includeArchived: true") && request.contains("trashed"));
+}
+
+#[tokio::test]
+async fn does_not_take_a_part_of_an_answer_for_the_whole() {
+    let server = Server::start(|request, _| {
+        Some(ok(if request.contains("query Team") {
+            r#"{"data":{"teams":{"nodes":[{"id":"t","key":"HAR"}]}}}"#
+        } else {
+            r#"{"errors":[{"message":"s3cret-token"}],"data":{"issues":{"nodes":[null],"pageInfo":{"hasNextPage":false}}}}"#
+        }))
+    })
+    .await;
+    let connection = at(TrackerKind::Linear, &server.address, "HAR");
+    let error = read_issues(&connection, &token(), &quick())
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind, TrackerErrorKind::Unexpected);
+    assert!(!format!("{error:?}").contains(SECRET));
+}
+
+/// Jira answers a search with a refused token as if nobody had signed in: with no issues.
+#[tokio::test]
+async fn an_empty_answer_of_jira_can_mean_a_wrong_token() {
+    let server = Server::start(|_, _| {
+        Some(with_headers(
+            200,
+            "x-seraph-loginreason: AUTHENTICATED_FAILED\r\n",
+            r#"{"issues": []}"#,
+        ))
+    })
+    .await;
+    let connection = at(TrackerKind::Jira, &server.address, "HRB");
+    let error = read_issues(&connection, &token(), &quick())
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind, TrackerErrorKind::WrongToken);
+}
+
+/// Jira still finds a renamed project by its old key, but its issues have the new one.
+#[tokio::test]
+async fn issues_of_a_renamed_jira_project_keep_the_key_of_the_settings() {
+    let server = Server::start(|_, _| {
+        Some(ok(
+            r#"{"issues": [{"key": "NEW-7", "fields": {}}, {"key": "<b>", "fields": {}}]}"#,
+        ))
+    })
+    .await;
+    let connection = at(TrackerKind::Jira, &server.address, "HRB");
+    let reading = read_issues(&connection, &token(), &quick()).await.unwrap();
+    assert_eq!(keys(&reading), ["HRB-7"]);
+}
+
+/// A changed issue moves to the first page, which may have been read already.
+#[tokio::test]
+async fn finds_an_issue_that_changed_while_the_pages_were_read() {
+    let server = Server::start(|_, number| {
+        let next = "link: <https://api.github.com/x?page=2>; rel=\"next\"\r\n";
+        Some(match number {
+            0 => with_headers(200, next, serde_json::json!([github_issue(1)])),
+            1 => ok(serde_json::json!([github_issue(2)])),
+            _ => {
+                let mut changed = github_issue(1);
+                changed["title"] = "Changed".into();
+                let issues = serde_json::json!([github_issue(3), changed]);
+                with_headers(200, next, issues)
+            }
+        })
+    })
+    .await;
+    let reading = read_github(&server, &quick()).await.unwrap();
+    assert_eq!(keys(&reading), ["#1", "#2", "#3"]);
+    assert_eq!(reading.issues[0].title, "Changed");
+    assert_eq!(reading.requests, 3);
+}
+
+#[tokio::test]
+async fn a_forgotten_token_is_not_used_any_more() {
+    let server = Server::start(|_, _| None).await;
+    let credentials = Arc::new(TrackerCredentials::default());
+    let github = |project| at(TrackerKind::Github, &server.address, project);
+    credentials.save(&github("a/b"), token()).unwrap();
+    let start = |project| {
+        let (credentials, connection) = (credentials.clone(), github(project));
+        tokio::spawn(async move { credentials.read(&connection, |_| None, &quick()).await })
+    };
+    let (one, other) = (start("a/b"), start("a/c"));
+    while server.requests().len() < 2 {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    credentials.stop(&github("a/b")).unwrap();
+    assert_eq!(
+        one.await.unwrap().unwrap_err().kind,
+        TrackerErrorKind::Stopped
+    );
+    assert!(!other.is_finished());
+    // Both projects use the same token.
+    credentials.forget(&github("a/b")).unwrap();
+    assert_eq!(
+        other.await.unwrap().unwrap_err().kind,
+        TrackerErrorKind::Stopped
+    );
 }

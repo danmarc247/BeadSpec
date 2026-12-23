@@ -4,8 +4,8 @@
 use crate::bd::snapshot::IssueSnapshot;
 use crate::db::pool::ProjectRegistry;
 use crate::trackers::{
-    read_issues, CredentialSource, Limits, OutsideLink, Token, TrackerConnection,
-    TrackerCredentials, TrackerError, TrackerReading,
+    CredentialSource, Limits, OutsideLink, Token, TrackerConnection, TrackerCredentials,
+    TrackerError, TrackerReading,
 };
 use serde::Serialize;
 use specta::Type;
@@ -135,8 +135,19 @@ pub async fn read_tracker_issues(
     connection: TrackerConnection,
     credentials: State<'_, TrackerCredentials>,
 ) -> Result<TrackerReading, TrackerError> {
-    let token = credentials.require(&connection, variable)?;
-    read_issues(&connection, &token, &Limits::default()).await
+    credentials
+        .read(&connection, variable, &Limits::default())
+        .await
+}
+
+/// Ends a reading of these issues, if there is one.
+#[tauri::command]
+#[specta::specta]
+pub fn stop_tracker_reading(
+    connection: TrackerConnection,
+    credentials: State<'_, TrackerCredentials>,
+) -> Result<(), TrackerError> {
+    credentials.stop(&connection)
 }
 
 #[cfg(test)]

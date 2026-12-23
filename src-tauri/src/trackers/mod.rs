@@ -23,6 +23,7 @@ use client::Client;
 use serde::Serialize;
 use specta::Type;
 use sqlx::types::chrono::{DateTime, Utc};
+use std::collections::{hash_map::Entry, BTreeSet, HashMap, HashSet};
 
 /// What all trackers can say about progress.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -55,6 +56,8 @@ pub struct OutsideIssue {
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct TrackerReading {
     pub issues: Vec<OutsideIssue>,
+    /// Keys of pull requests. GitHub counts them together with the issues, so a bead can name one.
+    pub pull_requests: Vec<String>,
     /// When the reading ended, RFC 3339.
     pub read_at: String,
     /// The tracker has more issues than were read. The least recently changed are missing.
@@ -80,6 +83,8 @@ pub enum TrackerErrorKind {
     TooLarge,
     /// The answer is not what this tracker sends.
     Unexpected,
+    /// Nobody wants the answer any more.
+    Stopped,
 }
 
 /// `message` is a sentence for the user. Neither field ever holds text from the tracker,
@@ -116,6 +121,7 @@ impl TrackerError {
 /// One page of issues.
 struct Page {
     issues: Vec<OutsideIssue>,
+    pull_requests: Vec<String>,
     /// Where the next page starts. None on the last page.
     next: Option<String>,
 }
@@ -134,10 +140,11 @@ pub async fn read_issues(
     };
 
     let mut issues: Vec<OutsideIssue> = Vec::new();
-    // An issue that changes while the pages are read can be on two of them.
-    let mut seen = std::collections::HashSet::new();
-    let mut cursors = std::collections::HashSet::new();
+    let mut pull_requests = BTreeSet::new();
+    let mut places: HashMap<String, usize> = HashMap::new();
+    let mut cursors = HashSet::new();
     let mut cursor: Option<String> = None;
+    let mut is_last_look = false;
     let capped = loop {
         let at = cursor.as_deref();
         let page = match place.kind {
@@ -146,13 +153,29 @@ pub async fn read_issues(
             TrackerKind::Github => github::page(&mut client, &place, at).await?,
             TrackerKind::Gitlab => gitlab::page(&mut client, &place, at).await?,
         };
+        pull_requests.extend(page.pull_requests);
         for issue in page.issues {
-            if seen.insert(issue.key.clone()) {
-                issues.push(issue);
+            // An issue that changes while the pages are read can be on two of them.
+            match places.entry(issue.key.clone()) {
+                Entry::Occupied(known) => issues[*known.get()] = issue,
+                Entry::Vacant(new) => {
+                    new.insert(issues.len());
+                    issues.push(issue);
+                }
             }
         }
-        let Some(next) = page.next else {
+        if is_last_look {
             break false;
+        }
+        let Some(next) = page.next else {
+            if cursors.is_empty() {
+                break false;
+            }
+            // An issue that changed in the meantime moved to the first page, maybe from one
+            // that was not read yet. Without this it would seem to be missing.
+            is_last_look = true;
+            cursor = None;
+            continue;
         };
         if !cursors.insert(next.clone()) {
             return Err(client.unexpected("the same page came twice"));
@@ -167,6 +190,7 @@ pub async fn read_issues(
 
     Ok(TrackerReading {
         issues,
+        pull_requests: pull_requests.into_iter().collect(),
         read_at: rfc3339(Utc::now()),
         capped,
         requests: client.requests(),

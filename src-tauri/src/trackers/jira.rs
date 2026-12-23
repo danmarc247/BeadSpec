@@ -43,12 +43,13 @@ pub async fn page(
     };
     Ok(Page {
         issues: nodes.iter().filter_map(|node| issue(node, place)).collect(),
+        pull_requests: Vec::new(),
         next,
     })
 }
 
 fn issue(node: &Value, place: &Place) -> Option<OutsideIssue> {
-    let key = some_text(&node["key"])?;
+    let key = place.issue_key(&node["key"])?;
     let fields = &node["fields"];
     let status = &fields["status"];
     Some(OutsideIssue {

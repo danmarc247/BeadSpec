@@ -9,10 +9,11 @@ use serde_json::{json, Value};
 const TEAM: &str =
     "query Team($key: String!) { teams(filter: { key: { eq: $key } }, first: 1) { nodes { id key } } }";
 
+/// Linear archives finished issues by itself. They still exist, but issues in the trash do not.
 const ISSUES: &str = "query Issues($filter: IssueFilter!, $first: Int!, $after: String) {
-  issues(filter: $filter, first: $first, after: $after, orderBy: updatedAt) {
+  issues(filter: $filter, first: $first, after: $after, orderBy: updatedAt, includeArchived: true) {
     nodes {
-      identifier title url priority updatedAt
+      identifier title url priority updatedAt trashed
       state { name type }
       assignee { displayName }
       labels(first: 20) { nodes { name } }
@@ -50,7 +51,12 @@ pub async fn page(
     };
     let info = &issues["pageInfo"];
     Ok(Page {
-        issues: nodes.iter().filter_map(|node| issue(node, place)).collect(),
+        issues: nodes
+            .iter()
+            .filter(|node| node["trashed"] != true)
+            .filter_map(|node| issue(node, place))
+            .collect(),
+        pull_requests: Vec::new(),
         next: (info["hasNextPage"] == true)
             .then(|| info["endCursor"].as_str().map(str::to_owned))
             .flatten(),
@@ -59,7 +65,7 @@ pub async fn page(
 
 fn issue(node: &Value, place: &Place) -> Option<OutsideIssue> {
     Some(OutsideIssue {
-        key: some_text(&node["identifier"])?,
+        key: place.issue_key(&node["identifier"])?,
         title: short_text(&node["title"]),
         state: match node["state"]["type"].as_str() {
             Some("completed" | "canceled" | "duplicate") => OutsideState::Closed,

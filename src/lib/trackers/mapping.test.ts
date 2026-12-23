@@ -9,7 +9,7 @@ const bead = (id: string, key: string | null, patch: Partial<TrackerBead> = {}):
   id, title: `Title ${key}`, status: 'open', priority: 2, task_type: 'task', updated_at: '', changes: [], external_ref: key,
   link: key ? { kind: 'issue', key } : { kind: 'none' }, ...patch,
 })
-const reading = (issues: OutsideIssue[], capped = false): TrackerReading => ({ issues, capped, read_at: '2026-01-01T00:00:00Z', requests: 1 })
+const reading = (issues: OutsideIssue[], capped = false): TrackerReading => ({ issues, capped, pull_requests: [], read_at: '2026-01-01T00:00:00Z', requests: 1 })
 const states = (rows: ReturnType<typeof buildMapping>) => Object.fromEntries(rows.map(row => [row.id, row.state]))
 
 describe('buildMapping', () => {
@@ -32,6 +32,11 @@ describe('buildMapping', () => {
 
   it('does not call an issue missing when only a part was read', () => {
     expect(states(buildMapping(beads, reading(issues, true)))['bead:b-lost']).toBe('not_compared')
+  })
+
+  it('does not look for a pull request among the issues', () => {
+    const rows = buildMapping([bead('b-1', '#7')], { ...reading([issue('#1')]), pull_requests: ['#7'] })
+    expect(states(rows)['bead:b-1']).toBe('elsewhere')
   })
 
   it('names the other beads of the same issue', () => {

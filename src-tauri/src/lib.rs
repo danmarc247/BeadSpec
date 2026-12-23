@@ -128,6 +128,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::trackers::forget_tracker_token,
         commands::trackers::list_tracker_beads,
         commands::trackers::read_tracker_issues,
+        commands::trackers::stop_tracker_reading,
         commands::gitnexus::get_gitnexus_status,
         commands::gitnexus::run_gitnexus_analyze,
         commands::gitnexus::list_gitnexus_processes,

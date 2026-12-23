@@ -25,6 +25,7 @@ pub async fn page(
     };
     Ok(Page {
         issues: nodes.iter().filter_map(|node| issue(node, place)).collect(),
+        pull_requests: Vec::new(),
         next: answer
             .headers
             .get("x-next-page")

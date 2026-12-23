@@ -80,24 +80,20 @@ impl References {
                     .unwrap_or(&parts[..at])
                     .join("/");
                 // The address of the server can have a folder of its own.
-                let base = place.base.path().trim_matches('/');
-                let base = if place.kind == TrackerKind::Gitlab {
-                    base
-                } else {
-                    ""
+                let base = match place.kind {
+                    TrackerKind::Gitlab => place.base.path().trim_matches('/'),
+                    // The local stand-in for GitHub has its pages in such a folder.
+                    _ if place.is_local() && parts.first() == Some(&"github.com") => "github.com",
+                    _ => "",
                 };
-                let is_project = if place.is_local() {
-                    before.eq_ignore_ascii_case(&place.project)
-                        || before
-                            .to_lowercase()
-                            .ends_with(&format!("/{}", place.project.to_lowercase()))
-                } else {
-                    let project = before
+                let project = match base {
+                    "" => Some(before.as_str()),
+                    base => before
                         .strip_prefix(base)
-                        .unwrap_or(&before)
-                        .trim_start_matches('/');
-                    project.eq_ignore_ascii_case(&place.project)
+                        .and_then(|rest| rest.strip_prefix('/')),
                 };
+                let is_project =
+                    project.is_some_and(|project| project.eq_ignore_ascii_case(&place.project));
                 is_project
                     .then(|| number(parts.get(at + 1)?))
                     .flatten()

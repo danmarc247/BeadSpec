@@ -153,6 +153,8 @@ export const commands = {
 	listTrackerBeads: (projectPath: string, connection: TrackerConnection) => typedError<TrackerBead[], string>(__TAURI_INVOKE("list_tracker_beads", { projectPath, connection })),
 	/**  Asks the tracker for its issues, once. */
 	readTrackerIssues: (connection: TrackerConnection) => typedError<TrackerReading, TrackerError>(__TAURI_INVOKE("read_tracker_issues", { connection })),
+	/**  Ends a reading of these issues, if there is one. */
+	stopTrackerReading: (connection: TrackerConnection) => typedError<null, TrackerError>(__TAURI_INVOKE("stop_tracker_reading", { connection })),
 	getGitnexusStatus: (projectPath: string) => typedError<GitnexusStatus, GitnexusError>(__TAURI_INVOKE("get_gitnexus_status", { projectPath })),
 	/**
 	 *  Start indexing in the background. `gitnexus_analyze_progress` events report
@@ -1773,12 +1775,16 @@ export type TrackerErrorKind =
 /**  The tracker has a problem of its own. */
 "unavailable" | "too_large" | 
 /**  The answer is not what this tracker sends. */
-"unexpected";
+"unexpected" | 
+/**  Nobody wants the answer any more. */
+"stopped";
 
 export type TrackerKind = "linear" | "jira" | "github" | "gitlab";
 
 export type TrackerReading = {
 	issues: OutsideIssue[],
+	/**  Keys of pull requests. GitHub counts them together with the issues, so a bead can name one. */
+	pull_requests: string[],
 	/**  When the reading ended, RFC 3339. */
 	read_at: string,
 	/**  The tracker has more issues than were read. The least recently changed are missing. */

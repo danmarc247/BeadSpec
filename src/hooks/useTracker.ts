@@ -68,6 +68,7 @@ export function useOutsideIssue(id: string) {
     if (!facts || !connection || !bead || bead.link.kind === 'none') return null
     const { link } = bead
     const issue = link.kind === 'issue' ? reading?.issues.find(entry => entry.key === link.key) ?? null : null
-    return { facts, connection, bead, reading, issue, differences: issue ? differencesOf(issue, bead) : [] }
+    const isPullRequest = link.kind === 'issue' && !issue && (reading?.pull_requests.includes(link.key) ?? false)
+    return { facts, connection, bead, reading, issue, isPullRequest, differences: issue ? differencesOf(issue, bead) : [] }
   }, [beads.data, connection, facts, id, reading])
 }

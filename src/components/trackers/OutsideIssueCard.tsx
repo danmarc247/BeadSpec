@@ -12,7 +12,7 @@ export function OutsideIssueCard({ taskId }: { taskId: string }) {
   const outside = useOutsideIssue(taskId)
   const { setState } = useAppState()
   if (!outside) return null
-  const { facts, connection, bead, issue, reading, differences } = outside
+  const { facts, connection, bead, issue, isPullRequest, reading, differences } = outside
   const { link } = bead
 
   return (
@@ -38,7 +38,7 @@ export function OutsideIssueCard({ taskId }: { taskId: string }) {
       )}
       {link.kind === 'issue' && reading && !issue && (
         <p className="text-sm text-(--color-fg-muted)">
-          {reading.capped ? 'It is not among the issues that were read.' : `${facts.name} did not list this issue. It may be moved or deleted.`}
+          {isPullRequest ? 'This is a pull request, not an issue.' : reading.capped ? 'It is not among the issues that were read.' : `${facts.name} did not list this issue. It may be moved or deleted.`}
         </p>
       )}
       {!reading && <ReadingProblem connection={connection} />}

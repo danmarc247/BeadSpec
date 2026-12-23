@@ -2,11 +2,15 @@
 //!
 //! They come from the environment, or from the user for as long as the app runs. They are
 //! never written to a file and never returned to the window.
-use super::{TrackerConnection, TrackerError, TrackerErrorKind, TrackerKind};
+use super::{
+    read_issues, Limits, TrackerConnection, TrackerError, TrackerErrorKind, TrackerKind,
+    TrackerReading,
+};
 use serde::Serialize;
 use specta::Type;
 use std::collections::HashMap;
 use std::sync::Mutex;
+use tokio::sync::broadcast;
 
 /// A credential that cannot be printed by accident.
 #[derive(Clone)]
@@ -48,9 +52,19 @@ pub enum CredentialSource {
 /// A token belongs to an address and an account, so that a changed address never gets it.
 type Owner = (TrackerKind, String, String);
 
-#[derive(Default)]
 pub struct TrackerCredentials {
     entered: Mutex<HashMap<Owner, Token>>,
+    /// Ends readings: those of one project, or all that use the same token.
+    stops: broadcast::Sender<(Owner, Option<String>)>,
+}
+
+impl Default for TrackerCredentials {
+    fn default() -> Self {
+        Self {
+            entered: Mutex::default(),
+            stops: broadcast::channel(64).0,
+        }
+    }
 }
 
 fn owner(connection: &TrackerConnection) -> Result<Owner, TrackerError> {
@@ -70,8 +84,12 @@ impl TrackerCredentials {
         Ok(())
     }
 
+    /// Also ends the readings that still use the token.
     pub fn forget(&self, connection: &TrackerConnection) -> Result<(), TrackerError> {
-        self.entered().remove(&owner(connection)?);
+        let owner = owner(connection)?;
+        self.entered().remove(&owner);
+        // Fails if nothing is being read.
+        self.stops.send((owner, None)).ok();
         Ok(())
     }
 
@@ -105,5 +123,47 @@ impl TrackerCredentials {
                     ),
                 )
             })
+    }
+
+    /// Ends the readings of this project that are still going on.
+    pub fn stop(&self, connection: &TrackerConnection) -> Result<(), TrackerError> {
+        let project = connection.normalized()?.project;
+        self.stops.send((owner(connection)?, Some(project))).ok();
+        Ok(())
+    }
+
+    /// Asks the tracker for its issues, until that is finished or stopped.
+    pub async fn read(
+        &self,
+        connection: &TrackerConnection,
+        variable: impl Fn(&str) -> Option<String>,
+        limits: &Limits,
+    ) -> Result<TrackerReading, TrackerError> {
+        let (owner, project) = (owner(connection)?, connection.normalized()?.project);
+        // Before the token is taken, so that no stop is missed.
+        let mut stops = self.stops.subscribe();
+        let token = self.require(connection, variable)?;
+        let stopped = async {
+            loop {
+                match stops.recv().await {
+                    Ok((of, only))
+                        if of == owner && only.as_ref().is_none_or(|p| *p == project) =>
+                    {
+                        break
+                    }
+                    Ok(_) => {}
+                    // Some were missed, and one of them may have been for this reading.
+                    Err(_) => break,
+                }
+            }
+        };
+        tokio::select! {
+            biased;
+            () = stopped => Err(TrackerError::new(
+                TrackerErrorKind::Stopped,
+                "The reading was stopped before it was complete.",
+            )),
+            reading = read_issues(connection, &token, limits) => reading,
+        }
     }
 }

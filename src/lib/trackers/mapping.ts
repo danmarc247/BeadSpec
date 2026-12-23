@@ -72,8 +72,9 @@ export function buildMapping(beads: readonly TrackerBead[], reading: TrackerRead
 
   const linked: MappingRow[] = []
   const unlinked: MappingRow[] = []
+  const pullRequests = new Set(reading?.pull_requests)
   for (const bead of beads) {
-    const row = rowOf(bead, reading, issues)
+    const row = rowOf(bead, reading, issues, pullRequests)
     row.sharedWith = row.key ? beadsByKey.get(row.key)!.filter(id => id !== bead.id) : []
     if (row.state === 'only_project') unlinked.push(row)
     else linked.push(row)
@@ -85,12 +86,15 @@ export function buildMapping(beads: readonly TrackerBead[], reading: TrackerRead
   return [...linked, ...onlyTracker, ...unlinked]
 }
 
-function rowOf(bead: TrackerBead, reading: TrackerReading | null, issues: ReadonlyMap<string, OutsideIssue>): MappingRow {
+function rowOf(
+  bead: TrackerBead, reading: TrackerReading | null, issues: ReadonlyMap<string, OutsideIssue>, pullRequests: ReadonlySet<string>,
+): MappingRow {
   const row = { id: `bead:${bead.id}`, bead, issue: null, key: null, differences: [], sharedWith: [], finished: bead.status === 'closed' }
   if (bead.link.kind === 'none') return { ...row, state: 'only_project' }
   if (bead.link.kind === 'elsewhere') return { ...row, state: 'elsewhere' }
   const { key } = bead.link
   const issue = issues.get(key)
+  if (!issue && pullRequests.has(key)) return { ...row, key, state: 'elsewhere' }
   // When the tracker has more issues than were read, a missing one may well exist.
   if (!issue) return { ...row, key, state: reading && !reading.capped ? 'not_found' : 'not_compared' }
   const differences = differencesOf(issue, bead)
