@@ -10,6 +10,11 @@
 //! A number is never enough: inserting a task renumbers all that follow. What
 //! cannot be decided is reported as a [`TaskDifference`] and left alone.
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -74,6 +79,134 @@ pub fn tick(content: &str, markers: &[usize]) -> Vec<u8> {
         bytes[marker] = b'x';
     }
     bytes
+}
+
+// ── Safe file writing ─────────────────────────────────────────────────────────
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WriteOutcome {
+    Written,
+    ChangedSinceRead,
+}
+
+struct TempFileGuard(Option<PathBuf>);
+
+impl Drop for TempFileGuard {
+    fn drop(&mut self) {
+        if let Some(path) = self.0.take() {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
+/// Resolve `path` and verify that it stays inside `project_root`.
+/// Returns `Ok(None)` when `path` does not exist at all.
+pub fn resolve_inside_project(project_root: &Path, path: &Path) -> Result<Option<PathBuf>, String> {
+    match std::fs::symlink_metadata(path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("cannot inspect path: {error}")),
+        Ok(_) => {}
+    }
+    let root = std::fs::canonicalize(project_root)
+        .map_err(|error| format!("cannot resolve project directory: {error}"))?;
+    let resolved =
+        std::fs::canonicalize(path).map_err(|error| format!("cannot resolve path: {error}"))?;
+    if !resolved.starts_with(&root) {
+        return Err("refuses to follow symlink outside project directory".into());
+    }
+    let parent = resolved
+        .parent()
+        .ok_or_else(|| "path has no parent directory".to_string())?;
+    if !parent.starts_with(&root) {
+        return Err("refuses to follow symlink outside project directory".into());
+    }
+    if !resolved.is_file() {
+        return Err("path is not a regular file".into());
+    }
+    Ok(Some(resolved))
+}
+
+/// Replace `path` with `updated` only if it stays inside `project_root` and its
+/// current bytes still match `expected`. Writes through a unique temp file in
+/// the same directory before renaming into place.
+pub fn replace_if_unchanged(
+    project_root: &Path,
+    path: &Path,
+    expected: &[u8],
+    updated: &[u8],
+) -> Result<WriteOutcome, String> {
+    static WRITE_LOCK: Mutex<()> = Mutex::new(());
+    static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
+    let _guard = WRITE_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+
+    let resolved = resolve_inside_project(project_root, path)?
+        .ok_or_else(|| "file no longer exists".to_string())?;
+    let current = std::fs::read(&resolved).map_err(|error| format!("read failed: {error}"))?;
+    if current != expected {
+        return Ok(WriteOutcome::ChangedSinceRead);
+    }
+
+    let parent = resolved
+        .parent()
+        .ok_or_else(|| "path has no parent directory".to_string())?;
+    let stem = resolved
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("tasks.md");
+    let pid = std::process::id();
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+
+    let mut created = None;
+    for _ in 0..32 {
+        let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let candidate = parent.join(format!(".{stem}.{pid}.{nanos}.{seq}.tmp"));
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&candidate)
+        {
+            Ok(file) => {
+                created = Some((candidate, file));
+                break;
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(format!("temp file create failed: {error}")),
+        }
+    }
+    let (tmp_path, mut file) = created
+        .ok_or_else(|| "temp file create failed: could not allocate unique name".to_string())?;
+    let mut cleanup = TempFileGuard(Some(tmp_path.clone()));
+
+    #[cfg(unix)]
+    if let Ok(meta) = std::fs::metadata(&resolved) {
+        let _ = file.set_permissions(meta.permissions());
+    }
+    file.write_all(updated)
+        .map_err(|error| format!("write failed: {error}"))?;
+    file.flush()
+        .map_err(|error| format!("flush failed: {error}"))?;
+    drop(file);
+
+    // Re-check right before renaming to narrow any concurrent edit or symlink swap.
+    let rechecked = resolve_inside_project(project_root, path)?
+        .ok_or_else(|| "file no longer exists".to_string())?;
+    if rechecked != resolved {
+        return Ok(WriteOutcome::ChangedSinceRead);
+    }
+    let current = std::fs::read(&rechecked).map_err(|error| format!("read failed: {error}"))?;
+    if current != expected {
+        return Ok(WriteOutcome::ChangedSinceRead);
+    }
+
+    std::fs::rename(&tmp_path, &rechecked).map_err(|error| format!("rename failed: {error}"))?;
+    cleanup.0 = None;
+    Ok(WriteOutcome::Written)
 }
 
 /// `1.2` or `1.2.3`, but not `1`, `1.` or `.1`.

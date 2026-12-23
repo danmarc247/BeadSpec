@@ -571,3 +571,115 @@ fn random_edits_never_tick_the_wrong_task() {
         }
     }
 }
+
+// ── Safe file writing ─────────────────────────────────────────────────────────
+
+#[test]
+fn replace_if_unchanged_replaces_atomically_and_leaves_no_temp_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let change_dir = dir.path().join("openspec/changes/add-greeting");
+    std::fs::create_dir_all(&change_dir).unwrap();
+    let tasks = change_dir.join("tasks.md");
+    let before = b"- [ ] 1.1 First\r\n";
+    let after = b"- [x] 1.1 First\r\n";
+    std::fs::write(&tasks, before).unwrap();
+
+    let outcome = replace_if_unchanged(dir.path(), &tasks, before, after).unwrap();
+    assert_eq!(outcome, WriteOutcome::Written);
+    assert_eq!(std::fs::read(&tasks).unwrap(), after);
+
+    let entries: Vec<_> = std::fs::read_dir(&change_dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    assert_eq!(entries, [std::ffi::OsStr::new("tasks.md")]);
+}
+
+#[test]
+fn replace_if_unchanged_does_not_clobber_concurrent_edits() {
+    let dir = tempfile::tempdir().unwrap();
+    let change_dir = dir.path().join("openspec/changes/add-greeting");
+    std::fs::create_dir_all(&change_dir).unwrap();
+    let tasks = change_dir.join("tasks.md");
+    let before = b"- [ ] 1.1 First\n";
+    let edited = b"- [ ] 1.1 First\n- [ ] 1.2 Added concurrently\n";
+    let after = b"- [x] 1.1 First\n";
+    std::fs::write(&tasks, before).unwrap();
+
+    // Another writer edits the file between read and replace.
+    std::fs::write(&tasks, edited).unwrap();
+
+    let outcome = replace_if_unchanged(dir.path(), &tasks, before, after).unwrap();
+    assert_eq!(outcome, WriteOutcome::ChangedSinceRead);
+    assert_eq!(std::fs::read(&tasks).unwrap(), edited);
+
+    let entries: Vec<_> = std::fs::read_dir(&change_dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    assert_eq!(entries, [std::ffi::OsStr::new("tasks.md")]);
+}
+
+#[cfg(unix)]
+#[test]
+fn replace_if_unchanged_refuses_symlinks_escaping_project_root() {
+    let outside = tempfile::tempdir().unwrap();
+    let secret = outside.path().join("secret.md");
+    std::fs::write(&secret, b"- [ ] 1.1 Outside\n").unwrap();
+
+    let project = tempfile::tempdir().unwrap();
+    let change_dir = project.path().join("openspec/changes/add-greeting");
+    std::fs::create_dir_all(&change_dir).unwrap();
+
+    // File symlink escaping project directory.
+    let link_file = change_dir.join("tasks.md");
+    std::os::unix::fs::symlink(&secret, &link_file).unwrap();
+    assert!(resolve_inside_project(project.path(), &link_file).is_err());
+    assert!(replace_if_unchanged(
+        project.path(),
+        &link_file,
+        b"- [ ] 1.1 Outside\n",
+        b"- [x] 1.1 Outside\n",
+    )
+    .is_err());
+    assert_eq!(std::fs::read(&secret).unwrap(), b"- [ ] 1.1 Outside\n");
+
+    // Directory symlink escaping project directory.
+    let outside_change = outside.path().join("escaped-change");
+    std::fs::create_dir_all(&outside_change).unwrap();
+    let outside_tasks = outside_change.join("tasks.md");
+    std::fs::write(&outside_tasks, b"- [ ] 1.1 Outside dir\n").unwrap();
+    let link_dir = project.path().join("openspec/changes/escaped");
+    std::os::unix::fs::symlink(&outside_change, &link_dir).unwrap();
+    assert!(resolve_inside_project(project.path(), &link_dir.join("tasks.md")).is_err());
+    assert!(replace_if_unchanged(
+        project.path(),
+        &link_dir.join("tasks.md"),
+        b"- [ ] 1.1 Outside dir\n",
+        b"- [x] 1.1 Outside dir\n",
+    )
+    .is_err());
+    assert_eq!(
+        std::fs::read(&outside_tasks).unwrap(),
+        b"- [ ] 1.1 Outside dir\n"
+    );
+
+    // Symlink staying inside the project directory is allowed.
+    let real_inside = project.path().join("shared-tasks.md");
+    std::fs::write(&real_inside, b"- [ ] 1.1 Inside\n").unwrap();
+    let in_project_dir = project.path().join("openspec/changes/in-project");
+    std::fs::create_dir_all(&in_project_dir).unwrap();
+    let in_project_link = in_project_dir.join("tasks.md");
+    std::os::unix::fs::symlink(&real_inside, &in_project_link).unwrap();
+    assert_eq!(
+        replace_if_unchanged(
+            project.path(),
+            &in_project_link,
+            b"- [ ] 1.1 Inside\n",
+            b"- [x] 1.1 Inside\n",
+        )
+        .unwrap(),
+        WriteOutcome::Written
+    );
+    assert_eq!(std::fs::read(&real_inside).unwrap(), b"- [x] 1.1 Inside\n");
+}
