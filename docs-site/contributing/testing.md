@@ -104,6 +104,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `tracker` | `off`, `none` (switched on without a tracker), `unfinished` (no address yet), `linear`, `jira`, `github`, `gitlab` |
 | `trackerState` | `ready`, `no-token`, `wrong-token`, `offline`, `rate-limited` |
 | `trackerIssues` | Number of extra generated issues in the tracker, such as `5000` |
+| `environments` | `off`, `on` (all agent environments are switched on, so issues have **Open in**) |
 | `finished` | `none`, `single`, `bundle` (agents finish one issue or a whole plan with the first Live refresh, after 5 seconds), `history` (the bell already has messages). Turns Live on |
 | `actor` | Name used by the Focus view (`me`) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |

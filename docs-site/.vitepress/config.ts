@@ -60,6 +60,7 @@ export default defineConfig({
           { text: 'Ruflo Memory', link: '/guide/features/ruflo-memory' },
           { text: 'Coding Agents', link: '/guide/coding-agents' },
           { text: 'MCP Server', link: '/guide/mcp-server' },
+          { text: 'Agent Environments', link: '/guide/agent-environments' },
         ],
       },
       {

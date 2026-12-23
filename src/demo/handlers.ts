@@ -7,6 +7,7 @@ import { filterTasks } from './filterTasks'
 import { createFinishedWork } from './finishedWork'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
+import { createAgentAppHandlers } from './agentApps'
 import { createAgentsHandlers } from './agents'
 import { createIssueChangeHandlers } from './issueChanges'
 import { createLocationHandlers } from './locations'
@@ -266,6 +267,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ...createGitnexusHandlers(
       scenario === 'openspec-only' || scenario === 'gascity-only' || scenario === 'beads-only' ? 'off' : gitnexus,
     ),
+    ...createAgentAppHandlers(),
     ...cityHandlers,
     ...createNeedsYouHandlers(options, project, cityHandlers),
     ...createToolsHandlers(options.tools, options.gitnexus),
