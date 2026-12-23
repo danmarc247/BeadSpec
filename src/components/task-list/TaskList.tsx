@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect, useMemo } from 'react'
+import { memo, useRef, useState, useCallback, useEffect, useLayoutEffect, useMemo } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { Task } from '../../bindings'
 import { useActiveProject } from '../../hooks/useProject'
@@ -212,6 +212,69 @@ function QuickStatusMenu({ onPick, onClose }: { onPick: (status: string) => void
   )
 }
 
+// ─── One issue ───────────────────────────────────────────────────────────────
+
+interface RowActions {
+  click: (task: Task, flatIndex: number, event: React.MouseEvent) => void
+  pin: (task: Task) => void
+  highlight: (row: { key: string; index: number }) => void
+  openMenu: (task: Task, point: { x: number; y: number }) => void
+  toggleSelected: (taskId: string, key: string) => void
+  changeStatus: (task: Task, status: string) => void
+  closeStatusMenu: () => void
+}
+
+interface TaskRowProps {
+  task: Task
+  itemKey: string
+  flatIndex: number
+  height: number
+  note?: ReadyNote
+  isActive: boolean
+  isFocused: boolean
+  isSelected: boolean
+  hasStatusMenu: boolean
+  actions: RowActions
+}
+
+const TaskRow = memo(function TaskRow({ task, itemKey, flatIndex, height, note, isActive, isFocused, isSelected, hasStatusMenu, actions }: TaskRowProps) {
+  const highlight = () => actions.highlight({ key: itemKey, index: flatIndex })
+  return (
+    <div
+      className="group relative w-full border-b border-(--color-border)/40"
+      onContextMenu={event => {
+        event.preventDefault()
+        highlight()
+        // The menu key of a keyboard reports no useful place.
+        const { left, bottom } = event.currentTarget.getBoundingClientRect()
+        actions.openMenu(task, event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : { x: left + 24, y: bottom })
+      }}
+    >
+      <div style={{ height }}>
+        <TaskListItem
+          task={task}
+          provenance={task.worker_provenance
+            ? { worker: task.worker_provenance.worker, firstLine: task.worker_provenance.notes_first_line }
+            : null}
+          isActive={isActive}
+          isFocused={isFocused}
+          isSelected={isSelected}
+          onClick={event => actions.click(task, flatIndex, event)}
+          onDoubleClick={() => actions.pin(task)}
+          onFocus={highlight}
+        />
+        <SelectBox task={task} checked={isSelected} onToggle={() => actions.toggleSelected(task.id, itemKey)} />
+      </div>
+
+      {note && <ReadyNoteRow taskId={task.id} note={note} />}
+
+      {hasStatusMenu && (
+        <QuickStatusMenu onPick={status => actions.changeStatus(task, status)} onClose={actions.closeStatusMenu} />
+      )}
+    </div>
+  )
+})
+
 // ─── TaskList component ───────────────────────────────────────────────────────
 
 interface TaskListProps {
@@ -417,6 +480,29 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
     }
   }
 
+  const latestActions = useRef<RowActions>(null!)
+  useLayoutEffect(() => {
+    latestActions.current = {
+      click: handleRowClick,
+      pin: task => openTask(task.id, { pin: true }),
+      highlight,
+      openMenu,
+      toggleSelected,
+      changeStatus,
+      closeStatusMenu: closeQuickStatus,
+    }
+  })
+  // Never changes, so that scrolling renders only the rows that come into view.
+  const [rowActions] = useState<RowActions>(() => ({
+    click: (...args) => latestActions.current.click(...args),
+    pin: (...args) => latestActions.current.pin(...args),
+    highlight: (...args) => latestActions.current.highlight(...args),
+    openMenu: (...args) => latestActions.current.openMenu(...args),
+    toggleSelected: (...args) => latestActions.current.toggleSelected(...args),
+    changeStatus: (...args) => latestActions.current.changeStatus(...args),
+    closeStatusMenu: () => latestActions.current.closeStatusMenu(),
+  }))
+
   const sortLabel = (field: SortField) => {
     const labels: Record<SortField, string> = {
       title: 'Title',
@@ -518,43 +604,18 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
                     onToggle={() => toggleCollapse(item.sectionKey)}
                   />
                 ) : (
-                  <div
-                    className="group relative w-full border-b border-(--color-border)/40"
-                    onContextMenu={event => {
-                      event.preventDefault()
-                      highlight({ key: rowKey(item), index: item.flatIndex })
-                      // The menu key of a keyboard reports no useful place.
-                      const { left, bottom } = event.currentTarget.getBoundingClientRect()
-                      openMenu(item.task, event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : { x: left + 24, y: bottom })
-                    }}
-                  >
-                    <div style={{ height: DENSITY_ROW_HEIGHT[density] - ROW_BORDER }}>
-                      <TaskListItem
-                        task={item.task}
-                        provenance={item.task.worker_provenance
-                          ? {
-                              worker: item.task.worker_provenance.worker,
-                              firstLine: item.task.worker_provenance.notes_first_line,
-                            }
-                          : null}
-                        isActive={activeTaskId === item.task.id}
-                        isFocused={focusedFlatIdx === item.flatIndex}
-                        isSelected={selectedIds.has(item.task.id)}
-                        onClick={e => handleRowClick(item.task, item.flatIndex, e)}
-                        onDoubleClick={() => openTask(item.task.id, { pin: true })}
-                        onFocus={() => highlight({ key: rowKey(item), index: item.flatIndex })}
-                      />
-                      <SelectBox task={item.task} checked={selectedIds.has(item.task.id)} onToggle={() => toggleSelected(item.task.id, rowKey(item))} />
-                    </div>
-
-                    {readyNotes?.has(item.task.id) && (
-                      <ReadyNoteRow taskId={item.task.id} note={readyNotes.get(item.task.id)!} />
-                    )}
-
-                    {quickStatusRow === virtualRow.index && (
-                      <QuickStatusMenu onPick={s => changeStatus(item.task, s)} onClose={closeQuickStatus} />
-                    )}
-                  </div>
+                  <TaskRow
+                    task={item.task}
+                    itemKey={rowKey(item)}
+                    flatIndex={item.flatIndex}
+                    height={DENSITY_ROW_HEIGHT[density] - ROW_BORDER}
+                    note={readyNotes?.get(item.task.id)}
+                    isActive={activeTaskId === item.task.id}
+                    isFocused={focusedFlatIdx === item.flatIndex}
+                    isSelected={selectedIds.has(item.task.id)}
+                    hasStatusMenu={quickStatusRow === virtualRow.index}
+                    actions={rowActions}
+                  />
                 )}
               </div>
             )

@@ -3,7 +3,7 @@ import { rendersDuring } from '../../test/renders' // before React
 import { emit } from '@tauri-apps/api/event'
 import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { HARBOR, PROJECT, click, closeApp, renderApp, row, settle, type } from '../../test/app'
+import { HARBOR, PROJECT, click, closeApp, press, renderApp, row, settle, type } from '../../test/app'
 
 afterEach(closeApp)
 
@@ -21,6 +21,15 @@ describe('what renders again', () => {
     expect(counts).toMatchObject({ TaskListPanel: 1, FilterBar: 1 })
     const outside = ['AppLayout', 'TopBar', 'ViewSwitcher', 'ProjectSwitcher', 'WorkspaceRoot', 'TaskDetailPanel', 'HelpDock', 'ActionKeys']
     expect(Object.keys(counts).filter(name => outside.includes(name))).toEqual([])
+  })
+
+  it('moving the highlight renders the two rows it is about', async () => {
+    await renderApp()
+    await press({ key: 'j' })
+    const counts = await rendersDuring(async () => { await press({ key: 'j' }) })
+
+    expect(document.querySelectorAll('[data-issue-row]').length).toBeGreaterThan(5)
+    expect(counts.TaskListItem).toBe(2)
   })
 
   it.each(['all', 'ready', 'needs-you', 'health', 'progress', 'changes'])('a refresh that brings nothing new renders nothing in the view %s', async view => {
