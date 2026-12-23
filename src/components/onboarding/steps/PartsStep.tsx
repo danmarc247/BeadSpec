@@ -23,7 +23,7 @@ export function PartsStep() {
       <div className="flex flex-col gap-6">
         <ul className="divide-y divide-(--color-border) rounded-xl bg-(--color-surface) px-5 py-1">
           <Part icon="FileText" topic="openspec.what" name={manager ? 'Plans' : 'OpenSpec'} checked={openspec} onChange={setOpenSpec}
-            text={manager ? 'What was agreed before the work started, and how far each plan is.' : 'Written plans and requirements next to the work that follows from them.'} />
+            text={manager ? 'What was agreed on, and how far each plan is.' : 'Written plans and requirements, next to the work.'} />
           <Part icon="Building2" topic="gas-city.what" name={manager ? 'Agent teams' : 'Gas City'} checked={enableGasCity} onChange={setEnableGasCity}
             text={manager ? 'What AI workers are doing, and which of them need an answer.' : 'Teams of coding agents: who works on what, and who is stuck.'} />
           {!manager && (
