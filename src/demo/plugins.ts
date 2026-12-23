@@ -1,0 +1,43 @@
+import { PROJECT_PATH } from './data'
+import type { RawHandlers } from './ipc'
+import type { DemoOptions } from './options'
+
+type StoreFiles = Record<string, Record<string, unknown>>
+
+/** Tauri plugin calls the app makes besides its own commands. Event calls are covered by mockIPC. */
+export function createPluginHandlers(options: DemoOptions): RawHandlers {
+  const { theme, density, actor, scenario } = options
+  const noProject = scenario === 'no-project' || scenario === 'first-run'
+  const files: StoreFiles = {
+    'app.json': noProject ? {} : { 'last-active-project': PROJECT_PATH },
+    'settings.json': { settings: { theme, density, actor } },
+  }
+  /** A resource id is the position of the file in this list, plus one. */
+  const open: string[] = []
+  const store = (args: Record<string, unknown>) => files[open[Number(args.rid) - 1]]
+
+  return {
+    'plugin:store|load': ({ path }) => {
+      const file = String(path)
+      files[file] ??= {}
+      return open.push(file)
+    },
+    'plugin:store|get': args => {
+      const values = store(args)
+      const key = String(args.key)
+      return [values[key] ?? null, key in values]
+    },
+    'plugin:store|set': args => { store(args)[String(args.key)] = args.value },
+    'plugin:store|delete': args => delete store(args)[String(args.key)],
+    'plugin:store|save': () => null,
+
+    'plugin:path|resolve_directory': () => '/home/dev',
+    'plugin:opener|open_url': ({ url }) => { window.open(String(url), '_blank', 'noopener') },
+    'plugin:opener|open_path': () => null,
+    'plugin:opener|reveal_item_in_dir': () => null,
+    'plugin:window|hide': () => null,
+    'plugin:window|destroy': () => null,
+    // The browser has its own zoom.
+    'plugin:webview|set_webview_zoom': () => null,
+  }
+}
