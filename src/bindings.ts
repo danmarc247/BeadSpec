@@ -32,6 +32,25 @@ export const commands = {
 	retryConnectProject: (projectPath: string) => typedError<ProjectMeta, string>(__TAURI_INVOKE("retry_connect_project", { projectPath })),
 	disconnectProject: (projectPath: string) => typedError<null, string>(__TAURI_INVOKE("disconnect_project", { projectPath })),
 	listProjects: () => typedError<ProjectMeta[], string>(__TAURI_INVOKE("list_projects")),
+	/**  Opens the folder picker of the system. Returns null when it was closed without a choice. */
+	pickFolder: (start: string | null) => typedError<string | null, string>(__TAURI_INVOKE("pick_folder", { start })),
+	/**  Whether a folder can be added, and what it already has. Only reads. */
+	checkProjectLocation: (address: string) => typedError<ProjectLocation, LocationProblem>(__TAURI_INVOKE("check_project_location", { address })),
+	/**
+	 *  Test the connection to a computer and list the projects in its usual folders. Only reads.
+	 *  An empty address is this computer.
+	 */
+	lookAtEnvironment: (address: string) => typedError<EnvironmentLook, LocationProblem>(__TAURI_INVOKE("look_at_environment", { address })),
+	/**  Host names from the user's own SSH configuration, as suggestions. */
+	listSshHosts: () => __TAURI_INVOKE<string[]>("list_ssh_hosts"),
+	listWslDistributions: () => typedError<WslDistributions, string>(__TAURI_INVOKE("list_wsl_distributions")),
+	/**  The command that would start a Beads work list in this folder. Runs nothing. */
+	previewBeadsSetup: (address: string) => typedError<BeadsSetupPlan, string>(__TAURI_INVOKE("preview_beads_setup", { address })),
+	/**
+	 *  Start a Beads work list. `confirmed_command` is the text the user agreed to; any other
+	 *  command is refused. `cancel_tool_action` stops it.
+	 */
+	runBeadsSetup: (address: string, confirmedCommand: string) => typedError<BeadsSetupResult, string>(__TAURI_INVOKE("run_beads_setup", { address, confirmedCommand })),
 	/**
 	 *  Discover a remote city's Beads workspaces from the city's own files.
 	 *  Refuses a folder without `city.toml`.
@@ -379,6 +398,26 @@ export type BeadLink = {
  *  reported as `Unknown`, never as `NotImported`.
  */
 export type BeadsChangeState = { state: "not_imported" } | { state: "imported"; done: number; total: number; epic_id: string | null; upstream: ChangeDepLink[]; downstream: ChangeDepLink[] } | { state: "unknown"; error: string };
+
+export type BeadsSetupPlan = {
+	address: string,
+	environment_label: string,
+	/**  Without `bd` there, nothing can be set up yet. */
+	beads_installed: boolean,
+	command_preview: string,
+	/**  The start of every issue id, such as `harbor` in `harbor-a3f`. */
+	prefix: string,
+	/**  Beads keeps its files in Git, and starts a repository where there is none. */
+	starts_git: boolean,
+};
+
+export type BeadsSetupResult = {
+	succeeded: boolean,
+	/**  One plain sentence about what happened. */
+	message: string,
+	output: string,
+	truncated: boolean,
+};
 
 export type BlockerLink = {
 	blocker_id: string,
@@ -771,6 +810,13 @@ export type DroppedItem = {
 
 export type EnvironmentKind = "local" | "wsl" | "ssh" | "demo";
 
+/**  What a first look at a computer shows. */
+export type EnvironmentLook = {
+	home: string | null,
+	/**  Projects in the usual folders below the home folder. */
+	projects: ProjectLocation[],
+};
+
 export type EpicReadySnapshot = {
 	ready: string[],
 	blocked: BlockerLink[],
@@ -1029,6 +1075,21 @@ export type LinkedPullRequests = {
 
 export type LiveUpdateMode = "streaming" | "polling" | "disabled" | "reconnecting";
 
+export type LocationProblem = {
+	kind: LocationProblemKind,
+	/**  The original message, for "Technical details". */
+	detail: string,
+	/**  A command for the user's own terminal that helps with this problem. */
+	command: string | null,
+};
+
+/**  What stands in the way. The interface has the words and the next step for each one. */
+export type LocationProblemKind = 
+/**  The text is no path or address that BeadSpec can use. */
+"address" | "folder_missing" | "not_a_folder" | "no_permission" | "ssh_missing" | "host_key_unknown" | "host_key_changed" | 
+/**  The host answered, but no key of the user was accepted. */
+"not_signed_in" | "host_not_found" | "host_unreachable" | "wsl_missing" | "distribution_missing" | "other";
+
 export type MailRow = {
 	bead: BeadLink,
 	from: string,
@@ -1214,6 +1275,14 @@ export type ProjectCapabilities = {
 	has_gitnexus: boolean,
 	has_git: boolean,
 	detected_trackers: string[],
+};
+
+/**  A folder and what was found in it. */
+export type ProjectLocation = {
+	/**  What `connect_project` takes: a path, a WSL path or an SSH address. */
+	address: string,
+	name: string,
+	capabilities: ProjectCapabilities,
 };
 
 export type ProjectMeta = {
@@ -1850,6 +1919,18 @@ export type WorkspaceContext = {
 export type WriteResult = {
 	optimistic_id: string,
 	output: string,
+};
+
+export type WslDistribution = {
+	name: string,
+	running: boolean,
+	is_default: boolean,
+};
+
+export type WslDistributions = {
+	/**  Whether this computer can have WSL at all. */
+	supported: boolean,
+	distributions: WslDistribution[],
 };
 
 /* Tauri Specta runtime */

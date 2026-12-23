@@ -55,6 +55,7 @@ sha2 = "0.11"
 tempfile = "3"
 # Removes colour codes and secrets from installer output before it is shown
 regex = "1"
+tauri-plugin-dialog = "2"
 
 [target.'cfg(unix)'.dependencies]
 # Ends a timed-out tool together with the workers it started
