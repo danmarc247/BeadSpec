@@ -4,10 +4,50 @@ on:
   push:
     tags:
       - 'v*'
+  # Choose the tag, not a branch, to run a failed release again.
   workflow_dispatch:
 
 jobs:
+  # Stops a wrong tag before anything is built, and makes one draft for all systems.
+  # If the builds made it themselves, they could create several drafts at once.
+  draft:
+    name: Draft release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release-id: ${{ steps.draft.outputs.id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Write release text from the changelog
+        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+
+      - name: Create or update the draft
+        id: draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          releases="repos/$GITHUB_REPOSITORY/releases"
+          found=$(gh api --paginate "$releases" \
+            --jq '.[] | select(.tag_name == env.GITHUB_REF_NAME) | "\(.id) \(.draft)"')
+          if grep -q ' false$' <<< "$found"; then
+            echo "::error::$GITHUB_REF_NAME is already published. Release a new version instead."
+            exit 1
+          fi
+          id=$(head -n 1 <<< "$found" | cut -d ' ' -f 1)
+          fields=(-f "tag_name=$GITHUB_REF_NAME" -f "name=BeadSpec $GITHUB_REF_NAME" -F draft=true -F "body=@$RUNNER_TEMP/notes.md")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "$releases/$id" "${fields[@]}" --silent
+          else
+            id=$(gh api -X POST "$releases" "${fields[@]}" --jq .id)
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
   release:
+    needs: draft
     permissions:
       contents: write
     strategy:
@@ -52,7 +92,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
 
       - name: Install JS deps
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: Build and release
         uses: tauri-apps/tauri-action@v0
@@ -62,24 +102,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'BeadSpec ${{ github.ref_name }}'
-          releaseBody: |
-            BeadSpec now opens Beads projects and Gas City rigs on remote hosts over SSH, and works with current Beads and OpenSpec.
-
-            **[See everything that changed](https://github.com/danmarc247/BeadSpec/blob/${{ github.ref_name }}/README.md)**, including upgrade steps and known limitations.
-
-            ## Before you install
-
-            Install [Beads](https://github.com/gastownhall/beads/releases) (`bd`) 1.3 or newer. Gas City rigs and Beads HTTP attachments need 1.4.1. OpenSpec features need the `openspec` CLI.
-
-            ## Downloads
-
-            - **macOS (Apple Silicon only):** `.dmg`
-            - **Windows:** `.msi` or `.exe`
-            - **Linux:** `.AppImage`, `.deb` or `.rpm`
-
-            The installers aren't notarized or signed with a publisher certificate, so your system may warn you. If macOS blocks the first launch, run `xattr -dr com.apple.quarantine /Applications/BeadSpec.app` and open the app again.
-          releaseDraft: true
-          prerelease: false
+          releaseId: ${{ needs.draft.outputs.release-id }}
+          # Nothing in the app checks for updates, and the updater still names the upstream project.
+          uploadUpdaterJson: false
           args: ${{ matrix.args }}

@@ -98,6 +98,9 @@ export function ProjectSwitcher() {
       setHashState({
         view: undefined,
         taskId: undefined,
+        processId: undefined,
+        symbolId: undefined,
+        impactSymbol: undefined,
         filters: { status: ['open', 'in_progress'] },
         groupBy: null,
         healthTab: undefined,

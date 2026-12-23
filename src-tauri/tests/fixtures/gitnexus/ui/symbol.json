@@ -1,0 +1,96 @@
+{
+  "callees": [
+    {
+      "file": "src-tauri/src/bd/api.rs",
+      "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.dependencies#1",
+      "kind": "Function",
+      "name": "dependencies"
+    },
+    {
+      "file": "src-tauri/src/bd/api.rs",
+      "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.get_issue#1",
+      "kind": "Function",
+      "name": "get_issue"
+    },
+    {
+      "file": "src-tauri/src/commands/read.rs",
+      "id": "Function:src-tauri/src/commands/read.rs:dependency_ids",
+      "kind": "Function",
+      "name": "dependency_ids"
+    },
+    {
+      "file": "src-tauri/src/commands/read.rs",
+      "id": "Function:src-tauri/src/commands/read.rs:task_from_issue",
+      "kind": "Function",
+      "name": "task_from_issue"
+    },
+    {
+      "file": "src-tauri/src/commands/read.rs",
+      "id": "Struct:src-tauri/src/commands/read.rs:TaskDetail",
+      "kind": "Struct",
+      "name": "TaskDetail"
+    }
+  ],
+  "callees_incomplete": false,
+  "callers": [
+    {
+      "file": "src-tauri/src/bd/api.rs",
+      "id": "Function:src-tauri/src/bd/api.rs:tests.task_detail_reads_only_its_own_edges_and_preserves_both_directions",
+      "kind": "Function",
+      "name": "task_detail_reads_only_its_own_edges_and_preserves_both_directions"
+    },
+    {
+      "file": "src-tauri/src/commands/read.rs",
+      "id": "Function:src-tauri/src/commands/read.rs:get_task",
+      "kind": "Function",
+      "name": "get_task"
+    }
+  ],
+  "callers_incomplete": false,
+  "end_line": 270,
+  "flows": [
+    {
+      "id": "proc_0_get_task",
+      "name": "Get_task → Parse_json",
+      "step": 2,
+      "step_count": 10
+    },
+    {
+      "id": "proc_1_get_task",
+      "name": "Get_task → Problem_message",
+      "step": 2,
+      "step_count": 10
+    },
+    {
+      "id": "proc_237_get_task",
+      "name": "Get_task → Native",
+      "step": 2,
+      "step_count": 6
+    },
+    {
+      "id": "proc_2_get_task",
+      "name": "Get_task → Field",
+      "step": 2,
+      "step_count": 10
+    },
+    {
+      "id": "proc_33_get_task",
+      "name": "Get_task → Has_capability",
+      "step": 2,
+      "step_count": 4
+    },
+    {
+      "id": "proc_6_get_task",
+      "name": "Get_task → Set_sync_mode",
+      "step": 2,
+      "step_count": 7
+    }
+  ],
+  "start_line": 239,
+  "symbol": {
+    "file": "src-tauri/src/commands/read.rs",
+    "id": "Function:src-tauri/src/commands/read.rs:load_task_detail",
+    "kind": "Function",
+    "name": "load_task_detail"
+  }
+}

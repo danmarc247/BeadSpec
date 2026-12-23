@@ -11,26 +11,25 @@ import type {
   ChangeProgress,
   CommandOutput,
   EpicReadySnapshot,
+  GitnexusAnalyzeProgress,
+  GitnexusImpact,
   GitnexusStatus,
-  GitnexusAnalyzeHandle,
-  IndexStatus,
   IssueMatch,
   MemoryListResponse,
   ProcessDetail,
   ProcessSummary,
-  Cluster,
-  ReanalyzeHandle,
   ReviewEntry,
   ReviewScope,
   SessionSnapshot,
+  SymbolDetail,
   Task,
   ValidationHistoryEntry,
   ValidationResult,
   WorkerFinding,
 } from './bindings'
 
-export async function unwrap<T>(
-  result: Promise<{ status: 'ok'; data: T } | { status: 'error'; error: string }>
+export async function unwrap<T, E>(
+  result: Promise<{ status: 'ok'; data: T } | { status: 'error'; error: E }>
 ): Promise<T> {
   const r = await result
   if (r.status === 'error') throw r.error
@@ -70,36 +69,32 @@ export function listWorkerFindings(projectPath: string): Promise<WorkerFinding[]
   return unwrap(commands.listWorkerFindings(projectPath))
 }
 
-export function listGitnexusProcesses(projectPath: string): Promise<ProcessSummary[]> {
-  return unwrap(commands.listGitnexusProcesses(projectPath))
-}
-
-export function getGitnexusProcess(projectPath: string, name: string): Promise<ProcessDetail> {
-  return unwrap(commands.getGitnexusProcess(projectPath, name))
-}
-
-export function listGitnexusClusters(projectPath: string): Promise<Cluster[]> {
-  return unwrap(commands.listGitnexusClusters(projectPath))
-}
-
-export function findIssuesTouchingProcess(projectPath: string, processName: string): Promise<IssueMatch[]> {
-  return unwrap(commands.findIssuesTouchingProcess(projectPath, processName))
-}
-
-export function getGitnexusIndexStatus(projectPath: string): Promise<IndexStatus> {
-  return unwrap(commands.getGitnexusIndexStatus(projectPath))
-}
-
-export function triggerGitnexusReanalyze(projectPath: string): Promise<ReanalyzeHandle> {
-  return unwrap(commands.triggerGitnexusReanalyze(projectPath))
-}
-
 export function getGitnexusStatus(projectPath: string): Promise<GitnexusStatus> {
   return unwrap(commands.getGitnexusStatus(projectPath))
 }
 
-export function runGitnexusAnalyze(projectPath: string): Promise<GitnexusAnalyzeHandle> {
-  return unwrap(commands.runGitnexusAnalyze(projectPath))
+export function runGitnexusAnalyze(projectPath: string, rebuild: boolean): Promise<GitnexusAnalyzeProgress> {
+  return unwrap(commands.runGitnexusAnalyze(projectPath, rebuild))
+}
+
+export function listGitnexusProcesses(projectPath: string): Promise<ProcessSummary[]> {
+  return unwrap(commands.listGitnexusProcesses(projectPath))
+}
+
+export function getGitnexusProcess(projectPath: string, processId: string): Promise<ProcessDetail> {
+  return unwrap(commands.getGitnexusProcess(projectPath, processId))
+}
+
+export function findIssuesTouchingProcess(projectPath: string, processId: string): Promise<IssueMatch[]> {
+  return unwrap(commands.findIssuesTouchingProcess(projectPath, processId))
+}
+
+export function getGitnexusSymbol(projectPath: string, symbolId: string): Promise<SymbolDetail> {
+  return unwrap(commands.getGitnexusSymbol(projectPath, symbolId))
+}
+
+export function runGitnexusImpact(projectPath: string, symbol: string, symbolId: string | null): Promise<GitnexusImpact> {
+  return unwrap(commands.runGitnexusImpact(projectPath, symbol, symbolId))
 }
 
 export function rufloMemoryList(prefix?: string, limit?: number): Promise<MemoryListResponse> {

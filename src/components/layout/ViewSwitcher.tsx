@@ -13,7 +13,7 @@ const ALL_VIEWS: { id: TopLevelView; label: string; description: string; feature
   { id: 'ready',   label: 'Ready',   description: 'Tasks with no blockers' },
   { id: 'health',  label: 'Health',  description: 'Project health and metrics' },
   { id: 'activity', label: 'Activity', description: 'Workflow activity feed' },
-  { id: 'processes', label: 'Processes', description: 'GitNexus execution flows' },
+  { id: 'processes', label: 'Code flows', description: 'How your code runs, step by step (GitNexus)' },
   { id: 'memory', label: 'Memory', description: 'Ruflo memory browser', feature: 'ruflo' },
   { id: 'changes', label: 'OpenSpec', description: 'OpenSpec changes browser', feature: 'openspec' },
 ]

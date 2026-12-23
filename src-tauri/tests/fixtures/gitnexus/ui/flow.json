@@ -1,0 +1,108 @@
+{
+  "cluster": "Commands",
+  "crosses_clusters": true,
+  "id": "proc_0_get_task",
+  "name": "Get_task → Parse_json",
+  "steps": [
+    {
+      "cluster": "Commands",
+      "end_line": 237,
+      "file": "src-tauri/src/commands/read.rs",
+      "kind": "Function",
+      "start_line": 227,
+      "step": 1,
+      "symbol": "get_task",
+      "symbol_id": "Function:src-tauri/src/commands/read.rs:get_task"
+    },
+    {
+      "cluster": "Bd",
+      "end_line": 270,
+      "file": "src-tauri/src/commands/read.rs",
+      "kind": "Function",
+      "start_line": 239,
+      "step": 2,
+      "symbol": "load_task_detail",
+      "symbol_id": "Function:src-tauri/src/commands/read.rs:load_task_detail"
+    },
+    {
+      "cluster": "Bd",
+      "end_line": 684,
+      "file": "src-tauri/src/bd/api.rs",
+      "kind": "Function",
+      "start_line": 655,
+      "step": 3,
+      "symbol": "get_issue",
+      "symbol_id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.get_issue#1"
+    },
+    {
+      "cluster": "Bd",
+      "end_line": 592,
+      "file": "src-tauri/src/bd/api.rs",
+      "kind": "Function",
+      "start_line": 590,
+      "step": 4,
+      "symbol": "get_json",
+      "symbol_id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.get_json#2"
+    },
+    {
+      "cluster": "Bd",
+      "end_line": 579,
+      "file": "src-tauri/src/bd/api.rs",
+      "kind": "Function",
+      "start_line": 555,
+      "step": 5,
+      "symbol": "request",
+      "symbol_id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.request#4"
+    },
+    {
+      "cluster": "Bd",
+      "end_line": 554,
+      "file": "src-tauri/src/bd/api.rs",
+      "kind": "Function",
+      "start_line": 521,
+      "step": 6,
+      "symbol": "base",
+      "symbol_id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.base#0"
+    },
+    {
+      "cluster": "Bd",
+      "end_line": 861,
+      "file": "src-tauri/src/bd/api.rs",
+      "kind": "Function",
+      "start_line": 858,
+      "step": 7,
+      "symbol": "start_server",
+      "symbol_id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.start_server#0"
+    },
+    {
+      "cluster": "Bd",
+      "end_line": 976,
+      "file": "src-tauri/src/bd/api.rs",
+      "kind": "Function",
+      "start_line": 862,
+      "step": 8,
+      "symbol": "start_server_locked",
+      "symbol_id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.start_server_locked#0"
+    },
+    {
+      "cluster": "Bd",
+      "end_line": 589,
+      "file": "src-tauri/src/bd/api.rs",
+      "kind": "Function",
+      "start_line": 580,
+      "step": 9,
+      "symbol": "json_response",
+      "symbol_id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.json_response#1"
+    },
+    {
+      "cluster": "Bd",
+      "end_line": 176,
+      "file": "src-tauri/src/bd/api.rs",
+      "kind": "Function",
+      "start_line": 174,
+      "step": 10,
+      "symbol": "parse_json",
+      "symbol_id": "Function:src-tauri/src/bd/api.rs:parse_json"
+    }
+  ]
+}

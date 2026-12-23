@@ -1,3 +1,4 @@
+import { emit } from '@tauri-apps/api/event'
 import { load } from '@tauri-apps/plugin-store'
 
 const STORE_FILE = 'settings.json'
@@ -15,6 +16,7 @@ export interface BinaryPaths {
   openspec: string
   ruflo: string
   dolt: string
+  gitnexus: string
 }
 
 export interface FeatureFlags {
@@ -43,7 +45,7 @@ export interface AppSettings {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   features: { openspec: true, ruflo: true },
-  binaryPaths: { bd: '', openspec: '', ruflo: '', dolt: '' },
+  binaryPaths: { bd: '', openspec: '', ruflo: '', dolt: '', gitnexus: '' },
   actor: 'me',
   quickCaptureShortcut: 'CmdOrCtrl+Shift+N',
   theme: 'system',
@@ -80,6 +82,8 @@ export async function saveSettings(settings: AppSettings): Promise<void> {
     const store = await getStore()
     await store.set(STORE_KEY, settings)
     await store.save()
+    // The backend reads the file again, for example to use a new tool path.
+    await emit('settings-changed')
   } catch (e) {
     console.warn('[settingsStore] saveSettings failed:', e)
   }

@@ -29,48 +29,43 @@ The system SHALL provide a top-level "Activity" view rendering a chronological l
 
 ### Requirement: Kind multi-select filter
 
-The feed SHALL provide a multi-select filter by event source (`bd`, `hook`, `gitnexus`) whose state is persisted in the URL hash under the key `activityKinds` as a comma-separated list.
+The feed SHALL use the shared filter bar (`docs/developers/view-filters.md`) with a text search and multi-select filters by event source and by kind of event. Its state SHALL be remembered per project in `layout.json`.
 
 #### Scenario: User selects a subset of sources
 
-- **WHEN** the user activates the `hook` filter chip only
+- **WHEN** the user selects only "Hooks" in the Source filter
 - **THEN** only rows with `source == "hook"` SHALL be visible; all other rows are hidden
 
 #### Scenario: Deselect all shows everything
 
-- **WHEN** no source filter chips are active
-- **THEN** all rows SHALL be visible regardless of source
+- **WHEN** no filter is active
+- **THEN** all loaded rows SHALL be visible
 
-#### Scenario: Filter state round-trips across reload
+#### Scenario: Filters are remembered
 
-- **WHEN** the user activates a filter and reloads the app
-- **THEN** the previously selected filter SHALL be restored from the URL hash
+- **WHEN** the user selects a filter and restarts the app
+- **THEN** the filter SHALL be active again for that project, and for no other project
 
 ---
 
-### Requirement: Time-range pills
+### Requirement: Time range filter
 
-The feed SHALL offer three mutually exclusive time-range pills: "Last hour", "Today", and "Week". The active selection SHALL be persisted in the URL hash under the key `activityRange`. The default SHALL be "Today".
+The feed SHALL offer "Last hour", "Today" and a range of days. By default it SHALL show every loaded event, up to the newest 1,000 of the seven days that the app keeps, and SHALL say so when that limit is reached.
 
-#### Scenario: "Last hour" pill narrows correctly
+#### Scenario: "Last hour" narrows correctly
 
 - **WHEN** the user selects "Last hour"
 - **THEN** only events with `ts` within the last 60 minutes SHALL be visible
 
-#### Scenario: "Week" pill shows full 7-day horizon
+#### Scenario: A range of days includes both ends
 
-- **WHEN** the user selects "Week"
-- **THEN** events from the past 7 days (up to the ring-buffer horizon) SHALL be visible
+- **WHEN** the user enters a first and a last day
+- **THEN** events from the start of the first day to the end of the last day, in local time, SHALL be visible
 
-#### Scenario: Default range is "Today" on first load
+#### Scenario: No range on first load
 
-- **WHEN** the app is opened with no `activityRange` hash key
-- **THEN** the "Today" pill SHALL be selected and the feed shows events from today only
-
-#### Scenario: Range selection persists in hash
-
-- **WHEN** the user selects "Week" and reloads
-- **THEN** "Week" SHALL be selected on reload
+- **WHEN** the feed is opened for a project without remembered filters
+- **THEN** no range SHALL be active
 
 ---
 

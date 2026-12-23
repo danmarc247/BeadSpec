@@ -1,0 +1,166 @@
+{
+  "status": "ambiguous",
+  "message": "Found 9 symbols matching 'new' (showing 6 of 9). Blast radius differs per candidate (max 19 impacted at risk MEDIUM). Disambiguate with target_uid (or file_path/kind) for a single authoritative result.",
+  "target": {
+    "name": "new"
+  },
+  "direction": "upstream",
+  "totalCandidates": 9,
+  "candidatesTruncated": true,
+  "impactedCount": null,
+  "risk": "UNKNOWN",
+  "maxImpactedCount": 19,
+  "maxRisk": "MEDIUM",
+  "candidates": [
+    {
+      "uid": "Function:src-tauri/src/bd/runner.rs:BdRunner.new#1",
+      "name": "new",
+      "kind": "Function",
+      "filePath": "src-tauri/src/bd/runner.rs",
+      "line": 45,
+      "score": 0.56,
+      "impactedCount": 19,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": false,
+        "unusedAxes": [
+          {
+            "axis": "processes",
+            "reason": "enrichment-skipped"
+          },
+          {
+            "axis": "modules",
+            "reason": "enrichment-skipped"
+          }
+        ]
+      },
+      "direct": 3
+    },
+    {
+      "uid": "Function:src-tauri/src/recovery_log.rs:LogEntry.new#3",
+      "name": "new",
+      "kind": "Function",
+      "filePath": "src-tauri/src/recovery_log.rs",
+      "line": 84,
+      "score": 0.56,
+      "impactedCount": 12,
+      "risk": "MEDIUM",
+      "riskSharedAxes": "MEDIUM",
+      "riskScale": {
+        "comparableAcrossKinds": false,
+        "unusedAxes": [
+          {
+            "axis": "processes",
+            "reason": "enrichment-skipped"
+          },
+          {
+            "axis": "modules",
+            "reason": "enrichment-skipped"
+          }
+        ]
+      },
+      "direct": 8
+    },
+    {
+      "uid": "Function:src-tauri/src/db/poller.rs:BeadsSync.new#2",
+      "name": "new",
+      "kind": "Function",
+      "filePath": "src-tauri/src/db/poller.rs",
+      "line": 41,
+      "score": 0.56,
+      "impactedCount": 8,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": false,
+        "unusedAxes": [
+          {
+            "axis": "processes",
+            "reason": "enrichment-skipped"
+          },
+          {
+            "axis": "modules",
+            "reason": "enrichment-skipped"
+          }
+        ]
+      },
+      "direct": 2
+    },
+    {
+      "uid": "Function:src-tauri/src/db/pool.rs:ProjectRegistry.new#0",
+      "name": "new",
+      "kind": "Function",
+      "filePath": "src-tauri/src/db/pool.rs",
+      "line": 15,
+      "score": 0.56,
+      "impactedCount": 1,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": false,
+        "unusedAxes": [
+          {
+            "axis": "processes",
+            "reason": "enrichment-skipped"
+          },
+          {
+            "axis": "modules",
+            "reason": "enrichment-skipped"
+          }
+        ]
+      },
+      "direct": 1
+    },
+    {
+      "uid": "Function:src-tauri/src/db/watchers.rs:OpenSpecWatcher.new#2",
+      "name": "new",
+      "kind": "Function",
+      "filePath": "src-tauri/src/db/watchers.rs",
+      "line": 38,
+      "score": 0.56,
+      "impactedCount": 1,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": false,
+        "unusedAxes": [
+          {
+            "axis": "processes",
+            "reason": "enrichment-skipped"
+          },
+          {
+            "axis": "modules",
+            "reason": "enrichment-skipped"
+          }
+        ]
+      },
+      "direct": 1
+    },
+    {
+      "uid": "Function:src-tauri/src/db/watchers.rs:WatcherRegistry.new#0",
+      "name": "new",
+      "kind": "Function",
+      "filePath": "src-tauri/src/db/watchers.rs",
+      "line": 133,
+      "score": 0.56,
+      "impactedCount": 1,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": false,
+        "unusedAxes": [
+          {
+            "axis": "processes",
+            "reason": "enrichment-skipped"
+          },
+          {
+            "axis": "modules",
+            "reason": "enrichment-skipped"
+          }
+        ]
+      },
+      "direct": 1
+    }
+  ]
+}
