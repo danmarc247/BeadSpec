@@ -2,9 +2,11 @@ import { useCallback } from 'react'
 import { commands } from '../ipc'
 import type { ProjectMeta } from '../bindings'
 import { useAppState } from '../contexts/HashStateContext'
+import { DEFAULT_FILTERS } from '../lib/hashState'
 import { hasUnsavedDescriptions } from '../stores/descriptionDrafts'
 import { useWorkspaceStore } from '../stores/workspace'
 import { writeGroupBy } from '../stores/layoutStore'
+import { useNavigationHistory } from './useNavigationHistory'
 import { connectProjectWithContext, useProjectStore } from './useProject'
 
 export function connectError(e: unknown): Error {
@@ -44,18 +46,19 @@ export function useSwitchProject() {
       const meta = await connectProjectWithContext(path)
       setState({
         view: undefined,
-        taskId: undefined,
         processId: undefined,
         symbolId: undefined,
         impactSymbol: undefined,
-        filters: { status: ['open', 'in_progress'] },
+        filters: DEFAULT_FILTERS,
         groupBy: null,
         healthTab: undefined,
         workspaceScope: undefined,
+        systemItems: undefined,
         gasCity: undefined,
         gasCityTab: undefined,
       })
       useWorkspaceStore.getState().resetAll()
+      useNavigationHistory.getState().clear()
       writeGroupBy(null)
       // Release the previous project's pool; fire-and-forget
       if (previous && previous !== meta.project_path) void commands.disconnectProject(previous)

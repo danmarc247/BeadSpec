@@ -1,6 +1,7 @@
 import type {
   ChangeInfo,
   HistoryEntry,
+  ReadyIssue,
   Task,
   TaskCounts,
   TaskDetail,
@@ -139,6 +140,24 @@ export class DemoProject {
     }
     return { revision: this._revision, total, by_status, by_priority }
   }
+
+  /** Mirrors ready_issues() in src-tauri/src/commands/read.rs, with the reasons bd gives. */
+  ready(): ReadyIssue[] {
+    const issues = [...this.tasks.values()].map(toTask).filter(task => !task.is_system)
+    return issues
+      .filter(task => task.status === 'open' && this.openBlockers(this.get(task.id)).length === 0)
+      .sort((a, b) => a.priority - b.priority || text(a.id, b.id))
+      .map(task => {
+        const { dependencies, dependents } = this.get(task.id)
+        return {
+          task,
+          reason: dependencies.length > 0 ? `${dependencies.length} blocker(s) resolved` : 'no blocking dependencies',
+          unblocked_by: [...dependencies],
+          unblocks: dependents.filter(id => this.get(id).status !== 'closed'),
+        }
+      })
+  }
+
   create(title: string, description: string | null, priority: number | null, type: string | null): string {
     const now = new Date().toISOString()
     const id = `harbor-n${++this.created}`
@@ -237,6 +256,11 @@ export class DemoProject {
   }
 }
 
+const text = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+
+/** The types used in Harbor that is_system_issue() in src-tauri/src/commands/read.rs hides. */
+const SYSTEM_TYPES = new Set(['gate', 'molecule', 'message'])
+
 export const toTask = (task: DemoTask): Task => ({
   id: task.id,
   title: task.title,
@@ -248,6 +272,7 @@ export const toTask = (task: DemoTask): Task => ({
   worker_provenance: task.worker
     ? { worker: task.worker, notes_first_line: `Auto-filed by ruflo-${task.worker} worker on main` }
     : null,
+  is_system: SYSTEM_TYPES.has(task.task_type),
   created_at: task.created_at,
   updated_at: task.updated_at,
 })

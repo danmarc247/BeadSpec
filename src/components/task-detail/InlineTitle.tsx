@@ -1,8 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { commands, unwrap } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
-import { useQueryClient } from '@tanstack/react-query'
-import { useToast } from '../ui/useToast'
+import { useTaskEdit } from '../../hooks/useTaskEdit'
 import { Tooltip } from '../ui/Tooltip'
 
 interface Props {
@@ -14,8 +13,7 @@ export function InlineTitle({ task, project }: Props) {
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(task.title)
   const inputRef = useRef<HTMLInputElement>(null)
-  const queryClient = useQueryClient()
-  const { toast } = useToast()
+  const editTask = useTaskEdit(project, task.id)
 
   useEffect(() => {
     setValue(task.title)
@@ -36,22 +34,10 @@ export function InlineTitle({ task, project }: Props) {
       return
     }
 
-    // Optimistic update
-    const previousData = queryClient.getQueryData(['task', project, task.id])
-    queryClient.setQueryData(['task', project, task.id], (old: any) => ({
-      ...old,
-      title: trimmed,
-    }))
     setEditing(false)
-
-    try {
-      await unwrap(commands.updateTaskField(project, task.id, 'title', trimmed))
-    } catch (err) {
-      // Revert on error
-      queryClient.setQueryData(['task', project, task.id], previousData)
-      setValue(task.title)
-      toast(`Failed to update title: ${String(err)}`)
-    }
+    const saved = await editTask('title', () => ({ title: trimmed }), () =>
+      unwrap(commands.updateTaskField(project, task.id, 'title', trimmed)))
+    if (!saved) setValue(task.title)
   }
 
   const cancel = () => {

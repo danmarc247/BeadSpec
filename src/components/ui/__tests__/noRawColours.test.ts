@@ -48,7 +48,6 @@ const SHADOW_ALLOWED_FILES = new Set([
   'src/components/ui/Popover.tsx',
   'src/components/ui/Toast.tsx',
   'src/components/ui/Tooltip.tsx',
-  'src/components/ui/BdAutocomplete.tsx',
   'src/components/ui/Menu.tsx',
 ])
 

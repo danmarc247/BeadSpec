@@ -57,7 +57,7 @@ const SHOTS: Shot[] = [
     name: 'ready',
     prepare: async page => {
       await openView(page, 'Ready')
-      await expect(page.getByText('Unblocks:').first()).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Unblocks/ }).first()).toBeVisible()
     },
   },
   {
@@ -178,6 +178,14 @@ const SHOTS: Shot[] = [
       await expect(palette.getByRole('textbox')).toBeFocused()
       await page.keyboard.type('berth')
       await expect(palette.getByText('Berth reservations v2')).toBeVisible()
+    },
+  },
+  {
+    name: 'keyboard-shortcuts',
+    prepare: async page => {
+      await expect(issueRow(page, ISSUE.title)).toBeVisible()
+      await page.keyboard.press('Shift+?')
+      await expect(page.getByRole('dialog', { name: 'Keyboard Shortcuts' })).toBeVisible()
     },
   },
   {

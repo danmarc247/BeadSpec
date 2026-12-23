@@ -16,7 +16,7 @@ import { DescriptionEditor } from "./DescriptionEditor";
 import { CommentsSection } from "./CommentsSection";
 import { ActivityTimeline } from "./ActivityTimeline";
 import { BreadcrumbBar } from "./BreadcrumbBar";
-import { useBackNavigation } from "../../hooks/useBackNavigation";
+import { invalidateProjectData } from "../../hooks/projectInvalidation";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { RufloMemoryPanel } from "./RufloMemoryPanel";
 import { GitHistoryPanel } from "./GitHistoryPanel";
@@ -60,9 +60,6 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
       setInnerSubTab(paneId, taskId, "impact");
     }
   }, [activeTab, paneId, setInnerSubTab, state.impactSymbol, taskId]);
-
-  // Register Backspace / Alt+Left shortcuts for dep-graph back-navigation
-  useBackNavigation();
 
   const {
     data: task,
@@ -128,7 +125,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <BreadcrumbBar />
+      <BreadcrumbBar taskId={taskId} />
       {/* Header */}
       <div className="flex-shrink-0 px-6 pt-5 pb-4 border-b border-(--color-border)">
         <div className="flex items-start justify-between gap-3 mb-2">
@@ -260,10 +257,7 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
     if (previous) queryClient.setQueryData(taskKey, previous);
   };
 
-  const invalidateTask = () => {
-    queryClient.invalidateQueries({ queryKey: taskKey });
-    queryClient.invalidateQueries({ queryKey: ["tasks", project] });
-  };
+  const invalidateTask = () => invalidateProjectData(queryClient, project);
 
   const claim = useMutation({
     mutationFn: () => claimTask(project, task.id),

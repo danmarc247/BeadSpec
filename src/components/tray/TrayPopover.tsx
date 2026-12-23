@@ -6,6 +6,7 @@ import { useActiveProject } from "../../hooks/useProject";
 import { useToast } from "../ui/useToast";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { DEFAULT_PRIORITY, PRIORITIES, priorityLabel } from "../../lib/priority";
 
 interface QuickCreateState {
   title: string;
@@ -17,7 +18,7 @@ export function TrayPopover() {
   const [openCount, setOpenCount] = useState<number | null>(null);
   const [form, setForm] = useState<QuickCreateState>({
     title: "",
-    priority: 2,
+    priority: DEFAULT_PRIORITY,
   });
   const [creating, setCreating] = useState(false);
   const project = useActiveProject();
@@ -54,7 +55,7 @@ export function TrayPopover() {
       const idMatch = result.output.match(/([A-Z]+-[a-z0-9]+)/);
       const taskId = idMatch?.[1] ?? "created";
       toast(`Task ${taskId} created`, { duration: 3000 });
-      setForm({ title: "", priority: 2 });
+      setForm({ title: "", priority: DEFAULT_PRIORITY });
     } catch (e) {
       toast(`Failed to create task: ${e}`);
     } finally {
@@ -101,10 +102,9 @@ export function TrayPopover() {
             }
             className="bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-2 py-1 text-xs text-(--color-fg-muted) outline-none"
           >
-            <option value={1}>P1 Critical</option>
-            <option value={2}>P2 High</option>
-            <option value={3}>P3 Medium</option>
-            <option value={4}>P4 Low</option>
+            {PRIORITIES.map(({ value }) => (
+              <option key={value} value={value}>{priorityLabel(value)}</option>
+            ))}
           </select>
           <Button
             variant="primary"

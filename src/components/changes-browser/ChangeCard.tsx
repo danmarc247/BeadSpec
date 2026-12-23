@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
-import { useWorkspaceStore } from '../../stores/workspace'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { formatRelative } from '../../lib/format/date'
 import { STATUS_PALETTE } from '../../lib/palettes'
 import { Tooltip } from '../ui/Tooltip'
@@ -85,13 +85,11 @@ interface ArtifactLinkProps {
 }
 
 function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
-  const openDocTab = useWorkspaceStore((s) => s.openDocTab)
-  const { setState } = useAppState()
+  const { openDoc } = useOpenTask()
   function handleClick(e: React.MouseEvent) {
     e.stopPropagation()
     if (!present) return
-    openDocTab(change, artifact)
-    setState({ view: undefined })
+    openDoc(change, artifact)
   }
   return (
     <Tooltip label={present ? `Open ${label}` : `${label} not present`}>
@@ -115,8 +113,7 @@ function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
 
 export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlug }: ChangeCardProps) {
   const { setState } = useAppState()
-  const openDocTab = useWorkspaceStore((s) => s.openDocTab)
-  const openEpicTab = useWorkspaceStore((s) => s.openEpicTab)
+  const { openTask, openEpic, openDoc } = useOpenTask()
   const [showImportModal, setShowImportModal] = useState(false)
 
   const { info: change, tasks: taskState, beads } = summary
@@ -129,10 +126,12 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
   const downstream = beads.state === 'imported' ? beads.downstream : []
 
   const openDashboard = () => {
-    if (importedEpicId) openEpicTab(change.name, importedEpicId)
+    if (importedEpicId) openEpic(change.name, importedEpicId)
   }
 
+  // The import dialog sits beside the card: clicks in it would also reach the card's handler.
   return (
+    <>
     <div
       data-testid="change-card"
       role={importedEpicId ? 'button' : undefined}
@@ -140,10 +139,9 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
       aria-label={importedEpicId ? `Open ${change.name} dashboard` : undefined}
       onClick={importedEpicId ? openDashboard : undefined}
       onKeyDown={importedEpicId ? (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          openDashboard()
-        }
+        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+        e.preventDefault()
+        openDashboard()
       } : undefined}
       className={[
         'border rounded-xl px-4 py-3 flex flex-col gap-2.5 transition-colors',
@@ -166,7 +164,7 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
             <Button
               variant="ghost"
               size="xs"
-              onClick={(e) => { e.stopPropagation(); setState({ view: 'all', taskId: importedEpicId }) }}
+              onClick={(e) => { e.stopPropagation(); openTask(importedEpicId) }}
               className="h-auto px-1.5 py-0.5 text-2xs bg-(--color-accent-subtle) text-(--color-accent-text) border-(--color-accent-border) flex-shrink-0 hover:bg-(--color-accent-subtle)/80"
             >
               imported → {importedEpicId}
@@ -234,7 +232,7 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
               key={specId}
               variant="ghost"
               size="xs"
-              onClick={(e) => { e.stopPropagation(); openDocTab(change.name, `specs/${specId}/spec.md`); setState({ view: undefined }) }}
+              onClick={(e) => { e.stopPropagation(); openDoc(change.name, `specs/${specId}/spec.md`) }}
               className="h-auto px-2 py-0.5 text-xs bg-purple-900/30 text-purple-300 hover:bg-purple-800/40"
             >
               spec: {specId}
@@ -272,7 +270,7 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
               links={upstream}
               direction="upstream"
               changesBySlug={changesBySlug}
-              onOpenEpic={(epicId) => setState({ view: 'all', taskId: epicId })}
+              onOpenEpic={(epicId) => openTask(epicId)}
             />
           )}
           {downstream.length > 0 && (
@@ -281,21 +279,22 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
               links={downstream}
               direction="downstream"
               changesBySlug={changesBySlug}
-              onOpenEpic={(epicId) => setState({ view: 'all', taskId: epicId })}
+              onOpenEpic={(epicId) => openTask(epicId)}
             />
           )}
         </div>
       )}
-
-      {showImportModal && (
-        <ImportModal
-          changeName={change.name}
-          changeSlug={change.slug}
-          allTasks={allTasks}
-          onClose={() => setShowImportModal(false)}
-        />
-      )}
     </div>
+
+    {showImportModal && (
+      <ImportModal
+        changeName={change.name}
+        changeSlug={change.slug}
+        allTasks={allTasks}
+        onClose={() => setShowImportModal(false)}
+      />
+    )}
+    </>
   )
 }
 

@@ -1,81 +1,72 @@
-import { useNavigationHistory } from '../../hooks/useNavigationHistory'
-import { useAppState } from '../../contexts/HashStateContext'
 import { useQuery } from '@tanstack/react-query'
+import { useNavigationHistory } from '../../hooks/useNavigationHistory'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { getTaskSummaries } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
-import { useBackNavigation } from '../../hooks/useBackNavigation'
+import { shortcutLabel } from '../../lib/shortcuts'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { IconButton } from '../ui/IconButton'
 
-export function BreadcrumbBar() {
-  const { history } = useNavigationHistory()
-  const { state, setState } = useAppState()
+/** The issues followed to get to this one. Shown only on the issue the trail ends on. */
+export function BreadcrumbBar({ taskId }: { taskId: string }) {
+  const trail = useNavigationHistory(s => s.trail)
   const project = useActiveProject()
-  const { goBack, canGoBack } = useBackNavigation()
+  const { goBack } = useOpenTask()
+  const visible = trail.length > 1 && trail[trail.length - 1] === taskId
 
-  // Fetch titles for all history items in a single batched snapshot read
-  const { data: metas = {} } = useQuery<Record<string, string>>({
-    queryKey: ['breadcrumb-titles', project, history.join(',')],
+  // Fetch titles for all trail items in a single batched snapshot read
+  const { data: titles = {} } = useQuery<Record<string, string>>({
+    queryKey: ['breadcrumb-titles', project, trail.join(',')],
     queryFn: async () => {
-      if (!project || !history.length) return {}
-      const response = await getTaskSummaries(project, history)
+      if (!project || !trail.length) return {}
+      const ids = [...new Set(trail)]
+      const response = await getTaskSummaries(project, ids)
       const entries: Array<[string, string]> = response.tasks.map(t => [t.id, t.title])
       return Object.fromEntries(entries)
     },
-    enabled: !!project && history.length > 0,
+    enabled: !!project && visible,
     staleTime: 60_000,
   })
 
-  if (!canGoBack || history.length <= 1) return null
+  if (!visible) return null
 
-  // Show first, ellipsis if >3, last two
-  const crumbs = history.length > 3
-    ? [history[0], '...', ...history.slice(-2)]
-    : history
-
-  const navigateTo = (id: string) => {
-    if (id === '...') return
-    const idx = history.indexOf(id)
-    if (idx >= 0) {
-      // Pop to this point
-      useNavigationHistory.setState({ history: history.slice(0, idx + 1), canGoBack: idx > 0 })
-      setState({ taskId: id })
-    }
-  }
+  // First, ellipsis if more than three, last two. The same issue can be in the
+  // trail twice, so crumbs are positions rather than ids.
+  const last = trail.length - 1
+  const crumbs = trail.length > 3 ? [0, null, last - 1, last] : trail.map((_, i) => i)
 
   return (
-    <div className="flex items-center gap-1 px-6 py-2 border-b border-(--color-border) bg-(--color-bg)/50 text-xs">
-      <Button
-        variant="ghost"
-        size="xs"
-        aria-label="Go back"
-        onClick={goBack}
-        className="mr-1 h-auto border-0 px-1 py-0 text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
+    <nav aria-label="Path to this issue" className="flex items-center gap-1 px-6 py-2 border-b border-(--color-border) bg-(--color-bg)/50 text-xs">
+      <IconButton
+        label="Back"
+        shortcut={shortcutLabel('goBack')}
+        onClick={() => goBack()}
+        className="mr-1 rounded px-1 text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
       >
         <Icon name="ArrowLeft" size="sm" />
-      </Button>
-      {crumbs.map((id, i) => (
-        <span key={`${id}-${i}`} className="flex items-center gap-1">
-          {i > 0 && <Icon name="ChevronRight" size="sm" className="text-neutral-700" />}
-          {id === '...' ? (
+      </IconButton>
+      {crumbs.map((index, i) => (
+        <span key={index ?? 'gap'} className="flex min-w-0 items-center gap-1">
+          {i > 0 && <Icon name="ChevronRight" size="sm" className="flex-shrink-0 text-(--color-fg-subtle)" />}
+          {index === null ? (
             <span className="text-(--color-fg-subtle)">…</span>
+          ) : index === last ? (
+            <span aria-current="page" className="max-w-32 truncate font-medium text-(--color-fg)">
+              {titles[trail[index]] ?? trail[index]}
+            </span>
           ) : (
             <Button
               variant="ghost"
               size="xs"
-              onClick={() => navigateTo(id)}
-              className={[
-                'h-auto max-w-32 border-0 px-0 py-0 font-normal transition-colors',
-                id === state.taskId
-                  ? 'text-(--color-fg) font-medium cursor-default'
-                  : 'text-(--color-fg-subtle) hover:text-(--color-fg-muted)',
-              ].join(' ')}
+              onClick={() => goBack(index)}
+              className="h-auto max-w-32 border-0 px-0 py-0 font-normal text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
             >
-              <span className="truncate">{metas[id] ?? id}</span>
+              <span className="truncate">{titles[trail[index]] ?? trail[index]}</span>
             </Button>
           )}
         </span>
       ))}
-    </div>
+    </nav>
   )
 }

@@ -1,32 +1,26 @@
-import { useAppState } from '../../contexts/HashStateContext'
-import { useNavigationHistory } from '../../hooks/useNavigationHistory'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { Button } from '../ui/Button'
 
 interface TaskLinkChipProps {
   id: string
   title: string
-  /** The task ID of the current context (for pushing to navigation history) */
+  /** The issue this chip is shown on, so "back" can return to it. */
   fromTaskId?: string
 }
 
 /**
  * A small pill button that navigates to a task's detail pane when clicked.
  * Shows: "{id} · {title truncated to 24 chars}"
- *
- * Navigation pattern mirrors DependencyGraphTab: push current task to history,
- * then set taskId in app state.
  */
 export function TaskLinkChip({ id, title, fromTaskId }: TaskLinkChipProps) {
-  const { setState } = useAppState()
-  const { pushTask } = useNavigationHistory()
+  const { openTask } = useOpenTask()
 
   const truncatedTitle = title.length > 24 ? title.slice(0, 24) + '…' : title
   const shortId = id.split('-').pop() ?? id
 
   function handleClick(e: React.MouseEvent) {
     e.stopPropagation()
-    if (fromTaskId) pushTask(fromTaskId)
-    setState({ taskId: id })
+    openTask(id, { from: fromTaskId })
   }
 
   return (

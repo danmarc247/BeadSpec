@@ -93,15 +93,20 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
         const leaf = findLeaf(s.root, paneId)
         if (!leaf) return s
 
+        // Already open here: show it, and leave a pinned tab pinned.
+        if (leaf.tabs.some((t) => t.id === taskId)) {
+          if (leaf.activeTabId === taskId) return s
+          return { root: replaceLeaf(s.root, paneId, (l) => ({ ...l, activeTabId: taskId })) }
+        }
+
         // Remove any existing preview tab (unpinned) and insert the new one.
         const existingPreview = leaf.tabs.find((t) => !leaf.pinned[t.id])
-        let tabs = leaf.tabs.filter((t) => t.id !== existingPreview?.id && t.id !== taskId)
+        const tabs = leaf.tabs.filter((t) => t.id !== existingPreview?.id)
         // Insert preview after the last pinned tab.
         const lastPinnedIdx = tabs.reduce((acc, t, i) => (leaf.pinned[t.id] ? i : acc), -1)
         tabs.splice(lastPinnedIdx + 1, 0, { kind: 'task', id: taskId })
 
-        const newLeaf: LeafPane = { ...leaf, tabs, pinned: { ...leaf.pinned }, activeTabId: taskId }
-        delete newLeaf.pinned[taskId] // ensure preview (not pinned)
+        const newLeaf: LeafPane = { ...leaf, tabs, activeTabId: taskId }
 
         return { root: replaceLeaf(s.root, paneId, () => newLeaf) }
       })
@@ -479,6 +484,20 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
     },
   }
 })
+
+// ── Selectors ─────────────────────────────────────────────────────────────────
+
+/** The tab shown in the focused pane, wherever that pane is in the split tree. */
+export function activeTabId(state: Pick<WorkspaceState, 'root' | 'activePaneId'>): string | null {
+  return findLeaf(state.root, state.activePaneId)?.activeTabId ?? null
+}
+
+/** The active tab if it can be restored from its id alone. Epic dashboards cannot. */
+export function activeTabForHash(state: Pick<WorkspaceState, 'root' | 'activePaneId'>): string | null {
+  const leaf = findLeaf(state.root, state.activePaneId)
+  const tab = leaf?.tabs.find((t) => t.id === leaf.activeTabId)
+  return tab && tab.kind !== 'epic' ? tab.id : null
+}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

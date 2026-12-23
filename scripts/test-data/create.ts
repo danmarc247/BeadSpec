@@ -77,6 +77,14 @@ export function writeDoltConfig(home: string) {
   writeFileSync(join(doltDir, 'config_global.json'), `${JSON.stringify({ 'metrics.disabled': 'true' })}\n`)
 }
 
+const canonicalPath = (path: string) => realpathSync.native(path).replace(/^\\\\\?\\(?=[A-Za-z]:\\)/, '')
+
+/** Returns true when `beadsDir` is the `.beads` folder directly inside `project`. */
+export function isProjectBeadsDir(project: string, beadsDir: string): boolean {
+  const rel = relative(canonicalPath(project), canonicalPath(beadsDir))
+  return process.platform === 'win32' ? rel.toLowerCase() === '.beads' : rel === '.beads'
+}
+
 /** Creates a disposable project with real Beads issues and OpenSpec files. */
 export function createTestData(options: TestDataOptions = {}): TestData {
   const { issues = 0, changes = 0, backend = 'embedded', force = false } = options
@@ -84,7 +92,7 @@ export function createTestData(options: TestDataOptions = {}): TestData {
   const git = requireProgram('git', 'https://git-scm.com')
   if (backend === 'server') requireProgram('dolt', 'https://github.com/dolthub/dolt')
 
-  const folder = options.folder ? resolve(options.folder) : mkdtempSync(join(tmpdir(), 'beadspec-test-data-'))
+  const folder = options.folder ? resolve(options.folder) : mkdtempSync(join(canonicalPath(tmpdir()), 'beadspec-test-data-'))
   const existing = lstatSync(folder, { throwIfNoEntry: false })
   if (existing && !existing.isDirectory()) throw new UserError(`${folder} is not a folder.`)
   if (existing && readdirSync(folder).length > 0) {
@@ -128,7 +136,7 @@ export function createTestData(options: TestDataOptions = {}): TestData {
       ...(backend === 'server' ? ['--server'] : []),
     ])
     const { beads_dir }: { beads_dir: string } = JSON.parse(inProject(bd, ['context', '--json']))
-    if (relative(realpathSync(project), realpathSync(beads_dir)) !== '.beads') {
+    if (!isProjectBeadsDir(project, beads_dir)) {
       throw new Error(`bd chose the workspace ${beads_dir} instead of the new project. Nothing was imported.`)
     }
     const rows = loadIssues(readFileSync(join(SAMPLE, 'issues.jsonl'), 'utf8'), seed, { now, extra: issues, changes })

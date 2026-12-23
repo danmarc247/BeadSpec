@@ -59,6 +59,23 @@ describe('listTasks', () => {
   })
 })
 
+describe('listReadyIssues', () => {
+  it('leaves out blocked work and system records, and follows the ledger', async () => {
+    const { handlers } = setup()
+    const { tasks } = await handlers.listTasks(PATH, null, null, null, null, null)
+    expect(tasks.filter(t => t.is_system).map(t => t.task_type).sort()).toEqual(['gate', 'message', 'molecule'])
+
+    const ready = async () => new Map((await handlers.listReadyIssues(PATH)).map(r => [r.task.id, r]))
+    const before = await ready()
+    expect([...before.values()].every(r => r.task.status === 'open' && !r.task.is_system)).toBe(true)
+    expect(before.has('harbor-j7n')).toBe(false)
+    expect(before.get('harbor-k4p')).toMatchObject({ reason: 'no blocking dependencies', unblocks: ['harbor-j7n'] })
+
+    await handlers.changeTaskStatus(PATH, 'harbor-k4p', 'closed', false)
+    expect((await ready()).get('harbor-j7n')).toMatchObject({ reason: '1 blocker(s) resolved', unblocked_by: ['harbor-k4p'] })
+  })
+})
+
 describe('writes', () => {
   it('shows a created and labelled issue in later reads', async () => {
     const { handlers } = setup()

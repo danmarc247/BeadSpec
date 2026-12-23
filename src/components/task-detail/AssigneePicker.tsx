@@ -1,8 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { commands, unwrap } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
-import { useQueryClient } from '@tanstack/react-query'
-import { useToast } from '../ui/useToast'
+import { useTaskEdit } from '../../hooks/useTaskEdit'
 import { Tooltip } from '../ui/Tooltip'
 import { Button } from '../ui/Button'
 
@@ -15,8 +14,7 @@ export function AssigneePicker({ task, project }: Props) {
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(task.assignee ?? '')
   const inputRef = useRef<HTMLInputElement>(null)
-  const queryClient = useQueryClient()
-  const { toast } = useToast()
+  const editTask = useTaskEdit(project, task.id)
 
   useEffect(() => {
     setValue(task.assignee ?? '')
@@ -37,20 +35,10 @@ export function AssigneePicker({ task, project }: Props) {
       return
     }
 
-    const previousData = queryClient.getQueryData(['task', project, task.id])
-    queryClient.setQueryData(['task', project, task.id], (old: any) => ({
-      ...old,
-      assignee: newAssignee,
-    }))
     setEditing(false)
-
-    try {
-      await unwrap(commands.updateTaskField(project, task.id, 'assignee', trimmed))
-    } catch (err) {
-      queryClient.setQueryData(['task', project, task.id], previousData)
-      setValue(task.assignee ?? '')
-      toast(`Failed to update assignee: ${String(err)}`)
-    }
+    const saved = await editTask('assignee', () => ({ assignee: newAssignee }), () =>
+      unwrap(commands.updateTaskField(project, task.id, 'assignee', trimmed)))
+    if (!saved) setValue(task.assignee ?? '')
   }
 
   const cancel = () => {

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { load } from '@tauri-apps/plugin-store'
 import { commands, unwrap } from '../../ipc'
 import type { ProjectMeta } from '../../bindings'
-import { useActiveProject } from '../../hooks/useProject'
+import { useProjectStore } from '../../hooks/useProject'
 import { useSwitchProject } from '../../hooks/useSwitchProject'
 import { LocalCityProjects } from '../gas-city/LocalCityProjects'
 import {
@@ -18,9 +18,8 @@ import { Icon } from '../ui/Icon'
 const errorText = (e: unknown) => e instanceof Error ? e.message : String(e)
 
 export function ProjectSwitcher() {
-  const activeProject = useActiveProject()
+  const { activeProject, switcherOpen: open, setSwitcherOpen: setOpen } = useProjectStore()
   const openProject = useSwitchProject()
-  const [open, setOpen] = useState(false)
   const [projects, setProjects] = useState<ProjectMeta[]>([])
   const [connecting, setConnecting] = useState(false)
   const [connectError, setConnectError] = useState<string | null>(null)
@@ -53,7 +52,7 @@ export function ProjectSwitcher() {
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
-  }, [])
+  }, [setOpen])
 
   const switchProject = async (path: string, adding = false) => {
     setConnectError(null)
@@ -112,7 +111,7 @@ export function ProjectSwitcher() {
       <Button
         variant="ghost"
         size="sm"
-        onClick={() => setOpen(o => !o)}
+        onClick={() => setOpen(!open)}
         className="h-auto px-2.5 py-1 text-(--color-fg)"
         disabled={connecting}
       >

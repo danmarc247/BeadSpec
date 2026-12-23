@@ -175,6 +175,26 @@ async fn ready_leaves_out_blocked_and_closed_issues() {
     }
     let in_epic = ids(&project.source.ready(Some("harbor-9k2")).await.unwrap());
     assert_eq!(in_epic, ["harbor-9k2.3"]);
+    let (explained_ready, explained_blocked) = project.source.ready_explained().await.unwrap();
+    assert!(
+        !explained_ready
+            .iter()
+            .any(|row| row["id"] == "harbor-9k2.4"),
+        "blocked issue is not in ready_explained"
+    );
+    if project
+        .source
+        .run_cli(&["ready", "--explain", "--json", "--limit", "1"])
+        .await
+        .is_ok()
+    {
+        assert!(explained_ready
+            .iter()
+            .any(|row| row["id"] == "harbor-4fd" && row["reason"].is_string()));
+        assert!(explained_blocked
+            .iter()
+            .any(|row| row["id"] == "harbor-9k2.4"));
+    }
     project.source.stop().await;
 }
 

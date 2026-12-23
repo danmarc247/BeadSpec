@@ -208,7 +208,7 @@ for (const theme of THEMES) {
       // Activate a FilterBar dropdown so active filter pill, count badge, and popover options are audited too
       await page.getByRole('button', { name: /^Status\b/ }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
-      await page.getByRole('dialog').getByRole('button', { name: /Open/ }).click()
+      await page.getByRole('dialog').getByRole('checkbox', { name: /Open/ }).click()
       const activeBar = await auditRegionContrast(page)
       expect(activeBar.checked).toBeGreaterThan(10)
       expect(

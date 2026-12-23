@@ -1,8 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { commands, unwrap } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
-import { useQueryClient } from '@tanstack/react-query'
-import { useToast } from '../ui/useToast'
+import { useTaskEdit } from '../../hooks/useTaskEdit'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 
@@ -15,8 +14,7 @@ export function LabelManager({ task, project }: Props) {
   const [adding, setAdding] = useState(false)
   const [newLabel, setNewLabel] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const queryClient = useQueryClient()
-  const { toast } = useToast()
+  const editTask = useTaskEdit(project, task.id)
 
   useEffect(() => {
     if (adding) {
@@ -24,20 +22,9 @@ export function LabelManager({ task, project }: Props) {
     }
   }, [adding])
 
-  const removeLabel = async (label: string) => {
-    const previousData = queryClient.getQueryData(['task', project, task.id])
-    queryClient.setQueryData(['task', project, task.id], (old: any) => ({
-      ...old,
-      labels: (old.labels ?? []).filter((l: string) => l !== label),
-    }))
-
-    try {
-      await unwrap(commands.removeLabel(project, task.id, label))
-    } catch (err) {
-      queryClient.setQueryData(['task', project, task.id], previousData)
-      toast(`Failed to remove label: ${String(err)}`)
-    }
-  }
+  const removeLabel = (label: string) =>
+    editTask('labels', old => ({ labels: old.labels.filter(l => l !== label) }), () =>
+      unwrap(commands.removeLabel(project, task.id, label)))
 
   const addLabel = async () => {
     const trimmed = newLabel.trim()
@@ -52,20 +39,10 @@ export function LabelManager({ task, project }: Props) {
       return
     }
 
-    const previousData = queryClient.getQueryData(['task', project, task.id])
-    queryClient.setQueryData(['task', project, task.id], (old: any) => ({
-      ...old,
-      labels: [...(old.labels ?? []), trimmed],
-    }))
     setAdding(false)
     setNewLabel('')
-
-    try {
-      await unwrap(commands.addLabel(project, task.id, trimmed))
-    } catch (err) {
-      queryClient.setQueryData(['task', project, task.id], previousData)
-      toast(`Failed to add label: ${String(err)}`)
-    }
+    await editTask('labels', old => ({ labels: [...old.labels, trimmed] }), () =>
+      unwrap(commands.addLabel(project, task.id, trimmed)))
   }
 
   const cancelAdd = () => {

@@ -1,0 +1,382 @@
+{
+  "ready": [
+    {
+      "reason": "no blocking dependencies",
+      "task": {
+        "assignee": null,
+        "created_at": "2026-12-23T07:11:36Z",
+        "id": "harbor-0ws",
+        "is_system": false,
+        "labels": [
+          "repo:emb",
+          "worktree:emb"
+        ],
+        "priority": 0,
+        "status": "open",
+        "task_type": "bug",
+        "title": "Dock scheduler accepts overlapping berths",
+        "updated_at": "2026-12-23T07:11:36Z",
+        "worker_provenance": null
+      },
+      "unblocked_by": [],
+      "unblocks": [
+        "harbor-yrh",
+        "harbor-hpn"
+      ]
+    },
+    {
+      "reason": "no blocking dependencies",
+      "task": {
+        "assignee": null,
+        "created_at": "2026-12-23T07:11:40Z",
+        "id": "harbor-tzl",
+        "is_system": false,
+        "labels": [],
+        "priority": 1,
+        "status": "open",
+        "task_type": "epic",
+        "title": "Harbour epic",
+        "updated_at": "2026-12-23T07:11:40Z",
+        "worker_provenance": null
+      },
+      "unblocked_by": [],
+      "unblocks": []
+    },
+    {
+      "reason": "no blocking dependencies",
+      "task": {
+        "assignee": null,
+        "created_at": "2026-12-23T07:12:10Z",
+        "id": "harbor-mol-9rw",
+        "is_system": false,
+        "labels": [],
+        "priority": 2,
+        "status": "open",
+        "task_type": "task",
+        "title": "Design dock",
+        "updated_at": "2026-12-23T07:12:10Z",
+        "worker_provenance": null
+      },
+      "unblocked_by": [],
+      "unblocks": [
+        "harbor-mol-xxf"
+      ]
+    },
+    {
+      "reason": "no blocking dependencies",
+      "task": {
+        "assignee": null,
+        "created_at": "2026-12-23T07:11:41Z",
+        "id": "harbor-tzl.1",
+        "is_system": false,
+        "labels": [],
+        "priority": 3,
+        "status": "open",
+        "task_type": "task",
+        "title": "Crane planner step",
+        "updated_at": "2026-12-23T07:11:41Z",
+        "worker_provenance": null
+      },
+      "unblocked_by": [],
+      "unblocks": []
+    },
+    {
+      "reason": "1 blocker(s) resolved",
+      "task": {
+        "assignee": null,
+        "created_at": "2026-12-23T07:11:38Z",
+        "id": "harbor-jv4",
+        "is_system": false,
+        "labels": [],
+        "priority": 4,
+        "status": "open",
+        "task_type": "task",
+        "title": "Print berth plan",
+        "updated_at": "2026-12-23T07:11:38Z",
+        "worker_provenance": null
+      },
+      "unblocked_by": [
+        "harbor-bdz"
+      ],
+      "unblocks": []
+    }
+  ],
+  "tasks": [
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:11:36Z",
+      "id": "harbor-0ws",
+      "is_system": false,
+      "labels": [
+        "repo:emb",
+        "worktree:emb"
+      ],
+      "priority": 0,
+      "status": "open",
+      "task_type": "bug",
+      "title": "Dock scheduler accepts overlapping berths",
+      "updated_at": "2026-12-23T07:11:36Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:11:40Z",
+      "id": "harbor-tzl",
+      "is_system": false,
+      "labels": [],
+      "priority": 1,
+      "status": "open",
+      "task_type": "epic",
+      "title": "Harbour epic",
+      "updated_at": "2026-12-23T07:11:40Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:11:37Z",
+      "id": "harbor-yrh",
+      "is_system": false,
+      "labels": [],
+      "priority": 1,
+      "status": "open",
+      "task_type": "feature",
+      "title": "Berth conflict report",
+      "updated_at": "2026-12-23T07:11:37Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:12:10Z",
+      "id": "harbor-mol-138",
+      "is_system": true,
+      "labels": [],
+      "priority": 2,
+      "status": "open",
+      "task_type": "molecule",
+      "title": "mol-demo",
+      "updated_at": "2026-12-23T07:12:10Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:12:10Z",
+      "id": "harbor-mol-7qy",
+      "is_system": true,
+      "labels": [],
+      "priority": 2,
+      "status": "open",
+      "task_type": "gate",
+      "title": "Gate: human",
+      "updated_at": "2026-12-23T07:12:10Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:12:10Z",
+      "id": "harbor-mol-9rw",
+      "is_system": false,
+      "labels": [],
+      "priority": 2,
+      "status": "open",
+      "task_type": "task",
+      "title": "Design dock",
+      "updated_at": "2026-12-23T07:12:10Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:12:10Z",
+      "id": "harbor-mol-xxf",
+      "is_system": false,
+      "labels": [],
+      "priority": 2,
+      "status": "open",
+      "task_type": "task",
+      "title": "Build dock",
+      "updated_at": "2026-12-23T07:12:10Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:12:09Z",
+      "id": "harbor-wisp-1e1",
+      "is_system": true,
+      "labels": [],
+      "priority": 2,
+      "status": "open",
+      "task_type": "gate",
+      "title": "Gate: human",
+      "updated_at": "2026-12-23T07:12:09Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:12:09Z",
+      "id": "harbor-wisp-d1t",
+      "is_system": true,
+      "labels": [],
+      "priority": 2,
+      "status": "open",
+      "task_type": "task",
+      "title": "Build search",
+      "updated_at": "2026-12-23T07:12:09Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:12:09Z",
+      "id": "harbor-wisp-eb6",
+      "is_system": true,
+      "labels": [],
+      "priority": 2,
+      "status": "open",
+      "task_type": "molecule",
+      "title": "mol-demo",
+      "updated_at": "2026-12-23T07:12:09Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:12:09Z",
+      "id": "harbor-wisp-eh7",
+      "is_system": true,
+      "labels": [],
+      "priority": 2,
+      "status": "open",
+      "task_type": "task",
+      "title": "Design search",
+      "updated_at": "2026-12-23T07:12:09Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:11:53Z",
+      "id": "harbor-dxk",
+      "is_system": true,
+      "labels": [],
+      "priority": 2,
+      "status": "open",
+      "task_type": "molecule",
+      "title": "Release molecule",
+      "updated_at": "2026-12-23T07:11:53Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:11:52Z",
+      "id": "harbor-fwj",
+      "is_system": true,
+      "labels": [],
+      "priority": 2,
+      "status": "open",
+      "task_type": "gate",
+      "title": "Review gate",
+      "updated_at": "2026-12-23T07:11:52Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:11:51Z",
+      "id": "harbor-wisp-75s",
+      "is_system": true,
+      "labels": [],
+      "priority": 2,
+      "status": "open",
+      "task_type": "message",
+      "title": "Hello from the mayor",
+      "updated_at": "2026-12-23T07:11:51Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": "rosa",
+      "created_at": "2026-12-23T07:11:49Z",
+      "id": "harbor-a8e",
+      "is_system": false,
+      "labels": [],
+      "priority": 2,
+      "status": "in_progress",
+      "task_type": "task",
+      "title": "In progress work",
+      "updated_at": "2026-12-23T07:11:50Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:11:47Z",
+      "id": "harbor-e13",
+      "is_system": false,
+      "labels": [],
+      "priority": 2,
+      "status": "blocked",
+      "task_type": "task",
+      "title": "Explicitly blocked",
+      "updated_at": "2026-12-23T07:11:48Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:11:46Z",
+      "id": "harbor-a2w",
+      "is_system": false,
+      "labels": [],
+      "priority": 2,
+      "status": "deferred",
+      "task_type": "task",
+      "title": "Deferred work",
+      "updated_at": "2026-12-23T07:11:47Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:11:42Z",
+      "id": "harbor-bdz",
+      "is_system": false,
+      "labels": [],
+      "priority": 2,
+      "status": "closed",
+      "task_type": "task",
+      "title": "Old closed work",
+      "updated_at": "2026-12-23T07:11:45Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:11:38Z",
+      "id": "harbor-hpn",
+      "is_system": false,
+      "labels": [],
+      "priority": 2,
+      "status": "open",
+      "task_type": "task",
+      "title": "Tide table importer",
+      "updated_at": "2026-12-23T07:11:38Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:11:41Z",
+      "id": "harbor-tzl.1",
+      "is_system": false,
+      "labels": [],
+      "priority": 3,
+      "status": "open",
+      "task_type": "task",
+      "title": "Crane planner step",
+      "updated_at": "2026-12-23T07:11:41Z",
+      "worker_provenance": null
+    },
+    {
+      "assignee": null,
+      "created_at": "2026-12-23T07:11:38Z",
+      "id": "harbor-jv4",
+      "is_system": false,
+      "labels": [],
+      "priority": 4,
+      "status": "open",
+      "task_type": "task",
+      "title": "Print berth plan",
+      "updated_at": "2026-12-23T07:11:38Z",
+      "worker_provenance": null
+    }
+  ]
+}

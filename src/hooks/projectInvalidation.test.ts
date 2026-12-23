@@ -6,7 +6,7 @@ describe('project reconciliation', () => {
   it('refreshes all Beads and OpenSpec caches and preserves another project and unrelated state', async () => {
     const client = new QueryClient()
     const families = [
-      'tasks', 'task', 'task-history', 'doltHistory', 'task-summaries', 'task-counts', 'store-health',
+      'tasks', 'ready', 'task', 'task-history', 'doltHistory', 'task-summaries', 'task-counts', 'store-health',
       'lineage-deps', 'lineage-dependents', 'dep-graph', 'epicSnapshot', 'epicChildren',
       'ready-issues', 'progress-dashboard', 'reviews',
       'openspec-change-summaries', 'openspec-beads-progress', 'openspec-dependencies', 'openspec-progress',

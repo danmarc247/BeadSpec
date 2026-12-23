@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useActiveProject } from '../../hooks/useProject'
+import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { useWorkspaceStore } from '../../stores/workspace'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { commands, unwrap } from '../../ipc'
 import { claimTask, getEpicReadySnapshot, runOpenspecValidate } from '../../ipc'
 import type { Task } from '../../bindings'
@@ -31,7 +32,7 @@ export function EpicDashboard({ change, epicId }: { change: string; epicId: stri
   const project = useActiveProject()
   const queryClient = useQueryClient()
   const openDocTab = useWorkspaceStore(s => s.openDocTab)
-  const { setState } = useAppState()
+  const { openTask } = useOpenTask()
   const snapshot = useQuery({
     queryKey: ['epicSnapshot', project, epicId],
     queryFn: () => getEpicReadySnapshot(project!, epicId),
@@ -91,7 +92,7 @@ export function EpicDashboard({ change, epicId }: { change: string; epicId: stri
           <Button
             variant="link"
             size="xs"
-            onClick={() => setState({ view: 'all', taskId: epicId })}
+            onClick={() => openTask(epicId)}
             className="ml-3 h-auto text-amber-200"
           >
             View full graph
@@ -122,11 +123,7 @@ export function EpicDashboard({ change, epicId }: { change: string; epicId: stri
           <section key={name} className="rounded-lg border border-(--color-border)/60 bg-(--color-surface)/30">
             <div className="border-b border-(--color-border) px-4 py-2 text-xs font-medium text-(--color-fg-muted)">{name} ({tasks.length})</div>
             <div className="divide-y divide-neutral-800/50">
-              {tasks.map(task => <EpicTaskRow key={task.id} task={task} paused={snapshot.data?.paused_task_ids.includes(task.id) ?? false} project={project} onClaimed={() => {
-                queryClient.invalidateQueries({ queryKey: ['tasks'] })
-                queryClient.invalidateQueries({ queryKey: ['epicChildren', project, change] })
-                queryClient.invalidateQueries({ queryKey: ['epicSnapshot', project, epicId] })
-              }} />)}
+              {tasks.map(task => <EpicTaskRow key={task.id} task={task} paused={snapshot.data?.paused_task_ids.includes(task.id) ?? false} project={project} onClaimed={() => { void invalidateProjectData(queryClient, project) }} />)}
             </div>
           </section>
         ))
@@ -148,7 +145,7 @@ function groupChildren(tasks: Task[], readyIds: string[]) {
 }
 
 function EpicTaskRow({ task, paused, project, onClaimed }: { task: Task; paused: boolean; project: string; onClaimed: () => void }) {
-  const { setState } = useAppState()
+  const { openTask } = useOpenTask()
   const { toast } = useToast()
   const claim = useMutation({
     mutationFn: () => claimTask(project, task.id),
@@ -163,7 +160,7 @@ function EpicTaskRow({ task, paused, project, onClaimed }: { task: Task; paused:
       <Button
         variant="ghost"
         size="md"
-        onClick={() => setState({ view: 'all', taskId: task.id })}
+        onClick={() => openTask(task.id)}
         className="h-auto min-w-0 flex-1 justify-start border-0 bg-transparent p-0 text-left font-normal hover:bg-transparent"
       >
         <div className="flex items-center gap-2">

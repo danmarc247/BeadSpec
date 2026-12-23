@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { useShallow } from 'zustand/react/shallow'
 import { Tooltip } from '../ui/Tooltip'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { parsePausedNote } from '../../lib/parsePausedNote'
 import {
   listChanges,
@@ -307,8 +307,8 @@ function ValidationHistory({ projectRoot, changeName }: { projectRoot: string; c
   )
 }
 
-function PausedBanner({ labels, notes, scopeChangeChild }: { labels: string[]; notes?: string | null; scopeChangeChild?: { id: string; title: string } | null }) {
-  const { setState } = useAppState()
+function PausedBanner({ taskId, labels, notes, scopeChangeChild }: { taskId?: string; labels: string[]; notes?: string | null; scopeChangeChild?: { id: string; title: string } | null }) {
+  const { openTask } = useOpenTask()
   if (!labels.includes('openspec:paused')) return null
   const reason = parsePausedNote(notes) ?? '(no reason recorded)'
   return (
@@ -318,7 +318,7 @@ function PausedBanner({ labels, notes, scopeChangeChild }: { labels: string[]; n
         <Button
           variant="link"
           size="xs"
-          onClick={() => setState({ view: 'all', taskId: scopeChangeChild.id })}
+          onClick={() => openTask(scopeChangeChild.id, { from: taskId })}
           className="mt-1 h-auto justify-start text-left text-violet-200 decoration-violet-600"
         >
           Resolves: {scopeChangeChild.id} — {scopeChangeChild.title}
@@ -360,7 +360,9 @@ function OpenSpecPanelBody({
   taskLabels = [],
   taskNotes,
   scopeChangeChild,
+  taskId,
 }: {
+  taskId?: string
   changeName: string
   projectRoot: string
   taskTitle: string
@@ -413,7 +415,7 @@ function OpenSpecPanelBody({
       </div>
 
       {/* Drift warning */}
-      <PausedBanner labels={taskLabels} notes={taskNotes} scopeChangeChild={scopeChangeChild} />
+      <PausedBanner taskId={taskId} labels={taskLabels} notes={taskNotes} scopeChangeChild={scopeChangeChild} />
       <DriftWarning drift={drift} />
 
       {/* Progress */}
@@ -509,6 +511,7 @@ export function OpenSpecPanel({
           taskLabels={taskLabels}
           taskNotes={taskNotes}
           scopeChangeChild={scopeChangeChild}
+          taskId={taskId}
         />
       </div>
     )
@@ -539,6 +542,7 @@ export function OpenSpecPanel({
           taskLabels={taskLabels}
           taskNotes={taskNotes}
           scopeChangeChild={scopeChangeChild}
+          taskId={taskId}
         />
       </div>
     </details>

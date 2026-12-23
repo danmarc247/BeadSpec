@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createTestData, isolatedEnv, removeTestData, stopServer, writeDoltConfig } from './create.ts'
+import { createTestData, isProjectBeadsDir, isolatedEnv, removeTestData, stopServer, writeDoltConfig } from './create.ts'
 import { findProgram } from './tools.ts'
 
 let folder: string
@@ -110,5 +110,22 @@ describe('isolatedEnv', () => {
     })
     expect(env).toMatchObject({ PATH: '/bin', HOME: '/test-home', USERPROFILE: '/test-home' })
     expect(Object.values(env).filter(value => value?.startsWith('/mine') || value === 'me')).toEqual([])
+  })
+})
+
+describe('isProjectBeadsDir', () => {
+  it('matches the .beads folder inside the project and rejects others', () => {
+    const project = join(folder, 'project')
+    const beads = join(project, '.beads')
+    const other = join(folder, 'other', '.beads')
+    mkdirSync(beads, { recursive: true })
+    mkdirSync(other, { recursive: true })
+    expect(isProjectBeadsDir(project, beads)).toBe(true)
+    expect(isProjectBeadsDir(project, other)).toBe(false)
+    if (process.platform !== 'win32') {
+      const link = join(folder, 'project-link')
+      symlinkSync(project, link)
+      expect(isProjectBeadsDir(link, beads)).toBe(true)
+    }
   })
 })

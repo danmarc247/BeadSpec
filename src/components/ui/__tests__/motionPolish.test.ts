@@ -62,7 +62,7 @@ describe('motion polish contract', () => {
       expect(source).toContain('setQueryData')
       expect(source).toContain('onError')
       expect(source).toContain('onSettled')
-      expect(source).toContain('invalidateQueries')
+      expect(source).toMatch(/invalidate(Queries|ProjectData)\(/)
     }
 
     expect(taskDetail).toContain('claimTask(project, task.id)')
@@ -70,6 +70,6 @@ describe('motion polish contract', () => {
     expect(taskDetail).toContain("status: 'in_progress'")
     expect(taskDetail).toContain("status: 'closed'")
     expect(memoryBrowser).toContain('entries.filter((item) => item.key !== entry.key)')
-    expect(statusDropdown).toContain('invalidateQueries')
+    expect(statusDropdown).toContain('invalidateProjectData(')
   })
 })

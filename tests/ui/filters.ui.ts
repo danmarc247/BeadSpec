@@ -26,7 +26,7 @@ test('formulas can be found, filtered and cleared with the keyboard alone', asyn
   await expect(bar(page).getByRole('list', { name: 'Active filters' }).getByRole('listitem')).toHaveText(['Type: Workflow', 'Type: Expansion'])
   await expect(bar(page).getByRole('status')).toHaveText(/^\d of 7 formulas$/)
 
-  await page.getByRole('button', { name: 'Clear all' }).press('Enter')
+  await bar(page).getByRole('button', { name: 'Clear all' }).press('Enter')
   await expect(cards(page)).toHaveCount(7)
   await expect(page.getByRole('textbox', { name: 'Search formulas' })).toBeFocused()
 })

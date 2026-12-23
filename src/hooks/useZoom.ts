@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { useShortcut } from '../components/shortcuts/ShortcutProvider'
+import { useShortcut } from '../components/shortcuts/useShortcut'
 import { nextStep, prevStep, DEFAULT_ZOOM } from '../stores/zoomStore'
 import { useSettings } from '../contexts/SettingsContext'
 
@@ -19,17 +19,17 @@ export function useZoom() {
     applyZoom(settings.zoom)
   }, [settings.zoom])
 
-  useShortcut('=', () => {
+  useShortcut('zoomIn', () => {
     const next = nextStep(settings.zoom)
     if (next !== settings.zoom) updateSettings({ zoom: next })
   })
 
-  useShortcut('-', () => {
+  useShortcut('zoomOut', () => {
     const prev = prevStep(settings.zoom)
     if (prev !== settings.zoom) updateSettings({ zoom: prev })
   })
 
-  useShortcut('0', () => {
+  useShortcut('zoomReset', () => {
     if (settings.zoom !== DEFAULT_ZOOM) updateSettings({ zoom: DEFAULT_ZOOM })
   })
 }

@@ -1,91 +1,92 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
-import { useActiveProject, useWorkspaceContext } from './useProject'
+import type { ReadyIssue, Task } from '../bindings'
 import { useAppState } from '../contexts/HashStateContext'
-import { applyFilters, deserializeGroupConfig } from '../lib/filterParser'
-import type { GroupConfig } from '../lib/filterParser'
-import type { Task } from '../bindings'
+import { useSettings } from '../contexts/SettingsContext'
+import { buildTaskView, listState } from '../lib/taskView'
+import { useActiveProject, useProjectStore, useWorkspaceContext } from './useProject'
 
-export interface TaskQueryParams {
-  statusFilter?: string[] | null
-  labelFilter?: string[] | null
-  sortCol?: string | null
-  sortDir?: string | null
-}
+const NO_TASKS: Task[] = []
+const NO_READY: ReadyIssue[] = []
 
-/** Exported so tests can verify key construction without rendering. */
-export function buildTaskQueryKey(projectId: string, params: TaskQueryParams) {
-  return [
-    'tasks',
-    projectId,
-    {
-      statusFilter: params.statusFilter ?? null,
-      labelFilter: params.labelFilter ?? null,
-      sortCol: params.sortCol ?? null,
-      sortDir: params.sortDir ?? null,
-    },
-  ] as const
-}
-
-const UNFILTERED_PARAMS: TaskQueryParams = {
-  statusFilter: null,
-  labelFilter: null,
-  sortCol: null,
-  sortDir: null,
-}
-
-const EMPTY_TASKS: Task[] = []
-const EMPTY_FILTERS: Record<string, string[] | string> = {}
-
+/** Every issue of the active project. Filtering happens in lib/taskView, on this one copy. */
 export function useTasks() {
   const project = useActiveProject()
-  const { state } = useAppState()
-  const activeFilters: Record<string, string[] | string> = state.filters ?? EMPTY_FILTERS
-  const workspaceContext = useWorkspaceContext()
-
-  // Fetch all tasks once per project from the shared Rust snapshot so faceted counts
-  // (e.g. Closed, Blocked, Deferred) stay accurate under any active filter and toggling
-  // status/label filters requires zero extra backend calls.
-  const queryKey = project ? buildTaskQueryKey(project, UNFILTERED_PARAMS) : ['tasks', null]
-
-  const { data, isLoading, error } = useQuery({
-    queryKey,
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['tasks', project],
     queryFn: () => unwrap(commands.listTasks(project!, null, null, null, null, null)),
     enabled: !!project,
     staleTime: 30_000,
   })
-
-  const allTasks: Task[] = data?.tasks ?? EMPTY_TASKS
-  const totalCount: number = data?.total_count ?? allTasks.length
-  const revision: number = data?.revision ?? 0
-
-  // Build workspace filter: scope is 'on' unless explicitly set to 'off' in hash
-  const workspaceScope = state.workspaceScope === 'off' ? 'off' : 'on'
-  const worktreeLabel = workspaceContext?.label_worktree ?? null
-  const repoLabel = workspaceContext?.label_repo ?? null
-  const workspaceLabels = useMemo(
-    () => (worktreeLabel && repoLabel ? [worktreeLabel, repoLabel] : []),
-    [worktreeLabel, repoLabel],
-  )
-
-  const filteredTasks = useMemo(
-    () =>
-      applyFilters(allTasks, activeFilters, {
-        labels: workspaceLabels,
-        enabled: workspaceScope === 'on' && workspaceLabels.length > 0,
-      }),
-    [allTasks, activeFilters, workspaceLabels, workspaceScope],
-  )
-
-  return { allTasks, filteredTasks, isLoading, error, activeFilters, totalCount, revision }
+  const allTasks = data?.tasks ?? NO_TASKS
+  return {
+    allTasks,
+    totalCount: data?.total_count ?? allTasks.length,
+    revision: data?.revision ?? 0,
+    hasData: data !== undefined,
+    isLoading,
+    error,
+    refetch,
+  }
 }
 
-/**
- * Reads the groupBy field from hash state and returns the typed GroupConfig.
- * Gracefully degrades to null (flat list) for any unrecognized value.
- */
-export function useGroupBy(): GroupConfig {
+/** The issues Beads itself reports as ready. */
+function useReadyIssues(enabled: boolean) {
+  const project = useActiveProject()
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['ready', project],
+    queryFn: () => unwrap(commands.listReadyIssues(project!)),
+    enabled: enabled && !!project,
+    staleTime: 30_000,
+  })
+  return { readyIssues: data ?? NO_READY, hasData: data !== undefined, isLoading, error, refetch }
+}
+
+/** The issues of the current view with its filters, plus the state the list should show. */
+export function useTaskView() {
+  const project = useActiveProject()
+  const connecting = useProjectStore(s => s.connecting !== null)
+  const workspace = useWorkspaceContext()
   const { state } = useAppState()
-  return deserializeGroupConfig(state.groupBy)
+  const { settings } = useSettings()
+  const mode = state.view === 'ready' || state.view === 'focus' ? state.view : 'all'
+  const isReady = mode === 'ready'
+
+  const all = useTasks()
+  const ready = useReadyIssues(isReady)
+  const { allTasks } = all
+  const { readyIssues } = ready
+  const actor = mode === 'focus' ? settings.actor : undefined
+
+  const view = useMemo(() => buildTaskView({
+    tasks: allTasks,
+    ready: isReady ? readyIssues.map(r => r.task) : undefined,
+    actor,
+    filters: state.filters ?? {},
+    scopeLabels: workspace ? [workspace.label_worktree, workspace.label_repo] : [],
+    scopeOn: state.workspaceScope !== 'off',
+    showSystem: state.systemItems === 'on',
+  }), [allTasks, readyIssues, isReady, actor, workspace, state.filters, state.workspaceScope, state.systemItems])
+
+  const hasData = all.hasData && (!isReady || ready.hasData)
+  const error = all.error ?? (isReady ? ready.error : null)
+
+  return {
+    ...view,
+    mode,
+    readyIssues,
+    error,
+    listState: listState({
+      hasProject: project !== null || connecting,
+      isLoading: connecting || all.isLoading || (isReady && ready.isLoading),
+      failed: error !== null && !hasData,
+      mode,
+      view,
+    }),
+    retry: () => {
+      void all.refetch()
+      if (isReady) void ready.refetch()
+    },
+  }
 }
