@@ -1,6 +1,7 @@
 pub mod app;
 pub mod bd_mol;
 pub mod external;
+pub mod gascity;
 pub mod gitnexus;
 pub mod gitnexus_processes;
 pub mod gitnexus_status;

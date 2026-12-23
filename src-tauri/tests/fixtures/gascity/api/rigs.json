@@ -1,0 +1,26 @@
+{
+ "items": [
+  {
+   "name": "alpha",
+   "path": "/work/alpha",
+   "suspended": false,
+   "default_branch": "main",
+   "agent_count": 3,
+   "running_count": 0
+  },
+  {
+   "name": "beta",
+   "path": "/work/beta",
+   "suspended": false,
+   "prefix": "bt",
+   "default_branch": "main",
+   "agent_count": 1,
+   "running_count": 0
+  }
+ ],
+ "total": 2,
+ "partial": true,
+ "partial_errors": [
+  "sessions: loading session snapshot timed out after 1s"
+ ]
+}

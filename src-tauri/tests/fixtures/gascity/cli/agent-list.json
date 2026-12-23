@@ -1,0 +1,181 @@
+{
+ "agents": [
+  {
+   "name": "control-dispatcher",
+   "qualified_name": "alpha/core.control-dispatcher",
+   "dir": "alpha",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": 1
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=alpha/core.control-dispatcher ..."
+  },
+  {
+   "name": "fakeai",
+   "qualified_name": "alpha/fakeai",
+   "dir": "alpha",
+   "provider": "fakeai",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": -1
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=alpha/fakeai ..."
+  },
+  {
+   "name": "fakeslow",
+   "qualified_name": "alpha/fakeslow",
+   "dir": "alpha",
+   "provider": "fakeslow",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": -1
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=alpha/fakeslow ..."
+  },
+  {
+   "name": "worker",
+   "qualified_name": "alpha/worker",
+   "dir": "alpha",
+   "provider": "fakeai",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": 2
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=alpha/worker ..."
+  },
+  {
+   "name": "dog",
+   "qualified_name": "bd.dog",
+   "scope": "city",
+   "work_dir": ".gc/agents/{{.AgentBase}}",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": 2
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=bd.dog ..."
+  },
+  {
+   "name": "control-dispatcher",
+   "qualified_name": "beta/core.control-dispatcher",
+   "dir": "beta",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": 1
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=beta/core.control-dispatcher ..."
+  },
+  {
+   "name": "fakeai",
+   "qualified_name": "beta/fakeai",
+   "dir": "beta",
+   "provider": "fakeai",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": -1
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=beta/fakeai ..."
+  },
+  {
+   "name": "fakeslow",
+   "qualified_name": "beta/fakeslow",
+   "dir": "beta",
+   "provider": "fakeslow",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": -1
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=beta/fakeslow ..."
+  },
+  {
+   "name": "reviewer",
+   "qualified_name": "beta/reviewer",
+   "dir": "beta",
+   "provider": "fakeslow",
+   "suspended": true,
+   "pool": {
+    "min": 0,
+    "max": -1
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=beta/reviewer ..."
+  },
+  {
+   "name": "control-dispatcher",
+   "qualified_name": "core.control-dispatcher",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": 1
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=core.control-dispatcher ..."
+  },
+  {
+   "name": "fakeai",
+   "qualified_name": "fakeai",
+   "provider": "fakeai",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": -1
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=fakeai ..."
+  },
+  {
+   "name": "fakeslow",
+   "qualified_name": "fakeslow",
+   "provider": "fakeslow",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": -1
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=fakeslow ..."
+  },
+  {
+   "name": "helper",
+   "qualified_name": "helper",
+   "provider": "fakeslow",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": -1
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=helper ..."
+  },
+  {
+   "name": "mayor",
+   "qualified_name": "mayor",
+   "suspended": false,
+   "pool": {
+    "min": 0,
+    "max": -1
+   },
+   "work_query": "sh -c 'gc_assigned_workflow_anchor_json=\"\"; for id in \"$GC_SESSION_ID\" \"$GC_SESS ...",
+   "sling_query": "bd update {} --set-metadata gc.routed_to=mayor ..."
+  }
+ ],
+ "city_name": "demo-city",
+ "city_path": "/work/demo-city",
+ "ok": true,
+ "schema_version": "1"
+}

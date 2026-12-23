@@ -45,6 +45,8 @@ async-trait = "0.1"
 notify = "8"
 # Cross-platform process enumeration (orphan dolt-server detection)
 sysinfo = "0.39"
+# Gas City settings (city.toml, site.toml, cities.toml)
+toml = "1"
 # SHA-256 for opaque project_id derivation
 sha2 = "0.11"
 

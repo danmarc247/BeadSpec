@@ -1,0 +1,197 @@
+{
+ "checks": [
+  {
+   "name": "dolt-health",
+   "scoped_name": "dolt-health",
+   "due": false,
+   "reason": "cooldown: 7s remaining",
+   "last_run": "2026-12-23T07:13:52Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "dolt-remotes-patrol",
+   "scoped_name": "dolt-remotes-patrol",
+   "due": false,
+   "reason": "cooldown: 13m34s remaining",
+   "last_run": "2026-12-23T07:12:49Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "mol-dog-backup",
+   "scoped_name": "mol-dog-backup",
+   "due": false,
+   "reason": "cooldown: 5h35m4s remaining",
+   "last_run": "2026-12-23T06:49:19Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "mol-dog-compactor",
+   "scoped_name": "mol-dog-compactor",
+   "due": false,
+   "reason": "cooldown: 1h35m4s remaining",
+   "last_run": "2026-12-23T06:49:19Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "mol-dog-doctor",
+   "scoped_name": "mol-dog-doctor",
+   "due": false,
+   "reason": "cooldown: 3m34s remaining",
+   "last_run": "2026-12-23T07:12:49Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "mol-dog-phantom-db",
+   "scoped_name": "mol-dog-phantom-db",
+   "due": false,
+   "reason": "cooldown: 35m7s remaining",
+   "last_run": "2026-12-23T06:49:22Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "mol-dog-stale-db",
+   "scoped_name": "mol-dog-stale-db",
+   "due": true,
+   "reason": "cron: caught up missed occurrence",
+   "last_run": "2026-12-23T07:49:23+01:00"
+  },
+  {
+   "name": "beads-health",
+   "scoped_name": "beads-health",
+   "due": false,
+   "reason": "cooldown: 7s remaining",
+   "last_run": "2026-12-23T07:13:52Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "cascade-nudge-on-blocker-close",
+   "scoped_name": "cascade-nudge-on-blocker-close",
+   "due": false,
+   "reason": "event: no matching events",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "cross-rig-deps",
+   "scoped_name": "cross-rig-deps",
+   "due": false,
+   "reason": "cooldown: 3m56s remaining",
+   "last_run": "2026-12-23T07:13:11Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "gate-sweep",
+   "scoped_name": "gate-sweep",
+   "due": false,
+   "reason": "cooldown: 8s remaining",
+   "last_run": "2026-12-23T07:13:53Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "jsonl-export",
+   "scoped_name": "jsonl-export",
+   "due": false,
+   "reason": "cooldown: 13m56s remaining",
+   "last_run": "2026-12-23T07:13:11Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "notify-on-human-gate-creation",
+   "scoped_name": "notify-on-human-gate-creation",
+   "due": false,
+   "reason": "event: no matching events",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "nudge-mail-sweep",
+   "scoped_name": "nudge-mail-sweep",
+   "due": false,
+   "reason": "cooldown: 4m8s remaining",
+   "last_run": "2026-12-23T07:13:23Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "nudge-on-route",
+   "scoped_name": "nudge-on-route",
+   "due": false,
+   "reason": "event: no matching events",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "order-tracking-sweep",
+   "scoped_name": "order-tracking-sweep",
+   "due": false,
+   "reason": "cooldown: 9s remaining",
+   "last_run": "2026-12-23T07:13:24Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "orphan-sweep",
+   "scoped_name": "orphan-sweep",
+   "due": false,
+   "reason": "cooldown: 4m30s remaining",
+   "last_run": "2026-12-23T07:13:45Z"
+  },
+  {
+   "name": "prune-branches",
+   "scoped_name": "prune-branches",
+   "due": false,
+   "reason": "cooldown: 5h35m23s remaining",
+   "last_run": "2026-12-23T06:49:38Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "reaper",
+   "scoped_name": "reaper",
+   "due": false,
+   "reason": "cooldown: 5m23s remaining",
+   "last_run": "2026-12-23T06:49:38Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "renudge-stale-human-gates",
+   "scoped_name": "renudge-stale-human-gates",
+   "due": false,
+   "reason": "cooldown: 4m31s remaining",
+   "last_run": "2026-12-23T07:13:46Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "spawn-storm-detect",
+   "scoped_name": "spawn-storm-detect",
+   "due": false,
+   "reason": "cooldown: 4m31s remaining",
+   "last_run": "2026-12-23T07:13:46Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "wisp-compact",
+   "scoped_name": "wisp-compact",
+   "due": false,
+   "reason": "cooldown: 35m33s remaining",
+   "last_run": "2026-12-23T06:49:48Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "fails",
+   "scoped_name": "fails",
+   "due": false,
+   "reason": "manual trigger — use gc order run"
+  },
+  {
+   "name": "hello",
+   "scoped_name": "hello",
+   "due": false,
+   "reason": "cooldown: 31s remaining",
+   "last_run": "2026-12-23T07:13:46Z",
+   "last_run_outcome": "success"
+  },
+  {
+   "name": "nightly",
+   "scoped_name": "nightly",
+   "due": false,
+   "reason": "cron: schedule not matched",
+   "last_run": "2026-12-23T07:49:49+01:00",
+   "last_run_outcome": "success"
+  }
+ ]
+}
