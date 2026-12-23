@@ -36,6 +36,7 @@ export interface ActionServices {
   show: (state: Partial<AppHashState>) => void
   openSettings: (section?: string) => void
   openHelp: () => void
+  openLearn: () => void
   openShortcuts: () => void
   switchProject: () => void
   refresh: () => void

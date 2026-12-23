@@ -14,6 +14,7 @@ import type { IssueInfo } from '../../lib/issueChanges'
 import { useChangeHistory } from '../../stores/changeHistory'
 import { draftKey, getDraft, startDraft } from '../../stores/descriptionDrafts'
 import { openHelp, topicPage } from '../../stores/help'
+import { openLearn } from '../../stores/learn'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import { openNewIssue } from '../../stores/newIssue'
 import { useSelection } from '../../stores/selection'
@@ -145,6 +146,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       show: setState,
       openSettings: showSettings,
       openHelp: () => openHelp(topicPage(viewTopic)),
+      openLearn: () => openLearn(),
       openShortcuts: () => openHelp({ kind: 'shortcuts' }),
       switchProject: () => useProjectStore.getState().setSwitcherOpen(true),
       refresh: () => void client.invalidateQueries(),

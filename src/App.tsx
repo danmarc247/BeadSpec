@@ -9,6 +9,7 @@ import { ActionKeys } from './components/actions/ActionKeys'
 import { ChangeDialog } from './components/actions/ChangeDialog'
 import { NewIssueDialog } from './components/new-issue/NewIssueDialog'
 import { CommandPalette } from './components/CommandPalette'
+import { LearnDialog } from './components/learn/LearnDialog'
 import { AppInit } from './components/AppInit'
 import { TrayPopover } from './components/tray/TrayPopover'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -51,6 +52,7 @@ export default function App() {
             <ConnectingOverlay />
             <RecoveryDialog />
             <SettingsDialog />
+            <LearnDialog />
             <TestDataBadge />
           </DensityProvider>
         </HashStateProvider>

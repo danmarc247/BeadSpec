@@ -1,0 +1,171 @@
+import { useState, type ReactNode } from 'react'
+import { wordingFor, type HelpAudience, type Wording } from '../../lib/help'
+import {
+  forReader, GAPS, INTRO, SETUPS, STEPS, STORY, storyText, TOOLS, TOOLS_CHECKED,
+  type Keeper, type Setup, type StoryStep, type ToolFacts, type ToolId,
+} from '../../lib/toolFacts'
+import { cn } from '../../lib/cn'
+import { MarkdownView } from '../markdown/MarkdownView'
+import { Button } from '../ui/Button'
+import { Icon, type IconName } from '../ui/Icon'
+import { ToolsPicture } from './ToolsPicture'
+
+const SECTIONS = [
+  { id: 'learn-tools', title: 'What each tool does' },
+  { id: 'learn-story', title: 'How they work together' },
+  { id: 'learn-gaps', title: 'What does not happen by itself' },
+] as const
+
+/** What each tool does, how they work together on one piece of work, and where that breaks. */
+export function ToolsPage({ audience }: { audience: HelpAudience }) {
+  const read = (text: Wording) => wordingFor(text, audience)
+  return (
+    <div className="@container mx-auto w-full max-w-5xl space-y-12 px-5 py-6">
+      <section>
+        <h2 className="text-xl font-semibold text-balance">Which tool does what?</h2>
+        <Text className="mt-2 max-w-3xl">{read(INTRO)}</Text>
+        <nav aria-label="On this page" className="mt-4 flex flex-wrap gap-2">
+          {SECTIONS.map(({ id, title }) => <Button key={id} size="sm" onClick={() => jumpTo(id)}>{title}</Button>)}
+        </nav>
+      </section>
+
+      <Section {...SECTIONS[0]}>
+        <ul className="divide-y divide-(--color-border) border-y border-(--color-border)">
+          {forReader<ToolFacts>(TOOLS, audience).map(tool => <ToolRow key={tool.id} tool={tool} read={read} />)}
+        </ul>
+      </Section>
+
+      <Section {...SECTIONS[1]}>
+        <Text className="max-w-3xl">{read(STORY)}</Text>
+        <Story audience={audience} />
+      </Section>
+
+      <Section {...SECTIONS[2]}>
+        <dl className="divide-y divide-(--color-border) border-y border-(--color-border)">
+          {forReader(GAPS, audience).map(gap => (
+            <div key={gap.id} className="grid gap-x-8 gap-y-1 py-4 @regular:grid-cols-[16rem_minmax(0,1fr)]">
+              <dt className="text-sm font-semibold text-balance"><Text strong>{read(gap.title)}</Text></dt>
+              <dd><Text>{read(gap.text)}</Text></dd>
+            </div>
+          ))}
+        </dl>
+        <Text className="mt-6 max-w-3xl text-xs">{read(TOOLS_CHECKED)}</Text>
+      </Section>
+    </div>
+  )
+}
+
+function jumpTo(id: string) {
+  const heading = document.getElementById(id)
+  heading?.scrollIntoView({ block: 'start' })
+  heading?.focus({ preventScroll: true })
+}
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id}>
+      <h3 id={id} tabIndex={-1} className="mb-3 scroll-mt-4 text-lg font-semibold outline-none">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+function Text({ children, className, strong = false }: { children: string; className?: string; strong?: boolean }) {
+  return <MarkdownView source={children} project={null} className={cn('leading-6', !strong && 'text-(--color-fg-muted)', className)} />
+}
+
+const TOOL_ICONS: Record<ToolId, IconName> = {
+  beads: 'ListTodo', openspec: 'FileText', agents: 'Bot', 'gas-city': 'Building2', gitnexus: 'Waypoints', ruflo: 'NotebookText',
+  trackers: 'ArrowLeftRight', environments: 'AppWindow', beadspec: 'PanelsTopLeft', mcp: 'Plug',
+}
+
+/** The short answer for every tool at a glance; the details open below it. */
+function ToolRow({ tool, read }: { tool: ToolFacts; read: (text: Wording) => string }) {
+  const { use, example, limits, need, missing } = tool.details
+  return (
+    <li>
+      <details className="group">
+        <summary className="grid cursor-pointer list-none grid-cols-[1rem_minmax(0,1fr)] gap-x-3 py-4 @regular:grid-cols-[1rem_15rem_minmax(0,1fr)]">
+          <Icon name="ChevronRight" size="sm" className="mt-1.5 text-(--color-fg-subtle) transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+          <span className="flex items-start gap-2 text-sm leading-6 font-semibold">
+            <Icon name={TOOL_ICONS[tool.id]} className="mt-1 shrink-0 text-(--color-fg-muted)" />
+            <span className="min-w-0">{read(tool.name)}</span>
+          </span>
+          <span className="col-start-2 grid gap-1 @regular:col-start-3">
+            <Text strong>{read(tool.summary)}</Text>
+            <Text>{`**Stores:** ${read(tool.stores)}`}</Text>
+          </span>
+        </summary>
+        <dl className="grid gap-x-8 gap-y-4 pb-6 pl-7 @regular:grid-cols-2 @regular:pl-[17.75rem]">
+          <Fact name="Day to day">{read(use)}</Fact>
+          <Fact name="Example">{read(example)}</Fact>
+          <Fact name="What it does not do">{read(limits)}</Fact>
+          <Fact name="Do you need it?">{read(need)}</Fact>
+          <Fact name="If it is missing">{read(missing)}</Fact>
+        </dl>
+      </details>
+    </li>
+  )
+}
+
+function Fact({ name, children }: { name: string; children: string }) {
+  return (
+    <div>
+      <dt className="text-xs font-medium">{name}</dt>
+      <dd className="mt-0.5"><Text>{children}</Text></dd>
+    </div>
+  )
+}
+
+function Story({ audience }: { audience: HelpAudience }) {
+  const [setup, setSetup] = useState<Setup>(SETUPS[1])
+  const steps = STEPS.filter(step => step.setups.includes(setup.id))
+  return (
+    <>
+      <div role="group" aria-label="Tools in use" className="mt-4 flex flex-wrap gap-2">
+        {SETUPS.map(choice => (
+          <Button key={choice.id} aria-pressed={choice.id === setup.id} onClick={() => setSetup(choice)}>{choice.name}</Button>
+        ))}
+      </div>
+      <Text className="mt-3">{wordingFor(setup.fits, audience)}</Text>
+      <ToolsPicture setup={setup.id} audience={audience} />
+      <ol aria-label={`Steps: ${setup.name}`} className="mt-6 divide-y divide-(--color-border) border-y border-(--color-border)">
+        {steps.map((step, index) => <StepRow key={step.id} step={step} number={index + 1} setup={setup} audience={audience} />)}
+      </ol>
+    </>
+  )
+}
+
+const KEEPER_ICONS: Record<Keeper, IconName> = { beads: 'ListTodo', openspec: 'FileText', code: 'Code', nobody: 'CircleOff' }
+const PASSED_ICONS: Record<StoryStep['passed']['how'], IconName> = { copied: 'Copy', linked: 'Link', nothing: 'Minus' }
+
+function StepRow({ step, number, setup, audience }: { step: StoryStep; number: number; setup: Setup; audience: HelpAudience }) {
+  const read = (text: Wording) => storyText(text, audience, setup)
+  return (
+    <li className="grid gap-x-8 gap-y-3 py-5 @regular:grid-cols-2">
+      <div className="flex gap-3">
+        <span aria-hidden className="w-5 shrink-0 text-sm leading-6 text-(--color-fg-subtle) tabular-nums">{number}</span>
+        <div className="min-w-0">
+          <h4 className="text-sm leading-6 font-semibold">{read(step.title)}</h4>
+          <Text className="mt-1">{read(step.text)}</Text>
+        </div>
+      </div>
+      <dl className="grid content-start gap-3 @max-regular:pl-8">
+        <StepFact icon={KEEPER_ICONS[step.truth.keeper]} name="Where to look for the truth">{read(step.truth.text)}</StepFact>
+        <StepFact icon={PASSED_ICONS[step.passed.how]} name="Copied or linked">{read(step.passed.text)}</StepFact>
+      </dl>
+    </li>
+  )
+}
+
+function StepFact({ icon, name, children }: { icon: IconName; name: string; children: string }) {
+  return (
+    <div className="grid grid-cols-[1.5rem_minmax(0,1fr)]">
+      <dt className="contents text-xs leading-6 font-medium">
+        <Icon name={icon} size="sm" className="mt-1.5 text-(--color-fg-subtle)" />
+        <span className="text-xs leading-6 font-medium">{name}</span>
+      </dt>
+      <dd className="col-start-2"><Text>{children}</Text></dd>
+    </div>
+  )
+}

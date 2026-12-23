@@ -1,6 +1,7 @@
 import { SETTINGS_INDEX } from './settingsIndex'
 import type { IconName } from '../../components/ui/Icon'
 import { ALL_VIEWS, viewSelectionState, type TopLevelView } from '../../components/layout/viewSelection'
+import { isSample } from '../learn/sample'
 import type { AppHashState } from '../hashState'
 import type { Action, Audience, SimpleAction } from './types'
 
@@ -85,6 +86,7 @@ export const APP_ACTIONS: readonly Action[] = [
   { id: 'app.project', group: 'app', label: 'Open another project', icon: 'FolderOpen', level: 'A', undo: 'nothing', keywords: 'switch folder', run: ({ services }) => services.switchProject() },
   { id: 'app.refresh', group: 'app', label: 'Refresh', icon: 'RefreshCw', shortcut: 'refresh', level: 'A', undo: 'nothing', keywords: 'reload', run: ({ services }) => services.refresh() },
   { id: 'app.help', group: 'app', label: 'Help', icon: 'CircleHelp', shortcut: 'help', level: 'A', undo: 'nothing', keywords: 'guide explain glossary words', run: ({ services }) => services.openHelp() },
+  ...(isSample() ? [] : [{ id: 'app.learn', group: 'app', label: 'Learn', icon: 'GraduationCap', level: 'A', undo: 'nothing', keywords: 'introduction tutorial tools explain how beads openspec gas city work together', run: ({ services }) => services.openLearn() } satisfies Action]),
   { id: 'app.shortcuts', group: 'app', label: 'Keyboard shortcuts', icon: 'Keyboard', level: 'A', undo: 'nothing', keywords: 'keys help', run: ({ services }) => services.openShortcuts() },
   { id: 'app.settings', group: 'app', label: 'Settings', icon: 'Settings', shortcut: 'settings', level: 'A', undo: 'nothing', keywords: 'preferences options', run: ({ services }) => services.openSettings() },
   ...SETTINGS,
