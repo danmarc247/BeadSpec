@@ -31,7 +31,7 @@ export interface TooltipPrefs {
   delayMs: number
 }
 
-export type ThemeMode = 'system' | 'dark' | 'light'
+export type ThemeMode = 'system' | 'dark' | 'oled' | 'light' | 'cream'
 
 export interface AppSettings {
   features: FeatureFlags
@@ -52,7 +52,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   binaryPaths: { bd: '', openspec: '', ruflo: '', dolt: '', gitnexus: '' },
   actor: 'me',
   quickCaptureShortcut: 'CmdOrCtrl+Shift+N',
-  theme: 'system',
+  theme: 'dark',
   density: 'default',
   zoom: 1.0,
   notificationPrefs: { enabled: true, issues: true, plans: true },

@@ -2,9 +2,6 @@ import { create } from 'zustand'
 
 export const MODULE_SETTINGS_STORAGE_KEY = 'beadspec:module-settings'
 
-export const UPSTREAM_TRACKERS = ['none', 'linear', 'jira', 'github', 'gitlab'] as const
-export type UpstreamTracker = (typeof UPSTREAM_TRACKERS)[number]
-
 export const WORKSPACE_PRESETS = ['developer', 'pm', 'custom'] as const
 export type WorkspacePreset = (typeof WORKSPACE_PRESETS)[number]
 
@@ -20,8 +17,6 @@ export interface PersistedModuleSettings {
   enableOpenSpec: boolean
   enableGasCity: boolean
   enableGitCodeViews: boolean
-  enableUpstreamTracker: boolean
-  upstreamTracker: UpstreamTracker
   preset: WorkspacePreset
   /** Set by choosing a preset, and kept when single modules are switched. */
   role: WorkspaceRole
@@ -31,8 +26,6 @@ export interface ModuleSettingsState extends PersistedModuleSettings {
   setEnableOpenSpec: (enabled: boolean) => void
   setEnableGasCity: (enabled: boolean) => void
   setEnableGitCodeViews: (enabled: boolean) => void
-  setEnableUpstreamTracker: (enabled: boolean) => void
-  setUpstreamTracker: (tracker: UpstreamTracker) => void
   applyPreset: (preset: 'pm' | 'developer') => void
   reset: () => void
 }
@@ -41,8 +34,6 @@ export const DEFAULT_MODULE_SETTINGS: PersistedModuleSettings = {
   enableOpenSpec: true,
   enableGasCity: true,
   enableGitCodeViews: true,
-  enableUpstreamTracker: false,
-  upstreamTracker: 'none',
   preset: 'developer',
   role: 'developer',
 }
@@ -58,10 +49,6 @@ export function isGitContextKey(key: string): boolean {
 export function isGitContextLabel(label: string): boolean {
   const idx = label.indexOf(':')
   return idx > 0 && isGitContextKey(label.slice(0, idx))
-}
-
-function isValidTracker(value: unknown): value is UpstreamTracker {
-  return typeof value === 'string' && (UPSTREAM_TRACKERS as readonly string[]).includes(value)
 }
 
 function isValidPreset(value: unknown): value is WorkspacePreset {
@@ -104,14 +91,6 @@ export function readPersistedModuleSettings(
       return { ...DEFAULT_MODULE_SETTINGS }
     }
     const record = parsed as Record<string, unknown>
-    const upstreamTracker = isValidTracker(record.upstreamTracker)
-      ? record.upstreamTracker
-      : DEFAULT_MODULE_SETTINGS.upstreamTracker
-    const rawEnableUpstream = typeof record.enableUpstreamTracker === 'boolean'
-      ? record.enableUpstreamTracker
-      : upstreamTracker !== 'none'
-    const resolvedTracker: UpstreamTracker = rawEnableUpstream ? upstreamTracker : 'none'
-    const enableUpstreamTracker = resolvedTracker !== 'none'
     const preset = isValidPreset(record.preset) ? record.preset : DEFAULT_MODULE_SETTINGS.preset
     return {
       enableOpenSpec: typeof record.enableOpenSpec === 'boolean'
@@ -123,8 +102,6 @@ export function readPersistedModuleSettings(
       enableGitCodeViews: typeof record.enableGitCodeViews === 'boolean'
         ? record.enableGitCodeViews
         : DEFAULT_MODULE_SETTINGS.enableGitCodeViews,
-      enableUpstreamTracker,
-      upstreamTracker: resolvedTracker,
       preset,
       role: readRole(preset, record.role),
     }
@@ -150,8 +127,6 @@ function pickPersisted(state: ModuleSettingsState): PersistedModuleSettings {
     enableOpenSpec: state.enableOpenSpec,
     enableGasCity: state.enableGasCity,
     enableGitCodeViews: state.enableGitCodeViews,
-    enableUpstreamTracker: state.enableUpstreamTracker,
-    upstreamTracker: state.upstreamTracker,
     preset: state.preset,
     role: state.role,
   }
@@ -173,14 +148,6 @@ export function createModuleSettingsStore(storageOverride?: StorageLike | null) 
       setEnableOpenSpec: (enabled) => commit({ enableOpenSpec: enabled, preset: 'custom' }),
       setEnableGasCity: (enabled) => commit({ enableGasCity: enabled, preset: 'custom' }),
       setEnableGitCodeViews: (enabled) => commit({ enableGitCodeViews: enabled, preset: 'custom' }),
-      setEnableUpstreamTracker: (enabled) => commit({
-        enableUpstreamTracker: enabled,
-        upstreamTracker: enabled ? get().upstreamTracker : 'none',
-      }),
-      setUpstreamTracker: (tracker) => commit({
-        upstreamTracker: tracker,
-        enableUpstreamTracker: tracker !== 'none',
-      }),
       applyPreset: (preset) => {
         if (preset === 'pm') {
           commit({
