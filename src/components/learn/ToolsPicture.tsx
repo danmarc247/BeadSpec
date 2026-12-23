@@ -18,13 +18,13 @@ export function ToolsPicture({ setup, audience }: { setup: SetupId; audience: He
       <Flow className={cn(
         'grid items-stretch gap-3',
         withPlan
-          ? '@regular:grid-cols-[minmax(0,1fr)_minmax(8rem,0.7fr)_minmax(0,1fr)_minmax(8rem,0.7fr)_minmax(0,1fr)]'
-          : '@regular:grid-cols-[minmax(0,1fr)_minmax(8rem,0.7fr)_minmax(0,1fr)]',
+          ? '@regular:grid-cols-[minmax(0,1fr)_minmax(8rem,0.85fr)_minmax(0,1fr)_minmax(8rem,0.85fr)_minmax(0,1fr)]'
+          : '@regular:grid-cols-[minmax(0,1fr)_minmax(8rem,0.85fr)_minmax(0,1fr)]',
       )}>
         {withPlan && (
           <>
             {part('openspec', 'FileText')}
-            <div className="flex flex-col justify-center gap-3 @regular:gap-5">
+            <div className="grid grid-cols-2 gap-3 @regular:grid-cols-1 @regular:content-center @regular:gap-5">
               <Arrow step={0}>{read(PICTURE.import)}</Arrow>
               <Arrow step={2} direction="back">{read(PICTURE.tick)}</Arrow>
             </div>
@@ -57,7 +57,7 @@ function Arrow({ step, direction, children }: { step: number; direction?: 'back'
   return (
     <div className="flex items-stretch gap-3 text-xs @regular:flex-col @regular:gap-1 @regular:text-center">
       <FlowLine step={step} direction={direction} className="-my-2 ml-3 @regular:-mx-2 @regular:my-0 @regular:flow-right" />
-      <MarkdownView source={children} project={null} className="self-center text-xs text-(--color-fg-muted)" />
+      <MarkdownView source={children} project={null} className="self-center text-xs [&_code]:whitespace-nowrap text-(--color-fg-muted)" />
     </div>
   )
 }

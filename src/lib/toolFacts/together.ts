@@ -285,7 +285,7 @@ export const PICTURE = {
   },
   link: {
     manager: '**By hand:** whoever saves the work names the issue. **By itself:** BeadSpec shows the work next to it',
-    developer: '**By hand:** the commit message names the issue. **By itself:** BeadSpec lists the commit there',
+    developer: '**By hand:** the commit message names the issue. **By itself:** BeadSpec lists the commit with the issue',
   },
   workers: {
     beads: 'People and coding agents take issues, do the work and close the issues.',

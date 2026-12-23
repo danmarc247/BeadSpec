@@ -35,7 +35,7 @@ export function CityDiagram() {
           <div className="mt-3 grid gap-3 @lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
             <DiagramBox active={selected === 'rig'}>
               {part('rig', 'web-shop')}
-              <div className="mt-3 grid items-center gap-2 @sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
+              <div className="mt-3 grid items-center gap-2 @sm:grid-cols-[minmax(min-content,1fr)_auto_minmax(min-content,1fr)_auto_minmax(min-content,1fr)]">
                 <DiagramStep part={part('bead')} active={selected === 'bead'}>
                   <span className="font-mono text-2xs text-(--color-fg-muted)">shop-12</span> Fix the login page
                 </DiagramStep>

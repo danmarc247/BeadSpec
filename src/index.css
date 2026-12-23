@@ -419,8 +419,9 @@
   --flow-y: 100%;
   --flow-turn: 135deg;
   --flow-rail: 0 calc(50% - 0.5px);
-  --flow-at-end: auto auto 0 50%;
-  --flow-at-start: 0 auto auto 50%;
+  --flow-at-end: auto auto 1.5px 50%;
+  --flow-at-start: 1.5px auto auto 50%;
+  --flow-centre: 0 -0.21875rem;
   position: relative;
   display: block;
   flex: none;
@@ -434,8 +435,9 @@
   --flow-y: 0%;
   --flow-turn: 45deg;
   --flow-rail: calc(50% - 0.5px) 0;
-  --flow-at-end: 50% 0 auto auto;
-  --flow-at-start: 50% auto auto 0;
+  --flow-at-end: 50% 1.5px auto auto;
+  --flow-at-start: 50% auto auto 1.5px;
+  --flow-centre: -0.21875rem 0;
   position: relative;
   display: block;
   width: auto;
@@ -454,7 +456,7 @@
   inset: var(--flow-at-end);
   width: 0.4375rem;
   height: 0.4375rem;
-  margin: -0.21875rem;
+  margin: var(--flow-centre);
   border: solid var(--color-accent-text);
   border-width: 1.5px 1.5px 0 0;
   rotate: var(--flow-turn);
@@ -479,7 +481,7 @@
   inset: var(--flow-at-end);
   width: 0.4375rem;
   height: 0.4375rem;
-  margin: -0.21875rem;
+  margin: var(--flow-centre);
   border-radius: 50%;
   background: var(--color-accent-text);
 }

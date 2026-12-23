@@ -10,7 +10,7 @@ Open it with **Learn what each tool does** beside the issue list while no issue 
 
 The first page has one line per tool: what it does and what it stores. Open a line for an example, what the tool does not do, and whether you need it.
 
-**How they work together** follows one piece of work from the plan to the finished code. Choose the tools you use: only Beads, Beads and OpenSpec, or also Gas City. Every step says where to look for the truth, and what is copied or linked from one tool to the other.
+**How they work together** follows one piece of work from the plan to the finished code. Choose the tools you use: only Beads, Beads and OpenSpec, or also Gas City. Every step says where to look for the truth, and what is copied or linked from one tool to the other. The arrows of the picture show which way things move, and say what somebody has to do and what happens by itself.
 
 **What does not happen by itself** lists what people often expect, and what they have to do themselves.
 
