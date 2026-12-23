@@ -702,6 +702,23 @@ mod pull_requests {
     }
 
     #[tokio::test]
+    async fn a_part_that_failed_is_not_shown_as_nothing_found() {
+        let mut text: Value =
+            serde_json::from_str(&answer(json!({}), json!({"search0": null}))).unwrap();
+        text["errors"] = json!([{"type": "RATE_LIMITED", "path": ["search0"], "message": "x"}]);
+        let error = "gh: API rate limit exceeded for user";
+        let (_repo, workspace) = repo_with_gh(&text.to_string(), error, 1);
+        let failed = linked_pull_requests(&workspace, &issue("x.1"), &[]).await;
+        assert_eq!(failed.unwrap_err().kind, TraceErrorKind::RateLimited);
+
+        // The parent can belong to an organization the user may not look into.
+        text["errors"] = json!([{"type": "FORBIDDEN", "path": ["repository", "parent"]}]);
+        let (_repo, workspace) = repo_with_gh(&text.to_string(), "gh: Forbidden", 1);
+        let found = linked_pull_requests(&workspace, &issue("x.1"), &[]).await;
+        assert!(found.is_ok());
+    }
+
+    #[tokio::test]
     async fn every_failure_has_its_own_message() {
         use TraceErrorKind::*;
         // Messages recorded from gh 2.46.

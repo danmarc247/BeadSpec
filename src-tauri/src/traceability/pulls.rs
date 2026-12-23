@@ -2,7 +2,8 @@
 use super::commits::{own_remote, Names};
 use super::diff::{parse_patch, MAX_FILES};
 use super::matching::ExternalRef;
-use super::matching::{external_ref, is_branch_name, is_commit_hash, is_repository_part};
+use super::matching::{external_ref, is_branch_name, is_commit_hash};
+use super::matching::{is_repository_name, is_repository_part};
 use super::workspace::{Output, ToolError};
 use super::{LinkReason, LinkedPullRequests, MentionPlace, PullRequest, PullRequestDiff};
 use super::{PullRequestState, Target, TraceError, TraceErrorKind, Workspace};
@@ -58,7 +59,7 @@ impl Repository {
             Some((owner, name))
                 if is_repository_part(&host)
                     && is_repository_part(owner)
-                    && is_repository_part(name) =>
+                    && is_repository_name(name) =>
             {
                 Ok(Self {
                     owner: owner.to_owned(),
@@ -323,6 +324,9 @@ pub(crate) async fn linked_pull_requests(
     let Some(full_name) = data["repository"]["nameWithOwner"].as_str() else {
         return Err(failure(&output, &repository));
     };
+    if is_partial(&answer) {
+        return Err(failure(&output, &repository));
+    }
 
     let mut found = Collected {
         names: &names,
@@ -380,6 +384,16 @@ pub(crate) async fn linked_pull_requests(
         // Newest first.
         pull_requests: found.pull_requests.into_values().rev().collect(),
         capped,
+    })
+}
+
+/// Whether a part of the search failed, so that links would be missing without a word. Not
+/// finding the external reference is a result, and the parent may be out of reach.
+fn is_partial(answer: &Value) -> bool {
+    let errors = answer["errors"].as_array();
+    errors.into_iter().flatten().any(|error| {
+        let is_parent = error["path"][1].as_str() == Some("parent");
+        error["type"].as_str() != Some("NOT_FOUND") && !is_parent
     })
 }
 
@@ -495,7 +509,10 @@ mod tests {
             assert!(repository.is("github.com", "Acme", "Harbor"), "{address}");
             assert_eq!(repository.host, "github.com");
         }
+        let special = Repository::parse("https://github.com/acme/.github.git").unwrap();
+        assert_eq!(special.full_name(), "acme/.github");
         for address in [
+            "https://github.com/acme/..",
             "",
             "/srv/git/harbor.git",
             "C:\\git\\harbor",

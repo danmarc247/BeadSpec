@@ -66,6 +66,11 @@ pub(super) fn is_repository_part(part: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
 }
 
+/// Unlike an owner, a repository can start with a dot or dash, such as `.github`.
+pub(super) fn is_repository_name(name: &str) -> bool {
+    !matches!(name, "." | "..") && is_repository_part(name.trim_start_matches(['.', '-']))
+}
+
 /// What an issue's `external_ref` points at.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum ExternalRef<'a> {
@@ -94,7 +99,7 @@ pub(super) fn external_ref(reference: &str) -> Option<ExternalRef<'_>> {
         let path = address.split(['?', '#']).next().unwrap_or_default();
         let parts: Vec<&str> = path.split('/').collect();
         if let [host, owner, name, kind, id, ..] = parts[..] {
-            let is_repository = is_repository_part(owner) && is_repository_part(name);
+            let is_repository = is_repository_part(owner) && is_repository_name(name);
             if kind == "pull" && is_repository {
                 if let Ok(number) = id.parse() {
                     return Some(ExternalRef::PullRequest {
