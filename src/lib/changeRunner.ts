@@ -29,36 +29,27 @@ export interface ChangeRun {
   entry: ChangeEntry | null
 }
 
-const running = new Map<string, number>()
-const idleListeners = new Set<() => void>()
+/** The last change or undo of each project that has one under way. */
+const running = new Map<string, Promise<unknown>>()
 
 export const isProjectBusy = (project: string) => running.has(project)
 
 /** Resolves when no change or undo is under way in the project. Its connection has to stay open until then. */
 export async function whenProjectIsIdle(project: string): Promise<void> {
-  while (isProjectBusy(project)) {
-    await new Promise<void>(resolve => {
-      const listener = () => { idleListeners.delete(listener); resolve() }
-      idleListeners.add(listener)
-    })
-  }
+  while (running.has(project)) await running.get(project)
 }
 
-async function whileBusy<T>(project: string, work: () => Promise<T>): Promise<T> {
-  running.set(project, (running.get(project) ?? 0) + 1)
-  try {
-    return await work()
-  } finally {
-    const left = running.get(project)! - 1
-    if (left > 0) running.set(project, left)
-    else running.delete(project)
-    for (const listener of [...idleListeners]) listener()
-  }
+/** Changes of one project run in the order they were made, so that each one finds what the last one left. */
+function inTurn<T>(project: string, work: () => Promise<T>): Promise<T> {
+  const turn = (running.get(project) ?? Promise.resolve()).then(work)
+  const settled = turn.catch(() => {}).then(() => { if (running.get(project) === settled) running.delete(project) })
+  running.set(project, settled)
+  return turn
 }
 
 /** Change issues of one project, one group after another. Never rejects: every issue gets a result. */
 export function runChange(client: QueryClient, { project, issues, change, signal, onProgress }: ChangeRequest): Promise<ChangeRun> {
-  return whileBusy(project.path, async () => {
+  return inTurn(project.path, async () => {
     const results: IssueResult[] = []
     for (let start = 0; start < issues.length; start += CHUNK) {
       const group = issues.slice(start, start + CHUNK)
@@ -83,6 +74,14 @@ export function runChange(client: QueryClient, { project, issues, change, signal
  * change made right away would be compared with the old values, and refused as outdated.
  */
 async function refresh(client: QueryClient, project: string, states: readonly IssueState[]) {
+  await showValues(client, project, states)
+  void invalidateProjectData(client, project)
+}
+
+type Values = Pick<IssueState, 'id' | 'status' | 'priority' | 'assignee' | 'labels'>
+
+/** Put these values into the loaded list and the open issues. */
+export async function showValues(client: QueryClient, project: string, states: readonly Values[]) {
   if (states.length > 0) {
     const byId = new Map(states.map(state => [state.id, state]))
     const patch = <T extends Task | TaskDetail>(issue: T): T => {
@@ -96,7 +95,6 @@ async function refresh(client: QueryClient, project: string, states: readonly Is
     client.setQueryData<{ tasks: Task[] }>(['tasks', project], old => old && { ...old, tasks: old.tasks.map(patch) })
     for (const id of byId.keys()) client.setQueryData<TaskDetail>(['task', project, id], old => old && patch(old))
   }
-  void invalidateProjectData(client, project)
 }
 
 async function changeGroup(project: string, group: readonly IssueInfo[], change: IssueChange): Promise<IssueResult[]> {
@@ -125,10 +123,12 @@ export async function undoChange(client: QueryClient, { id: entryId }: ChangeEnt
   const entry = useChangeHistory.getState().entries.find(candidate => candidate.id === entryId)
   if (!entry || undoing.has(entryId)) return result
   undoing.add(entryId)
-  const { project, change, steps } = entry
+  const { project, change } = entry
   const states: IssueState[] = []
   try {
-    await whileBusy(project.path, async () => {
+    await inTurn(project.path, async () => {
+      // Read when it is its turn: an undo that ran before may have moved the revisions on.
+      const steps = useChangeHistory.getState().entries.find(candidate => candidate.id === entryId)?.steps ?? []
       for (const { before, after } of [...steps].reverse()) {
         try {
           const outcome = await unwrap(commands.undoIssueChange(project.path, change, before, after))

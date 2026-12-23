@@ -22,6 +22,19 @@ export function willChange(issue: IssueInfo, change: IssueChange): boolean {
   }
 }
 
+/** The issue as it will be. */
+export function withChange(issue: IssueInfo, change: IssueChange): IssueInfo {
+  switch (change.kind) {
+    case 'status': return { ...issue, status: change.status }
+    case 'priority': return { ...issue, priority: change.priority }
+    case 'assignee': return { ...issue, assignee: change.assignee }
+    case 'add_label': return { ...issue, labels: [...issue.labels, change.label] }
+    case 'remove_label': return { ...issue, labels: issue.labels.filter(label => label !== change.label) }
+    case 'put_off': return { ...issue, status: 'deferred' }
+    case 'close': return { ...issue, status: 'closed' }
+  }
+}
+
 const isClosing = (change: IssueChange) => change.kind === 'close' || (change.kind === 'status' && change.status === 'closed')
 
 /** "Set status to Blocked", for buttons and headings. */
@@ -37,7 +50,7 @@ export function describeChange(change: IssueChange): string {
   }
 }
 
-/** "H-1: priority is now P1 High". `what` is an issue id or "3 issues". */
+/** "H-1: status is now Blocked". `what` is an issue id or "3 issues". */
 export function changedText(change: IssueChange, what: string): string {
   switch (change.kind) {
     case 'status': return `${what}: status is now ${statusLabel(change.status)}`

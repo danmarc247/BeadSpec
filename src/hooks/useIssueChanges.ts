@@ -2,9 +2,9 @@ import { useCallback, useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { IssueChange } from '../bindings'
 import { useToast } from '../components/ui/useToast'
-import { runChange, undoChange } from '../lib/changeRunner'
+import { runChange, showValues, undoChange } from '../lib/changeRunner'
 import {
-  changedText, countIssues, noUndoReason, willChange, type IssueInfo,
+  changedText, countIssues, noUndoReason, willChange, withChange, type IssueInfo,
 } from '../lib/issueChanges'
 import { priorityLabel } from '../lib/priority'
 import { projectBaseName } from '../lib/projectPath'
@@ -41,27 +41,30 @@ export function useIssueChanges() {
     ].filter(Boolean).join(' '), failed.length > 0 ? { undoFn: () => void undo(latest), duration: UNDO_MS } : { duration: UNDO_MS })
   }, [client, toast])
 
-  const review = useCallback((issues: readonly IssueInfo[], change: IssueChange) => {
-    const path = useProjectStore.getState().activeProject
-    if (path) useChangeDialog.getState().review({ project: projectRef(path), issues: [...issues], change })
+  const review = useCallback((path: string | null, issues: readonly IssueInfo[], change: IssueChange) => {
+    if (path && issues.length > 0) useChangeDialog.getState().review({ project: projectRef(path), issues: [...issues], change })
   }, [])
 
   /**
    * One issue changes at once, with undo in the message. Several issues, and a change without a
-   * way back, are shown first. Resolves to whether the change was made here and now.
+   * way back, are shown first. `path` is the project the issues were read from: the user may
+   * have opened another one since. Resolves to whether the change was made here and now.
    */
-  const apply = useCallback(async (issues: readonly IssueInfo[], change: IssueChange): Promise<boolean> => {
-    const path = useProjectStore.getState().activeProject
+  const apply = useCallback(async (path: string | null, issues: readonly IssueInfo[], change: IssueChange): Promise<boolean> => {
     if (!path || issues.length === 0) return false
     if (issues.length > 1 || noUndoReason(issues, change) !== null) {
-      review(issues, change)
+      review(path, issues, change)
       return false
     }
     const [issue] = issues
     if (!willChange(issue, change)) return false
 
     const project = projectRef(path)
-    const { results: [{ outcome }], entry } = await runChange(client, { project, issues, change })
+    // Shown at once: the round trip takes a second or two when bd works on the files itself.
+    const run = runChange(client, { project, issues, change })
+    await showValues(client, path, [withChange(issue, change)])
+    const { results: [{ outcome }], entry } = await run
+    if (outcome.kind === 'failed' || outcome.kind === 'unchanged') await showValues(client, path, [issue])
     switch (outcome.kind) {
       case 'changed':
         toast(changedText(change, issue.id), entry ? { undoFn: () => void undo(entry), duration: UNDO_MS } : undefined)

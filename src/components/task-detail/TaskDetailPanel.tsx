@@ -1,8 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { claimTask, commands, unwrap } from "../../ipc";
 import type { TaskDetail, GitRefs } from "../../bindings";
+import { useIssueChanges } from "../../hooks/useIssueChanges";
 import { useActiveProject } from "../../hooks/useProject";
+import { statusChange } from "../../lib/actions/issueActions";
 import { useWorkspaceStore, type IssueTab as TabId } from "../../stores/workspace";
 import { DetailPanelSkeleton } from "../ui/Skeleton";
 import { InlineTitle } from "./InlineTitle";
@@ -32,7 +34,9 @@ import { useTasks } from "../../hooks/useTasks";
 import { findScopeChangeChild } from "../../lib/findScopeChangeChild";
 import { formatAbsolute } from "../../lib/format/date";
 import { Button } from "../ui/Button";
+import { ActionMenu } from "../actions/ActionMenu";
 import { Icon } from "../ui/Icon";
+import { IconButton } from "../ui/IconButton";
 import { Tabs } from "../ui/Tabs";
 import { useToast } from "../ui/useToast";
 
@@ -129,7 +133,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   );
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
+    <div data-issue-detail={taskId} className="h-full flex flex-col overflow-hidden">
       <BreadcrumbBar taskId={taskId} />
       {/* Header */}
       <div className="flex-shrink-0 px-6 pt-5 pb-4 border-b border-(--color-border)">
@@ -263,6 +267,8 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
 function TaskHeaderActions({ task, project }: { task: TaskDetail; project: string }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { apply } = useIssueChanges();
+  const [menuOpen, setMenuOpen] = useState(false);
   const taskKey = ["task", project, task.id] as const;
 
   const rollback = (previous: TaskDetail | undefined) => {
@@ -288,24 +294,23 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
     onSettled: invalidateTask,
   });
 
-  const close = useMutation({
-    mutationFn: () => unwrap(commands.changeTaskStatus(project, task.id, 'closed', false)),
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey: taskKey });
-      const previous = queryClient.getQueryData<TaskDetail>(taskKey);
-      queryClient.setQueryData<TaskDetail>(taskKey, (old) =>
-        old ? { ...old, status: 'closed' } : old,
-      );
-      return { previous };
-    },
-    onError: (error, _variables, context) => {
-      rollback(context?.previous);
-      toast(`Close failed: ${messageFromError(error, "Could not close task.")}`);
-    },
-    onSettled: invalidateTask,
-  });
+  const menu = (
+    <ActionMenu
+      open={menuOpen}
+      onOpenChange={setMenuOpen}
+      issues={[task]}
+      without={["issue.open"]}
+      align="end"
+      trigger={
+        <IconButton size="sm" label="More actions">
+          <Icon name="Ellipsis" size="sm" />
+        </IconButton>
+      }
+    />
+  );
 
-  if (!project || task.status === "closed") return null;
+  if (!project) return null;
+  if (task.status === "closed") return menu;
 
   return (
     <>
@@ -322,11 +327,11 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
       <Button
         variant="secondary"
         size="xs"
-        onClick={() => close.mutate()}
-        disabled={close.isPending}
+        onClick={() => void apply(project, [task], statusChange("closed"))}
       >
         Close
       </Button>
+      {menu}
     </>
   );
 }
