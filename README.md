@@ -40,7 +40,7 @@ This repository is a fork of [boardthatpowder/BeadSpec](https://github.com/board
 
 #### Work on remote projects over SSH
 
-Enter an address such as `ssh://my-host/srv/project` in **Add project** to open a checkout on another machine. You don't need a local clone, a mounted folder or a tunnel.
+Choose **SSH** in **Add project** to open a checkout on another machine, or paste an address such as `ssh://my-host/srv/project`. You don't need a local clone, a mounted folder or a tunnel.
 
 - **Issues:** reads and edits run `bd` on the remote host, against the remote ledger.
 - **OpenSpec:** browse active and archived changes, validate them with the remote `openspec`, and import their tasks into the remote ledger. Files are read-only in the app.
@@ -52,7 +52,7 @@ See [Open a remote project over SSH](#open-a-remote-project-over-ssh) for setup.
 #### Gas City support
 
 - Open a rig that stores its issues in Beads, including rigs attached to a Beads HTTP server with `bd connect`. Version 0.1.4 didn't support these.
-- For a remote city, enter its directory and choose **Find Gas City rigs** to list its rigs and pick one.
+- For a remote city, enter its directory in **Add project** to list its rigs and pick one.
 - Use the `gc` CLI to manage the city and its agents. BeadSpec doesn't do that.
 
 #### Current Beads and OpenSpec tools
@@ -237,13 +237,13 @@ If BeadSpec can't find `bd` on launch, a setup dialog appears where you can spec
    ```
    This should print both versions without asking for a password. If your key has a passphrase, load it with `ssh-add` first.
 
-2. **Open the project.** In the project switcher, choose **Add project**, enter the address, and choose **Open project**:
+2. **Open the project.** In the project switcher, choose **Add project** and **SSH**, enter the host, and choose **Test connection** to see the projects there. Or paste the whole address as a folder:
    ```text
    ssh://me@dev-host:2222/srv/project
    ```
    The username and port are optional, and SSH config aliases work. The path must be absolute.
 
-3. **For Gas City,** enter the city's directory instead, choose **Find Gas City rigs**, and select a rig.
+3. **For Gas City,** enter the city's directory instead, choose **Check**, and select a rig.
 
 | Remote tool | Needed for |
 |---|---|

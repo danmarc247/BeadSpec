@@ -1,5 +1,6 @@
 // GitNexus is under the PolyForm Noncommercial licence. Every text here is our own; copy nothing
 // from its README, its help output or its website. Checked against `gitnexus` 1.6.12.
+import { aboutTool, toolFacts } from '../../toolFacts'
 import type { ProductHelp } from '../types'
 
 export const GITNEXUS_LICENCE = {
@@ -10,7 +11,7 @@ export const GITNEXUS_LICENCE = {
 export const GITNEXUS_HELP = {
   id: 'gitnexus',
   name: 'GitNexus',
-  summary: 'Optional. Reads your code and draws a map of what calls what. Not free for commercial use.',
+  summary: toolFacts('gitnexus').summary,
   module: 'git',
   developerOnly: true,
   checked: { version: '1.6.12', date: '2026-12-23' },
@@ -21,9 +22,7 @@ export const GITNEXUS_HELP = {
       id: 'gitnexus.what',
       kind: 'explain',
       title: 'What is GitNexus?',
-      text: `GitNexus is a separate program that reads your source code and records which function calls which. The result is a map. BeadSpec uses it to answer two questions: how does this code run, and what does a change affect?
-
-A parser makes the map, not an AI model. It stays on your computer. The page “What is GitNexus?” in Code flows has a picture and a worked example.`,
+      text: aboutTool('gitnexus'),
       keywords: ['code map', 'graph', 'call graph', 'knowledge graph'],
       related: ['gitnexus.index', 'gitnexus.impact', 'gitnexus.limits', 'gitnexus.licence'],
     },

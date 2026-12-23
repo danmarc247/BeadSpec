@@ -1,5 +1,5 @@
 import { useAppState } from '../../contexts/HashStateContext'
-import { useFeatureFlag, useSettings } from '../../contexts/SettingsContext'
+import { useModules } from '../../hooks/useModules'
 import type { HelpAudience, HelpModule, TopicId } from '../../lib/help'
 import { topicForView } from '../../lib/help/context'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
@@ -24,9 +24,8 @@ export const MODULE_NAMES: Record<NonNullable<HelpModule>, string> = {
 }
 
 export function useHelpModules() {
-  const { settings, updateSettings } = useSettings()
-  const { enableGasCity, enableGitCodeViews, setEnableOpenSpec, setEnableGasCity, setEnableGitCodeViews } = useModuleSettingsStore()
-  const openspec = useFeatureFlag('openspec')
+  const { enableGasCity, enableGitCodeViews, setEnableGasCity, setEnableGitCodeViews } = useModuleSettingsStore()
+  const { openspec, setOpenSpec } = useModules()
 
   const isOn = (module: HelpModule) =>
     module === null || { openspec, gascity: enableGasCity, git: enableGitCodeViews }[module]
@@ -34,8 +33,7 @@ export function useHelpModules() {
   const switchOn = (module: NonNullable<HelpModule>) => {
     if (module === 'gascity') return setEnableGasCity(true)
     if (module === 'git') return setEnableGitCodeViews(true)
-    setEnableOpenSpec(true)
-    if (!settings.features.openspec) updateSettings({ features: { ...settings.features, openspec: true } })
+    setOpenSpec(true)
   }
   return { isOn, switchOn }
 }

@@ -65,6 +65,33 @@ export const openTab = (page: Page, name: string) => page.getByRole('tab', { nam
 export const workspaceTabs = (page: Page) =>
   page.getByRole('tab').filter({ has: page.getByRole('button', { name: 'Close tab' }) })
 
+export type SetupRole = 'manager' | 'developer'
+export const setup = (page: Page) => page.locator('[data-tour="setup"]')
+const ROLE_TITLES = { manager: /I plan and follow progress/, developer: /I write code/ }
+
+/** Goes through the first setup, up to the page with this heading. */
+export async function walkSetup(page: Page, role: SetupRole, until: string | RegExp, project = true) {
+  const heading = setup(page).getByRole('heading', { level: 1 })
+  await expect(heading).toHaveText('How will you use BeadSpec?')
+  await setup(page).getByRole('radio', { name: ROLE_TITLES[role] }).check({ force: true })
+  for (let pages = 0; pages < 7; pages++) {
+    const title = await heading.innerText()
+    const harbor = setup(page).getByRole('radio', { name: /^harbor/ })
+    if (project && /project/.test(title) && pages < 3) await harbor.check({ force: true })
+    if (typeof until === 'string' ? title === until : until.test(title)) return
+    await setup(page).locator('footer [data-variant=primary]').click()
+    await expect(heading).not.toHaveText(title)
+  }
+  throw new Error(`The setup has no page ${String(until)}`)
+}
+
+export const addProject = (page: Page) => page.locator('[data-tour="add-project"]')
+export async function openAddProject(page: Page, source?: 'WSL' | 'SSH' | 'Gas City') {
+  await page.getByRole('button', { name: /^(Project: harbor|No project)$/ }).click()
+  await page.getByRole('button', { name: '+ Add project…' }).click()
+  if (source) await addProject(page).getByRole('radio', { name: source, exact: true }).check({ force: true })
+}
+
 /** Computes WCAG 2.1 contrast ratio between a control's foreground color and its effective background. */
 export async function measureContrast(locator: Locator): Promise<number> {
   return locator.evaluate((el) => {

@@ -7,6 +7,7 @@
 //! - Gas City (`gc`)
 //! - GitNexus (`gitnexus`)
 
+pub mod beads_setup;
 pub mod exec;
 pub mod latest;
 pub mod plan;

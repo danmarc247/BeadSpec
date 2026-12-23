@@ -1,6 +1,8 @@
 import { useSettings } from '../../../contexts/SettingsContext'
 import { useModules } from '../../../hooks/useModules'
 import { useModuleSettingsStore, type WorkspaceRole } from '../../../stores/moduleSettings'
+import { openSetup, useOnboarding } from '../../../stores/onboarding'
+import { closeSettings } from '../../../stores/settingsWindow'
 import { Button } from '../../ui/Button'
 import { Choice, RadioMark } from '../../ui/Choice'
 import { TextInput } from '../../ui/Field'
@@ -15,6 +17,7 @@ export function YourViewPage() {
   const { settings, updateSettings } = useSettings()
   const { openspec, setOpenSpec, applyRole } = useModules()
   const role = useModuleSettingsStore(s => s.role)
+  const unfinished = useOnboarding(s => s.skipped)
   // Both roles begin with OpenSpec on, but an older version may have saved it as off.
   const changed = useModuleSettingsStore(s => s.preset) === 'custom' || !openspec
   const gasCity = useModuleSettingsStore(s => s.enableGasCity)
@@ -67,6 +70,12 @@ export function YourViewPage() {
       <SettingsGroup title="You">
         <SettingRow label="Your name" htmlFor="settings-actor" description="As it is written in the issues. Focus lists what is assigned to it.">
           <TextInput id="settings-actor" value={settings.actor} onChange={event => updateSettings({ actor: event.target.value })} placeholder="me" className="@compact:w-56" />
+        </SettingRow>
+        <SettingRow
+          label="Setup"
+          description={unfinished ? 'You left it early. It goes on where you stopped.' : 'Goes through your view, project, tools and parts, one page each.'}
+        >
+          <Button className="self-start @compact:self-center" onClick={() => { closeSettings(); openSetup() }}>{unfinished ? 'Finish the setup' : 'Run the setup'}</Button>
         </SettingRow>
       </SettingsGroup>
     </>

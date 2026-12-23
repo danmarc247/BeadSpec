@@ -125,6 +125,8 @@ pub async fn stop_running() {
 struct Launch {
     program: String,
     args: Vec<String>,
+    /// The folder to start in, when it matters.
+    folder: Option<String>,
     /// Sent to stdin, which then stays open until the command must stop.
     tether: Option<String>,
 }
@@ -136,6 +138,26 @@ pub(super) async fn execute_plan(
 ) -> Result<ExecOutcome, String> {
     let launch = launch(target, plan).await?;
     run(launch, slot, ACTION_TIMEOUT).await
+}
+
+/// Like `execute_plan`, but in the folder of the project itself.
+pub(super) async fn execute_in_project(
+    target: &TargetEnvironment,
+    folder: &str,
+    plan: &ExecutablePlan,
+    slot: &ActionSlot,
+) -> Result<ExecOutcome, String> {
+    let mut launch = launch(target, plan).await?;
+    match (target, &mut launch.tether) {
+        (TargetEnvironment::Ssh(ssh), Some(tether)) => *tether = in_folder(&ssh.path, tether),
+        (TargetEnvironment::Wsl(wsl), Some(tether)) => *tether = in_folder(&wsl.linux_path, tether),
+        _ => launch.folder = Some(folder.to_owned()),
+    }
+    run(launch, slot, ACTION_TIMEOUT).await
+}
+
+fn in_folder(folder: &str, script: &str) -> String {
+    format!("cd {} || exit 1\n{script}", quote_posix(folder))
 }
 
 async fn launch(target: &TargetEnvironment, plan: &ExecutablePlan) -> Result<Launch, String> {
@@ -152,12 +174,14 @@ async fn launch(target: &TargetEnvironment, plan: &ExecutablePlan) -> Result<Lau
             Launch {
                 program: "cmd.exe".into(),
                 args: ["/C".into(), program].into_iter().chain(args).collect(),
+                folder: None,
                 tether: None,
             }
         }
         TargetEnvironment::Local => Launch {
             program,
             args,
+            folder: None,
             tether: None,
         },
         TargetEnvironment::Wsl(wsl) => {
@@ -167,12 +191,14 @@ async fn launch(target: &TargetEnvironment, plan: &ExecutablePlan) -> Result<Lau
             Launch {
                 program: "wsl.exe".into(),
                 args: wsl_exec_argv(&wsl.distro, "/bin/sh", &[])?,
+                folder: None,
                 tether: Some(tethered("wsl", &wsl.path_script().await, &program, &args)),
             }
         }
         TargetEnvironment::Ssh(ssh) => Launch {
             program: "ssh".into(),
             args: ssh.with_path("/")?.command_args(&["sh"])?,
+            folder: None,
             tether: Some(tethered("ssh", "", &program, &args)),
         },
     })
@@ -200,7 +226,12 @@ async fn run(launch: Launch, slot: &ActionSlot, limit: Duration) -> Result<ExecO
     let mut command = Command::new(&launch.program);
     command
         .args(&launch.args)
-        .current_dir(std::env::temp_dir())
+        .current_dir(
+            launch
+                .folder
+                .as_ref()
+                .map_or_else(std::env::temp_dir, Into::into),
+        )
         .env("PATH", local_path())
         .env("WSL_UTF8", "1")
         .stdin(if launch.tether.is_some() {
@@ -412,12 +443,14 @@ pub(super) mod tests {
                 Launch {
                     program: "sh".into(),
                     args: args.clone(),
+                    folder: None,
                     tether: None,
                 },
                 // What runs on an SSH host, without the connection.
                 Launch {
                     program: "sh".into(),
                     args: vec![],
+                    folder: None,
                     tether: Some(tethered("ssh", "", "sh", &args)),
                 },
             ]
@@ -478,6 +511,7 @@ pub(super) mod tests {
                 let launch = Launch {
                     program: "sh".into(),
                     args: vec![],
+                    folder: None,
                     tether: Some(tethered(kind, "", "sh", &args)),
                 };
                 let outcome = run(launch, &slot, Duration::from_secs(20)).await.unwrap();
@@ -494,6 +528,7 @@ pub(super) mod tests {
             let launch = Launch {
                 program: "sh".into(),
                 args: vec!["-c".into(), "read answer </dev/tty".into()],
+                folder: None,
                 tether: None,
             };
             let outcome = run(launch, &slot, Duration::from_secs(20)).await.unwrap();
@@ -508,6 +543,7 @@ pub(super) mod tests {
             let launch = Launch {
                 program: "sh".into(),
                 args: vec!["-c".into(), script.into()],
+                folder: None,
                 tether: None,
             };
             let outcome = run(launch, &slot, Duration::from_secs(20)).await.unwrap();

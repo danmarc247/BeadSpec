@@ -1,4 +1,5 @@
 import { cn } from '../../lib/cn'
+import { Button } from './Button'
 
 export interface SwitchProps {
   label: string
@@ -9,14 +10,14 @@ export interface SwitchProps {
 
 export function Switch({ label, checked, onChange, className }: SwitchProps) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
       role="switch"
       aria-label={label}
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={cn(
-        'inline-flex h-6 w-10 shrink-0 items-center rounded-full border transition-colors duration-(--dur-1) motion-reduce:transition-none',
+        'h-6 w-10 justify-start rounded-full p-0 motion-reduce:transition-none',
         checked
           ? 'border-(--color-accent) bg-(--color-accent) hover:bg-(--color-accent-hover)'
           : 'border-(--color-border-control) bg-transparent hover:bg-(--color-surface-hi)',
@@ -29,6 +30,6 @@ export function Switch({ label, checked, onChange, className }: SwitchProps) {
           checked ? 'translate-x-4 bg-(--color-accent-fg)' : 'bg-(--color-fg-subtle)',
         )}
       />
-    </button>
+    </Button>
   )
 }

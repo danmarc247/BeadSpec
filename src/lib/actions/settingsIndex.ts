@@ -19,6 +19,7 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
       { label: 'Git & PR / Code views', words: 'module github pull request gitnexus' },
       { label: 'Ruflo integration', words: 'memory' },
       { label: 'Your name', words: 'actor identity username me who' },
+      { label: 'Setup', words: 'onboarding wizard first start welcome' },
     ],
   },
   {

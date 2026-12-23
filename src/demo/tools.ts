@@ -234,6 +234,10 @@ export function buildDemoToolsReport(
 export function createToolsHandlers(mode: DemoOptions['tools'] = 'preview', gitnexus?: DemoOptions['gitnexus']) {
   const report = (targetPath: string | null, checkLatest: boolean): ToolsEnvironmentReport => {
     const preview = buildDemoToolsReport(targetPath, checkLatest, gitnexus)
+    if (mode === 'missing') {
+      const tools = preview.tools.map(tool => tool.id === 'gc' ? tool : { ...tool, installed: false, status: 'missing' as const, resolved_path: null, installed_version: null })
+      return { ...preview, tools }
+    }
     return mode === 'preview'
       ? preview
       : { ...preview, read_only: false, environment_label: 'Demo (nothing is really run)' }
@@ -247,7 +251,7 @@ export function createToolsHandlers(mode: DemoOptions['tools'] = 'preview', gitn
       action: ToolActionKind,
       confirmedCommand: string,
     ): ToolActionResult => {
-      if (mode === 'preview') return fail('This is the demo. Commands are shown but not run.')
+      if (mode !== 'failing') return fail('This is the demo. Commands are shown but not run.')
       return {
         tool_id: toolId,
         action,

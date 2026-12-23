@@ -28,6 +28,8 @@ Switching a part off only hides it. If a program that a part needs is not found,
 
 **Your name** is the name written in the issues. **Focus** lists what is assigned to it, so use the same name as in `bd`. It is `me` at first.
 
+**Run the setup** goes through your view, project, tools and parts again, one page each. If you left it early, the button says **Finish the setup** and goes on where you stopped. See [The first start](/guide/features/projects#the-first-start).
+
 ## Appearance
 
 | Setting | Options | Description |

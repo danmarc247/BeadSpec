@@ -80,7 +80,7 @@ export function Options<T extends string | number>({ label, options, value, onCh
           checked={option.value === value}
           mark={false}
           onChoose={() => onChange(option.value)}
-          className={cn('justify-center rounded-sm bg-transparent px-3 py-1', option.value === value ? 'bg-(--color-accent-subtle) font-medium' : 'text-(--color-fg-muted)')}
+          className={cn('justify-center rounded-sm bg-transparent px-3 py-1', option.value === value ? 'bg-(--color-accent-subtle) font-medium' : 'text-(--color-fg-muted) ring-transparent')}
         >
           {option.label}
         </Choice>

@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 const COMMANDS = {
   bd: [
     'blocked', 'close', 'comments add', 'create', 'dep add', 'dep tree', 'doctor', 'dolt pull', 'dolt push',
-    'formula list', 'history', 'human dismiss', 'human list', 'human respond', 'init', 'label add', 'lint', 'list',
+    'formula list', 'history', 'github sync', 'gitlab sync', 'human dismiss', 'human list', 'human respond', 'init', 'jira', 'jira sync', 'linear sync', 'label add', 'lint', 'list',
     'migrate schema', 'mol pour', 'orphans', 'preflight', 'ready', 'reopen', 'show', 'stale', 'update',
   ],
   openspec: ['archive', 'init', 'list', 'new change', 'show', 'status', 'validate'],
