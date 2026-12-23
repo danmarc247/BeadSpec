@@ -20,7 +20,7 @@ export function hostOf(address: string): string | null {
 
 /** A project in WSL, opened from Windows. Its tools and settings are inside WSL. */
 export function isInWsl(path: string): boolean {
-  return /^[\\/]{2}wsl(\.localhost|\$)[\\/]/i.test(path)
+  return /^[\\/]{2}(\?[\\/]UNC[\\/])?wsl(\.localhost|\$)[\\/]/i.test(path)
 }
 
 export function shellCommand(...args: string[]): string {

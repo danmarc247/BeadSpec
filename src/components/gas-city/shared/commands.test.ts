@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gcCommand, hostOf, quoteArg } from './commands'
+import { gcCommand, hostOf, isInWsl, quoteArg } from './commands'
 
 describe('commands to copy', () => {
   it('leaves plain arguments alone and quotes the rest', () => {
@@ -19,5 +19,16 @@ describe('commands to copy', () => {
     expect(gcCommand('ssh://dev@host:2222/srv/my city', 'status')).toBe("gc --city '/srv/my city' status")
     expect(hostOf('ssh://dev@host:2222/srv/city')).toBe('dev@host:2222')
     expect(hostOf('/work/demo-city')).toBeNull()
+  })
+
+  it.each([
+    ['\\\\wsl.localhost\\Ubuntu\\srv\\shop', true],
+    ['\\\\wsl$\\Ubuntu\\srv\\shop', true],
+    ['\\\\?\\UNC\\wsl.localhost\\Ubuntu\\srv\\shop', true],
+    ['\\\\server\\share\\shop', false],
+    ['C:\\work\\shop', false],
+    ['/srv/wsl$/shop', false],
+  ])('knows whether %s is inside WSL', (path, inside) => {
+    expect(isInWsl(path)).toBe(inside)
   })
 })
