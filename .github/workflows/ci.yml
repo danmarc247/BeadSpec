@@ -45,7 +45,7 @@ jobs:
         run: bun run test:unit
 
       - name: Build frontend
-        run: bunx vite build
+        run: bun run build:web
 
   rust:
     name: Rust (${{ matrix.os }})
