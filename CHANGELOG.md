@@ -30,6 +30,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ### Changed
 - New README, project description and screenshots
+- **Less work for the interface:** the code loaded at the start is 0.9 MB instead of 2.6 MB, and views and dialogs are loaded after it. In the large sample project, typing ten letters in the search renders 2,800 components instead of 10,900, and scrolling through the list renders 400 instead of 4,900
 - **Settings** has a page for each topic, a list of them and a search, in place of one long list. The roles are now called "For project managers" and "For developers"
 - **Working on now** in Progress uses the colours of the theme, with an outline and a larger heading, in place of a bright blue box
 - **Memory** lists the notes under the title of their issue or plan, with their kind and date, and has a search and filters, in place of raw keys
