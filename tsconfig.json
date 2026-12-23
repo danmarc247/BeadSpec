@@ -20,6 +20,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "tests", "playwright.config.ts", "playwright.screenshots.config.ts"],
+  "include": ["src", "tests", "scripts", "test-data", "playwright.config.ts", "playwright.screenshots.config.ts"],
+  "exclude": ["test-data/harbor/files"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
