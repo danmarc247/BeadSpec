@@ -2,7 +2,7 @@
 
 **Needs you** is the first entry of the navigation. It lists everything in the open project that cannot go on, or cannot be finished, without a person. The number next to it says how many items wait.
 
-![Needs you with a decision open](/screenshots/needs-you.png)
+![Needs you with a decision open](/screenshots/needs-you.webp)
 
 ## What is listed
 

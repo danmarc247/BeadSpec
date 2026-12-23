@@ -2,7 +2,7 @@
 
 Quick Capture is a small floating window for creating issues without switching apps. It appears over any window and dismisses itself after you submit.
 
-![Quick Capture window with workspace context chips](/screenshots/quick-capture.png)
+![Quick Capture window with workspace context chips](/screenshots/quick-capture.webp)
 
 ## Global shortcut
 

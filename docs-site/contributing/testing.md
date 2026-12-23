@@ -165,7 +165,7 @@ A test also fails if the page logs an error, calls a command without a handler, 
 
 To test two worktrees at the same time, give one another port: `DEMO_PORT=5300 bun run test:ui`. If a test fails, Playwright prints the command that opens its trace.
 
-## Screenshots for the docs
+## Screenshots for the README and the docs
 
 `bun run screenshots` takes pictures of the demo in both themes and writes them to `build/screenshots/` as WebP, at most 1600 pixels wide. It does not change the images in the docs: check the results and copy the ones you need to `docs-site/public/screenshots/`.
 
@@ -174,6 +174,9 @@ To test two worktrees at the same time, give one another port: `DEMO_PORT=5300 b
 | `SCREENSHOT_DIR` | Another output folder |
 | `SCREENSHOT_FORMAT=png` | PNG instead of WebP |
 | `SCREENSHOT_WIDTH` | Another maximum width; `0` keeps the full size |
+| `SCREENSHOT_THEME` | One theme only: `oled`, `dark`, `light` or `cream` |
+
+The README and the docs use the OLED black theme: run `SCREENSHOT_THEME=oled bun run screenshots`, and leave out `-oled` from the names when you copy the files.
 
 To take only some, add a filter: `bun run screenshots -g "task-list|settings"`. The list of screenshots is in `tests/ui/docs.screenshots.ts`.
 

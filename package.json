@@ -1,7 +1,7 @@
 {
   "name": "beadspec",
-  "version": "0.3.0",
-  "description": "A native desktop GUI for the Beads issue tracker — visualize dependencies, track velocity, and browse OpenSpec changes without leaving your workflow.",
+  "version": "0.4.0",
+  "description": "Desktop app for Beads issues, OpenSpec changes, Gas City agents and GitNexus code maps. For macOS, Windows and Linux, with projects in WSL and over SSH.",
   "author": "Dean Hart",
   "license": "MIT OR Apache-2.0",
   "repository": {

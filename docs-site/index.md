@@ -3,11 +3,11 @@ layout: home
 
 hero:
   name: BeadSpec
-  text: A desktop GUI for Beads issue tracking
-  tagline: Visualize dependencies, manage issues visually, and browse OpenSpec changes — without leaving your workflow.
+  text: Desktop app for Beads, OpenSpec, Gas City and GitNexus
+  tagline: For macOS, Windows and Linux, with projects in WSL and over SSH.
   image:
-    src: /screenshots/demo.webp
-    alt: BeadSpec demo
+    src: /screenshots/progress.webp
+    alt: The Progress view of BeadSpec
   actions:
     - theme: brand
       text: Get Started

@@ -4,7 +4,7 @@ Learn explains the tools that BeadSpec works with, and lets you try them on a ma
 
 Open it with **Learn what each tool does** beside the issue list while no issue is open, with **Learn** in the help, or from the command palette. The button **Introduction** in the views OpenSpec, Gas City, Code flows and Issue tracker opens the introduction to that tool.
 
-![An introduction: one step on the left, BeadSpec with the sample project on the right](/screenshots/learn.png)
+![An introduction: one step on the left, BeadSpec with the sample project on the right](/screenshots/learn.webp)
 
 ## What each tool does
 

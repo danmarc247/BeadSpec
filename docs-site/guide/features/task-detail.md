@@ -2,7 +2,7 @@
 
 Click any issue in the task list to open its detail panel as a tab. It has the tabs **Details**, **Dependencies**, **Activity**, **Code changes** and **Impact**.
 
-![Task detail panel showing fields and description editor](/screenshots/task-detail.png)
+![Task detail panel showing fields and description editor](/screenshots/task-detail.webp)
 
 ## Details tab
 
@@ -51,7 +51,7 @@ A chronological log of all changes to the issue:
 
 **Dolt revisions** — each Dolt commit that touched this issue's row is shown, letting you see the exact before/after of every field change, even ones not captured in comments.
 
-![Activity tab showing status-change events and Dolt revision rows](/screenshots/task-activity.png)
+![Activity tab showing status-change events and Dolt revision rows](/screenshots/task-activity.webp)
 
 ### Adding a comment
 

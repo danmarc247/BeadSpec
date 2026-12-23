@@ -1,394 +1,160 @@
 # BeadSpec
 
-> A native desktop GUI for the [Beads](https://github.com/gastownhall/beads) issue tracker — visualize dependencies, manage issues, and browse OpenSpec changes, on your computer or over SSH.
+BeadSpec is a desktop app for [Beads](https://github.com/gastownhall/beads) issues, [OpenSpec](https://github.com/Fission-AI/OpenSpec) changes, [Gas City](https://docs.gascity.com) agents and [GitNexus](https://www.npmjs.com/package/gitnexus) code maps. It runs on macOS, Windows and Linux, and can open projects in WSL and over SSH.
 
 [![CI](https://github.com/danmarc247/BeadSpec/actions/workflows/ci.yml/badge.svg)](https://github.com/danmarc247/BeadSpec/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.3.0-blue)](CHANGELOG.md)
+[![Release](https://img.shields.io/github/v/release/danmarc247/BeadSpec)](https://github.com/danmarc247/BeadSpec/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
-[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](#install)
-[![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%202-24C8DB)](https://tauri.app/)
 
-![BeadSpec feature tour](docs-site/public/screenshots/demo.webp)
+![Progress view with active items and the completion of each plan](docs-site/public/screenshots/progress.webp)
 
----
+[Install](#install) · [First start](#first-start) · [Features](#features) · [WSL and SSH](#projects-in-wsl-and-over-ssh) · [Limits](#limits) · [Changelog](CHANGELOG.md)
 
-**Version 0.3.0** adds a Gas City view, a Progress view, OpenSpec review, Live Mode and projects inside WSL, and is much faster with large projects. [See what changed](CHANGELOG.md).
+## Supported tools
 
-**Contents:** [What's new](#whats-new-in-020) · [Why BeadSpec?](#why-beadspec) · [Features](#features) · [Install](#install) · [Quick start](#quick-start) · [SSH projects](#open-a-remote-project-over-ssh) · [Building from source](#building-from-source) · [Contributing](#contributing)
+Only Beads is required for working with issues. The other tools are optional, and their views can be switched off.
 
----
-
-## What's new in 0.2.0
-
-Released 2026-12-21. Everything below is new since [v0.1.4](https://github.com/boardthatpowder/BeadSpec/releases/tag/v0.1.4) (May 2026).
-
-This repository is a fork of [boardthatpowder/BeadSpec](https://github.com/boardthatpowder/BeadSpec). Version 0.2.0 has two parts: [work done in this fork](#new-in-this-fork), and [upstream work](#included-from-upstream) that was finished after v0.1.4.
-
-### At a glance
-
-| Area | 0.1.4 | 0.2.0 |
-|---|---|---|
-| Where a project can live | This computer | This computer, or any host you can reach over SSH |
-| Gas City | No dedicated support | Open Beads-backed rigs, and find a remote city's rigs from the app |
-| How issues are read | SQL queries against the Dolt database | Beads HTTP API, or native `bd` commands |
-| Oldest supported Beads | Earlier versions | **1.3**, or **1.4.1** for Gas City and HTTP attachments |
-| OpenSpec validation and import | Needed Ruflo | Uses the `openspec` and `bd` CLIs directly |
-| Theme | Dark | Light, dark, or follow the system |
-| Workflow views | Issues, health, OpenSpec | Also activity, epics, memory, sessions and reviews |
-
-### New in this fork
-
-#### Work on remote projects over SSH
-
-Choose **SSH** in **Add project** to open a checkout on another machine, or paste an address such as `ssh://my-host/srv/project`. You don't need a local clone, a mounted folder or a tunnel.
-
-- **Issues:** reads and edits run `bd` on the remote host, against the remote ledger.
-- **OpenSpec:** browse active and archived changes, validate them with the remote `openspec`, and import their tasks into the remote ledger. Files are read-only in the app.
-- **Security:** BeadSpec uses your own OpenSSH client, keys and config. It refuses hosts you haven't already trusted and never prompts for a password. Agent, port and X11 forwarding are turned off for its connections.
-- **Failures:** if SSH rejects the host or your key, the app shows the error and your previous project stays available.
-
-See [Open a remote project over SSH](#open-a-remote-project-over-ssh) for setup.
-
-#### Gas City support
-
-- Open a rig that stores its issues in Beads, including rigs attached to a Beads HTTP server with `bd connect`. Version 0.1.4 didn't support these.
-- For a remote city, enter its directory in **Add project** to list its rigs and pick one.
-- Use the `gc` CLI to manage the city and its agents. BeadSpec doesn't do that.
-
-#### Current Beads and OpenSpec tools
-
-Checked against Gas City 1.5.3, Beads 1.4.1 and OpenSpec 2.4.2.
-
-- **Validation without Ruflo:** the app runs `openspec validate` itself and shows the errors OpenSpec reports.
-- **Safer task import:** import creates one epic per change, with its unchecked numbered tasks as children. If an import is interrupted, run it again: it reuses the epic and adds only what's missing.
-- **Deeper task numbers:** tasks numbered like `1.2.3` are now recognized, as well as `1.2`.
-- **Clearer blocked-issue errors:** if an issue can't be closed because others block it, the error names them.
-
-#### For contributors
-
-- Git worktrees share the Beads workspace through Beads' own discovery. The old symlink setup is gone.
-- The repository includes the current project-scoped OpenSpec skills, replacing the older skills and `/opsx` commands.
-- A **macOS test build** workflow produces an Apple Silicon installer on demand and checks its architecture, signature and disk image.
-- The Rust code passes strict Clippy again.
-
-### Included from upstream
-
-This work is by the upstream author, Dean Hart. It was finished after v0.1.4.
-
-#### A new data layer
-
-- BeadSpec no longer depends on the layout of the Beads database. It starts a private `bd serve` on your computer for supported projects and uses `bd` commands for embedded ones.
-- **Optional live updates:** turn on the Beads journal per project in **Health** to see changes sooner, including comments, labels and dependencies. Without it, the app refreshes every 30 seconds.
-- **Health** shows how the project is connected and why.
-- Edits go through `bd` when your project has hooks or policies that need it.
-
-#### New views
-
-| View | What it shows |
+| Tool | What it stores |
 |---|---|
-| **Activity** | A live, filterable feed of what is happening in the project |
-| **Epic dashboard** | Ready work, blockers and progress for an OpenSpec change. Click a change card to open it |
-| **Memory** | Ruflo memory by namespace, with search. Requires Ruflo |
-| **Processes** | Execution flows from a GitNexus index. Requires GitNexus |
-| **Health → Sessions** | Ruflo session snapshots |
-| **Health → Reviews** | Captured code reviews, grouped by branch |
-| **Health → Worker findings** | Issues filed by background workers |
+| Beads | Issues, their status, and which issue blocks which |
+| OpenSpec | Written plans (changes) and specs, as Markdown files in the project |
+| Gas City | Which coding agents run, what they work on, and their mail |
+| GitNexus | An index of the code: which function calls which |
 
-#### More context on issues and specs
+BeadSpec reads this data and runs the tools' own commands to change it. Issues and plans are stored by the tools, so they can still be used without BeadSpec.
 
-- OpenSpec proposals, designs, tasks and specs open in tabs inside the app, with links between related documents.
-- Paused issues have their own badge, counter and banner.
-- An issue warns you when it belongs to a different branch or worktree from the one you have open.
-- Validation history and a memory trajectory appear alongside each issue.
-
-#### Interface
-
-- Light theme, with System, Light and Dark choices in **Settings**.
-- The same status looks the same everywhere. Issue rows have a colored status stripe, and the header shows a clickable progress bar.
-- Better keyboard focus, labels for icon-only controls, and status cues that don't rely on color alone.
-- Subtle animations that respect your system's reduced-motion setting.
-
-### Before you upgrade
-
-1. **Update Beads.** Run `bd version`. You need 1.3 or newer, or 1.4.1 for Gas City rigs and HTTP attachments.
-2. **Install `openspec`** if you use the OpenSpec features. Ruflo no longer handles validation or import.
-3. **For SSH projects,** install the same tools on the remote host.
-
-### Known limitations
-
-- **SSH and HTTP-attached projects:** HTTP attachments have no live journal, so changes made elsewhere appear on the next refresh. Use **Refresh changes** to reload remote OpenSpec files.
-- **Remote OpenSpec files are read-only**, and closing a remote issue doesn't tick its checkbox in `tasks.md`.
-- **macOS builds aren't notarized**, so macOS may block the first launch. See [Install](#install).
-- **27 of this repository's own OpenSpec documents** don't pass OpenSpec 2.4.2's strict validation yet. This doesn't affect the app.
-
-The short version of this list is in the [changelog](CHANGELOG.md).
-
----
-
-## Why BeadSpec?
-
-- **See the whole picture** — dependency graphs, workspace tabs, and views that would take dozens of `bd` commands to reconstruct mentally.
-- **Stay in flow** — a global quick-capture shortcut and system tray let you log issues without switching apps.
-- **Spec-first** — BeadSpec is the only Beads GUI that surfaces [OpenSpec](https://github.com/Fission-AI/OpenSpec) change proposals alongside your task list. Browse in-flight specs, see which Beads issues were imported from a change, and validate implementation status — without leaving the app. If you use OpenSpec to drive development, BeadSpec closes the loop between "what we agreed to build" and "what's been built."
-
-BeadSpec is a frontend. The `bd` CLI remains the source of truth — BeadSpec uses the local Beads HTTP API for supported reads and writes, with native `bd` commands for embedded projects and operations that need hooks or command-side maintenance. Beads 1.3 or newer is required. For Gas City 1.5.3 rigs and Beads HTTP attachments, use Beads 1.4.1. OpenSpec validation uses the installed OpenSpec CLI and was verified with 2.4.2. See the [tool setup and rig workflow](docs/developers/openspec-beads-runbook.md#2-installation).
-
----
+At the first start you choose between two roles. The project manager role opens with the Progress view and hides everything about Git and code. The developer role shows all views. The role can be changed in Settings.
 
 ## Features
 
-### Core features
+### Needs you
 
-| Feature | Description |
-|---|---|
-| Task list | Grouped, filtered, virtualized issue list with inline editing and bulk actions |
-| Dependency graph | Interactive visual graph or list of what comes before and after an issue |
-| Workspace tabs | IDE-style multi-tab split-pane layout |
-| Command palette | `⌘K` / `Ctrl+K` — fuzzy search across tasks, views, and actions |
-| Health & formulas | Run `bd` diagnostics and pour workflow formulas from the UI |
-| Learn | What each tool does, how they work together, and step-by-step introductions to Beads, OpenSpec, Gas City, GitNexus and issue trackers on a made-up project. In two wordings, for project managers and for developers |
-| Needs you | One list of everything that waits for a person: questions, decisions, stuck work, and finished work that is still open |
-| Quick capture | Global shortcut opens a floating issue-creation window |
-| System tray | Create issues from the menu bar without opening the app |
-| Markdown descriptions | Read them rendered, edit the source with a preview. Saving changes only what you typed |
-| Real-time sync | Journal updates with a 30-second full refresh, plus focus and manual refresh |
-| Multi-project | Switch between Beads repos; each gets its own isolated connection |
-| SSH projects | Open a Beads checkout or Gas City rig on a remote host |
-| Activity feed | Live, filterable history of project events |
-| Themes | Light, dark, or follow the system |
-| Keyboard shortcuts | Platform-aware (Cmd on macOS, Ctrl elsewhere) throughout |
-| Recovery dialog | Detects and recovers from Dolt server crashes automatically |
-| Settings | Binary path overrides, density, zoom, tooltips, notifications |
+Lists questions, decisions, stuck or failed work, and finished work whose issue is still open. Most entries can be answered or closed in the same place.
 
-### Optional integrations
+![Needs you, with a decision and its options](docs-site/public/screenshots/needs-you.webp)
 
-Each requires the corresponding CLI tool. OpenSpec and Ruflo can be toggled in **Settings → Your view**.
+### Issues
 
-| Integration | Adds |
-|---|---|
-| **OpenSpec** | See below |
-| **Ruflo** | Memory browser and search, session snapshots, captured reviews, Ruflo filter chips |
-| **GitNexus** | Impact analysis and the Processes view |
-| **Coding agents** | An [MCP server](docs-site/guide/mcp-server.md) for projects, issues and changes. It needs no extra tool |
+The issue list can be searched, filtered and grouped. Several issues can be edited at once, and changes can be undone. An issue shows its description, comments, OpenSpec change and dependencies.
 
-#### OpenSpec integration
+![An issue and its dependencies](docs-site/public/screenshots/dependency-graph.webp)
 
-When `openspec` is installed, BeadSpec gains a dedicated **OpenSpec tab** and several cross-cutting features:
+### OpenSpec review
 
-| Feature | What it does |
-|---|---|
-| Changes browser | List and filter in-flight OpenSpec change proposals by status and progress |
-| Spec doc tabs | Open any artifact (proposal, design, tasks) in a side-by-side tab alongside your issue list |
-| Epic dashboard | See ready work, blockers and progress for an imported change |
-| Import to Beads | Create Beads issues from an OpenSpec change's task list; safe to run again |
-| Validate | Run `openspec validate` against a change and surface pass/fail results in the UI |
-| Status overlay | Each Beads issue shows which OpenSpec change it was imported from and the change's current progress |
+Shows the requirements of a change next to the current spec, with the differences marked word by word. Requirements can be accepted or commented on. The task list of a change can be imported as Beads issues, and its tasks are ticked when those issues are closed.
 
----
+![Review of a changed requirement](docs-site/public/screenshots/openspec-review.webp)
+
+### Gas City
+
+Shows the agents, rigs, convoys, orders and mail of a city. If an agent does not start or finish its task, the likely causes are listed with instructions for each.
+
+![Overview of a city](docs-site/public/screenshots/gas-city.webp)
+
+### Code changes
+
+Shows the commits and pull requests that belong to an issue or a change, and their diffs. If the project has a GitNexus index, changed functions link to the code that uses them. Pull requests are read with the GitHub CLI.
+
+![Diff of a commit linked to an issue](docs-site/public/screenshots/code-changes.webp)
+
+### Learn
+
+Explains what each tool does and how they work together. The introductions are done step by step in a sample project, which is kept apart from your own projects. No internet connection is needed.
+
+![A step of the Beads introduction](docs-site/public/screenshots/learn.webp)
+
+### Coding agents
+
+BeadSpec includes an [MCP server](docs-site/guide/mcp-server.md) through which coding agents can read and change issues and read OpenSpec changes. It can be [set up](docs-site/guide/coding-agents.md) in Settings for Claude Code, Codex, OpenCode, Antigravity and Pi. Each change to an agent's configuration is shown before it is written.
+
+![Coding agents in Settings, with a pending change](docs-site/public/screenshots/coding-agents.webp)
+
+### Other features
+
+- [Issue trackers](docs-site/guide/features/issue-trackers.md): compares Beads issues with Linear, Jira, GitHub or GitLab. Read-only.
+- [Agent environments](docs-site/guide/agent-environments.md): compatibility notes for Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev, and buttons to open a project in them.
+- [Notifications](docs-site/guide/features/notifications.md) in the app when issues or plans are finished.
+- [Quick Capture](docs-site/guide/features/quick-capture.md): a global shortcut for creating an issue.
+- [Command palette](docs-site/guide/features/command-palette.md): `Ctrl+K`, or `⌘K` on macOS.
+- Help: `F1`.
+- Themes: Dark, OLED black, Light and Cream. The screenshots use OLED black.
 
 ## Install
 
-### Get BeadSpec 0.3.0
+Install Beads first. Version 1.3 or newer is required, and 1.4.1 for Gas City rigs and Beads servers.
 
-Download the installer from the [Releases page](https://github.com/danmarc247/BeadSpec/releases):
+| System | Beads | BeadSpec, from the [latest release](https://github.com/danmarc247/BeadSpec/releases/latest) |
+|---|---|---|
+| macOS (Apple Silicon) | `brew install beads` | `.dmg` |
+| Windows | [Download `bd`](https://github.com/gastownhall/beads/releases) and add it to `PATH` | `-setup.exe` or `.msi` |
+| Linux | [Download `bd`](https://github.com/gastownhall/beads/releases) and add it to `PATH` | `.AppImage`, `.deb` or `.rpm` |
 
-| Platform | File |
-|---|---|
-| macOS (Apple Silicon only) | `.dmg` |
-| Windows | `.msi` or `.exe` |
-| Linux | `.AppImage`, `.deb`, or `.rpm` |
+There is no download for Intel Macs, but the app can be [built from source](#build-from-source).
 
-On an Intel Mac, [build from source](#building-from-source). The [upstream releases](https://github.com/boardthatpowder/BeadSpec/releases) stop at 0.1.4 and don't include the changes described above.
+The macOS app is not notarized and the Windows installers are not signed, so the first start may be blocked:
 
-### Install Beads
+- macOS: run `xattr -dr com.apple.quarantine /Applications/BeadSpec.app` and open the app again.
+- Windows: choose **More info**, then **Run anyway**.
 
-**Before launching BeadSpec, install `bd` 1.3 or newer** — it provides the database layer (`dolt` is provisioned automatically by `bd` on first run):
+OpenSpec, Gas City and GitNexus can be installed from Settings. The command is shown first and has to be confirmed.
 
-| Platform | Command |
-|---|---|
-| macOS | `brew install beads` |
-| Linux | Download from the [Beads releases page](https://github.com/gastownhall/beads/releases) and add to `$PATH` |
-| Windows | Download `bd.exe` from the [Beads releases page](https://github.com/gastownhall/beads/releases) and add to `%PATH%` |
+## First start
 
-> **macOS Gatekeeper note**: these builds aren't notarized by Apple, so macOS may block the first launch. If it does, run `xattr -dr com.apple.quarantine /Applications/BeadSpec.app` and open the app again.
+The setup asks for your role and a project, and checks which tools are installed. Every step can be skipped.
 
-If BeadSpec can't find `bd` on launch, a setup dialog appears where you can specify the path manually.
+![First page of the setup](docs-site/public/screenshots/first-setup.webp)
 
----
+To start without a project, open **Learn** and choose the introduction to Beads. To create a project, choose **Add project** and select an empty folder. BeadSpec then offers to run `bd init` there.
 
-## Quick Start
+## Projects in WSL and over SSH
 
-1. Install `bd` (see above) and initialize a Beads repo:
-   ```bash
-   mkdir my-project && cd my-project
-   bd init
-   ```
+The Windows app can open projects inside WSL. Projects on other computers are opened over SSH, and the tools have to be installed there.
 
-2. Launch BeadSpec and open the project folder when prompted.
+Connect once in a terminal before adding an SSH project. This confirms the host key and shows whether `bd` is found:
 
-3. Open **Health → Checks** to see read/write transport and live-update status. Choose **Turn on live updates** to opt this project into journaling; BeadSpec does not change journal settings automatically. Without journaling, complete refreshes run every 30 seconds and on focus or manual refresh.
+```bash
+ssh me@build-box 'bd version'
+```
 
-4. Your issues, dependencies, and views appear immediately. Use `bd` in the terminal for scripting and automation; use BeadSpec for visual work.
+Then choose **Add project** and **SSH**, or enter an address such as `ssh://me@build-box/srv/project`. Your existing SSH configuration and keys are used. Password login is not supported, and unknown host keys are rejected.
 
-### Open a remote project over SSH
+Error messages are explained in [Projects and environments](docs-site/guide/features/projects.md#ssh-and-your-keys).
 
-1. **Connect once in your terminal.** Check the host's fingerprint before you accept it. BeadSpec only connects to hosts you already trust.
-   ```bash
-   ssh me@dev-host 'bd version && openspec --version'
-   ```
-   This should print both versions without asking for a password. If your key has a passphrase, load it with `ssh-add` first.
+## Limits
 
-2. **Open the project.** In the project switcher, choose **Add project** and **SSH**, enter the host, and choose **Test connection** to see the projects there. Or paste the whole address as a folder:
-   ```text
-   ssh://me@dev-host:2222/srv/project
-   ```
-   The username and port are optional, and SSH config aliases work. The path must be absolute.
-
-3. **For Gas City,** enter the city's directory instead, choose **Check**, and select a rig.
-
-| Remote tool | Needed for |
-|---|---|
-| `bd` | Every SSH project |
-| `openspec` | Validating changes |
-| `gc` | Finding Gas City rigs |
-
-| Problem | Fix |
-|---|---|
-| `Host key verification failed` | Connect once from your terminal, using the same host name and port, and accept the key |
-| `Permission denied (publickey)` | Add your public key on the remote host, or load it with `ssh-add` |
-| `bd: not found` | The tool isn't on the `PATH` for non-interactive SSH commands. On Ubuntu, set `PATH` on the first line of the remote `~/.bashrc`, because the default file stops early for these commands |
-
-See the [SSH workspace setup and troubleshooting guide](docs/developers/openspec-beads-runbook.md#ssh-workspaces).
-
----
-
-## Relationship with `bd`
-
-BeadSpec is a **visual frontend** for `bd`. It does not replace the CLI — they coexist:
-
-| Operation | How |
-|---|---|
-| Creating / editing issues | Local Beads API, or native `bd` when hooks or project policies require it |
-| Querying / filtering | Local Beads API, with native CLI reads for embedded projects |
-| Scripting / automation | Use `bd` directly in the terminal |
-| Branching / merging | Use `bd` (BeadSpec shows the result) |
-
-You always need `bd` installed. Everything `bd` can do in the terminal, BeadSpec can show visually — but they are additive, not mutually exclusive.
-
-See [Relationship with bd](https://boardthatpowder.github.io/BeadSpec/guide/relationship-with-bd) in the docs for a full feature-parity table.
-
----
+- OpenSpec files are read-only in SSH projects.
+- An issue is closed when someone closes it. BeadSpec does not check the work.
+- Agents are run by Gas City or by you, not by BeadSpec. Their AI models are billed by the provider.
+- There is no automatic update. New versions are published on the releases page.
 
 ## Documentation
 
-The upstream documentation is at **[boardthatpowder.github.io/BeadSpec](https://boardthatpowder.github.io/BeadSpec)**. It may not cover everything in 0.3.0. It includes:
+- [What each tool does and how they work together](docs-site/guide/how-the-tools-fit.md)
+- [Projects and environments](docs-site/guide/features/projects.md)
+- [Gas City](docs-site/guide/features/gas-city.md)
+- [Keyboard shortcuts](docs-site/guide/keyboard-shortcuts.md)
+- [Troubleshooting](docs-site/guide/troubleshooting.md)
+- [All guides](docs-site/guide)
 
-- [Installation guide](https://boardthatpowder.github.io/BeadSpec/guide/installation) — platform-specific notes
-- [Quick start](https://boardthatpowder.github.io/BeadSpec/guide/quick-start)
-- [Feature guides](https://boardthatpowder.github.io/BeadSpec/guide/features/views)
-- [Optional integrations](https://boardthatpowder.github.io/BeadSpec/guide/integrations)
-- [Keyboard shortcuts](https://boardthatpowder.github.io/BeadSpec/guide/keyboard-shortcuts)
-- [Troubleshooting](https://boardthatpowder.github.io/BeadSpec/guide/troubleshooting)
-- [Contributing guide](https://boardthatpowder.github.io/BeadSpec/contributing/)
+## Build from source
 
----
-
-## Building from Source
-
-### Prerequisites
-
-- [Rust stable](https://rustup.rs/)
-- [Bun](https://bun.sh/)
-- Platform toolchain:
-  - **macOS**: `xcode-select --install`
-  - **Windows**: Visual Studio 2022 Build Tools (C++ workload)
-  - **Linux (Ubuntu 22.04)**:
-    ```bash
-    sudo apt-get install libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev \
-      librsvg2-dev libgtk-3-dev patchelf build-essential
-    ```
-
-### Build
+[Rust](https://rustup.rs/), [Bun](https://bun.sh/) and the [system packages for Tauri 2](https://v2.tauri.app/start/prerequisites/) are required.
 
 ```bash
 bun install
-bun run tauri build
-
-# macOS, Apple Silicon only:
-bun run tauri build --target aarch64-apple-darwin
-
-# macOS universal binary (Apple Silicon + Intel):
-bun run tauri build --target universal-apple-darwin
+bun run tauri dev      # run the app with hot reload
+bun run tauri build    # build installers into src-tauri/target/release/bundle
+bun run demo           # run the interface with sample data in a browser
 ```
 
-Installers land in `src-tauri/target/release/bundle/`, or `src-tauri/target/<target>/release/bundle/` when you pass `--target`.
+A build takes 10 GB of disk space or more. It can be deleted with `cargo clean --manifest-path src-tauri/Cargo.toml`.
 
-### Development
+Tests and contribution rules are described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-```bash
-bun run tauri dev    # Full Tauri dev with hot-reload
-bun run dev          # Vite dev server only (no Tauri shell)
-bun run typecheck    # TypeScript check
-bun run lint         # ESLint
-bun run gen-bindings # Regenerate IPC bindings from Rust
-```
+## Credits
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contributor guide.
-
----
-
-## Development Tool Chain
-
-BeadSpec is built with a layered set of tools, each with a distinct responsibility:
-
-| Tool | Responsibility |
-|---|---|
-| **[OpenSpec](https://github.com/Fission-AI/OpenSpec)** | Agrees on behavior before code is written — owns requirements, acceptance criteria, and "done" definitions. Every non-trivial change starts here. |
-| **[Beads (`bd`)](https://github.com/gastownhall/beads)** | Tracks implementation work — owns tasks, dependencies, status, and history. Issues are imported from OpenSpec changes; completion closes the loop back to the spec. |
-| **[Ruflo](https://github.com/ruvnet/ruflo)** | Owns cross-session AI memory and background workers — persists context between sessions, routes tasks to the right agents, and runs recurring checks. |
-| **[Claude Code](https://claude.ai/claude-code)** | AI coding assistant operating inside this tool chain — uses OpenSpec for spec context, and tracks work in Beads. |
-
-### How a change flows
-
-1. **Spec** — Write or review the OpenSpec change proposal (`openspec/changes/`)
-2. **Import** — `openspec-beads-import` creates Beads issues from the change's task list
-3. **Code** — Claude Code implements the change, guided by the spec
-4. **Validate** — `openspec validate` checks implementation against acceptance criteria
-5. **Close** — Beads issues are closed; the change is archived to `openspec/specs/`
-
-The repository captures all of this: `openspec/specs/` (canonical specs), `openspec/changes/` (in-flight proposals), and `.beads/` (version-controlled issue database).
-
-Contributors working with these tools: see [Contributing / OpenSpec Workflow](https://boardthatpowder.github.io/BeadSpec/contributing/openspec-workflow) in the docs.
-
----
-
-## IDE Setup
-
-[VS Code](https://code.visualstudio.com/) with:
-- [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode)
-- [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
-
----
-
-## Contributing
-
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) first. For security issues, see [SECURITY.md](SECURITY.md).
-
----
+BeadSpec is a fork of [boardthatpowder/BeadSpec](https://github.com/boardthatpowder/BeadSpec) by Dean Hart. It is built with [Tauri](https://tauri.app/).
 
 ## License
 
-BeadSpec is dual-licensed under your choice of:
-
-- [MIT License](LICENSE-MIT)
-- [Apache License, Version 2.0](LICENSE-APACHE)
-
-See [LICENSE](LICENSE) for details.
-
----
-
-## Acknowledgements
-
-- [Tauri](https://tauri.app/) — the app shell
-- [Beads / bd](https://github.com/gastownhall/beads) — the issue tracker and database engine
-- [Dolt](https://github.com/dolthub/dolt) — the Git-for-data SQL database powering Beads
+[MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option.

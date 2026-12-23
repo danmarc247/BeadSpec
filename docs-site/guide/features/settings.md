@@ -2,7 +2,7 @@
 
 Open Settings with the gear in the top right, or press `⌘,` / `Ctrl+,`. On macOS it is also in the menu **BeadSpec → Settings**, on Windows and Linux in **File → Settings**.
 
-![Settings with the list of pages and the page Your view](/screenshots/settings.png)
+![Settings with the list of pages and the page Your view](/screenshots/settings.webp)
 
 The pages are on the left. **Search** above them finds a setting by its name or by a related word, such as "dark" for the theme, and leads you to it. The command palette finds every setting too. Changes take effect at once; there is nothing to save.
 

@@ -2,7 +2,7 @@
 
 The command palette gives you keyboard-first access to issues, views, settings, and actions from anywhere in the app.
 
-![Command palette with fuzzy search results](/screenshots/command-palette.png)
+![Command palette with fuzzy search results](/screenshots/command-palette.webp)
 
 ## Opening
 

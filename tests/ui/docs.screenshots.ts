@@ -1,14 +1,16 @@
 import { writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { ISSUE, THEMES, expect, issueRow, openTab, openView, test, workspaceTabs, type DemoQuery } from './demo'
+import { ISSUE, THEMES, expect, issueRow, openTab, openView, test, walkSetup, workspaceTabs, type DemoQuery } from './demo'
 
-// Documentation images, one per theme: <name>-dark.webp and <name>-light.webp.
+// Images for the README and the docs, one per theme: <name>-dark.webp and <name>-light.webp.
 // Names match docs-site/public/screenshots where the image has the same subject.
 const OUTPUT_DIR = process.env.SCREENSHOT_DIR ?? 'build/screenshots'
 const FORMAT = process.env.SCREENSHOT_FORMAT === 'png' ? 'png' : 'webp'
 /** 0 keeps the size of the page, which shows how text really renders. */
 const WIDTH = Number(process.env.SCREENSHOT_WIDTH ?? 1600)
+/** One theme only, such as `oled`. The README and the docs use that one. */
+const ONLY_THEME = process.env.SCREENSHOT_THEME
 
 interface Shot {
   name: string
@@ -39,6 +41,21 @@ const SHOTS: Shot[] = [
     },
   },
   { name: 'task-detail', prepare: openIssue },
+  {
+    name: 'progress',
+    prepare: async page => {
+      await openView(page, 'Progress')
+      await expect(page.getByRole('region', { name: 'Working on now' })).toBeVisible()
+    },
+  },
+  {
+    name: 'first-setup',
+    query: { scenario: 'first-run' },
+    prepare: async page => {
+      await walkSetup(page, 'developer', 'How will you use BeadSpec?', false)
+      await expect(page.getByRole('radio', { name: /I write code/ })).toBeChecked()
+    },
+  },
   {
     name: 'learn',
     prepare: async page => {
@@ -361,13 +378,14 @@ async function convert(page: Page, png: Buffer): Promise<Buffer> {
   return Buffer.from(base64, 'base64')
 }
 
-for (const theme of THEMES) {
+for (const theme of ONLY_THEME ? [ONLY_THEME] : THEMES) {
   for (const { name, query, viewport, prepare } of SHOTS) {
     test(`${name}-${theme}`, async ({ page, openDemo }, testInfo) => {
       if (viewport) await page.setViewportSize(viewport)
       // A fixed clock keeps dates in the images the same from run to run.
       await page.clock.setFixedTime('2026-11-05T14:00:00Z')
       await openDemo({ theme, ...query })
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await prepare(page)
       await page.mouse.move(0, 0)
 

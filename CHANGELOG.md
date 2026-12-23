@@ -4,8 +4,19 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
 ### Added
-- **Learn:** a page that says what each tool does, how they work together and what does not happen by itself, plus step-by-step introductions to Beads, OpenSpec, Gas City and GitNexus. You try each step in BeadSpec itself, on a made-up project that is separate from yours. In two wordings, for project managers and for developers, and offline
+- **Needs you:** a list of questions, decisions, stuck or failed work, Gas City mail, and finished work whose issue is still open. Entries can be answered, handed back or put off there
+- **Coding agents:** Claude Code, Codex, OpenCode, Antigravity and Pi can be set up in Settings with a skill and the new MCP server `beadspec-mcp`. Agents can read and change issues and read OpenSpec changes, but not delete anything. Changes to an agent's configuration are shown before they are written. An agent can open an issue or a change in the BeadSpec window if this is allowed in Settings
+- **Issue trackers:** compares Beads issues with Linear, Jira, GitHub or GitLab, and lists what is missing or different. Read-only and off by default
+- **Agent environments:** compatibility notes for Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev, and buttons to open a project in them. Off by default
+- **Notifications** in the app when an issue or a plan is finished while Live Mode is on
+- **Stuck Gas City agents:** tasks that an agent does not start or finish are listed with the likely causes and what to do. Repeated mail is grouped
+- **Tools & Updates:** Beads, OpenSpec, Gas City and GitNexus can be installed, updated and removed on this computer, in WSL and over SSH. Each command is shown first and has to be confirmed
+- Parts of the app, such as OpenSpec, Gas City and the code views, can be switched off. Projects without Beads can be opened
+- **Help** (`F1`) with search, keyboard shortcuts and explanations of the tools and their terms. Available offline
+- **Learn:** explains what each tool does and how they work together, with step-by-step introductions to Beads, OpenSpec, Gas City, GitNexus, issue trackers and coding agents. The steps are done in a separate sample project. Available offline, with separate texts for project managers and developers
 - **First setup** for project managers and for developers: your role, how the tools work together, a project, the tools it needs and the parts you want. Every step can be skipped, and you find it again in Settings, the help and the command palette. If you used BeadSpec before, it does not open by itself
 - **Add a project** in one dialog: from this computer, WSL, SSH or Gas City. BeadSpec looks before it opens, says in plain words what is wrong and what to do, and can set up Beads in an empty folder after showing the command. It never accepts an unknown SSH host for you and never asks for a password
 - **Two more themes:** OLED black (the dark theme on pure black) and Cream (light, on a warm background)
@@ -17,6 +28,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Code changes:** issues and OpenSpec changes show their commits and pull requests, the reason each one is linked, and the changed lines. Commits work offline; pull requests need the GitHub CLI. Changed functions link to their impact and code flows in GitNexus
 
 ### Changed
+- New README, project description and screenshots
 - **Settings** has a page for each topic, a list of them and a search, in place of one long list. The roles are now called "For project managers" and "For developers"
 - **Working on now** in Progress uses the colours of the theme, with an outline and a larger heading, in place of a bright blue box
 - **Memory** lists the notes under the title of their issue or plan, with their kind and date, and has a search and filters, in place of raw keys
@@ -69,7 +81,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ## [0.2.0] - 2026-12-21
 
-See the [README](README.md#whats-new-in-020) for a full explanation. Items marked *(upstream)* come from boardthatpowder/BeadSpec work completed after 0.1.4.
+See the [README of that version](https://github.com/danmarc247/BeadSpec/blob/v0.2.0/README.md#whats-new-in-020) for a full explanation. Items marked *(upstream)* come from boardthatpowder/BeadSpec work completed after 0.1.4.
 
 ### Added
 - SSH projects: open a remote Beads checkout with an `ssh://` address, browse and validate its OpenSpec changes, and import tasks into the remote ledger
@@ -119,7 +131,8 @@ See the [README](README.md#whats-new-in-020) for a full explanation. Items marke
 - Cross-platform installers — macOS (universal), Windows, Linux
 
 [Unreleased]: https://github.com/danmarc247/BeadSpec/commits/main
+[0.4.0]: https://github.com/danmarc247/BeadSpec/releases/tag/v0.4.0
 [0.3.0]: https://github.com/danmarc247/BeadSpec/releases/tag/v0.3.0
-[0.2.0]: https://github.com/danmarc247/BeadSpec/blob/main/README.md#whats-new-in-020
+[0.2.0]: https://github.com/danmarc247/BeadSpec/releases/tag/v0.2.0
 [0.1.3]: https://github.com/boardthatpowder/BeadSpec/compare/v0.1.0...v0.1.3
 [0.1.0]: https://github.com/boardthatpowder/BeadSpec/releases/tag/v0.1.0

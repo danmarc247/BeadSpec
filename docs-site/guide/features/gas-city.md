@@ -2,7 +2,7 @@
 
 [Gas City](https://docs.gascity.com) runs several coding agents and hands them issues. BeadSpec shows its cities, agents and mail, and changes a city only when you answer something in [Needs you](/guide/features/needs-you). For what it does next to the other tools, see [How the Tools Fit](/guide/how-the-tools-fit#gas-city).
 
-![A task that no agent starts on](/screenshots/gas-city-stuck.png)
+![A task that no agent starts on](/screenshots/gas-city-stuck.webp)
 
 ## Before you start a city
 
