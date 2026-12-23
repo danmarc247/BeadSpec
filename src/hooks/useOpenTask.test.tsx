@@ -276,17 +276,22 @@ describe('the address bar', () => {
     // holding an arrow key does.
     const write = vi.spyOn(window.history, 'replaceState')
     const target = document.body
-    await act(async () => {
-      for (let i = 0; i < 40; i++) {
-        const key = i % 2 ? 'ArrowUp' : 'ArrowDown'
-        target.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true, repeat: true }))
-        await new Promise(resolve => setTimeout(resolve, 1))
-      }
-    })
-    await settle(40)
-    expect(write.mock.calls.length).toBeLessThan(5)
-    expect(currentHash().taskId).toBe(app.activeTab())
-    write.mockRestore()
+    vi.useFakeTimers()
+    try {
+      await act(async () => {
+        for (let i = 0; i < 40; i++) {
+          const key = i % 2 ? 'ArrowUp' : 'ArrowDown'
+          target.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true, repeat: true }))
+          vi.advanceTimersByTime(1)
+        }
+        vi.advanceTimersByTime(200)
+      })
+      expect(write.mock.calls.length).toBeLessThan(5)
+      expect(currentHash().taskId).toBe(app.activeTab())
+    } finally {
+      vi.useRealTimers()
+      write.mockRestore()
+    }
   })
 
   it('goes back and forward between views', async () => {
