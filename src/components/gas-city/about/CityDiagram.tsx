@@ -30,7 +30,7 @@ export function CityDiagram() {
     >
       <Icon name={PARTS[id]!} size="sm" className="shrink-0" />
       {findTerm(id).term}
-      {example && <span className={cn('truncate font-normal', selected === id ? 'opacity-80' : 'text-(--color-fg-muted)')}>{example}</span>}
+      {example && <span className={cn('truncate font-normal', selected !== id && 'text-(--color-fg-muted)')}>{example}</span>}
     </PlainButton>
   )
   const { term, meaning } = findTerm(selected)
@@ -50,7 +50,7 @@ export function CityDiagram() {
               {part('rig', 'web-shop')}
               <div className="mt-3 grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
                 <Step part={part('bead')} active={selected === 'bead'}>
-                  <span className="font-mono text-[11px] text-(--color-fg-subtle)">shop-12</span> Fix the login page
+                  <span className="font-mono text-[11px] text-(--color-fg-muted)">shop-12</span> Fix the login page
                 </Step>
                 <Arrow>claimed by</Arrow>
                 <Step part={part('agent')} active={selected === 'agent'}>worker, uses a coding tool such as Claude Code</Step>

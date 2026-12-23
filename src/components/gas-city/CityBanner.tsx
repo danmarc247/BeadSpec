@@ -5,11 +5,19 @@ import { CopyCommand } from './shared/CopyCommand'
 import { folderOf, hostOf, shellCommand } from './shared/commands'
 import { Term } from './shared/Term'
 import { TONE_BOX, TONE_TEXT, type Tone } from './shared/tone'
-import { useCity } from './shared/cityContext'
+import { needsMissingGc, useCity } from './shared/cityContext'
 
 /** Says why a city shows less than it could, and what to do about it. */
 export function CityBanner() {
-  const { city } = useCity()
+  const { city, gc } = useCity()
+  const host = hostOf(city.path)
+  if (needsMissingGc(city, gc)) {
+    return (
+      <Banner tone="warning" icon="Unplug" title={`BeadSpec cannot find gc${host ? ` on ${host}` : ''}`} command={<CopyCommand label="Install it with Homebrew" command="brew install gascity" />}>
+        You see what the city’s files say. For more, gc must be installed and on the PATH{host ? ' of that computer' : ''}. {gc.note}
+      </Banner>
+    )
+  }
   const folder = folderOf(city.path)
   const start = <CopyCommand command={shellCommand('gc', 'start', folder)} />
   switch (city.state) {
@@ -37,7 +45,7 @@ export function CityBanner() {
       )
     case 'remote':
       return (
-        <Banner tone="info" icon="Globe" title={`This city is on ${hostOf(city.path) ?? 'another computer'}`}>
+        <Banner tone="info" icon="Globe" title={`This city is on ${host ?? 'another computer'}`}>
           BeadSpec reads its files and can ask gc there. Live updates, questions from agents, runs, usage and the dashboard only work on the computer itself.
         </Banner>
       )

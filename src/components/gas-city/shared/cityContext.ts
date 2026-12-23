@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { CitySummary, GasCityContext } from '../../../bindings'
+import type { CitySummary, GasCityContext, GcInstall } from '../../../bindings'
 
 /**
  * What the user allowed while this view is open. Reading a city that is not
@@ -9,6 +9,7 @@ export type Consent = 'none' | 'city' | 'all'
 
 export interface CityContextValue {
   city: CitySummary
+  gc: GcInstall
   dashboardUrl: string | null
   project: GasCityContext | null
   consent: Consent
@@ -22,6 +23,11 @@ export function useCity(): CityContextValue {
   const value = useContext(CityContext)
   if (!value) throw new Error('useCity needs a CityContext')
   return value
+}
+
+/** Without gc, only a city that answers through its API shows more than its files. */
+export function needsMissingGc(city: CitySummary, gc: GcInstall): boolean {
+  return !gc.found && !['running', 'starting', 'missing'].includes(city.state)
 }
 
 export function covers(consent: Consent, needed: Consent): boolean {

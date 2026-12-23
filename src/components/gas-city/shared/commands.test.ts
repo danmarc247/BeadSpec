@@ -9,6 +9,9 @@ describe('commands to copy', () => {
     expect(quoteArg('a; rm -rf b')).toBe("'a; rm -rf b'")
     expect(quoteArg('C:\\Users\\Me\\city')).toBe('"C:\\Users\\Me\\city"')
     expect(quoteArg('')).toBe("''")
+    // Names come from packs and other computers. Double quotes would run this.
+    expect(quoteArg('\\$(id)')).toBe("'\\$(id)'")
+    expect(quoteArg('C:\\a"; id; "')).toBe("'C:\\a\"; id; \"'")
   })
 
   it('names the city, without the SSH part of a remote address', () => {

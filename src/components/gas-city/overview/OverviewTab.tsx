@@ -37,10 +37,10 @@ export function OverviewTab() {
           <Summary data={data} places={places} listed={agents.data?.total ?? 0} />
           <div className={cn('grid gap-4', known && 'lg:grid-cols-2')}>
             {known && (
-              <Attention title="Needs you" icon="Hand" items={data.needs_you} total={data.needs_you_total} nothing={live ? 'Nothing is waiting for you.' : data.unread_mail === 0 ? 'No unread mail for you.' : 'Not known.'} />
+              <Attention title="Needs you" icon="Hand" items={data.needs_you} total={data.needs_you_total} nothing={live ? data.info.partial ? NOT_ALL_READ : 'Nothing is waiting for you.' : data.unread_mail === 0 ? 'No unread mail for you.' : 'Not known.'} />
             )}
             {(known || data.stuck_total > 0) && (
-              <Attention title="Stuck or failing" icon="TriangleAlert" items={[...data.stuck, ...failedOrders]} total={data.stuck_total + failedOrders.length} nothing={nothingStuck(city.state, orders.isLoading)} />
+              <Attention title="Stuck or failing" icon="TriangleAlert" items={[...data.stuck, ...failedOrders]} total={data.stuck_total + failedOrders.length} nothing={nothingStuck(city.state, data.info.partial, orders.isLoading)} />
             )}
           </div>
           <CityMap places={places} loading={agents.isPending} known={live || !agents.data?.info.needs_details} />
@@ -76,20 +76,23 @@ function Summary({ data, places, listed }: { data: CityOverview; places: Distric
         </div>
         <CitySkyline buildings={skyline(places)} label={skylineLabel(places)} />
       </div>
-      {!data.info.needs_details && <dl className="grid grid-cols-2 border-t border-(--color-border) md:grid-cols-4">
+      {!data.info.needs_details && <div className="grid grid-cols-2 border-t border-(--color-border) md:grid-cols-4">
         <Stat icon="Bot" label="Agents running" value={agents ? `${agents.running}` : unknown} detail={agents ? `of ${total}, with built-in helpers` : undefined} onClick={() => openTab('agents')} />
         <Stat icon="CircleDot" label="Beads in progress" value={work ? `${work.in_progress}` : unknown} detail={work ? `${work.ready} ready to start` : undefined} />
         <Stat icon="Mail" label="Unread mail for you" value={data.unread_mail === null ? unknown : `${data.unread_mail}`} onClick={() => openTab('mail')} />
         <Stat icon="FolderGit2" label="Rigs" value={`${data.rig_count}`} detail="projects in this city" onClick={() => openTab('rigs')} />
-      </dl>}
+      </div>}
     </Card>
   )
 }
 
+const NOT_ALL_READ = 'Nothing found, but not everything could be read.'
+
 /** Claims, runs and orders are only read from a city that runs on this computer. */
-function nothingStuck(state: CityState, checkingOrders: boolean): string {
+function nothingStuck(state: CityState, partial: boolean, checkingOrders: boolean): string {
   if (state === 'remote') return 'No rig is missing. The rest cannot be checked from this computer.'
   if (state !== 'running') return 'No rig is missing. The rest is only checked while the city runs.'
+  if (partial) return NOT_ALL_READ
   return checkingOrders ? 'Nothing so far. Still checking the orders.' : 'Nothing looks stuck.'
 }
 
@@ -103,8 +106,11 @@ function headline({ info, agents, needs_you_total, working }: CityOverview, plac
   }
   if (agents?.running === 0) return `${info.city_name} is running, but no agent is`
   const busy = working.filter(item => item.live).length
-  const work = busy === 0 ? 'no agent has a bead right now' : `${busy} ${busy === 1 ? 'agent is' : 'agents are'} working on a bead`
-  return needs_you_total > 0 ? `${needs_you_total === 1 ? 'One thing needs' : `${needs_you_total} things need`} you, ${work}` : `All quiet: ${work}`
+  const work = busy > 0 ? `${busy} ${busy === 1 ? 'agent is' : 'agents are'} working on a bead`
+    : info.partial ? `${info.city_name} is running`
+    : 'no agent has a bead right now'
+  if (needs_you_total > 0) return `${needs_you_total === 1 ? 'One thing needs' : `${needs_you_total} things need`} you, ${work}`
+  return info.partial ? work : `All quiet: ${work}`
 }
 
 function skylineLabel(places: District[]): string {
@@ -118,9 +124,9 @@ function skylineLabel(places: District[]): string {
 function Stat({ icon, label, value, detail, onClick }: { icon: IconName; label: string; value: string; detail?: string; onClick?: () => void }) {
   const content = (
     <>
-      <dt className="flex items-center gap-1.5 text-xs text-(--color-fg-muted)"><Icon name={icon} size="sm" />{label}</dt>
-      <dd className={cn('mt-1 tabular-nums', value === 'Unknown' ? 'text-sm leading-8 text-(--color-fg-subtle)' : 'text-2xl font-semibold text-(--color-fg)')}>{value}</dd>
-      {detail && <dd className="text-xs text-(--color-fg-subtle)">{detail}</dd>}
+      <span className="flex items-center gap-1.5 text-xs text-(--color-fg-muted)"><Icon name={icon} size="sm" />{label}</span>
+      <span className={cn('mt-1 tabular-nums', value === 'Unknown' ? 'text-sm leading-8 text-(--color-fg-muted)' : 'text-2xl font-semibold text-(--color-fg)')}>{value}</span>
+      {detail && <span className="text-xs text-(--color-fg-muted)">{detail}</span>}
     </>
   )
   const shape = 'flex h-full w-full flex-col items-start px-5 py-3'
@@ -188,7 +194,7 @@ function AttentionRow({ item }: { item: AttentionItem }) {
           {tab
             ? <PlainButton onClick={() => openTab(tab)} className="min-w-0 truncate rounded-sm text-left font-medium hover:text-(--color-accent) hover:underline">{item.title}</PlainButton>
             : <p className="min-w-0 truncate font-medium" title={item.title}>{item.title}</p>}
-          {item.at && <time dateTime={item.at} className="shrink-0 text-xs text-(--color-fg-subtle)">{formatRelative(item.at)}</time>}
+          {item.at && <time dateTime={item.at} className="shrink-0 text-xs text-(--color-fg-muted)">{formatRelative(item.at)}</time>}
         </div>
         {item.detail && <p className="mt-0.5 break-words text-(--color-fg-muted)">{item.detail}</p>}
         {item.bead && item.kind !== 'mail' && <BeadButton bead={item.bead} className="mt-1" />}

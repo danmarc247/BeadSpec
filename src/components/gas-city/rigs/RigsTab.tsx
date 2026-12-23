@@ -50,7 +50,7 @@ function RigCard({ rig }: { rig: RigRow }) {
             <span className="truncate">{rig.name}</span>
             {rig.hq && <span className="text-xs font-normal text-(--color-fg-muted)"><Term id="hq">HQ</Term></span>}
           </h3>
-          <p className="mt-1 truncate font-mono text-xs text-(--color-fg-subtle)" title={rig.path ?? undefined}>{rig.path ?? 'No folder on this computer'}</p>
+          <p className="mt-1 truncate font-mono text-xs text-(--color-fg-muted)" title={rig.path ?? undefined}>{rig.path ?? 'No folder on this computer'}</p>
         </div>
         {open
           ? <Pill tone="info">Open now</Pill>
@@ -72,7 +72,7 @@ function RigCard({ rig }: { rig: RigRow }) {
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-(--color-fg-subtle)">{label}</dt>
+      <dt className="text-xs text-(--color-fg-muted)">{label}</dt>
       <dd className="tabular-nums">{value}</dd>
     </div>
   )

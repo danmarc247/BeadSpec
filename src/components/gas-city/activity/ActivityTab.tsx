@@ -72,7 +72,7 @@ function Event({ event }: { event: CityEventRow }) {
         {event.detail && event.detail !== event.bead?.title && <p className="mt-0.5 break-words text-xs text-(--color-fg-muted)">{event.detail}</p>}
         {event.bead && <BeadButton bead={event.bead} className="mt-0.5" />}
       </div>
-      {event.at && <time dateTime={event.at} className="text-xs tabular-nums text-(--color-fg-subtle)">{time.format(new Date(event.at))}</time>}
+      {event.at && <time dateTime={event.at} className="text-xs tabular-nums text-(--color-fg-muted)">{time.format(new Date(event.at))}</time>}
     </li>
   )
 }

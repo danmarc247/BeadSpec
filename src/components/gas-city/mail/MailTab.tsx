@@ -85,7 +85,7 @@ function MessageRow({ message, selected, onSelect }: { message: MailRow; selecte
           {!message.read && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-(--color-accent)"><span className="sr-only">Unread. </span></span>}
           {message.subject}
         </span>
-        {message.created_at && <span className="shrink-0 text-xs text-(--color-fg-subtle)">{formatRelative(message.created_at)}</span>}
+        {message.created_at && <span className="shrink-0 text-xs text-(--color-fg-muted)">{formatRelative(message.created_at)}</span>}
       </span>
       <span className="mt-0.5 block truncate text-xs text-(--color-fg-muted)">{person(message.from)} to {person(message.to)}</span>
     </PlainButton>

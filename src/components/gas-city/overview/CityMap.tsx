@@ -37,7 +37,7 @@ function DistrictCard({ place, known }: { place: District; known: boolean }) {
         <h4 className="flex min-w-0 items-center gap-2 text-sm font-medium">
           <Icon name={place.rig === null ? 'Landmark' : 'Building'} size="sm" className="shrink-0 text-(--color-fg-subtle)" />
           <span className="truncate">{place.rig ?? 'HQ'}</span>
-          {open && <span className="shrink-0 text-xs font-normal text-(--color-fg-subtle)">open now</span>}
+          {open && <span className="shrink-0 text-xs font-normal text-(--color-fg-muted)">open now</span>}
         </h4>
         {path && place.exists && !open && (
           <Button variant="ghost" size="xs" aria-label={`Open project ${place.rig ?? 'HQ'}`} onClick={() => void openProject(path)}>Open</Button>
@@ -47,7 +47,7 @@ function DistrictCard({ place, known }: { place: District; known: boolean }) {
         {!place.exists && <p className="px-1 text-sm text-(--color-fg-muted)">The folder is missing.</p>}
         {place.exists && place.agents.length === 0 && <p className="px-1 text-sm text-(--color-fg-muted)">No agents of its own.</p>}
         {place.agents.map(agent => <AgentTile key={agent.name} agent={agent} known={known} />)}
-        {place.helpers > 0 && <p className="px-1 pt-0.5 text-xs text-(--color-fg-subtle)">and {place.helpers} built-in {place.helpers === 1 ? 'helper' : 'helpers'}</p>}
+        {place.helpers > 0 && <p className="px-1 pt-0.5 text-xs text-(--color-fg-muted)">and {place.helpers} built-in {place.helpers === 1 ? 'helper' : 'helpers'}</p>}
       </div>
     </article>
   )

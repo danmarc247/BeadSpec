@@ -13,7 +13,7 @@ export function Term({ id, children }: { id: TermId; children?: ReactNode }) {
     <Popover.Root>
       <Popover.Trigger asChild>
         <PlainButton
-          aria-label={`What does ${term} mean?`}
+          aria-label={`${typeof children === 'string' ? children : term}: what does it mean?`}
           className="cursor-help rounded-sm font-[inherit] text-inherit underline decoration-(--color-fg-subtle) decoration-dotted underline-offset-4 hover:decoration-(--color-accent)"
         >
           {children ?? term}

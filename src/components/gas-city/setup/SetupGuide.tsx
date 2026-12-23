@@ -5,19 +5,30 @@ import { cn } from '../../../lib/cn'
 import { Card } from '../../ui/Card'
 import { Icon } from '../../ui/Icon'
 import { CopyCommand } from '../shared/CopyCommand'
-import { folderOf, gcCommand, hostOf, shellCommand } from '../shared/commands'
+import { folderOf, gcCommand, hostOf, isInWsl, shellCommand } from '../shared/commands'
 import { Term } from '../shared/Term'
 
 const EXAMPLE_CITY = '~/my-city'
 
-/** Shown until there is a city: what to do, with the finished steps ticked. */
-export function SetupGuide({ gc }: { gc: GasCityList['gc'] }) {
+/**
+ * Shown until there is a city: what to do, with the finished steps ticked.
+ * `unsure` means that there may be cities which BeadSpec could not read.
+ */
+export function SetupGuide({ gc, unsure }: { gc: GasCityList['gc']; unsure: boolean }) {
   const project = useActiveProject()
   const host = project ? hostOf(project) : null
   const folder = project ? folderOf(project) : '~/path/to/project'
+  if (project && isInWsl(project)) {
+    return (
+      <Card className="p-5">
+        <h2 className="text-base font-semibold">This project is inside WSL</h2>
+        <p className="mt-1 text-sm text-(--color-fg-muted)">BeadSpec looks for Gas City on Windows, so it cannot see a city inside WSL yet. Use gc in a WSL terminal for now.</p>
+      </Card>
+    )
+  }
   return (
     <Card className="p-5">
-      <h2 className="text-base font-semibold">{gc.found ? 'You have no city yet' : 'Gas City is not installed'}</h2>
+      <h2 className="text-base font-semibold">{!gc.found ? 'Gas City is not installed' : unsure ? 'No city found' : 'You have no city yet'}</h2>
       <p className="mt-1 text-sm text-(--color-fg-muted)">
         {host
           ? `BeadSpec looked on ${host}. Run these commands there.`

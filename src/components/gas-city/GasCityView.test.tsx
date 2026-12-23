@@ -76,6 +76,18 @@ describe('a running city', () => {
     for (const call of gasCalls(calls)) expect(call.args.loadDetails ?? false).toBe(false)
   })
 
+  it('does not call it quiet when it could not read who works', async () => {
+    const overview = running.get_city_overview
+    await show({
+      ...running,
+      get_city_overview: { ...overview, needs_you: [], needs_you_total: 0, stuck: [], stuck_total: 0, working: overview.working.map(item => ({ ...item, live: null })) },
+    })
+    expect(overview.info.partial).toBe(true)
+    expect(text()).toContain('demo-city is running')
+    expect(text()).toContain('Nothing found, but not everything could be read.')
+    expect(text()).not.toMatch(/All quiet|no agent has a bead|Nothing is waiting|Nothing looks stuck/)
+  })
+
   it.each([
     ['Agents', ['worker-1', 'Working', 'Up to 2 sessions at once', 'built-in helpers']],
     ['Rigs', ['3 of 3', 'The folder is missing', 'Open now']],
@@ -155,7 +167,7 @@ describe('a running city', () => {
 
   it('explains a word where it appears', async () => {
     await show(running, { view: 'gascity', gasCityTab: 'agents' })
-    await click(button('What does Session mean?'))
+    await click(button('session: what does it mean?'))
     expect(text()).toContain('one running copy in its own terminal')
     await click(button('All Gas City words'))
     expect(hash().gasCityTab).toBe('about')
@@ -237,6 +249,75 @@ describe('other situations', () => {
     await show({ ...stopped, list_gas_cities: withState(state), get_city_overview: { ...stopped.get_city_overview, info: info(state) } })
     expect(text()).toContain(expected)
     expect(findButton('Open dashboard')).toBeUndefined()
+  })
+
+  const noGc = { found: false, path: null, version: null, note: 'gc: command not found' }
+
+  it.each([['supervisor_off', CITY], ['remote', 'ssh://dev@host/srv/city']] as const)('offers no gc action when gc is missing and the city is %s', async (state, path) => {
+    await show({ ...stopped, list_gas_cities: { ...withState(state, path), gc: noGc }, get_city_overview: { ...stopped.get_city_overview, info: info(state) } })
+    expect(text()).toContain('BeadSpec cannot find gc')
+    expect(text()).toContain('gc: command not found')
+    expect(text()).not.toContain('gc start')
+    expect(findButton('Load the overview')).toBeUndefined()
+    // The files still say who belongs to the city.
+    expect(text()).toContain('4 agents set up')
+  })
+
+  it('does not call a broken list of cities empty', async () => {
+    await show({ ...running, list_gas_cities: { ...none, problems: ['Could not read cities.toml: it is not valid TOML'] } })
+    expect(text()).toContain('Could not read cities.toml')
+    expect(text()).not.toContain('You have no city yet')
+  })
+
+  it('shows why a city does not start', async () => {
+    const overview = { ...stopped.get_city_overview, info: { ...info('stopped'), problems: ['city.toml: unknown provider'] } }
+    await show({ ...stopped, list_gas_cities: withState('stopped'), get_city_overview: overview })
+    expect(text()).toContain('city.toml: unknown provider')
+  })
+
+  it('does not offer to load a city that is starting', async () => {
+    await show({ ...stopped, list_gas_cities: withState('starting'), get_city_overview: { ...stopped.get_city_overview, info: info('starting') } })
+    expect(findButton('Load the overview')).toBeUndefined()
+  })
+
+  it('does not look for a city inside WSL and call it missing', async () => {
+    useProjectStore.setState({ activeProject: '\\\\wsl.localhost\\Ubuntu\\home\\dev\\shop' })
+    await show({ ...running, list_gas_cities: { ...none, gc: noGc } })
+    expect(text()).toContain('This project is inside WSL')
+    expect(text()).not.toContain('not installed')
+    expect(text()).not.toContain('brew install')
+  })
+
+  it('asks again before it loads a city that ran in the meantime', async () => {
+    let state: CitySummary['state'] = 'supervisor_off'
+    const calls = await show({
+      ...running,
+      list_gas_cities: () => withState(state),
+      get_city_overview: () => state === 'running' ? running.get_city_overview : { ...stopped.get_city_overview, info: info(state) },
+    })
+    await click(button('Load the overview'))
+    for (const next of ['running', 'supervisor_off'] as const) {
+      state = next
+      calls.length = 0
+      await click(button('Refresh'))
+      await settle()
+    }
+    expect(calls.filter(call => call.args.loadDetails === true)).toEqual([])
+    expect(button('Load the overview')).toBeTruthy()
+  })
+
+  it('looks again at once when a part says that the city stopped', async () => {
+    let state: CitySummary['state'] = 'running'
+    await show({
+      ...stopped,
+      list_gas_cities: () => {
+        const answer = withState(state)
+        state = 'supervisor_off'
+        return answer
+      },
+    })
+    expect(text()).toContain('Gas City is not running')
+    expect(button('Load the overview')).toBeTruthy()
   })
 
   it('says what does not work for a city on another computer', async () => {

@@ -1,7 +1,11 @@
-/** Quotes one argument for a POSIX shell, or for PowerShell and cmd when it is a Windows path. */
+/**
+ * Quotes one argument for a POSIX shell, or for PowerShell and cmd when it is a
+ * Windows path. Double quotes still expand some characters, so an argument with
+ * one of those never gets them.
+ */
 export function quoteArg(arg: string): string {
   if (/^[\w@%+=:,./~-]+$/.test(arg)) return arg
-  if (/^([A-Za-z]:)?\\/.test(arg)) return `"${arg}"`
+  if (/^([A-Za-z]:|\\)\\[^"$`%!]*$/.test(arg)) return `"${arg}"`
   return `'${arg.replace(/'/g, "'\\''")}'`
 }
 
@@ -12,6 +16,11 @@ export function folderOf(address: string): string {
 
 export function hostOf(address: string): string | null {
   return /^ssh:\/\/([^/]+)/.exec(address)?.[1] ?? null
+}
+
+/** A project in WSL, opened from Windows. Its tools and settings are inside WSL. */
+export function isInWsl(path: string): boolean {
+  return /^[\\/]{2}wsl(\.localhost|\$)[\\/]/i.test(path)
 }
 
 export function shellCommand(...args: string[]): string {

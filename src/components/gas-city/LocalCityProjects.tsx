@@ -9,6 +9,7 @@ export function LocalCityProjects({ known, onOpen }: { known: string[]; onOpen: 
   const active = useActiveProject()
   const groups = (data?.cities ?? []).map(city => ({
     name: city.name,
+    path: city.path,
     projects: [
       { name: `${city.name} (HQ)`, path: city.path, usable: city.state !== 'missing' },
       ...city.rigs.map(rig => ({ name: rig.name, path: rig.path, usable: rig.exists && rig.has_beads })),
@@ -18,8 +19,8 @@ export function LocalCityProjects({ known, onOpen }: { known: string[]; onOpen: 
   return (
     <div className="mt-1 max-h-60 overflow-y-auto border-t border-(--color-border) pt-1">
       {groups.map(group => (
-        <div key={group.name} role="group" aria-label={`Gas City ${group.name}`}>
-          <p className="px-3 pb-0.5 pt-1.5 text-xs text-(--color-fg-subtle)">Gas City: {group.name}</p>
+        <div key={group.path} role="group" aria-label={`Gas City ${group.name}`}>
+          <p className="px-3 pb-0.5 pt-1.5 text-xs text-(--color-fg-muted)">Gas City: {group.name}</p>
           {group.projects.map(project => (
             <Button
               key={project.path}

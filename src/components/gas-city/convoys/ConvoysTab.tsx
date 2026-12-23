@@ -66,7 +66,7 @@ function Convoy({ convoy }: { convoy: ConvoyRow }) {
         <Icon name="ChevronRight" size="sm" className={cn('text-(--color-fg-subtle) transition-transform motion-reduce:transition-none', open && 'rotate-90')} />
         <span className="flex min-w-0 items-baseline gap-2 text-sm">
           <span className="truncate font-medium">{title}</span>
-          <span className="shrink-0 font-mono text-[11px] text-(--color-fg-subtle)">{bead.id}</span>
+          <span className="shrink-0 font-mono text-[11px] text-(--color-fg-muted)">{bead.id}</span>
           {bead.rig && <span className="shrink-0 text-xs text-(--color-fg-muted)">{bead.rig}</span>}
         </span>
         <span className="text-sm tabular-nums text-(--color-fg-muted)">
@@ -115,7 +115,7 @@ function ConvoyBeads({ id, started }: { id: string; started: string | null }) {
             {data.truncated && <p className="text-xs text-(--color-fg-muted)">Only the first {data.members.length} beads are shown.</p>}
             <div className="flex flex-wrap items-end justify-between gap-3">
               <CopyCommand label="The same in a terminal" command={gcCommand(city.path, 'convoy', 'status', id)} />
-              {started && <p className="text-xs text-(--color-fg-subtle)">Started {formatRelative(started)}</p>}
+              {started && <p className="text-xs text-(--color-fg-muted)">Started {formatRelative(started)}</p>}
             </div>
           </>
         )}

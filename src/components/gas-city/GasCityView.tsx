@@ -13,6 +13,7 @@ import { Tabs } from '../ui/Tabs'
 import { AboutTab } from './about/AboutTab'
 import { CityBanner } from './CityBanner'
 import { CityContext, type Consent } from './shared/cityContext'
+import { Problems } from './shared/Problems'
 import { CopyCommand } from './shared/CopyCommand'
 import { folderOf, gcCommand, shellCommand } from './shared/commands'
 import { CityStatePill } from './shared/StatePill'
@@ -45,7 +46,8 @@ export function GasCityView() {
     return (
       <div className="h-full overflow-y-auto">
         <div className="mx-auto max-w-6xl space-y-8 p-5">
-          <SetupGuide gc={list.data.gc} />
+          {list.data.problems.length > 0 && <Problems title="BeadSpec could not read the list of cities." problems={list.data.problems} />}
+          <SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} />
           <AboutTab />
         </div>
       </div>
@@ -69,23 +71,25 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
   const { state, setState } = useAppState()
   const queryClient = useQueryClient()
   const [consent, allow] = useState<Consent>('none')
+  // It covered a city that was off. When it stops again, the databases would too.
+  if (city.state === 'running' && consent !== 'none') allow('none')
   const dashboardUrl = list.supervisor.dashboard_url
   const openTab = (tab: string) => setState({ gasCityTab: tab })
   const active = CITY_TABS.find(tab => tab.id === state.gasCityTab) ?? CITY_TABS[0]
 
   return (
-    <CityContext.Provider value={{ city, dashboardUrl, project, consent, allow, openTab }}>
+    <CityContext.Provider value={{ city, gc: list.gc, dashboardUrl, project, consent, allow, openTab }}>
       <Tabs.Root value={active.id} onValueChange={openTab} data-tour="gas-city" className="flex h-full flex-col overflow-hidden">
         <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 pt-4">
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2.5">
-              <CityName city={city} cities={list.cities} onChoose={path => setState({ gasCity: path })} />
+              <CityName city={city} cities={list.cities} more={list.truncated} onChoose={path => setState({ gasCity: path })} />
               <CityStatePill state={city.state} />
             </div>
             <ProjectRole city={city} project={project} onChoose={path => setState({ gasCity: path })} />
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs tabular-nums text-(--color-fg-subtle)" title={city.state === 'running' ? 'Refreshes every minute while this view is open' : undefined}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs tabular-nums text-(--color-fg-muted)" title={city.state === 'running' ? 'Refreshes every minute while this view is open' : undefined}>
               Updated {new Date(updatedAt).toLocaleTimeString()}
             </span>
             <Button size="sm" variant="ghost" leadingIcon={<Icon name="RefreshCw" size="sm" />} onClick={() => void queryClient.invalidateQueries({ queryKey: [GAS_CITY_KEY] })}>Refresh</Button>
@@ -116,7 +120,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
   )
 }
 
-function CityName({ city, cities, onChoose }: { city: CitySummary; cities: CitySummary[]; onChoose: (path: string) => void }) {
+function CityName({ city, cities, more, onChoose }: { city: CitySummary; cities: CitySummary[]; more: boolean; onChoose: (path: string) => void }) {
   if (cities.length < 2) return <h2 className="truncate text-lg font-semibold" title={city.path}>{city.name}</h2>
   return (
     <h2 className="min-w-0">
@@ -132,6 +136,7 @@ function CityName({ city, cities, onChoose }: { city: CitySummary; cities: CityS
             {cities.filter(other => other.name === option.name).length > 1 ? `${option.name} (${option.path})` : option.name}
           </option>
         ))}
+        {more && <option disabled>Only the first {cities.length} cities are listed</option>}
       </select>
     </h2>
   )

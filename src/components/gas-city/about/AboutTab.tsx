@@ -7,7 +7,7 @@ import { SearchField } from '../shared/SearchField'
 import { CityDiagram } from './CityDiagram'
 import { GLOSSARY, searchGlossary } from './glossary'
 
-const DOCS_URL = 'https://docs.gascityhall.com'
+const DOCS_URL = 'https://docs.gascity.com'
 const SOURCE_URL = 'https://github.com/gastownhall/gascity'
 
 const SAMPLE: SkylineBuilding[] = [
@@ -107,7 +107,7 @@ function Glossary() {
               <div key={term.id} className="break-inside-avoid border-b border-(--color-border) py-2.5 text-sm">
                 <dt className="font-medium">
                   {term.term}
-                  {term.also && <span className="ml-2 text-xs font-normal text-(--color-fg-subtle)">{term.also.join(', ')}</span>}
+                  {term.also && <span className="ml-2 text-xs font-normal text-(--color-fg-muted)">{term.also.join(', ')}</span>}
                 </dt>
                 <dd className="mt-0.5 text-(--color-fg-muted)">{term.meaning}</dd>
               </div>
