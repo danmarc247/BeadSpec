@@ -91,7 +91,7 @@ describe('the way through the setup', () => {
     expect(heading()).toBe('What do you want to see?')
     expect(setup()!.textContent).not.toMatch(/\bgit\b|\bcode\b/i)
     await next()
-    expect(heading()).toBe('You are ready')
+    expect(heading()).toBe('Setup finished')
     expect(setup()!.textContent).toContain('harbor')
     await next('Open Progress')
     expect(setup()).toBeNull()
@@ -234,7 +234,7 @@ describe('tools', () => {
 
   it('tells a manager plainly that one thing is missing', async () => {
     await toTools('manager', without('bd'))
-    expect(heading()).toBe('One thing is missing')
+    expect(heading()).toBe('Beads is not installed')
     await next()
     expect(heading()).toBe('What do you want to see?')
   })

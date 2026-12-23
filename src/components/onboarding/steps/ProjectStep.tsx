@@ -75,7 +75,7 @@ export function ProjectStep() {
         : { label: active ? 'Continue' : 'Continue without a project', onClick: next }}
     >
       <div className="flex flex-col gap-4">
-        {failure && <Notice title={`Could not open ${failure.name}`} details={failure.details}>The project is there, but its work list did not answer. Try again, choose another one, or go on without a project.</Notice>}
+        {failure && <Notice title={`Could not open ${failure.name}`} details={failure.details}>The project is there, but its work list did not answer. Try again, choose another one, or continue without a project.</Notice>}
         {error && <Notice title="BeadSpec could not look for projects" details={toProblem(error).detail} actions={<Button size="sm" onClick={lookAgain}>Try again</Button>}>You can still add a project yourself.</Notice>}
         {looking && projects.length === 0 && <p role="status" className="flex items-center gap-2 text-sm text-(--color-fg-muted)"><Icon name="LoaderCircle" className="animate-spin motion-reduce:animate-none" />Looking for projects on this computer…</p>}
         {projects.length > 0 && (

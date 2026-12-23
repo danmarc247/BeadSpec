@@ -40,7 +40,7 @@ test('a developer gets through with the keyboard alone', async ({ page, openDemo
   await expect(setup(page).getByRole('radio', { name: /I write code/ })).toBeChecked()
   await tabTo(page, /^Continue$/)
   await page.keyboard.press('Enter')
-  await expect(heading(page)).toHaveText('How these fit together')
+  await expect(heading(page)).toHaveText('How the tools fit together')
   await expect(heading(page)).toBeFocused()
   await tabTo(page, /^Continue$/)
   await page.keyboard.press('Enter')
@@ -74,7 +74,7 @@ test('a developer gets through with the keyboard alone', async ({ page, openDemo
 
 test('a manager ends on Progress', async ({ page, openDemo }) => {
   await openDemo(FIRST)
-  await walkSetup(page, 'manager', 'You are ready')
+  await walkSetup(page, 'manager', 'Setup finished')
   await setup(page).getByRole('button', { name: 'Open Progress' }).click()
   await expect(page.getByRole('region', { name: 'Working on now' })).toBeVisible()
   await expect(mainNav(page).getByRole('button', { name: 'Code flows' })).toHaveCount(0)
@@ -149,8 +149,8 @@ for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
   test(`every page has readable text and fits 720 pixels (${theme})`, async ({ page, openDemo }) => {
     await page.setViewportSize({ width: 720, height: 600 })
     const pages = {
-      manager: ['How will you use BeadSpec?', 'How the work moves', 'Which project do you want to follow?', 'One thing is missing', 'What do you want to see?', 'You are ready'],
-      developer: ['How will you use BeadSpec?', 'How these fit together', 'Open a project', 'Tools on this computer', 'What do you want to use?', 'You are ready'],
+      manager: ['How will you use BeadSpec?', 'How the work moves', 'Which project do you want to follow?', 'Beads is not installed', 'What do you want to see?', 'Setup finished'],
+      developer: ['How will you use BeadSpec?', 'How the tools fit together', 'Open a project', 'Tools on this computer', 'What do you want to use?', 'Setup finished'],
     } as const
     for (const role of ['manager', 'developer'] as const) {
       await page.context().clearCookies()
@@ -159,7 +159,7 @@ for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
       await page.evaluate(() => localStorage.clear())
       await page.reload()
       const visited: string[] = []
-      await walkSetup(page, role, 'You are ready', false, async title => {
+      await walkSetup(page, role, 'Setup finished', false, async title => {
         visited.push(title)
         await still(page)
         const { checked, failures } = await auditRegionContrast(page, '[data-tour="setup"]')

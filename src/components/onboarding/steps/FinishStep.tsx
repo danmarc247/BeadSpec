@@ -37,8 +37,8 @@ export function FinishStep() {
 
   return (
     <StepPage
-      title="You are ready"
-      lead={!project ? 'Add a project when you have one. Until then there is not much to see.' : first?.lead ?? 'Your project is open. Everything you chose here can be changed in Settings.'}
+      title="Setup finished"
+      lead={!project ? 'Add a project when you have one. Until then, the views are empty.' : first?.lead ?? 'Your project is open. Everything you chose here can be changed in Settings.'}
       primary={primary}
       secondary={!project && <Button size="lg" onClick={finish}>Look around first</Button>}
     >
@@ -49,7 +49,7 @@ export function FinishStep() {
         </Summary>
         <Summary icon="LayoutGrid" name="Parts" onChange={() => goTo('parts')}>{parts.join(', ') || 'Only the work list'}</Summary>
       </dl>
-      <p className="mt-3 px-1 text-xs text-(--color-fg-subtle)">You find this setup again in Settings, in the help and in the command palette.</p>
+      <p className="mt-3 px-1 text-xs text-(--color-fg-subtle)">You can open this setup again in Settings, in the help and in the command palette.</p>
     </StepPage>
   )
 }

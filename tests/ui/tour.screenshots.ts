@@ -534,17 +534,17 @@ const setupOf = (role: SetupRole): Stop[] => {
   })
   const [together, project, tools, parts] = role === 'manager'
     ? ['How the work moves', 'Which project do you want to follow?', 'This computer has what you need', 'What do you want to see?']
-    : ['How these fit together', 'Open a project', 'Tools for this project', 'What do you want to use?']
+    : ['How the tools fit together', 'Open a project', 'Tools for this project', 'What do you want to use?']
   return [
     page('1-role', 'How will you use BeadSpec?', { project: false }),
     page('2-together', together, { project: false }),
     page('3-project', project),
     page('3-project-none', project, { query: { found: 'none', gascity: 'none' }, project: false }),
     page('4-tools', tools),
-    page('4-tools-missing', role === 'manager' ? 'One thing is missing' : 'Tools on this computer', { query: { tools: 'missing' }, project: false }),
+    page('4-tools-missing', role === 'manager' ? 'Beads is not installed' : 'Tools on this computer', { query: { tools: 'missing' }, project: false }),
     page('5-parts', parts),
-    page('6-finish', 'You are ready'),
-    page('6-finish-no-project', 'You are ready', { project: false }),
+    page('6-finish', 'Setup finished'),
+    page('6-finish-no-project', 'Setup finished', { project: false }),
   ]
 }
 

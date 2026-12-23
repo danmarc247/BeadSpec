@@ -25,7 +25,7 @@ export function PartsStep() {
   return (
     <StepPage
       title={manager ? 'What do you want to see?' : 'What do you want to use?'}
-      lead="Each part has its own page. Switching one off only hides it: no data is lost, and Settings brings it back."
+      lead="Each part has its own page. Switching one off only hides it: no data is lost, and you can switch it on again in Settings."
     >
       <div className="flex flex-col gap-6">
         <ul className="divide-y divide-(--color-border) rounded-xl bg-(--color-surface) px-5 py-1">

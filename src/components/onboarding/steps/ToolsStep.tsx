@@ -95,12 +95,12 @@ export function ToolsStep() {
 function managerText(known: boolean, missing: boolean, here: boolean) {
   if (missing) {
     return {
-      title: 'One thing is missing',
-      lead: 'BeadSpec needs a small program called Beads to read your team’s work. You can add it here, or go on and ask a developer to do it.',
+      title: 'Beads is not installed',
+      lead: 'BeadSpec needs a small program called Beads to read your team’s work. You can add it here, or continue and ask a developer to do it.',
     }
   }
   return {
-    title: !known ? 'What BeadSpec needs' : here ? 'This computer has what you need' : 'Everything you need is there',
+    title: !known ? 'What BeadSpec needs' : here ? 'This computer has what you need' : 'The tools you need are installed',
     lead: 'BeadSpec reads the work and the plans that your team already keeps in the project. You do not have to set up anything else.',
   }
 }

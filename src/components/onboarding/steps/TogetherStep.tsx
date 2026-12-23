@@ -12,10 +12,10 @@ interface Stage { icon: IconName; title: string; tool: string; text: string }
 const STAGES: Record<WorkspaceRole, readonly Stage[]> = {
   manager: [
     { icon: 'FileText', title: 'Plan', tool: 'Plans', text: 'Your team writes down why something changes and what the result must do.' },
-    { icon: 'ListTodo', title: 'Split up', tool: 'Work items', text: 'Each task of the plan becomes a work item. Somebody adds what waits for what.' },
+    { icon: 'ListTodo', title: 'Split up', tool: 'Work items', text: 'Each task of the plan becomes a work item. What waits for what is added by hand.' },
     { icon: 'UserRound', title: 'Take', tool: 'Agent teams, or anyone', text: 'A person or an AI worker takes an item that nothing holds up.' },
     { icon: 'Hammer', title: 'Do', tool: 'Your team', text: 'The work is done and checked against the plan.' },
-    { icon: 'CircleCheck', title: 'Close', tool: 'Work items', text: 'Somebody closes the item. What waited for it can start.' },
+    { icon: 'CircleCheck', title: 'Close', tool: 'Work items', text: 'The item is closed, and work that waited for it can start.' },
     { icon: 'Eye', title: 'Follow', tool: 'BeadSpec', text: 'You see how far it is, and step in where a decision is needed.' },
   ],
   developer: [
@@ -33,9 +33,9 @@ export function TogetherStep() {
   const manager = role === 'manager'
   return (
     <StepPage
-      title={manager ? 'How the work moves' : 'How these fit together'}
+      title={manager ? 'How the work moves' : 'How the tools fit together'}
       lead={manager
-        ? 'BeadSpec shows one piece of work all the way from the plan to the result. You need only the work list; the rest is optional.'
+        ? 'BeadSpec shows one piece of work from the plan to the result. You need only the work list; the rest is optional.'
         : 'Each tool does one part and keeps its own data. Beads alone is enough to track work; add the others when you want them.'}
     >
       <Flow>
@@ -54,7 +54,7 @@ export function TogetherStep() {
           ))}
         </ol>
       </Flow>
-      <p className="mt-3 px-1"><HelpLink topic="beadspec.together" text="What does not happen by itself?" /></p>
+      <p className="mt-3 px-1"><HelpLink topic="beadspec.together" text="What does not happen automatically?" /></p>
     </StepPage>
   )
 }
