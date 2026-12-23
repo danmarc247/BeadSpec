@@ -7,7 +7,8 @@ import { ISSUE, THEMES, expect, issueRow, openTab, openView, test, workspaceTabs
 // Names match docs-site/public/screenshots where the image has the same subject.
 const OUTPUT_DIR = process.env.SCREENSHOT_DIR ?? 'build/screenshots'
 const FORMAT = process.env.SCREENSHOT_FORMAT === 'png' ? 'png' : 'webp'
-const WIDTH = 1600
+/** 0 keeps the size of the page, which shows how text really renders. */
+const WIDTH = Number(process.env.SCREENSHOT_WIDTH ?? 1600)
 
 interface Shot {
   name: string
@@ -181,7 +182,7 @@ async function convert(page: Page, png: Buffer): Promise<Buffer> {
     image.src = `data:image/png;base64,${source}`
     await image.decode()
     const canvas = document.createElement('canvas')
-    canvas.width = Math.min(width, image.width)
+    canvas.width = width ? Math.min(width, image.width) : image.width
     canvas.height = Math.round((image.height * canvas.width) / image.width)
     const context = canvas.getContext('2d')!
     context.imageSmoothingQuality = 'high'
@@ -194,7 +195,7 @@ async function convert(page: Page, png: Buffer): Promise<Buffer> {
 
 for (const theme of THEMES) {
   for (const { name, query, viewport, prepare } of SHOTS) {
-    test(`${name}-${theme}`, async ({ page, openDemo }) => {
+    test(`${name}-${theme}`, async ({ page, openDemo }, testInfo) => {
       if (viewport) await page.setViewportSize(viewport)
       // A fixed clock keeps dates in the images the same from run to run.
       await page.clock.setFixedTime('2026-11-05T14:00:00Z')
@@ -203,8 +204,10 @@ for (const theme of THEMES) {
       await page.mouse.move(0, 0)
 
       const png = await page.screenshot({ animations: 'disabled', caret: 'hide' })
-      await mkdir(OUTPUT_DIR, { recursive: true })
-      await writeFile(join(OUTPUT_DIR, `${name}-${theme}.${FORMAT}`), await convert(page, png))
+      // One folder per window size and scaling; the documentation has only one of each.
+      const folder = join(OUTPUT_DIR, testInfo.project.name)
+      await mkdir(folder, { recursive: true })
+      await writeFile(join(folder, `${name}-${theme}.${FORMAT}`), await convert(page, png))
     })
   }
 }

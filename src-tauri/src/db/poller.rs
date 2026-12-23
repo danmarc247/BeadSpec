@@ -313,7 +313,8 @@ impl BeadsSync {
                 &self.source.project_path,
                 &snapshot,
                 None,
-            );
+            )
+            .await;
         }
         *last_revision = Some(snapshot.revision);
         if changed || initial_changed {
@@ -494,7 +495,8 @@ impl BeadsSync {
                     &self.source.project_path,
                     &snapshot,
                     Some(&affected_changes),
-                );
+                )
+                .await;
             }
         }
         if !task_ids.is_empty() {

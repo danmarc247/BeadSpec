@@ -59,12 +59,68 @@ impl GitnexusStatus {
 pub(super) struct Repo {
     pub root: PathBuf,
     pub worktree: bool,
+    pub wsl: Option<crate::wsl::WslWorkspace>,
 }
 
 impl Repo {
+    /// Stable key distinguishing repositories across local disks and WSL distros.
+    pub fn cache_key(&self) -> PathBuf {
+        match &self.wsl {
+            Some(wsl) => PathBuf::from(wsl.to_string()),
+            None => self.root.clone(),
+        }
+    }
+
     /// GitNexus rejects a subfolder for `-r`, so find the checkout's root.
     pub async fn resolve(project_path: &str) -> Result<Self, GitnexusError> {
         reject_remote(project_path)?;
+        if let Some(wsl) =
+            crate::wsl::WslWorkspace::parse(project_path).map_err(GitnexusError::other)?
+        {
+            let output = git_in_wsl(
+                &wsl,
+                &[
+                    "rev-parse",
+                    "--show-toplevel",
+                    "--git-dir",
+                    "--git-common-dir",
+                ],
+            )
+            .await?
+            .map_err(|stderr| {
+                if stderr.contains("not a git repository") {
+                    GitnexusError::new(
+                        GitnexusErrorKind::NotARepository,
+                        "GitNexus needs a git repository.",
+                    )
+                } else {
+                    GitnexusError::other(format!("git failed: {}", stderr.trim()))
+                }
+            })?;
+            let mut lines = output.lines();
+            let (Some(root), Some(git_dir), Some(common_dir)) =
+                (lines.next(), lines.next(), lines.next())
+            else {
+                return Err(GitnexusError::other("git returned no repository root."));
+            };
+            let abs = |dir: &str| {
+                if dir.starts_with('/') {
+                    crate::wsl::normalize_linux_path(dir).ok()
+                } else {
+                    crate::wsl::normalize_linux_path(&format!(
+                        "{}/{dir}",
+                        wsl.linux_path.trim_end_matches('/')
+                    ))
+                    .ok()
+                }
+            };
+            let wsl_root = wsl.with_path(root).map_err(GitnexusError::other)?;
+            return Ok(Self {
+                root: PathBuf::from(&wsl_root.linux_path),
+                worktree: abs(git_dir) != abs(common_dir),
+                wsl: Some(wsl_root),
+            });
+        }
         let project = Path::new(project_path);
         if !project.is_dir() {
             return Err(GitnexusError::other(format!(
@@ -101,6 +157,7 @@ impl Repo {
         Ok(Self {
             root: PathBuf::from(root),
             worktree: absolute(git_dir) != absolute(common_dir),
+            wsl: None,
         })
     }
 
@@ -126,6 +183,121 @@ pub(super) fn reject_remote(project_path: &str) -> Result<(), GitnexusError> {
     Ok(())
 }
 
+async fn git_in_wsl(
+    wsl: &crate::wsl::WslWorkspace,
+    args: &[&str],
+) -> Result<Result<String, String>, GitnexusError> {
+    let mut command = vec!["git"];
+    command.extend_from_slice(args);
+    let output = wsl
+        .run_with_options(&command, &[("LC_ALL", "C")], GIT_TIMEOUT, 1024 * 1024)
+        .await
+        .map_err(|error| GitnexusError::other(format!("git in WSL failed: {error}")))?;
+    if output.exit_code == Some(127) {
+        return Err(GitnexusError::other(
+            "git was not found on PATH inside WSL.",
+        ));
+    }
+    if output.exit_code == Some(0) {
+        Ok(Ok(String::from_utf8_lossy(&output.stdout).into_owned()))
+    } else {
+        Ok(Err(String::from_utf8_lossy(&output.stderr).into_owned()))
+    }
+}
+
+async fn git_for_repo(repo: &Repo, args: &[&str]) -> Result<Result<String, String>, GitnexusError> {
+    if let Some(wsl) = repo.wsl.as_ref() {
+        git_in_wsl(wsl, args).await
+    } else {
+        git(&repo.root, args).await
+    }
+}
+
+/// Inspect a WSL repository's GitNexus index metadata in a single WSL shell call.
+pub(super) async fn read_meta_for_repo(
+    repo: &Repo,
+) -> Result<(IndexMeta, Option<SystemTime>, Option<SystemTime>), GitnexusError> {
+    let Some(wsl) = repo.wsl.as_ref() else {
+        let index_dir = repo.index_dir();
+        let meta = read_meta(&index_dir)?;
+        let written = written_at(&index_dir);
+        let shadow = std::fs::metadata(index_dir.join("lbug.shadow"))
+            .and_then(|m| m.modified())
+            .ok();
+        return Ok((meta, written, shadow));
+    };
+
+    const WSL_INSPECT_INDEX: &str = r#"
+dir="$1/.gitnexus"
+if [ -f "$dir/gitnexus.json" ]; then
+    meta="$dir/gitnexus.json"
+elif [ -f "$dir/meta.json" ]; then
+    meta="$dir/meta.json"
+else
+    printf 'NOT_INDEXED\n'
+    exit 0
+fi
+has_lbug=0
+[ -e "$dir/lbug" ] && has_lbug=1
+mtime=$(stat -c %Y "$meta" 2>/dev/null || echo 0)
+shadow=$(stat -c %Y "$dir/lbug.shadow" 2>/dev/null || echo '')
+printf 'OK\t%s\t%s\t%s\n' "$has_lbug" "$mtime" "$shadow"
+cat "$meta"
+"#;
+    let out = wsl
+        .run_with_options(
+            &[
+                "/bin/sh",
+                "-c",
+                WSL_INSPECT_INDEX,
+                "gitnexus-inspect",
+                &wsl.linux_path,
+            ],
+            &[],
+            GIT_TIMEOUT,
+            2 * 1024 * 1024,
+        )
+        .await
+        .map_err(|error| {
+            GitnexusError::other(format!("Cannot inspect WSL GitNexus index: {error}"))
+        })?;
+    if out.exit_code != Some(0) {
+        return Err(GitnexusError::unreadable());
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let (header, body) = match text.split_once('\n') {
+        Some(pair) => pair,
+        None => (text.trim(), ""),
+    };
+    if header.trim() == "NOT_INDEXED" {
+        return Err(GitnexusError::not_indexed());
+    }
+    let parts: Vec<&str> = header.split('\t').collect();
+    if parts.first().copied() != Some("OK") || parts.get(1).copied() != Some("1") {
+        return Err(GitnexusError::unreadable());
+    }
+    let written = parts
+        .get(2)
+        .and_then(|s| s.parse::<u64>().ok())
+        .filter(|secs| *secs > 0)
+        .map(|secs| std::time::UNIX_EPOCH + Duration::from_secs(secs));
+    let shadow = parts
+        .get(3)
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .filter(|secs| *secs > 0)
+        .map(|secs| std::time::UNIX_EPOCH + Duration::from_secs(secs));
+    let meta: IndexMeta = serde_json::from_str(body).map_err(|_| GitnexusError::unreadable())?;
+    Ok((meta, written, shadow))
+}
+
+pub(super) async fn written_at_for_repo(repo: &Repo) -> Option<SystemTime> {
+    if repo.wsl.is_some() {
+        read_meta_for_repo(repo).await.ok().and_then(|(_, w, _)| w)
+    } else {
+        written_at(&repo.index_dir())
+    }
+}
+
 /// Run git. The outer error means git did not run; the inner one is its stderr,
 /// in English whatever the user's language, so it can be matched.
 async fn git(cwd: &Path, args: &[&str]) -> Result<Result<String, String>, GitnexusError> {
@@ -145,10 +317,9 @@ async fn git(cwd: &Path, args: &[&str]) -> Result<Result<String, String>, Gitnex
 }
 
 fn registry_file() -> Option<PathBuf> {
-    let set = |name| std::env::var_os(name).filter(|value| !value.is_empty());
-    let home = match set("GITNEXUS_HOME") {
+    let home = match std::env::var_os("GITNEXUS_HOME").filter(|value| !value.is_empty()) {
         Some(home) => PathBuf::from(home),
-        None => PathBuf::from(set("HOME").or_else(|| set("USERPROFILE"))?).join(".gitnexus"),
+        None => crate::paths::home_dir()?.join(".gitnexus"),
     };
     Some(home.join("registry.json"))
 }
@@ -230,6 +401,7 @@ pub(crate) fn last_indexed(
     let repo = Repo {
         root: root.to_path_buf(),
         worktree: false,
+        wsl: None,
     };
     let index_dir = repo.index_dir();
     let modified = written_at(&index_dir)?;
@@ -246,9 +418,18 @@ pub async fn status(
     if reject_remote(project_path).is_err() {
         return Ok(GitnexusStatus::new(GitnexusState::Remote));
     }
-    let path = std::env::var_os("PATH");
-    let Some(binary) = runner::find_binary(settings_path, path.as_deref()) else {
-        return Ok(GitnexusStatus::new(GitnexusState::NotInstalled));
+    let wsl = crate::wsl::WslWorkspace::parse(project_path).map_err(GitnexusError::other)?;
+    let binary = if let Some(wsl) = wsl.as_ref() {
+        match runner::find_binary_in_wsl(wsl, settings_path).await {
+            Some(bin) => bin,
+            None => return Ok(GitnexusStatus::new(GitnexusState::NotInstalled)),
+        }
+    } else {
+        let path = std::env::var_os("PATH");
+        match runner::find_binary(settings_path, path.as_deref()) {
+            Some(bin) => bin,
+            None => return Ok(GitnexusStatus::new(GitnexusState::NotInstalled)),
+        }
     };
     let repo = match Repo::resolve(project_path).await {
         Ok(repo) => repo,
@@ -257,8 +438,10 @@ pub async fn status(
         }
         Err(error) => return Err(error),
     };
-    let index_dir = repo.index_dir();
-    let (analyzing, analyze_error) = analyze::state_of(&repo.root, written_at(&index_dir));
+    let meta_result = read_meta_for_repo(&repo).await;
+    let written = meta_result.as_ref().ok().and_then(|(_, w, _)| *w);
+    let cache_key = repo.cache_key();
+    let (analyzing, analyze_error) = analyze::state_of(&cache_key, written);
     let base = GitnexusStatus {
         repo_root: Some(repo.root_arg()),
         worktree: repo.worktree,
@@ -266,8 +449,8 @@ pub async fn status(
         analyze_error,
         ..GitnexusStatus::new(GitnexusState::NotIndexed)
     };
-    let meta = match read_meta(&index_dir) {
-        Ok(meta) => meta,
+    let (meta, _written, shadow_mtime) = match meta_result {
+        Ok(tuple) => tuple,
         Err(error) if error.kind == GitnexusErrorKind::NotIndexed => return Ok(base),
         Err(_) => {
             return Ok(GitnexusStatus {
@@ -276,8 +459,8 @@ pub async fn status(
             })
         }
     };
-    let (mut state, commits_behind) = compare_with_head(&repo.root, &meta.last_commit).await?;
-    if !analyzing && needs_rebuild(&binary, &repo, &index_dir).await {
+    let (mut state, commits_behind) = compare_with_head(&repo, &meta.last_commit).await?;
+    if !analyzing && needs_rebuild(&binary, &repo, shadow_mtime).await {
         state = GitnexusState::Unreadable;
     }
     Ok(GitnexusStatus {
@@ -291,10 +474,10 @@ pub async fn status(
 }
 
 async fn compare_with_head(
-    root: &Path,
+    repo: &Repo,
     indexed: &str,
 ) -> Result<(GitnexusState, Option<u32>), GitnexusError> {
-    let head = git(root, &["rev-parse", "--verify", "HEAD"]).await?;
+    let head = git_for_repo(repo, &["rev-parse", "--verify", "HEAD"]).await?;
     if head.is_ok_and(|head| head.trim() == indexed) {
         return Ok((GitnexusState::Fresh, Some(0)));
     }
@@ -303,7 +486,7 @@ async fn compare_with_head(
         return Ok((GitnexusState::Stale, None));
     }
     let range = format!("{indexed}..HEAD");
-    let count = git(root, &["rev-list", "--count", &range]).await?;
+    let count = git_for_repo(repo, &["rev-list", "--count", &range]).await?;
     Ok((
         GitnexusState::Stale,
         count.ok().and_then(|count| count.trim().parse().ok()),
@@ -314,14 +497,14 @@ async fn compare_with_head(
 /// later read then fails while GitNexus's own status still says up to date. The
 /// file also exists during normal writes, so ask the index before calling it
 /// broken, once per version of the file.
-async fn needs_rebuild(binary: &Path, repo: &Repo, index_dir: &Path) -> bool {
+async fn needs_rebuild(binary: &Path, repo: &Repo, shadow_mtime: Option<SystemTime>) -> bool {
     static PROBED: LazyLock<Mutex<HashMap<PathBuf, (SystemTime, bool)>>> =
         LazyLock::new(Default::default);
-    let shadow = index_dir.join("lbug.shadow");
-    let Ok(modified) = std::fs::metadata(&shadow).and_then(|meta| meta.modified()) else {
+    let Some(modified) = shadow_mtime else {
         return false;
     };
-    let known = PROBED.lock().unwrap().get(&shadow).copied();
+    let key = repo.cache_key();
+    let known = PROBED.lock().unwrap().get(&key).copied();
     if let Some((at, broken)) = known {
         if at == modified {
             return broken;
@@ -330,7 +513,7 @@ async fn needs_rebuild(binary: &Path, repo: &Repo, index_dir: &Path) -> bool {
     let broken = session::probe(binary, repo)
         .await
         .is_err_and(|error| error.kind == GitnexusErrorKind::Unreadable);
-    PROBED.lock().unwrap().insert(shadow, (modified, broken));
+    PROBED.lock().unwrap().insert(key, (modified, broken));
     broken
 }
 

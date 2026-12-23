@@ -7,6 +7,7 @@ import { useActiveProject } from '../../hooks/useProject'
 import { useTasks } from '../../hooks/useTasks'
 import { fuzzyMatch } from '../../lib/fuzzyMatch'
 import type { ChangeInfo, ChangeSummary } from '../../bindings'
+import { isSshProject, isWslProject } from '../../lib/projectPath'
 import { ChangeCard, deriveChangeStatus, type ChangeStatus } from './ChangeCard'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -69,13 +70,13 @@ function StatusFilterPill({
           className={[
             'h-auto gap-1.5 px-2.5 py-1.5',
             active.length > 0
-              ? 'border-blue-500/70 text-blue-300 bg-blue-900/20'
+              ? 'border-(--color-accent-border) text-(--color-accent-text) bg-(--color-accent-subtle)'
               : 'border-(--color-border-strong)/50 text-(--color-fg-muted) hover:border-(--color-fg-subtle) hover:text-(--color-fg) bg-(--color-surface-hi)/20',
           ].join(' ')}
         >
           <span>Status</span>
           {active.length > 0 && (
-            <span className="bg-blue-500 text-(--color-bg) rounded-full px-1.5 text-[10px] font-semibold leading-4">
+            <span className="bg-(--color-accent) text-(--color-accent-fg) rounded-full px-1.5 text-2xs font-semibold leading-4">
               {active.length}
             </span>
           )}
@@ -95,13 +96,13 @@ function StatusFilterPill({
               onClick={() => onToggle(opt.value)}
               className={[
                 'h-auto w-full justify-between gap-2 rounded-none border-0 px-3 py-1.5',
-                isActive ? 'text-blue-300 hover:bg-blue-900/20' : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)/40',
+                isActive ? 'text-(--color-accent-text) hover:bg-(--color-accent-subtle)' : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)/40',
               ].join(' ')}
             >
               <div className="flex items-center gap-2">
-                <span className={`w-3 h-3 rounded border flex items-center justify-center flex-shrink-0 ${isActive ? 'bg-blue-500 border-blue-500' : 'border-(--color-border-strong)'}`}>
+                <span className={`w-3 h-3 rounded border flex items-center justify-center flex-shrink-0 ${isActive ? 'bg-(--color-accent) border-(--color-accent)' : 'border-(--color-border-strong)'}`}>
                   {isActive && (
-                    <Icon name="Check" size="sm" className="text-(--color-bg)" />
+                    <Icon name="Check" size="sm" className="text-(--color-accent-fg)" />
                   )}
                 </span>
                 <span>{opt.label}</span>
@@ -138,18 +139,26 @@ export function ChangesBrowser() {
     queryFn: () => listChangeSummaries(project!),
     enabled: !!project,
     staleTime: 30_000,
+    retry: false,
   })
 
   // Listen for filesystem events from OpenSpecWatcher
   useEffect(() => {
     if (!project) return
+    let active = true
     let unlisten: (() => void) | undefined
-    listen<ChangesListChangedPayload>('changes_list_changed', event => {
+    void listen<ChangesListChangedPayload>('changes_list_changed', event => {
       if (event.payload.project === project) {
         void queryClient.invalidateQueries({ queryKey: ['openspec-change-summaries', project] })
       }
-    }).then(fn => { unlisten = fn })
-    return () => { unlisten?.() }
+    }).then(fn => {
+      if (active) unlisten = fn
+      else fn()
+    })
+    return () => {
+      active = false
+      unlisten?.()
+    }
   }, [project, queryClient])
 
   const allSummaries = useMemo(() => data?.changes ?? [], [data?.changes])
@@ -232,7 +241,7 @@ export function ChangesBrowser() {
   if (isLoading && allSummaries.length === 0) {
     return (
       <div className="h-full flex items-center justify-center">
-        <span className="w-6 h-6 rounded-full border-2 border-blue-500 border-t-transparent animate-spin block" />
+        <span className="w-6 h-6 rounded-full border-2 border-(--color-accent) border-t-transparent motion-safe:animate-spin block" />
       </div>
     )
   }
@@ -259,7 +268,7 @@ export function ChangesBrowser() {
           <p className="text-xs text-(--color-fg-subtle) mt-1">
             Run <code className="font-mono bg-(--color-surface-hi) px-1 rounded">openspec new change</code> to create one
           </p>
-          {project.startsWith('ssh://') && (
+          {(isSshProject(project) || isWslProject(project)) && (
             <Button size="xs" variant="secondary" className="mt-3" onClick={() => void refetch()}>
               Refresh changes
             </Button>
@@ -282,23 +291,23 @@ export function ChangesBrowser() {
             {archivedAll.length > 0 && ` · ${archivedAll.length} archived`}
           </p>
         </div>
-        {project.startsWith('ssh://') ? (
+        {(isSshProject(project) || isWslProject(project)) ? (
           <Button size="xs" variant="secondary" disabled={isFetching} onClick={() => void refetch()}>
             Refresh changes
           </Button>
         ) : isFetching && (
-          <span className="w-4 h-4 rounded-full border-2 border-blue-500 border-t-transparent animate-spin block" />
+          <span className="w-4 h-4 rounded-full border-2 border-(--color-accent) border-t-transparent motion-safe:animate-spin block" />
         )}
       </div>
 
       {loadError && (
-        <p role="alert" className="px-5 py-2 text-xs text-red-400 break-words border-b border-(--color-border)">
+        <p role="alert" className="px-5 py-2 text-xs text-(--color-danger-fg) break-words border-b border-(--color-border)">
           {loadError}
         </p>
       )}
 
       {beadsError && (
-        <div role="alert" className="flex items-center justify-between gap-2 px-5 py-2 text-xs bg-amber-950/30 text-amber-300 border-b border-amber-900/40">
+        <div role="alert" className="flex items-center justify-between gap-2 px-5 py-2 text-xs bg-(--color-warning-subtle) text-(--color-warning-fg) border-b border-(--color-warning)/40">
           <span className="truncate">Beads status unavailable: {beadsError}</span>
           <Button size="xs" variant="ghost" onClick={() => void refetch()}>Retry</Button>
         </div>
@@ -316,7 +325,7 @@ export function ChangesBrowser() {
             className={[
               'h-auto px-2.5 py-1 border-0 rounded-md',
               tab === 'active'
-                ? 'bg-(--color-surface) text-(--color-fg) shadow-sm'
+                ? 'bg-(--color-surface) text-(--color-fg)'
                 : 'text-(--color-fg-subtle) hover:text-(--color-fg-muted)',
             ].join(' ')}
           >
@@ -331,7 +340,7 @@ export function ChangesBrowser() {
             className={[
               'h-auto px-2.5 py-1 border-0 rounded-md',
               tab === 'archived'
-                ? 'bg-(--color-surface) text-(--color-fg) shadow-sm'
+                ? 'bg-(--color-surface) text-(--color-fg)'
                 : 'text-(--color-fg-subtle) hover:text-(--color-fg-muted)',
             ].join(' ')}
           >

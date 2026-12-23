@@ -16,6 +16,7 @@ use crate::openspec_tasks::{
 };
 use crate::settings::AppSettings;
 use crate::ssh::SshWorkspace;
+use crate::wsl::WslWorkspace;
 use serde_json::Value;
 
 // ── Data types ────────────────────────────────────────────────────────────────
@@ -408,6 +409,10 @@ pub async fn list_changes(project_path: String) -> Result<Vec<ChangeInfo>, Strin
         let manifest = remote.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await?;
         return parse_ssh_change_manifest(&manifest);
     }
+    if let Some(wsl) = WslWorkspace::parse(&project_path)? {
+        let manifest = wsl.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await?;
+        return parse_ssh_change_manifest(&manifest);
+    }
     let base = changes_dir(&project_path);
     let arch = archive_dir(&project_path);
 
@@ -464,6 +469,19 @@ pub async fn read_change_artifact(
     if let Some(remote) = SshWorkspace::parse(&project_path)? {
         check_remote_artifact(&change, &artifact)?;
         return remote
+            .text(&[
+                "sh",
+                "-c",
+                SSH_READ_ARTIFACT,
+                "openspec-artifact",
+                &change,
+                &artifact,
+            ])
+            .await;
+    }
+    if let Some(wsl) = WslWorkspace::parse(&project_path)? {
+        check_remote_artifact(&change, &artifact)?;
+        return wsl
             .text(&[
                 "sh",
                 "-c",
@@ -603,7 +621,8 @@ async fn load_change_summaries(
         Err(error) => (0, Some(error), None),
     };
 
-    let is_remote = SshWorkspace::parse(project_path)?.is_some();
+    let is_remote =
+        SshWorkspace::parse(project_path)?.is_some() || WslWorkspace::parse(project_path)?.is_some();
     let project_root = Path::new(project_path);
     let active_base = changes_dir(project_path);
     let archive_base = archive_dir(project_path);
@@ -765,6 +784,15 @@ async fn validate_open_spec(project_path: &str, change: &str) -> Result<Validati
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
             exit_code: output.exit_code.unwrap_or(-1),
         }
+    } else if let Some(wsl) = WslWorkspace::parse(project_path)? {
+        let mut command = vec!["openspec"];
+        command.extend_from_slice(&args);
+        let output = wsl.run(&command).await?;
+        CommandOutput {
+            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+            exit_code: output.exit_code.unwrap_or(-1),
+        }
     } else {
         crate::commands::external::run_subprocess(
             Path::new("openspec"),
@@ -827,6 +855,17 @@ pub(crate) async fn import_open_spec_tasks(
                 "active-only",
             ])
             .await?
+    } else if let Some(wsl) = WslWorkspace::parse(project_path)? {
+        wsl.text(&[
+            "sh",
+            "-c",
+            SSH_READ_ARTIFACT,
+            "openspec-artifact",
+            change,
+            "tasks.md",
+            "active-only",
+        ])
+        .await?
     } else {
         let tasks_path = changes_dir(project_path).join(change).join("tasks.md");
         let resolved = resolve_inside_project(Path::new(project_path), &tasks_path)
@@ -964,14 +1003,23 @@ pub async fn reconcile_tasks_checkboxes(
     if project_path.starts_with("ssh://") {
         return empty_sync_report();
     }
-    let change_slugs = active_change_slugs(project_path);
+    let wsl = WslWorkspace::parse(project_path).ok().flatten();
+    let change_slugs = if let Some(wsl) = wsl.as_ref() {
+        wsl_active_change_slugs(wsl).await
+    } else {
+        active_change_slugs(project_path)
+    };
     if change_slugs.is_empty() {
         return empty_sync_report();
     }
     match source.snapshot().await {
         Ok(snapshot) => {
             let by_change = beads_by_change_from_snapshot(&snapshot);
-            reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
+            if let Some(wsl) = wsl.as_ref() {
+                reconcile_wsl_changes_with_beads(wsl, &change_slugs, &by_change).await
+            } else {
+                reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
+            }
         }
         Err(error) => {
             let mut report = empty_sync_report();
@@ -983,7 +1031,7 @@ pub async fn reconcile_tasks_checkboxes(
 
 /// Reconcile checkboxes using an already-loaded snapshot, optionally limiting the
 /// scan to a specific set of affected change slugs.
-pub(crate) fn reconcile_tasks_checkboxes_from_snapshot(
+pub(crate) async fn reconcile_tasks_checkboxes_from_snapshot(
     project_path: &str,
     snapshot: &IssueSnapshot,
     only_changes: Option<&std::collections::HashSet<String>>,
@@ -991,7 +1039,12 @@ pub(crate) fn reconcile_tasks_checkboxes_from_snapshot(
     if project_path.starts_with("ssh://") {
         return empty_sync_report();
     }
-    let mut change_slugs = active_change_slugs(project_path);
+    let wsl = WslWorkspace::parse(project_path).ok().flatten();
+    let mut change_slugs = if let Some(wsl) = wsl.as_ref() {
+        wsl_active_change_slugs(wsl).await
+    } else {
+        active_change_slugs(project_path)
+    };
     if let Some(only) = only_changes {
         change_slugs.retain(|slug| only.contains(slug));
     }
@@ -999,7 +1052,27 @@ pub(crate) fn reconcile_tasks_checkboxes_from_snapshot(
         return empty_sync_report();
     }
     let by_change = beads_by_change_from_snapshot(snapshot);
-    reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
+    if let Some(wsl) = wsl.as_ref() {
+        reconcile_wsl_changes_with_beads(wsl, &change_slugs, &by_change).await
+    } else {
+        reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
+    }
+}
+
+async fn wsl_active_change_slugs(wsl: &WslWorkspace) -> Vec<String> {
+    let Ok(manifest) = wsl.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await else {
+        return Vec::new();
+    };
+    let Ok(changes) = parse_ssh_change_manifest(&manifest) else {
+        return Vec::new();
+    };
+    let mut change_slugs: Vec<String> = changes
+        .into_iter()
+        .filter(|c| !c.is_archived && c.has_tasks)
+        .map(|c| c.name)
+        .collect();
+    change_slugs.sort();
+    change_slugs
 }
 
 fn active_change_slugs(project_path: &str) -> Vec<String> {
@@ -1024,6 +1097,74 @@ fn active_change_slugs(project_path: &str) -> Vec<String> {
     };
     change_slugs.sort();
     change_slugs
+}
+
+async fn reconcile_wsl_changes_with_beads(
+    wsl: &WslWorkspace,
+    change_slugs: &[String],
+    by_change: &std::collections::HashMap<String, Vec<Bead>>,
+) -> SyncReport {
+    let mut report = empty_sync_report();
+    for change_id in change_slugs {
+        report.changes_scanned = report.changes_scanned.saturating_add(1);
+        if validate_change_id(change_id).is_err() {
+            continue;
+        }
+        let beads = by_change.get(change_id).map(Vec::as_slice).unwrap_or(&[]);
+        let content = match wsl
+            .text(&[
+                "sh",
+                "-c",
+                SSH_READ_ARTIFACT,
+                "openspec-artifact",
+                change_id,
+                "tasks.md",
+                "active-only",
+            ])
+            .await
+        {
+            Ok(c) => c,
+            Err(_) => continue,
+        };
+        let tasks = parse_tasks(&content);
+        let plan = plan_sync(change_id, &tasks, beads);
+        if plan.ticks.is_empty() {
+            report.lines_already_correct = report
+                .lines_already_correct
+                .saturating_add(plan.already_correct);
+            report.issues_unmatched = report.issues_unmatched.saturating_add(plan.unmatched);
+            report.differences.extend(plan.differences);
+            continue;
+        }
+        let updated = match String::from_utf8(tick(&content, &plan.ticks)) {
+            Ok(text) => text,
+            Err(error) => {
+                report
+                    .errors
+                    .push(format!("{change_id}/tasks.md: invalid UTF-8: {error}"));
+                continue;
+            }
+        };
+        let rel = format!("openspec/changes/{change_id}/tasks.md");
+        match wsl.write_relative_file_atomic(&rel, &updated).await {
+            Ok(()) => {
+                report.lines_flipped = report
+                    .lines_flipped
+                    .saturating_add(u32::try_from(plan.ticks.len()).unwrap_or(u32::MAX));
+                report.lines_already_correct = report
+                    .lines_already_correct
+                    .saturating_add(plan.already_correct);
+                report.issues_unmatched = report.issues_unmatched.saturating_add(plan.unmatched);
+                report.differences.extend(plan.differences);
+            }
+            Err(error) => {
+                report
+                    .errors
+                    .push(format!("{change_id}/tasks.md: write failed: {error}"));
+            }
+        }
+    }
+    report
 }
 
 fn empty_sync_report() -> SyncReport {

@@ -3,9 +3,16 @@ import { QueryClient } from '@tanstack/react-query'
 import { invalidateChangedTasks, invalidateProjectData } from './projectInvalidation'
 
 describe('project reconciliation', () => {
-  it('refreshes issue-derived caches and preserves another project and unrelated state', async () => {
+  it('refreshes all Beads and OpenSpec caches and preserves another project and unrelated state', async () => {
     const client = new QueryClient()
-    const families = ['tasks', 'task', 'task-history', 'doltHistory', 'task-summaries', 'task-counts', 'store-health', 'lineage-deps', 'lineage-dependents', 'dep-graph', 'epicSnapshot', 'epicChildren', 'openspec-change-summaries', 'openspec-beads-progress', 'openspec-dependencies', 'openspec-progress', 'openspec-changes', 'openspec-artifact', 'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'search', 'breadcrumb-titles', 'human-queue']
+    const families = [
+      'tasks', 'task', 'task-history', 'doltHistory', 'task-summaries', 'task-counts', 'store-health',
+      'lineage-deps', 'lineage-dependents', 'dep-graph', 'epicSnapshot', 'epicChildren',
+      'ready-issues', 'progress-dashboard', 'reviews',
+      'openspec-change-summaries', 'openspec-beads-progress', 'openspec-dependencies', 'openspec-progress',
+      'openspec-changes', 'openspec-artifact', 'openspec-doc', 'openspec-specs',
+      'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'search', 'breadcrumb-titles', 'human-queue',
+    ]
     for (const family of families) {
       client.setQueryData([family, '/one', 'issue'], 'cached')
       client.setQueryData([family, '/two', 'issue'], 'cached')

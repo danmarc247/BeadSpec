@@ -96,9 +96,31 @@ pub(crate) fn canonical_path(path: &str) -> Result<String, String> {
     if let Some(remote) = crate::ssh::SshWorkspace::parse(path)? {
         return Ok(remote.to_string());
     }
+    if let Some(wsl) = crate::wsl::WslWorkspace::parse(path)? {
+        return Ok(wsl.to_string());
+    }
     std::fs::canonicalize(path)
         .map(|path| path.to_string_lossy().into_owned())
         .map_err(|error| format!("Invalid project path: {error}"))
+}
+
+#[cfg(test)]
+mod path_tests {
+    use super::*;
+
+    #[test]
+    fn canonical_path_normalizes_wsl_variants_to_single_identity() {
+        let expected = r"\\wsl.localhost\Ubuntu\home\alice\harbor";
+        for input in [
+            r"\\wsl.localhost\Ubuntu\home\alice\harbor",
+            r"\\wsl$\Ubuntu\home\alice\harbor\",
+            r"\\?\UNC\wsl.localhost\Ubuntu\home\alice\harbor",
+            "//wsl.localhost/Ubuntu/home/alice/harbor",
+            "wsl://Ubuntu/home/alice/harbor",
+        ] {
+            assert_eq!(canonical_path(input).unwrap(), expected, "input={input}");
+        }
+    }
 }
 
 #[cfg(all(test, unix))]

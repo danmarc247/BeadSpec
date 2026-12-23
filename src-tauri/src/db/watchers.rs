@@ -56,40 +56,97 @@ impl OpenSpecWatcher {
 
         let (tx, mut rx) = mpsc::channel::<()>(16);
 
-        std::thread::spawn(move || {
-            let mut watcher =
-                match notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
-                    if let Ok(event) = res {
-                        if matches!(
-                            event.kind,
-                            EventKind::Create(_) | EventKind::Remove(_) | EventKind::Modify(_)
-                        ) {
-                            // Only react to .md files or directory-level events (no extension)
-                            // to avoid noise from editor swap/temp files.
-                            let relevant = event.paths.iter().any(|p| {
-                                matches!(p.extension().and_then(|e| e.to_str()), Some("md") | None)
-                            });
-                            if relevant {
-                                let _ = tx.try_send(());
+        if let Ok(Some(wsl)) = crate::wsl::WslWorkspace::parse(&project) {
+            // Windows `notify` / ReadDirectoryChangesW accepts \\wsl.localhost paths
+            // without error but emits zero events across the 9P boundary. Run a
+            // lightweight tethered watcher inside WSL that exits when stdin closes.
+            std::thread::spawn(move || {
+                use std::io::{BufRead, BufReader};
+                while running_watch.load(Ordering::SeqCst) {
+                    let Ok((mut child, tether)) = wsl.spawn_tethered_openspec_watcher() else {
+                        return;
+                    };
+                    let Some(stdout) = child.stdout.take() else {
+                        drop(tether);
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        return;
+                    };
+                    let tx_reader = tx.clone();
+                    let reader = std::thread::spawn(move || {
+                        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                            if !line.trim().is_empty() {
+                                let _ = tx_reader.try_send(());
                             }
                         }
+                    });
+                    while running_watch.load(Ordering::SeqCst) {
+                        match child.try_wait() {
+                            Ok(Some(_)) | Err(_) => break,
+                            Ok(None) => std::thread::sleep(Duration::from_millis(200)),
+                        }
                     }
-                }) {
-                    Ok(w) => w,
-                    Err(_) => return,
-                };
+                    // Closing stdin tells the WSL watcher loop to kill its child and exit.
+                    // Wait briefly for clean Linux teardown before force-killing wsl.exe.
+                    drop(tether);
+                    let deadline = std::time::Instant::now() + Duration::from_secs(2);
+                    let mut exited = false;
+                    while std::time::Instant::now() < deadline {
+                        if matches!(child.try_wait(), Ok(Some(_)) | Err(_)) {
+                            exited = true;
+                            break;
+                        }
+                        std::thread::sleep(Duration::from_millis(50));
+                    }
+                    if !exited {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                    }
+                    let _ = reader.join();
+                    if running_watch.load(Ordering::SeqCst) {
+                        std::thread::sleep(Duration::from_secs(3));
+                    }
+                }
+            });
+        } else {
+            std::thread::spawn(move || {
+                let mut watcher =
+                    match notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+                        if let Ok(event) = res {
+                            if matches!(
+                                event.kind,
+                                EventKind::Create(_) | EventKind::Remove(_) | EventKind::Modify(_)
+                            ) {
+                                // Only react to .md files or directory-level events (no extension)
+                                // to avoid noise from editor swap/temp files.
+                                let relevant = event.paths.iter().any(|p| {
+                                    matches!(
+                                        p.extension().and_then(|e| e.to_str()),
+                                        Some("md") | None
+                                    )
+                                });
+                                if relevant {
+                                    let _ = tx.try_send(());
+                                }
+                            }
+                        }
+                    }) {
+                        Ok(w) => w,
+                        Err(_) => return,
+                    };
 
-            if watcher
-                .watch(&changes_dir, RecursiveMode::Recursive)
-                .is_err()
-            {
-                return;
-            }
+                if watcher
+                    .watch(&changes_dir, RecursiveMode::Recursive)
+                    .is_err()
+                {
+                    return;
+                }
 
-            while running_watch.load(Ordering::SeqCst) {
-                std::thread::sleep(Duration::from_millis(200));
-            }
-        });
+                while running_watch.load(Ordering::SeqCst) {
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+            });
+        }
 
         tokio::spawn(async move {
             while rx.recv().await.is_some() {
@@ -139,9 +196,7 @@ impl WatcherRegistry {
 
     /// Connection commands share a gate so disconnect cannot race journal opt-in registration.
     pub fn lifecycle_gate(&self, project: &str) -> Arc<tokio::sync::Mutex<()>> {
-        let key = std::fs::canonicalize(project)
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_else(|_| project.into());
+        let key = crate::db::pool::canonical_path(project).unwrap_or_else(|_| project.into());
         self.lifecycle
             .lock()
             .unwrap()
@@ -156,9 +211,7 @@ impl WatcherRegistry {
         poll: PollHandle,
         openspec_watch: OpenSpecWatchHandle,
     ) {
-        let project_path = std::fs::canonicalize(&project_path)
-            .map(|path| path.to_string_lossy().into_owned())
-            .unwrap_or(project_path);
+        let project_path = crate::db::pool::canonical_path(&project_path).unwrap_or(project_path);
         self.stop_project(&project_path);
         if let Ok(mut map) = self.inner.lock() {
             map.insert(project_path, (poll, openspec_watch));
@@ -167,9 +220,8 @@ impl WatcherRegistry {
 
     /// Stop and remove the handles for a project.
     pub fn stop_project(&self, project_path: &str) {
-        let canonical = std::fs::canonicalize(project_path)
-            .map(|path| path.to_string_lossy().into_owned())
-            .unwrap_or_else(|_| project_path.into());
+        let canonical =
+            crate::db::pool::canonical_path(project_path).unwrap_or_else(|_| project_path.into());
         if let Ok(mut map) = self.inner.lock() {
             if let Some((poll, openspec_watch)) = map.remove(&canonical) {
                 poll.stop();
