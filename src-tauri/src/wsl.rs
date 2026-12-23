@@ -182,7 +182,10 @@ impl WslWorkspace {
         timeout: Duration,
         limit: usize,
     ) -> Result<ManagedOutput, String> {
-        let argv = wsl_exec_argv(&self.distro, "/bin/sh", &[])?;
+        // The shell reads the script from its input and ends in WSL when the time is over.
+        let shell = crate::process::time_limited(&["/bin/sh"], timeout);
+        let shell: Vec<&str> = shell.iter().map(String::as_str).collect();
+        let argv = wsl_exec_argv(&self.distro, "/bin/sh", &shell[1..])?;
         if !cfg!(windows) {
             return Err("WSL workspaces require Windows with wsl.exe installed".into());
         }

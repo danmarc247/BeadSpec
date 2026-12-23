@@ -42,6 +42,27 @@ pub(crate) fn tethered_script(command: &str) -> String {
     )
 }
 
+/// `args` as a command that ends after `limit`, for another computer or a WSL distribution.
+/// Stopping `ssh` or `wsl.exe` here does not stop what they started there. The grace period
+/// lets the caller report its own timeout first.
+pub(crate) fn time_limited(args: &[&str], limit: std::time::Duration) -> Vec<String> {
+    const GRACE_SECONDS: u64 = 2;
+    // `timeout` also ends the programs that the command started. macOS has none.
+    const SCRIPT: &str = "n=$1; shift; \
+        if timeout -k 5 5 true 2>/dev/null; then exec timeout -k 5 \"$n\" \"$@\"; fi; \
+        exec 3<&0; \"$@\" <&3 3<&- & p=$!; exec 3<&-; \
+        ( c=; trap 'kill \"$c\"; exit 0' TERM; \
+        sleep \"$n\" & c=$!; wait \"$c\"; kill \"$p\"; \
+        sleep 5 & c=$!; wait \"$c\"; kill -9 \"$p\" ) </dev/null >/dev/null 2>&1 & t=$!; \
+        wait \"$p\"; s=$?; kill \"$t\" 2>/dev/null; exit \"$s\"";
+    let seconds = (limit.as_secs() + GRACE_SECONDS).to_string();
+    ["sh", "-c", SCRIPT, "sh", &seconds]
+        .iter()
+        .chain(args)
+        .map(|part| (*part).to_owned())
+        .collect()
+}
+
 /// Ends one program when this value is dropped or BeadSpec ends in any way, even when killed.
 /// Programs started by that one go on: `bd serve` starts a database server that the user's
 /// own `bd` and other windows share.
@@ -137,6 +158,73 @@ mod tests {
             .unwrap();
         for output in [std, tokio] {
             assert_eq!(String::from_utf8_lossy(&output.stdout), "0", "{output:?}");
+        }
+    }
+}
+
+#[cfg(all(test, unix))]
+mod time_limit_tests {
+    use super::time_limited;
+    use std::io::Write;
+    use std::os::unix::fs::PermissionsExt;
+    use std::process::{Command, Output, Stdio};
+    use std::time::{Duration, Instant};
+
+    /// Runs the command as the other computer would, with or without the program `timeout`.
+    fn run(args: &[&str], limit: Duration, has_timeout: bool, input: &str) -> Output {
+        let folder = tempfile::tempdir().unwrap();
+        let mut path = std::env::var("PATH").unwrap();
+        if !has_timeout {
+            let fake = folder.path().join("timeout");
+            std::fs::write(&fake, "#!/bin/sh\nexit 127\n").unwrap();
+            std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+            path = format!("{}:{path}", folder.path().display());
+        }
+        let command = time_limited(args, limit);
+        let mut child = Command::new(&command[0])
+            .args(&command[1..])
+            .env("PATH", path)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut stdin = child.stdin.take().unwrap();
+        stdin.write_all(input.as_bytes()).unwrap();
+        drop(stdin);
+        child.wait_with_output().unwrap()
+    }
+
+    #[test]
+    fn a_command_keeps_its_input_output_and_exit_code() {
+        for has_timeout in [true, false] {
+            let script = "cat; printf '%s' \"$1\"; echo problem >&2; exit 7";
+            let args = ["sh", "-c", script, "sh", "it's $HOME; *\nend"];
+            let start = Instant::now();
+            let output = run(&args, Duration::from_secs(60), has_timeout, "input ");
+            assert_eq!(output.status.code(), Some(7));
+            let stdout = String::from_utf8(output.stdout).unwrap();
+            assert_eq!(stdout, "input it's $HOME; *\nend");
+            assert_eq!(output.stderr, b"problem\n");
+            assert!(start.elapsed() < Duration::from_secs(30), "waited");
+
+            let missing = run(
+                &["no-such-program-x"],
+                Duration::from_secs(60),
+                has_timeout,
+                "",
+            );
+            assert_eq!(missing.status.code(), Some(127));
+        }
+    }
+
+    #[test]
+    fn a_command_ends_after_its_time_also_when_nobody_waits_for_it() {
+        for has_timeout in [true, false] {
+            let start = Instant::now();
+            let output = run(&["sleep", "300"], Duration::ZERO, has_timeout, "");
+            assert!(!output.status.success());
+            assert!(start.elapsed() < Duration::from_secs(60));
         }
     }
 }

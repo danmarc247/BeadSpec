@@ -135,7 +135,7 @@ impl SshWorkspace {
             .await
             .map_err(|_| "Timed out waiting for an SSH connection slot")?
             .map_err(|_| "SSH connections are shutting down")?;
-        let ssh_args = self.command_args(args)?;
+        let ssh_args = self.limited_command_args(args, timeout)?;
         let ssh_args: Vec<&str> = ssh_args.iter().map(String::as_str).collect();
         let cwd = std::env::temp_dir();
         let output = spawn_managed_full("ssh", &ssh_args, &cwd, timeout, &[], limit, input)
@@ -149,6 +149,17 @@ impl SshWorkspace {
             ));
         }
         Ok(output)
+    }
+
+    /// Like `command_args`, for a command that ends there after `timeout`.
+    fn limited_command_args(
+        &self,
+        args: &[&str],
+        timeout: Duration,
+    ) -> Result<Vec<String>, String> {
+        let limited = crate::process::time_limited(args, timeout);
+        let limited: Vec<&str> = limited.iter().map(String::as_str).collect();
+        self.command_args(&limited)
     }
 
     /// Arguments for `ssh` that run one command in this folder.
@@ -267,6 +278,29 @@ mod tests {
         ] {
             assert!(SshWorkspace::parse(address).is_err(), "{address}");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_remote_command_ends_without_the_connection() {
+        let temp = tempfile::tempdir().unwrap();
+        let address = format!("ssh://host{}", temp.path().display());
+        let target = SshWorkspace::parse(&address).unwrap().unwrap();
+        let run = |args: &[&str]| {
+            let args = target.limited_command_args(args, Duration::ZERO).unwrap();
+            let command = args.last().unwrap();
+            let output = std::process::Command::new("sh")
+                .args(["-c", command])
+                .output();
+            output.unwrap()
+        };
+        assert_eq!(
+            run(&["printf", "%s", "it's \"$HOME\""]).stdout,
+            b"it's \"$HOME\""
+        );
+        let start = std::time::Instant::now();
+        assert!(!run(&["sleep", "300"]).status.success());
+        assert!(start.elapsed() < Duration::from_secs(60));
     }
 
     #[cfg(unix)]
