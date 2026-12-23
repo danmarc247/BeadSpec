@@ -1,5 +1,15 @@
-import type { ChangeInfo, HistoryEntry, Task, TaskDetail } from '../bindings'
+import type {
+  ChangeInfo,
+  HistoryEntry,
+  Task,
+  TaskCounts,
+  TaskDetail,
+  TaskFilters,
+  TaskSummariesResponse,
+  TasksPageResponse,
+} from '../bindings'
 import { historyOf } from './data'
+import { filterTasks } from './filterTasks'
 import { loadChanges, loadTasks } from './sample'
 import type { DemoOptions } from './options'
 import { fail } from './ipc'
@@ -18,6 +28,11 @@ export class DemoProject {
   private readonly idsByLabel = new Map<string, Set<string>>()
   private readonly comments = new Map<string, HistoryEntry[]>()
   private created = 0
+  private _revision = 1
+
+  get revision(): number {
+    return this._revision
+  }
 
   constructor({ scenario, issues, changes, requirements }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements'>) {
     const documents = new Map<string, Record<string, string>>()
@@ -64,6 +79,66 @@ export class DemoProject {
     return task.dependencies.filter(id => this.get(id).status !== 'closed')
   }
 
+  queryPage(
+    filters: TaskFilters | null,
+    statusFilter: string[] | null,
+    labelFilter: string[] | null,
+    sortCol: string | null,
+    sortDir: string | null,
+    offset: number,
+    limit: number,
+  ): TasksPageResponse {
+    const all = filterTasks(this.tasks.values(), filters, statusFilter, labelFilter, sortCol, sortDir)
+    const start = Math.min(offset, all.length)
+    const end = Math.min(start + limit, all.length)
+    return {
+      tasks: all.slice(start, end).map(toTask),
+      total_count: all.length,
+      offset,
+      limit,
+      has_more: end < all.length,
+      revision: this._revision,
+    }
+  }
+
+  summaries(ids: string[]): TaskSummariesResponse {
+    const seen = new Set<string>()
+    const tasks: TaskSummariesResponse['tasks'] = []
+    const missing: string[] = []
+    for (const id of ids) {
+      if (seen.has(id)) continue
+      seen.add(id)
+      const found = this.tasks.get(id)
+      if (!found || found.status === 'deleted') {
+        missing.push(id)
+        continue
+      }
+      tasks.push({
+        id: found.id,
+        title: found.title,
+        status: found.status,
+        priority: found.priority,
+        task_type: found.task_type,
+        dependencies: [...found.dependencies],
+        dependents: [...found.dependents],
+      })
+    }
+    return { revision: this._revision, tasks, missing }
+  }
+
+  counts(labels: string[] = []): TaskCounts {
+    const by_status: Record<string, number> = {}
+    const by_priority: Record<number, number> = {}
+    let total = 0
+    for (const task of this.tasks.values()) {
+      if (task.status === 'deleted') continue
+      if (!labels.every(label => task.labels.includes(label))) continue
+      total += 1
+      by_status[task.status] = (by_status[task.status] ?? 0) + 1
+      by_priority[task.priority] = (by_priority[task.priority] ?? 0) + 1
+    }
+    return { revision: this._revision, total, by_status, by_priority }
+  }
   create(title: string, description: string | null, priority: number | null, type: string | null): string {
     const now = new Date().toISOString()
     const id = `harbor-n${++this.created}`
@@ -71,6 +146,7 @@ export class DemoProject {
       id, title, description, status: 'open', priority: priority ?? 2, task_type: type ?? 'task', assignee: null,
       labels: [], dependencies: [], dependents: [], created_at: now, updated_at: now, worker: null,
     })
+    this._revision += 1
     return id
   }
 
@@ -82,6 +158,7 @@ export class DemoProject {
       other.dependents = other.dependents.filter(x => x !== id)
     }
     this.tasks.delete(id)
+    this._revision += 1
   }
 
   setField(id: string, field: string, value: string) {
@@ -90,18 +167,21 @@ export class DemoProject {
     else if (field === 'title' || field === 'description' || field === 'assignee' || field === 'status') task[field] = value
     else fail(`Unsupported field: ${field}`)
     task.updated_at = new Date().toISOString()
+    this._revision += 1
   }
 
   addLabel(id: string, label: string) {
     const task = this.get(id)
     if (!task.labels.includes(label)) task.labels = [...task.labels, label].sort()
     this.index(label, id)
+    this._revision += 1
   }
 
   removeLabel(id: string, label: string) {
     const task = this.get(id)
     task.labels = task.labels.filter(l => l !== label)
     this.idsByLabel.get(label)?.delete(id)
+    this._revision += 1
   }
 
   link(blockedId: string, blockingId: string) {
@@ -109,12 +189,14 @@ export class DemoProject {
     if (blocked.dependencies.includes(blockingId)) return
     blocked.dependencies = [...blocked.dependencies, blockingId]
     blocking.dependents = [...blocking.dependents, blockedId]
+    this._revision += 1
   }
 
   unlink(blockedId: string, blockingId: string) {
     const [blocked, blocking] = [this.get(blockedId), this.get(blockingId)]
     blocked.dependencies = blocked.dependencies.filter(id => id !== blockingId)
     blocking.dependents = blocking.dependents.filter(id => id !== blockedId)
+    this._revision += 1
   }
 
   comment(id: string, body: string) {
@@ -126,6 +208,7 @@ export class DemoProject {
       actor: 'me', timestamp, entry_type: 'comment', body,
     })
     this.comments.set(id, added)
+    this._revision += 1
   }
 
   history(id: string): HistoryEntry[] {

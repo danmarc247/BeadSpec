@@ -64,18 +64,34 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     probeDoltHealth: () => (scenario === 'recovery' ? unhealthy : { ...unhealthy, health: { kind: 'ok' }, orphans: [] }),
     attemptDoltRecovery: (_path, force) =>
       force ? { outcome: 'success', port: 3307 } : { outcome: 'still_unsafe', reason: 'Clients are connected' },
+    getStoreHealth: () => ({
+      supported: true,
+      store_size_kb: 4096,
+      issue_count: project.tasks.size,
+      needs_gc: false,
+      recommended_command: null,
+      reason: null,
+    }),
 
     // Issues
     listTasks: (_path, filters, statusFilter, labelFilter, sortCol, sortDir) => {
       if (scenario === 'loading') return never
       if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
       const tasks = filterTasks(project.tasks.values(), filters, statusFilter, labelFilter, sortCol, sortDir)
-      return { tasks: tasks.map(toTask), total_count: tasks.length }
+      return { tasks: tasks.map(toTask), total_count: tasks.length, revision: project.revision }
+    },
+    listTasksPage: (_path, filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit) => {
+      if (scenario === 'loading') return never
+      if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
+      return project.queryPage(filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit)
     },
     getTask: (_path, id) => {
       const { worker: _worker, ...detail } = project.get(id)
       return detail
     },
+    getTaskSummaries: (_path, ids) => project.summaries(ids),
+    getTaskCounts: (_path, labels) => project.counts(labels ?? []),
+    getIssueRevision: () => project.revision,
     getTaskHistory: (_path, id) => project.history(id),
     searchTasks: (_path, query) => {
       const filters = { status: [], priority: [], labels: [], search: query }
@@ -168,6 +184,35 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
 
     // OpenSpec
     listChanges: () => (scenario === 'error' ? fail('Could not read openspec/changes') : project.changes),
+    listChangeSummaries: () => {
+      if (scenario === 'loading') return never
+      if (scenario === 'error') return fail('Could not read openspec/changes')
+      const depLinks = (slug: string) => slug === 'add-berth-reservations'
+        ? { upstream: [{ slug: 'upgrade-postgres', epic_id: 'harbor-c0e' }], downstream: [{ slug: 'offline-tablets', epic_id: 'harbor-q8c' }] }
+        : { upstream: [], downstream: [] }
+      return {
+        revision: project.revision,
+        beads_error: null,
+        changes: project.changes.map(info => {
+          const tasks = info.has_tasks
+            ? { state: 'counted' as const, ...project.changeProgress(info.name) }
+            : { state: 'missing' as const }
+          const issues = project.labelled(`openspec:${info.slug}`)
+          const children = issues.filter(t => t.task_type !== 'epic' && t.task_type !== 'feature')
+          const epic_id = issues.find(t => t.task_type === 'epic')?.id ?? null
+          const beads = epic_id || children.length > 0
+            ? {
+                state: 'imported' as const,
+                done: children.filter(t => t.status === 'closed').length,
+                total: children.length,
+                epic_id,
+                ...depLinks(info.slug),
+              }
+            : { state: 'not_imported' as const }
+          return { info, tasks, beads }
+        }),
+      }
+    },
     readChangeArtifact: (_path, name, artifact) => project.document(name, artifact),
     getChangeProgress: (_path, name) => project.changeProgress(name),
     getChangeBeadsProgress: (_path, slug) => {

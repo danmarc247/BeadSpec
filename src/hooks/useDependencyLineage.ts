@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { commands, unwrap } from '../ipc'
+import { getTaskSummaries } from '../ipc'
 import { useActiveProject } from './useProject'
-import type { TaskDetail } from '../bindings'
 
 export interface TaskSummary {
   id: string
@@ -19,16 +18,8 @@ export interface LineageResult {
 }
 
 /**
- * Fetches dependency lineage for a single ready-task row.
- *
- * - Only fires when `options.enabled` is true (tied to IntersectionObserver).
- * - Returns `unblockedBy` = closed direct dependencies,
- *   `unblocks` = all direct dependents (fetched for title/status).
- * - Sets staleTime: 60_000 so repeated scrolling doesn't re-fetch within a session.
- *
- * NOTE: TaskDetail.dependencies and .dependents are string[] (IDs only).
- * We fetch TaskDetail for each dep/dependent ID to resolve title and status.
- * TanStack Query deduplicates concurrent fetches and caches results.
+ * Fetches dependency lineage for a single ready-task row using batched
+ * `get_task_summaries` reads over the shared Rust snapshot (0 `bd show` calls).
  */
 export function useLineageForTask(
   taskId: string,
@@ -37,59 +28,38 @@ export function useLineageForTask(
   const project = useActiveProject()
   const enabled = options.enabled && !!project && !!taskId
 
-  // Step 1: fetch this task's detail to get its dependency/dependent ID lists
-  const { data: taskDetail, isLoading: loadingDetail } = useQuery<TaskDetail>({
-    queryKey: ['task', project, taskId],
-    queryFn: () => unwrap(commands.getTask(project!, taskId)),
+  const { data, isLoading } = useQuery({
+    queryKey: ['task-summaries', project, 'lineage', taskId],
+    queryFn: async () => {
+      const selfRes = await getTaskSummaries(project!, [taskId])
+      const self = selfRes.tasks[0]
+      if (!self) return { unblockedBy: [] as TaskSummary[], unblocks: [] as TaskSummary[] }
+      const neighborIds = [...new Set([...self.dependencies, ...self.dependents])]
+      if (neighborIds.length === 0) {
+        return { unblockedBy: [] as TaskSummary[], unblocks: [] as TaskSummary[] }
+      }
+      const neighborsRes = await getTaskSummaries(project!, neighborIds)
+      const byId = new Map(neighborsRes.tasks.map(t => [t.id, t]))
+
+      const unblockedBy: TaskSummary[] = self.dependencies
+        .map(id => byId.get(id))
+        .filter((d): d is NonNullable<typeof d> => d !== undefined && d.status === 'closed')
+        .map(d => ({ id: d.id, title: d.title, status: d.status, priority: d.priority }))
+
+      const unblocks: TaskSummary[] = self.dependents
+        .map(id => byId.get(id))
+        .filter((d): d is NonNullable<typeof d> => d !== undefined)
+        .map(d => ({ id: d.id, title: d.title, status: d.status, priority: d.priority }))
+
+      return { unblockedBy, unblocks }
+    },
     enabled,
     staleTime: 60_000,
   })
 
-  const dependencyIds = taskDetail?.dependencies ?? []
-  const dependentIds = taskDetail?.dependents ?? []
-
-  // Step 2: fetch TaskDetail for each dependency to resolve title + status
-  const { data: depDetails = [], isLoading: loadingDeps } = useQuery<TaskDetail[]>({
-    queryKey: ['lineage-deps', project, taskId, dependencyIds.join(',')],
-    queryFn: async () => {
-      if (!dependencyIds.length) return []
-      const results = await Promise.all(
-        dependencyIds.map(id =>
-          unwrap(commands.getTask(project!, id)).catch(() => null)
-        )
-      )
-      return results.filter((r): r is TaskDetail => r !== null)
-    },
-    enabled: enabled && dependencyIds.length > 0,
-    staleTime: 60_000,
-  })
-
-  // Step 3: fetch TaskDetail for each dependent to resolve title + status
-  const { data: dependentDetails = [], isLoading: loadingDependents } = useQuery<TaskDetail[]>({
-    queryKey: ['lineage-dependents', project, taskId, dependentIds.join(',')],
-    queryFn: async () => {
-      if (!dependentIds.length) return []
-      const results = await Promise.all(
-        dependentIds.map(id =>
-          unwrap(commands.getTask(project!, id)).catch(() => null)
-        )
-      )
-      return results.filter((r): r is TaskDetail => r !== null)
-    },
-    enabled: enabled && dependentIds.length > 0,
-    staleTime: 60_000,
-  })
-
-  // Filter: unblockedBy = closed dependencies only
-  const unblockedBy: TaskSummary[] = depDetails
-    .filter(d => d.status === 'closed')
-    .map(d => ({ id: d.id, title: d.title, status: d.status, priority: d.priority }))
-
-  // unblocks = all dependents (regardless of status)
-  const unblocks: TaskSummary[] = dependentDetails
-    .map(d => ({ id: d.id, title: d.title, status: d.status, priority: d.priority }))
-
-  const isLoading = loadingDetail || loadingDeps || loadingDependents
-
-  return { unblockedBy, unblocks, isLoading }
+  return {
+    unblockedBy: data?.unblockedBy ?? [],
+    unblocks: data?.unblocks ?? [],
+    isLoading,
+  }
 }

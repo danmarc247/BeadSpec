@@ -17,6 +17,7 @@ export interface GroupedSection {
 
 const STATUS_ORDER = ['open', 'in_progress', 'blocked', 'closed'] as const
 const PRIORITY_LABELS: Record<number, string> = {
+  0: 'P0 Critical',
   1: 'P1 Critical',
   2: 'P2 High',
   3: 'P3 Medium',
@@ -38,15 +39,20 @@ export function groupTasks(tasks: Task[], config: GroupConfig): GroupedSection[]
     const { field } = config
 
     if (field === 'status') {
-      return STATUS_ORDER.map(status => ({
+      const canonical = new Set<string>(STATUS_ORDER)
+      const extras = [...new Set(tasks.map(t => t.status).filter(s => s && !canonical.has(s)))].sort()
+      const statuses = [...STATUS_ORDER, ...extras]
+      return statuses.map(status => ({
         key: status,
-        label: status.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase()),
+        label: status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
         tasks: tasks.filter(t => t.status === status),
       }))
     }
 
     if (field === 'priority') {
-      const priorities = [1, 2, 3, 4]
+      const base = new Set<number>([1, 2, 3, 4])
+      const extras = [...new Set(tasks.map(t => t.priority).filter(p => !base.has(p)))]
+      const priorities = [...base, ...extras].sort((a, b) => a - b)
       return priorities.map(p => ({
         key: String(p),
         label: PRIORITY_LABELS[p] ?? `P${p}`,

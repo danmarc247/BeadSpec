@@ -1,3 +1,4 @@
+use crate::commands::read::Task;
 use crate::db::pool::ProjectRegistry;
 use std::sync::Arc;
 use tauri::State;
@@ -13,7 +14,7 @@ pub struct WorkerFinding {
     pub created_at: String,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct WorkerProvenance {
     pub worker: String,
     pub notes_first_line: String,
@@ -58,24 +59,19 @@ pub(crate) fn is_unresolved_worker_finding_row(status: &str, issue_type: &str) -
     status != "closed" && status != "deleted" && issue_type != "deleted"
 }
 
-fn worker_findings_from_issues(issues: &[serde_json::Value]) -> Vec<WorkerFinding> {
-    let mut findings: Vec<_> = issues
-        .iter()
-        .filter_map(|issue| {
-            let status = issue["status"].as_str().unwrap_or_default();
-            let issue_type = issue["issue_type"].as_str().unwrap_or_default();
-            if !is_unresolved_worker_finding_row(status, issue_type) {
-                return None;
-            }
-            let provenance = parse_worker_provenance(issue["notes"].as_str().unwrap_or_default())?;
+fn worker_findings<'a>(tasks: impl Iterator<Item = &'a Task>) -> Vec<WorkerFinding> {
+    let mut findings: Vec<_> = tasks
+        .filter(|task| is_unresolved_worker_finding_row(&task.status, &task.task_type))
+        .filter_map(|task| {
+            let provenance = task.worker_provenance.clone()?;
             Some(WorkerFinding {
-                issue_id: issue["id"].as_str().unwrap_or_default().to_string(),
-                title: issue["title"].as_str().unwrap_or_default().to_string(),
+                issue_id: task.id.clone(),
+                title: task.title.clone(),
                 worker: provenance.worker,
-                priority: issue["priority"].as_i64().unwrap_or(2) as i32,
-                status: status.to_string(),
+                priority: task.priority,
+                status: task.status.clone(),
                 notes_first_line: provenance.notes_first_line,
-                created_at: issue["created_at"].as_str().unwrap_or_default().to_string(),
+                created_at: task.created_at.clone(),
             })
         })
         .collect();
@@ -94,7 +90,8 @@ pub async fn list_worker_findings(
         .get(&project_path)
         .await
         .map_err(|_| not_connected(&project_path))?;
-    Ok(worker_findings_from_issues(&source.list_issues().await?))
+    let snapshot = source.snapshot().await?;
+    Ok(worker_findings(snapshot.rows().map(|row| &row.task)))
 }
 
 #[cfg(test)]
@@ -109,7 +106,13 @@ mod tests {
             {"id":"B-newer","title":"Latest finding","status":"open","issue_type":"gate","priority":3,"notes":"Auto-filed by ruflo-test-gap on 2026-05-18\nDetails","created_at":"2026-05-18T00:00:00Z"},
             {"id":"B-unrelated","status":"open","issue_type":"task","notes":"Note: Auto-filed by ruflo-alpha on 2026-05-17"}
         ]);
-        let findings = super::worker_findings_from_issues(issues.as_array().unwrap());
+        let tasks: Vec<_> = issues
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(crate::commands::read::task_from_issue)
+            .collect();
+        let findings = super::worker_findings(tasks.iter());
         assert_eq!(
             findings
                 .iter()
