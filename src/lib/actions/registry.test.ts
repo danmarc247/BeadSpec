@@ -12,13 +12,13 @@ const issue = (id: string, more: Partial<IssueInfo> = {}): IssueInfo =>
 
 const services = (): ActionServices => ({
   apply: vi.fn(), review: vi.fn(), claim: vi.fn(), undo: vi.fn(), openIssue: vi.fn(), editDescription: vi.fn(),
-  writeComment: vi.fn(), toggleSelected: vi.fn(), copy: vi.fn(), newIssue: vi.fn(), show: vi.fn(), openSettings: vi.fn(),
+  writeComment: vi.fn(), toggleSelected: vi.fn(), copy: vi.fn(), newIssue: vi.fn(), show: vi.fn(), openSettings: vi.fn(), openSettingsPage: vi.fn(),
   openHelp: vi.fn(), openShortcuts: vi.fn(), switchProject: vi.fn(), refresh: vi.fn(),
 })
 
 const context = (more: Partial<ActionContext> = {}): ActionContext => ({
   project: { path: '/projects/harbor', name: 'harbor' }, hasBeads: true,
-  modules: { openspec: true, gascity: true, git: true, ruflo: true }, audience: 'developer', actor: 'me',
+  modules: { openspec: true, gascity: true, git: true, ruflo: true, tracker: true }, audience: 'developer', actor: 'me',
   views: ALL_VIEWS, currentView: 'all', issues: [issue('H-1')], fromSelection: false, canUndo: true,
   today: new Date(2026, 11, 23), known: () => ({ assignees: ['ann'], labels: ['dock'] }), services: services(), ...more,
 })
@@ -53,7 +53,7 @@ describe('the action list', () => {
 
   it('leaves out everything of a module that is off', () => {
     const owned = (module: ModuleId) => ACTIONS.filter(action => action.module === module)
-    for (const module of ['openspec', 'gascity', 'git', 'ruflo'] as const) {
+    for (const module of ['openspec', 'gascity', 'git', 'ruflo', 'tracker'] as const) {
       expect(owned(module).length, module).toBeGreaterThan(0)
       const offered = offeredActions(context({ modules: { ...context().modules, [module]: false } })).map(({ action }) => action)
       expect(offered.filter(action => action.module === module)).toEqual([])

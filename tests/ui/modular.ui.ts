@@ -20,8 +20,8 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText('Modules & Workspace Mode')).toBeVisible()
 
-    // Upstream task source defaults to None (always works)
-    await expect(dialog.getByRole('radio', { name: /None/ })).toHaveAttribute('aria-checked', 'true')
+    // The issue tracker is off until someone wants one
+    await expect(dialog.getByRole('switch', { name: 'Issue tracker' })).toHaveAttribute('aria-checked', 'false')
 
     await dialog.getByRole('switch', { name: 'OpenSpec' }).click()
     await dialog.getByRole('switch', { name: 'Gas City' }).click()

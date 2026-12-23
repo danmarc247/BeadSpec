@@ -18,6 +18,7 @@ import { ProcessBrowser } from '../process-browser/ProcessBrowser'
 import { MemoryBrowser } from '../memory-browser/MemoryBrowser'
 import { GasCityView } from '../gas-city/GasCityView'
 import { ProgressView } from '../progress/ProgressView'
+import { TrackerView } from '../trackers/TrackerView'
 import { RigBadge } from '../gas-city/RigBadge'
 import { GitnexusBadge } from '../gitnexus/GitnexusBadge'
 import { SessionsTab } from '../health/SessionsTab'
@@ -45,6 +46,7 @@ const PAGES: Partial<Record<TopLevelView, () => React.ReactNode>> = {
   processes: ProcessBrowser,
   memory: MemoryBrowser,
   gascity: GasCityView,
+  tracker: TrackerView,
 }
 
 export function AppLayout() {

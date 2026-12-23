@@ -130,6 +130,17 @@ Doctor needs a project that uses a Dolt server. For a project with an embedded d
       related: ['beadspec.live', 'beadspec.not-updating'],
     },
     {
+      id: 'beadspec.tracker',
+      kind: 'explain',
+      title: 'Issues in Linear, Jira, GitHub or GitLab',
+      text: `Shows which bead belongs to which issue in the tracker of your team, what is missing on either side, and what differs. It is optional: switch it on with **Issue tracker** in Settings. **None** is a full choice.
+
+BeadSpec only reads. It asks the tracker when you select **Read**, never by itself, and it changes neither beads nor issues.
+
+It needs a token that may read issues. BeadSpec keeps the token in memory until you close the app and never saves it.`,
+      keywords: ['linear', 'jira', 'github', 'gitlab', 'mapping', 'external', 'token', 'sync'],
+    },
+    {
       id: 'beadspec.memory',
       kind: 'explain',
       title: 'Memory: notes that agents keep',
@@ -148,6 +159,29 @@ Doctor needs a project that uses a Dolt server. For a project with an embedded d
       keywords: ['refresh', 'auto', 'automatic', 'update', 'sync', 'interval'],
       related: ['beadspec.not-updating'],
       shortcuts: ['refresh'],
+    },
+    {
+      id: 'beadspec.coding-agents',
+      kind: 'task',
+      title: 'Let a coding agent use BeadSpec',
+      text: {
+        manager: `Your team's coding agents can read the issues and plans you see here, and update them.
+
+1. Open Settings > Coding agents.
+2. Choose **Install** next to an agent.
+3. Read the change, and agree to it.
+
+An agent cannot decide for you: it is told to leave your decisions to you.`,
+        developer: `Settings > Coding agents sets up Claude Code, Codex, OpenCode, Antigravity and Pi. Each gets a skill and the MCP server \`beadspec-mcp\`, for your whole user account.
+
+You see the exact change first. What you wrote or edited yourself stays, unless you choose to replace it. **Remove** takes out only what BeadSpec wrote.
+
+An agent that you start with another settings folder needs a setup of its own.`,
+      },
+      keywords: ['claude code', 'codex', 'opencode', 'antigravity', 'pi', 'mcp', 'skill', 'agent', 't3 code', 'paseo', 'set up'],
+      related: ['beadspec.modules'],
+      shortcuts: ['settings'],
+      source: { label: 'Coding agents', url: `${GUIDE}/coding-agents` },
     },
     {
       id: 'beadspec.modules',

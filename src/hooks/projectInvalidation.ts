@@ -13,7 +13,7 @@ const ISSUE_QUERY_FAMILIES = new Set([
   'openspec-change-summaries', 'openspec-beads-progress', 'openspec-dependencies',
   'openspec-progress', 'openspec-changes', 'openspec-artifact', 'openspec-doc', 'openspec-specs',
   'spec-change', 'spec-review', 'spec-plan', 'spec-list',
-  'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'needs-you', 'needs-you-replies', 'needs-you-waiting',
+  'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'needs-you', 'needs-you-replies', 'needs-you-waiting', 'tracker-beads',
 ])
 
 export function isProjectDataQuery(project: string, queryKey: readonly unknown[]): boolean {

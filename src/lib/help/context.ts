@@ -15,6 +15,7 @@ export const VIEW_TOPICS: Record<TopLevelView, TopicId> = {
   processes: 'gitnexus.flows',
   memory: 'beadspec.memory',
   gascity: 'gas-city.what',
+  tracker: 'beadspec.tracker',
 }
 
 /** By the id of the tab in gas-city/tabs.ts. */

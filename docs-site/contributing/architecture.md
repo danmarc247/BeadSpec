@@ -31,6 +31,7 @@ beadspec/
 │   │   │   └── recovery.rs   # Dolt health probe and recovery
 │   │   ├── db/           # Project registry, journal sync and filesystem watchers
 │   │   ├── follow/       # Private channel through which beadspec-mcp asks the window to show something
+│   │   ├── agents/       # Sets up coding agents: skill and MCP entry, with a list of what BeadSpec wrote
 │   │   ├── mcp/          # MCP server for coding agents (the program beadspec-mcp)
 │   │   ├── notifications/ # Notification manager
 │   │   ├── recovery_log.rs # Recovery event log

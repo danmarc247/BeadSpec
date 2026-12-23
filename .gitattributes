@@ -1,2 +1,5 @@
 # The sample project is copied byte for byte and must be the same on every platform.
 test-data/** text eol=lf
+
+# Installed for coding agents and compared by hash.
+src-tauri/skills/** text eol=lf

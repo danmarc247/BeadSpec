@@ -6,6 +6,7 @@ import {
 import { filterTasks } from './filterTasks'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
+import { createAgentsHandlers } from './agents'
 import { createIssueChangeHandlers } from './issueChanges'
 import { createNeedsYouHandlers } from './needsYou'
 import { createToolsHandlers } from './tools'
@@ -14,6 +15,7 @@ import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { toTask, type DemoProject } from './project'
 import { createTraceHandlers } from './traceability'
+import { createTrackerHandlers } from './trackers'
 
 /**
  * The fake backend. To add a command, add a handler with its name from src/bindings.ts:
@@ -242,6 +244,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ...cityHandlers,
     ...createNeedsYouHandlers(options, project, cityHandlers),
     ...createToolsHandlers(options.tools, options.gitnexus),
+    ...createAgentsHandlers(options.agents),
 
     // Activity
     listRecentEvents: (_path, limit) => (scenario === 'empty' || limit === 0 ? [] : EVENTS.slice(-limit)),
@@ -329,6 +332,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       changes_scanned: project.changes.filter(c => !c.is_archived).length,
       lines_flipped: 0, lines_already_correct: 14, issues_unmatched: 0, errors: [], differences: [],
     }),
+
+    ...createTrackerHandlers(options, project),
 
     // OpenSpec reviews
     readChangeSource: (_path, change) => (scenario === 'loading' ? never : project.specs.source(change)),

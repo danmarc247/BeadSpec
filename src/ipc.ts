@@ -29,6 +29,11 @@ import type {
   TaskFilters,
   TaskSummariesResponse,
   TasksPageResponse,
+  AgentActionKind,
+  AgentActionResult,
+  AgentId,
+  AgentPlan,
+  CodingAgentsReport,
   ToolActionKind,
   ToolActionResult,
   ToolsEnvironmentReport,
@@ -213,4 +218,27 @@ export function runToolAction(
 
 export function cancelToolAction(): Promise<boolean> {
   return commands.cancelToolAction()
+}
+
+export function inspectCodingAgents(targetPath: string | null): Promise<CodingAgentsReport> {
+  return unwrap(commands.inspectCodingAgents(targetPath))
+}
+
+export function previewCodingAgentChange(
+  targetPath: string | null,
+  agentId: AgentId,
+  action: AgentActionKind,
+  replaceOwn: boolean,
+): Promise<AgentPlan> {
+  return unwrap(commands.previewCodingAgentChange(targetPath, agentId, action, replaceOwn))
+}
+
+export function applyCodingAgentChange(
+  targetPath: string | null,
+  agentId: AgentId,
+  action: AgentActionKind,
+  replaceOwn: boolean,
+  token: string,
+): Promise<AgentActionResult> {
+  return unwrap(commands.applyCodingAgentChange(targetPath, agentId, action, replaceOwn, token))
 }

@@ -57,6 +57,8 @@ Place unit tests in the same file as the code under test (in a `#[cfg(test)] mod
 
 Use `tempfile` (already a dev dependency) for filesystem fixtures.
 
+The tests of the coding agent setup (`cargo test --lib agents::`) use a temporary home folder and stand-ins that only print a version. They never start a real agent. `src/demo/agents.json` is what the Rust code returns in one of them; `UPDATE_DEMO=1` writes it again.
+
 The tests in `src-tauri/tests/mcp/` start the real `beadspec-mcp` program and talk to it over stdin and stdout. `cargo test --test mcp` runs those that need no other tools; `bun run test:integration` also runs those in `real.rs`.
 
 ### Frontend
@@ -80,7 +82,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | Option | Values (first is the default) |
 |---|---|
 | `scenario` | `default`, `no-project`, `first-run`, `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `recovery`, `bd-missing` |
-| `theme` | `dark`, `light`, `system` |
+| `theme` | `dark`, `oled`, `light`, `cream`, `system` |
 | `density` | `default`, `compact`, `comfortable` |
 | `issues` | Number of extra generated issues, such as `5000` |
 | `changes` | Number of extra generated OpenSpec changes, such as `300` |
@@ -94,6 +96,10 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `needs` | `default`, `none`, `failing`: what waits in **Needs you** |
 | `ruflo` | `on`, `off` |
+| `agents` | `mixed`, `no-server` (Settings > Coding agents without BeadSpec's MCP server) |
+| `tracker` | `off`, `none` (switched on without a tracker), `unfinished` (no address yet), `linear`, `jira`, `github`, `gitlab` |
+| `trackerState` | `ready`, `no-token`, `wrong-token`, `offline`, `rate-limited` |
+| `trackerIssues` | Number of extra generated issues in the tracker, such as `5000` |
 | `tools` | `preview`, `failing` (Settings > Tools & Updates pretends to run a command that fails) |
 | `actor` | Name used by the Focus view (`me`) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |
@@ -111,6 +117,7 @@ The code is in `src/demo/`:
 | `project.ts` | Issue and OpenSpec data in memory, loaded from `test-data/harbor/` |
 | `filterTasks.ts` | Filter rules of `list_tasks`, checked against Rust with `test-data/list-tasks-cases.json` |
 | `gascity.ts`, `gitnexus.ts`, `traceability.ts` | The invented Gas City, code index, and commits with their pull requests |
+| `trackers.ts` | The issue tracker, from the same data as the mock servers |
 | `plugins.ts` | Tauri plugin calls (settings store, window, opener) |
 | `options.ts` | The URL options |
 
@@ -160,7 +167,7 @@ To test two worktrees at the same time, give one another port: `DEMO_PORT=5300 b
 
 To take only some, add a filter: `bun run screenshots -g "task-list|settings"`. The list of screenshots is in `tests/ui/docs.screenshots.ts`.
 
-`bun run screenshots:tour` takes a larger set for reviewing the app as a whole: every view with an entry opened, and every dialog, in the dark theme at 1280 x 800. It writes numbered PNG files to `build/tour/`, or to `SCREENSHOT_DIR`. Pictures of a feature that this version does not have are skipped with a message. The list is in `tests/ui/tour.screenshots.ts`; add an entry when you add a view or a dialog.
+`bun run screenshots:tour` takes a larger set for reviewing the app as a whole: every view with an entry opened, and every dialog, in the OLED black theme at 1280 x 800. Set `SCREENSHOT_THEME` to `dark`, `light` or `cream` for another theme. It writes numbered PNG files to `build/tour/`, or to `SCREENSHOT_DIR`. Pictures of a feature that this version does not have are skipped with a message. The list is in `tests/ui/tour.screenshots.ts`; add an entry when you add a view or a dialog.
 
 ## Test data and integration tests
 
