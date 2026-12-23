@@ -297,8 +297,10 @@ async fn serve(options: Options) -> Result<(), String> {
         }
     };
     tokio::select! {
-        () = session => {}
+        // In this order, so that the signals are caught before the first answer goes out.
+        biased;
         () = asked_to_stop() => {}
+        () = session => {}
     }
     // Projects may have a Beads server of their own, which must not outlive this program.
     // A program that hangs must not hold this up: a client soon kills what does not end, and
