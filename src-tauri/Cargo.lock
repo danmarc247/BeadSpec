@@ -292,6 +292,7 @@ dependencies = [
  "dunce",
  "libc",
  "notify",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",

@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
+import type { TraceSubject } from '../bindings'
 
 const PER_TASK_FAMILIES = new Set([
   'task', 'task-history', 'doltHistory',
@@ -19,6 +20,13 @@ export function isProjectDataQuery(project: string, queryKey: readonly unknown[]
   return queryKey[1] === project && ISSUE_QUERY_FAMILIES.has(String(queryKey[0]))
 }
 
+/** Linked commits and pull requests of a changed issue: its labels and external reference decide about them. */
+function isLinkedCodeOf(changed: ReadonlySet<string>, queryKey: readonly unknown[]): boolean {
+  if (queryKey[0] !== 'trace-commits' && queryKey[0] !== 'trace-pulls') return false
+  const subject = queryKey[2] as TraceSubject
+  return subject.kind === 'issue' && changed.has(subject.id)
+}
+
 /** Reconcile every projection of Beads and OpenSpec state without refreshing another workspace. */
 export function invalidateProjectData(client: QueryClient, project: string) {
   return client.invalidateQueries({
@@ -36,6 +44,7 @@ export function invalidateChangedTasks(client: QueryClient, project: string, tas
   return client.invalidateQueries({
     predicate: query => {
       if (query.queryKey[1] !== project) return false
+      if (isLinkedCodeOf(changed, query.queryKey)) return true
       const family = String(query.queryKey[0])
       if (!ISSUE_QUERY_FAMILIES.has(family)) return false
       if (PER_TASK_FAMILIES.has(family)) {

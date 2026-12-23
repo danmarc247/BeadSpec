@@ -40,7 +40,8 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
     await expect(issueRow(page, ISSUE.title)).toBeVisible()
     await issueRow(page, ISSUE.title).click()
     await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
-    // Task Impact tab and git branch badge are hidden when Git views are off
+    // Task Code changes tab, Impact tab and git branch badge are hidden when Git views are off
+    await expect(page.getByRole('tab', { name: 'Code changes' })).toHaveCount(0)
     await expect(page.getByRole('tab', { name: 'Impact' })).toHaveCount(0)
     await expect(page.getByText('branch:main')).toHaveCount(0)
 
@@ -157,7 +158,21 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
       await expect(page.locator('main, [data-tour], [role=tab], h1, h2, h3').first()).toBeVisible()
       await expect(page.locator('body')).not.toContainText(/GitNexus|worktree|branch:|pull request/i)
     }
-    expect((await commandsAsked(page)).slice(before).filter(command => /git|symbol|process/i.test(command))).toEqual([])
+    expect((await commandsAsked(page)).slice(before).filter(command => /git|symbol|process|commit|pull/i.test(command))).toEqual([])
+  })
+
+  test('an open Code changes tab goes away with the Git views, also in an OpenSpec change', async ({ page, openDemo }) => {
+    await openDemo()
+    await openView(page, 'OpenSpec')
+    await page.getByRole('button', { name: 'Review add-berth-reservations' }).click()
+    await openTab(page, 'Code changes')
+    await expect(page.getByRole('region', { name: 'Commits' })).toBeVisible()
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /PM Mode/ }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Close settings' }).click()
+    await expect(page.getByRole('tab', { name: 'Code changes' })).toHaveCount(0)
+    await expect(page.getByRole('tab', { name: 'Requirements' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('region', { name: 'Commits' })).toHaveCount(0)
   })
 
   test('Settings fit a small window, with the switch knobs inside their track', async ({ page, openDemo }) => {

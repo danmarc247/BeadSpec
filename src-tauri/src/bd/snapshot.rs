@@ -29,6 +29,8 @@ pub struct IssueRow {
     pub links: Vec<Link>,
     /// `spec_id` link (e.g. `openspec/changes/<slug>/tasks.md#1.2~hash`), if set.
     pub spec_id: Option<String>,
+    /// Where the issue is tracked elsewhere (e.g. `gh-9` or a pull request URL), if set.
+    pub external_ref: Option<String>,
     /// `metadata.task_ref`, if set.
     pub task_ref: Option<String>,
     /// `metadata.openspec_change`, if set.
@@ -95,6 +97,10 @@ impl IssueRow {
             .as_str()
             .filter(|s| !s.is_empty())
             .map(str::to_owned);
+        let external_ref = value["external_ref"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
         let task_ref = value["metadata"]["task_ref"]
             .as_str()
             .filter(|s| !s.is_empty())
@@ -151,6 +157,7 @@ impl IssueRow {
             parent,
             links,
             spec_id,
+            external_ref,
             task_ref,
             openspec_change,
             description_first_line,
@@ -170,6 +177,7 @@ impl IssueRow {
             && self.parent == other.parent
             && self.links == other.links
             && self.spec_id == other.spec_id
+            && self.external_ref == other.external_ref
             && self.task_ref == other.task_ref
             && self.openspec_change == other.openspec_change
             && self.description_first_line == other.description_first_line

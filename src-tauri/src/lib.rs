@@ -14,6 +14,8 @@ pub mod progress;
 pub mod recovery_log;
 pub mod settings;
 mod ssh;
+pub mod tools;
+pub mod traceability;
 pub mod tray;
 pub(crate) mod wsl;
 
@@ -116,6 +118,11 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::external::get_workspace_context,
         commands::external::get_git_refs_for_issue,
         commands::external::get_dolt_history_for_issue,
+        commands::traceability::list_linked_commits,
+        commands::traceability::list_linked_pull_requests,
+        commands::traceability::get_commit_files,
+        commands::traceability::get_commit_file_patch,
+        commands::traceability::get_pull_request_diff,
         commands::gitnexus::get_gitnexus_status,
         commands::gitnexus::run_gitnexus_analyze,
         commands::gitnexus::list_gitnexus_processes,
@@ -178,6 +185,9 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::app::get_shortcut_status,
         commands::app::register_quick_capture_shortcut,
         commands::app::validate_binary_path,
+        commands::tools::inspect_tools,
+        commands::tools::run_tool_action,
+        commands::tools::cancel_tool_action,
     ])
 }
 
@@ -328,6 +338,7 @@ pub fn run() {
                 let sr = server_registry.clone();
                 let registry = registry.clone();
                 tauri::async_runtime::block_on(async move {
+                    crate::tools::exec::stop_running().await;
                     registry.stop_all().await;
                     sr.stop_all().await;
                 });

@@ -1,6 +1,6 @@
 # Task Detail
 
-Click any issue in the task list to open its detail panel as a tab. The panel has three sub-tabs: **Details**, **Dependencies**, and **Activity**.
+Click any issue in the task list to open its detail panel as a tab. It has the tabs **Details**, **Dependencies**, **Activity**, **Code changes** and **Impact**.
 
 ![Task detail panel showing fields and description editor](/screenshots/task-detail.png)
 
@@ -49,8 +49,6 @@ A chronological log of all changes to the issue:
 - Comments added
 - Label changes
 
-**Git history** — each commit that references this issue's ID (e.g. `BEADSPEC-042`) is shown inline, with the commit message, author, and timestamp.
-
 **Dolt revisions** — each Dolt commit that touched this issue's row is shown, letting you see the exact before/after of every field change, even ones not captured in comments.
 
 ![Activity tab showing status-change events and Dolt revision rows](/screenshots/task-activity.png)
@@ -58,3 +56,7 @@ A chronological log of all changes to the issue:
 ### Adding a comment
 
 Type in the comment box at the bottom of the **Details** tab and press `⌘Enter` / `Ctrl+Enter`, or click **Send**. The comment is stored exactly as typed. A comment you have not sent is kept when you close the tab.
+
+## Code changes tab
+
+Shows the commits and pull requests that belong to the issue, with their changed lines. See [Code Changes](/guide/features/code-changes).

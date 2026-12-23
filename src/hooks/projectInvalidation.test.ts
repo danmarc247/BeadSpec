@@ -44,4 +44,22 @@ describe('project reconciliation', () => {
     expect(client.getQueryState(['tasks', '/one'])?.isInvalidated).toBe(true)
     expect(client.getQueryState(['openspec-change-summaries', '/one'])?.isInvalidated).toBe(true)
   })
+
+  it('looks for linked code again when the issue changed, but not on every refresh', async () => {
+    const client = new QueryClient()
+    const key = (family: string, id: string) => [family, '/one', { kind: 'issue', id }]
+    const keys = ['trace-commits', 'trace-pulls'].map(family => [key(family, 'B-1'), key(family, 'B-2')])
+    for (const [own, other] of keys) {
+      client.setQueryData(own, 'cached')
+      client.setQueryData(other, 'cached')
+    }
+    // Live Mode does this every few seconds, and pull requests are read from GitHub.
+    await invalidateProjectData(client, '/one')
+    for (const [own] of keys) expect(client.getQueryState(own)?.isInvalidated).toBe(false)
+    await invalidateChangedTasks(client, '/one', ['B-1'])
+    for (const [own, other] of keys) {
+      expect(client.getQueryState(own)?.isInvalidated).toBe(true)
+      expect(client.getQueryState(other)?.isInvalidated).toBe(false)
+    }
+  })
 })

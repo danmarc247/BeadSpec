@@ -27,6 +27,9 @@ bun run test:ui
 # Rust integration tests against real bd, dolt, and openspec projects
 bun run test:integration
 
+# Real bd against mock issue trackers
+bun run test:trackers
+
 # Full frontend build smoke test
 bun run build
 ```
@@ -44,7 +47,7 @@ Every PR must pass the CI workflow (`.github/workflows/ci.yml`) which runs:
 
 across macOS, Windows, and Ubuntu.
 
-The integration workflow (`.github/workflows/integration.yml`) also installs pinned releases of `bd`, `dolt`, and `openspec` and runs `bun run test:integration` on Linux and Windows (plus `bun run screenshots` on Windows).
+The integration workflow (`.github/workflows/integration.yml`) also installs pinned releases of `bd`, `dolt`, and `openspec` and runs `bun run test:integration` and `bun run test:trackers` on Linux and Windows (plus `bun run screenshots` on Windows).
 
 ## Writing tests
 
@@ -59,6 +62,10 @@ Use `tempfile` (already a dev dependency) for filesystem fixtures.
 Tests use [Vitest](https://vitest.dev/) and live in `src/**/__tests__/` or alongside their component as `*.test.ts` / `*.test.tsx`.
 
 Use real Tauri IPC where possible rather than mocking `invoke()`. For pure React component tests, mocking the data layer is fine.
+
+### Issue trackers
+
+`bun run mock:trackers` starts local stand-ins for Linear, Jira, GitHub Issues and GitLab Issues with a connected test project. See [Mock issue trackers](https://github.com/boardthatpowder/BeadSpec/blob/main/docs/developers/tracker-mocks.md).
 
 ## Browser demo
 
@@ -78,10 +85,14 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `requirements` | Adds an OpenSpec change with this many requirements, such as `500` |
 | `delay` | Milliseconds added to every backend command |
 | `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild) |
+| `git` | `on`, `none` (the project is not in a git repository) |
+| `gh` | `on`, `missing`, `signed-out`, `offline`, `not-github` (the remote is somewhere else) |
+| `commits` | Number of extra generated commits that name `harbor-9k2.2`, such as `60` |
 | `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `needs` | `default`, `none`, `failing`: what waits in **Needs you** |
 | `ruflo` | `on`, `off` |
+| `tools` | `preview`, `failing` (Settings > Tools & Updates pretends to run a command that fails) |
 | `actor` | Name used by the Focus view (`me`) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |
 | `window` | `main`, `quick-capture` |
@@ -97,7 +108,7 @@ The code is in `src/demo/`:
 | `specs.ts` | Specs, changes and reviews in memory |
 | `project.ts` | Issue and OpenSpec data in memory, loaded from `test-data/harbor/` |
 | `filterTasks.ts` | Filter rules of `list_tasks`, checked against Rust with `test-data/list-tasks-cases.json` |
-| `gascity.ts`, `gitnexus.ts` | The invented Gas City and code index |
+| `gascity.ts`, `gitnexus.ts`, `traceability.ts` | The invented Gas City, code index, and commits with their pull requests |
 | `plugins.ts` | Tauri plugin calls (settings store, window, opener) |
 | `options.ts` | The URL options |
 

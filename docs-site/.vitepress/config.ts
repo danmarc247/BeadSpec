@@ -35,6 +35,7 @@ export default defineConfig({
           { text: 'Views', link: '/guide/features/views' },
           { text: 'Task List', link: '/guide/features/task-list' },
           { text: 'Task Detail', link: '/guide/features/task-detail' },
+          { text: 'Code Changes', link: '/guide/features/code-changes' },
           { text: 'Dependency Graph', link: '/guide/features/dependency-graph' },
           { text: 'Workspace Tabs', link: '/guide/features/workspace-tabs' },
           { text: 'Command Palette', link: '/guide/features/command-palette' },

@@ -145,7 +145,38 @@ impl WslWorkspace {
             .await
     }
 
+    /// Like `run_with_options`, but keeps the first `limit` bytes of a longer output and
+    /// marks it `truncated`.
+    pub(crate) async fn run_truncating(
+        &self,
+        args: &[&str],
+        env: &[(&str, &str)],
+        timeout: Duration,
+        limit: usize,
+    ) -> Result<ManagedOutput, String> {
+        let login_path = resolve_distro_path(&self.distro).await;
+        let script = wsl_shell_script(&self.linux_path, env, args, login_path.as_deref())?;
+        self.run_script_truncating(script.as_bytes(), timeout, limit)
+            .await
+    }
+
     pub(crate) async fn run_script_bytes(
+        &self,
+        script: &[u8],
+        timeout: Duration,
+        limit: usize,
+    ) -> Result<ManagedOutput, String> {
+        let output = self.run_script_truncating(script, timeout, limit).await?;
+        if output.truncated {
+            return Err(format!(
+                "WSL command output exceeded {} MiB",
+                limit / (1024 * 1024)
+            ));
+        }
+        Ok(output)
+    }
+
+    async fn run_script_truncating(
         &self,
         script: &[u8],
         timeout: Duration,
@@ -176,12 +207,6 @@ impl WslWorkspace {
         .await
         .map_err(|error| format!("WSL command in {} failed: {error}", self.distro))?;
 
-        if output.truncated {
-            return Err(format!(
-                "WSL command output exceeded {} MiB",
-                limit / (1024 * 1024)
-            ));
-        }
         if output.exit_code == Some(EXIT_MISSING_DIR) {
             return Err(format!(
                 "WSL directory not found in {}: {}",
@@ -244,6 +269,13 @@ impl WslWorkspace {
             ));
         }
         Ok(())
+    }
+
+    /// Shell lines that set the same `PATH` as the other commands in this distribution get.
+    pub(crate) async fn path_script(&self) -> String {
+        let login_path = resolve_distro_path(&self.distro).await;
+        let path = login_path.map_or_else(String::new, |path| format!("{}:", quote_posix(&path)));
+        format!("PATH={path}\"{LINUX_FALLBACK_PATH}:$PATH\"\nexport PATH\n")
     }
 
     /// Spawn a tethered `bd serve` inside WSL whose lifetime is tied to stdin EOF.

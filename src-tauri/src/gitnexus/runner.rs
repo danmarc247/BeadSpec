@@ -213,20 +213,20 @@ fn describe_duration(limit: Duration) -> String {
 
 /// The CLI and the workers it starts. Killing only the CLI leaves the workers
 /// running, so the whole tree is ended on timeout or when the call is dropped.
-struct ProcessTree {
+pub(crate) struct ProcessTree {
     pid: Option<u32>,
 }
 
 impl ProcessTree {
-    fn of(child: &Child) -> Self {
+    pub(crate) fn of(child: &Child) -> Self {
         Self { pid: child.id() }
     }
 
-    fn finished(&mut self) {
+    pub(crate) fn finished(&mut self) {
         self.pid = None;
     }
 
-    async fn stop(&mut self, child: &mut Child) {
+    pub(crate) async fn stop(&mut self, child: &mut Child) {
         let Some(pid) = self.pid.take() else { return };
         #[cfg(unix)]
         signal_group(pid, libc::SIGTERM);
