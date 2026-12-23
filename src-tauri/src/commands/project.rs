@@ -31,15 +31,67 @@ impl ProjectCapabilities {
     }
 }
 
+/// The remote twin of [`detect_local_capabilities`] and [`enclosing_checkout`].
 const REMOTE_CAPABILITIES_PROBE: &str = r#"
-[ -d .beads ] && printf 'beads\n'
 [ -d openspec ] && printf 'openspec\n'
 [ -f city.toml ] && printf 'gascity\n'
 [ -d .gitnexus ] && printf 'gitnexus\n'
-[ -e .git ] && printf 'git\n'
+beads=0; git=0; dir=$(pwd -P)
+while :; do
+    [ -d "$dir/.beads" ] && beads=1
+    if [ -d "$dir/.git" ]; then git=1; break; fi
+    if [ -f "$dir/.git" ]; then
+        git=1
+        gitdir=$(sed -n 's/^gitdir: *//p' "$dir/.git" 2>/dev/null)
+        case "$gitdir" in /*) ;; *) gitdir="$dir/$gitdir" ;; esac
+        common=$(cat "$gitdir/commondir" 2>/dev/null)
+        if [ -n "$common" ]; then
+            case "$common" in /*) ;; *) common="$gitdir/$common" ;; esac
+            [ -d "$common/../.beads" ] && beads=1
+        fi
+        break
+    fi
+    [ "$dir" = / ] && break
+    dir=${dir%/*}; dir=${dir:-/}
+done
+if [ -d .beads ] || { [ "$git" = 1 ] && [ "$beads" = 1 ]; }; then printf 'beads\n'; fi
+[ "$git" = 1 ] && printf 'git\n'
 exit 0
 "#;
 
+struct Checkout {
+    has_beads: bool,
+}
+
+/// The git checkout around a folder. Like `bd`, it looks for Beads in the parent folders up
+/// to the checkout's root and, for a linked worktree, in the main checkout.
+/// Outside git a `.beads/` further up is not used: it can be an unrelated one in the home folder.
+fn enclosing_checkout(folder: &Path) -> Option<Checkout> {
+    let mut has_beads = false;
+    for dir in folder.ancestors() {
+        has_beads |= dir.join(".beads").is_dir();
+        let git = dir.join(".git");
+        if git.is_dir() {
+            return Some(Checkout { has_beads });
+        }
+        if git.is_file() {
+            has_beads |= main_checkout(dir).is_some_and(|main| main.join(".beads").is_dir());
+            return Some(Checkout { has_beads });
+        }
+    }
+    None
+}
+
+/// The main checkout that a linked worktree belongs to.
+fn main_checkout(worktree: &Path) -> Option<std::path::PathBuf> {
+    let link = std::fs::read_to_string(worktree.join(".git")).ok()?;
+    let git_dir = worktree.join(link.lines().next()?.strip_prefix("gitdir:")?.trim());
+    let common = std::fs::read_to_string(git_dir.join("commondir")).ok()?;
+    let common = dunce::canonicalize(git_dir.join(common.trim())).ok()?;
+    common.parent().map(Path::to_path_buf)
+}
+
+/// What the folder itself holds.
 pub(crate) fn detect_local_capabilities(root: &Path) -> ProjectCapabilities {
     let has_beads = root.join(".beads").is_dir();
     let has_openspec = root.join("openspec").is_dir();
@@ -82,32 +134,28 @@ pub(crate) fn parse_remote_capabilities(stdout: &str) -> ProjectCapabilities {
 pub(crate) async fn detect_capabilities_for_path(
     project_path: &str,
 ) -> Result<ProjectCapabilities, String> {
+    // A failed probe is an error, never "nothing here": that would hide a remote project's views.
+    let probe = ["sh", "-c", REMOTE_CAPABILITIES_PROBE];
     if let Some(remote) = crate::ssh::SshWorkspace::parse(project_path)? {
-        return Ok(
-            match remote.run(&["sh", "-c", REMOTE_CAPABILITIES_PROBE]).await {
-                Ok(out) if out.exit_code == Some(0) => {
-                    parse_remote_capabilities(&String::from_utf8_lossy(&out.stdout))
-                }
-                _ => ProjectCapabilities::default(),
-            },
-        );
+        return Ok(parse_remote_capabilities(&remote.text(&probe).await?));
     }
     if let Some(wsl) = crate::wsl::WslWorkspace::parse(project_path)? {
-        return Ok(
-            match wsl.run(&["sh", "-c", REMOTE_CAPABILITIES_PROBE]).await {
-                Ok(out) if out.exit_code == Some(0) => {
-                    parse_remote_capabilities(&String::from_utf8_lossy(&out.stdout))
-                }
-                _ => ProjectCapabilities::default(),
-            },
-        );
+        return Ok(parse_remote_capabilities(&wsl.text(&probe).await?));
     }
     let resolved = dunce::canonicalize(project_path)
         .unwrap_or_else(|_| std::path::PathBuf::from(project_path));
     if !resolved.is_dir() {
         return Ok(ProjectCapabilities::default());
     }
-    Ok(detect_local_capabilities(&resolved))
+    let mut capabilities = detect_local_capabilities(&resolved);
+    if let Some(checkout) = enclosing_checkout(&resolved) {
+        capabilities.has_git = true;
+        if checkout.has_beads && !capabilities.has_beads {
+            capabilities.has_beads = true;
+            capabilities.detected_trackers.push("beads".to_string());
+        }
+    }
+    Ok(capabilities)
 }
 
 #[tauri::command]
@@ -274,14 +322,14 @@ pub(crate) async fn open_project_in_registry(
     let capabilities = detect_capabilities_for_path(&canonical_project_path).await?;
     let is_remote = remote.is_some() || wsl.is_some();
 
-    if !is_remote && !capabilities.has_any_module() {
+    if !capabilities.has_any_module() {
         return Err(
             "No supported workspace found in this folder (expected .beads/, openspec/, city.toml, .gitnexus/, or .git/).".into(),
         );
     }
 
-    // Non-Beads modular workspace: open cleanly without requiring `.beads/` or `bd`.
-    if !is_remote && !capabilities.has_beads {
+    // Open without `.beads/` and without `bd`.
+    if !capabilities.has_beads {
         registry
             .register_without_beads(&canonical_project_path)
             .await?;
@@ -292,22 +340,6 @@ pub(crate) async fn open_project_in_registry(
             prefix: String::new(),
             compatible: true,
             schema_message: "Workspace open (Beads not initialized)".into(),
-        };
-        return Ok((meta, None, capabilities));
-    }
-
-    // Remote/WSL without Beads detected (but another module present): open cleanly.
-    if is_remote && !capabilities.has_beads && capabilities.has_any_module() {
-        registry
-            .register_without_beads(&canonical_project_path)
-            .await?;
-        let meta = ProjectMeta {
-            project_id: project_id_from_path(&canonical_project_path),
-            project_path: canonical_project_path,
-            name: project_name,
-            prefix: String::new(),
-            compatible: true,
-            schema_message: "Remote workspace open (Beads not initialized)".into(),
         };
         return Ok((meta, None, capabilities));
     }
@@ -895,6 +927,75 @@ mod ssh_tests {
         );
     }
 
+    /// A repository with an untracked `.beads/`, a linked worktree and a separate nested one.
+    fn checkouts_sharing_beads(root: &Path) {
+        let write = |path: &str, text: &str| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        std::fs::create_dir_all(root.join("main/.beads")).unwrap();
+        std::fs::create_dir_all(root.join("main/docs/openspec")).unwrap();
+        std::fs::create_dir_all(root.join("main/vendor/.git")).unwrap();
+        write("main/.git/worktrees/wt/commondir", "../..\n");
+        write("wt/.git", "gitdir: ../main/.git/worktrees/wt\n");
+        // Not a checkout, below a folder that happens to have a `.beads/`.
+        std::fs::create_dir_all(root.join(".beads")).unwrap();
+        std::fs::create_dir_all(root.join("plain/openspec")).unwrap();
+    }
+
+    /// Folder, whether `bd` finds a database for it, whether it is in git.
+    const SHARED_BEADS: [(&str, bool, bool); 5] = [
+        ("main", true, true),
+        ("main/docs", true, true),
+        ("main/vendor", false, true),
+        ("wt", true, true),
+        ("plain", false, false),
+    ];
+
+    #[tokio::test]
+    async fn finds_beads_that_a_checkout_shares_with_its_worktrees_and_subfolders() {
+        let temp = tempfile::tempdir().unwrap();
+        checkouts_sharing_beads(temp.path());
+        for (folder, beads, git) in SHARED_BEADS {
+            let path = temp.path().join(folder);
+            let caps = detect_capabilities_for_path(&path.to_string_lossy())
+                .await
+                .unwrap();
+            assert_eq!((caps.has_beads, caps.has_git), (beads, git), "{folder}");
+            assert_eq!(caps.detected_trackers.len(), usize::from(beads), "{folder}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn remote_probe_agrees_with_the_local_one() {
+        let temp = tempfile::tempdir().unwrap();
+        checkouts_sharing_beads(temp.path());
+        for (folder, beads, git) in SHARED_BEADS {
+            let output = std::process::Command::new("sh")
+                .args(["-c", REMOTE_CAPABILITIES_PROBE])
+                .current_dir(temp.path().join(folder))
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{folder}");
+            let caps = parse_remote_capabilities(&String::from_utf8_lossy(&output.stdout));
+            assert_eq!((caps.has_beads, caps.has_git), (beads, git), "{folder}");
+            assert_eq!(
+                caps.has_openspec,
+                temp.path().join(folder).join("openspec").is_dir()
+            );
+        }
+    }
+
+    #[cfg(not(windows))]
+    #[tokio::test]
+    async fn unreachable_remote_project_is_an_error_and_not_an_empty_project() {
+        // WSL paths only work on Windows, so here every command in one fails.
+        let error = detect_capabilities_for_path(r"\\wsl.localhost\Ubuntu\home\alice\harbor").await;
+        assert!(error.is_err(), "{error:?}");
+    }
+
     #[tokio::test]
     async fn opens_partial_projects_without_beads_or_bd_binary() {
         let registry = Arc::new(ProjectRegistry::new());
@@ -917,7 +1018,11 @@ mod ssh_tests {
 
         // Git-only worktree (.git file) opens cleanly without creating .beads
         let git_wt = tempfile::tempdir().unwrap();
-        std::fs::write(git_wt.path().join(".git"), "gitdir: /repo/.git/worktrees/wt\n").unwrap();
+        std::fs::write(
+            git_wt.path().join(".git"),
+            "gitdir: /repo/.git/worktrees/wt\n",
+        )
+        .unwrap();
         let git_wt_path = git_wt.path().to_string_lossy().into_owned();
         let (meta, source, caps) =
             open_project_in_registry(&git_wt_path, missing_bd, "tester", &registry)
