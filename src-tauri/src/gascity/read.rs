@@ -221,11 +221,14 @@ impl Reader<'_> {
                 Some(AgentRow {
                     rig: split_rig(&name).0.map(str::to_owned),
                     pool: text(detail, "pool")
-                        .or_else(|| text(agent, "group_name").filter(|group| *group != name)),
+                        .or_else(|| text(agent, "group_name"))
+                        .or_else(|| session.as_ref()?.agent.clone())
+                        .filter(|pool| *pool != name),
                     scale: text(agent, "scale_label").or_else(|| pool_size(agent)),
                     provider: text(detail, "display_name")
                         .or_else(|| text(detail, "provider"))
-                        .or_else(|| session.as_ref()?.provider.clone()),
+                        .or_else(|| session.as_ref()?.provider.clone())
+                        .or_else(|| text(agent, "provider")),
                     description: text(detail, "description"),
                     state: agent_state,
                     housekeeping: is_built_in_agent(&name),
@@ -567,15 +570,51 @@ pub(crate) fn agent_counts(status: &Value) -> Option<AgentCounts> {
     })
 }
 
-/// Agents from `gc agent list`, without the entry gc derives per provider.
+/// Agents from /config or `gc agent list`, without the entry gc derives per
+/// provider. /config gives the rig apart from the name.
 pub(crate) fn configured_agents(agents: &[Value]) -> Vec<Value> {
     agents
         .iter()
-        .filter(|agent| {
-            let name = text(agent, "name");
-            name.is_some() && name != text(agent, "provider")
+        .filter_map(|agent| {
+            let name = text(agent, "name").filter(|_| agent.is_object())?;
+            if Some(&name) == text(agent, "provider").as_ref() {
+                return None;
+            }
+            let mut agent = agent.clone();
+            if text(&agent, "qualified_name").is_none() {
+                let full = match text(&agent, "dir") {
+                    Some(rig) => format!("{rig}/{name}"),
+                    None => name,
+                };
+                agent["qualified_name"] = full.into();
+            }
+            Some(agent)
         })
-        .cloned()
+        .collect()
+}
+
+/// Configured agents that the status does not mention: those that run only on
+/// demand. The status can list one by the alias of its session instead.
+pub(crate) fn unlisted_agents(
+    listed: &[Value],
+    configured: Vec<Value>,
+    sessions: &[Value],
+) -> Vec<Value> {
+    let mut names: HashSet<String> = listed
+        .iter()
+        .filter_map(|agent| text(agent, "qualified_name").or_else(|| text(agent, "name")))
+        .collect();
+    let aliased: Vec<String> = sessions
+        .iter()
+        .filter(|session| text(session, "alias").is_some_and(|alias| names.contains(&alias)))
+        .filter_map(|session| text(session, "template"))
+        .collect();
+    let pools: Vec<String> = names.iter().map(|n| without_slot(n).to_owned()).collect();
+    names.extend(aliased);
+    names.extend(pools);
+    configured
+        .into_iter()
+        .filter(|agent| text(agent, "qualified_name").is_some_and(|name| !names.contains(&name)))
         .collect()
 }
 

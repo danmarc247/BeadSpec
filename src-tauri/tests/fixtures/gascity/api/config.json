@@ -1,0 +1,125 @@
+{
+  "workspace": {
+    "name": "demo-city",
+    "prefix": "dc",
+    "provider": "fakeai",
+    "suspended": false
+  },
+  "effective_api_url": "http://127.0.0.1:8372",
+  "agents": [
+    {
+      "name": "bd.dog",
+      "is_pool": true,
+      "scope": "city",
+      "suspended": false
+    },
+    {
+      "name": "core.control-dispatcher",
+      "suspended": false
+    },
+    {
+      "name": "core.control-dispatcher",
+      "dir": "alpha",
+      "suspended": false
+    },
+    {
+      "name": "core.control-dispatcher",
+      "dir": "beta",
+      "suspended": false
+    },
+    {
+      "name": "helper",
+      "provider": "fakeslow",
+      "is_pool": true,
+      "suspended": false
+    },
+    {
+      "name": "mayor",
+      "is_pool": true,
+      "suspended": false
+    },
+    {
+      "name": "reviewer",
+      "dir": "beta",
+      "provider": "fakeslow",
+      "is_pool": true,
+      "suspended": true
+    },
+    {
+      "name": "worker",
+      "dir": "alpha",
+      "provider": "fakeai",
+      "is_pool": true,
+      "suspended": false
+    },
+    {
+      "name": "fakeai",
+      "provider": "fakeai",
+      "is_pool": true,
+      "suspended": false
+    },
+    {
+      "name": "fakeslow",
+      "provider": "fakeslow",
+      "is_pool": true,
+      "suspended": false
+    },
+    {
+      "name": "fakeai",
+      "dir": "alpha",
+      "provider": "fakeai",
+      "is_pool": true,
+      "suspended": false
+    },
+    {
+      "name": "fakeslow",
+      "dir": "alpha",
+      "provider": "fakeslow",
+      "is_pool": true,
+      "suspended": false
+    },
+    {
+      "name": "fakeai",
+      "dir": "beta",
+      "provider": "fakeai",
+      "is_pool": true,
+      "suspended": false
+    },
+    {
+      "name": "fakeslow",
+      "dir": "beta",
+      "provider": "fakeslow",
+      "is_pool": true,
+      "suspended": false
+    }
+  ],
+  "rigs": [
+    {
+      "name": "alpha",
+      "path": "/work/alpha",
+      "suspended": false
+    },
+    {
+      "name": "beta",
+      "path": "/work/beta",
+      "prefix": "bt",
+      "suspended": false
+    }
+  ],
+  "providers": {
+    "fakeai": {
+      "display_name": "Fake non-AI provider",
+      "command": "/scripts/fake-agent.sh",
+      "prompt_mode": "none",
+      "ready_delay_ms": 500
+    },
+    "fakeslow": {
+      "display_name": "Second fake provider",
+      "command": "/scripts/fake-agent.sh",
+      "args": [
+        "--slow"
+      ],
+      "prompt_mode": "none"
+    }
+  }
+}

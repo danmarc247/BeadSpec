@@ -592,13 +592,20 @@ impl GasCity {
             ),
         );
         let status = gather.take(status).unwrap_or_default();
-        let sessions = gather.take(sessions).unwrap_or_default();
+        let sessions = gather.take(sessions);
+        let no_sessions = sessions.is_none();
+        let sessions = sessions.unwrap_or_default();
+        let mut setup = Vec::new();
         let (details, pending, titles) = if city.api.is_some() {
-            let (agents, pending, beads) = tokio::join!(
+            let (agents, pending, beads, config) = tokio::join!(
                 city.api(&["agents"], &[]),
                 city.api(&["pending"], &[]),
                 city.api(&["beads"], &[("status", "in_progress"), ("limit", "200")]),
+                city.api(&["config"], &[]),
             );
+            if let Some(config) = gather.take(config) {
+                setup = read::configured_agents(list(&config, "agents"));
+            }
             let titles = gather
                 .take(beads)
                 .map(|beads| {
@@ -616,30 +623,31 @@ impl GasCity {
             )
         } else {
             let agents = city.quiet(&["agent", "list", "--json"]).await;
-            (
-                gather.take(agents).unwrap_or_default(),
-                Value::Null,
-                HashMap::new(),
-            )
+            let agents = gather.take(agents).unwrap_or_default();
+            setup = read::configured_agents(list(&agents, "agents"));
+            (agents, Value::Null, HashMap::new())
         };
         let detail_key = if details.get("items").is_some() {
             "items"
         } else {
             "agents"
         };
-        let configured = read::configured_agents(list(&details, detail_key));
-        let listed = match read::status_agents(&status) {
-            [] => configured.as_slice(),
-            listed => listed,
-        };
         let rows = list(&sessions, "items")
             .iter()
             .chain(list(&sessions, "sessions"))
             .cloned()
             .collect::<Vec<_>>();
+        let mut listed = read::status_agents(&status).to_vec();
+        let extra = read::unlisted_agents(&listed, setup, &rows);
+        listed.extend(extra.into_iter().map(|mut agent| {
+            if !no_sessions {
+                agent["running"] = false.into();
+            }
+            agent
+        }));
         let sessions = reader.sessions(&rows, list(&pending, "items"), &titles);
         let (agents, mut other_sessions) =
-            reader.agents(listed, list(&details, detail_key), sessions, city.state);
+            reader.agents(&listed, list(&details, detail_key), sessions, city.state);
         let (agents, total, mut truncated) = bounded(agents, None, MAX_ROWS);
         truncated |= other_sessions.len() > MAX_ROWS;
         other_sessions.truncate(MAX_ROWS);

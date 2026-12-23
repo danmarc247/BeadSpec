@@ -180,6 +180,7 @@ fn running_city() -> Routes {
         ("/v0/city/demo-city/status", 200, api!("status.json")),
         ("/v0/city/demo-city/sessions", 200, api!("sessions.json")),
         ("/v0/city/demo-city/agents", 200, api!("agents.json")),
+        ("/v0/city/demo-city/config", 200, api!("config.json")),
         ("/v0/city/demo-city/mail", 200, api!("mail.json")),
         ("/v0/city/demo-city/pending", 200, api!("pending.json")),
         ("/v0/city/demo-city/orders", 200, api!("orders.json")),
@@ -246,7 +247,9 @@ async fn a_running_city_is_read_through_the_api_alone() {
 
     let before = server.requests.lock().unwrap().len();
     let agents = gas.agents(&machine.city(), false).await.unwrap();
-    assert_eq!(agents.agents.len(), 9);
+    assert_eq!(agents.agents.len(), 10);
+    let reviewer = agents.agents.iter().find(|a| a.name == "beta/reviewer");
+    assert_eq!(reviewer.unwrap().state, AgentState::Suspended);
     let asked = server.requests.lock().unwrap()[before..].to_vec();
     assert!(
         !asked
@@ -363,11 +366,11 @@ async fn a_stopped_city_starts_nothing_until_details_are_requested() {
     assert_eq!(gas.convoys(&city, true).await.unwrap().convoys.len(), 4);
     assert!(gas.mail(&city, true).await.unwrap().only_yours);
     let agents = gas.agents(&city, true).await.unwrap();
-    assert_eq!(agents.agents.len(), 7);
-    assert!(agents
+    assert_eq!(agents.agents.len(), 10);
+    assert!(!agents
         .agents
         .iter()
-        .all(|agent| agent.state == AgentState::Stopped));
+        .any(|agent| matches!(agent.state, AgentState::Idle | AgentState::Working)));
 }
 
 #[cfg(unix)]

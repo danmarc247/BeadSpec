@@ -172,7 +172,7 @@ function Commands({ city }: { city: CitySummary }) {
         <CopyCommand label="Hand a bead to an agent" command={gcCommand(city.path, 'sling', 'agent-name', 'bead-id')} />
         <CopyCommand label="Write to an agent" command={gcCommand(city.path, 'mail', 'send', 'agent-name', 'Your message')} />
         {running
-          ? <CopyCommand label="Stop the city, its agents and its databases" command={shellCommand('gc', 'stop', folder)} />
+          ? <CopyCommand label="Stop the city, its agents and its databases (gc start brings it back)" command={shellCommand('gc', 'stop', folder)} />
           : <CopyCommand label="Start the city and its agents" command={shellCommand('gc', 'start', folder)} />}
         <CopyCommand label="Look for problems (takes about 20 seconds)" command={gcCommand(city.path, 'doctor')} />
       </Popover.Content>

@@ -108,6 +108,49 @@ fn rig_counts_come_from_the_city_status() {
 }
 
 #[test]
+fn agents_the_status_leaves_out_are_added_from_the_setup() {
+    // Neither `gc status` nor /status lists an agent that runs only on demand
+    // and has no session, even when it is suspended.
+    let sessions = recorded!("api/sessions.json");
+    let names = |status: &Value, configured: &Value, sessions: &[Value]| {
+        unlisted_agents(
+            status_agents(status),
+            configured_agents(list(configured, "agents")),
+            sessions,
+        )
+        .iter()
+        .map(|agent| {
+            (
+                text(agent, "qualified_name").unwrap(),
+                flag(agent, "suspended"),
+            )
+        })
+        .collect::<Vec<_>>()
+    };
+    // The session "sky" is a helper, so helper is not missing here.
+    assert_eq!(
+        names(
+            &recorded!("api/status.json"),
+            &recorded!("api/config.json"),
+            list(&sessions, "items")
+        ),
+        [("beta/reviewer".to_owned(), true)]
+    );
+    assert_eq!(
+        names(
+            &recorded!("cli/status.json"),
+            &recorded!("cli/agent-list.json"),
+            list(&recorded!("cli/session-list.json"), "sessions")
+        ),
+        [
+            ("beta/reviewer".to_owned(), true),
+            ("helper".to_owned(), false),
+            ("mayor".to_owned(), false)
+        ]
+    );
+}
+
+#[test]
 fn a_stopped_city_shows_configured_agents_without_provider_entries() {
     with_reader(|reader| {
         let agents = recorded!("cli/agent-list.json");

@@ -19,7 +19,7 @@ export function CopyCommand({ command, label, className }: { command: string; la
     <div className={cn('min-w-0', className)}>
       {label && <p className="mb-1 text-xs text-(--color-fg-muted)">{label}</p>}
       <div className="flex min-w-0 items-stretch overflow-hidden rounded-md border border-(--color-border) bg-(--color-bg)">
-        <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap px-2.5 py-1.5 font-mono text-xs text-(--color-fg)">{command}</code>
+        <code className="min-w-0 flex-1 whitespace-pre-wrap px-2.5 [overflow-wrap:anywhere] py-1.5 font-mono text-xs text-(--color-fg)">{command}</code>
         <PlainButton
           onClick={() => void copy()}
           aria-label={`Copy: ${command}`}

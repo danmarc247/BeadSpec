@@ -14,7 +14,7 @@ import { AgentStatePill, Pill } from '../shared/StatePill'
 import { Term } from '../shared/Term'
 import { useCity } from '../shared/cityContext'
 import { useAgents } from '../useGasCity'
-import { sizeText } from './agentText'
+import { setUpAs, sizeText } from './agentText'
 
 export function AgentsTab() {
   const [search, setSearch] = useState('')
@@ -81,7 +81,7 @@ function AgentRows({ agents, known }: { agents: AgentRow[]; known: boolean }) {
             <div className="min-w-0">
               <p className="truncate font-medium" title={agent.name}>{shortName(agent)}</p>
               <p className="mt-0.5 text-(--color-fg-muted)">
-                {[agent.description, agent.provider && `Uses ${agent.provider}`, sizeText(agent.scale)].filter(Boolean).join('. ') || 'No description'}
+                {[agent.description, setUpAs(agent), agent.provider && `Uses ${agent.provider}`, sizeText(agent.scale)].filter(Boolean).join('. ') || 'No description'}
               </p>
             </div>
             {known ? <AgentStatePill state={agent.state} /> : <Pill tone="neutral">State not known</Pill>}

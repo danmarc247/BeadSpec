@@ -5,6 +5,10 @@ use serde_json::Value;
 use std::time::Duration;
 
 const DEFAULT_PORT: u16 = 8372;
+const TIMEOUT: Duration = Duration::from_secs(12);
+/// For the one answer that asks every store about every order. It took 12
+/// seconds on a busy computer, and nothing waits for it.
+const ORDER_CHECK_TIMEOUT: Duration = Duration::from_secs(45);
 const MAX_RESPONSE: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,6 +58,9 @@ impl Api {
         if changes {
             // The supervisor answers 403 to a change without this header.
             request = request.header("X-GC-Request", "beadspec");
+        }
+        if path.ends_with(&["orders", "check"]) {
+            request = request.timeout(ORDER_CHECK_TIMEOUT);
         }
         if let Some(body) = body {
             request = request.json(body);
@@ -113,7 +120,7 @@ pub(crate) fn client() -> reqwest::Client {
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(1))
-        .timeout(Duration::from_secs(12))
+        .timeout(TIMEOUT)
         .build()
         .unwrap_or_default()
 }

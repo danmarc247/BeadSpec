@@ -10,11 +10,11 @@ it('groups recorded agents by rig and counts the built-in helpers apart', () => 
   const places = districts(agents, rigs)
   expect(places.map(place => [place.rig, place.agents.map(shortName), place.helpers])).toEqual([
     ['alpha', ['worker-1', 'worker-2'], 1],
-    ['beta', [], 1],
+    ['beta', ['reviewer'], 1],
     [null, ['sky', 'mayor'], 3],
   ])
   expect(places.reduce((sum, place) => sum + place.agents.length + place.helpers, 0)).toBe(agents.length)
-  expect(skyline(places)[1]).toEqual({ name: 'beta', gone: true, agents: [] })
+  expect(skyline(places)[1]).toEqual({ name: 'beta', gone: true, agents: ['suspended'] })
 })
 
 it('keeps agents of a rig the files do not mention', () => {

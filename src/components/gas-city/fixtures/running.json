@@ -636,6 +636,17 @@
           "waiting_for": null
         },
         "state": "idle"
+      },
+      {
+        "description": null,
+        "housekeeping": false,
+        "name": "beta/reviewer",
+        "pool": null,
+        "provider": "fakeslow",
+        "rig": "beta",
+        "scale": null,
+        "session": null,
+        "state": "suspended"
       }
     ],
     "info": {
@@ -651,7 +662,7 @@
       "state": "running"
     },
     "other_sessions": [],
-    "total": 9,
+    "total": 10,
     "truncated": false
   },
   "list_city_convoys": {

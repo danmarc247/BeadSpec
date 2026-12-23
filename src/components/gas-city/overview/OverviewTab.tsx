@@ -37,10 +37,10 @@ export function OverviewTab() {
           <Summary data={data} places={places} />
           <div className={cn('grid gap-4', known && 'lg:grid-cols-2')}>
             {known && (
-              <Attention title="Needs you" icon="Hand" items={data.needs_you} total={data.needs_you_total} nothing="Nothing is waiting for you." />
+              <Attention title="Needs you" icon="Hand" items={data.needs_you} total={data.needs_you_total} nothing={live ? 'Nothing is waiting for you.' : data.unread_mail === 0 ? 'No unread mail for you.' : 'Not known.'} />
             )}
             {(known || data.stuck_total > 0) && (
-              <Attention title="Stuck or failing" icon="TriangleAlert" items={[...data.stuck, ...failedOrders]} total={data.stuck_total + failedOrders.length} nothing={orders.isLoading ? 'Nothing so far. Still checking the orders.' : 'Nothing looks stuck.'} />
+              <Attention title="Stuck or failing" icon="TriangleAlert" items={[...data.stuck, ...failedOrders]} total={data.stuck_total + failedOrders.length} nothing={!live ? 'No rig is missing. The rest is only checked while the city runs.' : orders.isLoading ? 'Nothing so far. Still checking the orders.' : 'Nothing looks stuck.'} />
             )}
           </div>
           <CityMap places={places} loading={agents.isPending} known={live || !agents.data?.info.needs_details} />

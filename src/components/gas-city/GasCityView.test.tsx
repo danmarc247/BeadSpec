@@ -166,7 +166,7 @@ describe('a city that is not running', () => {
     const calls = await show({
       ...stopped,
       get_city_overview: ({ loadDetails }: { loadDetails: boolean }) => loadDetails
-        ? { ...running.get_city_overview, info: { ...stopped.get_city_overview.info, needs_details: false, source: 'cli' } }
+        ? { ...running.get_city_overview, needs_you: [], needs_you_total: 0, unread_mail: 0, stuck: [], stuck_total: 0, info: { ...stopped.get_city_overview.info, needs_details: false, source: 'cli' } }
         : stopped.get_city_overview,
     })
     expect(text()).toContain('Gas City is not running')
@@ -183,6 +183,9 @@ describe('a city that is not running', () => {
     await click(button('Load the overview'))
     expect(calls.filter(call => call.args.loadDetails === true).map(call => call.command)).toContain('get_city_overview')
     expect(findButton('Load the overview')).toBeUndefined()
+    // Claims, runs and orders are only read while the city runs.
+    expect(text()).toContain('No unread mail for you.')
+    expect(text()).toContain('No rig is missing. The rest is only checked while the city runs.')
     // That answer covers the city's database, not those of the rigs.
     await openTab('Convoys')
     expect(calls.some(call => call.command === 'list_city_convoys' && call.args.loadDetails === true)).toBe(false)

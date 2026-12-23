@@ -1,9 +1,12 @@
+import { useActiveProject } from '../../hooks/useProject'
 import { Button } from '../ui/Button'
+import { Icon } from '../ui/Icon'
 import { useCityList } from './useGasCity'
 
 /** Cities and rigs on this computer that are not in the project list yet. */
 export function LocalCityProjects({ known, onOpen }: { known: string[]; onOpen: (path: string) => void }) {
   const { data } = useCityList(null)
+  const active = useActiveProject()
   const groups = (data?.cities ?? []).map(city => ({
     name: city.name,
     projects: [
@@ -24,9 +27,10 @@ export function LocalCityProjects({ known, onOpen }: { known: string[]; onOpen: 
               size="sm"
               title={project.path}
               onClick={() => onOpen(project.path)}
-              className="h-auto w-full justify-start rounded-none px-3 py-1.5 text-(--color-fg)"
+              className="h-auto w-full justify-between rounded-none px-3 py-1.5 text-(--color-fg)"
             >
               <span className="truncate">{project.name}</span>
+              {project.path === active && <Icon name="Check" size="sm" aria-label="Open now" />}
             </Button>
           ))}
         </div>
