@@ -81,7 +81,7 @@ export function HelpSheet({ viewTopic }: { viewTopic: TopicId }) {
             placeholder="Search, or paste an error message"
             value={query}
             onChange={event => setHelpQuery(event.target.value)}
-            className="h-8 w-full rounded-md border border-(--color-border-strong) bg-(--color-bg) pl-8 pr-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-muted)"
+            className="h-8 w-full rounded-md border border-(--color-border-control) bg-(--color-bg) pl-8 pr-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-muted)"
           />
         </form>
         <p role="status" className="sr-only">
