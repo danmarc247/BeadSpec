@@ -1,11 +1,11 @@
 //! Builds or refreshes an index, one run per project at a time.
 use super::error::{GitnexusError, GitnexusErrorKind};
-use super::index::Repo;
+use super::index::{written_at, Repo};
 use super::{runner, session};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 const ANALYZE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 
@@ -29,17 +29,25 @@ pub struct GitnexusAnalyzeProgress {
 
 enum Run {
     Active,
-    Failed(GitnexusError),
+    Failed {
+        error: GitnexusError,
+        /// When the index on disk was written, to notice a later repair.
+        index_written: Option<SystemTime>,
+    },
 }
 
 static RUNS: LazyLock<Mutex<HashMap<PathBuf, Run>>> = LazyLock::new(Default::default);
 
-/// Whether a run is active, and why the last one failed.
-pub(super) fn state_of(root: &Path) -> (bool, Option<GitnexusError>) {
+/// Whether a run is active, and why the last one failed. A failure is history
+/// once the index was written again, for example from a terminal.
+pub(super) fn state_of(root: &Path, written: Option<SystemTime>) -> (bool, Option<GitnexusError>) {
     match RUNS.lock().unwrap().get(root) {
         Some(Run::Active) => (true, None),
-        Some(Run::Failed(error)) => (false, Some(error.clone())),
-        None => (false, None),
+        Some(Run::Failed {
+            error,
+            index_written,
+        }) if *index_written == written => (false, Some(error.clone())),
+        _ => (false, None),
     }
 }
 
@@ -47,7 +55,7 @@ pub(super) fn state_of(root: &Path) -> (bool, Option<GitnexusError>) {
 #[derive(Debug)]
 pub struct AnalyzeRun {
     binary: PathBuf,
-    root: PathBuf,
+    repo: Repo,
     rebuild: bool,
 }
 
@@ -59,18 +67,18 @@ impl AnalyzeRun {
         settings_path: &str,
         rebuild: bool,
     ) -> Result<Self, GitnexusError> {
-        let (binary, Repo { root, .. }) = session::locate(project_path, settings_path).await?;
+        let (binary, repo) = session::locate(project_path, settings_path).await?;
         let mut runs = RUNS.lock().unwrap();
-        if matches!(runs.get(&root), Some(Run::Active)) {
+        if matches!(runs.get(&repo.root), Some(Run::Active)) {
             return Err(GitnexusError::new(
                 GitnexusErrorKind::Busy,
                 "This project is already being indexed.",
             ));
         }
-        runs.insert(root.clone(), Run::Active);
+        runs.insert(repo.root.clone(), Run::Active);
         Ok(Self {
             binary,
-            root,
+            repo,
             rebuild,
         })
     }
@@ -82,7 +90,8 @@ impl AnalyzeRun {
         if self.rebuild {
             args.push("--force");
         }
-        let result = match runner::run(&self.binary, &args, &self.root, ANALYZE_TIMEOUT).await {
+        let result = match runner::run(&self.binary, &args, &self.repo.root, ANALYZE_TIMEOUT).await
+        {
             Ok(output) if output.success => Ok(()),
             Ok(output) if output.stderr.trim().is_empty() => Err(GitnexusError::from_cli(
                 &String::from_utf8_lossy(&output.stdout),
@@ -91,11 +100,13 @@ impl AnalyzeRun {
             Err(error) => Err(error),
         };
         // A failed run may have replaced part of the index.
-        session::clear_cache(&self.root);
+        session::clear_cache(&self.repo.root);
         if let Err(error) = &result {
-            RUNS.lock()
-                .unwrap()
-                .insert(self.root.clone(), Run::Failed(error.clone()));
+            let failed = Run::Failed {
+                error: error.clone(),
+                index_written: written_at(&self.repo.index_dir()),
+            };
+            RUNS.lock().unwrap().insert(self.repo.root.clone(), failed);
         }
         result
     }
@@ -104,8 +115,8 @@ impl AnalyzeRun {
 impl Drop for AnalyzeRun {
     fn drop(&mut self) {
         let mut runs = RUNS.lock().unwrap_or_else(|error| error.into_inner());
-        if matches!(runs.get(&self.root), Some(Run::Active)) {
-            runs.remove(&self.root);
+        if matches!(runs.get(&self.repo.root), Some(Run::Active)) {
+            runs.remove(&self.repo.root);
         }
     }
 }

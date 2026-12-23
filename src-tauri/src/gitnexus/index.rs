@@ -126,9 +126,10 @@ pub(super) fn reject_remote(project_path: &str) -> Result<(), GitnexusError> {
     Ok(())
 }
 
-/// Run git. The outer error means git did not run; the inner one is its stderr.
+/// Run git. The outer error means git did not run; the inner one is its stderr,
+/// in English whatever the user's language, so it can be matched.
 async fn git(cwd: &Path, args: &[&str]) -> Result<Result<String, String>, GitnexusError> {
-    let output = spawn_managed("git", args, cwd, GIT_TIMEOUT, &[])
+    let output = spawn_managed("git", args, cwd, GIT_TIMEOUT, &[("LC_ALL", "C")])
         .await
         .map_err(|error| match error {
             SpawnError::Io(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -199,6 +200,14 @@ fn meta_file(index_dir: &Path) -> Option<PathBuf> {
         .find(|file| file.exists())
 }
 
+/// When GitNexus last finished writing the index.
+pub(super) fn written_at(index_dir: &Path) -> Option<SystemTime> {
+    std::fs::metadata(meta_file(index_dir)?)
+        .ok()?
+        .modified()
+        .ok()
+}
+
 pub(super) fn read_meta(index_dir: &Path) -> Result<IndexMeta, GitnexusError> {
     let file = meta_file(index_dir).ok_or_else(GitnexusError::not_indexed)?;
     let meta = std::fs::read(file)
@@ -223,10 +232,7 @@ pub(crate) fn last_indexed(
         worktree: false,
     };
     let index_dir = repo.index_dir();
-    let modified = std::fs::metadata(meta_file(&index_dir)?)
-        .ok()?
-        .modified()
-        .ok()?;
+    let modified = written_at(&index_dir)?;
     if seen == Some(modified) {
         return None;
     }
@@ -251,7 +257,8 @@ pub async fn status(
         }
         Err(error) => return Err(error),
     };
-    let (analyzing, analyze_error) = analyze::state_of(&repo.root);
+    let index_dir = repo.index_dir();
+    let (analyzing, analyze_error) = analyze::state_of(&repo.root, written_at(&index_dir));
     let base = GitnexusStatus {
         repo_root: Some(repo.root_arg()),
         worktree: repo.worktree,
@@ -259,7 +266,6 @@ pub async fn status(
         analyze_error,
         ..GitnexusStatus::new(GitnexusState::NotIndexed)
     };
-    let index_dir = repo.index_dir();
     let meta = match read_meta(&index_dir) {
         Ok(meta) => meta,
         Err(error) if error.kind == GitnexusErrorKind::NotIndexed => return Ok(base),
@@ -370,6 +376,13 @@ mod tests {
 
         std::fs::write(dir.path().join("gitnexus.json"), "{").unwrap();
         assert_eq!(kind(dir.path()), GitnexusErrorKind::Unreadable);
+    }
+
+    #[tokio::test]
+    async fn git_messages_do_not_depend_on_the_users_language() {
+        let alias = "alias.locale=!printf %s \"$LC_ALL\"";
+        let printed = git(&std::env::temp_dir(), &["-c", alias, "locale"]).await;
+        assert_eq!(printed.unwrap(), Ok("C".to_string()));
     }
 
     #[tokio::test]

@@ -504,4 +504,19 @@ mod tests {
         claim().await.unwrap().execute().await.unwrap();
         assert_eq!(state(&project).await.analyze_error, None);
     }
+
+    #[tokio::test]
+    async fn a_failed_analyze_is_forgotten_when_a_terminal_builds_the_index() {
+        let project = FakeProject::new();
+        project.answer("analyze.err", "  Disk is full\n");
+        project.answer("analyze.code", "1");
+        let run = AnalyzeRun::claim(project.path(), FakeProject::binary(), false).await;
+        assert!(run.unwrap().execute().await.is_err());
+        assert!(state(&project).await.analyze_error.is_some());
+
+        project.write_index(&git(&project.root, &["rev-parse", "HEAD"]));
+        let repaired = state(&project).await;
+        assert_eq!(repaired.state, GitnexusState::Fresh);
+        assert_eq!(repaired.analyze_error, None);
+    }
 }

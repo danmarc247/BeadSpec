@@ -6,7 +6,9 @@ use std::collections::HashMap;
 /// The CLI returns at most this many references in each direction and does not
 /// say when it left some out.
 const CONTEXT_LIMIT: usize = 30;
-const LOOKUP_BATCH: usize = 200;
+/// Characters of names in one lookup. `gitnexus.cmd` runs in cmd.exe, which
+/// rejects command lines longer than 8191 characters.
+const LOOKUP_NAME_CHARS: usize = 6000;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type, PartialEq, Eq)]
 pub struct SymbolRef {
@@ -166,6 +168,24 @@ fn lookup_query(names: &[&str]) -> String {
     )
 }
 
+/// Split names so that each group fits on one command line.
+fn lookup_batches<'a>(names: &[&'a str]) -> Vec<Vec<&'a str>> {
+    let mut batches: Vec<Vec<&str>> = Vec::new();
+    let mut room = 0;
+    for &name in names {
+        // The name, its quotes and a comma. `is_identifier` allows nothing that
+        // needs an escape.
+        let needed = name.len() + 3;
+        if needed > room || batches.is_empty() {
+            batches.push(Vec::new());
+            room = LOOKUP_NAME_CHARS;
+        }
+        room -= needed.min(room);
+        batches.last_mut().unwrap().push(name);
+    }
+    batches
+}
+
 fn is_identifier(name: &str) -> bool {
     name.len() >= 3
         && name.len() <= 200
@@ -202,8 +222,8 @@ impl Gitnexus {
         wanted.dedup();
 
         let mut hits: HashMap<String, SymbolHit> = HashMap::new();
-        for batch in wanted.chunks(LOOKUP_BATCH) {
-            for row in self.rows::<LookupRow>(&lookup_query(batch)).await? {
+        for batch in lookup_batches(&wanted) {
+            for row in self.rows::<LookupRow>(&lookup_query(&batch)).await? {
                 let found = SymbolHit {
                     symbol: SymbolRef {
                         id: row.id,
@@ -242,5 +262,17 @@ mod tests {
             assert!(!is_identifier(bad), "{bad}");
         }
         assert!(!lookup_query(&["one", "two"]).contains('\n'));
+    }
+
+    #[test]
+    fn many_long_names_stay_below_the_windows_command_line_limit() {
+        let names: Vec<String> = (0..200)
+            .map(|i| format!("{:0>80}", format!("n{i}")))
+            .collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        let batches = lookup_batches(&names);
+        assert!(batches.iter().all(|batch| lookup_query(batch).len() < 7000));
+        assert_eq!(batches.concat(), names);
+        assert!(lookup_batches(&[]).is_empty());
     }
 }
