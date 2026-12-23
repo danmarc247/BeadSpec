@@ -16,16 +16,13 @@ Shows issues with no unresolved blockers — i.e. issues where every dependency 
 
 ## Health
 
-A tabbed panel with two sub-views:
+A panel with five tabs. See [Health & Formulas](/guide/features/health-and-formulas).
 
-**Checks** — runs `bd` diagnostic commands against the connected project and shows pass/fail results for each:
-- **Preflight** — `bd preflight` (combined pre-PR gate)
-- **Doctor** — `bd doctor` (project health)
-- **Lint** — `bd lint` (issue quality)
-- **Stale** — `bd stale` (inactive issues)
-- **Orphans** — `bd orphans` (broken dependencies)
+**Checks** — runs `bd` diagnostic commands on the project and says in plain sentences what they found: the Beads setup, incomplete descriptions, forgotten issues, and issues that look finished but are still open. The checks run when you open the tab, and again with **Check again**.
 
-Checks run automatically when you open the Health view and again with **Check again**.
+**Worker findings** — issues that background workers filed.
+
+**Sessions** and **Reviews** — what coding agents saved about their runs, and the reviews they wrote.
 
 **Formulas** — lists `bd` workflow formulas available for the connected project. Click **Pour** next to a formula to run it. A confirmation dialog appears before any formula is executed; output (stdout/stderr) is shown inline after the pour.
 

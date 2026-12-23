@@ -9,6 +9,10 @@
 2. If `bd` is installed but BeadSpec can't find it, use **Settings → Binary Paths → bd** to specify the full path (e.g. `/usr/local/bin/bd`)
 3. If `bd` is not installed, see the [Installation guide](/guide/installation)
 
+## A project does not open
+
+If the project of your last session cannot be opened, BeadSpec shows one page with the reason and the next step. **Try again** is enough when the database was still starting. **Choose** opens another project. The original message is under **Technical details**.
+
 ## Beads connection fails
 
 Open **Health → Checks** to inspect read/write transport, journal state and the reported reason. Verify `bd --version` is at least 1.3, check the configured binary path, and reopen the project. BeadSpec owns a loopback `bd serve` process for HTTP projects; embedded projects use native CLI commands.

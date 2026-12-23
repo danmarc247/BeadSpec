@@ -2,13 +2,13 @@
 
 BeadSpec works out of the box with just `bd`. Two optional integrations add extra capabilities when their CLI tools are installed: **OpenSpec** and **Ruflo**.
 
-Both are off-by-default in new installations... actually both default to **on** — BeadSpec will attempt to detect them automatically. If the binary is not found, those features degrade silently without affecting core functionality.
+Both are **on** at first, and BeadSpec looks for them by itself. If the binary is not found, those features degrade silently without affecting core functionality.
 
 ## Enabling and disabling
 
 Open **Settings → Your view** to toggle each integration independently:
 
-- **OpenSpec integration** — shows the Changes view, OpenSpec doc tabs in the workspace, import/validate controls, and task progress panels.
+- **OpenSpec** — shows the OpenSpec view, OpenSpec doc tabs in the workspace, import/validate controls, and task progress panels.
 - **Ruflo integration** — shows the Ruflo memory panel and Ruflo filter chips in the task list.
 
 Toggling either setting takes effect immediately. No restart needed.
