@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ReviewEntry } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
+import { useGitViews } from '../../stores/moduleSettings'
 import { Button } from '../ui/Button'
 import { ReviewMarkdownViewer } from './ReviewMarkdownViewer'
 
@@ -17,6 +18,7 @@ function timestamp(epoch?: number | null) {
 
 export function ReviewRow({ review }: { review: ReviewEntry }) {
   const [open, setOpen] = useState(false)
+  const gitViews = useGitViews()
   return (
     <div className="rounded border border-(--color-border) bg-(--color-bg)/40">
       <Button
@@ -28,7 +30,7 @@ export function ReviewRow({ review }: { review: ReviewEntry }) {
         <span className="min-w-0">
           <span className="block truncate text-sm text-(--color-fg-muted)">{review.title}</span>
           <span className="block truncate text-[11px] text-(--color-fg-subtle)">
-            {[review.branch, review.pr ? `PR ${review.pr}` : null, timestamp(review.ts_epoch)]
+            {[gitViews && review.branch, gitViews && review.pr && `PR ${review.pr}`, timestamp(review.ts_epoch)]
               .filter(Boolean)
               .join(' · ')}
           </span>

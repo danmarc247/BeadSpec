@@ -176,7 +176,7 @@ impl OpenSpecWatcher {
 /// for each connected project.
 /// Keyed by project path. Thread-safe — intended to be stored in Tauri's `.manage()`.
 pub struct WatcherRegistry {
-    inner: Mutex<HashMap<String, (PollHandle, OpenSpecWatchHandle)>>,
+    inner: Mutex<HashMap<String, (Option<PollHandle>, OpenSpecWatchHandle)>>,
     lifecycle: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
 }
 
@@ -208,7 +208,7 @@ impl WatcherRegistry {
     pub fn register(
         &self,
         project_path: String,
-        poll: PollHandle,
+        poll: Option<PollHandle>,
         openspec_watch: OpenSpecWatchHandle,
     ) {
         let project_path = crate::db::pool::canonical_path(&project_path).unwrap_or(project_path);
@@ -224,7 +224,9 @@ impl WatcherRegistry {
             crate::db::pool::canonical_path(project_path).unwrap_or_else(|_| project_path.into());
         if let Ok(mut map) = self.inner.lock() {
             if let Some((poll, openspec_watch)) = map.remove(&canonical) {
-                poll.stop();
+                if let Some(poll) = poll {
+                    poll.stop();
+                }
                 openspec_watch.stop();
             }
         }

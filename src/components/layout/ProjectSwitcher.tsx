@@ -4,6 +4,7 @@ import { commands, unwrap } from '../../ipc'
 import type { ProjectMeta } from '../../bindings'
 import { useProjectStore } from '../../hooks/useProject'
 import { useSwitchProject } from '../../hooks/useSwitchProject'
+import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { LocalCityProjects } from '../gas-city/LocalCityProjects'
 import {
   isSshProject,
@@ -20,6 +21,7 @@ const errorText = (e: unknown) => e instanceof Error ? e.message : String(e)
 export function ProjectSwitcher() {
   const { activeProject, switcherOpen: open, setSwitcherOpen: setOpen } = useProjectStore()
   const openProject = useSwitchProject()
+  const gasCity = useModuleSettingsStore(s => s.enableGasCity)
   const [projects, setProjects] = useState<ProjectMeta[]>([])
   const [connecting, setConnecting] = useState(false)
   const [connectError, setConnectError] = useState<string | null>(null)
@@ -130,6 +132,7 @@ export function ProjectSwitcher() {
           {projects.length === 0 && (
             <div className="px-3 py-2 text-xs text-(--color-fg-subtle)">No projects found</div>
           )}
+          <div className="max-h-72 overflow-y-auto">
           {projects.map(p => {
             const origin = projectOriginTag(p.project_path)
             return (
@@ -158,11 +161,14 @@ export function ProjectSwitcher() {
               </Button>
             )
           })}
+          </div>
 
-          <LocalCityProjects
-            known={projects.map(p => p.project_path)}
-            onOpen={path => void switchProject(path, true)}
-          />
+          {gasCity && (
+            <LocalCityProjects
+              known={projects.map(p => p.project_path)}
+              onOpen={path => void switchProject(path, true)}
+            />
+          )}
 
           <div className="border-t border-(--color-border) mt-1 pt-1">
             {showAdd ? (
@@ -183,7 +189,7 @@ export function ProjectSwitcher() {
                   <Button variant="primary" size="xs" onClick={() => addProject()} disabled={connecting || !addingPath.trim()}>
                     Open project
                   </Button>
-                  {(isSshProject(addingPath.trim()) || isWslProject(addingPath.trim())) && (
+                  {gasCity && (isSshProject(addingPath.trim()) || isWslProject(addingPath.trim())) && (
                     <Button variant="secondary" size="xs" onClick={discoverRigs} disabled={connecting}>
                       Find Gas City rigs
                     </Button>

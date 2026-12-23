@@ -11,10 +11,12 @@ import { CSS } from '@dnd-kit/utilities'
 import { Tab } from './Tab'
 import { TabContextMenu } from './TabContextMenu'
 import { useWorkspaceStore } from '../../stores/workspace'
-import { findLeaf } from '../../utils/paneTree'
+import { findLeaf, type TabId } from '../../utils/paneTree'
 
 interface TabBarProps {
   paneId: string
+  /** The tabs to show; the pane can hold more that belong to a module that is off. */
+  tabs: TabId[]
   tasks: { taskId: string; title: string }[]
 }
 
@@ -41,7 +43,7 @@ function TabSlotDropzone({ paneId, index }: TabSlotDropzoneProps) {
   )
 }
 
-export function TabBar({ paneId, tasks }: TabBarProps) {
+export function TabBar({ paneId, tabs, tasks }: TabBarProps) {
   const { root, activePaneId } = useWorkspaceStore()
   const leaf = findLeaf(root, paneId)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
@@ -60,9 +62,11 @@ export function TabBar({ paneId, tasks }: TabBarProps) {
       className={`flex overflow-x-auto border-b border-(--color-border) bg-(--color-bg) shrink-0 relative transition-colors
         ${isBarOver ? 'ring-1 ring-blue-500/40 bg-blue-900/10' : ''}`}
     >
-      <SortableContext items={leaf.tabs.map((t) => t.id)} strategy={horizontalListSortingStrategy}>
-        {leaf.tabs.map((tab, index) => {
+      <SortableContext items={tabs.map((t) => t.id)} strategy={horizontalListSortingStrategy}>
+        {tabs.map((tab) => {
           const tabId = tab.id
+          // Drop positions count every tab of the pane, also the ones not shown.
+          const index = leaf.tabs.findIndex(t => t.id === tabId)
           return (
             <Fragment key={`tab-${tabId}`}>
               <TabSlotDropzone key={`slot-${index}`} paneId={paneId} index={index} />

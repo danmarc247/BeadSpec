@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useProgress } from '../../hooks/useProgress'
-import { useActiveProject } from '../../hooks/useProject'
+import { useFeatureFlag } from '../../contexts/SettingsContext'
+import { useActiveProject, useHasBeads } from '../../hooks/useProject'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { ErrorState } from '../ui/ErrorState'
@@ -95,6 +96,8 @@ export function ProgressView() {
   const projectPath = useActiveProject()
   const { setState } = useAppState()
   const { openTask, openEpic, openDoc } = useOpenTask()
+  const hasBeads = useHasBeads()
+  const openspecEnabled = useFeatureFlag('openspec')
   const { data: overview, isLoading, isFetching, error, lastGoodAt, dayStarts, refetch } =
     useProgress(projectPath)
 
@@ -276,15 +279,19 @@ export function ProgressView() {
         <EmptyState
           icon={<Icon name="BarChart3" size="md" />}
           title="Nothing to track yet"
-          description="Add a first item, or write a plan."
+          description={!hasBeads ? 'Write a first plan.' : openspecEnabled ? 'Add a first item, or write a plan.' : 'Add a first item.'}
           action={
             <div className="flex items-center gap-2">
-              <Button variant="primary" size="sm" onClick={() => setState({ view: 'all' })}>
-                All items
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => setState({ view: 'changes' })}>
-                Plans
-              </Button>
+              {hasBeads && (
+                <Button variant="primary" size="sm" onClick={() => setState({ view: 'all' })}>
+                  All items
+                </Button>
+              )}
+              {openspecEnabled && (
+                <Button variant="secondary" size="sm" onClick={() => setState({ view: 'changes' })}>
+                  Plans
+                </Button>
+              )}
             </div>
           }
         />
@@ -550,14 +557,16 @@ export function ProgressView() {
                 >
                   Work outside plans
                 </h2>
-                <Button
-                  variant="link"
-                  size="xs"
-                  onClick={() => setState({ view: 'all' })}
-                  className="text-xs progress-print-hide"
-                >
-                  Open all work
-                </Button>
+                {hasBeads && (
+                  <Button
+                    variant="link"
+                    size="xs"
+                    onClick={() => setState({ view: 'all' })}
+                    className="text-xs progress-print-hide"
+                  >
+                    Open all work
+                  </Button>
+                )}
               </div>
               <ul className="divide-y divide-(--color-border) border-t border-(--color-border) text-sm">
                 <li className="flex items-center justify-between py-2">

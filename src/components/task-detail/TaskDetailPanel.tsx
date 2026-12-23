@@ -27,6 +27,7 @@ import { MismatchChips } from "./MismatchChips";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { useFeatureFlag } from "../../contexts/SettingsContext";
 import { useAppState } from "../../contexts/HashStateContext";
+import { useModuleSettingsStore } from "../../stores/moduleSettings";
 import { useTasks } from "../../hooks/useTasks";
 import { findScopeChangeChild } from "../../lib/findScopeChangeChild";
 import { formatAbsolute } from "../../lib/format/date";
@@ -47,19 +48,24 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   const { innerSubTab, setInnerSubTab } = useWorkspaceStore();
   const { state } = useAppState();
   const { allTasks } = useTasks();
+  const enableGitCodeViews = useModuleSettingsStore((s) => s.enableGitCodeViews);
 
   // Per-tab inner sub-tab state (task 6.2): keyed by paneId:taskId.
-  const activeTab: TabId = (innerSubTab[`${paneId}:${taskId}`] ??
+  const storedTab: TabId = (innerSubTab[`${paneId}:${taskId}`] ??
     "details") as TabId;
+  const activeTab: TabId =
+    !enableGitCodeViews && storedTab === "impact" ? "details" : storedTab;
   function setActiveTab(tab: TabId) {
     setInnerSubTab(paneId, taskId, tab);
   }
 
   useEffect(() => {
-    if (state.impactSymbol && activeTab !== "impact") {
+    if (!enableGitCodeViews && storedTab === "impact") {
+      setInnerSubTab(paneId, taskId, "details");
+    } else if (enableGitCodeViews && state.impactSymbol && activeTab !== "impact") {
       setInnerSubTab(paneId, taskId, "impact");
     }
-  }, [activeTab, paneId, setInnerSubTab, state.impactSymbol, taskId]);
+  }, [activeTab, enableGitCodeViews, paneId, setInnerSubTab, state.impactSymbol, storedTab, taskId]);
 
   const {
     data: task,
@@ -92,7 +98,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   const { data: gitRefsData, isLoading: gitRefsLoading } = useQuery<GitRefs>({
     queryKey: ["gitRefs", project, taskId],
     queryFn: () => unwrap(commands.getGitRefsForIssue(project!, taskId!)),
-    enabled: !!project && !!taskId,
+    enabled: enableGitCodeViews && !!project && !!taskId,
     staleTime: 60_000,
   });
 
@@ -115,7 +121,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
       label: `Dependencies (${task.dependencies.length + task.dependents.length})`,
     },
     { id: "activity", label: "Activity" },
-    { id: "impact", label: "Impact" },
+    ...(enableGitCodeViews ? [{ id: "impact" as const, label: "Impact" }] : []),
   ];
   const scopeChangeChild = findScopeChangeChild(
     task,
@@ -131,8 +137,9 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         <div className="flex items-start justify-between gap-3 mb-2">
           <InlineTitle task={task} project={project ?? ""} />
           <div className="flex items-center gap-2 flex-shrink-0 mt-1">
-            {/* Branch badge — shown when git refs are loaded and a branch references this task */}
-            {!gitRefsLoading &&
+            {/* Branch badge — shown when Git/code views are enabled and a branch references this task */}
+            {enableGitCodeViews &&
+              !gitRefsLoading &&
               gitRefsData &&
               gitRefsData.branches.length > 0 && (
                 <span
@@ -155,7 +162,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
           </div>
         </div>
 
-        <MismatchChips labels={task.labels ?? []} />
+        {enableGitCodeViews && <MismatchChips labels={task.labels ?? []} />}
 
         {/* Compact metadata strip: status · priority · assignee · type */}
         <div className="flex items-center gap-1.5 flex-wrap mt-3">
@@ -230,19 +237,23 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
                 activeTab="activity"
               />
               {rufloAvailable && <ReviewsSection project={project ?? ""} labels={task.labels ?? []} />}
-              <GitHistoryPanel
-                gitRefs={gitRefsData}
-                isLoading={gitRefsLoading}
-              />
+              {enableGitCodeViews && (
+                <GitHistoryPanel
+                  gitRefs={gitRefsData}
+                  isLoading={gitRefsLoading}
+                />
+              )}
             </div>
           </ErrorBoundary>
         </Tabs.Content>
 
-        <Tabs.Content value="impact" className="flex-1 min-h-0 overflow-y-auto">
-          <ErrorBoundary key="impact">
-            <ImpactPanel task={task} project={project ?? ""} paneId={paneId} />
-          </ErrorBoundary>
-        </Tabs.Content>
+        {enableGitCodeViews && (
+          <Tabs.Content value="impact" className="flex-1 min-h-0 overflow-y-auto">
+            <ErrorBoundary key="impact">
+              <ImpactPanel task={task} project={project ?? ""} paneId={paneId} />
+            </ErrorBoundary>
+          </Tabs.Content>
+        )}
       </Tabs.Root>
     </div>
   );
@@ -334,6 +345,7 @@ function DetailsTab({
 }) {
   const openspecEnabled = useFeatureFlag("openspec");
   const rufloEnabled = useFeatureFlag("ruflo");
+  const enableGitCodeViews = useModuleSettingsStore((s) => s.enableGitCodeViews);
   const setInnerSubTab = useWorkspaceStore(s => s.setInnerSubTab);
   const { setState } = useAppState();
 
@@ -356,10 +368,10 @@ function DetailsTab({
           taskId={task.id}
           project={project}
           description={task.description}
-          onOpenImpact={(symbol) => {
+          onOpenImpact={enableGitCodeViews ? (symbol) => {
             setInnerSubTab(paneId, task.id, "impact")
             setState({ impactSymbol: symbol })
-          }}
+          } : undefined}
         />
         <div className="mt-3 flex items-center gap-1.5 text-xs text-(--color-fg-subtle)">
           <span>Created {formatDate(task.created_at)}</span>

@@ -2,12 +2,16 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { listReviews } from '../../ipc'
 import type { ReviewScope } from '../../bindings'
+import { useGitViews } from '../../stores/moduleSettings'
 import { ReviewRow } from '../reviews/ReviewRow'
 import { Button } from '../ui/Button'
 
 const KINDS = ['pr-review', 'code-review', 'security-review'] as const
+const KINDS_WITHOUT_GIT = KINDS.filter(kind => kind !== 'pr-review')
 
 export function ReviewsHealthTab({ project }: { project: string }) {
+  const gitViews = useGitViews()
+  const kinds: readonly string[] = gitViews ? KINDS : KINDS_WITHOUT_GIT
   const [search, setSearch] = useState('')
   const [activeKinds, setActiveKinds] = useState<Set<string>>(() => new Set(KINDS))
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
@@ -21,17 +25,17 @@ export function ReviewsHealthTab({ project }: { project: string }) {
   const groups = useMemo(() => {
     const text = search.trim().toLowerCase()
     const rows = (query.data ?? []).filter(r => {
-      if (!activeKinds.has(r.kind_raw)) return false
+      if (!activeKinds.has(r.kind_raw) || !kinds.includes(r.kind_raw)) return false
       if (!text) return true
       return r.title.toLowerCase().includes(text) || r.body.toLowerCase().includes(text)
     })
     const grouped = new Map<string, typeof rows>()
     for (const row of rows) {
-      const branch = row.branch ?? 'unscoped'
+      const branch = gitViews ? row.branch ?? 'unscoped' : 'All reviews'
       grouped.set(branch, [...(grouped.get(branch) ?? []), row])
     }
     return [...grouped.entries()].sort(([a], [b]) => a.localeCompare(b))
-  }, [activeKinds, query.data, search])
+  }, [activeKinds, gitViews, kinds, query.data, search])
 
   const rowsCount = groups.reduce((sum, [, rows]) => sum + rows.length, 0)
 
@@ -43,7 +47,7 @@ export function ReviewsHealthTab({ project }: { project: string }) {
           <div className="text-xs text-(--color-fg-subtle)">{rowsCount} matching rows</div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {KINDS.map(kind => {
+          {kinds.map(kind => {
             const active = activeKinds.has(kind)
             return (
               <Button

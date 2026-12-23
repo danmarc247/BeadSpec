@@ -130,11 +130,14 @@ pub async fn find_issues_touching_process(
     settings: Settings<'_>,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<Vec<IssueMatch>, GitnexusError> {
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            return Ok(Vec::new());
+        }
+        Err(error) => return Err(GitnexusError::other(error)),
+    };
     let gitnexus = Gitnexus::open(&project_path, &configured_path(&settings)).await?;
-    let source = registry
-        .get(&project_path)
-        .await
-        .map_err(GitnexusError::other)?;
     let snapshot = source.snapshot().await.map_err(GitnexusError::other)?;
     let issues: Vec<(String, String)> = snapshot
         .rows()

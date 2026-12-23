@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useChangePlan, type ChangeReview, type ChangeValidation } from '../../hooks/useSpecReview'
+import { useHasBeads } from '../../hooks/useProject'
 import { useTasks } from '../../hooks/useTasks'
 import { getChangeBeadsProgress } from '../../ipc'
 import { cn } from '../../lib/cn'
@@ -30,6 +31,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
   const openDocTab = useWorkspaceStore(state => state.openDocTab)
   const openEpicTab = useWorkspaceStore(state => state.openEpicTab)
   const { allTasks } = useTasks()
+  const hasBeads = useHasBeads()
   const [importing, setImporting] = useState(false)
   const name = source!.change
   const isArchived = source!.is_archived
@@ -37,6 +39,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
   const { data: issues, error: issuesError } = useQuery({
     queryKey: ['openspec-beads-progress', project, slug],
     queryFn: () => getChangeBeadsProgress(project, slug),
+    enabled: hasBeads,
   })
 
   const openQuestions = questions.filter(question => question.answer === null)
@@ -76,7 +79,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
               <p className="text-xs font-medium text-(--color-fg-subtle)">Next step</p>
               <h3 className="mt-0.5 text-lg font-semibold text-(--color-fg)">{next.title}</h3>
               <p className="mt-1 max-w-[65ch] text-sm leading-6 text-(--color-fg-muted)">{next.text}</p>
-              {next.action && <div className="mt-3">{actions[next.action]}</div>}
+              {next.action && actions[next.action] && <div className="mt-3">{actions[next.action]}</div>}
             </div>
           )}
 
@@ -143,7 +146,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
               <ul>{documents.map(path => <li key={path}><Button variant="link" size="xs" className="px-0" onClick={() => openDocument(path)}>{path}</Button></li>)}</ul>
             </Section>
           )}
-          <Section title="Linked issues">
+          {hasBeads && <Section title="Linked issues">
             {issuesError ? <p className="text-sm text-(--color-fg-muted)">Could not load issues.</p>
               : !issues ? <Skeleton className="h-8 w-full" />
               : issues.epic_id || issues.total > 0 ? (
@@ -160,7 +163,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
                   )}
                 </div>
               )}
-          </Section>
+          </Section>}
         </aside>
       </div>
       {importing && <ImportModal changeName={name} changeSlug={slug} allTasks={allTasks} onClose={() => setImporting(false)} />}

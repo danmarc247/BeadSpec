@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseMemoryKey } from './parseMemoryKey'
+import { keyWithoutGit, parseMemoryKey } from './parseMemoryKey'
 
 describe('parseMemoryKey', () => {
   it('parses canonical keys and unknown facets', () => {
@@ -13,5 +13,12 @@ describe('parseMemoryKey', () => {
     const parsed = parseMemoryKey('ts:soon')
     expect(parsed.ts).toBeUndefined()
     expect(parsed.rest.ts).toBe('soon')
+  })
+})
+
+describe('keyWithoutGit', () => {
+  it('drops only the parts that name a branch, worktree or repo', () => {
+    expect(keyWithoutGit('branch:x|worktree:y|repo:z|openspec:c|type:note')).toBe('openspec:c|type:note')
+    expect(keyWithoutGit('branch:x|repo:z')).toBe('other')
   })
 })

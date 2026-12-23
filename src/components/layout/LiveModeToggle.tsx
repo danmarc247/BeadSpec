@@ -64,8 +64,8 @@ export function LiveModeToggle() {
 
   const tooltipDescription = !enabled
     ? lastSyncedAt !== null
-      ? `${syncAge} · Turn on to auto-refresh Specs and Beads`
-      : 'Turn on to auto-refresh Specs and Beads'
+      ? `${syncAge} · Turn on to auto-refresh this project`
+      : 'Turn on to auto-refresh this project'
     : isPausedHidden
       ? `${syncAge} · Resumes automatically when visible`
       : syncAge
