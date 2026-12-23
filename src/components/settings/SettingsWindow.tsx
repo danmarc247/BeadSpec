@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { cn } from '../../lib/cn'
 import { searchSettings } from '../../lib/actions/settingsIndex'
+import { useActiveProject } from '../../hooks/useProject'
 import { closeSettings, showSettings, useSettingsWindow } from '../../stores/settingsWindow'
+import { useUpdateCount } from '../../stores/toolUpdatesStore'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { TextInput } from '../ui/Field'
@@ -53,6 +55,7 @@ export function SettingsWindow() {
 function SettingsContent({ page }: { page: Entry }) {
   const [query, setQuery] = useState('')
   const setting = useSettingsWindow(state => state.setting)
+  const updates = useUpdateCount(useActiveProject())
   const results = useMemo(() => searchSettings(query), [query])
   const content = useRef<HTMLDivElement>(null)
 
@@ -102,6 +105,11 @@ function SettingsContent({ page }: { page: Entry }) {
                 <NavButton current={entry === page} onClick={() => open(entry.title)}>
                   <Icon name={entry.icon} className="shrink-0" />
                   <span className="truncate">{entry.title}</span>
+                  {entry.title === SETTINGS_PAGES.tools.title && updates > 0 && (
+                    <span className="ml-auto rounded-full bg-(--color-accent-subtle) px-1.5 text-2xs text-(--color-accent-text) tabular-nums">
+                      <span className="sr-only">, </span>{updates}<span className="sr-only"> {updates === 1 ? 'update' : 'updates'}</span>
+                    </span>
+                  )}
                 </NavButton>
               </div>
             ))}

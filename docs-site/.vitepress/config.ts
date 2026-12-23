@@ -47,6 +47,7 @@ export default defineConfig({
           { text: 'System Tray', link: '/guide/features/tray' },
           { text: 'Notifications', link: '/guide/features/notifications' },
           { text: 'Settings', link: '/guide/features/settings' },
+          { text: 'Tools & Updates', link: '/guide/features/tools-and-updates' },
           { text: 'Learn', link: '/guide/features/learn' },
           { text: 'Help', link: '/guide/features/help' },
         ],

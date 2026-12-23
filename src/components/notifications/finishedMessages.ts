@@ -1,4 +1,4 @@
-import { createNote, detailOf, headlineOf, mergeNotes, totalOf, type Note, type NoteItem } from '../../lib/notifications/note'
+import { createNote, detailOf, headlineOf, isToolNote, mergeNotes, totalOf, type Note, type NoteItem } from '../../lib/notifications/note'
 import type { FinishedItem } from '../../lib/notifications/tracker'
 import { useNotificationStore } from '../../stores/notificationStore'
 import { useToastStore } from '../ui/useToast'
@@ -33,7 +33,7 @@ export function deliver(news: FinishedNews, onScreen: boolean, openItem: (item: 
   const { notes, put } = useNotificationStore.getState()
   const current = messageOnScreen()
   const old = current && current.project === news.project && news.at - current.since < MERGE_WINDOW_MS
-    ? notes[news.project]?.find(note => note.id === current.noteId)
+    ? notes[news.project]?.find((note): note is Note => !isToolNote(note) && note.id === current.noteId)
     : undefined
   const added = createNote({ id: `${news.at}-${++created}`, ...news })
   const note: Note = old ? mergeNotes(old, added) : added

@@ -36,7 +36,9 @@ import type {
   AgentId,
   AgentPlan,
   CodingAgentsReport,
-  ToolActionKind,
+  AppRelease,
+  ConfirmedAction,
+  LatestCheck,
   ToolActionResult,
   ToolsEnvironmentReport,
   ValidationHistoryEntry,
@@ -203,20 +205,16 @@ export function enableProjectJournal(projectPath: string): Promise<ProjectBacken
   return unwrap(commands.enableProjectJournal(projectPath))
 }
 
-export function inspectTools(
-  targetPath: string | null,
-  checkLatest: boolean,
-): Promise<ToolsEnvironmentReport> {
-  return unwrap(commands.inspectTools(targetPath, checkLatest))
+export function inspectTools(targetPath: string | null, check: LatestCheck): Promise<ToolsEnvironmentReport> {
+  return unwrap(commands.inspectTools(targetPath, check))
 }
 
-export function runToolAction(
-  targetPath: string | null,
-  toolId: string,
-  action: ToolActionKind,
-  confirmedCommand: string,
-): Promise<ToolActionResult> {
-  return unwrap(commands.runToolAction(targetPath, toolId, action, confirmedCommand))
+export function checkAppRelease(check: LatestCheck): Promise<AppRelease> {
+  return unwrap(commands.checkAppRelease(check))
+}
+
+export function runToolAction(targetPath: string | null, confirmed: ConfirmedAction): Promise<ToolActionResult> {
+  return unwrap(commands.runToolAction(targetPath, confirmed))
 }
 
 export function cancelToolAction(): Promise<boolean> {

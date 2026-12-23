@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Note, NoteItem } from '../lib/notifications/note'
+import { isToolNote, type AnyNote, type Note, type NoteItem, type ToolNote } from '../lib/notifications/note'
 import { isRecord } from '../lib/isRecord'
 import { browserStorage, type StorageLike } from '../lib/storage'
 
@@ -9,7 +9,7 @@ export const MAX_PROJECTS = 10
 /** Items over all messages of one project. The oldest messages go first. */
 const MAX_ITEMS = 200
 
-type NotesByProject = Record<string, Note[]>
+type NotesByProject = Record<string, AnyNote[]>
 
 interface NotificationState {
   /** Messages by project path, newest first. */
@@ -18,7 +18,7 @@ interface NotificationState {
   panelOpen: boolean
   expandedId: string | null
   /** Adds a message, or replaces the one with the same id. */
-  put: (project: string, note: Note) => void
+  put: (project: string, note: AnyNote) => void
   /** Marks one message, or all of them, as read. */
   markRead: (project: string, id?: string) => void
   clear: (project: string) => void
@@ -26,7 +26,7 @@ interface NotificationState {
   setExpanded: (id: string | null) => void
 }
 
-export const unreadCount = (notes: Note[] | undefined) => (notes ?? []).filter(note => !note.read).length
+export const unreadCount = (notes: AnyNote[] | undefined) => (notes ?? []).filter(note => !note.read).length
 
 const isItem = (value: unknown): value is NoteItem =>
   isRecord(value) && (value.kind === 'issue' || value.kind === 'plan') && (value.how === 'finished' || value.how === 'closed') &&
@@ -40,12 +40,19 @@ const isNote = (value: unknown): value is Note =>
   Array.isArray(value.items) && value.items.length > 0 && value.items.every(isItem) &&
   Number(value.issues) + Number(value.plansFinished) + Number(value.plansClosed) >= value.items.length
 
+const isAnyToolNote = (value: unknown): value is ToolNote =>
+  isRecord(value) && typeof value.id === 'string' && Number.isFinite(value.at) && typeof value.read === 'boolean' && typeof value.place === 'string' &&
+  Array.isArray(value.tools) && value.tools.length > 0 &&
+  value.tools.every(tool => isRecord(tool) && [tool.id, tool.name, tool.version].every(text => typeof text === 'string'))
+
+const isAnyNote = (value: unknown): value is AnyNote => isNote(value) || isAnyToolNote(value)
+
 function read(storage: StorageLike | null): NotesByProject {
   try {
     const stored: unknown = JSON.parse(storage?.getItem(NOTIFICATION_STORAGE_KEY) ?? '{}')
     if (!isRecord(stored)) return {}
     return Object.fromEntries(Object.entries(stored).flatMap(([project, notes]) => {
-      const valid = Array.isArray(notes) ? trim(notes.filter(isNote)) : []
+      const valid = Array.isArray(notes) ? trim(notes.filter(isAnyNote)) : []
       return valid.length > 0 ? [[project, valid]] : []
     }))
   } catch {
@@ -53,9 +60,9 @@ function read(storage: StorageLike | null): NotesByProject {
   }
 }
 
-function trim(notes: Note[]): Note[] {
+function trim(notes: AnyNote[]): AnyNote[] {
   let items = 0
-  return notes.slice(0, MAX_NOTES).filter(note => (items += note.items.length) <= MAX_ITEMS)
+  return notes.slice(0, MAX_NOTES).filter(note => (items += isToolNote(note) ? 1 : note.items.length) <= MAX_ITEMS)
 }
 
 export function createNotificationStore(storage: StorageLike | null) {

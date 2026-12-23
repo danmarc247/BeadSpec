@@ -219,7 +219,7 @@ describe('a folder without anything BeadSpec can show', () => {
       check_project_location: ({ address }) => at(String(address), NOTHING),
       preview_beads_setup: () => ({ ...plan, beads_installed: false }),
       inspect_tools: () => {
-        const report = buildDemoToolsReport(null, false)
+        const report = buildDemoToolsReport(null, 'known')
         return { ...report, tools: report.tools.map(tool => tool.id === 'bd' ? { ...tool, installed: false, status: 'missing' } : tool) }
       },
     }, 'local', '/projects/new')

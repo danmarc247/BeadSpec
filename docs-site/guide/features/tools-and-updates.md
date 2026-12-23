@@ -1,0 +1,76 @@
+# Tools & Updates
+
+**Settings → Tools & Updates** lists the programs that BeadSpec works with, their installed and newest versions, and the commands that install, update or remove them. It also shows new versions of BeadSpec.
+
+![Tools & Updates with several updates](/screenshots/tools-updates.png)
+
+The tools are searched where the open project lives: on this computer, in WSL or on an SSH host. The badge above the list names the place.
+
+## What is listed
+
+| Group | Tools |
+|---|---|
+| Tools that BeadSpec shows | Beads, OpenSpec, Gas City, GitNexus |
+| Helper programs | Dolt, Ruflo, GitHub CLI |
+| Coding agents | Claude Code, Codex, OpenCode, Antigravity, Pi |
+| Agent environments | Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev |
+
+Only the command-line programs are listed. Desktop apps of the same tools install their own updates.
+
+Paradev is not started to read its version, because its command can change files. Its version is shown only for copies from Homebrew.
+
+## How a copy was installed
+
+An update has to use the same installer as the copy that is there. BeadSpec reads the installer from the real location of the program, behind all links, and on Linux also from the package database.
+
+| Installed with | Update | Go back to the old version |
+|---|---|---|
+| npm, Bun, pnpm, Yarn 1 | Button | Yes |
+| Homebrew, winget, Scoop | Button | No |
+| The tool's own installer, if it has an update command that asks no questions | Button | No |
+| apt, dnf | Command to copy, because it needs an administrator password | No |
+| Nix, mise, asdf, Chocolatey, unknown | Link to the instructions | No |
+
+If there is no button, the reason is shown, with the official command if there is one.
+
+## Install, update or remove one tool
+
+1. Choose the button next to the tool. The command is shown, with the place where it runs and what to consider.
+2. Choose **Run this command**.
+3. The program is checked again afterwards. The result is **Done** only if the new version is there.
+
+If the command would be a different one by then, or the tool was started in the meantime, nothing is run.
+
+## Update several tools
+
+**Update all…** appears when two or more updates are available. It lists each update with the old and the new version, the command, notes and the release notes.
+
+These updates have a warning and are not selected at first:
+
+- The tool is running, or it is not known whether it is running. This matters for coding agents, agent environments, Gas City and Dolt servers.
+- The first number of the version changes.
+- The version of Beads is newer than the one BeadSpec was tested with.
+
+The selected updates run one after another. If one fails, the next one still runs. **Stop** ends the running command and starts no further update. Each entry shows its own result.
+
+## Go back
+
+After an update of a copy from npm, Bun, pnpm or Yarn, **Go back to** installs the version that was there before. The other installers cannot install a chosen older version. This is stated before the update.
+
+## Check for new versions
+
+**Check for updates** requests the newest versions once.
+
+**Check for new versions automatically** is off at first. It can be turned on here or during the setup. BeadSpec then checks:
+
+- at most once a day for each installed tool
+- only where the open project lives. An SSH host is contacted only while one of its projects is open
+- only the version. Nothing is installed
+
+New versions are counted next to **Tools & Updates** and listed once under the bell. Without a connection, there is no message, and the check is repeated later.
+
+The versions come from the npm registry, formulae.brew.sh and GitHub, depending on the installer. The request contains the name of the package and the version of BeadSpec, and no data about you or your projects.
+
+## BeadSpec itself
+
+The page shows the installed version of BeadSpec. For a new release it shows the changes and the name of the file for this computer, and opens the download page. BeadSpec does not install its own updates.

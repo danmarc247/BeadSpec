@@ -48,6 +48,8 @@ export interface AppSettings {
   followMcp: boolean
   /** The agent environments that "Open in" offers. BeadSpec does not look for the others. */
   agentEnvironments: EnvironmentId[]
+  /** Look for new versions of the tools and of BeadSpec once a day. */
+  autoCheckTools: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -62,6 +64,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   tooltips: { enabled: true, delayMs: 500 },
   followMcp: false,
   agentEnvironments: [],
+  autoCheckTools: false,
 }
 
 /** Older versions had switches without a function. Only "Global mute" still says something. */
@@ -93,6 +96,7 @@ export async function loadSettings(): Promise<AppSettings> {
       notificationPrefs: readNotificationPrefs(raw.notificationPrefs),
       tooltips: { ...DEFAULT_SETTINGS.tooltips, ...raw.tooltips },
       agentEnvironments: readEnvironmentIds(raw.agentEnvironments),
+      autoCheckTools: raw.autoCheckTools === true,
     }
   } catch {
     return DEFAULT_SETTINGS

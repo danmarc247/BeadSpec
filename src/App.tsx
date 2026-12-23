@@ -13,6 +13,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { ConnectingOverlay } from './components/ConnectingOverlay'
 import { SettingsProvider } from './contexts/SettingsContext'
 import { SettingsDialog } from './components/settings/SettingsDialog'
+import { UpdateWatcher } from './components/tools/UpdateWatcher'
 import { TestDataBadge } from './components/TestDataBadge'
 import { AppTooltipProvider } from './components/ui/Tooltip'
 import { onDemand } from './components/onDemand'
@@ -64,6 +65,7 @@ export default function App() {
               </ErrorBoundary>
             </HelpDock>
             <FinishedWorkNotifier />
+            <UpdateWatcher />
             <ToastContainer />
             <CommandPalette />
             <ActionKeys />

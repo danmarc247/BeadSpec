@@ -174,7 +174,7 @@ The guide has the steps for each: creating the token, the address to enter, keep
 
 The bell at the top keeps the list. Its number counts new messages, and closing the list marks them as read. If the bell is crossed out, Live mode or the messages are switched off. Open it to see which.
 
-Choose in Settings > Notifications whether you hear about issues, plans or nothing. Messages appear only inside BeadSpec.`,
+Choose in Settings > Notifications whether you hear about issues, plans or nothing. Messages appear only inside BeadSpec. The list also names new versions of tools, if the automatic check in Settings > Tools & Updates is on.`,
       keywords: ['notification', 'bell', 'toast', 'alert', 'finished', 'closed', 'done', 'mute', 'silent', 'crossed out', 'unread'],
       related: ['beadspec.live', 'beadspec.activity', 'beadspec.answer-decision'],
       shortcuts: ['settings'],
@@ -345,9 +345,26 @@ BeadSpec checks the folder before it opens it, and offers to set up Beads in an 
 
 A tab whose tool is missing has the same button, together with what the tool is for, all the steps and what it changes. Choose **Look again** there after a step in a terminal.
 
-**Check for updates** asks GitHub and npm for the newest versions. BeadSpec never does that automatically.`,
+**Check for updates** requests the newest versions. **Update all…** runs several updates one after another. Entries with a warning, such as a coding agent that is running, are not selected at first.
+
+If there is no button, the reason is shown, with the official command if there is one.`,
       keywords: ['install', 'update', 'upgrade', 'uninstall', 'version', 'homebrew', 'npm', 'winget'],
-      related: ['beadspec.bd-missing', 'beadspec.install-denied'],
+      related: ['beadspec.new-versions', 'beadspec.bd-missing', 'beadspec.install-denied'],
+      source: { label: 'Tools & Updates', url: guideLink('features/tools-and-updates') },
+    },
+    {
+      id: 'beadspec.new-versions',
+      kind: 'task',
+      title: 'Hear about new versions',
+      text: `1. Open Settings > Tools & Updates.
+2. Turn on **Check for new versions automatically**. It is off at first.
+
+The newest versions are then requested at most once a day, for the tools that are installed where the open project is, and for BeadSpec. Nothing is installed. New versions are counted next to Tools & Updates and listed once under the bell.
+
+BeadSpec does not install its own updates. The page shows what is new and opens the download page.`,
+      keywords: ['automatic', 'daily', 'check', 'new version', 'release', 'update beadspec', 'download', 'changelog'],
+      related: ['beadspec.tools', 'beadspec.notifications'],
+      source: { label: 'Tools & Updates', url: guideLink('features/tools-and-updates') },
     },
     {
       id: 'beadspec.bd-missing',

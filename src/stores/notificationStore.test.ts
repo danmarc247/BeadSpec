@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { createNote, type Note } from '../lib/notifications/note'
+import { createNote, createToolNote, type Note } from '../lib/notifications/note'
 import { MAX_NOTES, MAX_PROJECTS, NOTIFICATION_STORAGE_KEY, createNotificationStore, unreadCount } from './notificationStore'
 import type { StorageLike } from '../lib/storage'
 
@@ -26,12 +26,19 @@ describe('notification history', () => {
     expect(again['/projects/tidepool'].map(entry => entry.id)).toEqual(['c'])
   })
 
+  it('keeps a message about new tool versions across a restart', () => {
+    const storage = memory()
+    const message = createToolNote([{ id: 'codex', name: 'Codex', version: '0.180.0' }], 'This computer (Linux)', 5)
+    createNotificationStore(storage).getState().put(HARBOR, message)
+    expect(createNotificationStore(storage).getState().notes[HARBOR]).toEqual([message])
+  })
+
   it('replaces a message that grew instead of listing it twice', () => {
     const store = createNotificationStore(memory())
     store.getState().put(HARBOR, note('a'))
     store.getState().put(HARBOR, note('a', 3))
     expect(store.getState().notes[HARBOR]).toHaveLength(1)
-    expect(store.getState().notes[HARBOR][0].issues).toBe(3)
+    expect(store.getState().notes[HARBOR][0]).toMatchObject({ issues: 3 })
   })
 
   it('counts unread messages, and marks one or all as read', () => {

@@ -254,7 +254,7 @@ fn running_warning(id: ToolId, env: &EnvironmentProbe) -> Option<String> {
     match env.is_running(id) {
         Some(running) => running.then(|| text.to_owned()),
         None => Some(format!(
-            "BeadSpec could not see whether {} is running. An update can interrupt it.",
+            "It is not known whether {} is running. An update can interrupt it.",
             tool.name
         )),
     }
@@ -727,7 +727,7 @@ mod tests {
         let mut unknown = probe_of(&[]);
         unknown.processes = None;
         let warnings = update_warnings(ToolId::Codex, &unknown, Some("0.179.0"), Some("0.180.0"));
-        assert!(warnings[0].text.contains("could not see"));
+        assert!(warnings[0].text.contains("not known"));
     }
 
     /// Real processes, a fake npm and a local list of versions. Nothing of this computer is used.

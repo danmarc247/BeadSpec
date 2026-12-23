@@ -14,7 +14,7 @@ const gate = <GitnexusGate project={PROJECT}>{() => <p>flows are here</p>}</Gitn
 
 function renderGate(status: Partial<GitnexusStatus>, tool: 'off' | 'outdated' | 'fresh' = status.state === 'not_installed' ? 'off' : 'fresh') {
   return renderApp(gate, {
-    inspect_tools: () => ({ ...buildDemoToolsReport(PROJECT, false, tool), read_only: false }),
+    inspect_tools: () => ({ ...buildDemoToolsReport(PROJECT, 'known', tool), read_only: false }),
     run_tool_action: () => { throw 'not run in this test' },
     get_gitnexus_status: () => gitnexusStatus(status),
     run_gitnexus_analyze: () => ({ project_path: PROJECT, stage: 'started', error: null }),
@@ -37,7 +37,7 @@ describe('GitnexusGate', () => {
     expect(argsOf('run_tool_action')).toEqual([])
     await click(button('Run this command'))
     expect(argsOf('run_tool_action')).toEqual([
-      { targetPath: PROJECT, toolId: 'gitnexus', action: 'install', confirmedCommand: 'npm install -g gitnexus@latest' },
+      { targetPath: PROJECT, confirmed: { tool_id: 'gitnexus', action: 'install', command: 'npm install -g gitnexus@latest', accepts_interruption: false } },
     ])
   })
 
@@ -47,7 +47,7 @@ describe('GitnexusGate', () => {
     await click(button('Look again'))
     expect([argsOf('get_gitnexus_status').length, argsOf('inspect_tools').length]).toEqual(before.map(count => count + 1))
     // Looking contacts nobody.
-    expect(argsOf('inspect_tools').every(args => args.checkLatest === false)).toBe(true)
+    expect(argsOf('inspect_tools').every(args => args.check === 'known')).toBe(true)
   })
 
   it('offers to index an installed but unindexed project, and does nothing by itself', async () => {

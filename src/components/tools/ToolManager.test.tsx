@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { ToolActionResult, ToolsEnvironmentReport } from '../../bindings'
-import { buildDemoToolsReport } from '../../demo/tools'
+import type { ConfirmedAction, LatestCheck, ToolActionResult, ToolsEnvironmentReport } from '../../bindings'
+import { buildDemoAppRelease, buildDemoToolsReport } from '../../demo/tools'
 import { PROJECT, button, cleanup, click, renderApp, settle } from '../gitnexus/__tests__/harness'
 import { useProjectStore } from '../../hooks/useProject'
 import { ToolManager } from './ToolManager'
 
 function localReport(patch: Partial<ToolsEnvironmentReport> = {}): ToolsEnvironmentReport {
-  const demo = buildDemoToolsReport(PROJECT, true)
+  const demo = buildDemoToolsReport(PROJECT, 'now')
   return {
     ...demo,
     environment_kind: 'local',
@@ -37,7 +37,7 @@ function result(patch: Partial<ToolActionResult> = {}): ToolActionResult {
 describe('ToolManager', () => {
   afterEach(() => cleanup())
 
-  it('renders environment badge, summary, all 4 tools, versions, and statuses', async () => {
+  it('renders environment badge, summary, installed tools by group, versions, and statuses', async () => {
     const report = localReport()
     const { host } = await renderApp(<ToolManager />, {
       inspect_tools: () => report,
@@ -46,8 +46,8 @@ describe('ToolManager', () => {
     expect(host.querySelector('[data-testid="tools-env-badge"]')?.textContent).toContain(
       'This computer (Linux)',
     )
-    expect(host.querySelector('[data-testid="tools-summary"]')?.textContent).toBe(
-      '3 of 4 installed · 1 update available',
+    expect(host.querySelector('[data-testid="tools-summary"]')?.textContent).toMatch(
+      /^8 installed · 5 updates available · checked /,
     )
 
     for (const id of ['bd', 'openspec', 'gc', 'gitnexus']) {
@@ -99,7 +99,7 @@ describe('ToolManager', () => {
     await click(button('Run this command'))
 
     expect(argsOf('run_tool_action')).toEqual([
-      { targetPath: PROJECT, toolId: 'openspec', action: 'update', confirmedCommand: 'npm install -g @fission-ai/openspec@latest' },
+      { targetPath: PROJECT, confirmed: { tool_id: 'openspec', action: 'update', command: 'npm install -g @fission-ai/openspec@latest', accepts_interruption: false } },
     ])
     const resultBox = host.querySelector('[data-testid="tool-result-openspec"]')
     expect(resultBox?.textContent).toContain('Done')
@@ -125,7 +125,7 @@ describe('ToolManager', () => {
   })
 
   it('renders Demo mode as read-only preview and disables Confirm & Run', async () => {
-    const demoReport = buildDemoToolsReport(PROJECT, true)
+    const demoReport = buildDemoToolsReport(PROJECT, 'now')
     const { host, argsOf } = await renderApp(<ToolManager />, {
       inspect_tools: () => demoReport,
       run_tool_action: () => {
@@ -150,22 +150,14 @@ describe('ToolManager', () => {
 
   it('contacts the internet only when asked to check for updates', async () => {
     const { argsOf, host } = await renderApp(<ToolManager />, {
-      inspect_tools: ({ checkLatest }) => {
-        const report = localReport()
-        return checkLatest
-          ? report
-          : {
-              ...report,
-              latest_checked: false,
-              tools: report.tools.map((t) => (t.installed ? { ...t, status: 'installed', latest_version: null } : t)),
-            }
-      },
+      inspect_tools: ({ check }) => check === 'now' ? localReport() : buildDemoToolsReport(PROJECT, 'known'),
+      check_app_release: ({ check }) => buildDemoAppRelease(check as LatestCheck),
     })
-    expect(argsOf('inspect_tools')).toEqual([{ targetPath: PROJECT, checkLatest: false }])
+    expect(argsOf('inspect_tools')).toEqual([{ targetPath: PROJECT, check: 'known' }])
     expect(host.textContent).not.toContain('Up to date')
 
     await click(button('Check for updates'))
-    expect(argsOf('inspect_tools').slice(-1)[0]).toEqual({ targetPath: PROJECT, checkLatest: true })
+    expect(argsOf('inspect_tools').slice(-1)[0]).toEqual({ targetPath: PROJECT, check: 'now' })
     expect(host.textContent).toContain('Update available')
   })
 
@@ -223,5 +215,88 @@ describe('ToolManager', () => {
     expect(host.textContent).toContain('ssh://box/srv/app')
     expect(host.querySelector('[data-testid="tool-confirm-openspec"]')).toBeNull()
     expect(argsOf('run_tool_action')).toEqual([])
+  })
+
+  it('has no button but the reason and the official command where BeadSpec cannot update', async () => {
+    const { host } = await renderApp(<ToolManager />, { inspect_tools: () => localReport() })
+    const row = host.querySelector('[data-testid="tool-row-t3code"]')!
+    expect(row.textContent).toContain('asks before it restarts')
+    expect(row.querySelector('code + button')?.getAttribute('aria-label')).toBe('Copy: t3 update')
+    expect([...row.querySelectorAll('button')].map(each => each.textContent)).not.toContain('Update')
+  })
+
+  it('warns before the update of a running agent and says so to the backend', async () => {
+    const { host, argsOf } = await renderApp(<ToolManager />, {
+      inspect_tools: () => localReport(),
+      run_tool_action: () => result({ tool_id: 'claude_code' }),
+    })
+    await click(button('Update Claude Code'))
+    expect(host.querySelector('[data-testid="tool-confirm-claude_code"]')?.textContent).toContain('Claude Code is running')
+    await click(button('Run this command'))
+    expect(argsOf('run_tool_action')[0].confirmed).toMatchObject({ tool_id: 'claude_code', accepts_interruption: true })
+  })
+
+  it('offers the version before the last update again', async () => {
+    const { argsOf } = await renderApp(<ToolManager />, { inspect_tools: () => localReport(), run_tool_action: () => result({ tool_id: 'ruflo', action: 'restore' }) })
+    await click(button('Go back to Ruflo 3.87.0'))
+    await click(button('Run this command'))
+    expect(argsOf('run_tool_action')[0].confirmed).toMatchObject({ action: 'restore', command: 'npm install -g ruflo@3.87.0' })
+  })
+
+  describe('Update all', () => {
+    const entry = (host: HTMLElement, id: string) => host.querySelector(`[data-testid="update-all-${id}"]`)!
+    const box = (host: HTMLElement, id: string) => entry(host, id).querySelector<HTMLInputElement>('input')!
+
+    it('lists each update, and selects nothing that has a warning or no command', async () => {
+      const { host, argsOf } = await renderApp(<ToolManager />, { inspect_tools: () => localReport() })
+      await click(button('Update all…'))
+      expect(entry(host, 'codex').textContent).toMatch(/v0\.179\.0.*v0\.180\.0.*Release notes.*npm install -g @openai\/codex@latest/)
+      expect(['openspec', 'gh', 'codex', 'claude_code', 't3code'].map(id => [box(host, id).checked, box(host, id).disabled])).toEqual([
+        [true, false], [true, false], [true, false], [false, false], [false, true],
+      ])
+      expect(entry(host, 'claude_code').textContent).toContain('Claude Code is running')
+      expect(button('Run 3 updates').disabled).toBe(false)
+      expect(argsOf('run_tool_action')).toEqual([])
+    })
+
+    it('runs one after another, goes on after a failure and shows each result', async () => {
+      const finish: Array<() => void> = []
+      const { host, argsOf } = await renderApp(<ToolManager />, {
+        inspect_tools: () => localReport(),
+        run_tool_action: ({ confirmed }) => new Promise((resolve, reject) => {
+          const { tool_id } = confirmed as ConfirmedAction
+          finish.push(() => tool_id === 'gh' ? reject('Something changed') : resolve(result({ tool_id, outcome: tool_id === 'openspec' ? 'failed' : 'succeeded', message: `${tool_id} ran` })))
+        }),
+      })
+      const ran = () => argsOf('run_tool_action').map(({ confirmed }) => (confirmed as ConfirmedAction).tool_id)
+      await click(button('Update all…'))
+      await click(button('Run 3 updates'))
+      for (const expected of [['openspec'], ['openspec', 'gh'], ['openspec', 'gh', 'codex']]) {
+        expect(ran()).toEqual(expected)
+        finish[expected.length - 1]()
+        await settle()
+      }
+      expect(entry(host, 'openspec').textContent).toContain('Failed')
+      expect(entry(host, 'gh').textContent).toContain('Something changed')
+      expect(entry(host, 'codex').textContent).toContain('codex ran')
+      expect(host.textContent).toContain('1 updated, 2 failed')
+    })
+
+    it('stops the running update and starts no other one', async () => {
+      let finish: (value: ToolActionResult) => void = () => {}
+      const { host, argsOf } = await renderApp(<ToolManager />, {
+        inspect_tools: () => localReport(),
+        run_tool_action: () => new Promise(resolve => { finish = resolve }),
+        cancel_tool_action: () => true,
+      })
+      await click(button('Update all…'))
+      await click(button('Run 3 updates'))
+      await click(button('Stop'))
+      expect(argsOf('cancel_tool_action')).toHaveLength(1)
+      finish(result({ outcome: 'cancelled', message: 'Stopped.' }))
+      await settle()
+      expect(argsOf('run_tool_action')).toHaveLength(1)
+      expect(host.textContent).toContain('0 updated, 3 stopped or not started')
+    })
   })
 })

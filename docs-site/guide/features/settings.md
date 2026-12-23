@@ -86,7 +86,11 @@ Type a new shortcut in the field and click away (or press `Tab`) to save it. If 
 
 ## Tools & Updates
 
-Shows which programs are installed where your project lives, with their versions. It can install and update them; you see the exact command first.
+Shows which programs are installed where the open project lives, with their versions, and new versions of BeadSpec. Tools can be installed and updated here. Each command is shown first and has to be confirmed. See [Tools & Updates](/guide/features/tools-and-updates).
+
+| Setting | Description |
+|---|---|
+| Check for new versions automatically | Requests the newest versions at most once a day for each installed tool. Off at first |
 
 ## Task source
 

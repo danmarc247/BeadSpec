@@ -15,6 +15,8 @@ describe('help search', () => {
     ['--index-only', 'gitnexus.setup'],
     ['WSL', 'beadspec.projects'],
     ['bell', 'beadspec.notifications'],
+    ['new version of BeadSpec', 'beadspec.new-versions'],
+    ['update all tools', 'beadspec.tools'],
     ['turn off notifications', 'beadspec.notifications'],
   ])('finds %s', (query, topic) => {
     expect(find(query).slice(0, 4)).toContain(topic)

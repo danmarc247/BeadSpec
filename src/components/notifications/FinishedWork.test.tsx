@@ -11,6 +11,7 @@ import { useLiveRefresh } from '../../hooks/useLiveRefresh'
 import { useProjectStore } from '../../hooks/useProject'
 import { useTasks } from '../../hooks/useTasks'
 import { commands, listChangeSummaries } from '../../ipc'
+import { isToolNote } from '../../lib/notifications/note'
 import { ownActions } from '../../lib/notifications/ownActions'
 import { useLiveModeStore } from '../../stores/liveModeStore'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
@@ -232,7 +233,7 @@ describe('plans while no view shows them', () => {
     expect(toastText()).toEqual(['Wind warningsPlan finished: all tasks are done'])
     plans = [plan('wind-warnings', 4, 4), plan('tides', 4, 4, true)]
     await pass(21_000)
-    expect(history().flatMap(note => note.items.map(item => [item.id, item.how])))
+    expect(history().flatMap(note => isToolNote(note) ? [] : note.items.map(item => [item.id, item.how])))
       .toEqual(expect.arrayContaining([['tides', 'closed'], ['wind-warnings', 'finished']]))
   })
 
@@ -353,7 +354,7 @@ describe('silence', () => {
     expect(ownActions.has(HARBOR, 'issue', 'c')).toBe(false)
     await act(async () => { await commands.undoIssueChange(HARBOR, { kind: 'status', status: 'open' }, state('d', 'closed'), state('d', 'open')) })
     await refresh()
-    expect(history().flatMap(note => note.items.map(item => item.id))).toEqual(['x'])
+    expect(history().flatMap(note => isToolNote(note) ? [] : note.items.map(item => item.id))).toEqual(['x'])
   })
 
   it('for another project, also after coming back', async () => {
@@ -446,7 +447,7 @@ describe('the bell', () => {
     await start({ live: false })
     expect(bell()).toBe('Notifications, off while Live is off')
     await click(/^Notifications/)
-    expect(document.body.textContent).toContain('Live is off, so no notifications arrive.')
+    expect(document.body.textContent).toContain('Live is off, so nothing about finished work arrives.')
     await click('Turn on Live')
     expect(useLiveModeStore.getState().enabled).toBe(true)
     expect(document.body.textContent).toContain('Nothing new')

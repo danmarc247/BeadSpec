@@ -5,11 +5,11 @@ import { useNeedsYou } from '../../hooks/useNeedsYou'
 import { useActiveProject } from '../../hooks/useProject'
 import { cn } from '../../lib/cn'
 import { formatRelative } from '../../lib/format/date'
-import { describeItem, detailOf, headlineOf, totalOf, type Note, type NoteItem } from '../../lib/notifications/note'
+import { describeItem, describeToolNote, detailOf, headlineOf, isToolNote, totalOf, type AnyNote, type Note, type NoteItem, type ToolNote } from '../../lib/notifications/note'
 import { useLiveModeStore } from '../../stores/liveModeStore'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { unreadCount, useNotificationStore } from '../../stores/notificationStore'
-import { openSettingsDialog } from '../settings/SettingsDialog'
+import { openSettingsDialog, openSettingsPage } from '../settings/SettingsDialog'
 import { HelpLink } from '../help/HelpLink'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -19,9 +19,9 @@ import { withdrawMessage } from './finishedMessages'
 import { useHasPlans } from './useHasPlans'
 import { useOpenNoteItem } from './useOpenNoteItem'
 
-const NO_NOTES: Note[] = []
+const NO_NOTES: AnyNote[] = []
 
-/** The bell in the top bar and the list of finished work under it. */
+/** The bell in the top bar and the list of finished work and new tool versions under it. */
 export function NotificationBell() {
   const isNeedsYouHidden = useModuleSettingsStore(s => s.hidden.includes('view.needs-you'))
   return isNeedsYouHidden ? <BellWithWaiting /> : <Bell waiting={0} />
@@ -82,7 +82,7 @@ function Bell({ waiting }: { waiting: number }) {
   )
 }
 
-function NotificationPanel({ project, notes, waiting, onClose }: { project: string; notes: Note[]; waiting: number; onClose: () => void }) {
+function NotificationPanel({ project, notes, waiting, onClose }: { project: string; notes: AnyNote[]; waiting: number; onClose: () => void }) {
   const clear = useNotificationStore(s => s.clear)
   const markRead = useNotificationStore(s => s.markRead)
   const content = useRef<HTMLDivElement>(null)
@@ -99,14 +99,14 @@ function NotificationPanel({ project, notes, waiting, onClose }: { project: stri
       ref={content}
       align="end"
       collisionPadding={8}
-      aria-label="Finished work"
+      aria-label="Notifications"
       // The first button explains itself on focus, and Escape would close that instead of the list.
       onOpenAutoFocus={event => { event.preventDefault(); content.current?.focus() }}
       className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-1rem)] flex-col"
     >
       <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-(--color-border) px-4 py-2.5">
         <div className="flex items-center gap-1">
-          <h2 className="text-sm font-semibold text-(--color-fg)">Finished work</h2>
+          <h2 className="text-sm font-semibold text-(--color-fg)">Notifications</h2>
           <HelpLink topic="beadspec.notifications" />
         </div>
         {notes.length > 0 && (
@@ -134,7 +134,9 @@ function NotificationPanel({ project, notes, waiting, onClose }: { project: stri
         </div>
       ) : (
         <ul className="min-h-0 flex-1 divide-y divide-(--color-border) overflow-y-auto">
-          {notes.map(note => <NoteRow key={note.id} note={note} onOpen={openAndClose} />)}
+          {notes.map(note => isToolNote(note)
+            ? <ToolNoteRow key={note.id} note={note} onOpen={() => { onClose(); openSettingsPage('tools') }} />
+            : <NoteRow key={note.id} note={note} onOpen={openAndClose} />)}
         </ul>
       )}
     </Popover.Content>
@@ -150,7 +152,7 @@ function PausedNotice() {
   return (
     <div className="flex flex-shrink-0 items-center gap-3 border-b border-(--color-border) bg-(--color-surface-active) px-4 py-2.5">
       <p className="min-w-0 flex-1 text-xs text-(--color-fg)">
-        {enabled ? 'Live is off, so no notifications arrive.' : 'Notifications are switched off in Settings.'}
+        {enabled ? 'Live is off, so nothing about finished work arrives.' : 'Notifications are switched off in Settings.'}
       </p>
       {enabled
         ? <Button size="xs" onClick={() => setLive(true)}>Turn on Live</Button>
@@ -158,6 +160,8 @@ function PausedNotice() {
     </div>
   )
 }
+
+const ROW_CLASS = 'block h-auto w-full whitespace-normal rounded-none border-0 px-4 py-2.5 text-left font-normal focus-visible:ring-inset'
 
 function NoteRow({ note, onOpen }: { note: Note; onOpen: (item: NoteItem) => void }) {
   const hasPlans = useHasPlans()
@@ -194,14 +198,13 @@ function NoteRow({ note, onOpen }: { note: Note; onOpen: (item: NoteItem) => voi
       <span className="mt-0.5 block text-xs text-(--color-fg-subtle)">{formatRelative(note.at)}</span>
     </>
   )
-  const rowClass = 'block h-auto w-full whitespace-normal rounded-none border-0 px-4 py-2.5 text-left font-normal focus-visible:ring-inset'
 
   return (
     <li ref={row}>
       {isGroup ? (
-        <Button variant="ghost" className={rowClass} aria-expanded={isExpanded} onClick={() => setExpanded(isExpanded ? null : note.id)}>{text}</Button>
+        <Button variant="ghost" className={ROW_CLASS} aria-expanded={isExpanded} onClick={() => setExpanded(isExpanded ? null : note.id)}>{text}</Button>
       ) : canOpen(note.items[0]) ? (
-        <Button variant="ghost" className={rowClass} onClick={() => onOpen(note.items[0])}>{text}</Button>
+        <Button variant="ghost" className={ROW_CLASS} onClick={() => onOpen(note.items[0])}>{text}</Button>
       ) : (
         <div className="px-4 py-2.5">{text}</div>
       )}
@@ -210,7 +213,7 @@ function NoteRow({ note, onOpen }: { note: Note; onOpen: (item: NoteItem) => voi
           {note.items.map(item => (
             <li key={`${item.kind}:${item.id}:${item.how}`}>
               {canOpen(item) ? (
-                <Button variant="ghost" className={cn(rowClass, 'py-1.5 pl-7')} onClick={() => onOpen(item)}><ItemText item={item} /></Button>
+                <Button variant="ghost" className={cn(ROW_CLASS, 'py-1.5 pl-7')} onClick={() => onOpen(item)}><ItemText item={item} /></Button>
               ) : (
                 <div className="py-1.5 pl-7 pr-4"><ItemText item={item} /></div>
               )}
@@ -219,6 +222,25 @@ function NoteRow({ note, onOpen }: { note: Note; onOpen: (item: NoteItem) => voi
           {rest > 0 && <li className="py-1.5 pl-7 pr-4 text-xs text-(--color-fg-subtle)">and {rest.toLocaleString('en-GB')} more</li>}
         </ul>
       )}
+    </li>
+  )
+}
+
+function ToolNoteRow({ note, onOpen }: { note: ToolNote; onOpen: () => void }) {
+  const { headline, detail } = describeToolNote(note)
+  return (
+    <li>
+      <Button variant="ghost" className={ROW_CLASS} onClick={onOpen}>
+        <span className="flex items-start gap-2">
+          <span className="min-w-0 flex-1 break-words text-sm font-medium text-(--color-fg)">
+            {headline}
+            {!note.read && <span className="sr-only"> (new)</span>}
+          </span>
+          {!note.read && <span aria-hidden className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-(--color-accent)" />}
+        </span>
+        <span className="mt-0.5 block break-words text-xs text-(--color-fg-muted)">{detail}</span>
+        <span className="mt-0.5 block text-xs text-(--color-fg-subtle)">{formatRelative(note.at)}</span>
+      </Button>
     </li>
   )
 }

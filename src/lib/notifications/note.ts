@@ -1,4 +1,5 @@
 import { plural } from '../progress/words'
+import type { ToolUpdate } from '../toolUpdates'
 import type { FinishedItem, PlanRef } from './tracker'
 
 export const MAX_NOTE_ITEMS = 20
@@ -22,6 +23,30 @@ export interface Note {
   scopeDone: boolean
   /** Plans first. At most MAX_NOTE_ITEMS; the numbers above count all. */
   items: NoteItem[]
+}
+
+/** New versions of tools, named once for each version. */
+export interface ToolNote {
+  id: string
+  at: number
+  read: boolean
+  /** Where the tools are installed. */
+  place: string
+  tools: ToolUpdate[]
+}
+
+export type AnyNote = Note | ToolNote
+
+export const isToolNote = (note: AnyNote): note is ToolNote => 'tools' in note
+
+export const createToolNote = (tools: ToolUpdate[], place: string, at: number): ToolNote =>
+  ({ id: `tools-${at}`, at, read: false, place, tools })
+
+export function describeToolNote({ tools, place }: ToolNote): { headline: string; detail: string } {
+  const names = tools.map(({ name, version }) => `${name} ${version}`)
+  if (tools.length === 1) return { headline: `${names[0]} is available`, detail: tools[0].id === 'beadspec' ? 'New version of this app' : `Installed on: ${place}` }
+  const rest = names.length - 3
+  return { headline: `${tools.length} new versions are available`, detail: rest > 0 ? `${names.slice(0, 3).join(', ')} and ${rest} more` : names.join(', ') }
 }
 
 interface NoteInput {

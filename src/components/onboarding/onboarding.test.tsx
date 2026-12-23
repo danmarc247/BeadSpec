@@ -12,7 +12,7 @@ const FRESH = { 'last-active-project': undefined }
 const HAS = { has_beads: true, has_openspec: true, has_gas_city: false, has_gitnexus: false, has_git: true, detected_trackers: ['beads'] }
 const location = (address: string) => ({ address, name: address.split('/').pop()!, capabilities: HAS })
 const without = (id: string): ToolsEnvironmentReport => {
-  const report = buildDemoToolsReport(null, false)
+  const report = buildDemoToolsReport(null, 'known')
   return { ...report, read_only: false, tools: report.tools.map(tool => tool.id === id ? { ...tool, installed: false, status: 'missing', installed_version: null, resolved_path: null } : tool) }
 }
 const handlers = {
@@ -20,7 +20,7 @@ const handlers = {
   list_ssh_hosts: () => [],
   list_wsl_distributions: () => ({ supported: false, distributions: [] }),
   list_gas_cities: () => ({ gc: { found: false, path: null, version: null, note: null }, supervisor: { running: false, version: null, dashboard_url: null }, cities: [], truncated: false, problems: [] }),
-  inspect_tools: () => buildDemoToolsReport(null, false),
+  inspect_tools: () => buildDemoToolsReport(null, 'known'),
   detect_project_capabilities: () => HAS,
 }
 

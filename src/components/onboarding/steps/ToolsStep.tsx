@@ -7,6 +7,7 @@ import { toolFacts, type ToolId } from '../../../lib/toolFacts'
 import type { WorkspaceRole } from '../../../stores/moduleSettings'
 import { HelpLink } from '../../help/HelpLink'
 import { Notice } from '../../projects/Problem'
+import { AutoCheckSwitch } from '../../tools/AutoCheckSwitch'
 import { ToolManager } from '../../tools/ToolManager'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
@@ -88,6 +89,7 @@ export function ToolsStep() {
           “Add” shows the exact command first. Nothing runs until you agree.
         </p>
       )}
+      <div className="mt-4 rounded-xl bg-(--color-surface) px-5"><AutoCheckSwitch /></div>
     </StepPage>
   )
 }

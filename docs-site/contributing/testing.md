@@ -98,7 +98,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `needs` | `default`, `none`, `failing`: what waits in **Needs you** |
 | `ruflo` | `on`, `off` |
 | `doctor` | `on`, `unsupported` (a database that `bd doctor` cannot check) |
-| `tools` | `preview`, `failing` (pretends to run a command that fails), `missing` (Beads, OpenSpec and GitNexus are not installed) |
+| `tools` | `preview`, `failing` (pretends to run a command that fails), `missing` (no tool is installed, except Gas City, which follows `gascity`), `working` (pretends to run commands, and only OpenSpec fails) |
 | `place` | What **Add project** finds: `found`, `empty`, `plans-only` (OpenSpec without Beads), or a problem: `folder-missing`, `not-a-folder`, `no-permission`, `ssh-missing`, `host-key-unknown`, `host-key-changed`, `not-signed-in`, `host-not-found`, `host-unreachable`, `wsl-missing`, `distribution-missing`, `other` |
 | `found` | `some`, `none` (no project in the usual folders) |
 | `wsl` | `on`, `off` (a computer without WSL) |

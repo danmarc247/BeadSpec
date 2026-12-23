@@ -52,7 +52,7 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
     ],
   },
   { section: 'Quick Capture', keywords: 'global', settings: [{ label: 'Shortcut', words: 'quick capture global key hotkey' }] },
-  { section: 'Tools & Updates', keywords: 'install version upgrade bd openspec gitnexus', settings: [] },
+  { section: 'Tools & Updates', keywords: 'install version upgrade bd openspec gitnexus release', settings: [{ label: 'Check for new versions automatically', words: 'updates daily' }] },
   { section: 'Task source', keywords: 'tracker', settings: [{ label: 'Issue tracker', words: 'linear jira github gitlab token' }] },
   { section: 'Coding agents', keywords: 'ai claude codex opencode antigravity pi mcp skill', settings: [{ label: 'Follow MCP context', words: 'agent window' }] },
   { section: 'Agent environments', keywords: 't3 code paseo herdr rex paradev superset openchamber orca open in', settings: [] },

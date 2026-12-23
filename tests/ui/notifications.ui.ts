@@ -7,7 +7,7 @@ test.describe.configure({ timeout: 60_000 })
 const waitForLive = { timeout: 20_000 }
 
 const message = (page: Page) => page.locator('[data-toast]')
-const list = (page: Page) => page.getByRole('dialog', { name: 'Finished work' })
+const list = (page: Page) => page.getByRole('dialog', { name: 'Notifications' })
 /** Closes issues like an agent on another computer does. */
 const finish = (page: Page, ...ids: string[]) =>
   page.evaluate(all => all.forEach(id => window.__DEMO__!.project.setField(id, 'status', 'closed')), ids)
@@ -103,7 +103,7 @@ test('is quiet with Live off, says so, and starts from there when it is turned o
   await expect(issueRow(page, ISSUE.title)).toBeVisible()
   await expect(bell(page)).toHaveAccessibleName('Notifications, off while Live is off')
   await bell(page).press('Enter')
-  await expect(list(page)).toContainText('Live is off, so no notifications arrive.')
+  await expect(list(page)).toContainText('Live is off, so nothing about finished work arrives.')
   await finish(page, 'harbor-e8m')
   await list(page).getByRole('button', { name: 'Turn on Live' }).click()
   await expect(list(page)).not.toContainText('Live is off')

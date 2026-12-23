@@ -132,6 +132,13 @@ const previewCommand = async (page: Page, action: string, tool: string) => {
   await command.scrollIntoViewIfNeeded()
 }
 
+const updateAll = async (page: Page) => {
+  await openSettings(page, 'Tools & Updates')
+  await dialog(page).getByRole('button', { name: 'Check for updates' }).click()
+  await dialog(page).getByRole('button', { name: 'Update all…' }).click()
+  await dialog(page).getByTestId('update-all').scrollIntoViewIfNeeded()
+}
+
 /** Each guide, scrolled to what works and what does not. */
 const ENVIRONMENTS = ['Herdr', 'OpenChamber', 'T3 Code', 'Paseo', 'Rex', 'Paradev', 'Orca'].map((name): Stop => ({
   name: `environment-${name.toLowerCase().replace(' ', '-')}`,
@@ -731,6 +738,34 @@ const DIALOGS: Stop[] = [
   { name: 'tools-ssh', prepare: async page => { await testSsh(page); await toolsOf(page, 'lighthouse') } },
   { name: 'tools-install', query: { gitnexus: 'off' }, prepare: page => previewCommand(page, 'Install GitNexus', 'gitnexus') },
   { name: 'tools-update', prepare: page => previewCommand(page, 'Update OpenSpec', 'openspec') },
+  {
+    name: 'tools-updates',
+    prepare: async page => {
+      await openSettings(page, 'Tools & Updates')
+      await dialog(page).getByRole('button', { name: 'Check for updates' }).click()
+      await expect(dialog(page).getByTestId('app-release')).toContainText('is available')
+      await expect(dialog(page).getByRole('button', { name: 'Update all…' })).toBeVisible()
+    },
+  },
+  {
+    name: 'tools-by-hand',
+    prepare: async page => {
+      await openSettings(page, 'Tools & Updates')
+      await dialog(page).getByRole('button', { name: 'Check for updates' }).click()
+      await dialog(page).getByTestId('tool-by-hand-t3code').scrollIntoViewIfNeeded()
+    },
+  },
+  { name: 'tools-update-all', prepare: page => updateAll(page) },
+  {
+    name: 'tools-update-all-done',
+    query: { tools: 'working' },
+    prepare: async page => {
+      await updateAll(page)
+      await dialog(page).getByRole('button', { name: /^Run \d updates$/ }).click()
+      await expect(dialog(page).getByTestId('update-all')).toContainText('2 updated, 1 failed')
+      await dialog(page).getByTestId('update-all').scrollIntoViewIfNeeded()
+    },
+  },
   {
     name: 'tools-failed',
     query: { tools: 'failing' },

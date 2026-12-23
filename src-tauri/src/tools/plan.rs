@@ -623,7 +623,7 @@ impl Change<'_> {
                 "This copy came from the old Homebrew package `bd`, which gets no new versions. Uninstall it here, then install Beads again. Your issues stay.",
             ),
             (true, false, _) => argv("brew", &["uninstall", "bd"]),
-            (_, _, None) => self.by_hand("BeadSpec does not recognise this Homebrew package"),
+            (_, _, None) => self.by_hand("BeadSpec has no command for this Homebrew package"),
             (_, true, Some(brew)) => brew_command("upgrade", brew),
             (_, false, Some(brew)) => brew_command("uninstall", brew),
         }

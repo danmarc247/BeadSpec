@@ -30,6 +30,8 @@ You hear about issues and plans in every view. For issues, BeadSpec compares the
 
 ## The bell
 
+The list also names new versions of tools, if the automatic check in [Tools & Updates](/guide/features/tools-and-updates) is on. No message pops up for them.
+
 The number on the bell counts new messages. Closing the list marks them as read. The bell is crossed out while Live or notifications are off; open it to see why and to turn Live on.
 
 The list keeps up to 50 messages per project, on this computer only. **Clear** empties it for the current project.

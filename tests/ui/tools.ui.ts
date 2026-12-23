@@ -1,6 +1,7 @@
+import type { Page } from '@playwright/test'
 import { ISSUE, expect, issueRow, test } from './demo'
 
-test('Settings → Tools & Updates shows all 4 tools, update badge, and read-only install preview', async ({
+test('Settings → Tools & Updates shows the tools by group, update badge, and read-only install preview', async ({
   page,
   openDemo,
 }) => {
@@ -14,13 +15,13 @@ test('Settings → Tools & Updates shows all 4 tools, update badge, and read-onl
 
   await expect(dialog.getByRole('heading', { name: 'Tools & Updates' })).toBeVisible()
   await expect(dialog.getByTestId('tools-env-badge')).toContainText('Demo (read-only)')
-  await expect(dialog.getByTestId('tools-summary')).toContainText('3 of 4 installed')
+  await expect(dialog.getByTestId('tools-summary')).toContainText('8 installed')
   // Opening Settings compares nothing with the internet
   await expect(dialog.getByTestId('tool-row-bd')).not.toContainText('Up to date')
   await dialog.getByRole('button', { name: 'Check for updates' }).click()
-  await expect(dialog.getByTestId('tools-summary')).toContainText('1 update available')
+  await expect(dialog.getByTestId('tools-summary')).toContainText('5 updates available')
 
-  // All 4 companion tools are listed with clear status badges
+  // The four core tools are always listed, the others when they are installed
   await expect(dialog.getByTestId('tool-row-bd')).toContainText('Beads')
   await expect(dialog.getByTestId('tool-row-bd')).toContainText('Up to date')
 
@@ -72,5 +73,61 @@ test('the tool list and the top bar agree about GitNexus', async ({ page, openDe
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Tools & Updates' }).click()
   await expect(page.getByTestId('tool-row-gitnexus')).toContainText('v1.6.12')
-  await expect(page.getByTestId('tools-summary')).toContainText('4 of 4 installed')
+  await expect(page.getByTestId('tools-summary')).toContainText('9 installed')
+})
+
+const openTools = async (page: Page) => {
+  await expect(issueRow(page, ISSUE.title)).toBeVisible()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Tools & Updates/ }).click()
+  return page.getByRole('dialog')
+}
+
+test('Update all runs the selected updates and shows each result', async ({ page, openDemo }) => {
+  await openDemo({ tools: 'working' })
+  const dialog = await openTools(page)
+  await dialog.getByRole('button', { name: 'Check for updates' }).click()
+  await dialog.getByRole('button', { name: 'Update all…' }).click()
+
+  const entry = (id: string) => dialog.getByTestId(`update-all-${id}`)
+  await expect(entry('claude_code')).toContainText('Claude Code is running')
+  await expect(entry('claude_code').getByRole('checkbox')).not.toBeChecked()
+  await expect(entry('t3code').getByRole('checkbox')).toBeDisabled()
+  await expect(entry('t3code')).toContainText('t3 update')
+  await entry('gh').getByRole('checkbox').uncheck()
+
+  await dialog.getByRole('button', { name: 'Run 2 updates' }).click()
+  await expect(dialog.getByTestId('update-all')).toContainText('1 updated, 1 failed')
+  await expect(entry('openspec')).toContainText('exit code 243')
+  await expect(entry('codex')).toContainText('Codex 0.180.0 is installed now.')
+  await expect(entry('gh')).toContainText('Not selected')
+  await expect(dialog.getByTestId('tool-row-codex')).toContainText('Up to date')
+})
+
+test('the automatic check is off at first, then counts and lists new versions without a pop-up', async ({ page, openDemo }) => {
+  await openDemo()
+  const dialog = await openTools(page)
+  const auto = dialog.getByRole('switch', { name: 'Check for new versions automatically' })
+  await expect(auto).not.toBeChecked()
+  await auto.click()
+  // Five tools and BeadSpec.
+  await expect(dialog.getByRole('button', { name: 'Tools & Updates , 6 updates' })).toBeVisible({ timeout: 15_000 })
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-toast]')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Notifications, off while Live is off, 1 new' }).click()
+  await page.getByRole('dialog', { name: 'Notifications' }).getByRole('button', { name: /6 new versions are available/ }).click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Tools & Updates' })).toBeVisible()
+})
+
+test('a new version of BeadSpec shows its changes and the file for this computer', async ({ page, openDemo }) => {
+  await openDemo()
+  const dialog = await openTools(page)
+  await dialog.getByRole('button', { name: 'Check for updates' }).click()
+  const card = dialog.getByTestId('app-release')
+  await expect(card).toContainText('0.5.0 is available')
+  await expect(card).toContainText('BeadSpec_0.5.0_aarch64.dmg')
+  await card.getByRole('button', { name: 'What is new' }).click()
+  await expect(card.getByRole('listitem').first()).toContainText('several tools one after another')
+  await expect(card.getByRole('button', { name: 'Open the download page' })).toBeVisible()
 })
