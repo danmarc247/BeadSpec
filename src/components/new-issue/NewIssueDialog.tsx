@@ -57,6 +57,8 @@ function NewIssueForm({ project }: { project: string }) {
   const [pickingParent, setPickingParent] = useState(false)
   const titleField = useRef<HTMLInputElement>(null)
   const openButton = useRef<HTMLButtonElement>(null)
+  // The form and the message about the new issue share one dialog, which places the focus only when it opens.
+  useEffect(() => { (created ? openButton : titleField).current?.focus() }, [created])
 
   const save = async (event?: FormEvent) => {
     event?.preventDefault()
@@ -83,7 +85,7 @@ function NewIssueForm({ project }: { project: string }) {
   if (created) {
     return (
       <Dialog.Root open onOpenChange={open => { if (!open) finish() }}>
-        <Dialog.Content size="confirm" aria-describedby={undefined} onOpenAutoFocus={event => { event.preventDefault(); openButton.current?.focus() }}>
+        <Dialog.Content size="confirm" aria-describedby={undefined}>
           <Dialog.Header>{created.id} was created</Dialog.Header>
           <p className="px-5 py-4 text-sm break-words text-(--color-fg-muted)">{created.title}</p>
           <Dialog.Footer>

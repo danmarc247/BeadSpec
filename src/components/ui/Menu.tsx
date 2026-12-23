@@ -36,6 +36,7 @@ export function Menu({ open, onOpenChange, label, trigger, point, align = 'start
   }, [open])
 
   useEffect(() => {
+    typed.current = { text: '', at: 0 }
     if (open && menu.current) itemsOf(menu.current)[0]?.focus()
   }, [open, page])
 
