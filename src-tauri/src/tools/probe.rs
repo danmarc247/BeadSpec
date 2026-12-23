@@ -25,7 +25,7 @@ const PROBE_OUTPUT_LIMIT: usize = 256 * 1024;
 ///
 /// WSL adds the Windows folders to `PATH`. A Windows `npm` or `bd` found there
 /// would act on Windows while the wizard says WSL, so those folders are left out.
-pub(super) const TARGET_PATH_SCRIPT: &str = r#"
+pub(crate) const TARGET_PATH_SCRIPT: &str = r#"
 set -f
 base=$PATH
 if [ "$1" = wsl ]; then
