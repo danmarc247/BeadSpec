@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { useActiveProject, useProjectCapabilities } from '../../hooks/useProject'
+import { useTracker } from '../../hooks/useTracker'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { hasDocumentTab, useWorkspaceStore } from '../../stores/workspace'
 import { useRufloAvailable } from '../memory-browser/useRufloAvailable'
@@ -18,6 +19,7 @@ export function useViews(): { views: ViewItem[]; activeView: TopLevelView } {
   const role = useModuleSettingsStore(s => s.role)
   const hasOpenDocuments = useWorkspaceStore(hasDocumentTab)
   const ruflo = useRufloAvailable()
+  const trackerName = useTracker().facts?.name ?? null
   const requested = state.view ?? 'all'
 
   return useMemo(() => {
@@ -27,6 +29,7 @@ export function useViews(): { views: ViewItem[]; activeView: TopLevelView } {
       gasCityEnabled,
       gitCodeViewsEnabled,
       rufloAvailable: ruflo.available,
+      trackerName,
       hasOpenDocuments,
       capabilities,
     }
@@ -39,6 +42,6 @@ export function useViews(): { views: ViewItem[]; activeView: TopLevelView } {
     return { views, activeView }
   }, [
     project, openspecEnabled, gasCityEnabled, gitCodeViewsEnabled, ruflo.available, ruflo.loading,
-    hasOpenDocuments, capabilities, role, requested,
+    trackerName, hasOpenDocuments, capabilities, role, requested,
   ])
 }

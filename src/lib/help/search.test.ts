@@ -14,6 +14,8 @@ describe('help search', () => {
     ['EACCES', 'beadspec.install-denied'],
     ['--index-only', 'gitnexus.setup'],
     ['WSL', 'beadspec.projects'],
+    ['bell', 'beadspec.notifications'],
+    ['turn off notifications', 'beadspec.notifications'],
   ])('finds %s', (query, topic) => {
     expect(find(query).slice(0, 4)).toContain(topic)
   })

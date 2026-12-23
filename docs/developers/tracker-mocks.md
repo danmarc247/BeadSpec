@@ -41,6 +41,8 @@ bun run test:unit       # Includes the tests of the mocks themselves
 bun run test:trackers   # Runs the real bd against the mocks, about 4 minutes
 ```
 
+`test:trackers` also runs the reader of BeadSpec (`src-tauri/src/trackers`) against the mocks: `scripts/trackers/reader.integration.ts` starts them and `src-tauri/tests/trackers.rs` has the tests. This part needs Rust, but not `bd`.
+
 `test:trackers` skips the tests that need `bd` if it is not installed. In CI that is an error. The integration workflow runs it on Linux and Windows.
 
 ## Send bd to another address

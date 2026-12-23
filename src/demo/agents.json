@@ -981,12 +981,14 @@
           {
             "kind": "skill",
             "notes": [],
+            "off": false,
             "path": "~/.claude/skills/beadspec-issues-and-changes/SKILL.md",
             "state": "missing"
           },
           {
             "kind": "server",
             "notes": [],
+            "off": false,
             "path": "~/.claude.json",
             "state": "missing"
           }
@@ -1018,12 +1020,14 @@
             "notes": [
               "The same file is used by OpenCode."
             ],
+            "off": false,
             "path": "~/.agents/skills/beadspec-issues-and-changes/SKILL.md",
             "state": "current"
           },
           {
             "kind": "server",
             "notes": [],
+            "off": false,
             "path": "~/.codex/config.toml",
             "state": "current"
           }
@@ -1056,12 +1060,14 @@
             "notes": [
               "The same file is used by Codex."
             ],
+            "off": false,
             "path": "~/.agents/skills/beadspec-issues-and-changes/SKILL.md",
             "state": "current"
           },
           {
             "kind": "server",
             "notes": [],
+            "off": false,
             "path": "~/.config/opencode/opencode.json",
             "state": "outdated"
           }
@@ -1089,12 +1095,14 @@
           {
             "kind": "skill",
             "notes": [],
+            "off": false,
             "path": "~/.gemini/config/skills/beadspec-issues-and-changes/SKILL.md",
             "state": "missing"
           },
           {
             "kind": "server",
             "notes": [],
+            "off": false,
             "path": "~/.gemini/config/mcp_config.json",
             "state": "missing"
           }
@@ -1126,12 +1134,14 @@
             "notes": [
               "The same file is used by Codex, OpenCode."
             ],
+            "off": false,
             "path": "~/.agents/skills/beadspec-issues-and-changes/SKILL.md",
             "state": "current"
           },
           {
             "kind": "server",
             "notes": [],
+            "off": false,
             "path": "~/.pi/agent/mcp.json",
             "state": "foreign"
           }
@@ -1169,12 +1179,14 @@
           {
             "kind": "skill",
             "notes": [],
+            "off": false,
             "path": "~/.claude/skills/beadspec-issues-and-changes/SKILL.md",
             "state": "missing"
           },
           {
             "kind": "server",
             "notes": [],
+            "off": false,
             "path": "~/.claude.json",
             "state": "missing"
           }
@@ -1206,12 +1218,14 @@
             "notes": [
               "The same file is used by OpenCode."
             ],
+            "off": false,
             "path": "~/.agents/skills/beadspec-issues-and-changes/SKILL.md",
             "state": "current"
           },
           {
             "kind": "server",
             "notes": [],
+            "off": false,
             "path": "~/.codex/config.toml",
             "state": "program_missing"
           }
@@ -1243,12 +1257,14 @@
             "notes": [
               "The same file is used by Codex."
             ],
+            "off": false,
             "path": "~/.agents/skills/beadspec-issues-and-changes/SKILL.md",
             "state": "current"
           },
           {
             "kind": "server",
             "notes": [],
+            "off": false,
             "path": "~/.config/opencode/opencode.json",
             "state": "program_missing"
           }
@@ -1276,12 +1292,14 @@
           {
             "kind": "skill",
             "notes": [],
+            "off": false,
             "path": "~/.gemini/config/skills/beadspec-issues-and-changes/SKILL.md",
             "state": "missing"
           },
           {
             "kind": "server",
             "notes": [],
+            "off": false,
             "path": "~/.gemini/config/mcp_config.json",
             "state": "missing"
           }
@@ -1311,12 +1329,14 @@
             "notes": [
               "The same file is used by Codex, OpenCode."
             ],
+            "off": false,
             "path": "~/.agents/skills/beadspec-issues-and-changes/SKILL.md",
             "state": "current"
           },
           {
             "kind": "server",
             "notes": [],
+            "off": false,
             "path": "~/.pi/agent/mcp.json",
             "state": "foreign"
           }

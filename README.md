@@ -146,7 +146,7 @@ BeadSpec is a frontend. The `bd` CLI remains the source of truth — BeadSpec us
 | Workspace tabs | IDE-style multi-tab split-pane layout |
 | Command palette | `⌘K` / `Ctrl+K` — fuzzy search across tasks, views, and actions |
 | Health & formulas | Run `bd` diagnostics and pour workflow formulas from the UI |
-| Human decision queue | Flag and respond to issues requiring human decisions |
+| Needs you | One list of everything that waits for a person: questions, decisions, stuck work, and finished work that is still open |
 | Quick capture | Global shortcut opens a floating issue-creation window |
 | System tray | Create issues from the menu bar without opening the app |
 | Markdown descriptions | Read them rendered, edit the source with a preview. Saving changes only what you typed |

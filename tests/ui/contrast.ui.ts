@@ -171,28 +171,58 @@ for (const theme of THEMES) {
       expect(diff.failures, `Diff (${theme}):\n${JSON.stringify(diff.failures, null, 2)}`).toEqual([])
     })
 
-    test('renders the agent environment guides and "Open in" with accessible contrast', async ({ page, openDemo }) => {
-      await openDemo({ theme, environments: 'on' })
-      await issueRow(page, ISSUE.title).click()
-      await page.getByRole('button', { name: 'Open in' }).click()
-      await expect(page.getByTestId('prompt-preview')).toBeVisible()
-      // The button of T3 Code is dimmed until the name of the repository is known.
-      await expect(async () => {
-        const menu = await auditRegionContrast(page, '[role="dialog"]')
-        expect(menu.checked).toBeGreaterThan(5)
-        expect(menu.failures, `Open in (${theme}):\n${JSON.stringify(menu.failures, null, 2)}`).toEqual([])
-      }).toPass({ timeout: 5_000 })
-      await page.keyboard.press('Escape')
-
-      await page.getByRole('button', { name: 'Settings' }).click()
-      await page.getByRole('button', { name: 'Guides: Agent environments' }).click()
-      for (const name of ['T3 Code', 'Paseo', 'Herdr', 'Rex', 'Paradev', 'OpenChamber']) {
-        await page.getByRole('button', { name: `Guide for ${name}` }).click()
-        await expect(page.getByRole('button', { name: 'Look again' })).toBeVisible()
-        const guide = await auditRegionContrast(page, '[role="dialog"]')
-        expect(guide.checked).toBeGreaterThan(40)
-        expect(guide.failures, `${name} (${theme}):\n${JSON.stringify(guide.failures, null, 2)}`).toEqual([])
+    test('renders the issue tracker with accessible contrast', async ({ page, openDemo }) => {
+      const audit = async (selector: string) => {
+        const { checked, failures } = await auditRegionContrast(page, selector)
+        expect(checked, selector).toBeGreaterThan(5)
+        expect(failures, `${selector} (${theme}):\n${JSON.stringify(failures, null, 2)}`).toEqual([])
       }
+      await openDemo({ theme, tracker: 'linear' })
+      await openView(page, 'Linear')
+      await page.getByRole('button', { name: 'Read from Linear' }).click()
+      await page.getByRole('list', { name: 'Issues and beads' }).getByRole('button', { name: /HAR-42/ }).click()
+      await expect(page.getByRole('button', { name: 'Open in Linear' })).toBeVisible()
+      await audit('[data-tour="tracker-main"]')
+      await page.getByRole('button', { name: 'Setup', exact: true }).click()
+      await expect(page.getByLabel('Team key')).toBeVisible()
+      await audit('[role="dialog"]')
+      await page.keyboard.press('Escape')
+      await openView(page, 'Progress')
+      await audit('[data-tour="progress-tracker"]')
+
+      await openDemo({ theme, tracker: 'linear', trackerState: 'wrong-token' })
+      await openView(page, 'Linear')
+      await page.getByRole('button', { name: 'Read from Linear' }).click()
+      await expect(page.getByRole('alert')).toBeVisible()
+      await audit('[data-tour="tracker-main"]')
     })
+  })
+}
+
+// The token tests check every colour pair in all four themes; this checks that the pages use them.
+for (const [theme, label, scheme] of [['oled', 'OLED black', 'dark'], ['cream', 'Cream', 'light']] as const) {
+  test(`${label} can be chosen in Settings and stays readable`, async ({ page, openDemo }) => {
+    await openDemo({ theme: 'dark' })
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: label, exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await expect(page.locator('html')).toHaveCSS('color-scheme', scheme)
+    expect((await auditRegionContrast(page, '[role=dialog]')).failures).toEqual([])
+    await dialog.getByRole('button', { name: 'Close settings' }).click()
+
+    await issueRow(page, ISSUE.title).click()
+    await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
+    for (const [view, content, region] of [
+      [null, 'Two clerks can reserve the same berth', undefined],
+      ['Progress', '35 of 77 items done', '[data-tour=progress-main]'],
+      ['Gas City', '1 agent is working on a bead, 1 is stuck', '[data-tour=gas-city]'],
+    ] as const) {
+      if (view) await openView(page, view)
+      await expect(page.getByText(content)).toBeVisible()
+      const { checked, failures } = await auditRegionContrast(page, region)
+      expect(checked).toBeGreaterThan(10)
+      expect(failures, view ?? 'All issues').toEqual([])
+    }
   })
 }

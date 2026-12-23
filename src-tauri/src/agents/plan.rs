@@ -55,7 +55,9 @@ pub enum Step {
 /// What to write into BeadSpec's own list afterwards.
 pub enum Note {
     Nothing,
-    Server(Option<ServerRecord>),
+    Server(ServerRecord),
+    /// BeadSpec's entry in this file is gone.
+    ServerGone(String),
     /// The file now has this content and is used by this agent.
     SkillFor(String, String),
     /// This agent does not need the file any more.
@@ -68,6 +70,11 @@ pub struct Planned {
     pub note: Note,
     /// The part has something the person wrote.
     pub own_version: bool,
+    /// Stands for the present content, also for what is not shown, so that nothing else is
+    /// replaced than what was there when the person agreed.
+    pub basis: Option<String>,
+    /// BeadSpec wrote this and cannot remove it now.
+    pub stuck: bool,
 }
 
 impl Planned {
@@ -80,11 +87,11 @@ impl Note {
     pub fn write(&self, id: AgentId, records: &mut Records) {
         match self {
             Self::Nothing => {}
-            Self::Server(None) => {
-                records.servers.remove(&id);
+            Self::Server(record) => {
+                records.servers.insert(record.path.clone(), record.clone());
             }
-            Self::Server(Some(record)) => {
-                records.servers.insert(id, record.clone());
+            Self::ServerGone(path) => {
+                records.servers.remove(path);
             }
             Self::SkillFor(path, hash) => {
                 let record = records.skills.entry(path.clone()).or_insert(SkillRecord {
@@ -185,6 +192,8 @@ struct ServerView<'a> {
 
 struct SkillView<'a> {
     path: String,
+    /// The name of the file in BeadSpec's notes.
+    key: &'a str,
     snapshot: &'a Snapshot,
     state: AgentPartState,
     problem: Option<String>,
@@ -279,6 +288,7 @@ impl Look<'_> {
         static UNREAD: std::sync::LazyLock<Snapshot> = std::sync::LazyLock::new(|| Snapshot {
             content: Content::Problem("was not read".into()),
             writable: false,
+            real: String::new(),
         });
         self.files.get(path).unwrap_or(&UNREAD)
     }
@@ -286,7 +296,11 @@ impl Look<'_> {
     fn server_view(&self, id: AgentId) -> ServerView<'_> {
         let version = self.version(id);
         let places = id.places(version.as_deref());
-        let files = id.config_files(self.machine, &self.facts);
+        let mut files = id.config_files(self.machine, &self.facts);
+        // Claude Code uses the older file alone, as long as it is there.
+        if id == AgentId::ClaudeCode && self.snapshot(&files[0]).content != Content::Missing {
+            files.truncate(1);
+        }
         let mut problem = None;
         let mut found = None;
         for path in &files {
@@ -308,7 +322,8 @@ impl Look<'_> {
                 }
             }
         }
-        let recorded = self.records.servers.get(&id);
+        let mut records = files.iter().map(|path| self.records.servers.get(path));
+        let recorded = records.find_map(|record| record);
         if let Some((path, problem)) = problem {
             return ServerView {
                 path: path.clone(),
@@ -334,16 +349,13 @@ impl Look<'_> {
                 record: recorded,
             };
         };
-        let record = recorded.filter(|record| record.path == *path);
+        let record = self.records.servers.get(path);
         let wanted = self.server.path.as_deref();
         let wanted = wanted.map(|server| config::comparable_fields(&id.entry(server, place).0));
         let ours = record.is_some_and(|record| record.ours == entry.ours);
-        let state = if wanted.as_ref() == Some(&entry.ours) {
-            if id.wrong_place(version.as_deref(), place) {
-                Outdated
-            } else {
-                Current
-            }
+        let misplaced = id.wrong_place(version.as_deref(), place);
+        let state = if wanted.as_ref() == Some(&entry.ours) && !misplaced {
+            Current
         } else if ours && wanted.is_none() {
             ProgramMissing
         } else if ours {
@@ -367,7 +379,8 @@ impl Look<'_> {
     fn skill_view(&self, id: AgentId) -> SkillView<'_> {
         let path = skill_file(id, self.machine, &self.facts);
         let snapshot = self.snapshot(&path);
-        let record = self.records.skills.get(&path);
+        let key = snapshot.real.as_str();
+        let record = self.records.skills.get(key);
         let mut problem = None;
         let state = match &snapshot.content {
             Content::Missing => Missing,
@@ -384,6 +397,7 @@ impl Look<'_> {
         };
         SkillView {
             path,
+            key,
             snapshot,
             state,
             problem,
@@ -421,6 +435,7 @@ impl Look<'_> {
             None
         } else {
             id.unsuitable(version.as_deref())
+                .or_else(|| id.unclear_folder(self.machine, &self.facts))
                 .or_else(|| {
                     unusable(
                         &server.path,
@@ -482,12 +497,14 @@ impl Look<'_> {
                     state: skill.state,
                     path: self.short(&skill.path),
                     notes: skill_notes,
+                    off: false,
                 },
                 AgentPart {
                     kind: AgentPartKind::Server,
                     state: server.state,
                     path: self.short(&server.path),
                     notes: server_notes,
+                    off: server.entry.as_ref().is_some_and(|entry| entry.off),
                 },
             ],
             blocked: blocked.or(other),
@@ -506,10 +523,11 @@ impl Look<'_> {
     ) -> Result<Vec<Planned>, String> {
         let agent = self.agent(id);
         if action == AgentActionKind::Remove {
-            return Ok(vec![
+            return Ok(self.with_basis(
+                id,
                 self.remove_server(id, replace_own)?,
                 self.remove_skill(id, replace_own),
-            ]);
+            ));
         }
         if !agent.found {
             return Err(format!("{} was not found here.", agent.name));
@@ -518,10 +536,18 @@ impl Look<'_> {
             return Err(reason);
         }
         let program = self.server.path.as_deref().unwrap_or_default();
-        Ok(vec![
+        Ok(self.with_basis(
+            id,
             self.add_server(id, program, replace_own)?,
             self.add_skill(id, replace_own),
-        ])
+        ))
+    }
+
+    fn with_basis(&self, id: AgentId, mut server: Planned, mut skill: Planned) -> Vec<Planned> {
+        let entry = self.server_view(id).entry;
+        server.basis = entry.map(|entry| hash(entry.whole.to_string().as_bytes()));
+        skill.basis = self.skill_view(id).snapshot.hash();
+        vec![server, skill]
     }
 
     fn change(&self, part: AgentPartKind, kind: AgentChangeKind, path: &str) -> AgentChange {
@@ -554,6 +580,16 @@ impl Look<'_> {
             step: Step::Nothing,
             note: Note::Nothing,
             own_version: own,
+            basis: None,
+            stuck: false,
+        }
+    }
+
+    /// Leaves something of BeadSpec's where it is, because it cannot be removed.
+    fn stuck(&self, part: AgentPartKind, path: &str, note: String) -> Planned {
+        Planned {
+            stuck: true,
+            ..self.keep(part, path, Some(note), false)
         }
     }
 
@@ -674,6 +710,7 @@ impl Look<'_> {
             }
         };
         let record = ServerRecord {
+            agent: id,
             name: SERVER_NAME.into(),
             path: view.path.clone(),
             ours: config::comparable_fields(&ours),
@@ -684,8 +721,10 @@ impl Look<'_> {
         Ok(Planned {
             change,
             step,
-            note: Note::Server(Some(record)),
+            note: Note::Server(record),
             own_version: own,
+            basis: None,
+            stuck: false,
         })
     }
 
@@ -703,11 +742,15 @@ impl Look<'_> {
         let Some(entry) = &view.entry else {
             if let Some(problem) = &view.problem {
                 let note = "BeadSpec leaves the file alone until that is repaired.";
-                return Ok(keep(format!("The file {problem}. {note}")));
+                let note = format!("The file {problem}. {note}");
+                return Ok(match view.record {
+                    Some(_) => self.stuck(part, &view.path, note),
+                    None => keep(note),
+                });
             }
             let mut kept = keep("It is not there.".into());
-            if view.record.is_some() {
-                kept.note = Note::Server(None);
+            if let Some(record) = view.record {
+                kept.note = Note::ServerGone(record.path.clone());
             }
             return Ok(kept);
         };
@@ -715,13 +758,14 @@ impl Look<'_> {
             let note = "BeadSpec did not write this entry, so it stays.";
             return Ok(keep(note.into()));
         };
-        let own = record.ours != entry.ours;
+        let own = view.state == Edited;
         if own && !replace {
             let note = "You changed this entry. BeadSpec leaves it as it is.".to_owned();
             return Ok(self.keep(part, &view.path, Some(note), true));
         }
         if !view.snapshot.writable {
-            return Ok(keep("The file is read-only, so the entry stays.".into()));
+            let note = "The file is read-only, so the entry stays.";
+            return Ok(self.stuck(part, &view.path, note.into()));
         }
         let mut change = self.change(part, AgentChangeKind::Delete, &view.path);
         change.lines = if own {
@@ -749,7 +793,7 @@ impl Look<'_> {
         let step = if id == AgentId::ClaudeCode {
             let Ok(program) = self.claude() else {
                 let note = "Claude Code is not here any more, and only its own command can change this file. So the entry stays.";
-                return Ok(keep(note.into()));
+                return Ok(self.stuck(part, &view.path, note.into()));
             };
             change.commands.push(claude_command(&CLAUDE_REMOVE));
             Step::Claude {
@@ -790,8 +834,10 @@ impl Look<'_> {
         Ok(Planned {
             change,
             step,
-            note: Note::Server(None),
+            note: Note::ServerGone(view.path.clone()),
             own_version: own,
+            basis: None,
+            stuck: false,
         })
     }
 
@@ -800,7 +846,7 @@ impl Look<'_> {
         let part = AgentPartKind::Skill;
         let new = skill_text();
         let new_hash = hash(new.as_bytes());
-        let uses = Note::SkillFor(view.path.clone(), new_hash);
+        let uses = Note::SkillFor(view.key.to_owned(), new_hash);
         if view.state == Current {
             let used = view
                 .record
@@ -874,6 +920,8 @@ impl Look<'_> {
             },
             note: uses,
             own_version: own,
+            basis: None,
+            stuck: false,
         }
     }
 
@@ -881,7 +929,7 @@ impl Look<'_> {
         let view = self.skill_view(id);
         let part = AgentPartKind::Skill;
         let keep = |note: String, own| self.keep(part, &view.path, Some(note), own);
-        let without = || Note::SkillWithout(view.path.clone());
+        let without = || Note::SkillWithout(view.key.to_owned());
         let Some(record) = view.record.filter(|record| record.agents.contains(&id)) else {
             let note = match (view.state, view.record) {
                 (Missing, _) => "It is not there.".to_owned(),
@@ -909,9 +957,12 @@ impl Look<'_> {
                 return kept;
             }
             (_, Some(expected)) if view.snapshot.writable => expected,
-            _ => return keep("The file cannot be changed, so it stays.".into(), false),
+            _ => {
+                let note = "The file cannot be changed, so it stays.";
+                return self.stuck(part, &view.path, note.into());
+            }
         };
-        let own = expected != record.hash;
+        let own = view.state == Edited;
         if own && !replace {
             let note = "You changed this file. BeadSpec leaves it as it is.";
             return keep(note.into(), true);
@@ -930,6 +981,8 @@ impl Look<'_> {
             },
             note: without(),
             own_version: own,
+            basis: None,
+            stuck: false,
         }
     }
 

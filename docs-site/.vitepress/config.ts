@@ -40,7 +40,7 @@ export default defineConfig({
           { text: 'Workspace Tabs', link: '/guide/features/workspace-tabs' },
           { text: 'Command Palette', link: '/guide/features/command-palette' },
           { text: 'Health & Formulas', link: '/guide/features/health-and-formulas' },
-          { text: 'Human Decision Queue', link: '/guide/features/human-queue' },
+          { text: 'Needs you', link: '/guide/features/needs-you' },
           { text: 'Quick Capture', link: '/guide/features/quick-capture' },
           { text: 'System Tray', link: '/guide/features/tray' },
           { text: 'Notifications', link: '/guide/features/notifications' },
@@ -53,6 +53,7 @@ export default defineConfig({
         text: 'Integrations',
         items: [
           { text: 'Integrations Overview', link: '/guide/integrations' },
+          { text: 'Issue Trackers', link: '/guide/features/issue-trackers' },
           { text: 'OpenSpec Browser', link: '/guide/features/openspec-browser' },
           { text: 'Ruflo Memory', link: '/guide/features/ruflo-memory' },
           { text: 'Coding Agents', link: '/guide/coding-agents' },

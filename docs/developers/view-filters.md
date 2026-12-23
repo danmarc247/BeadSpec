@@ -73,6 +73,7 @@ Search ignores case and needs every word, in any order and in any of the texts. 
 |---|---|---|---|---|---|
 | Health: Formulas | done | name, description | type, location, needs input | name, most steps | Few fields, all reported by `bd formula list` |
 | Activity | done | summary, issue, source, event, details | source, event, when | none | A live feed has one order. History is kept for seven days, so longer periods are pointless |
+| Issue tracker | done | issue key, bead ID, titles, assignee | match, finished, assignee | match, issue number, title | Differences come first. Starts with unfinished work |
 | All | to do | id, title | status, priority, type, assignee, labels by prefix, updated | priority, updated, created, title | The largest list, and labels carry branch, area and change. Starts with open and in progress |
 | Focus | to do | id, title | status, priority, type, labels | as All | The assignee is fixed by the view |
 | Ready | to do | id, title | priority, type, assignee, labels | priority, created | Every issue is open, so a status filter does nothing |

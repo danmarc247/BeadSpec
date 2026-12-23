@@ -22,6 +22,9 @@ const STATE: Record<AgentPartState, { variant: BadgeVariant; label: string }> = 
   unreadable: { variant: 'danger', label: 'File cannot be used' },
 }
 
+const badge = (part: AgentPart): { variant: BadgeVariant; label: string } =>
+  part.off && part.state === 'current' ? { variant: 'default', label: 'Switched off' } : STATE[part.state]
+
 const OUTCOME: Record<AgentActionResult['outcome'], { variant: BadgeVariant; label: string }> = {
   succeeded: { variant: 'success', label: 'Done' },
   partly: { variant: 'danger', label: 'Partly done' },
@@ -147,7 +150,8 @@ function AgentList({ targetPath }: { targetPath: string | null }) {
   )
 }
 
-const isReady = (agent: CodingAgent) => agent.parts.every(part => part.state === 'current')
+const isReady = (agent: CodingAgent) =>
+  !agent.blocked && agent.parts.every(part => part.state === 'current' && !part.off)
 
 function summary(agents: CodingAgent[]): string {
   const found = agents.filter(agent => agent.found)
@@ -189,7 +193,7 @@ function AgentRow({ agent, busy, onAction }: {
           {agent.parts.map(part => (
             <span key={part.kind} className="flex items-center gap-1.5">
               {PART_LABEL[part.kind]}
-              <Badge variant={STATE[part.state].variant}>{STATE[part.state].label}</Badge>
+              <Badge variant={badge(part).variant}>{badge(part).label}</Badge>
             </span>
           ))}
           <span>Settings folder <code className="break-all font-mono text-2xs">{agent.config_folder}</code></span>

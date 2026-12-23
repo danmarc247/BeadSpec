@@ -252,6 +252,11 @@ impl<'a> Items<'a> {
         Some((cause, self.kind_of(cause)))
     }
 
+    /// Whether the item is part of a circle, not only behind one.
+    pub fn in_circle(&self, i: usize) -> bool {
+        self.in_circle[i]
+    }
+
     fn kind_of(&self, cause: usize) -> CauseKind {
         if self.in_circle[cause] {
             CauseKind::Circle

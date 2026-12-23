@@ -91,7 +91,7 @@ impl Trial {
         let mut records = self.place.store.load().unwrap();
         let file = settings_file(id);
         self.write(file, &self.read(file).replace(SERVER, "old-program"));
-        let record = records.servers.get_mut(&id).unwrap();
+        let record = server_record(&mut records, id);
         let old = record.ours.to_string().replace(SERVER, "old-program");
         record.ours = serde_json::from_str(&old).unwrap();
         for line in &mut record.lines {
@@ -132,6 +132,11 @@ impl Trial {
 }
 
 use AgentActionKind::{Install, Remove, Update};
+
+fn server_record(records: &mut ledger::Records, id: AgentId) -> &mut ledger::ServerRecord {
+    let mut records = records.servers.values_mut();
+    records.find(|record| record.agent == id).unwrap()
+}
 
 fn settings_file(id: AgentId) -> &'static str {
     match id {
@@ -177,8 +182,8 @@ async fn a_fresh_install_can_be_repeated_and_leaves_nothing_behind() {
             assert_eq!(trial.agent(id).await.actions, [Remove]);
             assert_eq!(trial.read(&skill(id)), skill_text());
             // A version with other names has to find these.
-            let records = trial.place.store.load().unwrap();
-            assert_eq!(records.servers[&id].name, SERVER_NAME);
+            let mut records = trial.place.store.load().unwrap();
+            assert_eq!(server_record(&mut records, id).name, SERVER_NAME);
             assert!(records
                 .skills
                 .values()
@@ -534,6 +539,141 @@ async fn a_moved_settings_folder_is_followed_and_shown() {
     assert!(!trial.home(".codex").exists());
 }
 
+/// BeadSpec started from a terminal can see another settings folder than from the desktop.
+#[tokio::test]
+async fn setups_in_two_settings_folders_are_kept_apart() {
+    let mut trial = trials().remove(0);
+    let id = AgentId::Codex;
+    let other = trial.root.path().join("elsewhere");
+    let moved = other.to_string_lossy().into_owned();
+    let set = |trial: &mut Trial, value: Option<&String>| {
+        let Machine::Local(local) = &mut trial.place.machine else {
+            unreachable!()
+        };
+        match value {
+            Some(value) => local.vars.insert("CODEX_HOME".into(), value.clone()),
+            None => local.vars.remove("CODEX_HOME"),
+        };
+    };
+    trial.succeeds(id, Install, false).await;
+    set(&mut trial, Some(&moved));
+    assert_eq!(trial.states(id).await, [Current, Missing]);
+    trial.succeeds(id, Install, false).await;
+    set(&mut trial, None);
+    assert_eq!(trial.agent(id).await.actions, [Remove]);
+    trial.succeeds(id, Remove, false).await;
+    assert!(!trial.home(settings_file(id)).exists());
+    set(&mut trial, Some(&moved));
+    trial.succeeds(id, Remove, false).await;
+    assert!(!other.join("config.toml").exists());
+}
+
+#[tokio::test]
+async fn a_settings_folder_without_a_full_path_is_not_guessed() {
+    let mut trial = trials().remove(0);
+    let Machine::Local(local) = &mut trial.place.machine else {
+        unreachable!()
+    };
+    local.vars.insert("CODEX_HOME".into(), "some/folder".into());
+    let agent = trial.agent(AgentId::Codex).await;
+    assert!(agent.blocked.unwrap().contains("CODEX_HOME"));
+    assert!(agent.actions.is_empty());
+    let plan = trial.place.preview(AgentId::Codex, Install, false).await;
+    assert!(plan.is_err());
+}
+
+#[tokio::test]
+async fn an_entry_that_changed_since_the_preview_is_not_replaced() {
+    for trial in trials() {
+        let id = AgentId::Codex;
+        let own = own_settings(id).replace("other", SERVER_NAME);
+        trial.write(settings_file(id), &own);
+        let plan = trial.place.preview(id, Install, true).await.unwrap();
+        let newer = own.replace("\"o\"", "\"newer\"");
+        trial.write(settings_file(id), &newer);
+        let result = trial.place.apply(id, Install, true, &plan.token).await;
+        assert!(result.unwrap_err().contains("Nothing was written"));
+        assert_eq!(trial.read(settings_file(id)), newer);
+
+        trial.write(&skill(id), "one");
+        let plan = trial.place.preview(id, Install, true).await.unwrap();
+        trial.write(&skill(id), "two");
+        let result = trial.place.apply(id, Install, true, &plan.token).await;
+        assert!(result.is_err());
+        assert_eq!(trial.read(&skill(id)), "two");
+    }
+}
+
+/// The same setup in the place of OpenCode 2, written by the person.
+#[tokio::test]
+async fn an_own_entry_in_the_place_of_the_other_opencode_is_moved_only_by_choice() {
+    for trial in trials() {
+        let id = AgentId::Opencode;
+        let server = trial.place.report().await.unwrap().server.path.unwrap();
+        let own = serde_json::json!({"mcp": {"servers": {"beadspec": {
+            "type": "local", "command": [server], "environment": {"K": SECRET}
+        }}}});
+        trial.write(settings_file(id), &own.to_string());
+        assert_eq!(trial.states(id).await, [Missing, Foreign]);
+        trial.succeeds(id, Install, false).await;
+        assert_eq!(trial.read(settings_file(id)), own.to_string());
+        trial.succeeds(id, Install, true).await;
+        assert_eq!(trial.states(id).await, [Current, Current]);
+    }
+}
+
+#[tokio::test]
+async fn a_server_that_was_switched_off_is_not_called_ready() {
+    for trial in trials() {
+        let id = AgentId::Codex;
+        trial.succeeds(id, Install, false).await;
+        assert!(!trial.agent(id).await.parts[1].off);
+        let text = trial.read(settings_file(id)) + "enabled = false\n";
+        trial.write(settings_file(id), &text);
+        let agent = trial.agent(id).await;
+        assert!(agent.parts[1].off && !agent.parts[0].off);
+        assert_eq!(agent.parts[1].state, Current);
+    }
+}
+
+/// As when the person copies their settings from another computer.
+#[tokio::test]
+async fn what_became_current_in_another_way_is_still_removed() {
+    for trial in trials() {
+        let id = AgentId::Pi;
+        trial.succeeds(id, Install, false).await;
+        let [file, text] = [settings_file(id).to_owned(), skill(id)].map(|path| {
+            let text = trial.read(&path);
+            (path, text)
+        });
+        trial.make_older(id);
+        for (path, text) in [file, text] {
+            trial.write(&path, &text);
+        }
+        assert_eq!(trial.states(id).await, [Current; 2]);
+        trial.succeeds(id, Remove, false).await;
+        assert_eq!(trial.states(id).await, [Missing; 2]);
+    }
+}
+
+#[tokio::test]
+async fn removing_tells_what_could_not_be_removed() {
+    for trial in trials() {
+        let id = AgentId::Codex;
+        trial.succeeds(id, Install, false).await;
+        let broken = trial.read(settings_file(id)) + "x = \n";
+        trial.write(settings_file(id), &broken);
+        let result = trial.act(id, Remove, false).await;
+        assert_eq!(result.outcome, AgentActionOutcome::Partly, "{result:?}");
+        assert!(result.message.contains("config.toml"), "{result:?}");
+        assert!(!trial.home(&skill(id)).exists());
+        // Once it is repaired, the entry can still go.
+        trial.write(settings_file(id), broken.trim_end_matches("x = \n"));
+        trial.succeeds(id, Remove, false).await;
+        assert!(!trial.home(settings_file(id)).exists());
+    }
+}
+
 #[test]
 fn the_skill_is_valid_and_names_only_tools_that_exist() {
     let text = skill_text();
@@ -589,6 +729,7 @@ mod unix {
         let script = r#"#!/bin/sh
 [ "$1" = --version ] && { echo '2.1.356 (Claude Code)'; exit 0; }
 file=$HOME/.claude.json
+[ -f "$HOME/.claude/.config.json" ] && file=$HOME/.claude/.config.json
 echo "$*" >>"$HOME/calls"
 echo 's3cret-token'
 [ "$3 $4 $5" = '--scope user beadspec' ] || exit 2
@@ -660,7 +801,9 @@ mv "$file.new" "$file"
             // Without the program, only the skill can go.
             std::fs::remove_file(trial.root.path().join("bin/claude")).unwrap();
             let kept = trial.read(".claude.json");
-            trial.succeeds(CLAUDE, Remove, false).await;
+            let result = trial.act(CLAUDE, Remove, false).await;
+            assert_eq!(result.outcome, AgentActionOutcome::Partly, "{result:?}");
+            assert!(result.message.contains("only its own command"));
             assert_eq!(trial.read(".claude.json"), kept);
             assert_eq!(trial.states(CLAUDE).await, [Missing, Current]);
         }
@@ -675,6 +818,65 @@ mv "$file.new" "$file"
             assert_eq!(agent.parts[1].state, Unreadable);
             assert!(trial.place.preview(CLAUDE, Install, false).await.is_err());
             assert!(!trial.home("calls").exists());
+        }
+    }
+
+    /// Claude Code uses an older settings file as long as it is there, and only that.
+    #[tokio::test]
+    async fn the_older_settings_file_of_claude_code_is_used() {
+        for trial in trials() {
+            claude(&trial);
+            let old = ".claude/.config.json";
+            trial.write(old, OWN);
+            trial.write(
+                ".claude.json",
+                &OWN.replace("{\n}", "{\n\"beadspec\": {\"command\":\"x\"}\n}"),
+            );
+            assert_eq!(trial.states(CLAUDE).await, [Missing, Missing]);
+            let agent = trial.agent(CLAUDE).await;
+            assert_eq!(agent.parts[1].path, format!("~/{old}"));
+            trial.succeeds(CLAUDE, Install, false).await;
+            assert_eq!(trial.states(CLAUDE).await, [Current, Current]);
+            trial.succeeds(CLAUDE, Remove, false).await;
+            assert_eq!(trial.read(old), OWN);
+        }
+    }
+
+    /// Without the note, BeadSpec would take its own entry for the person's.
+    #[tokio::test]
+    async fn nothing_is_written_that_cannot_be_noted() {
+        for trial in trials() {
+            let id = AgentId::Codex;
+            let data = trial.root.path().join("data");
+            std::fs::create_dir_all(&data).unwrap();
+            std::fs::set_permissions(&data, std::fs::Permissions::from_mode(0o500)).unwrap();
+            if std::fs::write(data.join("probe"), "").is_ok() {
+                return; // Root may write everywhere.
+            }
+            let result = trial.act(id, Install, false).await;
+            std::fs::set_permissions(&data, std::fs::Permissions::from_mode(0o700)).unwrap();
+            assert_eq!(result.outcome, AgentActionOutcome::Failed, "{result:?}");
+            assert!(!trial.home(settings_file(id)).exists());
+            assert!(!trial.home(&skill(id)).exists());
+        }
+    }
+
+    /// Many people link one skills folder to another.
+    #[tokio::test]
+    async fn a_skill_in_a_linked_folder_stays_while_an_agent_needs_it() {
+        for trial in trials() {
+            claude(&trial);
+            std::fs::create_dir_all(trial.home(".agents/skills")).unwrap();
+            std::fs::create_dir_all(trial.home(".claude")).unwrap();
+            symlink("../.agents/skills", trial.home(".claude/skills")).unwrap();
+            for [first, second] in [[CLAUDE, AgentId::Codex], [AgentId::Codex, CLAUDE]] {
+                trial.succeeds(first, Install, false).await;
+                trial.succeeds(second, Install, false).await;
+                trial.succeeds(first, Remove, false).await;
+                assert_eq!(trial.states(second).await, [Current, Current]);
+                trial.succeeds(second, Remove, false).await;
+                assert_eq!(trial.states(second).await, [Missing, Missing]);
+            }
         }
     }
 
@@ -737,7 +939,7 @@ mv "$file.new" "$file"
         let older = trial.read(settings_file(AgentId::Opencode));
         let old = |text: &str| text.replace(&format!("{root}/bin"), "/opt/beadspec-0.3");
         trial.write(settings_file(AgentId::Opencode), &old(&older));
-        let record = records.servers.get_mut(&AgentId::Opencode).unwrap();
+        let record = server_record(&mut records, AgentId::Opencode);
         record.ours = serde_json::from_str(&old(&record.ours.to_string())).unwrap();
         record.lines = record.lines.iter().map(|line| old(line)).collect();
         trial.place.store.save(&records).unwrap();

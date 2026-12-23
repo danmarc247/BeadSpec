@@ -9,6 +9,7 @@ pub mod follow;
 pub mod gascity;
 pub mod gitnexus;
 pub mod mcp;
+pub mod needs_you;
 pub mod notifications;
 pub mod openspec_tasks;
 pub mod paths;
@@ -19,6 +20,7 @@ pub mod settings;
 mod ssh;
 pub mod tools;
 pub mod traceability;
+pub mod trackers;
 pub mod tray;
 pub(crate) mod wsl;
 
@@ -130,6 +132,12 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::traceability::get_commit_files,
         commands::traceability::get_commit_file_patch,
         commands::traceability::get_pull_request_diff,
+        commands::trackers::inspect_tracker_connection,
+        commands::trackers::save_tracker_token,
+        commands::trackers::forget_tracker_token,
+        commands::trackers::list_tracker_beads,
+        commands::trackers::read_tracker_issues,
+        commands::trackers::stop_tracker_reading,
         commands::gitnexus::get_gitnexus_status,
         commands::gitnexus::run_gitnexus_analyze,
         commands::gitnexus::list_gitnexus_processes,
@@ -151,6 +159,17 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::gascity::list_city_activity,
         commands::gascity::get_city_usage,
         commands::gascity::list_city_runs,
+        commands::gascity::get_city_needs,
+        commands::gascity::get_session_question,
+        commands::gascity::answer_city_session,
+        commands::gascity::reply_to_city_mail,
+        commands::gascity::mark_city_mail,
+        commands::needs_you::get_needs_you,
+        commands::needs_you::list_waiting_work,
+        commands::needs_you::list_replies,
+        commands::needs_you::answer_question,
+        commands::needs_you::close_question,
+        commands::needs_you::send_comment,
         commands::openspec::list_changes,
         commands::openspec::list_change_summaries,
         commands::openspec::read_change_artifact,
@@ -222,7 +241,9 @@ pub fn run() {
         .manage(app_state.clone())
         .manage(settings_state.clone())
         .manage(Arc::new(gascity::GasCity::default()))
+        .manage(trackers::TrackerCredentials::default())
         .manage(follow::window::Follow::default())
+        .manage(commands::needs_you::ReplyCache::default())
         .setup(move |app| {
             builder.mount_events(app);
 

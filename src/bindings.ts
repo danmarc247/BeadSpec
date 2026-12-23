@@ -148,6 +148,16 @@ export const commands = {
 	getCommitFiles: (projectPath: string, commit: string) => typedError<CommitFiles, TraceError>(__TAURI_INVOKE("get_commit_files", { projectPath, commit })),
 	getCommitFilePatch: (projectPath: string, commit: string, path: string, oldPath: string | null) => typedError<FilePatch, TraceError>(__TAURI_INVOKE("get_commit_file_patch", { projectPath, commit, path, oldPath })),
 	getPullRequestDiff: (projectPath: string, number: number) => typedError<PullRequestDiff, TraceError>(__TAURI_INVOKE("get_pull_request_diff", { projectPath, number })),
+	inspectTrackerConnection: (connection: TrackerConnection) => typedError<TrackerConnectionInfo, TrackerError>(__TAURI_INVOKE("inspect_tracker_connection", { connection })),
+	/**  Keeps the token in memory until the app closes. */
+	saveTrackerToken: (connection: TrackerConnection, token: string) => typedError<TrackerConnectionInfo, TrackerError>(__TAURI_INVOKE("save_tracker_token", { connection, token })),
+	forgetTrackerToken: (connection: TrackerConnection) => typedError<TrackerConnectionInfo, TrackerError>(__TAURI_INVOKE("forget_tracker_token", { connection })),
+	/**  The beads of a project and the outside issues they name. Does not contact the tracker. */
+	listTrackerBeads: (projectPath: string, connection: TrackerConnection) => typedError<TrackerBead[], string>(__TAURI_INVOKE("list_tracker_beads", { projectPath, connection })),
+	/**  Asks the tracker for its issues, once. */
+	readTrackerIssues: (connection: TrackerConnection) => typedError<TrackerReading, TrackerError>(__TAURI_INVOKE("read_tracker_issues", { connection })),
+	/**  Ends a reading of these issues, if there is one. */
+	stopTrackerReading: (connection: TrackerConnection) => typedError<null, TrackerError>(__TAURI_INVOKE("stop_tracker_reading", { connection })),
 	getGitnexusStatus: (projectPath: string) => typedError<GitnexusStatus, GitnexusError>(__TAURI_INVOKE("get_gitnexus_status", { projectPath })),
 	/**
 	 *  Start indexing in the background. `gitnexus_analyze_progress` events report
@@ -187,6 +197,30 @@ export const commands = {
 	listCityActivity: (cityPath: string, routine: boolean) => typedError<CityActivity, string>(__TAURI_INVOKE("list_city_activity", { cityPath, routine })),
 	getCityUsage: (cityPath: string) => typedError<CityUsage, string>(__TAURI_INVOKE("get_city_usage", { cityPath })),
 	listCityRuns: (cityPath: string) => typedError<CityRuns, string>(__TAURI_INVOKE("list_city_runs", { cityPath })),
+	/**  What waits for a person. Empty for a city that is not running. */
+	getCityNeeds: (cityPath: string) => typedError<CityNeeds, string>(__TAURI_INVOKE("get_city_needs", { cityPath })),
+	getSessionQuestion: (cityPath: string, sessionId: string) => typedError<{
+	request_id: string,
+	kind: string,
+	prompt: string,
+	tool: string | null,
+	command: string | null,
+	description: string | null,
+	/**  `false` when gc knows only a part of the request, so nobody should allow it from here. */
+	is_complete: boolean,
+} | null, string>(__TAURI_INVOKE("get_session_question", { cityPath, sessionId })),
+	/**  Allows or refuses the request that was shown, once. */
+	answerCitySession: (cityPath: string, sessionId: string, shown: SessionQuestion, allow: boolean) => typedError<SessionAnswer, string>(__TAURI_INVOKE("answer_city_session", { cityPath, sessionId, shown, allow })),
+	/**  `false` when the reply was sent, but the message is still marked as unread. */
+	replyToCityMail: (cityPath: string, mailId: string, rig: string | null, subject: string, body: string) => typedError<boolean, string>(__TAURI_INVOKE("reply_to_city_mail", { cityPath, mailId, rig, subject, body })),
+	markCityMail: (cityPath: string, mailId: string, rig: string | null, read: boolean) => typedError<null, string>(__TAURI_INVOKE("mark_city_mail", { cityPath, mailId, rig, read })),
+	getNeedsYou: (projectPath: string) => typedError<NeedsYou, string>(__TAURI_INVOKE("get_needs_you", { projectPath })),
+	listWaitingWork: (projectPath: string) => typedError<WaitingItem[], string>(__TAURI_INVOKE("list_waiting_work", { projectPath })),
+	/**  Comments by others after your own last one, on open issues. */
+	listReplies: (projectPath: string) => typedError<Replies, string>(__TAURI_INVOKE("list_replies", { projectPath })),
+	answerQuestion: (projectPath: string, issueId: string, text: string, then: AnswerThen, commentAdded: boolean) => typedError<AnswerOutcome, string>(__TAURI_INVOKE("answer_question", { projectPath, issueId, text, then, commentAdded })),
+	closeQuestion: (projectPath: string, issueId: string) => typedError<AnswerOutcome, string>(__TAURI_INVOKE("close_question", { projectPath, issueId })),
+	sendComment: (projectPath: string, issueId: string, text: string) => typedError<null, string>(__TAURI_INVOKE("send_comment", { projectPath, issueId, text })),
 	/**  List all OpenSpec changes (active and archived) for the given project. */
 	listChanges: (projectPath: string) => typedError<ChangeInfo[], string>(__TAURI_INVOKE("list_changes", { projectPath })),
 	/**
@@ -422,6 +456,8 @@ export type AgentPart = {
 	state: AgentPartState,
 	path: string,
 	notes: string[],
+	/**  The person switched it off in the agent's settings. */
+	off: boolean,
 };
 
 export type AgentPartKind = "skill" | "server";
@@ -471,6 +507,21 @@ export type AgentServerProgram = {
 };
 
 export type AgentState = "working" | "idle" | "stopped" | "suspended" | "quarantined" | "unknown";
+
+export type AnswerOutcome = { kind: "done" } | 
+/**
+ *  The answer is saved as a comment, but the issue still waits. Trying again must not
+ *  write the comment a second time.
+ */
+{ kind: "comment_only"; error: string } | 
+/**  Somebody else answered or closed it first. Nothing was written. */
+{ kind: "not_waiting"; status: string };
+
+export type AnswerThen = 
+/**  The question is settled: `bd human respond`, which always closes the issue. */
+"close" | 
+/**  Work goes on: a comment, then the `human` label goes away. */
+"hand_back";
 
 /**  What archiving would do, found out by archiving a copy. */
 export type ArchivePreview = {
@@ -695,6 +746,25 @@ export type CityMatch = {
 	registered: boolean,
 };
 
+export type CityMessage = {
+	id: string,
+	rig: string | null,
+	from: string,
+	subject: string,
+	body: string,
+	at: string | null,
+};
+
+export type CityNeeds = {
+	info: SectionInfo,
+	/**  Sessions with a question that gc can see. Others may wait without gc knowing. */
+	questions: SessionRow[],
+	mail: CityMessage[],
+	failed: FailedStep[],
+	stuck: AttentionItem[],
+	truncated: boolean,
+};
+
 export type CityOrders = {
 	info: SectionInfo,
 	orders: OrderRow[],
@@ -869,6 +939,10 @@ export type ConvoyRow = {
 	updated_at: string | null,
 };
 
+export type CredentialSource = 
+/**  Entered in the app, and forgotten when it closes. */
+"session" | "environment";
+
 export type DayCount = {
 	day: number,
 	added: number,
@@ -937,6 +1011,18 @@ export type EpicReadySnapshot = {
 	total_open: number,
 	total_in_progress: number,
 	source: SnapshotSource,
+};
+
+/**  A step of a run that gc will not try again, or a whole run that failed. */
+export type FailedStep = {
+	id: string,
+	title: string,
+	run_id: string,
+	/**  Missing when the run itself failed. */
+	run_title: string | null,
+	rig: string | null,
+	reason: string | null,
+	at: string | null,
 };
 
 export type FilePatch = {
@@ -1123,6 +1209,11 @@ export type InstallMethod = "homebrew" | "npm" | "winget" | "scoop" | "go" | "bi
 export type IssueChange = { kind: "status"; status: string } | { kind: "priority"; priority: number } | 
 /**  `None` takes the assignee away. */
 { kind: "assignee"; assignee: string | null } | { kind: "add_label"; label: string } | { kind: "remove_label"; label: string } | 
+/**
+ *  Gives up work that somebody started: open again, with no name on it. bd keeps an issue
+ *  from everybody else for as long as it has a name.
+ */
+{ kind: "release" } | 
 /**  `until` is a day in local time, as YYYY-MM-DD. */
 { kind: "put_off"; until: string } | 
 /**  `force` also closes an issue that is blocked, has open children or is held by somebody else. */
@@ -1245,6 +1336,47 @@ export type MemoryListResponse = {
 /**  Where a name was found. */
 export type MentionPlace = "message" | "title" | "description" | "branch_name";
 
+export type NeedKind = 
+/**  Carries the `human` label. */
+"question" | 
+/**  Started, and unchanged for a week. */
+"quiet" | 
+/**  Marked as blocked, but nothing says by what. */
+"blocked" | 
+/**  Issues that wait for each other. */
+"circle" | 
+/**  Everything inside is done, the group itself is still open. */
+"finished" | 
+/**  Was put off until a date that has passed. */
+"due";
+
+export type NeedsYou = {
+	items: NeedsYouItem[],
+	put_off: PutOffItem[],
+	waiting_total: number,
+	revision: number,
+};
+
+export type NeedsYouItem = {
+	kind: NeedKind,
+	id: string,
+	title: string,
+	issue_type: string,
+	status: string,
+	assignee: string | null,
+	priority: number,
+	/**  When it last changed, or when the last part of a finished group was closed. */
+	since: string,
+	/**  How many other open issues cannot go on before this one. */
+	holds: number,
+	/**  The full question. Only for questions; the rest is read when it is opened. */
+	text: string | null,
+	/**  Why somebody paused it, from its notes. */
+	reason: string | null,
+	circle: ItemRef[],
+	finished_children: number,
+};
+
 export type NewIssue = {
 	title: string,
 	description: string | null,
@@ -1288,6 +1420,33 @@ export type OrphanInfo = {
 	data_dir: string,
 	safety: SafetyDecision,
 };
+
+/**  An issue as the tracker shows it. All texts come from outside and are not trusted. */
+export type OutsideIssue = {
+	/**  `HAR-42` in Linear and Jira, `#112` in GitHub and GitLab. */
+	key: string,
+	title: string,
+	state: OutsideState,
+	/**  The name of the state in the tracker, such as "In Review". */
+	state_name: string,
+	/**  On the scale of Beads, 0 to 4. None if the tracker has none for this issue. */
+	priority: number | null,
+	assignee: string | null,
+	labels: string[],
+	/**  RFC 3339, or empty. */
+	updated_at: string,
+	/**  Web page of the issue. None unless it is on the host of the tracker. */
+	url: string | null,
+};
+
+export type OutsideLink = { kind: "none" } | 
+/**  An issue of the connected project, with the key it has in `OutsideIssue`. */
+{ kind: "issue"; key: string } | 
+/**  Something that is not an issue of the connected project. */
+{ kind: "elsewhere" };
+
+/**  What all trackers can say about progress. */
+export type OutsideState = "open" | "in_progress" | "closed";
 
 export type PieceKind = "plan" | "group";
 
@@ -1448,6 +1607,13 @@ export type PullRequestDiff = {
 
 export type PullRequestState = "open" | "draft" | "merged" | "closed";
 
+export type PutOffItem = {
+	id: string,
+	title: string,
+	until: string | null,
+	is_question: boolean,
+};
+
 export type QuietItem = {
 	id: string,
 	title: string,
@@ -1466,6 +1632,24 @@ export type ReadyIssue = {
 
 /**  Result of an attempted recovery operation. */
 export type RecoveryResult = { outcome: "success"; port: number } | { outcome: "still_unsafe"; reason: string } | { outcome: "error"; message: string };
+
+export type Replies = {
+	items: ReplyItem[],
+	/**  Commented issues that were not looked at, because there are too many. */
+	unchecked: number,
+};
+
+export type ReplyItem = {
+	id: string,
+	title: string,
+	issue_type: string,
+	status: string,
+	priority: number,
+	author: string,
+	text: string,
+	at: string,
+	your_text: string,
+};
 
 /**  New text for the lines `start..end` of a delta spec. */
 export type RequirementEdit = {
@@ -1569,6 +1753,25 @@ export type SeenIssue = {
 	status: string,
 	priority: number,
 	assignee: string | null,
+	/**  What else the choice was based on, if anything. */
+	shown?: Shown | null,
+};
+
+export type SessionAnswer = 
+/**  gc took it. Whether the agent acted on it shows only later. */
+"sent" | 
+/**  The question is gone, or another one took its place. Nothing was sent. */
+"not_waiting";
+
+export type SessionQuestion = {
+	request_id: string,
+	kind: string,
+	prompt: string,
+	tool: string | null,
+	command: string | null,
+	description: string | null,
+	/**  `false` when gc knows only a part of the request, so nobody should allow it from here. */
+	is_complete: boolean,
 };
 
 export type SessionRow = {
@@ -1609,6 +1812,14 @@ export type SharedItem = {
 export type ShortcutStatus = {
 	shortcut: string,
 	available: boolean,
+};
+
+/**  Why the issue was shown to the person. A change only goes ahead while this still holds. */
+export type Shown = {
+	/**  It waits for an answer. */
+	is_question: boolean,
+	/**  Its last change, where any change makes a difference. */
+	updated_at: string | null,
 };
 
 export type SnapshotSource = "BdCli" | "Dolt" | "Http";
@@ -1928,6 +2139,79 @@ export type TraceSubject = { kind: "issue"; id: string } |
 /**  `name` is the folder; an archived one starts with a date that `slug` does not have. */
 { kind: "change"; name: string; slug: string };
 
+/**  A bead with what it says about an outside issue. */
+export type TrackerBead = {
+	id: string,
+	title: string,
+	status: string,
+	priority: number,
+	task_type: string,
+	updated_at: string,
+	/**  The OpenSpec changes it belongs to. */
+	changes: string[],
+	external_ref: string | null,
+	link: OutsideLink,
+};
+
+/**  The settings of one project. A token is never part of them. */
+export type TrackerConnection = {
+	kind: TrackerKind,
+	/**  Empty for the usual address of the service. */
+	address: string,
+	/**  The key of a Linear team or Jira project, or the path of a GitHub or GitLab project. */
+	project: string,
+	/**  Jira Cloud only: the email address of the account. Empty for Jira Data Center. */
+	account: string,
+};
+
+/**  What the settings mean, without contacting the tracker. */
+export type TrackerConnectionInfo = {
+	/**  The settings as they are used, with the usual address filled in. */
+	connection: TrackerConnection,
+	/**  The only host that gets the token. */
+	host: string,
+	/**  Where the token comes from. None if there is none. */
+	credential: CredentialSource | null,
+	/**  The environment variable that can hold the token. */
+	token_variable: string,
+};
+
+/**
+ *  `message` is a sentence for the user. Neither field ever holds text from the tracker,
+ *  because an answer can repeat the credential that was sent.
+ */
+export type TrackerError = {
+	kind: TrackerErrorKind,
+	message: string,
+	detail: string | null,
+	/**  When the tracker allows requests again, if it said so. */
+	retry_after_seconds: number | null,
+};
+
+export type TrackerErrorKind = 
+/**  Something in the settings cannot be right. No request was sent. */
+"invalid" | "no_token" | "wrong_token" | "no_access" | "not_found" | "offline" | "timed_out" | "rate_limited" | 
+/**  The tracker has a problem of its own. */
+"unavailable" | "too_large" | 
+/**  The answer is not what this tracker sends. */
+"unexpected" | 
+/**  Nobody wants the answer any more. */
+"stopped";
+
+export type TrackerKind = "linear" | "jira" | "github" | "gitlab";
+
+export type TrackerReading = {
+	issues: OutsideIssue[],
+	/**  Keys of pull requests. GitHub counts them together with the issues, so a bead can name one. */
+	pull_requests: string[],
+	/**  When the reading ended, RFC 3339. */
+	read_at: string,
+	/**  The tracker has more issues than were read. The least recently changed are missing. */
+	capped: boolean,
+	/**  Number of requests, all of which only read. */
+	requests: number,
+};
+
 export type Transport = "http" | "cli";
 
 export type UndoOutcome = { kind: "undone"; now: IssueState } | 
@@ -1982,6 +2266,16 @@ export type ValidationReport = {
 export type ValidationResult = {
 	valid: boolean,
 	errors: string[],
+};
+
+export type WaitingItem = {
+	id: string,
+	title: string,
+	priority: number,
+	waits_for: ItemRef[],
+	waits_for_total: number,
+	/**  The issue behind it all that a person has to act on, if there is one. */
+	needs_you: string | null,
 };
 
 export type WorkCounts = {

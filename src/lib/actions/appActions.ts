@@ -1,5 +1,4 @@
 import { SETTINGS_INDEX } from './settingsIndex'
-import type { SettingsPageId } from '../../components/settings/pages'
 import type { IconName } from '../../components/ui/Icon'
 import { ALL_VIEWS, viewSelectionState, type TopLevelView } from '../../components/layout/viewSelection'
 import type { AppHashState } from '../hashState'
@@ -7,6 +6,10 @@ import type { Action, Audience, SimpleAction } from './types'
 
 const VIEW_ACTIONS: Record<TopLevelView, { label: string | Record<Audience, string>; icon: IconName; keywords: string }> = {
   all: { label: 'All issues', icon: 'List', keywords: 'tasks list everything documents' },
+  'needs-you': {
+    label: { manager: 'Needs you: decisions, questions and stuck work', developer: 'Needs you: questions, stuck and unfinished work' },
+    icon: 'Inbox', keywords: 'decisions human answer waiting put off replies',
+  },
   focus: { label: 'Focus view: issues assigned to me', icon: 'User', keywords: 'mine my tasks urgent' },
   ready: { label: 'Ready to start: issues nothing blocks', icon: 'CirclePlay', keywords: 'next unblocked' },
   progress: { label: 'Progress: plans, finished work and active work', icon: 'ChartNoAxesColumn', keywords: 'burndown status report' },
@@ -16,6 +19,7 @@ const VIEW_ACTIONS: Record<TopLevelView, { label: string | Record<Audience, stri
   memory: { label: 'Memory: what agents noted', icon: 'Brain', keywords: 'ruflo' },
   changes: { label: { manager: 'Plans in OpenSpec', developer: 'OpenSpec: changes and specs' }, icon: 'FileText', keywords: 'openspec proposal spec' },
   gascity: { label: 'Gas City: teams of agents', icon: 'Building2', keywords: 'rigs agents' },
+  tracker: { label: 'Issue tracker: which outside issue belongs to which bead', icon: 'Link', keywords: 'linear jira github gitlab mapping' },
 }
 
 const VIEWS: SimpleAction[] = ALL_VIEWS.map(({ id, feature }) => ({
@@ -54,16 +58,16 @@ const SUB_VIEWS: SimpleAction[] = [
 
 const settingId = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-const setting = (section: string, label: string, keywords: string, page?: SettingsPageId): SimpleAction => ({
+const setting = (section: string, label: string, keywords: string): SimpleAction => ({
   id: `settings.${settingId(section === label ? section : `${section} ${label}`)}`,
   group: 'settings', label: section === label ? `Settings › ${section}` : `Settings › ${section} › ${label}`,
   icon: 'Settings', keywords, level: 'A', undo: 'nothing',
-  run: ({ services }) => services.openSettings(section, page),
+  run: ({ services }) => services.openSettings(section),
 })
 
 const SETTINGS: SimpleAction[] = SETTINGS_INDEX.flatMap(({ section, keywords, settings }) => [
   setting(section, section, keywords),
-  ...settings.map(({ label, words = '', page }) => setting(section, label, words, page)),
+  ...settings.map(({ label, words = '' }) => setting(section, label, words)),
 ])
 
 export const APP_ACTIONS: readonly Action[] = [
@@ -88,5 +92,7 @@ export const APP_ACTIONS: readonly Action[] = [
   { id: 'app.help', group: 'app', label: 'Help', icon: 'CircleHelp', shortcut: 'help', level: 'A', undo: 'nothing', keywords: 'guide explain glossary words', run: ({ services }) => services.openHelp() },
   { id: 'app.shortcuts', group: 'app', label: 'Keyboard shortcuts', icon: 'Keyboard', level: 'A', undo: 'nothing', keywords: 'keys help', run: ({ services }) => services.openShortcuts() },
   { id: 'app.settings', group: 'app', label: 'Settings', icon: 'Settings', shortcut: 'settings', level: 'A', undo: 'nothing', keywords: 'preferences options', run: ({ services }) => services.openSettings() },
+  { id: 'app.codingAgents', group: 'app', label: 'Set up coding agents', icon: 'Bot', level: 'A', undo: 'nothing', keywords: 'claude codex opencode antigravity pi mcp skill', run: ({ services }) => services.openSettingsPage('agents') },
+  { id: 'app.agentEnvironments', group: 'app', label: 'Agent environments: what works with BeadSpec', icon: 'AppWindow', level: 'A', undo: 'nothing', keywords: 't3 code paseo herdr rex paradev superset openchamber open in', run: ({ services }) => services.openSettingsPage('environments') },
   ...SETTINGS,
 ]

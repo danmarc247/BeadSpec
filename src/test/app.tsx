@@ -25,6 +25,8 @@ export interface AppOptions {
   settings?: Record<string, unknown>
   /** Module switches as saved by an earlier session. */
   modules?: Partial<PersistedModuleSettings>
+  /** Other contents of localStorage at start. */
+  local?: Record<string, string>
   /** Which issue holds up which others. */
   blocks?: Record<string, string[]>
 }
@@ -76,6 +78,7 @@ export async function renderApp(options: AppOptions = {}) {
   const stored: Record<string, unknown> = { 'last-active-project': project, ...options.stored }
   if (options.settings) stored.settings = options.settings
   if (options.modules) window.localStorage.setItem('beadspec:module-settings', JSON.stringify(options.modules))
+  for (const [key, value] of Object.entries(options.local ?? {})) window.localStorage.setItem(key, value)
   const calls: Array<{ command: string; args: Record<string, unknown> }> = []
   const meta = { project_path: PROJECT, project_id: 'p1', name: 'harbor', prefix: 'harbor', compatible: true, schema_message: '' }
 
@@ -123,7 +126,11 @@ export async function renderApp(options: AppOptions = {}) {
     get_task_history: () => [],
     list_changes: () => [],
     list_change_summaries: () => ({ revision: 1, beads_error: null, changes: [] }),
-    bd_human_list: () => 'null',
+    get_needs_you: () => ({ items: [], put_off: [], waiting_total: 0, revision: 1 }),
+    list_replies: () => ({ items: [], unchecked: 0 }),
+    list_waiting_work: () => [],
+    bd_orphans: () => '[]',
+    get_gas_city_context: () => ({ project_path: PROJECT, remote: false, role: 'none', matches: [], problems: [] }),
     get_shortcut_status: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: true }),
     'plugin:store|load': () => 1,
     'plugin:store|get': ({ key }) => {

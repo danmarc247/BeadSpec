@@ -33,6 +33,7 @@ export function changeableIssues(start: readonly Task[] = HARBOR.tasks) {
       case 'assignee': return { assignee: change.assignee }
       case 'add_label': return { labels: [...now.labels, change.label] }
       case 'remove_label': return { labels: now.labels.filter(label => label !== change.label) }
+      case 'release': return { status: 'open', assignee: null }
       case 'put_off': return { status: 'deferred' }
       case 'close': return { status: 'closed' }
     }

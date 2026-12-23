@@ -37,6 +37,13 @@ const environmentShot = (name: string, guide: string, program?: string): Shot =>
   },
 })
 
+const openMapping = async (page: Page) => {
+  await openView(page, 'Linear')
+  await page.getByRole('button', { name: 'Read from Linear' }).click()
+  await page.getByRole('list', { name: 'Issues and beads' }).getByRole('button', { name: /HAR-42/ }).click()
+  await expect(page.getByRole('complementary', { name: 'Details' }).getByRole('button', { name: 'Open bead' })).toBeVisible()
+}
+
 const SHOTS: Shot[] = [
   environmentShot('t3code', 'T3 Code'),
   environmentShot('paseo', 'Paseo'),
@@ -68,6 +75,16 @@ const SHOTS: Shot[] = [
       await openIssue(page)
       await openTab(page, 'Activity')
       await expect(page.getByText('I reproduced this with two browsers').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'notifications',
+    query: { finished: 'history' },
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('button', { name: /^Notifications/ }).click()
+      await page.getByRole('button', { name: /^3 issues finished/ }).click()
+      await expect(page.getByRole('list', { name: /^3 issues finished/ })).toBeVisible()
     },
   },
   {
@@ -167,6 +184,60 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'tracker-mapping',
+    query: { tracker: 'linear' },
+    prepare: openMapping,
+  },
+  {
+    name: 'tracker-widget',
+    query: { tracker: 'linear' },
+    prepare: async page => {
+      await openView(page, 'Progress')
+      const widget = page.locator('[data-tour="progress-tracker"]')
+      await widget.getByRole('button', { name: 'Read from Linear' }).click()
+      await expect(widget.getByText('Only in Linear')).toBeVisible()
+      await widget.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    },
+  },
+  {
+    name: 'tracker-issue',
+    query: { tracker: 'linear' },
+    prepare: async page => {
+      await openIssue(page)
+      const card = page.getByRole('region', { name: 'Linear issue' })
+      await card.getByRole('button', { name: 'Read from Linear' }).click()
+      await expect(card.getByRole('table')).toBeVisible()
+    },
+  },
+  {
+    name: 'tracker-setup',
+    query: { tracker: 'linear', trackerState: 'no-token' },
+    prepare: async page => {
+      await openView(page, 'Linear')
+      await page.getByRole('button', { name: 'Setup', exact: true }).click()
+      await expect(page.getByLabel('Team key')).toBeVisible()
+    },
+  },
+  {
+    name: 'tracker-settings',
+    query: { tracker: 'jira' },
+    prepare: async page => {
+      await page.getByRole('button', { name: 'Settings' }).click()
+      await page.getByRole('switch', { name: 'Issue tracker' }).evaluate(element => element.scrollIntoView({ block: 'start' }))
+      await expect(page.getByLabel('Project key')).toBeVisible()
+    },
+  },
+  {
+    name: 'tracker-problem',
+    query: { tracker: 'github', trackerState: 'rate-limited' },
+    prepare: async page => {
+      await openView(page, 'GitHub')
+      await page.getByRole('button', { name: 'Read from GitHub' }).click()
+      await expect(page.getByRole('alert')).toBeVisible()
+      await page.getByRole('list', { name: 'Issues and beads' }).getByRole('button').first().click()
+    },
+  },
+  {
     name: 'gitnexus-setup',
     query: { gitnexus: 'off' },
     prepare: async page => {
@@ -209,10 +280,11 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    name: 'human-queue',
+    name: 'needs-you',
     prepare: async page => {
-      await page.getByRole('button', { name: /decisions$/ }).click()
-      await expect(page.getByText('Options: 30 days, 90 days, or 13 months')).toBeVisible()
+      await openView(page, 'Needs you')
+      await page.getByRole('button', { name: /Decide the retention period/ }).click()
+      await expect(page.getByRole('group', { name: 'Your choice' })).toBeVisible()
     },
   },
   {

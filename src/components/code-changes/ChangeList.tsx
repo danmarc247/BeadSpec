@@ -8,7 +8,7 @@ import { Icon, type IconName } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
 import { ExternalLink, LineCounts, Note, Problem } from './parts'
 import { reasonText, shortHash } from './reasons'
-import { visibleText } from './visibleText'
+import { visibleText } from '../../lib/visibleText'
 import { asTraceError, isWithoutGit, useLinkedCommits, useLinkedPullRequests } from './useTrace'
 
 const PULL_STATES: Record<PullRequestState, { label: string; icon: IconName }> = {

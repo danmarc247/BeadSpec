@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
 import { Tooltip } from '../ui/Tooltip'
+import { useNeedsYou } from '../../hooks/useNeedsYou'
 import { Button } from '../ui/Button'
 import { useViews } from './useViews'
 import { viewSelectionState } from './viewSelection'
@@ -9,6 +10,8 @@ export function ViewSwitcher() {
   const { state, setState } = useAppState()
   const { views, activeView } = useViews()
   const requested = state.view ?? 'all'
+  const { items } = useNeedsYou()
+  const waiting = items.length
 
   // Keep the address in step with what is on screen.
   useEffect(() => {
@@ -23,6 +26,9 @@ export function ViewSwitcher() {
             <Button
               variant="ghost"
               size="xs"
+              aria-current={activeView === v.id ? 'page' : undefined}
+              aria-label={v.id === 'needs-you' && waiting > 0 ? `${v.label}, ${waiting} ${waiting === 1 ? 'item' : 'items'}` : undefined}
+              data-tour={v.id === 'needs-you' ? 'needs-you-nav' : undefined}
               onClick={() => setState(viewSelectionState(v.id))}
               className={[
                 'h-auto whitespace-nowrap border-0 px-2.5 py-1',
@@ -32,6 +38,12 @@ export function ViewSwitcher() {
               ].join(' ')}
             >
               {v.label}
+              {v.id === 'needs-you' && waiting > 0 && (
+                <span className="inline-flex items-center gap-1">
+                  <span className="size-1.5 rounded-full bg-(--color-warning)" />
+                  <span className="font-semibold tabular-nums text-(--color-fg)">{waiting}</span>
+                </span>
+              )}
             </Button>
           </Tooltip>
         ))}

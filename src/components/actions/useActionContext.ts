@@ -20,7 +20,6 @@ import { useSelection } from '../../stores/selection'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { useViews } from '../layout/useViews'
 import { openSettingsDialog, openSettingsPage } from '../settings/SettingsDialog'
-import type { SettingsPageId } from '../settings/pages'
 import { useViewTopic } from '../help/useHelp'
 import { useToast } from '../ui/useToast'
 import { useCurrentIssue } from './uiState'
@@ -51,9 +50,8 @@ function focusWhenShown(selector: string, tries = 60) {
   }, 50)
 }
 
-/** Settings are one long page, so a section is reached by scrolling. Some settings have a page of their own. */
-function showSettings(section?: string, page?: SettingsPageId) {
-  if (page) return openSettingsPage(page)
+/** Settings are one long page, so a section is reached by scrolling. */
+function showSettings(section?: string) {
   openSettingsDialog()
   if (!section) return
   const scroll = (tries: number) => {
@@ -146,6 +144,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       newIssue: parent => openNewIssue(project, parent),
       show: setState,
       openSettings: showSettings,
+      openSettingsPage,
       openHelp: () => openHelp(topicPage(viewTopic)),
       openShortcuts: () => openHelp({ kind: 'shortcuts' }),
       switchProject: () => useProjectStore.getState().setSwitcherOpen(true),
@@ -155,7 +154,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
     return {
       project: project ? projectRef(project) : null,
       hasBeads,
-      modules: { openspec, gascity, git, ruflo: views.some(view => view.id === 'memory') },
+      modules: { openspec, gascity, git, ruflo: views.some(view => view.id === 'memory'), tracker: views.some(view => view.id === 'tracker') },
       audience: role,
       actor,
       views,

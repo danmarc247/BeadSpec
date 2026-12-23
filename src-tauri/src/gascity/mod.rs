@@ -1,4 +1,5 @@
-//! Read-only access to Gas City (`gc`), a tool that runs teams of coding agents.
+//! Access to Gas City (`gc`), a tool that runs teams of coding agents. Only `needs_you`
+//! changes anything, and only when a person answers something there.
 //!
 //! Rules this module keeps:
 //! - Reading a city that is not running starts database servers that never exit
@@ -10,6 +11,7 @@ mod api;
 mod detect;
 mod host;
 pub mod model;
+mod needs_you;
 mod read;
 
 pub use host::LocalTools;
@@ -43,6 +45,7 @@ pub struct GasCity {
     client: reqwest::Client,
     supervisor: Mutex<Option<(Instant, Supervisor)>>,
     gc: Mutex<Option<(Vec<PathBuf>, GcInstall)>>,
+    steps: Mutex<needs_you::KnownSteps>,
 }
 
 impl Default for GasCity {
@@ -237,6 +240,7 @@ impl GasCity {
             client: api::client(),
             supervisor: Mutex::new(None),
             gc: Mutex::new(None),
+            steps: Mutex::default(),
         }
     }
 

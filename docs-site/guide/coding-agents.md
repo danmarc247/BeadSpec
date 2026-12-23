@@ -19,6 +19,7 @@ If the files change between the two steps, BeadSpec writes nothing and shows you
 |---|---|
 | Not installed | It is not there |
 | Ready | It is there and fits this version of BeadSpec |
+| Switched off | It is there, but you switched it off in the agent |
 | Update available | BeadSpec wrote it, and has a newer version |
 | Edited by you | You changed what BeadSpec wrote |
 | Not from BeadSpec | Something with this name was there before |
@@ -29,7 +30,7 @@ If the files change between the two steps, BeadSpec writes nothing and shows you
 
 | Agent | Skill | MCP entry |
 |---|---|---|
-| Claude Code | `~/.claude/skills` | `~/.claude.json`, changed by Claude Code's own command |
+| Claude Code | `~/.claude/skills` | `~/.claude.json` (or `~/.claude/.config.json` if you still have that older file), changed by Claude Code's own command |
 | Codex | `~/.agents/skills` | `~/.codex/config.toml` |
 | OpenCode 1 and 2 | `~/.agents/skills` | `~/.config/opencode/opencode.json` or `opencode.jsonc` |
 | Antigravity | `~/.gemini/config/skills` | `~/.gemini/config/mcp_config.json` |
@@ -47,7 +48,7 @@ If the files change between the two steps, BeadSpec writes nothing and shows you
 - **Antigravity** is found by its `agy` command. With only the app or the editor, the page says “Not found”.
 - **Pi** ignores this setup if you use the extension `pi-mcp-adapter`.
 - **T3 Code and Paseo** start these same agents with their own settings, so one setup per agent is enough. Two open problems in Paseo can hide the MCP tools from Antigravity. If that happens, ask again.
-- **Another settings folder:** an agent that you start with its own folder, for example with `CODEX_HOME`, does not see this setup. Each row shows the folder it is about. BeadSpec uses such a variable only if BeadSpec was started with it too.
+- **Another settings folder:** an agent that you start with its own folder, for example with `CODEX_HOME`, does not see this setup. Each row shows the folder it is about. BeadSpec uses such a variable only if BeadSpec was started with it too, and only with a full path. Each folder is set up, and removed, on its own.
 
 ## Where it works
 

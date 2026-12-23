@@ -28,6 +28,7 @@ impl App<'_> {
             status: issue["status"].as_str().unwrap().into(),
             priority: issue["priority"].as_i64().unwrap() as i32,
             assignee: issue["assignee"].as_str().map(Into::into),
+            shown: None,
         }
     }
     async fn change(&self, id: &str, change: &IssueChange) -> ChangeOutcome {
@@ -99,6 +100,7 @@ fn changes() -> Vec<IssueChange> {
             label: text("--force, \"x\" `touch pwned`"),
         },
         IssueChange::RemoveLabel { label: text("a,b") },
+        IssueChange::Release,
         IssueChange::PutOff {
             until: text("2098-02-03"),
         },

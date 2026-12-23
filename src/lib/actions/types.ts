@@ -1,13 +1,13 @@
-import type { SettingsPageId } from '../../components/settings/pages'
 import type { AppView, AppHashState } from '../hashState'
 import type { IssueInfo } from '../issueChanges'
 import type { ShortcutId } from '../shortcuts'
 import type { IconName } from '../../components/ui/Icon'
 import type { ViewItem } from '../../components/layout/viewSelection'
+import type { SettingsPageId } from '../../components/settings/pages'
 import type { IssueChange } from '../../bindings'
 import type { ProjectRef } from '../../stores/changeHistory'
 
-export type ModuleId = 'openspec' | 'gascity' | 'git' | 'ruflo'
+export type ModuleId = 'openspec' | 'gascity' | 'git' | 'ruflo' | 'tracker'
 export type Audience = 'manager' | 'developer'
 
 /**
@@ -35,7 +35,8 @@ export interface ActionServices {
   copy: (text: string, what: string) => void
   newIssue: (parent?: IssueInfo) => void
   show: (state: Partial<AppHashState>) => void
-  openSettings: (section?: string, page?: SettingsPageId) => void
+  openSettings: (section?: string) => void
+  openSettingsPage: (page: SettingsPageId) => void
   openHelp: () => void
   openShortcuts: () => void
   switchProject: () => void
