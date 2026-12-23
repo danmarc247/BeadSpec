@@ -10,6 +10,7 @@ use tokio::sync::RwLock;
 use tokio::time::{sleep, timeout};
 
 use crate::db::recovery::discover_db_name;
+use crate::process::HideConsole;
 use crate::recovery_log::{append, LogEntry, LogEvent};
 
 /// Bounded ring buffer of recent dolt stderr lines.
@@ -171,6 +172,7 @@ impl DoltServerRegistry {
                 .current_dir(embeddeddolt_dir)
                 .stdout(std::process::Stdio::piped())
                 .stderr(std::process::Stdio::piped())
+                .hide_console()
                 .spawn();
 
             let mut child = match child_result {

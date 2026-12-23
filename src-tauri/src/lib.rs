@@ -7,6 +7,7 @@ pub mod gitnexus;
 pub mod notifications;
 pub mod openspec_tasks;
 pub mod paths;
+mod process;
 pub mod recovery_log;
 pub mod settings;
 mod ssh;
@@ -18,6 +19,17 @@ use tauri::{Emitter, Listener, Manager};
 use tauri_specta::Builder;
 
 use crate::settings::AppSettings;
+
+// ── Desktop hooks ─────────────────────────────────────────────────────────────
+
+/// Set for automated runs of the real app (scripts/visual-windows). Such a run must not
+/// add a tray icon or take a global shortcut away from the person using the desktop.
+const NO_DESKTOP_HOOKS: &str = "BEADSPEC_NO_DESKTOP_HOOKS";
+
+/// Whether to register what reaches outside the app's own windows.
+fn desktop_hooks_enabled(no_desktop_hooks: Option<&std::ffi::OsStr>) -> bool {
+    no_desktop_hooks.is_none_or(|value| value != "1")
+}
 
 // ── App-wide state ─────────────────────────────────────────────────────────────
 
@@ -164,8 +176,13 @@ pub fn run() {
                 app.emit("bd_not_found", ()).ok();
             }
 
+            let desktop_hooks =
+                desktop_hooks_enabled(std::env::var_os(NO_DESKTOP_HOOKS).as_deref());
+
             // Set up system tray / menu-bar icon.
-            tray::setup_tray(app.handle()).ok();
+            if desktop_hooks {
+                tray::setup_tray(app.handle()).ok();
+            }
 
             // Flush window state to disk on main window close so it persists even
             // when the process is killed without a clean RunEvent::Exit (e.g. dev mode).
@@ -216,7 +233,7 @@ pub fn run() {
             // Register global shortcut for quick capture.
             // If registration fails (e.g. conflict with another app), log a warning
             // and set available=false — the app continues to work without the shortcut.
-            {
+            if desktop_hooks {
                 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
                 let shortcut_str = {
@@ -268,4 +285,18 @@ pub fn run() {
                 });
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::desktop_hooks_enabled;
+    use std::ffi::OsStr;
+
+    #[test]
+    fn desktop_hooks_are_on_unless_switched_off() {
+        assert!(desktop_hooks_enabled(None));
+        assert!(desktop_hooks_enabled(Some(OsStr::new("0"))));
+        assert!(desktop_hooks_enabled(Some(OsStr::new(""))));
+        assert!(!desktop_hooks_enabled(Some(OsStr::new("1"))));
+    }
 }

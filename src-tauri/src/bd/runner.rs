@@ -3,16 +3,11 @@ use std::process::Stdio;
 use std::time::Duration;
 use tokio::process::Command;
 
-#[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+use crate::process::HideConsole;
 
-#[cfg(windows)]
 pub(crate) fn apply_no_window(command: &mut Command) {
-    command.creation_flags(CREATE_NO_WINDOW);
+    command.hide_console();
 }
-
-#[cfg(not(windows))]
-pub(crate) fn apply_no_window(_command: &mut Command) {}
 
 #[derive(Debug, thiserror::Error)]
 pub enum BdError {
@@ -84,6 +79,7 @@ impl BdRunner {
             .stdout(SStdio::piped())
             .stderr(SStdio::piped())
             .kill_on_drop(true)
+            .hide_console()
             .spawn()
             .map_err(BdError::Io)?;
 
@@ -320,7 +316,8 @@ pub(crate) async fn spawn_managed_full(
         })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .kill_on_drop(true);
+        .kill_on_drop(true)
+        .hide_console();
     for (k, v) in env {
         builder.env(k, v);
     }

@@ -1,6 +1,8 @@
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_notification::NotificationExt;
 
+use crate::process::HideConsole;
+
 /// User notification preferences — stored via Tauri store (wired in 17.6)
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct NotificationPrefs {
@@ -112,14 +114,10 @@ pub fn current_actor() -> String {
         .ok()
         .filter(|value| !value.is_empty())
         .or_else(|| {
-            let mut cmd = std::process::Command::new("git");
-            cmd.args(["config", "user.name"]);
-            #[cfg(windows)]
-            {
-                use std::os::windows::process::CommandExt;
-                cmd.creation_flags(0x0800_0000);
-            }
-            cmd.output()
+            std::process::Command::new("git")
+                .args(["config", "user.name"])
+                .hide_console()
+                .output()
                 .ok()
                 .filter(|o| o.status.success())
                 .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())

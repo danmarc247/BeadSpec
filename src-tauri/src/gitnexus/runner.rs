@@ -3,6 +3,7 @@
 //! Output goes to temporary files instead of pipes: the CLI writes its JSON
 //! with a single `writeSync`, which a pipe cuts at 65,536 bytes with exit 0.
 use super::error::{GitnexusError, GitnexusErrorKind};
+use crate::process::HideConsole;
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io::{Read, Seek};
@@ -146,8 +147,7 @@ pub(super) async fn run(
     }
     #[cfg(unix)]
     command.process_group(0);
-    #[cfg(windows)]
-    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    command.hide_console();
 
     let mut child = command.spawn().map_err(|error| match error.kind() {
         std::io::ErrorKind::NotFound => GitnexusError::not_installed(),
@@ -262,10 +262,9 @@ fn signal_group(pid: u32, signal: i32) {
 
 #[cfg(windows)]
 fn kill_tree(pid: u32) {
-    use std::os::windows::process::CommandExt;
     let _ = std::process::Command::new("taskkill")
         .args(["/PID", &pid.to_string(), "/T", "/F"])
-        .creation_flags(0x0800_0000)
+        .hide_console()
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
