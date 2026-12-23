@@ -240,6 +240,16 @@ const SHOTS: Shot[] = [
       await page.getByRole('textbox').fill('Show tide times on the berth map')
     },
   },
+  {
+    name: 'coding-agents',
+    viewport: { width: 1280, height: 1000 },
+    prepare: async page => {
+      await page.getByRole('button', { name: 'Settings' }).click()
+      await page.getByRole('button', { name: 'Set up: Coding agents' }).click()
+      await page.getByRole('button', { name: 'Update for OpenCode' }).click()
+      await expect(page.getByRole('region', { name: 'Update OpenCode?' })).toContainText('beadspec-mcp')
+    },
+  },
 ]
 
 /** Scale a PNG to at most WIDTH pixels and encode it, with the browser's own codecs. */

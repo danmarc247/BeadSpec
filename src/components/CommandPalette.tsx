@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
+import { openSettingsPage } from './settings/SettingsDialog'
 import { openHelp, topicPage, type HelpPage } from '../stores/help'
 import { useViewTopic } from './help/useHelp'
 import { useShortcut } from './shortcuts/useShortcut'
@@ -105,6 +106,10 @@ export function CommandPalette() {
       type: 'action' as const, id: 'new-task', label: 'Create new task',
       action: () => { close(); /* TODO: open new task form */ }
     }] : []),
+    {
+      type: 'action', id: 'coding-agents', label: 'Set up coding agents',
+      action: () => { close(); openSettingsPage('agents') },
+    },
     {
       type: 'action', id: 'help', label: 'Help',
       action: () => closeToHelp(topicPage(viewTopic)),

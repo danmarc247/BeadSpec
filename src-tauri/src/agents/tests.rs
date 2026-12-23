@@ -86,6 +86,24 @@ impl Trial {
         std::fs::read_to_string(self.home(path)).unwrap()
     }
 
+    /// As an older BeadSpec in another place would have left it.
+    fn make_older(&self, id: AgentId) {
+        let mut records = self.place.store.load().unwrap();
+        let file = settings_file(id);
+        self.write(file, &self.read(file).replace(SERVER, "old-program"));
+        let record = records.servers.get_mut(&id).unwrap();
+        let old = record.ours.to_string().replace(SERVER, "old-program");
+        record.ours = serde_json::from_str(&old).unwrap();
+        for line in &mut record.lines {
+            *line = line.replace(SERVER, "old-program");
+        }
+        self.write(&skill(id), "older skill\n");
+        for record in records.skills.values_mut() {
+            record.hash = machine::hash(b"older skill\n");
+        }
+        self.place.store.save(&records).unwrap();
+    }
+
     async fn agent(&self, id: AgentId) -> CodingAgent {
         let report = self.place.report().await.unwrap();
         assert!(!format!("{report:?}").contains(SECRET));
@@ -288,21 +306,8 @@ async fn an_older_setup_is_updated() {
     for trial in trials() {
         for id in FILE_AGENTS {
             trial.succeeds(id, Install, false).await;
-            // As an older BeadSpec in another place would have left it.
-            let mut records = trial.place.store.load().unwrap();
+            trial.make_older(id);
             let file = settings_file(id);
-            trial.write(file, &trial.read(file).replace(SERVER, "old-program"));
-            let record = records.servers.get_mut(&id).unwrap();
-            let old = record.ours.to_string().replace(SERVER, "old-program");
-            record.ours = serde_json::from_str(&old).unwrap();
-            for line in &mut record.lines {
-                *line = line.replace(SERVER, "old-program");
-            }
-            trial.write(&skill(id), "older skill\n");
-            for record in records.skills.values_mut() {
-                record.hash = machine::hash(b"older skill\n");
-            }
-            trial.place.store.save(&records).unwrap();
             assert_eq!(trial.states(id).await, [Outdated, Outdated], "{id:?}");
 
             let plan = trial.place.preview(id, Update, false).await.unwrap();
@@ -715,5 +720,70 @@ mv "$file.new" "$file"
                 assert!(!trial.home(&skill(id)).exists());
             }
         }
+    }
+
+    /// The demo shows what this really returns. After a change, run this test with
+    /// `UPDATE_DEMO=1` to write the file again.
+    #[tokio::test]
+    async fn the_demo_shows_real_reports_and_plans() {
+        use serde_json::{json, Map};
+        let mut trial = trials().remove(0);
+        let root = trial.root.path().to_string_lossy().into_owned();
+        claude(&trial);
+        std::fs::remove_file(trial.root.path().join("bin/agy")).unwrap();
+        trial.succeeds(AgentId::Codex, Install, false).await;
+        trial.succeeds(AgentId::Opencode, Install, false).await;
+        let mut records = trial.place.store.load().unwrap();
+        let older = trial.read(settings_file(AgentId::Opencode));
+        let old = |text: &str| text.replace(&format!("{root}/bin"), "/opt/beadspec-0.3");
+        trial.write(settings_file(AgentId::Opencode), &old(&older));
+        let record = records.servers.get_mut(&AgentId::Opencode).unwrap();
+        record.ours = serde_json::from_str(&old(&record.ours.to_string())).unwrap();
+        record.lines = record.lines.iter().map(|line| old(line)).collect();
+        trial.place.store.save(&records).unwrap();
+        trial.write(
+            settings_file(AgentId::Pi),
+            r#"{"mcpServers":{"beadspec":{"command":"/home/sam/bin/beadspec-mcp","args":["--read-only"]}}}"#,
+        );
+
+        let mut report = trial.place.report().await.unwrap();
+        report.environment_kind = EnvironmentKind::Demo;
+        report.environment_label = "Demo (read-only)".into();
+        let mut plans = Map::new();
+        for agent in &report.agents {
+            for action in &agent.actions {
+                for replace in [false, true] {
+                    let plan = trial.place.preview(agent.id, *action, replace).await;
+                    let mut plan = plan.unwrap();
+                    plan.token = "demo".into();
+                    let name = json!([agent.id, action, replace]);
+                    let name = name.as_array().unwrap().iter().map(|part| {
+                        part.as_str()
+                            .map_or_else(|| part.to_string(), str::to_owned)
+                    });
+                    let name = name.collect::<Vec<_>>().join(" ");
+                    plans.insert(name, json!(plan));
+                }
+            }
+        }
+        if let Machine::Local(local) = &mut trial.place.machine {
+            local.server = None;
+        }
+        let mut without_server = trial.place.report().await.unwrap();
+        without_server.environment_kind = EnvironmentKind::Demo;
+        without_server.environment_label = "Demo (read-only)".into();
+
+        let demo = json!({ "report": report, "without_server": without_server, "plans": plans });
+        let text = serde_json::to_string_pretty(&demo).unwrap() + "\n";
+        let text = text
+            .replace(&format!("{root}/home"), "/home/sam")
+            .replace(&format!("{root}/bin"), "/usr/bin");
+        assert!(!text.contains(&root));
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/demo/agents.json");
+        if std::env::var_os("UPDATE_DEMO").is_some() {
+            std::fs::write(&file, &text).unwrap();
+        }
+        let saved = std::fs::read_to_string(&file).unwrap();
+        assert!(saved == text, "src/demo/agents.json is out of date");
     }
 }

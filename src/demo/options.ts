@@ -20,6 +20,7 @@ const CHOICES = {
   progress: ['default', 'big', 'first-day', 'all-done', 'no-openspec', 'no-beads', 'beads-error', 'plans-error'],
   ruflo: ['on', 'off'],
   tools: ['preview', 'failing'],
+  agents: ['mixed', 'no-server'],
   shortcut: ['free', 'taken'],
   window: ['main', 'quick-capture'],
 } as const
@@ -72,6 +73,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     progress: choice('progress'),
     ruflo: choice('ruflo'),
     tools: choice('tools'),
+    agents: choice('agents'),
     shortcut: choice('shortcut'),
     window: choice('window'),
     actor: params.get('actor') ?? 'me',

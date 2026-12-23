@@ -809,7 +809,10 @@ impl Look<'_> {
                 return self.keep(part, &view.path, Some("It is already there.".into()), false);
             };
             let others = names(record.agents.iter().copied());
-            let note = format!("It is already there for {others}, and both use the same file.");
+            let note = format!(
+                "It is already there for {others}. {} uses the same file.",
+                id.agent().name
+            );
             let mut kept = self.keep(part, &view.path, Some(note), false);
             kept.note = uses;
             return kept;
@@ -893,7 +896,7 @@ impl Look<'_> {
         let others = names(record.agents.iter().copied().filter(|other| *other != id));
         if !others.is_empty() {
             let mut kept = keep(
-                format!("{others} still uses this file, so it stays."),
+                format!("The file stays, because it is also used by {others}."),
                 false,
             );
             kept.note = without();
