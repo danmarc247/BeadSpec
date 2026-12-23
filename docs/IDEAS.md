@@ -340,7 +340,6 @@ None of these has its own issue in the overhaul epic, unless a number is given. 
 | React warnings about missing keys and dialog titles. | IDEAS-handoff.md |
 | Clippy warning in the store tests when all targets are checked. | IDEAS-handoff.md |
 | Unreliable test of a closed port: `BEADSPEC-mb0ls`. | wave1-reviews.md |
-| `recharts` is still installed but not used. The dependency branch removes unused packages. | docs/report.md |
 | The test data window and its badge were never looked at, and a stop signal may leave the app running. | testdata/REPORT.md |
 
 ## 13. Quality, tests and releases
