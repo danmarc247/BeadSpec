@@ -1,0 +1,270 @@
+import { emit } from '@tauri-apps/api/event'
+import type { HealthReport, ProjectBackendStatus, WriteResult } from '../bindings'
+import {
+  DOCS, EVENTS, MEMORY, PROCESSES, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, hoursAgo, processDetail,
+} from './data'
+import { fail, type CommandHandlers } from './ipc'
+import type { DemoOptions } from './options'
+import { toTask, type DemoProject } from './project'
+
+/**
+ * The fake backend. To add a command, add a handler with its name from src/bindings.ts:
+ * return the command's result, or call fail() for an error. `() => null` is enough for
+ * a command that returns nothing.
+ */
+export function createHandlers(options: DemoOptions, project: DemoProject): CommandHandlers {
+  const { scenario, gitnexus, ruflo } = options
+  const never = new Promise<never>(() => {})
+  const written = (output = ''): WriteResult => ({ optimistic_id: 'demo', output })
+  const needsBd = () => { if (scenario === 'bd-missing') fail('bd CLI not found') }
+  const needsRuflo = () => { if (ruflo === 'off') fail('ruflo CLI not found') }
+  const needsGitnexus = () => { if (gitnexus === 'off') fail('MissingCli: gitnexus not found on PATH') }
+
+  let journal = false
+  const backendStatus = (): ProjectBackendStatus => ({
+    project_path: PROJECT_PATH,
+    read_transport: 'http',
+    write_transport: 'cli',
+    live_update_mode: journal ? 'streaming' : 'polling',
+    journal_enabled: journal,
+    historical_coverage: 'History before the journal was enabled is not available.',
+    reason: journal ? null : 'The Beads journal is off for this project.',
+  })
+
+  const orphan = { pid: 48121, port: 3307, data_dir: `${PROJECT_PATH}/.beads/dolt` }
+  const unhealthy: HealthReport = {
+    health: { kind: 'port_unbound_but_orphan_running', ...orphan },
+    project_path: PROJECT_PATH,
+    configured_port: 3307,
+    orphans: [{ ...orphan, safety: { decision: 'escalate', reason: 'Clients are connected' } }],
+  }
+
+  const indexedAt = gitnexus === 'off' ? null : hoursAgo(gitnexus === 'stale' ? 72 : 0.2)
+  const indexAge = gitnexus === 'stale' ? 72 * 3600 : 720
+  const indexMessage = { fresh: 'Index is up to date', stale: 'Index is 3 days old', off: 'GitNexus is not installed' }
+
+  return {
+    // Projects
+    listProjects: () => (scenario === 'first-run' ? [] : PROJECTS),
+    connectProject: async path => {
+      if (scenario === 'connecting') return never
+      if (scenario === 'connect-error') return fail('server_not_running:3307')
+      if (scenario === 'recovery') await emit('dolt-recovery-required', unhealthy)
+      return [...PROJECTS, REMOTE_PROJECT].find(p => p.project_path === path) ?? fail(`No Beads workspace found at ${path}`)
+    },
+    retryConnectProject: () => PROJECTS[0],
+    disconnectProject: () => null,
+    listSshCityRigs: () => [REMOTE_PROJECT],
+    getWorkspaceContext: () => ({
+      branch: 'main', label_branch: 'branch:main', label_worktree: 'worktree:harbor', label_repo: 'repo:harbor',
+    }),
+    getProjectBackendStatus: backendStatus,
+    enableProjectJournal: () => { journal = true; return backendStatus() },
+    probeDoltHealth: () => (scenario === 'recovery' ? unhealthy : { ...unhealthy, health: { kind: 'ok' }, orphans: [] }),
+    attemptDoltRecovery: (_path, force) =>
+      force ? { outcome: 'success', port: 3307 } : { outcome: 'still_unsafe', reason: 'Clients are connected' },
+
+    // Issues
+    listTasks: (_path, filters, statusFilter, labelFilter, sortCol, sortDir) => {
+      if (scenario === 'loading') return never
+      if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
+      return project.query({
+        statuses: [...(statusFilter ?? []), ...(filters?.status ?? [])],
+        labels: [...(labelFilter ?? []), ...(filters?.labels ?? [])],
+        priorities: filters?.priority ?? [],
+        search: filters?.search ?? null,
+        sortCol,
+        sortDir,
+      })
+    },
+    getTask: (_path, id) => {
+      const { worker: _worker, ...detail } = project.get(id)
+      return detail
+    },
+    getTaskHistory: (_path, id) => project.history(id),
+    searchTasks: (_path, query) => {
+      const { tasks } = project.query({ statuses: [], labels: [], priorities: [], search: query, sortCol: null, sortDir: 'asc' })
+      return tasks.slice(0, 20).map(({ id, title, status }) => ({ id, title, status, score: 60 }))
+    },
+    listWorkerFindings: () => [...project.tasks.values()].flatMap(task => {
+      const { id, title, priority, status, created_at, worker_provenance: provenance } = toTask(task)
+      return provenance ? [{ issue_id: id, title, priority, status, created_at, ...provenance }] : []
+    }),
+    createTask: (_path, title, description, priority, type) =>
+      written(`Created issue: ${project.create(title, description, priority, type)}`),
+    updateTaskField: (_path, id, field, value) => { project.setField(id, field, value); return written() },
+    changeTaskStatus: (_path, id, status, force) => {
+      const blockers = project.openBlockers(project.get(id))
+      if (status === 'closed' && !force && blockers.length > 0) return fail(`blocked by open issues [${blockers.join(', ')}]`)
+      project.setField(id, 'status', status)
+      return written()
+    },
+    claimTask: (_path, id) => {
+      project.setField(id, 'status', 'in_progress')
+      project.setField(id, 'assignee', options.actor)
+      return toTask(project.get(id))
+    },
+    addLabel: (_path, id, label) => { project.addLabel(id, label); return written() },
+    removeLabel: (_path, id, label) => { project.removeLabel(id, label); return written() },
+    addComment: (_path, id, body) => { project.comment(id, body); return written() },
+    deleteTask: (_path, id) => { project.remove(id); return written() },
+    linkDependency: (_path, blocked, blocking) => { project.link(blocked, blocking); return written() },
+    unlinkDependency: (_path, blocked, blocking) => { project.unlink(blocked, blocking); return written() },
+
+    // bd command output is passed through as text
+    bdPreflight: () => { needsBd(); return 'PR preflight\n[ ] Tests pass\n[ ] Lint passes\n[ ] No open blockers' },
+    bdDoctor: () => {
+      needsBd()
+      return JSON.stringify({ checks: [{ name: 'Installation', status: 'ok' }, { name: 'Schema', status: 'ok' }], overall_ok: true })
+    },
+    bdLint: () => { needsBd(); return fail('2 issues have no acceptance criteria: harbor-4fd, harbor-e8m') },
+    bdStale: () => { needsBd(); return '[]' },
+    bdOrphans: () => { needsBd(); return '[]' },
+    bdFormulaList: () => {
+      needsBd()
+      return JSON.stringify([
+        { name: 'release-checklist', description: 'Tag, build, publish and announce a release' },
+        { name: 'incident-review', description: 'Timeline, causes and follow-up issues' },
+      ])
+    },
+    bdFormulaPour: () => 'Created harbor-w01 and 4 child issues',
+    bdHumanList: () => {
+      needsBd()
+      return JSON.stringify(project.labelled('human').map(({ id, title, description }) => ({ id, title, prompt: description })))
+    },
+    bdHumanRespond: (_projectId, id, body) => { project.comment(id, body); project.removeLabel(id, 'human'); return '' },
+    bdHumanDismiss: (_projectId, id) => { project.removeLabel(id, 'human'); return '' },
+
+    // Ruflo
+    rufloVersionProbe: () => { needsRuflo(); return 'ruflo 3.1.0' },
+    rufloMemorySearch: () => {
+      needsRuflo()
+      return JSON.stringify({ results: MEMORY.slice(0, 3).map(entry => ({ ...entry, namespace: 'patterns' })) })
+    },
+    rufloMemoryList: prefix => {
+      needsRuflo()
+      const entries = MEMORY.filter(entry => !prefix || entry.key.startsWith(prefix))
+      return { entries, total: entries.length }
+    },
+    rufloMemoryStore: () => { needsRuflo(); return null },
+    rufloMemoryDelete: () => { needsRuflo(); return null },
+    listSessionSnapshots: () => {
+      needsRuflo()
+      return ['reservations API', 'login loop', 'nightly audit'].map((name, i) => ({
+        id: `session-${i}`, name, created_at: hoursAgo(i * 25), is_auto: i > 0, metadata: '{"tasks": 4}',
+      }))
+    },
+    listReviews: () => REVIEWS,
+    getReview: key => REVIEWS.find(entry => entry.key === key) ?? fail(`Review not found: ${key}`),
+
+    // Git and Dolt history
+    getGitRefsForIssue: () => ({
+      commits: [{ hash: '4c1f0aa9b2e', subject: 'Reject overlapping reservations', date: hoursAgo(2.5) }],
+      branches: ['feat/reservations'],
+      diff: '+export async function createReservation(input) {\n+export function mapConstraintError(e) {',
+    }),
+    getDoltHistoryForIssue: (_path, id) => [{
+      diff_type: 'modified', from_id: id, to_id: id,
+      from_title: 'Reject overlaps', to_title: project.get(id).title, from_status: 'open', to_status: 'in_progress',
+    }],
+
+    // GitNexus
+    getGitnexusStatus: () => ({
+      available: gitnexus !== 'off', last_indexed_at: indexedAt, age_seconds: indexAge,
+      stale: gitnexus === 'stale', message: indexMessage[gitnexus],
+    }),
+    getGitnexusIndexStatus: () => ({ last_indexed_at: indexedAt, age_seconds: indexAge, stale: gitnexus === 'stale' }),
+    listGitnexusProcesses: () => { needsGitnexus(); return PROCESSES },
+    listGitnexusClusters: () => {
+      needsGitnexus()
+      const counts = new Map<string, number>()
+      for (const { cluster } of PROCESSES) counts.set(cluster, (counts.get(cluster) ?? 0) + 1)
+      return [...counts].map(([name, process_count]) => ({ name, process_count }))
+    },
+    getGitnexusProcess: (_path, name) => {
+      needsGitnexus()
+      return processDetail(PROCESSES.find(p => p.name === name) ?? fail(`Process not found: ${name}`))
+    },
+    findIssuesTouchingProcess: () => [
+      { id: 'harbor-9k2.2', title: 'Reject overlapping reservations at write time', overlap_count: 3 },
+    ],
+    runGitnexusAnalyze: () => { needsGitnexus(); return { started: true } },
+    triggerGitnexusReanalyze: () => { needsGitnexus(); return { started: true } },
+    runGitnexusImpact: (_path, symbol) => {
+      needsGitnexus()
+      return {
+        symbol,
+        risk: 'High',
+        upstream_by_process: [{
+          process: PROCESSES[0].name,
+          callers: [
+            { name: 'handlePost', location: 'src/api/http.ts:44' },
+            { name: 'bulkImport', location: 'src/jobs/import.ts:91' },
+          ],
+        }],
+        downstream: [{ name: 'insertReservation', location: 'src/api/db.ts:105' }],
+        affected_processes: PROCESSES.slice(0, 3).map(p => p.name),
+        index_status: gitnexus === 'stale' ? 'Stale' : 'Fresh',
+      }
+    },
+    lookupSymbols: (_path, names) => names.map(() => null),
+
+    // Activity
+    listRecentEvents: (_path, limit) => (scenario === 'empty' || limit === 0 ? [] : EVENTS.slice(-limit)),
+
+    // OpenSpec
+    listChanges: () => (scenario === 'error' ? fail('Could not read openspec/changes') : project.changes),
+    readChangeArtifact: (_path, name, artifact) => {
+      const change = project.changes.find(c => c.name === name)
+      const missing = !change || (artifact === 'design.md' && !change.has_design) || (artifact === 'tasks.md' && !change.has_tasks)
+      return missing ? fail('File not found') : DOCS[artifact] ?? DOCS.spec
+    },
+    getChangeProgress: (_path, name) => project.changeProgress(name),
+    getChangeBeadsProgress: (_path, slug) => {
+      const issues = project.labelled(`openspec:${slug}`)
+      const children = issues.filter(t => t.task_type !== 'epic' && t.task_type !== 'feature')
+      return {
+        done: children.filter(t => t.status === 'closed').length,
+        total: children.length,
+        epic_id: issues.find(t => t.task_type === 'epic')?.id ?? null,
+      }
+    },
+    getChangeDependencies: (_path, slug) => slug === 'add-berth-reservations'
+      ? { upstream: [{ slug: 'upgrade-postgres', epic_id: 'harbor-c0e' }], downstream: [{ slug: 'offline-tablets', epic_id: 'harbor-q8c' }] }
+      : { upstream: [], downstream: [] },
+    getEpicReadySnapshot: (_path, epicId) => {
+      const label = project.get(epicId).labels.find(l => l.startsWith('openspec:'))
+      const children = label ? project.labelled(label).filter(t => t.id !== epicId) : []
+      const open = children.filter(t => t.status === 'open')
+      return {
+        ready: open.filter(t => project.openBlockers(t).length === 0).map(t => t.id),
+        blocked: [{ blocker_id: 'harbor-c0e', blocker_title: 'Upgrade to Postgres 18', blocker_status: 'blocked' }],
+        paused_task_ids: [],
+        total_open: open.length,
+        total_in_progress: children.filter(t => t.status === 'in_progress').length,
+        source: 'Http',
+      }
+    },
+    runOpenspecValidate: (_path, name) => name === 'upgrade-postgres'
+      ? { valid: false, errors: ['specs/data-layer/spec.md: requirement has no scenario'] }
+      : { valid: true, errors: [] },
+    listOpenspecValidations: (_path, slug) => [
+      { change_slug: slug, valid: false, errors: ['tasks.md: no tasks'], ts_epoch: Date.parse(hoursAgo(55)) / 1000, ts_iso: hoursAgo(55) },
+    ],
+    recordOpenspecValidation: () => null,
+    importChangeToBeads: () => ({ stdout: 'Created epic harbor-z01\nCreated 6 tasks', stderr: '', exit_code: 0 }),
+    reconcileOpenspecCheckboxes: () => ({
+      changes_scanned: project.changes.filter(c => !c.is_archived).length,
+      lines_flipped: 0, lines_already_correct: 14, issues_unmatched: 0, errors: [],
+    }),
+
+    // Desktop integration
+    getShortcutStatus: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: options.shortcut === 'free' }),
+    registerQuickCaptureShortcut: () => null,
+    validateBinaryPath: () => null,
+    focusMainWindow: () => null,
+    updateTrayBadge: () => null,
+    setStartAtLogin: () => null,
+    launchToTray: () => null,
+  }
+}
