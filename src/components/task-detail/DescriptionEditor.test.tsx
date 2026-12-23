@@ -16,6 +16,8 @@ const KEY = draftKey(PROJECT, ID)
 /** Stands in for Beads: one stored description, reachable only through IPC commands. */
 let stored: string | null
 let failWith: string | null
+/** While set, a save waits for it, like a slow bd. */
+let saveGate: Promise<void> | null
 let calls: ReturnType<typeof mockCommands>
 
 /** The panel around the editor, with the query it uses in the app. */
@@ -53,6 +55,7 @@ async function changeElsewhere(client: { invalidateQueries: () => Promise<void> 
 
 beforeEach(() => {
   failWith = null
+  saveGate = null
   localStorage.clear()
   useDescriptionDrafts.setState({ drafts: {}, justSaved: null })
   useToastStore.setState({ toasts: [] })
@@ -61,7 +64,8 @@ beforeEach(() => {
       id: ID, title: 'Pick an overlap rule', status: 'open', priority: 2, task_type: 'task', assignee: null,
       description: stored, labels: [], dependencies: [], dependents: [], created_at: '', updated_at: '',
     }),
-    update_task_field: ({ field, value }) => {
+    update_task_field: async ({ field, value }) => {
+      if (saveGate) await saveGate
       if (failWith) throw failWith
       expect(field).toBe('description')
       stored = value as string
@@ -190,12 +194,16 @@ describe('saving', () => {
   })
 
   it('keeps text typed while a save is running', async () => {
-    await openForEditing('before')
+    const { host } = await openForEditing('before')
+    let finishSave = () => {}
+    saveGate = new Promise(resolve => { finishSave = resolve })
     await type(textarea(), 'first')
-    await act(async () => {
-      textarea().dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }))
-    })
+    await press(textarea(), 's', { ctrlKey: true })
+    expect(status(host)).toBe('Saving…')
     await type(textarea(), 'first and more')
+    expect(stored).toBe('before')
+    saveGate = null
+    await act(async () => finishSave())
     await settle()
     expect(stored).toBe('first')
     expect(textarea().value).toBe('first and more')

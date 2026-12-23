@@ -4,6 +4,8 @@ The **Code changes** tab shows which commits and pull requests belong to an issu
 
 BeadSpec only reads. It never commits, pushes, comments or changes a pull request.
 
+You can hide this tab and all other Git details with **Git & PR / Code views** in Settings.
+
 ## Why something is listed
 
 Each entry says why it is there. BeadSpec does not guess from similar titles or dates.

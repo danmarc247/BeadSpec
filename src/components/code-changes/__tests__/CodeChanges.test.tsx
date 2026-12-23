@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import type { TraceSubject } from '../../../bindings'
+import { useProjectStore } from '../../../hooks/useProject'
 import { PROJECT, button, cleanup, click, queryButton, renderApp } from '../../gitnexus/__tests__/harness'
 import { CodeChanges } from '../CodeChanges'
 import { commit, commits, HASH, problem, pull, pulls } from './fixtures'
@@ -60,6 +61,17 @@ describe('linked commits and pull requests', () => {
     expect(host.textContent).toContain('bd is busy')
     expect(host.textContent).toContain('GitHub has more results')
     expect(host.textContent).toContain('fork of upstream/harbor')
+  })
+
+  it('does not mention unreadable labels in a project without Beads', async () => {
+    useProjectStore.setState({ capabilities: { has_beads: false, has_openspec: true, has_gas_city: false, has_gitnexus: false, has_git: true, detected_trackers: [] } })
+    const { host } = await show({
+      list_linked_commits: () => commits([commit()], { beads_error: 'no database' }),
+      list_linked_pull_requests: () => pulls([]),
+    }, { kind: 'change', name: 'add-berths', slug: 'add-berths' })
+    useProjectStore.setState({ capabilities: null })
+    expect(host.textContent).toContain('Reject overlapping reservations')
+    expect(host.textContent).not.toContain('could not be read')
   })
 
   it('links to a pull request of another repository without calling it a linked one', async () => {

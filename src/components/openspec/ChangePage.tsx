@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import type { OpenSpecState } from '../../hooks/useHashState'
 import { isRemote, useChangeReview, useChangeValidation, useReviewActions } from '../../hooks/useSpecReview'
 import { listChanges } from '../../ipc'
+import { useGitViews } from '../../stores/moduleSettings'
 import { CodeChanges } from '../code-changes/CodeChanges'
-import { useCodeChangesEnabled } from '../code-changes/enabled'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
@@ -35,7 +35,7 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
   const remote = isRemote(project)
   const isArchived = review.source?.is_archived ?? false
   const canWrite = !remote && !isArchived
-  const showsCode = useCodeChangesEnabled()
+  const showsCode = useGitViews()
   const chosen = section === 'code' && !showsCode ? undefined : section
   const current = chosen ?? (review.items.length > 0 ? 'requirements' : 'overview')
   const open = (next: NonNullable<OpenSpecState['section']>, key?: string) => onNavigate({ change, section: next, requirement: key })

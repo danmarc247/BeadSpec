@@ -7,6 +7,7 @@ import type { Processor } from 'unified'
 import type { SymbolHit, Task } from '../../bindings'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { commands, unwrap } from '../../ipc'
+import { useGitViews } from '../../stores/moduleSettings'
 import { cn } from '../../lib/cn'
 import { Icon } from '../ui/Icon'
 import { useToast } from '../ui/useToast'
@@ -43,6 +44,7 @@ export function MarkdownView({ source, project, onOpenImpact, className }: Props
 const NO_SYMBOLS: ReadonlyMap<string, SymbolHit> = new Map()
 
 function useSymbols(source: string, project: string | null) {
+  const gitViews = useGitViews()
   const names = useMemo(() => extractCandidateSymbols(source), [source])
   const { data } = useQuery({
     queryKey: ['symbol-hits', project, names],
@@ -50,12 +52,12 @@ function useSymbols(source: string, project: string | null) {
       const hits = await unwrap(commands.lookupSymbols(project!, names))
       return new Map(names.flatMap((name, i) => hits[i] ? [[name, hits[i]] as const] : []))
     },
-    enabled: !!project && names.length > 0,
+    enabled: gitViews && !!project && names.length > 0,
     staleTime: 5 * 60_000,
     // GitNexus is optional. Without it the text is simply not annotated.
     retry: false,
   })
-  return data ?? NO_SYMBOLS
+  return gitViews && data ? data : NO_SYMBOLS
 }
 
 function useIssueIndex(project: string | null) {

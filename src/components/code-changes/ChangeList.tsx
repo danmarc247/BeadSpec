@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import type { LinkedCommit, LinkReason, PullRequest, PullRequestState, TraceSubject } from '../../bindings'
+import { useHasBeads } from '../../hooks/useProject'
 import { formatAbsolute } from '../../lib/format/date'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
@@ -25,6 +26,7 @@ interface ChangeListProps {
 
 /** The pull requests and commits that belong to an issue or an OpenSpec change. */
 export function ChangeList({ project, subject, onOpenCommit, onOpenPull }: ChangeListProps) {
+  const hasBeads = useHasBeads()
   const commits = useLinkedCommits(project, subject)
   const first = commits.data?.pages[0]
   const commitError = commits.error && !first ? asTraceError(commits.error) : null
@@ -85,7 +87,7 @@ export function ChangeList({ project, subject, onOpenCommit, onOpenPull }: Chang
           <Loading label="Loading commits" rows={3} />
         ) : (
           <>
-            {first.beads_error && (
+            {first.beads_error && hasBeads && (
               <Note>
                 Labels and the external reference could not be read, so links that need them are missing.
                 <span className="block text-xs text-(--color-fg-subtle)">{first.beads_error}</span>

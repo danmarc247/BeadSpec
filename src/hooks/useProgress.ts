@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
 import type { ProgressOverview } from '../bindings'
+import { useFeatureFlag } from '../contexts/SettingsContext'
 import { buildLocalDayStarts } from '../lib/progress/measures'
 
 function localDateKey(date: Date): string {
@@ -22,9 +23,11 @@ export function useProgress(projectPath: string | null | undefined): UseProgress
   const todayKey = localDateKey(new Date())
   const dayStarts = useMemo(() => buildLocalDayStarts(new Date()), [todayKey])
 
+  const includePlans = useFeatureFlag('openspec')
+
   const query = useQuery<ProgressOverview, Error>({
-    queryKey: ['progress', projectPath, todayKey],
-    queryFn: async () => unwrap(commands.getProgressOverview(projectPath!, dayStarts)),
+    queryKey: ['progress', projectPath, todayKey, includePlans],
+    queryFn: async () => unwrap(commands.getProgressOverview(projectPath!, dayStarts, includePlans)),
     enabled: Boolean(projectPath),
     staleTime: 10_000,
     placeholderData: keepPreviousData,

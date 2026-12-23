@@ -17,6 +17,7 @@ export const commands = {
 	linkDependency: (projectPath: string, blockedId: string, blockingId: string) => typedError<WriteResult, string>(__TAURI_INVOKE("link_dependency", { projectPath, blockedId, blockingId })),
 	unlinkDependency: (projectPath: string, blockedId: string, blockingId: string) => typedError<WriteResult, string>(__TAURI_INVOKE("unlink_dependency", { projectPath, blockedId, blockingId })),
 	connectProject: (projectPath: string) => typedError<ProjectMeta, string>(__TAURI_INVOKE("connect_project", { projectPath })),
+	detectProjectCapabilities: (projectPath: string) => typedError<ProjectCapabilities, string>(__TAURI_INVOKE("detect_project_capabilities", { projectPath })),
 	getProjectBackendStatus: (projectPath: string) => typedError<ProjectBackendStatus, string>(__TAURI_INVOKE("get_project_backend_status", { projectPath })),
 	enableProjectJournal: (projectPath: string) => typedError<ProjectBackendStatus, string>(__TAURI_INVOKE("enable_project_journal", { projectPath })),
 	/**
@@ -220,8 +221,9 @@ export const commands = {
 	/**
 	 *  Return ready-made Progress Dashboard totals, per-day series, stuck causes, and
 	 *  currently active items (`in_progress`/`hooked`) using the shared `IssueSnapshot`.
+	 *  Without `include_plans` the OpenSpec folder is not read, and items are grouped by epic alone.
 	 */
-	getProgressOverview: (projectPath: string, dayStarts: (number | null)[]) => typedError<ProgressOverview, string>(__TAURI_INVOKE("get_progress_overview", { projectPath, dayStarts })),
+	getProgressOverview: (projectPath: string, dayStarts: (number | null)[], includePlans: boolean) => typedError<ProgressOverview, string>(__TAURI_INVOKE("get_progress_overview", { projectPath, dayStarts, includePlans })),
 	/**  Read the requirements and documents of a change, with the main specs it changes. */
 	readChangeSource: (projectPath: string, change: string) => typedError<ChangeSource, string>(__TAURI_INVOKE("read_change_source", { projectPath, change })),
 	/**  Read all main specs and which active changes touch them. */
@@ -265,6 +267,18 @@ export const commands = {
 	 *  Settings and display the returned error string if `Err` is returned.
 	 */
 	validateBinaryPath: (path: string) => typedError<null, string>(__TAURI_INVOKE("validate_binary_path", { path })),
+	/**
+	 *  Which tools are installed where the project lives, and the command for each change.
+	 *  Only `check_latest` contacts the internet.
+	 */
+	inspectTools: (targetPath: string | null, checkLatest: boolean) => typedError<ToolsEnvironmentReport, string>(__TAURI_INVOKE("inspect_tools", { targetPath, checkLatest })),
+	/**
+	 *  Install, update or remove one tool. `confirmed_command` is the text the user
+	 *  agreed to; any other command is refused.
+	 */
+	runToolAction: (targetPath: string | null, toolId: string, action: ToolActionKind, confirmedCommand: string) => typedError<ToolActionResult, string>(__TAURI_INVOKE("run_tool_action", { targetPath, toolId, action, confirmedCommand })),
+	/**  Stop the running install, update or removal. Returns false when none is running. */
+	cancelToolAction: () => __TAURI_INVOKE<boolean>("cancel_tool_action"),
 };
 
 /* Types */
@@ -734,6 +748,8 @@ export type DroppedItem = {
 	rule: DropRule,
 };
 
+export type EnvironmentKind = "local" | "wsl" | "ssh" | "demo";
+
 export type EpicReadySnapshot = {
 	ready: string[],
 	blocked: BlockerLink[],
@@ -884,6 +900,8 @@ export type ImpactFlowGroup = {
 	file: string,
 	flow_count: number,
 };
+
+export type InstallMethod = "homebrew" | "npm" | "winget" | "scoop" | "go" | "binary" | "unknown";
 
 export type IssueMatch = {
 	id: string,
@@ -1126,6 +1144,15 @@ export type ProjectBackendStatus = {
 	journal_enabled: boolean,
 	historical_coverage: string,
 	reason: string | null,
+};
+
+export type ProjectCapabilities = {
+	has_beads: boolean,
+	has_openspec: boolean,
+	has_gas_city: boolean,
+	has_gitnexus: boolean,
+	has_git: boolean,
+	detected_trackers: string[],
 };
 
 export type ProjectMeta = {
@@ -1546,6 +1573,73 @@ export type TasksResponse = {
 	tasks: Task[],
 	total_count: number,
 	revision: number,
+};
+
+export type ToolActionKind = "install" | "update" | "uninstall";
+
+export type ToolActionOutcome = 
+/**  The command worked, and a second look at the target confirms the result. */
+"succeeded" | "failed" | "cancelled";
+
+export type ToolActionPlan = {
+	action: ToolActionKind,
+	supported: boolean,
+	method: InstallMethod,
+	method_label: string,
+	command_preview: string,
+	notes: string[],
+};
+
+export type ToolActionPlans = {
+	install: ToolActionPlan,
+	update: ToolActionPlan,
+	uninstall: ToolActionPlan,
+};
+
+export type ToolActionResult = {
+	tool_id: string,
+	action: ToolActionKind,
+	outcome: ToolActionOutcome,
+	/**  One plain sentence about what happened. */
+	message: string,
+	environment_label: string,
+	command_preview: string,
+	output: string,
+	truncated: boolean,
+};
+
+export type ToolStatus = {
+	id: string,
+	name: string,
+	binary: string,
+	description: string,
+	homepage: string,
+	installed: boolean,
+	status: ToolStatusKind,
+	resolved_path: string | null,
+	installed_version: string | null,
+	latest_version: string | null,
+	min_supported_version: string | null,
+	install_method: InstallMethod,
+	latest_check_error: string | null,
+	notes: string[],
+	plans: ToolActionPlans,
+};
+
+export type ToolStatusKind = 
+/**  Installed, but its version or the newest version is not known. */
+"installed" | "up_to_date" | "update_available" | "missing" | "outdated_unsupported";
+
+export type ToolsEnvironmentReport = {
+	environment_kind: EnvironmentKind,
+	environment_label: string,
+	target_path: string | null,
+	read_only: boolean,
+	os: string,
+	arch: string,
+	package_managers: string[],
+	latest_checked: boolean,
+	tools: ToolStatus[],
 };
 
 /**  `message` is a sentence for the user, `detail` what the tool said. */

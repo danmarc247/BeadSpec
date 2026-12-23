@@ -13,6 +13,7 @@ pub mod progress;
 pub mod recovery_log;
 pub mod settings;
 mod ssh;
+pub mod tools;
 pub mod traceability;
 pub mod tray;
 pub(crate) mod wsl;
@@ -72,6 +73,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::write::link_dependency,
         commands::write::unlink_dependency,
         commands::project::connect_project,
+        commands::project::detect_project_capabilities,
         commands::project::get_project_backend_status,
         commands::project::enable_project_journal,
         commands::project::retry_connect_project,
@@ -171,6 +173,9 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::app::get_shortcut_status,
         commands::app::register_quick_capture_shortcut,
         commands::app::validate_binary_path,
+        commands::tools::inspect_tools,
+        commands::tools::run_tool_action,
+        commands::tools::cancel_tool_action,
     ])
 }
 
@@ -320,6 +325,7 @@ pub fn run() {
                 let sr = server_registry.clone();
                 let registry = registry.clone();
                 tauri::async_runtime::block_on(async move {
+                    crate::tools::exec::stop_running().await;
                     registry.stop_all().await;
                     sr.stop_all().await;
                 });

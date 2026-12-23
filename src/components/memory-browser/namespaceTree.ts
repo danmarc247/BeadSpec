@@ -1,9 +1,7 @@
-import type { MemoryEntry } from '../../bindings'
-
-export function buildNamespaceTree(entries: MemoryEntry[]) {
+export function buildNamespaceTree(keys: string[]) {
   const counts = new Map<string, number>()
-  for (const entry of entries) {
-    const parts = entry.key.split('|')
+  for (const key of keys) {
+    const parts = key.split('|')
     let path = ''
     for (const part of parts) {
       path = path ? `${path}|${part}` : part

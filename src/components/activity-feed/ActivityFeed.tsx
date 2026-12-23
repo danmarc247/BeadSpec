@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useActiveProject } from '../../hooks/useProject'
 import { useViewFilters } from '../../hooks/useViewFilters'
+import { useGitViews } from '../../stores/moduleSettings'
 import type { ActivityEvent } from '../../bindings'
 import { useActivityStream } from './useActivityStream'
 import { useAutoFollow } from './useAutoFollow'
 import { ACTIVITY_LIMIT } from './activityCache'
-import { activityFilters } from './activityFilters'
+import { activityFilters, activityFiltersWithoutGit } from './activityFilters'
 import { ActivityRow } from './ActivityRow'
 import { countText } from '../filters/countText'
 import { NoMatches } from '../filters/NoMatches'
@@ -26,7 +27,12 @@ export function ActivityFeed() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const query = useActivityStream(project)
 
-  const view = useViewFilters('activity', activityFilters, query.data ?? NO_EVENTS)
+  const gitViews = useGitViews()
+  const events = useMemo(() => {
+    const all = query.data ?? NO_EVENTS
+    return gitViews ? all : all.filter(event => event.source !== 'gitnexus')
+  }, [query.data, gitViews])
+  const view = useViewFilters('activity', gitViews ? activityFilters : activityFiltersWithoutGit, events)
   const filtered = view.rows
   const virtualizer = useVirtualizer({
     count: filtered.length,
@@ -56,7 +62,7 @@ export function ActivityFeed() {
       <PanelHeader title="Activity Feed" description="Recent workflow events" />
       <ViewFilterBar view={view} />
       <p className="px-5 py-2 text-xs text-(--color-fg-muted)">
-        {view.total >= ACTIVITY_LIMIT && `Only the newest ${countText(ACTIVITY_LIMIT, activityFilters.noun)} are listed. `}
+        {(query.data?.length ?? 0) >= ACTIVITY_LIMIT && `Only the newest ${countText(ACTIVITY_LIMIT, activityFilters.noun)} are listed. `}
         Recent activity may exclude events from before live updates were enabled or outside retained history.
       </p>
       <div

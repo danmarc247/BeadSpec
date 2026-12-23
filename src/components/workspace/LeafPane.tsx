@@ -3,13 +3,13 @@ import { useQueries } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { useTasks } from '../../hooks/useTasks'
-import { useActiveProject } from '../../hooks/useProject'
+import { useActiveProject, useHasBeads } from '../../hooks/useProject'
 import { TabBar } from './TabBar'
 import { TaskDetailPanel } from '../task-detail/TaskDetailPanel'
 import { OpenSpecDocPanel } from './OpenSpecDocPanel'
 import { EpicDashboard } from '../epic-dashboard/EpicDashboard'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
-import { parseDocTabId, type LeafPane as LeafPaneType, type TabId } from '../../utils/paneTree'
+import { isOpenSpecTab, parseDocTabId, type LeafPane as LeafPaneType, type TabId } from '../../utils/paneTree'
 import { useDroppable } from '@dnd-kit/core'
 import { useDragActive } from './WorkspaceDndProvider'
 import { Button } from '../ui/Button'
@@ -27,6 +27,10 @@ export function LeafPane({ node, isRoot = false }: LeafPaneProps) {
 
   // Resolve task titles for the tab bar labels via query cache.
   const tabMeta = useTabTitles(node.tabs, project)
+  // Tabs of a module that is off stay in the workspace, so they return when it is switched on.
+  const openspecEnabled = useFeatureFlag('openspec')
+  const shownTabs = openspecEnabled ? node.tabs : node.tabs.filter(tab => !isOpenSpecTab(tab))
+  const activeTab = shownTabs.find(tab => tab.id === node.activeTabId)
 
   return (
     <div
@@ -41,12 +45,12 @@ export function LeafPane({ node, isRoot = false }: LeafPaneProps) {
       <EdgeDropZone paneId={node.id} edge="right" />
       <EdgeDropZone paneId={node.id} edge="top" />
       <EdgeDropZone paneId={node.id} edge="bottom" />
-      {node.tabs.length > 0 && (
-        <TabBar paneId={node.id} tasks={tabMeta} />
+      {shownTabs.length > 0 && (
+        <TabBar paneId={node.id} tabs={shownTabs} tasks={tabMeta} />
       )}
       <div className="flex-1 min-h-0 overflow-hidden">
-        {node.activeTabId && node.tabs.some((t) => t.id === node.activeTabId) ? (
-          <ActiveTab tab={node.tabs.find((t) => t.id === node.activeTabId)!} paneId={node.id} />
+        {activeTab ? (
+          <ActiveTab tab={activeTab} paneId={node.id} />
         ) : (
           <EmptyPlaceholder paneId={node.id} isRoot={isRoot} />
         )}
@@ -56,11 +60,10 @@ export function LeafPane({ node, isRoot = false }: LeafPaneProps) {
 }
 
 function ActiveTab({ tab, paneId }: { tab: TabId; paneId: string }) {
-  const openspecEnabled = useFeatureFlag('openspec')
-  if (tab.kind === 'doc') return openspecEnabled ? <OpenSpecDocPanel change={tab.change} artifact={tab.artifact} /> : null
-  if (tab.kind === 'epic') return openspecEnabled ? <EpicDashboard change={tab.change} epicId={tab.epicId} /> : null
+  if (tab.kind === 'doc') return <OpenSpecDocPanel change={tab.change} artifact={tab.artifact} />
+  if (tab.kind === 'epic') return <EpicDashboard change={tab.change} epicId={tab.epicId} />
   const doc = parseDocTabId(tab.id)
-  if (doc) return openspecEnabled ? <OpenSpecDocPanel change={doc.change} artifact={doc.artifact} /> : null
+  if (doc) return <OpenSpecDocPanel change={doc.change} artifact={doc.artifact} />
   return <TaskDetailPanel taskId={tab.id} paneId={paneId} />
 }
 
@@ -96,9 +99,10 @@ function EdgeDropZone({ paneId, edge }: { paneId: string; edge: EdgeSide }) {
 
 export function EmptyPlaceholder({ paneId, isRoot }: { paneId: string; isRoot: boolean }) {
   const { closePane } = useWorkspaceStore()
+  const hasBeads = useHasBeads()
   return (
     <div className="h-full flex flex-col items-center justify-center gap-3 text-(--color-fg-subtle)">
-      <span className="text-sm">Select a task to open</span>
+      <span className="text-sm">{hasBeads ? 'Select a task to open' : 'Open a document from OpenSpec'}</span>
       {!isRoot && (
         <Button
           variant="ghost"

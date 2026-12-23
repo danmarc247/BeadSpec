@@ -29,6 +29,9 @@ import type {
   TaskFilters,
   TaskSummariesResponse,
   TasksPageResponse,
+  ToolActionKind,
+  ToolActionResult,
+  ToolsEnvironmentReport,
   ValidationHistoryEntry,
   ValidationResult,
   WorkerFinding,
@@ -190,4 +193,24 @@ export function getProjectBackendStatus(projectPath: string): Promise<ProjectBac
 
 export function enableProjectJournal(projectPath: string): Promise<ProjectBackendStatus> {
   return unwrap(commands.enableProjectJournal(projectPath))
+}
+
+export function inspectTools(
+  targetPath: string | null,
+  checkLatest: boolean,
+): Promise<ToolsEnvironmentReport> {
+  return unwrap(commands.inspectTools(targetPath, checkLatest))
+}
+
+export function runToolAction(
+  targetPath: string | null,
+  toolId: string,
+  action: ToolActionKind,
+  confirmedCommand: string,
+): Promise<ToolActionResult> {
+  return unwrap(commands.runToolAction(targetPath, toolId, action, confirmedCommand))
+}
+
+export function cancelToolAction(): Promise<boolean> {
+  return commands.cancelToolAction()
 }

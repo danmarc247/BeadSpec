@@ -105,7 +105,9 @@ async fn opening_200_imported_changes_makes_one_list_and_zero_dep_list_calls() {
     fake.answer("list", &Value::Array(rows));
     let source = fake.connect().await;
 
-    let response = load_change_summaries(&fake.path(), &source).await.unwrap();
+    let response = load_change_summaries(&fake.path(), Some(&source))
+        .await
+        .unwrap();
     assert_eq!(response.changes.len(), 200);
     assert!(response.beads_error.is_none());
     assert!(response.revision > 0);
@@ -142,7 +144,9 @@ async fn change_summaries_reports_unknown_beads_state_when_bd_fails() {
     fake.fail("list", "server unavailable");
     let source = fake.connect().await;
 
-    let response = load_change_summaries(&fake.path(), &source).await.unwrap();
+    let response = load_change_summaries(&fake.path(), Some(&source))
+        .await
+        .unwrap();
     assert_eq!(response.changes.len(), 1);
     assert!(response
         .beads_error

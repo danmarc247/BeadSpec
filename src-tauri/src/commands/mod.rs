@@ -13,6 +13,7 @@ pub mod reviews;
 pub mod ruflo_memory;
 pub mod ruflo_sessions;
 pub mod spec_review;
+pub mod tools;
 pub mod traceability;
 pub mod workers;
 pub mod write;

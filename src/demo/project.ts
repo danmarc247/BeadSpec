@@ -37,7 +37,7 @@ export class DemoProject {
 
   constructor({ scenario, issues, changes, requirements }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements'>) {
     const documents = new Map<string, Record<string, string>>()
-    if (scenario !== 'empty') {
+    if (scenario !== 'empty' && scenario !== 'gascity-only' && scenario !== 'beads-only') {
       for (const { info, files } of loadChanges(changes)) {
         this.changes.push(info)
         documents.set(info.name, files)
@@ -56,7 +56,7 @@ export class DemoProject {
       }
     }
     this.specs = new DemoSpecs(this.changes, name => this.changeProgress(name), requirements, documents)
-    if (scenario === 'empty') return
+    if (scenario === 'empty' || scenario === 'openspec-only' || scenario === 'gascity-only') return
 
     for (const { comments, ...task } of loadTasks(issues, changes)) {
       const labels = scenario === 'unlabelled' ? task.labels.filter(label => !/^(branch|repo|worktree):/.test(label)) : task.labels

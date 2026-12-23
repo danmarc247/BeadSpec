@@ -1,5 +1,5 @@
 pub use crate::bd::api::BeadsDataSource;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tokio::sync::{Mutex, RwLock};
@@ -9,6 +9,8 @@ use tokio::sync::{Mutex, RwLock};
 pub struct ProjectRegistry {
     shutting_down: AtomicBool,
     sources: RwLock<HashMap<String, BeadsDataSource>>,
+    /// Projects opened in modular mode without an initialized `.beads/` store.
+    modular_projects: RwLock<HashSet<String>>,
     connections: Mutex<HashMap<String, Arc<Mutex<()>>>>,
 }
 impl ProjectRegistry {
@@ -49,8 +51,37 @@ impl ProjectRegistry {
             source.stop().await;
             return Err("Project registry is shutting down".into());
         }
-        sources.insert(canonical, source.clone());
+        sources.insert(canonical.clone(), source.clone());
+        drop(sources);
+        self.modular_projects.write().await.remove(&canonical);
         Ok(source)
+    }
+    /// Register an open project that does not use Beads (`.beads/` absent).
+    /// Beads-only reads will see clean empty/unavailable states while OpenSpec,
+    /// Gas City, and GitNexus views work normally.
+    pub async fn register_without_beads(&self, project_path: &str) -> Result<String, String> {
+        if self.shutting_down.load(Ordering::Acquire) {
+            return Err("Project registry is shutting down".into());
+        }
+        let canonical = canonical_path(project_path)?;
+        let gate = self.connection_gate(&canonical).await;
+        let _connecting = gate.lock().await;
+        if self.shutting_down.load(Ordering::Acquire) {
+            return Err("Project registry is shutting down".into());
+        }
+        if let Some(old) = self.sources.write().await.remove(&canonical) {
+            old.stop().await;
+        }
+        self.modular_projects
+            .write()
+            .await
+            .insert(canonical.clone());
+        Ok(canonical)
+    }
+    /// Returns true when the project is open in modular (non-Beads) mode.
+    pub async fn is_open_without_beads(&self, project_path: &str) -> bool {
+        let canonical = canonical_path(project_path).unwrap_or_else(|_| project_path.into());
+        self.modular_projects.read().await.contains(&canonical)
     }
     pub async fn get(&self, project_path: &str) -> Result<BeadsDataSource, String> {
         let canonical = canonical_path(project_path)?;
@@ -67,6 +98,7 @@ impl ProjectRegistry {
         let canonical = canonical_path(project_path).unwrap_or_else(|_| project_path.into());
         let gate = self.connection_gate(&canonical).await;
         let _connecting = gate.lock().await;
+        self.modular_projects.write().await.remove(&canonical);
         let source = self.sources.write().await.remove(&canonical);
         if let Some(source) = source {
             source.stop().await;
@@ -80,6 +112,7 @@ impl ProjectRegistry {
         for gate in pending {
             let _startup_finished = gate.lock().await;
         }
+        self.modular_projects.write().await.clear();
         let sources: Vec<_> = self
             .sources
             .write()

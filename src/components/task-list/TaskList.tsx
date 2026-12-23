@@ -11,8 +11,8 @@ import { useShortcut } from '../shortcuts/useShortcut'
 import { TaskListItem } from './TaskListItem'
 import { StatusPill } from '../ui/StatusPill'
 import { useToast } from '../ui/useToast'
-import { useAppState } from '../../contexts/HashStateContext'
-import { groupTasks, deserializeGroupConfig, type GroupedSection } from '../../lib/filterParser'
+import { useGroupConfig } from '../../hooks/useGroupConfig'
+import { groupTasks, type GroupedSection } from '../../lib/filterParser'
 import { CORE_STATUSES } from '../../lib/status'
 import type { ReadyNote } from '../../lib/taskView'
 import { TaskLinkChip } from '../common/TaskLinkChip'
@@ -227,7 +227,6 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
   const { toast } = useToast()
   const project = useActiveProject()
   const queryClient = useQueryClient()
-  const { state } = useAppState()
   const { density } = useDensity()
 
   const [sortField, setSortField] = useState<SortField>('priority')
@@ -251,10 +250,7 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
   }), [tasks, sortField, sortDir])
 
   // ── Grouping ─────────────────────────────────────────────────────────────────
-  const groupConfig = useMemo(
-    () => deserializeGroupConfig(state.groupBy),
-    [state.groupBy],
-  )
+  const groupConfig = useGroupConfig()
 
   const sections = useMemo(
     () => groupTasks(sorted, groupConfig),

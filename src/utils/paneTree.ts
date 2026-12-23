@@ -18,6 +18,11 @@ export function parseDocTabId(id: string): { change: string; artifact: string } 
   return match ? { change: match[1], artifact: match[2] } : null
 }
 
+/** Whether a tab shows OpenSpec content: a plan document or the dashboard of a plan. */
+export function isOpenSpecTab(tab: TabId): boolean {
+  return tab.kind !== 'task' || parseDocTabId(tab.id) !== null
+}
+
 export function epicTabId(change: string): string {
   return `epic:${change}`
 }

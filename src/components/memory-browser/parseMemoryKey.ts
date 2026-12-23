@@ -1,3 +1,5 @@
+import { isGitContextLabel } from '../../stores/moduleSettings'
+
 export interface MemoryFacets {
   raw: string
   branch?: string
@@ -31,4 +33,9 @@ export function parseMemoryKey(key: string): MemoryFacets {
     }
   }
   return facets
+}
+
+/** A memory key as it is shown when Git details are hidden: without its branch, worktree and repo parts. */
+export function keyWithoutGit(key: string): string {
+  return key.split('|').filter(part => !isGitContextLabel(part)).join('|') || 'other'
 }

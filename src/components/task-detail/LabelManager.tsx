@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { commands, unwrap } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
 import { useTaskEdit } from '../../hooks/useTaskEdit'
+import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 
@@ -15,6 +16,10 @@ export function LabelManager({ task, project }: Props) {
   const [newLabel, setNewLabel] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const editTask = useTaskEdit(project, task.id)
+  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const displayedLabels = enableGitCodeViews
+    ? (task.labels ?? [])
+    : (task.labels ?? []).filter(l => !isGitContextLabel(l))
 
   useEffect(() => {
     if (adding) {
@@ -52,7 +57,7 @@ export function LabelManager({ task, project }: Props) {
 
   return (
     <div className="flex flex-wrap gap-1.5 mt-2 items-center">
-      {(task.labels ?? []).map(l => (
+      {displayedLabels.map(l => (
         <span
           key={l}
           className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded

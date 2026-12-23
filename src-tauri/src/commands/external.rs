@@ -322,6 +322,9 @@ pub async fn bd_human_list(
     registry: State<'_, Arc<ProjectRegistry>>,
     _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
+    if registry.is_open_without_beads(&project_id).await {
+        return Ok("[]".into());
+    }
     run_project_bd(&project_id, registry.inner(), &["human", "list", "--json"]).await
 }
 
