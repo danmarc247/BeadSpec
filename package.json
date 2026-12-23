@@ -25,6 +25,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo": "vite --config vite.demo.config.ts",
     "build": "bun run gen-bindings && tsc && vite build",
     "build:no-bindings": "tsc && vite build",
     "preview": "vite preview",
