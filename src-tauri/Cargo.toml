@@ -7,10 +7,19 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/boardthatpowder/BeadSpec"
 homepage = "https://boardthatpowder.github.io/BeadSpec"
 edition = "2021"
+default-run = "beadspec"
 
 [lib]
 name = "beadspec_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "beadspec"
+path = "src/main.rs"
+
+[[bin]]
+name = "beadspec-mcp"
+path = "src/bin/beadspec-mcp.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -53,6 +62,8 @@ dunce = "1"
 sha2 = "0.11"
 # Captures GitNexus output: its CLI cuts JSON written to a pipe at 64 KiB
 tempfile = "3"
+# Model Context Protocol server (beadspec-mcp), the official SDK
+rmcp = { version = "3.17", default-features = false, features = ["server", "transport-io"] }
 
 [target.'cfg(unix)'.dependencies]
 # Ends a timed-out tool together with the workers it started

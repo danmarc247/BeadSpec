@@ -36,6 +36,33 @@ where
     None
 }
 
+/// The identifier in `tauri.conf.json`, which names the app's data folder.
+const APP_IDENTIFIER: &str = "com.beadsspec.app";
+
+/// The folder Tauri calls `app_data_dir`, for programs that run without Tauri.
+pub fn app_data_dir() -> Option<PathBuf> {
+    app_data_dir_from(|name| std::env::var_os(name))
+}
+
+fn app_data_dir_from<F>(get_env: F) -> Option<PathBuf>
+where
+    F: Fn(&str) -> Option<OsString>,
+{
+    let folder = |name: &str| {
+        get_env(name)
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+    };
+    let base = if cfg!(windows) {
+        folder("APPDATA")?
+    } else if cfg!(target_os = "macos") {
+        home_dir_from(get_env)?.join("Library/Application Support")
+    } else {
+        folder("XDG_DATA_HOME").or_else(|| Some(home_dir_from(get_env)?.join(".local/share")))?
+    };
+    Some(base.join(APP_IDENTIFIER))
+}
+
 /// Return the current user's login name (`USER` on Unix, `USERNAME` on Windows).
 pub fn current_username() -> Option<String> {
     current_username_from(|name| std::env::var(name).ok())
@@ -105,6 +132,29 @@ mod tests {
             .map(|(k, v)| ((*k).to_string(), OsString::from(*v)))
             .collect();
         move |name: &str| map.get(name).cloned()
+    }
+
+    #[test]
+    fn the_data_folder_is_named_like_in_the_app_configuration() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(config["identifier"], APP_IDENTIFIER);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_data_folder_follows_the_environment() {
+        let home = ("HOME", "/home/alice");
+        let default = Some(PathBuf::from("/home/alice/.local/share/com.beadsspec.app"));
+        assert_eq!(app_data_dir_from(lookup(&[home])), default);
+        // Tauri ignores a relative folder here as well.
+        let relative = lookup(&[home, ("XDG_DATA_HOME", "data")]);
+        assert_eq!(app_data_dir_from(relative), default);
+        let own = lookup(&[home, ("XDG_DATA_HOME", "/data")]);
+        assert_eq!(
+            app_data_dir_from(own),
+            Some(PathBuf::from("/data/com.beadsspec.app"))
+        );
     }
 
     #[test]
