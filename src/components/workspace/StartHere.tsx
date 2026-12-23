@@ -11,7 +11,7 @@ import { useWorkspaceStore } from '../../stores/workspace'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
 import { Kbd } from '../ui/Kbd'
-import { suggest, type Reason, type Suggestion } from './startHere'
+import { suggest, type Reason, type Suggestion } from './startSuggestions'
 
 const REASONS: Record<Reason, { icon: IconName; tone: Tone; action: string; why: (when: string) => string }> = {
   decision: { icon: 'MessageCircleQuestionMark', tone: 'warning', action: 'Decide', why: () => 'Waits for a decision' },

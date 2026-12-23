@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '../../bindings'
-import { suggest } from './startHere'
+import { suggest } from './startSuggestions'
 
 const task = (id: string, patch: Partial<Task> = {}): Task => ({
   id, title: id, status: 'open', priority: 2, task_type: 'task', assignee: null, labels: [], worker_provenance: null,
