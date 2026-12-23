@@ -612,7 +612,17 @@ pub async fn run_openspec_validate(
     validate_open_spec(&project_path, &change).await
 }
 
-async fn validate_open_spec(project_path: &str, change: &str) -> Result<ValidationResult, String> {
+/// npm installs the CLI as `openspec.cmd` on Windows, which needs its full name.
+const OPENSPEC: &str = if cfg!(windows) {
+    "openspec.cmd"
+} else {
+    "openspec"
+};
+
+pub async fn validate_open_spec(
+    project_path: &str,
+    change: &str,
+) -> Result<ValidationResult, String> {
     validate_change_id(change)?;
     let args = [
         "validate",
@@ -633,7 +643,7 @@ async fn validate_open_spec(project_path: &str, change: &str) -> Result<Validati
         }
     } else {
         crate::commands::external::run_subprocess(
-            Path::new("openspec"),
+            Path::new(OPENSPEC),
             &args.map(str::to_owned),
             project_path,
         )
@@ -675,7 +685,7 @@ pub async fn import_change_to_beads(
     import_open_spec_tasks(&source, &change).await
 }
 
-async fn import_open_spec_tasks(
+pub async fn import_open_spec_tasks(
     source: &BeadsDataSource,
     change: &str,
 ) -> Result<CommandOutput, String> {

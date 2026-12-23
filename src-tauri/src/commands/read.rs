@@ -236,7 +236,7 @@ pub async fn get_task(
     load_task_detail(&source, &issue_id).await
 }
 
-pub(crate) async fn load_task_detail(
+pub async fn load_task_detail(
     source: &BeadsDataSource,
     issue_id: &str,
 ) -> Result<TaskDetail, String> {

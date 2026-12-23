@@ -191,56 +191,6 @@ esac
     request.abort();
 }
 
-/// Opt-in fixture prepared outside the user's workspace. No installed binary is modified.
-#[tokio::test]
-#[ignore = "requires isolated real Beads 1.3 project and BEADSPEC_TEST_BD/BEADSPEC_TEST_PROJECT"]
-async fn real_beads_transport_round_trip() {
-    let binary = std::env::var("BEADSPEC_TEST_BD").expect("isolated binary path");
-    let project = std::env::var("BEADSPEC_TEST_PROJECT").expect("isolated project path");
-    assert!(Path::new(&project).starts_with(std::env::temp_dir()));
-    let source = BeadsDataSource::connect(&project, &binary, "beadspec-test")
-        .await
-        .unwrap();
-    if source.is_http() {
-        assert_eq!(
-            source.status().await.write_transport,
-            Transport::Http,
-            "default server policy should permit HTTP writes"
-        );
-    }
-    let output = source
-        .write(
-            &["create", "Transport round trip", "--json"],
-            "issues.create",
-            "POST",
-            "/issues",
-            json!({"title":"Transport round trip","issue_type":"task"}),
-        )
-        .await
-        .unwrap();
-    let issues = source.list_issues().await.unwrap();
-    let issue = issues
-        .iter()
-        .find(|issue| {
-            field(issue, "title") == "Transport round trip" && output.contains(field(issue, "id"))
-        })
-        .expect("created issue visible");
-    assert!(output.contains(field(issue, "id")));
-    assert_eq!(
-        field(
-            &source.get_issue(field(issue, "id")).await.unwrap(),
-            "title"
-        ),
-        "Transport round trip"
-    );
-    assert!(source
-        .ready(Some(field(issue, "id")))
-        .await
-        .unwrap()
-        .is_empty());
-    source.stop().await;
-}
-
 #[cfg(unix)]
 async fn stalled_journal_response(error_headers: bool) {
     let (source, _directory, original_request) = mock_source(json!({}), 200).await;

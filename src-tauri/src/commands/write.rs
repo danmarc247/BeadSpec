@@ -1,4 +1,4 @@
-use crate::db::pool::ProjectRegistry;
+use crate::db::pool::{BeadsDataSource, ProjectRegistry};
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -137,15 +137,20 @@ async fn run_write(
     registry: &State<'_, Arc<ProjectRegistry>>,
 ) -> Result<WriteResult, String> {
     let source = registry.get(project_path).await?;
-    let output = if let Some((capability, method, path, body)) = http_write(args, source.actor()) {
-        source.write(args, capability, method, &path, body).await?
-    } else {
-        source.run_cli(args).await?
-    };
     Ok(WriteResult {
         optimistic_id: next_optimistic_id(),
-        output,
+        output: write_issue(&source, args).await?,
     })
+}
+
+/// Run a bd write command, over HTTP when the project and the command support it.
+pub async fn write_issue(source: &BeadsDataSource, args: &[&str]) -> Result<String, String> {
+    match http_write(args, source.actor()) {
+        Some((capability, method, path, body)) => {
+            source.write(args, capability, method, &path, body).await
+        }
+        None => source.run_cli(args).await,
+    }
 }
 
 #[tauri::command]

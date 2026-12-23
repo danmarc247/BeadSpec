@@ -35,6 +35,7 @@
     "test:unit": "vitest run",
     "test:ui": "playwright test",
     "screenshots": "playwright test --config playwright.screenshots.config.ts",
+    "test:integration": "node scripts/test-data/integration.ts",
     "test-data": "node scripts/test-data/cli.ts",
     "lint": "eslint src/"
   },
