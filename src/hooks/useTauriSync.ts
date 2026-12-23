@@ -61,7 +61,6 @@ export function useTauriSync(activeProject?: string) {
       listen<ProjectBackendStatus>('project_backend_status_changed', event => {
         queryClient.setQueryData(['project-backend-status', event.payload.project_path], event.payload)
       }),
-      listen('bd_not_found', () => console.warn('[BeadSpec] bd CLI not found — install Beads 1.3 or newer')),
       getCurrentWindow().onFocusChanged(event => {
         if (event.payload && activeProject) void checkFocusRevision(activeProject)
       }),

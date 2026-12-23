@@ -27,7 +27,7 @@ pub mod tray;
 pub(crate) mod wsl;
 
 use std::sync::{Arc, Mutex};
-use tauri::{Emitter, Listener, Manager};
+use tauri::{Listener, Manager};
 use tauri_specta::Builder;
 
 use crate::settings::AppSettings;
@@ -268,10 +268,6 @@ pub fn run() {
             // a curated fallback list, even when launched from Finder / Dock /
             // Spotlight with a sparse GUI PATH.
             crate::env_fix::repair_path();
-
-            if !crate::bd::runner::bd_available() {
-                app.emit("bd_not_found", ()).ok();
-            }
 
             let desktop_hooks =
                 desktop_hooks_enabled(std::env::var_os(NO_DESKTOP_HOOKS).as_deref());

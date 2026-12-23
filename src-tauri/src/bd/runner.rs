@@ -230,11 +230,6 @@ fn dirs_home() -> Option<PathBuf> {
     crate::paths::home_dir()
 }
 
-/// Check if bd is locatable (override-aware via empty settings path → fallback + PATH).
-pub fn bd_available() -> bool {
-    find_bd("").is_some()
-}
-
 // ── spawn_managed ─────────────────────────────────────────────────────────────
 
 /// Maximum combined stdout + stderr size before output is truncated (1 MiB).
