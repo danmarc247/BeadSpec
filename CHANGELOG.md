@@ -4,6 +4,34 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Added
+- **Gas City view:** see whether a city runs, who works on what, what needs you and what is stuck, with a "What is Gas City?" page that explains the terms. It only reads; it changes nothing in your city
+- **Progress view:** how complete your plans are, what is stuck, what can start next and what is being worked on right now
+- **OpenSpec review:** accept or comment on each requirement with word-by-word differences, browse specs, create and archive changes
+- **Live Mode:** refreshes issues and specs every 5, 15 or 30 seconds, and pauses while the window is hidden
+- **Projects inside WSL** can be opened from the Windows app
+- Shared filters with search, menus and dates, first in Activity, Formulas and OpenSpec
+- A switch in the issue list that shows Beads' own system records
+
+### Changed
+- Large projects load much faster: opening 200 imported OpenSpec changes takes one issue list request instead of about 20,000 requests, and long lists only draw what is visible
+- Ready shows exactly what Beads calls ready
+- Descriptions and comments are edited as plain markdown with a preview; the slash menu is gone
+- New calm colours that are readable in the light and the dark theme, and the Inter font now loads on every system
+- GitNexus 1.6 is supported. Indexing no longer edits project files, and nothing is downloaded without asking
+
+### Fixed
+- Editing a description or sending a comment no longer removes parts of the text, and unsent text and answers are kept when saving fails
+- Setting an issue back to Open works for in-progress, blocked and deferred issues
+- `tasks.md` ticks the right task, never removes a tick, and importing again creates no duplicates
+- Links open issues from every view, and keyboard shortcuts work on all systems
+- P0 issues no longer disappear when grouping by priority
+- The project list is filled on Windows and shows each project once on macOS
+- Tool calls no longer open console windows on Windows
+- Background database helpers are stopped with the app, and the OpenSpec path from Settings is used
+
 ## [0.2.0] - 2026-12-21
 
 See the [README](README.md#whats-new-in-020) for a full explanation. Items marked *(upstream)* come from boardthatpowder/BeadSpec work completed after 0.1.4.
@@ -56,6 +84,7 @@ See the [README](README.md#whats-new-in-020) for a full explanation. Items marke
 - Cross-platform installers — macOS (universal), Windows, Linux
 
 [Unreleased]: https://github.com/danmarc247/BeadSpec/commits/main
+[0.3.0]: https://github.com/danmarc247/BeadSpec/releases/tag/v0.3.0
 [0.2.0]: https://github.com/danmarc247/BeadSpec/blob/main/README.md#whats-new-in-020
 [0.1.3]: https://github.com/boardthatpowder/BeadSpec/compare/v0.1.0...v0.1.3
 [0.1.0]: https://github.com/boardthatpowder/BeadSpec/releases/tag/v0.1.0
