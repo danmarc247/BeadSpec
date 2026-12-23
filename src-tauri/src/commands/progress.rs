@@ -153,19 +153,34 @@ async fn read_checklists(
 
 /// Return ready-made Progress Dashboard totals, per-day series, stuck causes, and
 /// currently active items (`in_progress`/`hooked`) using the shared `IssueSnapshot`.
+/// Without `include_plans` the OpenSpec folder is not read, and items are grouped by epic alone.
 #[tauri::command]
 #[specta::specta]
 pub async fn get_progress_overview(
     project_path: String,
     day_starts: Vec<f64>,
+    include_plans: bool,
     registry: tauri::State<'_, Arc<ProjectRegistry>>,
+) -> Result<ProgressOverview, String> {
+    load_progress(project_path, day_starts, include_plans, &registry).await
+}
+
+async fn load_progress(
+    project_path: String,
+    day_starts: Vec<f64>,
+    include_plans: bool,
+    registry: &ProjectRegistry,
 ) -> Result<ProgressOverview, String> {
     let started = Instant::now();
 
     // Load OpenSpec plans independently from Beads so partial results still render.
-    let (changes, plans_error) = match list_changes(project_path.clone()).await {
-        Ok(list) => (list, None),
-        Err(err) => (Vec::new(), Some(err)),
+    let (changes, plans_error) = if include_plans {
+        match list_changes(project_path.clone()).await {
+            Ok(list) => (list, None),
+            Err(err) => (Vec::new(), Some(err)),
+        }
+    } else {
+        (Vec::new(), None)
     };
 
     let checklists = if plans_error.is_none() {
@@ -205,7 +220,7 @@ pub async fn get_progress_overview(
         None => (0, Vec::new()),
     };
 
-    Ok(aggregate(
+    let mut overview = aggregate(
         &rows,
         &changes,
         &checklists,
@@ -215,12 +230,38 @@ pub async fn get_progress_overview(
         revision,
         elapsed_ms,
         transport,
-    ))
+    );
+    if !include_plans {
+        // Every plan label would count as unknown, only because the plans were not read.
+        overview.notes.unknown_labels.clear();
+    }
+    Ok(overview)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn leaves_plans_out_when_openspec_is_off() {
+        let project = tempfile::tempdir().unwrap();
+        let change = project.path().join("openspec/changes/berth-plan");
+        std::fs::create_dir_all(&change).unwrap();
+        std::fs::write(change.join("proposal.md"), "# Berths\n").unwrap();
+        std::fs::write(change.join("tasks.md"), "- [x] One\n- [ ] Two\n").unwrap();
+        let path = project.path().to_string_lossy().into_owned();
+        let registry = ProjectRegistry::new();
+        registry.register_without_beads(&path).await.unwrap();
+
+        let with_plans = load_progress(path.clone(), vec![], true, &registry)
+            .await
+            .unwrap();
+        assert_eq!(with_plans.pieces.len(), 1);
+        let without = load_progress(path, vec![], false, &registry).await.unwrap();
+        assert!(without.pieces.is_empty());
+        assert_eq!(without.plans_error, None);
+        assert_eq!(without.items_error, None);
+    }
 
     #[test]
     fn parses_remote_tasks_bundle_with_errors_and_invalid_utf8_isolation() {

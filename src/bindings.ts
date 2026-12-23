@@ -215,8 +215,9 @@ export const commands = {
 	/**
 	 *  Return ready-made Progress Dashboard totals, per-day series, stuck causes, and
 	 *  currently active items (`in_progress`/`hooked`) using the shared `IssueSnapshot`.
+	 *  Without `include_plans` the OpenSpec folder is not read, and items are grouped by epic alone.
 	 */
-	getProgressOverview: (projectPath: string, dayStarts: (number | null)[]) => typedError<ProgressOverview, string>(__TAURI_INVOKE("get_progress_overview", { projectPath, dayStarts })),
+	getProgressOverview: (projectPath: string, dayStarts: (number | null)[], includePlans: boolean) => typedError<ProgressOverview, string>(__TAURI_INVOKE("get_progress_overview", { projectPath, dayStarts, includePlans })),
 	/**  Read the requirements and documents of a change, with the main specs it changes. */
 	readChangeSource: (projectPath: string, change: string) => typedError<ChangeSource, string>(__TAURI_INVOKE("read_change_source", { projectPath, change })),
 	/**  Read all main specs and which active changes touch them. */
