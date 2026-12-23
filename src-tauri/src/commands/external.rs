@@ -311,7 +311,19 @@ pub async fn bd_human_list(
     run_project_bd(&project_id, registry.inner(), &["human", "list", "--json"]).await
 }
 
-/// Run `bd human respond <issue_id> <text>` in the given project. Write op — 30s timeout.
+/// The answer goes in `--response=` so that text starting with a dash stays text. As a plain
+/// argument, "- yes" failed as an unknown flag, and "--help" reported success without
+/// recording an answer.
+fn human_respond_args(issue_id: &str, text: &str) -> [String; 4] {
+    [
+        "human".into(),
+        "respond".into(),
+        issue_id.into(),
+        format!("--response={text}"),
+    ]
+}
+
+/// Run `bd human respond <issue_id> --response=<text>` in the given project. Write op — 30s timeout.
 #[tauri::command]
 #[specta::specta]
 pub async fn bd_human_respond(
@@ -322,18 +334,17 @@ pub async fn bd_human_respond(
     registry: State<'_, Arc<ProjectRegistry>>,
     _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
-    if issue_id.is_empty() || !issue_id.chars().all(|c| c.is_alphanumeric() || c == '-') {
-        return Err(format!(
-            "invalid issue_id '{issue_id}': only alphanumeric characters and hyphens are allowed"
-        ));
+    if !is_valid_issue_id(&issue_id) {
+        return Err(format!("invalid issue_id '{issue_id}'"));
     }
     if text.is_empty() {
         return Err("text must not be empty".to_string());
     }
+    let args = human_respond_args(&issue_id, &text);
     run_project_bd(
         &project_id,
         registry.inner(),
-        &["human", "respond", &issue_id, &text],
+        &args.each_ref().map(String::as_str),
     )
     .await
 }
@@ -348,10 +359,8 @@ pub async fn bd_human_dismiss(
     registry: State<'_, Arc<ProjectRegistry>>,
     _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
-    if issue_id.is_empty() || !issue_id.chars().all(|c| c.is_alphanumeric() || c == '-') {
-        return Err(format!(
-            "invalid issue_id '{issue_id}': only alphanumeric characters and hyphens are allowed"
-        ));
+    if !is_valid_issue_id(&issue_id) {
+        return Err(format!("invalid issue_id '{issue_id}'"));
     }
     run_project_bd(
         &project_id,
@@ -558,13 +567,15 @@ pub fn is_valid_formula_name(name: &str) -> bool {
             .all(|c| c.is_alphanumeric() || c == '-' || c == '_' || c == '.')
 }
 
-/// Returns `true` if `id` is a safe Beads issue ID: non-empty and consisting
-/// solely of alphanumeric characters and hyphens.
+/// Returns `true` if `id` is a safe Beads issue ID: alphanumeric characters, hyphens,
+/// underscores and dots (child issues are numbered `demo-86e.1`), and not a flag.
 ///
-/// This is the same predicate used inside `bd_human_respond` /
-/// `bd_human_dismiss`.
+/// `bd_human_respond` and `bd_human_dismiss` check IDs with this.
 pub fn is_valid_issue_id(id: &str) -> bool {
-    !id.is_empty() && id.chars().all(|c| c.is_alphanumeric() || c == '-')
+    id.starts_with(|c: char| c.is_alphanumeric())
+        && id
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
 
 /// Native Beads revision diff, when supported by the workspace backend.
@@ -680,6 +691,7 @@ mod ipc_allowlist_tests {
             "$(whoami)",
             "BEADSPEC`xmkr`",
             "BEADSPEC|xmkr",
+            "--help",
             "",
         ];
         for id in &dangerous {
@@ -693,12 +705,29 @@ mod ipc_allowlist_tests {
     /// Safe Beads IDs (e.g. `BEADSPEC-xmkr`) must pass issue ID validation.
     #[test]
     fn issue_id_accepts_beads_format() {
-        let safe = ["BEADSPEC-xmkr", "BEADSPEC-omqf", "ABC123", "a-b-c"];
+        let safe = [
+            "BEADSPEC-xmkr",
+            "BEADSPEC-omqf",
+            "ABC123",
+            "a-b-c",
+            "demo-app-86e.1",
+            "my_app-86e.1.2",
+        ];
         for id in &safe {
             assert!(
                 is_valid_issue_id(id),
                 "expected is_valid_issue_id({id:?}) == true"
             );
+        }
+    }
+
+    /// An answer is free text. It must never reach `bd` as a flag of its own.
+    #[test]
+    fn answers_starting_with_a_dash_stay_text() {
+        for answer in ["- use 15 minutes", "--help", "yes\nno"] {
+            let args = super::human_respond_args("demo-app-86e.1", answer);
+            assert_eq!(args[..3], ["human", "respond", "demo-app-86e.1"]);
+            assert_eq!(args[3], format!("--response={answer}"));
         }
     }
 

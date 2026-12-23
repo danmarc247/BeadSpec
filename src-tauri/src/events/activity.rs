@@ -3,9 +3,9 @@ use crate::db::pool::ProjectRegistry;
 use serde_json::{json, Value};
 use sqlx::types::chrono::{DateTime, Utc};
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime};
 use tauri::{AppHandle, Emitter, State};
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -223,51 +223,32 @@ async fn start_ruflo_memory_source(handle: AppHandle) {
     }
 }
 
+/// Report index builds, including those started in a terminal.
 async fn start_gitnexus_source(handle: AppHandle, project_dir: PathBuf) {
-    let mut newest_seen = None::<SystemTime>;
-    let mut stale_emitted = false;
-    let mut interval = tokio::time::interval(Duration::from_secs(5));
+    if project_dir.starts_with("ssh:") {
+        return;
+    }
+    let mut seen = None::<SystemTime>;
+    let mut interval = tokio::time::interval(Duration::from_secs(10));
     loop {
         interval.tick().await;
-        let snapshot = gitnexus_cache_snapshot(&project_dir);
-        let Some((newest_index, newest_ack)) = snapshot else {
+        let Some((modified, indexed_at)) = crate::gitnexus::index::last_indexed(&project_dir, seen)
+        else {
             continue;
         };
-        if newest_seen.map(|seen| newest_index > seen).unwrap_or(true) {
-            newest_seen = Some(newest_index);
-            emit_event(
-                &handle,
-                ActivityEvent {
-                    id: format!("gitnexus:index_refreshed:{}", unix_secs(newest_index)),
-                    ts: Utc::now().to_rfc3339(),
-                    kind: "gitnexus.index_refreshed".into(),
-                    source: "gitnexus".into(),
-                    summary: "GitNexus index cache refreshed".into(),
-                    detail: json!({ "project_dir": project_dir }).to_string(),
-                    correlation_id: None,
-                },
-            );
-            stale_emitted = false;
-        }
-        let stale = newest_ack
-            .and_then(|ack| newest_index.duration_since(ack).ok())
-            .map(|delta| delta.as_secs() > 300)
-            .unwrap_or(true);
-        if stale && !stale_emitted {
-            emit_event(
-                &handle,
-                ActivityEvent {
-                    id: format!("gitnexus:index_stale:{}", unix_secs(newest_index)),
-                    ts: Utc::now().to_rfc3339(),
-                    kind: "gitnexus.index_stale".into(),
-                    source: "gitnexus".into(),
-                    summary: "GitNexus index is newer than the last acknowledgement".into(),
-                    detail: json!({ "project_dir": project_dir, "stale_seconds": newest_ack.and_then(|ack| newest_index.duration_since(ack).ok()).map(|d| d.as_secs()) }).to_string(),
-                    correlation_id: None,
-                },
-            );
-            stale_emitted = true;
-        }
+        seen = Some(modified);
+        emit_event(
+            &handle,
+            ActivityEvent {
+                id: format!("gitnexus:index_refreshed:{indexed_at}"),
+                ts: indexed_at,
+                kind: "gitnexus.index_refreshed".into(),
+                source: "gitnexus".into(),
+                summary: "GitNexus index refreshed".into(),
+                detail: json!({ "project_dir": project_dir }).to_string(),
+                correlation_id: None,
+            },
+        );
     }
 }
 
@@ -340,42 +321,6 @@ fn parse_memory_event(key: &str, value: &str) -> Option<(i64, ActivityEvent)> {
             correlation_id,
         },
     ))
-}
-
-fn gitnexus_cache_snapshot(project_dir: &Path) -> Option<(SystemTime, Option<SystemTime>)> {
-    let cache_dir = project_dir.join(".claude/cache");
-    let entries = std::fs::read_dir(cache_dir).ok()?;
-    let mut newest_index = None::<SystemTime>;
-    let mut newest_ack = None::<SystemTime>;
-    for entry in entries.flatten() {
-        let file_name = entry.file_name();
-        let name = file_name.to_string_lossy();
-        if !name.starts_with("gitnexus-") {
-            continue;
-        }
-        let Ok(meta) = entry.metadata() else {
-            continue;
-        };
-        let Ok(modified) = meta.modified() else {
-            continue;
-        };
-        if name.ends_with(".json") {
-            newest_index = Some(
-                newest_index
-                    .map(|old| old.max(modified))
-                    .unwrap_or(modified),
-            );
-        } else if name.ends_with("-ack") {
-            newest_ack = Some(newest_ack.map(|old| old.max(modified)).unwrap_or(modified));
-        }
-    }
-    newest_index.map(|index| (index, newest_ack))
-}
-
-fn unix_secs(time: SystemTime) -> u64 {
-    time.duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 #[tauri::command]

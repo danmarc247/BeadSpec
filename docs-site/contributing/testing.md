@@ -71,7 +71,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `issues` | Number of extra generated issues, such as `5000` |
 | `changes` | Number of extra generated OpenSpec changes, such as `300` |
 | `delay` | Milliseconds added to every backend command |
-| `gitnexus` | `fresh`, `stale`, `off` |
+| `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild) |
 | `ruflo` | `on`, `off` |
 | `actor` | Name used by the Focus view (`me`) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |

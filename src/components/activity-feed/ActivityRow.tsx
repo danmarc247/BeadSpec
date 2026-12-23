@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { ActivityEvent } from '../../bindings'
 import { formatRelative } from '../../lib/format/date'
+import { kindLabel, kindOf, sourceLabel } from './activityFilters'
 import { Button } from '../ui/Button'
 import { Tooltip } from '../ui/Tooltip'
 
@@ -17,9 +18,9 @@ export function ActivityRow({ event }: { event: ActivityEvent }) {
         onClick={() => setOpen(v => !v)}
         className="h-auto w-full justify-start gap-3 rounded-none border-0 px-3 py-2 text-left"
       >
-        <span className="w-24 font-mono text-xs text-(--color-fg-subtle)">{formatRelative(event.ts) || 'unknown'}</span>
-        <span className="rounded bg-(--color-surface-hi) px-1.5 py-0.5 text-[10px] text-(--color-fg-muted)">{event.source}</span>
-        <span className="rounded bg-(--color-bg) px-1.5 py-0.5 text-[10px] text-(--color-fg-subtle)">{event.kind}</span>
+        <span className="w-32 shrink-0 text-xs font-normal text-(--color-fg-muted)">{formatRelative(event.ts) || 'unknown'}</span>
+        <span className="shrink-0 rounded bg-(--color-surface-hi) px-1.5 py-0.5 text-xs font-normal text-(--color-fg-muted)">{sourceLabel(event)}</span>
+        <span className="shrink-0 rounded border border-(--color-border) px-1.5 py-0.5 text-xs font-normal text-(--color-fg-muted)">{kindLabel(kindOf(event))}</span>
         <Tooltip label={event.summary}>
           <span className="min-w-0 truncate text-sm text-(--color-fg-muted)">{event.summary}</span>
         </Tooltip>

@@ -1,5 +1,5 @@
 import type {
-  ActivityEvent, ChangeInfo, HistoryEntry, MemoryEntry, ProcessDetail, ProcessSummary, ProjectMeta, ReviewEntry,
+  ActivityEvent, ChangeInfo, HistoryEntry, MemoryEntry, ProjectMeta, ReviewEntry,
 } from '../bindings'
 import type { DemoTask } from './project'
 
@@ -140,7 +140,7 @@ const EVENT_KINDS = [
   ['bd', 'issue.updated', 'harbor-9k2.2 status changed to in_progress'],
   ['hook', 'post-commit', 'Commit 4c1f0aa mentions harbor-9k2.2'],
   ['bd', 'comment.added', 'maya commented on harbor-9k2.2'],
-  ['gitnexus', 'analyze.finished', 'Indexed 1,204 symbols'],
+  ['gitnexus', 'gitnexus.index_refreshed', 'GitNexus index refreshed'],
   ['beads', 'issue.created', 'harbor-h1w Outdated image decoder has a known vulnerability'],
 ]
 export const EVENTS: ActivityEvent[] = Array.from({ length: 34 }, (_, i) => {
@@ -151,26 +151,18 @@ export const EVENTS: ActivityEvent[] = Array.from({ length: 34 }, (_, i) => {
   }
 })
 
-export const PROCESSES: ProcessSummary[] = [
-  { name: 'CreateReservation → InsertReservation', cluster: 'Reservations', step_count: 7 },
-  { name: 'CancelReservation → SendEmail', cluster: 'Reservations', step_count: 5 },
-  { name: 'ImportTides → ParseRow', cluster: 'Importer', step_count: 6 },
-  { name: 'Login → RefreshSession', cluster: 'Auth', step_count: 4 },
-  { name: 'ArrivalsFeed → Reconnect', cluster: 'Realtime', step_count: 5 },
-  { name: 'VerifyWebhook → LoadKey', cluster: 'Security', step_count: 3 },
+const formula = (name: string, type: string, steps: number, vars: number, description: string, folder = PROJECT_PATH) =>
+  ({ name, type, description, source: `${folder}/.beads/formulas/${name}.formula.toml`, steps, vars })
+/** Printed by `bd formula list --json`. */
+export const FORMULAS = [
+  formula('berth-inspection', 'workflow', 5, 1, 'Inspect a berth, file defects and plan the repairs'),
+  formula('incident-review', 'workflow', 3, 0, 'Timeline, causes and follow-up issues'),
+  formula('release-checklist', 'workflow', 4, 1, 'Tag, build, publish and announce a release'),
+  formula('review-steps', 'expansion', 0, 0, 'Adds a review and a fix step after a step'),
+  formula('season-opening', 'convoy', 6, 2, 'Prepare every pier for the start of the season'),
+  formula('security-gate', 'aspect', 0, 0, 'Asks for a security check before every publish step', '/home/dev'),
+  formula('weekly-triage', 'workflow', 1, 2, 'Sort, label and assign the new issues of a week', '/home/dev'),
 ]
-// [symbol, file]
-const STEPS = [
-  ['createReservation', 'reservations'], ['validateRange', 'validate'], ['withTransaction', 'db'],
-  ['insertReservation', 'db'], ['mapConstraintError', 'errors'], ['publishEvent', 'events'], ['sendResponse', 'http'],
-]
-export const processDetail = ({ name, cluster, step_count }: ProcessSummary): ProcessDetail => ({
-  name,
-  cluster,
-  steps: STEPS.slice(0, step_count).map(([symbol, file], i) => ({
-    symbol, file: `src/api/${file}.ts`, line: 12 + i * 31, snippet: `export async function ${symbol}(input: ReservationInput) {`,
-  })),
-})
 
 export const MEMORY: MemoryEntry[] = Array.from({ length: 14 }, (_, i) => {
   const issue = ['harbor-9k2.2', 'harbor-7qa', 'harbor-4fd'][i % 3]

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./components/markdown/markdown.css" layer(components);
 
 @theme {
   --color-bg: var(--color-neutral-950);
@@ -53,10 +54,4 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
-}
-
-.symbol-mention {
-  border-bottom: 1px dotted rgb(96 165 250 / 0.9);
-  color: rgb(147 197 253);
-  cursor: help;
 }
