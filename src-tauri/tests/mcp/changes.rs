@@ -143,3 +143,19 @@ fn text_from_a_project_stays_data() {
     keys.sort();
     assert_eq!(keys, ["next_cursor", "project", "untrusted_data"]);
 }
+
+#[test]
+fn a_giant_document_is_refused_and_not_loaded() {
+    let home = Home::new();
+    let project = project(&home);
+    let path = project.join("openspec/changes/add-login/design.md");
+    let file = std::fs::File::create(path).unwrap();
+    file.set_len(64 * 1024 * 1024).unwrap();
+    let mut client = home.start(&project, &[]);
+    let error = client.fail("change_read", json!({"change": "add-login"}));
+    assert_eq!(error["code"], "failed");
+    assert!(
+        text(&error["untrusted_detail"]).contains("design.md"),
+        "{error}"
+    );
+}
