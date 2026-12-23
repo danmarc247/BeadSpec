@@ -3,9 +3,10 @@ import { clsx } from 'clsx'
 export function Skeleton({ className }: { className?: string }) {
   return (
     <div
+      aria-hidden
       className={clsx(
-        'animate-pulse rounded bg-(--color-surface-hi)',
-        className
+        'rounded-sm bg-(--color-surface-hi)',
+        className,
       )}
     />
   )
@@ -13,19 +14,22 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function TaskRowSkeleton() {
   return (
-    <div className="flex items-center gap-3 px-3 border-b border-(--color-border)/50"
-         style={{ height: 'var(--row-height, 44px)' }}>
-      <Skeleton className="w-16 h-3" />
-      <Skeleton className="flex-1 h-3" />
-      <Skeleton className="w-12 h-5 rounded-full" />
-      <Skeleton className="w-8 h-3" />
+    <div
+      className="flex items-center gap-2.5 border-b border-(--color-border) px-(--gutter)"
+      style={{ height: 'var(--row2-h, 52px)' }}
+    >
+      <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <Skeleton className="h-3 w-3/5" />
+        <Skeleton className="h-2.5 w-3/10" />
+      </div>
     </div>
   )
 }
 
 export function TaskListSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col" aria-busy="true">
       {Array.from({ length: count }).map((_, i) => (
         <TaskRowSkeleton key={i} />
       ))}
@@ -35,16 +39,16 @@ export function TaskListSkeleton({ count = 8 }: { count?: number }) {
 
 export function DetailPanelSkeleton() {
   return (
-    <div className="p-6 flex flex-col gap-4">
-      <Skeleton className="w-2/3 h-6" />
+    <div className="flex flex-col gap-4 p-6" aria-busy="true">
+      <Skeleton className="h-6 w-2/3" />
       <div className="flex gap-2">
-        <Skeleton className="w-20 h-5 rounded-full" />
-        <Skeleton className="w-16 h-5 rounded-full" />
+        <Skeleton className="h-5 w-20" />
+        <Skeleton className="h-5 w-16" />
       </div>
-      <Skeleton className="w-full h-32 rounded-lg" />
-      <Skeleton className="w-full h-4" />
-      <Skeleton className="w-3/4 h-4" />
-      <Skeleton className="w-1/2 h-4" />
+      <Skeleton className="h-32 w-full rounded-lg" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-3/4" />
+      <Skeleton className="h-4 w-1/2" />
     </div>
   )
 }
