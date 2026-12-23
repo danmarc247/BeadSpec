@@ -98,7 +98,7 @@ function preflight(text: string): Reading {
     : reading('info', `${count(items.length, 'thing', 'things')} to check yourself. BeadSpec did not check ${items.length === 1 ? 'it' : 'them'}.`, items)
 }
 
-const UNAVAILABLE = reading('unavailable', 'Not available for this kind of database. Nothing is wrong with it.')
+const UNAVAILABLE = reading('unavailable', 'Not available for this kind of database. So nothing was checked here.')
 
 /** The JSON in an answer. An error message has words before it. */
 const jsonIn = (text: string) => text.includes('{') ? parse(text.slice(text.indexOf('{'))) : undefined

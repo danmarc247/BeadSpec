@@ -75,7 +75,7 @@ describe('readCheck', () => {
   it('calls a check that this kind of database does not have not available, never a failure', () => {
     // bd 1.4 for a database in proxied-server mode, inside WSL.
     const answer = '{\n  "code": "proxy.doctor.unsupported",\n  "error": "doctor is not supported in proxied-server mode",\n  "mutates": false,\n  "reason": "unimplemented",\n  "schema_version": 1\n}'
-    const notAvailable = { state: 'unavailable', text: 'Not available for this kind of database. Nothing is wrong with it.', findings: [] }
+    const notAvailable = { state: 'unavailable', text: 'Not available for this kind of database. So nothing was checked here.', findings: [] }
     expect(readCheck('doctor', { ok: false, text: `WSL command failed: \n${answer}` })).toEqual(notAvailable)
     expect(readCheck('doctor', { ok: true, text: answer })).toEqual(notAvailable)
     expect(readCheck('lint', { ok: false, text: answer.replace('doctor', 'lint') })).toEqual(notAvailable)
