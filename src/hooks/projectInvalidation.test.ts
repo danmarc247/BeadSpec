@@ -5,7 +5,7 @@ import { invalidateProjectData } from './projectInvalidation'
 describe('project reconciliation', () => {
   it('refreshes issue-derived caches and preserves another project and unrelated state', async () => {
     const client = new QueryClient()
-    const families = ['tasks', 'task', 'task-history', 'doltHistory', 'lineage-deps', 'lineage-dependents', 'dep-graph', 'epicSnapshot', 'epicChildren', 'openspec-beads-progress', 'openspec-dependencies', 'openspec-progress', 'openspec-changes', 'openspec-artifact', 'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'search', 'breadcrumb-titles']
+    const families = ['tasks', 'ready', 'task', 'task-history', 'doltHistory', 'dep-graph', 'epicSnapshot', 'epicChildren', 'openspec-beads-progress', 'openspec-dependencies', 'openspec-progress', 'openspec-changes', 'openspec-artifact', 'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'search', 'breadcrumb-titles']
     for (const family of families) {
       client.setQueryData([family, '/one', 'issue'], 'cached')
       client.setQueryData([family, '/two', 'issue'], 'cached')

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { commands, unwrap } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
 import { useQueryClient } from '@tanstack/react-query'
+import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { STATUS_PALETTE } from '../../lib/palettes'
 import { useToast } from '../ui/useToast'
 import { Dialog } from '../ui/Dialog'
@@ -94,11 +95,11 @@ export function StatusDropdown({ task, project }: Props) {
     const taskKey = ['task', project, task.id] as const
     await queryClient.cancelQueries({ queryKey: taskKey })
     const previousData = queryClient.getQueryData(taskKey)
-    queryClient.setQueryData(['task', project, task.id], (old: any) => ({ ...old, status }))
+    queryClient.setQueryData<TaskDetail>(taskKey, old => old && { ...old, status })
     try {
       await unwrap(commands.changeTaskStatus(project, task.id, status, force))
     } catch (err) {
-      queryClient.setQueryData(['task', project, task.id], previousData)
+      queryClient.setQueryData(taskKey, previousData)
       const msg = String(err)
       const m = status === 'closed' && !force
         ? msg.match(/blocked by open issues \[([^\]]+)\]/)
@@ -110,8 +111,7 @@ export function StatusDropdown({ task, project }: Props) {
         toast(`Failed to update status: ${msg}`)
       }
     } finally {
-      queryClient.invalidateQueries({ queryKey: taskKey })
-      queryClient.invalidateQueries({ queryKey: ['tasks', project] })
+      void invalidateProjectData(queryClient, project)
     }
   }
 
