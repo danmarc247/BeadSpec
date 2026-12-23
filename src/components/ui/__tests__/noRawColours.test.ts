@@ -66,6 +66,9 @@ const LEGACY_ALLOW_LIST: Record<string, number> = {
   'src/components/workspace/TabContextMenu.tsx': 1,
 }
 
+/** An edge that is too faint for a control, with or without opacity. */
+const WEAK_EDGE = /(?<![:\w-])border-\(--color-border(?:-strong)?\)/
+
 const repoRoot = process.cwd()
 
 function collectSourceFiles(dir: string): string[] {
@@ -132,7 +135,11 @@ describe('design system token ratchet (FOUNDATIONS 11.2)', () => {
     for (const file of files) {
       const contents = readFileSync(join(repoRoot, file), 'utf8')
       for (const [element] of contents.matchAll(/<(?:input|textarea|select)\b[\s\S]*?(?=<[A-Za-z/])/g)) {
-        if (/(?<![:\w-])border-\(--color-border(?:-strong)?\)/.test(element)) weak.push(`${file}: ${element.split('\n')[0].trim()}`)
+        if (WEAK_EDGE.test(element)) weak.push(`${file}: ${element.split('\n')[0].trim()}`)
+      }
+      // The class can also be in a constant, or on a box around a field without an edge.
+      for (const [line] of contents.matchAll(/^const (?:INPUT|FIELD)\w* = .*$|^.*\bfocus-within:border-.*$/gm)) {
+        if (WEAK_EDGE.test(line)) weak.push(`${file}: ${line.trim()}`)
       }
     }
     expect(weak, weak.join('\n')).toEqual([])

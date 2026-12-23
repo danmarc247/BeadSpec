@@ -294,7 +294,7 @@ function FeaturesSection({ settings, updateSettings }: SectionProps) {
   )
 }
 
-const INPUT_CLASS = 'w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-3 py-1.5 text-sm text-(--color-fg) font-mono placeholder:text-(--color-fg-subtle) focus:border-(--color-accent-text) transition-colors'
+const INPUT_CLASS = 'w-full bg-(--color-surface-hi) border border-(--color-border-control) rounded px-3 py-1.5 text-sm text-(--color-fg) font-mono placeholder:text-(--color-fg-subtle) focus:border-(--color-accent-text) transition-colors'
 
 const BINARIES = ['bd', 'openspec', 'ruflo', 'gitnexus'] as const
 

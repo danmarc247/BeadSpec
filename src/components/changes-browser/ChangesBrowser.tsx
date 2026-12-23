@@ -348,7 +348,7 @@ export function ChangesBrowser() {
           </Button>
         </div>
 
-        <div className="flex flex-1 min-w-44 items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-(--color-surface-hi)/40 border border-(--color-border-strong)/50 focus-within:border-(--color-fg-subtle) transition-colors">
+        <div className="flex flex-1 min-w-44 items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-(--color-surface-hi)/40 border border-(--color-border-control) focus-within:border-(--color-accent-text) transition-colors">
           <Icon name="Search" size="sm" className="text-(--color-fg-subtle) flex-shrink-0" />
           <input
             aria-label="Search changes"
