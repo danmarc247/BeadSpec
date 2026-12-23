@@ -145,17 +145,17 @@ export const commands = {
 	bdHumanRespond: (projectId: string, issueId: string, text: string) => typedError<string, string>(__TAURI_INVOKE("bd_human_respond", { projectId, issueId, text })),
 	/**  Run `bd human dismiss <issue_id>` in the given project. Write op — 30s timeout. */
 	bdHumanDismiss: (projectId: string, issueId: string) => typedError<string, string>(__TAURI_INVOKE("bd_human_dismiss", { projectId, issueId })),
-	/**
-	 *  Run `ruflo memory search -q <query> --format json`. Read op — 10s timeout.
-	 * 
-	 *  `query` is passed as a single argument.  Empty queries are rejected.
-	 */
-	rufloMemorySearch: (query: string) => typedError<string, string>(__TAURI_INVOKE("ruflo_memory_search", { query })),
-	rufloMemoryList: (namespacePrefix: string | null, limit: number | null) => typedError<MemoryListResponse, string>(__TAURI_INVOKE("ruflo_memory_list", { namespacePrefix, limit })),
-	rufloMemoryStore: (key: string, value: string) => typedError<null, string>(__TAURI_INVOKE("ruflo_memory_store", { key, value })),
-	rufloMemoryDelete: (key: string) => typedError<null, string>(__TAURI_INVOKE("ruflo_memory_delete", { key })),
-	/**  Run `ruflo --version` to probe whether ruflo is available. Read op — 10s timeout. */
-	rufloVersionProbe: () => typedError<string, string>(__TAURI_INVOKE("ruflo_version_probe")),
+	/**  Search the notes of a project by meaning. */
+	rufloMemorySearch: (projectPath: string, query: string) => typedError<MemoryHit[], string>(__TAURI_INVOKE("ruflo_memory_search", { projectPath, query })),
+	/**  The newest `limit` notes, without their texts. */
+	rufloMemoryList: (projectPath: string, place: NotesPlace, limit: number) => typedError<MemoryEntry[], string>(__TAURI_INVOKE("ruflo_memory_list", { projectPath, place, limit })),
+	/**  The text of one note. */
+	rufloMemoryText: (projectPath: string, place: NotesPlace, key: string, namespace: string) => typedError<string, string>(__TAURI_INVOKE("ruflo_memory_text", { projectPath, place, key, namespace })),
+	/**  New notes always belong to the project. */
+	rufloMemoryStore: (projectPath: string, key: string, value: string) => typedError<null, string>(__TAURI_INVOKE("ruflo_memory_store", { projectPath, key, value })),
+	rufloMemoryDelete: (projectPath: string, place: NotesPlace, key: string, namespace: string) => typedError<null, string>(__TAURI_INVOKE("ruflo_memory_delete", { projectPath, place, key, namespace })),
+	/**  Whether Ruflo is there, and its version. A WSL project uses the Ruflo inside WSL. */
+	rufloVersionProbe: (projectPath: string | null) => typedError<string, string>(__TAURI_INVOKE("ruflo_version_probe", { projectPath })),
 	listSessionSnapshots: (projectPath: string) => typedError<SessionSnapshot[], string>(__TAURI_INVOKE("list_session_snapshots", { projectPath })),
 	getWorkspaceContext: (projectPath: string) => typedError<WorkspaceContext, string>(__TAURI_INVOKE("get_workspace_context", { projectPath })),
 	/**  Find git commits and branches that mention a given issue ID. */
@@ -191,6 +191,11 @@ export const commands = {
 	runGitnexusImpact: (projectPath: string, symbol: string, symbolId: string | null) => typedError<GitnexusImpact, GitnexusError>(__TAURI_INVOKE("run_gitnexus_impact", { projectPath, symbol, symbolId })),
 	lookupSymbols: (projectPath: string, names: string[]) => typedError<(SymbolHit | null)[], GitnexusError>(__TAURI_INVOKE("lookup_symbols", { projectPath, names })),
 	listRecentEvents: (projectPath: string, limit: number, sinceTs: string | null) => typedError<ActivityEvent[], string>(__TAURI_INVOKE("list_recent_events", { projectPath, limit, sinceTs })),
+	/**
+	 *  Adds new events from Ruflo notes to the activity of a project. The Activity view calls this
+	 *  while it is on screen, so nothing runs for hidden windows and closed projects.
+	 */
+	readRufloEvents: (projectPath: string) => typedError<null, string>(__TAURI_INVOKE("read_ruflo_events", { projectPath })),
 	/**  Which city a project belongs to. Reads files and starts nothing. */
 	getGasCityContext: (projectPath: string) => typedError<GasCityContext, string>(__TAURI_INVOKE("get_gas_city_context", { projectPath })),
 	/**  Cities on the project's machine, or on this one without a project. */
@@ -272,6 +277,8 @@ export const commands = {
 	importChangeToBeads: (projectPath: string, change: string) => typedError<CommandOutput, string>(__TAURI_INVOKE("import_change_to_beads", { projectPath, change })),
 	/**  Manually trigger `tasks.md` checkbox reconciliation for all active OpenSpec changes. */
 	reconcileOpenspecCheckboxes: (projectPath: string) => typedError<SyncReport, string>(__TAURI_INVOKE("reconcile_openspec_checkboxes", { projectPath })),
+	/**  The tasks of a change that Beads sees differently, for a person to settle. */
+	listPlanDifferences: (projectPath: string, change: string) => typedError<TaskDifference[], string>(__TAURI_INVOKE("list_plan_differences", { projectPath, change })),
 	recordOpenspecValidation: (projectPath: string, changeSlug: string, resultJson: string) => typedError<null, string>(__TAURI_INVOKE("record_openspec_validation", { projectPath, changeSlug, resultJson })),
 	listOpenspecValidations: (projectPath: string, changeSlug: string) => typedError<ValidationHistoryEntry[], string>(__TAURI_INVOKE("list_openspec_validations", { projectPath, changeSlug })),
 	/**
@@ -303,7 +310,7 @@ export const commands = {
 	/**  Archive a change as previewed. Returns its new folder name. */
 	archiveChange: (projectPath: string, change: string, fingerprint: string, allowUnfinished: boolean) => typedError<string, string>(__TAURI_INVOKE("archive_change", { projectPath, change, fingerprint, allowUnfinished })),
 	listReviews: (projectPath: string, scope: ReviewScope) => typedError<ReviewEntry[], string>(__TAURI_INVOKE("list_reviews", { projectPath, scope })),
-	getReview: (key: string) => typedError<ReviewEntry, string>(__TAURI_INVOKE("get_review", { key })),
+	getReview: (projectPath: string, key: string) => typedError<ReviewEntry, string>(__TAURI_INVOKE("get_review", { projectPath, key })),
 	getEpicReadySnapshot: (projectPath: string, epicId: string) => typedError<EpicReadySnapshot, string>(__TAURI_INVOKE("get_epic_ready_snapshot", { projectPath, epicId })),
 	claimTask: (projectPath: string, taskId: string) => typedError<Task, string>(__TAURI_INVOKE("claim_task", { projectPath, taskId })),
 	/**  Return the current quick-capture shortcut and whether it's available. */
@@ -1327,18 +1334,20 @@ export type MailRow = {
 	for_you: boolean,
 };
 
+/**  A note without its text, which `ruflo memory list` leaves out. */
 export type MemoryEntry = {
 	key: string,
-	score: number | null,
+	/**  Ruflo's own namespace, which is not part of the key. */
 	namespace: string,
-	preview: string,
-	body: string,
-	ts: number | null,
+	/**  Milliseconds since 1970. */
+	updated_at: number | null,
 };
 
-export type MemoryListResponse = {
-	entries: MemoryEntry[],
-	total: number,
+/**  A note that Ruflo found, with the start of its text. */
+export type MemoryHit = {
+	key: string,
+	namespace: string,
+	preview: string,
 };
 
 /**  Where a name was found. */
@@ -1401,6 +1410,11 @@ export type NextItem = {
 	priority: number,
 	unblocks: number,
 };
+
+/**  Whose notes to use. */
+export type NotesPlace = "project" | 
+/**  Where BeadSpec 0.3 and older kept all notes. */
+"home";
 
 export type OrderRow = {
 	name: string,

@@ -309,6 +309,7 @@ impl BeadsSync {
                 .first_revision()
                 .is_some_and(|first| first != snapshot.revision);
         if last_revision.is_none() || changed {
+            // Only ticks. Views ask for differences themselves, with `list_plan_differences`.
             let _ = crate::commands::openspec::reconcile_tasks_checkboxes_from_snapshot(
                 &self.source.project_path,
                 &snapshot,

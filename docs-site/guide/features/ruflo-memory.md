@@ -1,25 +1,33 @@
-# Ruflo Memory Panel
+# Ruflo Memory
 
-> **Optional.** Requires the `ruflo` CLI and **Settings → Features → Ruflo integration** enabled. If Ruflo is not installed, this panel does not appear.
+> **Optional.** Requires the `ruflo` CLI and **Settings → Features → Ruflo integration** enabled. If Ruflo is not installed, these parts of the app do not appear.
 
-The Ruflo memory panel lets you search and review memories stored by the `ruflo` agent tooling, directly inside BeadSpec.
+Agents can save notes with [Ruflo](https://github.com/ruvnet/ruflo), a separate CLI tool. Ruflo keeps them per project, in the folder `.swarm`. BeadSpec shows the notes of the project you have open.
 
-## Opening the panel
+## The Memory view
 
-When the Ruflo integration is enabled and the `ruflo` binary is found on your PATH (or set in **Settings → Binary Paths → ruflo**), a **Ruflo** panel appears in the task detail view.
+The list on the left groups the notes by the parts of their keys, such as `branch:main` or `type:decision`. Choose a part to see the notes below it, and a note to read its text. From there you can delete the note or open its issue.
 
-## Searching memories
+Select **+** to store a note yourself. Separate the parts of its key with commas, for example `type:decision,issue:harbor-1`. Ruflo refuses some characters in a key, such as `|`. BeadSpec still reads older notes that have it.
 
-Type a query in the search field to run a semantic search across all Ruflo memories for the current project. Results are ranked by relevance.
+**Home folder** shows the notes that BeadSpec 0.3 and older kept in your home folder. New notes always go to the project.
+
+## Notes in task detail
+
+- **Related memories** searches the project's notes for the title and labels of the task, and shows the start of each note. Select one to read all of it.
+- **Trajectory** lists what agents noted about their work on this task.
+- **Reviews** and the **Validation history** of an OpenSpec change come from Ruflo notes too.
+
+## Which Ruflo is used
+
+| Project | Ruflo |
+|---|---|
+| On this computer | The one on your `PATH`, or set in **Settings → Binary Paths → ruflo** |
+| Inside WSL | The one installed in that WSL distribution |
+| Over SSH | Not available |
+
+BeadSpec never starts Ruflo's background daemon. While the Activity view is open, it looks for new events in Ruflo notes every 30 seconds.
 
 ## Ruflo filter chips
 
 When Ruflo is enabled, filter chips for Ruflo-tagged labels appear in the task list filter bar, making it easier to find tasks linked to specific Ruflo memory entries.
-
-## Enabling / disabling
-
-Toggle Ruflo in **Settings → Features → Ruflo integration**. The panel hides immediately when the toggle is off and reappears when re-enabled (provided the binary is available).
-
-## For more on Ruflo
-
-Ruflo is a separate CLI tool for cross-session agent memory. See the [Ruflo project](https://github.com/ruvnet/ruflo) for installation and usage.

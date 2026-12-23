@@ -13,6 +13,7 @@ import { ImportModal } from '../changes-browser/ImportModal'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
+import { PlanDifferences } from './PlanDifferences'
 import { IssueNotice, Notice, ProgressBar, Section } from './parts'
 
 interface ChangeOverviewProps {
@@ -111,6 +112,8 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
               </ul>
             </Section>
           )}
+
+          {hasBeads && !isArchived && documents.includes('tasks.md') && <PlanDifferences project={project} change={name} />}
 
           {!isArchived && (
             <Section

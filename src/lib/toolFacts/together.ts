@@ -212,8 +212,8 @@ export const GAPS: readonly Gap[] = [
     id: 'one-way',
     title: 'Ticks in the plan go one way',
     text: {
-      manager: 'Closing an issue ticks its task. Ticking a task does not close the issue, and opening an issue again does not remove the tick. BeadSpec does not point out such a difference. If the two numbers differ, trust the issues and ask why.',
-      developer: 'Closing an issue ticks its task. Ticking a line in `tasks.md` closes no issue, and reopening an issue does not remove the tick. BeadSpec does not point out such a difference. Without BeadSpec, nothing ticks the tasks: OpenSpec and Beads do not know each other.',
+      manager: 'Closing an issue ticks its task. Ticking a task does not close the issue, and opening an issue again does not remove the tick. BeadSpec shows ticked tasks whose issue is still open. Ask whoever did the work which is right.',
+      developer: 'Closing an issue ticks its task. Ticking a line in `tasks.md` closes no issue, and reopening an issue does not remove the tick. BeadSpec shows ticked tasks whose issue is still open. Without BeadSpec, nothing ticks the tasks: OpenSpec and Beads do not know each other.',
     },
   },
   {

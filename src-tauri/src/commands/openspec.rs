@@ -9,6 +9,7 @@ use crate::bd::api::BeadsDataSource;
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::commands::external::CommandOutput;
 use crate::commands::read::string_field;
+use crate::commands::spec_review::check_change_name;
 use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::pool::ProjectRegistry;
 use crate::openspec_tasks::{
@@ -1412,6 +1413,36 @@ fn reconcile_changes_with_beads(
     report
 }
 
+/// Where `tasks.md` of one change and Beads disagree. Reads only: unlike a sync
+/// it ticks nothing, so it also works for SSH projects.
+async fn plan_differences(
+    project_path: &str,
+    change: &str,
+    snapshot: &IssueSnapshot,
+) -> Result<Vec<TaskDifference>, String> {
+    check_change_name(change)?;
+    let content =
+        read_change_artifact(project_path.into(), change.into(), "tasks.md".into()).await?;
+    let by_change = beads_by_change_from_snapshot(snapshot);
+    let beads = by_change.get(change).map(Vec::as_slice).unwrap_or(&[]);
+    Ok(plan_sync(change, &parse_tasks(&content), beads).differences)
+}
+
+/// The tasks of a change that Beads sees differently, for a person to settle.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_plan_differences(
+    project_path: String,
+    change: String,
+    registry: tauri::State<'_, Arc<ProjectRegistry>>,
+) -> Result<Vec<TaskDifference>, String> {
+    if registry.is_open_without_beads(&project_path).await {
+        return Ok(Vec::new());
+    }
+    let source = registry.get(&project_path).await?;
+    plan_differences(&project_path, &change, &*source.snapshot().await?).await
+}
+
 /// Manually trigger `tasks.md` checkbox reconciliation for all active OpenSpec changes.
 #[tauri::command]
 #[specta::specta]
@@ -1436,6 +1467,7 @@ pub async fn reconcile_openspec_checkboxes(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::openspec_tasks::DifferenceKind;
 
     #[tokio::test]
     #[ignore = "requires a disposable SSH host with Beads, OpenSpec, and a Gas City rig"]
@@ -1838,6 +1870,64 @@ mod tests {
     fn slug_extraction_rejects_non_openspec() {
         assert_eq!(extract_slug("branch:main"), None);
         assert_eq!(extract_slug("openspecX:foo"), None);
+    }
+
+    fn issue_snapshot(rows: &Value) -> IssueSnapshot {
+        IssueSnapshot::from_values(rows.as_array().unwrap())
+    }
+
+    #[tokio::test]
+    async fn differences_name_the_task_and_the_open_issue_and_write_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let change_dir = dir.path().join("openspec/changes/add-greeting");
+        std::fs::create_dir_all(&change_dir).unwrap();
+        let tasks_path = change_dir.join("tasks.md");
+        // 1.2 waits for its tick: asking must not set it.
+        let original = b"## 1. Greeting\n\n- [x] 1.1 First\n- [ ] 1.2 Second\n";
+        std::fs::write(&tasks_path, original).unwrap();
+        let snapshot = issue_snapshot(&serde_json::json!([
+            {"id": "b-1", "title": "1.1 First", "status": "in_progress", "issue_type": "task",
+                "labels": ["openspec:add-greeting"]},
+            {"id": "b-2", "title": "1.2 Second", "status": "closed", "issue_type": "task",
+                "labels": ["openspec:add-greeting"]},
+            {"id": "b-3", "title": "1.1 First", "status": "open", "issue_type": "task",
+                "labels": ["openspec:another-change"]},
+        ]));
+
+        let project = dir.path().to_str().unwrap();
+        let differences = plan_differences(project, "add-greeting", &snapshot)
+            .await
+            .unwrap();
+
+        assert_eq!(
+            differences,
+            [TaskDifference {
+                change: "add-greeting".into(),
+                kind: DifferenceKind::TickedButOpen,
+                line: Some(3),
+                task: Some("1.1 First".into()),
+                issue_ids: vec!["b-1".into()],
+            }]
+        );
+        assert_eq!(std::fs::read(&tasks_path).unwrap(), original);
+    }
+
+    #[tokio::test]
+    async fn differences_of_a_plan_that_cannot_be_read_are_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        for folder in ["changes", "outside"] {
+            std::fs::create_dir_all(dir.path().join("openspec").join(folder)).unwrap();
+        }
+        std::fs::write(
+            dir.path().join("openspec/outside/tasks.md"),
+            "- [x] 1.1 Outside\n",
+        )
+        .unwrap();
+        let project = dir.path().to_str().unwrap();
+        let snapshot = issue_snapshot(&serde_json::json!([]));
+        for change in ["missing", "../outside", "--flag"] {
+            assert!(plan_differences(project, change, &snapshot).await.is_err());
+        }
     }
 
     #[test]

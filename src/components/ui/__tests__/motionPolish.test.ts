@@ -65,8 +65,7 @@ describe('motion polish contract', () => {
 
     expect(taskDetail).toContain('claimTask(project, task.id)')
     expect(taskDetail).toContain("status: 'in_progress'")
-    expect(memoryBrowser).toContain('entries.filter((item) => item.key !== entry.key)')
-    // The tests in changeRunner.test.ts and changes.test.tsx cover what it does.
+    // MemoryBrowser.test.tsx and the tests in changeRunner.test.ts and changes.test.tsx cover what it does.
     expect(changes).toContain('showValues(client, path, [withChange(issue, change)])')
   })
 })

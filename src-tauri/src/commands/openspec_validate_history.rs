@@ -1,11 +1,9 @@
-use crate::commands::external::{
-    derive_workspace_context, find_ruflo_with_override, run_ruflo_managed, WorkspaceContext,
-};
+use crate::commands::external::{derive_workspace_context, WorkspaceContext};
+use crate::ruflo::{join_key, key_part, Ruflo};
 use crate::settings::AppSettings;
-use serde_json::Value;
 use sqlx::types::chrono::{TimeZone, Utc};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::State;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type, PartialEq, Eq)]
@@ -29,15 +27,19 @@ pub(crate) fn build_history_key(
     valid: bool,
     ts_ms: u128,
 ) -> String {
-    format!(
-        "{}|{}|{}|openspec:{}|type:validate-history|outcome:{}|ts:{}",
-        workspace.label_branch,
-        workspace.label_worktree,
-        workspace.label_repo,
-        change_slug,
-        if valid { "pass" } else { "fail" },
-        ts_ms
-    )
+    join_key(&[
+        &workspace.label_branch,
+        &workspace.label_worktree,
+        &workspace.label_repo,
+        &format!("openspec:{change_slug}"),
+        "type:validate-history",
+        if valid {
+            "outcome:pass"
+        } else {
+            "outcome:fail"
+        },
+        &format!("ts:{ts_ms}"),
+    ])
 }
 
 pub(crate) fn history_value(
@@ -61,11 +63,6 @@ pub(crate) fn history_value(
     }
 }
 
-fn ruflo(settings: &State<'_, Arc<Mutex<AppSettings>>>) -> Result<std::path::PathBuf, String> {
-    let settings_path = settings.lock().unwrap().binary_paths.ruflo.clone();
-    find_ruflo_with_override(&settings_path).ok_or_else(|| "ruflo CLI not found".to_string())
-}
-
 #[tauri::command]
 #[specta::specta]
 pub async fn record_openspec_validation(
@@ -76,6 +73,7 @@ pub async fn record_openspec_validation(
 ) -> Result<(), String> {
     let parsed: ValidationResultShape = serde_json::from_str(&result_json)
         .map_err(|e| format!("invalid validation result JSON: {e}"))?;
+    let ruflo = Ruflo::for_project(&project_path, &settings)?;
     let workspace = derive_workspace_context(&project_path).await?;
     let ts_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -89,65 +87,38 @@ pub async fn record_openspec_validation(
         ts_ms,
     ))
     .map_err(|e| e.to_string())?;
-    run_ruflo_managed(
-        ruflo(&settings)?,
-        &["memory", "store", "-k", &key, "-v", &value],
-        Duration::from_secs(10),
-    )
-    .await
-    .map(|_| ())
+    ruflo.store(&key, &value).await
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn list_openspec_validations(
-    _project_path: String,
+    project_path: String,
     change_slug: String,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<Vec<ValidationHistoryEntry>, String> {
-    let query = format!("openspec:{change_slug} type:validate-history");
-    let stdout = run_ruflo_managed(
-        ruflo(&settings)?,
-        &["memory", "search", "-q", &query, "--format", "json"],
-        Duration::from_secs(10),
-    )
-    .await?;
-    Ok(filter_validation_history(&stdout, &change_slug))
+    let ruflo = Ruflo::for_project(&project_path, &settings)?;
+    read_history(&ruflo, &change_slug).await
 }
 
-pub(crate) fn filter_validation_history(
-    raw: &str,
+/// The newest results first.
+async fn read_history(
+    ruflo: &Ruflo,
     change_slug: &str,
-) -> Vec<ValidationHistoryEntry> {
-    let Ok(json) = serde_json::from_str::<Value>(raw) else {
-        return Vec::new();
-    };
-    let items = json
-        .as_array()
-        .cloned()
-        .or_else(|| json.get("entries").and_then(Value::as_array).cloned())
-        .or_else(|| json.get("results").and_then(Value::as_array).cloned())
-        .unwrap_or_default();
-    let needle_change = format!("|openspec:{change_slug}|");
-    let mut entries: Vec<ValidationHistoryEntry> = items
-        .iter()
-        .filter_map(|item| {
-            let key = item.get("key").and_then(Value::as_str)?;
-            if !key.contains(&needle_change) || !key.contains("|type:validate-history|") {
-                return None;
-            }
-            let value = item
-                .get("value")
-                .or_else(|| item.get("body"))
-                .or_else(|| item.get("content"))
-                .and_then(Value::as_str)?;
-            let entry: ValidationHistoryEntry = serde_json::from_str(value).ok()?;
-            (entry.change_slug == change_slug).then_some(entry)
+) -> Result<Vec<ValidationHistoryEntry>, String> {
+    let notes = ruflo
+        .notes_with_text(50, |entry| {
+            key_part(&entry.key, "type") == Some("validate-history")
+                && key_part(&entry.key, "openspec") == Some(change_slug)
         })
+        .await?;
+    let mut entries: Vec<ValidationHistoryEntry> = notes
+        .iter()
+        .filter_map(|(_, text)| serde_json::from_str(text).ok())
+        .filter(|entry: &ValidationHistoryEntry| entry.change_slug == change_slug)
         .collect();
-    entries.sort_by_key(|e| std::cmp::Reverse(e.ts_epoch));
-    entries.truncate(50);
-    entries
+    entries.sort_by_key(|entry| std::cmp::Reverse(entry.ts_epoch));
+    Ok(entries)
 }
 
 #[cfg(test)]
@@ -164,10 +135,10 @@ mod tests {
     }
 
     #[test]
-    fn key_format_is_pipe_delimited() {
+    fn key_has_a_separator_that_ruflo_accepts() {
         assert_eq!(
             build_history_key(&ctx(), "change-a", true, 1234),
-            "branch:feat/x|worktree:wt|repo:BeadSpec|openspec:change-a|type:validate-history|outcome:pass|ts:1234"
+            "branch:feat/x,worktree:wt,repo:BeadSpec,openspec:change-a,type:validate-history,outcome:pass,ts:1234"
         );
     }
 
@@ -178,16 +149,25 @@ mod tests {
         assert!(sqlx::types::chrono::DateTime::parse_from_rfc3339(&value.ts_iso).is_ok());
     }
 
-    #[test]
-    fn filter_skips_bad_entries() {
-        let good = serde_json::to_string(&history_value("a", true, vec![], 1000)).unwrap();
-        let raw = serde_json::json!([
-            {"key":"x|openspec:a|type:validate-history|ts:1","value":good},
-            {"key":"x|openspec:b|type:validate-history|ts:2","value":"{}"},
-            {"key":"x|openspec:a|type:trajectory|ts:3","value":"{}"},
-            {"key":"x|openspec:a|type:validate-history|ts:4","value":"not-json"}
-        ])
-        .to_string();
-        assert_eq!(filter_validation_history(&raw, "a").len(), 1);
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn history_is_stored_in_the_project_and_read_with_both_kinds_of_keys() {
+        let fake = crate::ruflo::fake::FakeRuflo::new();
+        let key = build_history_key(&ctx(), "a", true, 2000);
+        let new = serde_json::to_string(&history_value("a", true, vec![], 2000)).unwrap();
+        fake.ruflo.store(&key, &new).await.unwrap();
+        assert!(fake.calls()[0].starts_with("memory|store|--key=branch:feat/x,"));
+
+        let old = serde_json::to_string(&history_value("a", false, vec![], 9000)).unwrap();
+        fake.notes(&[
+            (&key, &new),
+            ("x|openspec:a|type:validate-history|ts:9000", &old),
+            ("x|openspec:b|type:validate-history|ts:2", &old),
+            ("x|openspec:a|type:trajectory|ts:3", "{}"),
+            ("x,openspec:a,type:validate-history,ts:4", "not-json"),
+        ]);
+        let history = read_history(&fake.ruflo, "a").await.unwrap();
+        let times: Vec<_> = history.iter().map(|entry| entry.ts_epoch).collect();
+        assert_eq!(times, [9, 2]);
     }
 }

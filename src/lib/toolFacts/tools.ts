@@ -162,7 +162,7 @@ export const TOOLS = [
     summary: 'Keeps notes that agents save for later sessions.',
     stores: {
       manager: 'A database of its own on the computer where the agent works.',
-      developer: 'A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec runs Ruflo in your home folder, so its Memory view shows the notes that are kept there.',
+      developer: 'A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec’s Memory view shows the notes of the open project.',
     },
     details: {
       use: {

@@ -257,7 +257,7 @@ const SHOTS: Shot[] = [
     prepare: async page => {
       await openView(page, 'Memory')
       await page.getByRole('button', { name: /^branch:main \(/ }).click()
-      await expect(page.getByText('exclusion constraint').first()).toBeVisible()
+      await expect(page.getByRole('button', { name: /^branch:main,.*type:trajectory/ }).first()).toBeVisible()
     },
   },
   {

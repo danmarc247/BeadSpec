@@ -54,6 +54,14 @@ const openSettings = async (page: Page, section?: string) => {
   }
 }
 
+const openCodingAgents = async (page: Page) => {
+  await loaded(page)
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('coding agents')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Coding agents' })).toBeVisible()
+}
+
 const openCityTab = async (page: Page, tab: string) => {
   await openView(page, 'Gas City')
   await openTab(page, tab)
@@ -315,7 +323,27 @@ const VIEWS: Stop[] = [
     prepare: async page => {
       await openView(page, 'Memory')
       await page.getByRole('button', { name: /^branch:main \(/ }).click()
-      await expect(page.getByText('exclusion constraint').first()).toBeVisible()
+      await expect(page.getByRole('button', { name: /^branch:main,.*type:trajectory/ }).first()).toBeVisible()
+    },
+  },
+  {
+    name: 'memory-home-folder',
+    prepare: async page => {
+      await openView(page, 'Memory')
+      await page.getByRole('button', { name: 'Home folder' }).click()
+      await page.getByRole('button', { name: /^branch:main \(/ }).click()
+      await page.getByRole('main').getByRole('button', { name: /type:validate-history/ }).first().click()
+      await expect(dialog(page).getByText('"valid":true')).toBeVisible()
+    },
+  },
+  {
+    name: 'related-memories',
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('button', { name: 'Related memories' }).click()
+      await page.getByRole('button', { name: /Used an exclusion constraint/ }).first().click()
+      await expect(page.getByText('Outcome: tests pass.')).toBeVisible()
+      await page.getByText('Outcome: tests pass.').scrollIntoViewIfNeeded()
     },
   },
   {
@@ -357,6 +385,19 @@ const VIEWS: Stop[] = [
     prepare: async page => {
       await openChange(page, 'add-berth-reservations', 'Overview')
       await expect(page.locator('[data-tour="openspec-next-step"]')).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-differences',
+    prepare: async page => {
+      await openChange(page, 'add-berth-reservations', 'Overview')
+      const differences = page.locator('[data-tour="openspec-differences"]')
+      await differences.getByRole('button', { name: 'harbor-9k2.3', exact: true }).click()
+      const panel = page.locator('details').filter({ has: page.getByText('add-berth-reservations', { exact: true }) })
+      await panel.locator('summary').first().click()
+      const close = panel.getByRole('button', { name: 'Close issue harbor-9k2.3' })
+      await expect(close).toBeVisible()
+      await close.scrollIntoViewIfNeeded()
     },
   },
   {
@@ -792,6 +833,64 @@ const DIALOGS: Stop[] = [
       await openView(page, 'Progress')
       await page.getByRole('button', { name: 'Choose report format' }).click()
       await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: 'tracker-mapping',
+    query: { tracker: 'linear' },
+    prepare: async page => {
+      await openView(page, 'Linear')
+      await page.getByRole('button', { name: 'Read from Linear' }).click()
+      await page.getByRole('list', { name: 'Issues and beads' }).getByRole('button', { name: /HAR-42/ }).click()
+      await expect(page.getByRole('region', { name: 'This project' })).toBeVisible()
+    },
+  },
+  {
+    name: 'tracker-progress',
+    query: { tracker: 'jira' },
+    prepare: async page => {
+      await openView(page, 'Progress')
+      const widget = page.locator('[data-tour="progress-tracker"]')
+      await widget.getByRole('button', { name: 'Read from Jira' }).click()
+      await expect(widget.getByText('Only in Jira')).toBeVisible()
+      await widget.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    },
+  },
+  {
+    name: 'tracker-issue',
+    query: { tracker: 'linear' },
+    prepare: async page => {
+      await openIssue(page)
+      const card = page.getByRole('region', { name: 'Linear issue' })
+      await card.getByRole('button', { name: 'Read from Linear' }).click()
+      await expect(card.getByRole('row', { name: /^Title/ })).toBeVisible()
+      await card.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    },
+  },
+  {
+    name: 'tracker-setup',
+    query: { tracker: 'none', trackerState: 'no-token' },
+    prepare: async page => {
+      await openView(page, 'Progress')
+      await page.getByRole('button', { name: 'Choose a tracker' }).click()
+      await dialog(page).getByRole('radio', { name: 'Jira' }).check({ force: true })
+      await dialog(page).getByRole('button', { name: 'Continue' }).click()
+      await expect(dialog(page).getByLabel('Project key')).toBeVisible()
+    },
+  },
+  {
+    name: 'coding-agents',
+    prepare: async page => {
+      await openCodingAgents(page)
+      await expect(dialog(page).getByRole('listitem').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'coding-agents-install',
+    prepare: async page => {
+      await openCodingAgents(page)
+      await dialog(page).getByRole('button', { name: 'Install for Claude Code' }).click()
+      await expect(dialog(page).getByRole('region', { name: 'Set up Claude Code?' })).toBeVisible()
     },
   },
   {

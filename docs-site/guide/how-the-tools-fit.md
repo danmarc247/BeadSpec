@@ -15,7 +15,7 @@ The same page is in BeadSpec under **Learn**, where project managers get their o
 | Coding agents (Claude Code, Codex and others) | Write the code. An AI model reads and edits your files and runs commands. | Code in your repository, plus their own settings and session history, usually in your home folder, such as `~/.claude` or `~/.codex`. |
 | Gas City | Starts several coding agents, gives them beads, and starts them again when they fail. | Its configuration, in a folder of its own called a city. Messages, sessions and groups of issues (convoys) are entries in Beads. Each project in the city, called a rig, keeps its own list of issues. |
 | GitNexus | Reads the code and maps what calls what, so that you can see what a change may affect. | A local index in the project’s `.gitnexus` folder, with copies of your source text. Git ignores it. The index describes one commit and is out of date after new ones, until you update it. |
-| Ruflo | Keeps notes that agents save for later sessions. | A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec runs Ruflo in your home folder, so its Memory view shows the notes that are kept there. |
+| Ruflo | Keeps notes that agents save for later sessions. | A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec’s Memory view shows the notes of the open project. |
 | Linear, Jira, GitHub and GitLab | Hold issues that the team tracks elsewhere. | Their own servers. `bd` can copy issues in both directions. Each copy in Beads names its original in the field `external_ref`. |
 | T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber | A place to run and watch coding agents. | Their own sessions. Issues and plans stay in the project. |
 | BeadSpec | This app. It shows the data of all these tools in one window, and lets you edit issues. | Mostly just settings, unsaved text, and the marks and comments you make when you review a change. They stay on your computer. The work itself stays in the other tools. |
@@ -158,7 +158,7 @@ When several agents should take issues without a person starting each one. Gas C
 
 **A merge does not close its issue.** BeadSpec shows commits and pull requests that name the issue, and leaves its status alone. `bd orphans` lists open issues that a commit message mentions.
 
-**Ticks in the plan go one way.** Closing an issue ticks its task. Ticking a line in `tasks.md` closes no issue, and reopening an issue does not remove the tick. BeadSpec does not point out such a difference. Without BeadSpec, nothing ticks the tasks: OpenSpec and Beads do not know each other.
+**Ticks in the plan go one way.** Closing an issue ticks its task. Ticking a line in `tasks.md` closes no issue, and reopening an issue does not remove the tick. BeadSpec shows ticked tasks whose issue is still open. Without BeadSpec, nothing ticks the tasks: OpenSpec and Beads do not know each other.
 
 **A changed plan does not change its issues.** Import copies the text once. If you reword a task later, its issue keeps the old title, and BeadSpec leaves a pair alone when it cannot tell whether they still belong together. Importing again only adds tasks that have no issue yet.
 

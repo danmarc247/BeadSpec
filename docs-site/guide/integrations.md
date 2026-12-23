@@ -44,7 +44,7 @@ To install OpenSpec, see the [OpenSpec project](https://github.com/Fission-AI/Op
 
 Ruflo is a cross-session memory and agent-tooling CLI. When enabled, BeadSpec adds:
 
-- **Ruflo memory panel** — search and review memories stored by `ruflo` in the current project
+- **Ruflo memory panel** — the notes that `ruflo` keeps in the current project, in the [Memory view](/guide/features/ruflo-memory) and in task detail
 - **Ruflo filter chips** — filter the task list by workspace context labels. BeadSpec reads the current `branch`, `worktree`, and `repo` from the active project and surfaces chips for `branch:<name>`, `worktree:<name>`, and `repo:<name>`. Clicking a chip narrows the task list to issues carrying that label. [Quick Capture](/guide/features/quick-capture) applies these labels automatically; issues created via `bd create` in the terminal can carry the same labels manually to stay visible in the right chip.
 
 If the `ruflo` binary is not found, the panel hides silently. No error is shown — Ruflo is entirely optional.

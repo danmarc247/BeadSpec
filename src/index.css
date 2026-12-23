@@ -494,3 +494,8 @@
   outline-offset: -2px;
   border-radius: var(--radius-md);
 }
+
+/* A section has no padding of its own, so the line needs room around the text. */
+section[data-learn-mark] {
+  outline-offset: 8px;
+}
