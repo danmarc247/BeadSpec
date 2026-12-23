@@ -154,3 +154,23 @@ fn a_missing_program_is_explained() {
     let error = client.fail("code_impact", json!({"symbol": "run"}));
     assert_eq!(error["code"], "tool_missing", "{error}");
 }
+
+/// "Git & Code Views" is one switch for everything that reads the code.
+#[test]
+fn code_that_is_switched_off_is_not_read() {
+    let home = Home::new();
+    let project = indexed(&home);
+    home.store(
+        "settings.json",
+        json!({"modules": {"enableGitCodeViews": false}, "settings": {"followMcp": true}}),
+    );
+    let mut client = home.start(&project, &[]);
+    assert!(!client.tool_names().contains(&"code_impact".to_owned()));
+    for (tool, arguments) in [
+        ("code_impact", json!({"symbol": "run"})),
+        ("focus_view", json!({"view": "code_flows"})),
+    ] {
+        assert_eq!(client.fail(tool, arguments)["code"], "module_off", "{tool}");
+    }
+    assert!(!project.join(".fake/args").exists(), "GitNexus was asked");
+}
