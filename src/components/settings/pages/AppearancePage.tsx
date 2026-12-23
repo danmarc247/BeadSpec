@@ -4,9 +4,11 @@ import { snapToStep } from '../../../stores/zoomStore'
 import { Options, SettingRow, SettingsGroup, SwitchRow } from '../parts'
 
 const THEME_OPTIONS: { value: AppSettings['theme']; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
+  { value: 'oled', label: 'OLED black' },
+  { value: 'light', label: 'Light' },
+  { value: 'cream', label: 'Cream' },
+  { value: 'system', label: 'System' },
 ]
 
 const DENSITIES: { value: AppSettings['density']; label: string }[] = [

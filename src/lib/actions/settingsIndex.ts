@@ -24,7 +24,7 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
   {
     section: 'Appearance', keywords: 'look colours',
     settings: [
-      { label: 'Theme', words: 'dark light system' },
+      { label: 'Theme', words: 'dark oled black light cream system' },
       { label: 'Density', words: 'compact comfortable row height' },
       { label: 'Zoom', words: 'text size bigger smaller' },
       { label: 'Show tooltips', words: 'hover help' },
@@ -34,16 +34,15 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
   {
     section: 'Notifications', keywords: 'messages',
     settings: [
-      { label: 'Global mute', words: 'silence off' },
-      { label: 'Task assigned' },
-      { label: 'Unblocked' },
-      { label: 'Comments' },
+      { label: 'Tell me when work is finished', words: 'mute silence off closed done' },
+      { label: 'Issues', words: 'closed finished' },
+      { label: 'Plans and specs', words: 'openspec finished' },
     ],
   },
   { section: 'Quick Capture', keywords: 'global', settings: [{ label: 'Shortcut', words: 'quick capture global key hotkey' }] },
   { section: 'Tools & Updates', keywords: 'install version upgrade bd openspec gitnexus', settings: [] },
-  { section: 'Task source', keywords: 'tracker', settings: [{ label: 'Upstream Task Source', words: 'linear jira github gitlab tracker' }] },
-  { section: 'Coding agents', keywords: 'ai claude codex', settings: [{ label: 'Follow MCP context', words: 'agent window' }] },
+  { section: 'Task source', keywords: 'tracker', settings: [{ label: 'Issue tracker', words: 'linear jira github gitlab token' }] },
+  { section: 'Coding agents', keywords: 'ai claude codex opencode antigravity pi mcp skill', settings: [{ label: 'Follow MCP context', words: 'agent window' }] },
   {
     section: 'Binary Paths', keywords: 'program command location',
     settings: [

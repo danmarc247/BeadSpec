@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { ChangeOutcome, IssueChange, IssueState, Task, TaskDetail } from '../bindings'
-import { invalidateProjectData } from '../hooks/projectInvalidation'
+import { invalidateProjectData, refreshMentioned } from '../hooks/projectInvalidation'
 import { commands, unwrap } from '../ipc'
 import { useChangeHistory, type ChangeEntry, type ProjectRef } from '../stores/changeHistory'
 import { errorMessage } from './errorMessage'
@@ -39,8 +39,11 @@ export async function whenProjectIsIdle(project: string): Promise<void> {
   while (running.has(project)) await running.get(project)
 }
 
+/** Which issues are open, and with that which of them commits still mention, can be different now. */
+const movesIssues = ({ kind }: IssueChange) => kind === 'status' || kind === 'release' || kind === 'put_off' || kind === 'close'
+
 /** Changes of one project run in the order they were made, so that each one finds what the last one left. */
-function inTurn<T>(project: string, work: () => Promise<T>): Promise<T> {
+export function inTurn<T>(project: string, work: () => Promise<T>): Promise<T> {
   const turn = (running.get(project) ?? Promise.resolve()).then(work)
   const settled = turn.catch(() => {}).then(() => { if (running.get(project) === settled) running.delete(project) })
   running.set(project, settled)
@@ -60,7 +63,7 @@ export function runChange(client: QueryClient, { project, issues, change, signal
       results.push(...await changeGroup(project.path, group, change))
       onProgress?.(results.length)
     }
-    await refresh(client, project.path, results.flatMap(({ outcome }) =>
+    await refresh(client, project.path, change, results.flatMap(({ outcome }) =>
       outcome.kind === 'changed' ? [outcome.after] : outcome.kind === 'conflict' && outcome.now ? [outcome.now] : []))
 
     const steps = results.flatMap(({ issue, outcome }) =>
@@ -73,9 +76,10 @@ export function runChange(client: QueryClient, { project, issues, change, signal
  * Show what bd reported at once, then load everything again. Without the first step a second
  * change made right away would be compared with the old values, and refused as outdated.
  */
-async function refresh(client: QueryClient, project: string, states: readonly IssueState[]) {
+async function refresh(client: QueryClient, project: string, change: IssueChange, states: readonly IssueState[]) {
   await showValues(client, project, states)
   void invalidateProjectData(client, project)
+  if (movesIssues(change)) void refreshMentioned(client, project)
 }
 
 type Values = Pick<IssueState, 'id' | 'status' | 'priority' | 'assignee' | 'labels'>
@@ -150,6 +154,6 @@ export async function undoChange(client: QueryClient, { id: entryId }: ChangeEnt
     undoing.delete(entryId)
   }
   useChangeHistory.getState().settle(entryId, new Set([...result.undone, ...result.changedSince]))
-  await refresh(client, project.path, states)
+  await refresh(client, project.path, change, states)
   return result
 }

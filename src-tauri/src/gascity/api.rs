@@ -19,6 +19,22 @@ pub(crate) struct ApiCity {
     pub error: Option<String>,
 }
 
+/// `status` is missing when no complete answer came back.
+#[derive(Debug)]
+pub(crate) struct ApiError {
+    pub status: Option<u16>,
+    pub message: String,
+}
+
+impl From<String> for ApiError {
+    fn from(message: String) -> Self {
+        Self {
+            status: None,
+            message,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct Api {
     client: reqwest::Client,
@@ -36,6 +52,32 @@ impl Api {
         let what = path.last().copied().unwrap_or("supervisor");
         self.send(what, self.request(Method::GET, path, query, None)?)
             .await
+            .map_err(|error| error.message)
+    }
+
+    /// One change to a city. Never repeated on its own: after a timeout nobody knows whether
+    /// it arrived, and the message says so.
+    pub(crate) async fn post(
+        &self,
+        city: &str,
+        path: &[&str],
+        query: &[(&str, &str)],
+        body: Option<&Value>,
+    ) -> Result<Value, ApiError> {
+        let mut full = vec!["v0", "city", city];
+        full.extend(path);
+        let request = self
+            .request(Method::POST, &full, query, body)
+            .map_err(ApiError::from)?;
+        let what = path.last().copied().unwrap_or("supervisor");
+        self.send(what, request).await.map_err(|mut error| {
+            if error.status.is_none() {
+                error
+                    .message
+                    .push_str(". It may have arrived all the same, so check before you try again.");
+            }
+            error
+        })
     }
 
     fn request(
@@ -71,7 +113,7 @@ impl Api {
     }
 
     /// Sends a request and reads the answer or the reason in its Problem Details.
-    async fn send(&self, what: &str, request: Request) -> Result<Value, String> {
+    async fn send(&self, what: &str, request: Request) -> Result<Value, ApiError> {
         let mut response = self.client.execute(request).await.map_err(|error| {
             if error.is_timeout() {
                 format!("{what}: the supervisor took too long to answer")
@@ -87,7 +129,7 @@ impl Api {
             .map_err(|_| format!("{what}: the answer was cut off"))?
         {
             if body.len() + chunk.len() > MAX_RESPONSE {
-                return Err(format!("{what}: the answer was too large"));
+                return Err(format!("{what}: the answer was too large").into());
             }
             body.extend_from_slice(&chunk);
         }
@@ -98,9 +140,12 @@ impl Api {
                 .and_then(|value| value.get("detail").or_else(|| value.get("title")))
                 .and_then(Value::as_str)
                 .unwrap_or("request refused");
-            return Err(format!("{what}: {reason} ({status})"));
+            return Err(ApiError {
+                status: Some(status.as_u16()),
+                message: format!("{what}: {reason} ({status})"),
+            });
         }
-        value.ok_or_else(|| format!("{what}: the answer was not JSON"))
+        value.ok_or_else(|| format!("{what}: the answer was not JSON").into())
     }
 
     pub(crate) async fn city(

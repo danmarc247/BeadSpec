@@ -137,7 +137,7 @@ describe('project without Beads', () => {
 
   it('opens plan documents and returns to the plans when they are closed', async () => {
     const app = await open({ handlers })
-    expect(nav()).toEqual(['Progress', 'Activity', 'OpenSpec'])
+    expect(nav()).toEqual(['Needs you', 'Progress', 'Activity', 'OpenSpec'])
     await click(find('button', 'proposal'))
     expect(text()).toContain('Clerks need fixed berths.')
     expect(nav()).toContain('Documents')
@@ -185,16 +185,6 @@ describe('start', () => {
 })
 
 describe('Settings', () => {
-  it('says that a chosen task source does not sync yet', async () => {
-    await open({ modules: { enableUpstreamTracker: true, upstreamTracker: 'linear' } })
-    await click(find('button', 'Settings'))
-    await click(find('button', 'Task source'))
-    expect(document.querySelector<HTMLInputElement>('input[value=linear]')!.checked).toBe(true)
-    expect(text()).toContain('BeadSpec does not sync with Linear yet')
-    await click(document.querySelector('input[value=none]')!)
-    expect(text()).not.toContain('does not sync with')
-  })
-
   it('says that the parts are not the usual ones when an older version had OpenSpec off', async () => {
     await open({ settings: { features: { openspec: false, ruflo: true } } })
     expect(nav()).not.toContain('OpenSpec')

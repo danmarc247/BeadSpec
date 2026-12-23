@@ -3,6 +3,8 @@ import type { GasCityList } from '../../../bindings'
 import { useActiveProject } from '../../../hooks/useProject'
 import { cn } from '../../../lib/cn'
 import { useGitViews } from '../../../stores/moduleSettings'
+import { openSettingsPage } from '../../settings/SettingsDialog'
+import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { Icon } from '../../ui/Icon'
 import { CopyCommand } from '../shared/CopyCommand'
@@ -59,6 +61,10 @@ export function SetupGuide({ gc, unsure }: { gc: GasCityList['gc']; unsure: bool
           <p className="mt-1 text-xs text-(--color-fg-muted)">Agents use your own account with the coding tool, and can cost money while they work.</p>
         </Step>
       </ol>
+      <p className="mt-4 text-sm text-(--color-fg-muted)">
+        Your coding tools can work with BeadSpec too.{' '}
+        <Button variant="link" className="text-sm" onClick={() => openSettingsPage('agents')}>Set up coding agents</Button>
+      </p>
     </Card>
   )
 }

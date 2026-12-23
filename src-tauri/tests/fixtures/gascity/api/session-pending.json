@@ -1,0 +1,19 @@
+{
+ "supported": true,
+ "pending": {
+  "request_id": "tmux-7efa884fd5ae7282",
+  "kind": "approval",
+  "prompt": "Bash: git push origin main\nPush the release branch",
+  "options": [
+   "Yes",
+   "Yes, and don't ask again for: git *",
+   "No"
+  ],
+  "metadata": {
+   "command": "git push origin main",
+   "description": "Push the release branch",
+   "source": "tmux",
+   "tool_name": "Bash"
+  }
+ }
+}

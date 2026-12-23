@@ -12,7 +12,7 @@ import { ExternalLink, LineCounts, Note, Problem } from './parts'
 import { PatchView } from './PatchView'
 import { shortHash } from './reasons'
 import { SymbolLinks } from './SymbolLinks'
-import { visibleText } from './visibleText'
+import { visibleText } from '../../lib/visibleText'
 import { asTraceError, useCommitFiles, useCommitPatch, usePullRequestDiff } from './useTrace'
 
 interface DiffPageProps {

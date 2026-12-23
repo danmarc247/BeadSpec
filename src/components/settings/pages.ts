@@ -27,7 +27,7 @@ export const SETTINGS_PAGES = {
   capture: { title: 'Quick Capture', summary: 'Write down an issue from any program.', icon: 'Keyboard', Page: QuickCapturePage },
   tools: { title: 'Tools & Updates', summary: 'The programs BeadSpec works with.', icon: 'Package', group: 'Connections', Page: ToolsPage },
   sources: { title: 'Task source', summary: 'Where else your team keeps track of work.', icon: 'Ticket', group: 'Connections', Page: TaskSourcePage },
-  agents: { title: 'Coding agents', summary: 'What an agent may do with BeadSpec.', icon: 'Bot', group: 'Connections', Page: CodingAgentsPage },
+  agents: { title: 'Coding agents', summary: 'Let Claude Code, Codex and others work with your issues and plans.', icon: 'Bot', group: 'Connections', Page: CodingAgentsPage },
   paths: { title: 'Binary Paths', summary: 'Only needed when BeadSpec does not find a program by itself.', icon: 'Wrench', group: 'Advanced', Page: BinaryPathsPage },
 } satisfies Record<string, SettingsPage>
 

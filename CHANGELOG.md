@@ -5,6 +5,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- **Two more themes:** OLED black (the dark theme on pure black) and Cream (light, on a warm background)
 - **New issue form** in the main window, with description, type, priority, assignee, labels, parent and OpenSpec change. Drafts are kept, and issues with a similar title are shown
 - **Command palette:** reaches every view, setting and issue action, shows what you used last, and says why something is unavailable
 - **Change several issues at once**, with a preview, progress, a result per issue and a retry for what failed
@@ -13,6 +14,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Code changes:** issues and OpenSpec changes show their commits and pull requests, the reason each one is linked, and the changed lines. Commits work offline; pull requests need the GitHub CLI. Changed functions link to their impact and code flows in GitNexus
 
 ### Changed
+- New installations start with the dark theme instead of following the system. A theme you chose stays
 - Quick Capture shows the project it adds to, and keeps your text when you close it or saving fails
 - The list of commits moved from the Activity tab to the new Code changes tab
 

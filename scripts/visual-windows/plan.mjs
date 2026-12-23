@@ -84,7 +84,7 @@ export function appDataFiles({ theme, project }) {
         theme,
         // Builds without BEADSPEC_NO_DESKTOP_HOOKS register this shortcut. No keyboard has F24.
         quickCaptureShortcut: 'CmdOrCtrl+Alt+Shift+F24',
-        notificationPrefs: { assignment: false, unblock: false, comment: false, globalMute: true },
+        notificationPrefs: { enabled: false },
       },
     },
     'app.json': project ? { 'last-active-project': project } : {},

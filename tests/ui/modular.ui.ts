@@ -20,9 +20,9 @@ test.describe('Parts of the app and roles', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: 'Your view' })).toBeVisible()
 
-    // Upstream task source defaults to None (always works)
+    // The issue tracker is off until someone wants one
     await dialog.getByRole('button', { name: 'Task source' }).click()
-    await expect(dialog.getByRole('radio', { name: 'None' })).toBeChecked()
+    await expect(dialog.getByRole('switch', { name: 'Issue tracker' })).toHaveAttribute('aria-checked', 'false')
     await dialog.getByRole('button', { name: 'Your view' }).click()
 
     await dialog.getByRole('switch', { name: 'OpenSpec' }).click()
@@ -154,7 +154,7 @@ test.describe('Parts of the app and roles', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Close settings' }).click()
     const before = (await commandsAsked(page)).length
 
-    for (const view of ['All', 'Focus', 'Ready', 'Progress', 'Health', 'Activity', 'OpenSpec', 'Gas City']) {
+    for (const view of ['Needs you', 'All', 'Focus', 'Ready', 'Progress', 'Health', 'Activity', 'OpenSpec', 'Gas City']) {
       await openView(page, view)
       if (view === 'All') await issueRow(page, ISSUE.title).click()
       await expect(page.locator('main, [data-tour], [role=tab], h1, h2, h3').first()).toBeVisible()
