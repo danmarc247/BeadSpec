@@ -126,10 +126,10 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     bdFormulaPour: () => 'Created harbor-w01 and 4 child issues',
     bdHumanList: () => {
       needsBd()
-      return JSON.stringify(project.labelled('human').map(({ id, title, description }) => ({ id, title, prompt: description })))
+      return JSON.stringify(project.labelled('human').filter(t => t.status !== 'closed').map(({ id, title, description }) => ({ id, title, description })))
     },
-    bdHumanRespond: (_projectId, id, body) => { project.comment(id, body); project.removeLabel(id, 'human'); return '' },
-    bdHumanDismiss: (_projectId, id) => { project.removeLabel(id, 'human'); return '' },
+    bdHumanRespond: (_projectId, id, body) => { project.comment(id, body); project.setField(id, 'status', 'closed'); return '' },
+    bdHumanDismiss: (_projectId, id) => { project.setField(id, 'status', 'closed'); return '' },
 
     // Ruflo
     rufloVersionProbe: () => { needsRuflo(); return 'ruflo 3.1.0' },

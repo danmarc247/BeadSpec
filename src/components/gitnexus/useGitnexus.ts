@@ -1,10 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { listen } from '@tauri-apps/api/event'
 import type { GitnexusAnalyzeProgress, GitnexusStatus } from '../../bindings'
 import { getGitnexusStatus, runGitnexusAnalyze } from '../../ipc'
 import { useToast } from '../ui/useToast'
-import { clearSymbolCache } from '../task-detail/SymbolMentionMark'
 import { asGitnexusError } from './errors'
 
 export function useGitnexusStatus(project: string | null) {
@@ -36,11 +35,16 @@ export function useGitnexusAnalyze(project: string) {
 export function useGitnexusSync(project: string | null) {
   const client = useQueryClient()
   const { toast } = useToast()
-  const indexedAt = useGitnexusStatus(project).data?.indexed_at
+  const status = useGitnexusStatus(project).data
+  const index = status && `${project}\n${status.indexed_at ?? 'none'}`
+  const lastIndex = useRef<string>(undefined)
 
+  // Names marked in issue text are kept for a while. Look them up again once the index changed.
   useEffect(() => {
-    if (project) clearSymbolCache(project)
-  }, [project, indexedAt])
+    if (index === undefined || index === lastIndex.current) return
+    if (lastIndex.current !== undefined) void client.invalidateQueries({ queryKey: ['symbol-hits', project] })
+    lastIndex.current = index
+  }, [client, project, index])
 
   useEffect(() => {
     if (!project) return
