@@ -138,7 +138,7 @@ function BinaryPathsSection({ settings, updateSettings }: SectionProps) {
     <div>
       <SectionHeader title="Binary Paths" />
       <div className="px-6 py-4 grid grid-cols-2 gap-4">
-        {(['bd', 'openspec', 'ruflo'] as const).map(key => (
+        {(['bd', 'openspec', 'ruflo', 'gitnexus'] as const).map(key => (
           <label key={key} className="flex flex-col gap-1">
             <span className="text-xs text-(--color-fg-muted) font-mono">{key}</span>
             <input

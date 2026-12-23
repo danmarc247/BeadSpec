@@ -357,13 +357,11 @@ function DetailsTab({
     <div className="flex flex-col divide-y divide-(--color-border)">
       {/* Description section */}
       <div className="p-5">
-        <div className="text-xs font-semibold uppercase tracking-wide text-(--color-fg-subtle) mb-3">
-          Description
-        </div>
         <DescriptionEditor
+          key={`${project}:${task.id}`}
           taskId={task.id}
           project={project}
-          initialContent={task.description}
+          description={task.description}
           onOpenImpact={(symbol) => {
             setInnerSubTab(paneId, task.id, "impact")
             setState({ impactSymbol: symbol })

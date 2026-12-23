@@ -11,7 +11,7 @@ const CHOICES = {
   ],
   theme: ['dark', 'light', 'system'],
   density: ['default', 'compact', 'comfortable'],
-  gitnexus: ['fresh', 'stale', 'off'],
+  gitnexus: ['fresh', 'stale', 'off', 'unindexed', 'broken'],
   openspec: ['on', 'off'],
   ruflo: ['on', 'off'],
   shortcut: ['free', 'taken'],

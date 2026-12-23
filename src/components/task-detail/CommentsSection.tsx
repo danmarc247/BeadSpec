@@ -3,9 +3,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import type { HistoryEntry } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
+import { useTextDraft } from '../../stores/textDrafts'
+import { useModifierLabel } from '../shortcuts/ShortcutProvider'
 import { useToast } from '../ui/useToast'
-import { useEditor, EditorContent } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 
@@ -28,15 +28,8 @@ export function CommentsSection({ taskId, project }: Props) {
   const { toast } = useToast()
   const queryClient = useQueryClient()
 
-  const editor = useEditor({
-    extensions: [StarterKit],
-    content: '',
-    editorProps: {
-      attributes: {
-        class: 'prose prose-sm prose-invert max-w-none min-h-12 outline-none p-0',
-      },
-    },
-  })
+  const [draft, setDraft] = useTextDraft(`comment\n${project}\n${taskId}`)
+  const modifier = useModifierLabel()
 
   const { data: history = [] } = useQuery<HistoryEntry[]>({
     queryKey: ['task-history', project, taskId],
@@ -48,12 +41,11 @@ export function CommentsSection({ taskId, project }: Props) {
   const comments = history.filter(e => e.entry_type === 'comment')
 
   const submit = async () => {
-    if (!editor || editor.isEmpty) return
-    const html = editor.getText()
+    if (submitting || !draft.trim()) return
     setSubmitting(true)
     try {
-      await unwrap(commands.addComment(project, taskId, html))
-      editor.commands.clearContent()
+      await unwrap(commands.addComment(project, taskId, draft))
+      setDraft('')
       queryClient.invalidateQueries({ queryKey: ['task-history', project, taskId] })
     } catch (e) {
       toast(`Failed to add comment: ${e}`)
@@ -91,23 +83,21 @@ export function CommentsSection({ taskId, project }: Props) {
 
       {/* Composer */}
       <div className="flex gap-2 mt-2">
-        <div
-          onClick={() => editor?.commands.focus()}
-          onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit() }}
-          className="relative flex-1 min-h-12 max-h-32 overflow-y-auto bg-(--color-surface-hi) border border-(--color-border-strong) focus-within:border-blue-500 rounded-lg px-3 py-2 text-sm text-(--color-fg) cursor-text transition-colors"
-        >
-          <EditorContent editor={editor} />
-          {editor?.isEmpty && (
-            <div className="text-(--color-fg-subtle) pointer-events-none absolute top-2 left-3">
-              Add a comment… (⌘Enter to submit)
-            </div>
-          )}
-        </div>
+        <textarea
+          aria-label="Add a comment"
+          rows={2}
+          value={draft}
+          readOnly={submitting}
+          onChange={e => setDraft(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) void submit() }}
+          placeholder={`Add a comment… (${modifier}+Enter to send)`}
+          className="min-h-12 max-h-32 flex-1 resize-y rounded-lg border border-(--color-border-strong) bg-(--color-surface-hi) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)"
+        />
         <Button
           variant="primary"
           size="sm"
           onClick={submit}
-          disabled={submitting || !editor || editor.isEmpty}
+          disabled={submitting || !draft.trim()}
           className="px-3 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-xs rounded-lg transition-colors self-end"
         >
           {submitting ? '…' : 'Send'}

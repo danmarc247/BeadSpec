@@ -1,0 +1,11 @@
+
+  GitNexus Context (1.6.12)
+file:///opt/gitnexus/node_modules/gitnexus/dist/core/lbug/pool-adapter.js:592
+    return new Error(`LadybugDB unavailable for ${repoId}. Another process may be rebuilding the index. ` +
+           ^
+
+Error: LadybugDB unavailable for /work/repo/.gitnexus/lbug. Another process may be rebuilding the index. Retry later. (Runtime exception: Couldn't replay shadow pages under read-only mode. Please re-open the database with read-write mode to replay shadow pages.)
+    at ladybugUnavailableError (file:///opt/gitnexus/node_modules/gitnexus/dist/core/lbug/pool-adapter.js:592:12)
+    at doInitLbug (file:///opt/gitnexus/node_modules/gitnexus/dist/core/lbug/pool-adapter.js:736:23)
+
+Node.js v26.15.1

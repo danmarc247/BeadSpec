@@ -2,7 +2,11 @@ import { useState, useCallback, useEffect } from 'react'
 import { commands, unwrap } from '../../ipc'
 import type { CommandOutput } from '../../bindings'
 import { useActiveProject } from '../../hooks/useProject'
+import { useViewFilters } from '../../hooks/useViewFilters'
+import { NoMatches } from '../filters/NoMatches'
+import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { renderWithChips } from '../shared/issueChips'
+import { formulaFacts, formulaFilters } from './formulaFilters'
 import { parseFormulaList } from './types'
 import type { Formula } from './types'
 import { Button } from '../ui/Button'
@@ -34,25 +38,21 @@ function FormulaCard({ formula, isPouring, pourResult, onPour }: FormulaCardProp
     : null
 
   return (
-    <div className="border border-(--color-border) rounded-lg bg-(--color-surface) overflow-hidden">
+    <div data-formula={formula.name} className="border border-(--color-border) rounded-lg bg-(--color-surface) overflow-hidden">
       <div className="px-4 py-3 flex items-start gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-(--color-fg) font-mono">{formula.name}</p>
           {formula.description && (
             <p className="text-xs text-(--color-fg-muted) mt-0.5 leading-4">{formula.description}</p>
           )}
+          <p className="text-xs text-(--color-fg-muted) mt-1.5">{formulaFacts(formula)}</p>
         </div>
         <Button
           variant="secondary"
           size="xs"
           onClick={() => onPour(formula.name)}
           disabled={isPouring}
-          className={[
-            'flex-shrink-0 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors',
-            isPouring
-              ? 'bg-(--color-surface-hi) text-(--color-fg-subtle) border-(--color-border-strong) cursor-not-allowed'
-              : 'bg-blue-900/30 text-blue-300 border-blue-800/40 hover:bg-blue-800/50 hover:text-blue-200',
-          ].join(' ')}
+          className="shrink-0 border-(--color-accent) bg-(--color-accent)/10 px-3 hover:bg-(--color-accent)/20"
         >
           {isPouring && ownResult === null ? 'Waiting…' : 'Pour'}
         </Button>
@@ -89,6 +89,18 @@ function FormulaCard({ formula, isPouring, pourResult, onPour }: FormulaCardProp
 
 export function FormulasBrowser() {
   const project = useActiveProject()
+  if (!project) {
+    return (
+      <div className="h-full flex items-center justify-center">
+        <p className="text-(--color-fg-muted) text-sm">No project connected. Open a project first.</p>
+      </div>
+    )
+  }
+  // The key drops the list, a running request and an open dialog of the previous project.
+  return <ProjectFormulas key={project} project={project} />
+}
+
+function ProjectFormulas({ project }: { project: string }) {
   const [formulas, setFormulas] = useState<Formula[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [rawErrorOutput, setRawErrorOutput] = useState<string | null>(null)
@@ -97,9 +109,9 @@ export function FormulasBrowser() {
   const [pendingPour, setPendingPour] = useState<string | null>(null)
   const [pourResult, setPourResult] = useState<PourResult | null>(null)
   const [hasLoaded, setHasLoaded] = useState(false)
+  const view = useViewFilters('formulas', formulaFilters, formulas)
 
   const loadFormulas = useCallback(async () => {
-    if (!project) return
     setIsLoading(true)
     setRawErrorOutput(null)
     setBdNotFound(false)
@@ -107,7 +119,7 @@ export function FormulasBrowser() {
 
     try {
       const stdout = await unwrap(commands.bdFormulaList(project))
-      const { formulas: parsed, parseError: pe } = parseFormulaList(stdout)
+      const { formulas: parsed, parseError: pe } = parseFormulaList(stdout, project)
       setFormulas(parsed)
       if (pe) {
         setRawErrorOutput(stdout || 'Could not parse formula list JSON')
@@ -127,10 +139,10 @@ export function FormulasBrowser() {
 
   // Load on mount / project change
   useEffect(() => {
-    if (project && !hasLoaded) {
+    if (!hasLoaded) {
       loadFormulas()
     }
-  }, [project, hasLoaded, loadFormulas])
+  }, [hasLoaded, loadFormulas])
 
   const handlePourRequest = useCallback((name: string) => {
     setPendingPour(name)
@@ -138,7 +150,7 @@ export function FormulasBrowser() {
   }, [])
 
   const handlePourConfirm = useCallback(async () => {
-    if (!project || !pendingPour) return
+    if (!pendingPour) return
     const name = pendingPour
     setPendingPour(null)
     setIsPouring(true)
@@ -162,14 +174,6 @@ export function FormulasBrowser() {
     setPendingPour(null)
   }, [])
 
-  if (!project) {
-    return (
-      <div className="h-full flex items-center justify-center">
-        <p className="text-(--color-fg-subtle) text-sm">No project connected. Open a project first.</p>
-      </div>
-    )
-  }
-
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Confirmation dialog */}
@@ -185,7 +189,7 @@ export function FormulasBrowser() {
       <div className="flex items-center justify-between px-5 py-4 border-b border-(--color-border) flex-shrink-0">
         <div>
           <h2 className="text-base font-semibold text-(--color-fg)">Formulas</h2>
-          <p className="text-xs text-(--color-fg-subtle) mt-0.5">Pour bd formulas into the connected project</p>
+          <p className="text-xs text-(--color-fg-muted) mt-0.5">Pour bd formulas into the connected project</p>
         </div>
         <Button
           variant="secondary"
@@ -202,6 +206,8 @@ export function FormulasBrowser() {
           {isLoading ? 'Loading…' : 'Refresh'}
         </Button>
       </div>
+
+      <ViewFilterBar view={view} />
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto px-5 py-4">
@@ -238,9 +244,11 @@ export function FormulasBrowser() {
               Formulas will appear here when your project has any configured.
             </p>
           </div>
+        ) : view.rows.length === 0 ? (
+          <NoMatches view={view} />
         ) : (
           <div className="space-y-2">
-            {formulas.map(formula => (
+            {view.rows.map(formula => (
               <FormulaCard
                 key={formula.name}
                 formula={formula}

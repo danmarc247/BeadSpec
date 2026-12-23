@@ -72,7 +72,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `changes` | Number of extra generated OpenSpec changes, such as `300` |
 | `requirements` | Adds an OpenSpec change with this many requirements, such as `500` |
 | `delay` | Milliseconds added to every backend command |
-| `gitnexus` | `fresh`, `stale`, `off` |
+| `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild) |
 | `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `ruflo` | `on`, `off` |
 | `actor` | Name used by the Focus view (`me`) |
