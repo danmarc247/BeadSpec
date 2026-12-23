@@ -6,7 +6,7 @@ Both are off-by-default in new installations... actually both default to **on** 
 
 ## Enabling and disabling
 
-Open **Settings → Features** to toggle each integration independently:
+Open **Settings → Your view** to toggle each integration independently:
 
 - **OpenSpec integration** — shows the Changes view, OpenSpec doc tabs in the workspace, import/validate controls, and task progress panels.
 - **Ruflo integration** — shows the Ruflo memory panel and Ruflo filter chips in the task list.

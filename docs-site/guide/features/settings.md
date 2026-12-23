@@ -1,60 +1,32 @@
 # Settings
 
-Open Settings via **BeadSpec → Settings** (macOS) or **File → Settings** (Windows/Linux), or press `⌘,` / `Ctrl+,`.
+Open Settings with the gear in the top right, or press `⌘,` / `Ctrl+,`. On macOS it is also in the menu **BeadSpec → Settings**, on Windows and Linux in **File → Settings**.
 
-![Settings dialog showing Features toggles and Binary Paths](/screenshots/settings.png)
+![Settings with the list of pages and the page Your view](/screenshots/settings.png)
 
-## Features
+The pages are on the left. **Search** above them finds a setting by its name or by a related word, such as "dark" for the theme, and leads you to it. The command palette finds every setting too. Changes take effect at once; there is nothing to save.
 
-Toggle optional integrations on or off. Changes take effect immediately.
+## Your view
 
-| Setting | Description |
+Choose what fits your work:
+
+| Choice | What you see |
 |---|---|
-| OpenSpec integration | Enables the Changes view, OpenSpec doc tabs, and import/validate controls |
-| Ruflo integration | Enables the Ruflo memory panel and Ruflo filter chips |
+| For project managers | Plans, progress and decisions, in plain words and without code |
+| For developers | Everything, also Git, code flows and what a change can affect |
 
-Both are enabled by default. If the corresponding binary is not found, BeadSpec degrades gracefully — see [Integrations](/guide/integrations).
+The choice only sets the switches below and the wording of the help. You can change each part afterwards, and **Use the usual parts again** goes back.
 
-**Issue tracker** is off at first and belongs to the open project — see [Issue Trackers](/guide/features/issue-trackers).
-
-## Integrations
-
-| Setting | Description |
+| Part | Description |
 |---|---|
-| Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off by default. See [MCP server](/guide/mcp-server) |
+| OpenSpec | Plans, their specs and tasks, in the OpenSpec view and in issues |
+| Gas City | Teams of coding agents and what they work on |
+| Git & PR / Code views | Code flows, code changes, impact, pull request reviews and branch labels |
+| Ruflo integration | What coding agents noted down, in Memory and next to an issue |
 
-## Agents & Environments
+Switching a part off only hides it. If a program that a part needs is not found, BeadSpec says so where it matters; see [Integrations](/guide/integrations).
 
-**Coding agents** sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with your issues and plans. See [Coding agents](/guide/coding-agents).
-
-## Binary Paths
-
-Override the path BeadSpec uses to find each CLI tool. Leave blank to use auto-detection from `PATH`.
-
-| Field | Notes |
-|---|---|
-| `bd` | Required for all writes. BeadSpec shows a setup dialog if not found. |
-| `openspec` | Required for OpenSpec integration features. |
-| `ruflo` | Required for Ruflo integration features. |
-| `dolt` | Used for recovery diagnostics where applicable. Beads owns its database runtime. **Changing this path requires an app restart.** |
-
-Click inside a field and type the full path (e.g. `/usr/local/bin/bd`).
-
-## Identity
-
-| Setting | Description |
-|---|---|
-| Actor | Your username — used by the Focus view to show "your" tasks. Default: `me`. |
-
-Set this to match your `bd` username so that **Focus** view filters correctly.
-
-## Quick Capture
-
-| Setting | Description |
-|---|---|
-| Shortcut | The global keyboard shortcut for the Quick Capture window. Default: `⌘⇧N` / `Ctrl+Shift+N` |
-
-Type a new shortcut in the field and click away (or press `Tab`) to save it. If the shortcut conflicts with another app, a red error message will appear and the old shortcut will remain active.
+**Your name** is the name written in the issues. **Focus** lists what is assigned to it, so use the same name as in `bd`. It is `me` at first.
 
 ## Appearance
 
@@ -66,7 +38,7 @@ Type a new shortcut in the field and click away (or press `Tab`) to save it. If 
 
 Zoom can also be changed with `⌘+` / `⌘-` / `⌘0` (macOS) or `Ctrl+` / `Ctrl-` / `Ctrl+0` (Windows/Linux).
 
-## Tooltips
+### Tooltips
 
 | Setting | Description |
 |---|---|
@@ -82,3 +54,40 @@ Messages in the app about finished work. They need Live. See [Notifications](/gu
 | Tell me when work is finished | Show messages and add them to the list under the bell |
 | Issues | When someone else or an agent closes an issue |
 | Plans and specs | When all tasks of an OpenSpec plan are done, or the plan is closed |
+
+## Quick Capture
+
+| Setting | Description |
+|---|---|
+| Shortcut | The global keyboard shortcut for the Quick Capture window. Default: `⌘⇧N` / `Ctrl+Shift+N` |
+
+Type a new shortcut in the field and click away (or press `Tab`) to save it. If the shortcut conflicts with another app, a red error message will appear and the old shortcut will remain active.
+
+## Tools & Updates
+
+Shows which programs are installed where your project lives, with their versions. It can install and update them; you see the exact command first.
+
+## Task source
+
+**Issue tracker** is off at first and belongs to the open project. See [Issue Trackers](/guide/features/issue-trackers).
+
+## Coding agents
+
+Sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with your issues and plans. See [Coding agents](/guide/coding-agents).
+
+| Setting | Description |
+|---|---|
+| Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off at first. See [MCP server](/guide/mcp-server) |
+
+## Binary Paths
+
+Override the path BeadSpec uses to find each CLI tool. Leave blank to use auto-detection from `PATH`.
+
+| Field | Notes |
+|---|---|
+| `bd` | Required for all writes. BeadSpec shows a setup dialog if not found. |
+| `openspec` | Required for OpenSpec integration features. |
+| `ruflo` | Required for Ruflo integration features. |
+| `dolt` | Used for recovery diagnostics where applicable. Beads owns its database runtime. **Changing this path requires an app restart.** |
+
+Click inside a field and type the full path (e.g. `/usr/local/bin/bd`).

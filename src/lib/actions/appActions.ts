@@ -42,6 +42,7 @@ const city = (tab: string, label: string, icon: IconName) => subView('gascity', 
 
 const SUB_VIEWS: SimpleAction[] = [
   subView('health', 'checks', 'Health: checks', 'Stethoscope', { healthTab: 'checks' }),
+  subView('health', 'findings', 'Health: worker findings', 'SearchCheck', { healthTab: 'findings' }),
   subView('health', 'formulas', 'Health: formulas', 'FlaskConical', { healthTab: 'formulas' }),
   subView('health', 'sessions', 'Health: sessions', 'History', { healthTab: 'sessions' }),
   subView('health', 'reviews', 'Health: reviews', 'ListChecks', { healthTab: 'reviews' }),

@@ -62,6 +62,22 @@ for (const theme of THEMES) {
       expect((await auditRegionContrast(page, '[data-tour=settings]')).failures).toEqual([])
     })
 
+    test('renders Health and a failed start with accessible contrast', async ({ page, openDemo }) => {
+      await openDemo({ theme })
+      await openView(page, 'Health')
+      await expect(page.getByText('checks found something to look at')).toBeVisible()
+      for (const details of await page.locator('[data-tour=health-checks] summary').all()) await details.click()
+      const health = await auditRegionContrast(page, '[data-tour=health-checks]')
+      expect(health.checked).toBeGreaterThan(20)
+      expect(health.failures).toEqual([])
+
+      await openDemo({ theme, scenario: 'connect-error' })
+      await page.getByText('Technical details').click()
+      const failed = await auditRegionContrast(page, '[data-tour=connection-failed]')
+      expect(failed.checked).toBeGreaterThan(8)
+      expect(failed.failures).toEqual([])
+    })
+
     test('renders the coding agents and a change with accessible contrast', async ({ page, openDemo }) => {
       for (const agents of ['mixed', 'no-server']) {
         await openDemo({ theme, agents })

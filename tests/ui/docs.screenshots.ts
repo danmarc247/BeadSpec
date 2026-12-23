@@ -112,7 +112,7 @@ const SHOTS: Shot[] = [
     name: 'health-checks',
     prepare: async page => {
       await openView(page, 'Health')
-      await expect(page.getByRole('heading', { name: 'Beads connection' })).toBeVisible()
+      await expect(page.getByText('checks found something to look at')).toBeVisible()
     },
   },
   {

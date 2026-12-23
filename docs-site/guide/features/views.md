@@ -25,13 +25,13 @@ A tabbed panel with two sub-views:
 - **Stale** — `bd stale` (inactive issues)
 - **Orphans** — `bd orphans` (broken dependencies)
 
-Checks run automatically when you open the Health view and can be re-run manually with the **Re-run** button.
+Checks run automatically when you open the Health view and again with **Check again**.
 
 **Formulas** — lists `bd` workflow formulas available for the connected project. Click **Pour** next to a formula to run it. A confirmation dialog appears before any formula is executed; output (stdout/stderr) is shown inline after the pour.
 
 ## OpenSpec (Changes)
 
-> **Optional.** Requires the `openspec` CLI and **Settings → Features → OpenSpec integration** enabled. If OpenSpec is disabled or not installed, this view does not appear in the navigation.
+> **Optional.** Requires the `openspec` CLI and **Settings → Your view → OpenSpec** enabled. If OpenSpec is disabled or not installed, this view does not appear in the navigation.
 
 Browse in-flight and archived change proposals from your project's `openspec/changes/` directory. Click a change to open its artifacts (proposal, spec, design, tasks) as read-only tabs in the workspace. Task completion status is pulled live from the Beads database.
 
@@ -39,6 +39,6 @@ See [Integrations → OpenSpec](/guide/integrations#openspec) for more detail.
 
 ## Issue tracker
 
-> **Optional.** Appears under the name of your tracker when **Settings → Issue tracker** is on.
+> **Optional.** Appears under the name of your tracker when **Settings → Task source → Issue tracker** is on.
 
 Shows which bead belongs to which issue in Linear, Jira, GitHub or GitLab. See [Issue Trackers](/guide/features/issue-trackers).

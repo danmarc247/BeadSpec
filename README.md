@@ -92,7 +92,7 @@ This work is by the upstream author, Dean Hart. It was finished after v0.1.4.
 | **Processes** | Execution flows from a GitNexus index. Requires GitNexus |
 | **Health → Sessions** | Ruflo session snapshots |
 | **Health → Reviews** | Captured code reviews, grouped by branch |
-| **Health → Checks → Worker findings** | Issues filed by background workers |
+| **Health → Worker findings** | Issues filed by background workers |
 
 #### More context on issues and specs
 
@@ -161,7 +161,7 @@ BeadSpec is a frontend. The `bd` CLI remains the source of truth — BeadSpec us
 
 ### Optional integrations
 
-Each requires the corresponding CLI tool. OpenSpec and Ruflo can be toggled in **Settings → Features**.
+Each requires the corresponding CLI tool. OpenSpec and Ruflo can be toggled in **Settings → Your view**.
 
 | Integration | Adds |
 |---|---|
@@ -225,7 +225,7 @@ If BeadSpec can't find `bd` on launch, a setup dialog appears where you can spec
 
 2. Launch BeadSpec and open the project folder when prompted.
 
-3. Open **bd Health** to see read/write transport and live-update status. Choose **Enable live updates** to opt this project into journaling; BeadSpec does not change journal settings automatically. Without journaling, complete refreshes run every 30 seconds and on focus or manual refresh.
+3. Open **Health → Checks** to see read/write transport and live-update status. Choose **Turn on live updates** to opt this project into journaling; BeadSpec does not change journal settings automatically. Without journaling, complete refreshes run every 30 seconds and on focus or manual refresh.
 
 4. Your issues, dependencies, and views appear immediately. Use `bd` in the terminal for scripting and automation; use BeadSpec for visual work.
 

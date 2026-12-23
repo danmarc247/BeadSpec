@@ -1,6 +1,6 @@
 # Ruflo Memory Panel
 
-> **Optional.** Requires the `ruflo` CLI and **Settings → Features → Ruflo integration** enabled. If Ruflo is not installed, this panel does not appear.
+> **Optional.** Requires the `ruflo` CLI and **Settings → Your view → Ruflo integration** enabled. If Ruflo is not installed, this panel does not appear.
 
 The Ruflo memory panel lets you search and review memories stored by the `ruflo` agent tooling, directly inside BeadSpec.
 
@@ -18,7 +18,7 @@ When Ruflo is enabled, filter chips for Ruflo-tagged labels appear in the task l
 
 ## Enabling / disabling
 
-Toggle Ruflo in **Settings → Features → Ruflo integration**. The panel hides immediately when the toggle is off and reappears when re-enabled (provided the binary is available).
+Toggle Ruflo in **Settings → Your view → Ruflo integration**. The panel hides immediately when the toggle is off and reappears when re-enabled (provided the binary is available).
 
 ## For more on Ruflo
 

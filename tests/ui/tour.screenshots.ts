@@ -209,8 +209,8 @@ const VIEWS: Stop[] = [
     name: 'health-checks',
     prepare: async page => {
       await openView(page, 'Health')
-      await page.getByRole('button', { name: /^Doctor/ }).click()
-      await expect(page.getByRole('heading', { name: 'Beads connection' })).toBeVisible()
+      await expect(page.getByText('checks found something to look at')).toBeVisible()
+      await page.getByText('What bd doctor answered').click()
     },
   },
   {
@@ -589,7 +589,7 @@ const DIALOGS: Stop[] = [
     query: { scenario: 'bd-missing' },
     prepare: async page => {
       await openView(page, 'Health')
-      await expect(page.getByText('bd CLI not configured')).toBeVisible()
+      await expect(page.getByText('The program bd is missing')).toBeVisible()
     },
   },
   {
