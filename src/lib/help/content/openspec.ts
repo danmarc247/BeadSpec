@@ -1,4 +1,5 @@
 // Own words, checked against `openspec` 2.4.2. OpenSpec is under the MIT licence; nothing is copied from it.
+import { aboutTool, toolFacts } from '../../toolFacts'
 import type { ProductHelp } from '../types'
 
 const DOCS = 'https://github.com/Fission-AI/OpenSpec/blob/main/docs'
@@ -6,10 +7,7 @@ const DOCS = 'https://github.com/Fission-AI/OpenSpec/blob/main/docs'
 export const OPENSPEC_HELP = {
   id: 'openspec',
   name: 'OpenSpec',
-  summary: {
-    manager: 'The plans: what should change and why, written down before it is built.',
-    developer: 'Agreement before code: proposals, requirements and tasks as Markdown in `openspec/`.',
-  },
+  summary: toolFacts('openspec').summary,
   module: 'openspec',
   checked: { version: '2.4.2', date: '2026-12-23' },
   licence: 'MIT',
@@ -19,17 +17,7 @@ export const OPENSPEC_HELP = {
       id: 'openspec.what',
       kind: 'explain',
       title: 'What is OpenSpec?',
-      text: {
-        manager: `OpenSpec keeps two things apart:
-
-- **Specs** describe what the product should do today.
-- **Changes** are plans for something new. Each one says why, what is included and how you can tell that it works.
-
-When a plan is finished, its promises are added to the specs. Reading a plan early is the cheapest moment to change your mind.`,
-        developer: `OpenSpec is a folder layout and a command, \`openspec\`, for agreeing on behaviour before writing code. Everything is Markdown in \`openspec/\`, so you review it like code.
-
-\`specs/\` says what is true now. \`changes/\` holds proposals. Archiving a finished change merges its requirements into the specs.`,
-      },
+      text: aboutTool('openspec'),
       keywords: ['specification', 'plan', 'spec-driven'],
       related: ['openspec.change', 'openspec.spec', 'openspec.requirement'],
       source: { label: 'OpenSpec concepts', url: `${DOCS}/concepts.md` },
