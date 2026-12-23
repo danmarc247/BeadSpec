@@ -28,11 +28,11 @@ describe('motion polish contract', () => {
       expect(source).toContain('motion-reduce:transition-none')
     }
 
-    expect(dialog).toContain('data-[state=open]:zoom-in-95')
-    expect(dialog).toContain('data-[state=closed]:zoom-out-95')
+    expect(dialog).toContain('data-[state=open]:zoom-in-98')
+    expect(dialog).toContain('data-[state=closed]:zoom-out-98')
     expect(popover).toContain('data-[state=open]:slide-in-from-top-2')
     expect(popover).toContain('data-[state=closed]:slide-out-to-top-2')
-    expect(tooltip).toContain('duration-100')
+    expect(tooltip).toContain('duration-(--dur-1)')
   })
 
   it('animates command palette and toast entrance and exit', () => {
@@ -47,8 +47,8 @@ describe('motion polish contract', () => {
 
     expect(useToast).toContain('dismissing?: boolean')
     expect(useToast).toContain('TOAST_EXIT_MS = 150')
-    expect(toast).toContain('animate-in slide-in-from-bottom-2 fade-in-0 duration-200')
-    expect(toast).toContain('animate-out slide-out-to-bottom-2 fade-out-0 duration-150')
+    expect(toast).toContain('animate-in slide-in-from-bottom-2 fade-in-0 duration-(--dur-2)')
+    expect(toast).toContain('animate-out slide-out-to-bottom-2 fade-out-0 duration-(--dur-2)')
   })
 
   it('uses optimistic task and memory mutations with rollback', () => {
