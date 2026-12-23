@@ -11,6 +11,7 @@ use std::time::Duration;
 use base64::Engine as _;
 use sha2::{Digest, Sha256};
 
+use super::names::{COPIES_FOLDER, REMOTE_DATA_FOLDER, SERVER_PROGRAM as SERVER};
 use crate::bd::runner::{spawn_managed_full, ManagedOutput};
 use crate::ssh::SshWorkspace;
 use crate::tools::probe::{is_program, TARGET_PATH_SCRIPT};
@@ -30,7 +31,6 @@ const QUIET: [(&str, &str); 4] = [
     ("PI_OFFLINE", "1"),
     ("DO_NOT_TRACK", "1"),
 ];
-pub const SERVER: &str = "beadspec-mcp";
 const VERSION_TIMEOUT: Duration = Duration::from_secs(8);
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
 const FILE_LIMIT: u64 = 16 * 1024 * 1024;
@@ -108,7 +108,7 @@ pub struct Local {
     pub before_write: std::sync::Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
-pub enum Shell {
+pub(crate) enum Shell {
     Wsl(WslWorkspace),
     Ssh(SshWorkspace),
     /// The same scripts in a shell on this computer.
@@ -119,7 +119,7 @@ pub enum Shell {
     },
 }
 
-pub enum Machine {
+pub(crate) enum Machine {
     Local(Local),
     Shell(Shell),
 }
@@ -142,6 +142,7 @@ impl Local {
         let vars = VARIABLES
             .iter()
             .filter_map(|name| Some(((*name).to_owned(), std::env::var(name).ok()?)))
+            .filter(|(_, value)| !value.trim().is_empty())
             .collect();
         let mut dirs: Vec<PathBuf> =
             std::env::split_paths(&crate::tools::probe::local_path()).collect();
@@ -156,7 +157,7 @@ impl Local {
             vars,
             dirs,
             server,
-            copies: data_dir.join("agent-backups"),
+            copies: data_dir.join(COPIES_FOLDER),
             #[cfg(test)]
             before_write: std::sync::Mutex::default(),
         })
@@ -414,7 +415,6 @@ delete() {
   prepare "$1" "$2" "$3" || return 0
   if rm -f -- "$1" 2>/dev/null; then say ok; else say 'failed The file could not be deleted.'; fi
 }
-copies=$HOME/.local/share/com.beadsspec.app/agent-backups
 PATH="$PATH:$HOME/.opencode/bin"
 new=
 "#;
@@ -437,7 +437,7 @@ impl Shell {
         };
         // The braces make the shell read everything before it starts.
         let script = format!(
-            "{{\n{path}set -- {}\n{TARGET_PATH_SCRIPT}{HELPERS}{script}\nsay done\n}}\n",
+            "{{\n{path}set -- {}\ncopies=\"$HOME/{REMOTE_DATA_FOLDER}/{COPIES_FOLDER}\"\n{TARGET_PATH_SCRIPT}{HELPERS}{script}\nsay done\n}}\n",
             self.kind()
         );
         // Files grow by a third on the way.
@@ -714,7 +714,7 @@ pub(super) mod tests {
     }
 
     /// This computer, and the scripts for the others where there is a shell to run them.
-    pub fn machines(root: &Path) -> Vec<Machine> {
+    pub(crate) fn machines(root: &Path) -> Vec<Machine> {
         vec![
             Machine::Local(local(root)),
             #[cfg(unix)]
@@ -723,7 +723,7 @@ pub(super) mod tests {
     }
 
     #[cfg(unix)]
-    pub fn shell(root: &Path) -> Shell {
+    pub(crate) fn shell(root: &Path) -> Shell {
         std::fs::create_dir_all(root.join("home")).unwrap();
         Shell::Here {
             home: root.join("home"),
