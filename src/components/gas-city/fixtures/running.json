@@ -111,6 +111,21 @@
     "stuck": [
       {
         "at": null,
+        "bead": {
+          "id": "al-di9",
+          "issue_type": "feature",
+          "project_path": "/work/alpha",
+          "rig": "alpha",
+          "status": "in_progress",
+          "title": "Refactor session store"
+        },
+        "detail": "It claimed this bead, then did nothing. Gas City restarts it.",
+        "kind": "claim",
+        "target": null,
+        "title": "alpha/worker-1 is not getting started"
+      },
+      {
+        "at": null,
         "bead": null,
         "detail": "Folder not found: /work/beta",
         "kind": "rig",
@@ -118,7 +133,7 @@
         "title": "Rig beta is missing"
       }
     ],
-    "stuck_total": 1,
+    "stuck_total": 2,
     "suspended": false,
     "unread_mail": 2,
     "uptime_seconds": 76,

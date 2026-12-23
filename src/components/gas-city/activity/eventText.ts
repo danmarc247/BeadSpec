@@ -11,6 +11,8 @@ const SENTENCES: Record<string, (subject: string) => string> = {
   'session.stopped': name => `${name} stopped`,
   'session.crashed': name => `${name} crashed`,
   'session.quarantined': name => `${name} kept failing, so Gas City stopped restarting it`,
+  'session.drain_acked_with_assigned_work': name => `${name} stopped with work left`,
+  'execution.step_stalled': () => 'An agent claimed a bead but did not start on it',
   'controller.started': () => 'The city started',
   'controller.stopped': () => 'The city stopped',
   'mail.sent': () => 'Mail sent',
@@ -29,6 +31,7 @@ const ICONS: Record<string, IconName> = {
   mail: 'Mail',
   bead: 'CircleDot',
   convoy: 'Truck',
+  execution: 'Workflow',
 }
 
 /** One event in words. Unknown kinds keep their name, so a newer gc loses nothing. */

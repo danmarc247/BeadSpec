@@ -396,6 +396,7 @@ impl Reader<'_> {
             .get("bead")
             .or_else(|| payload.get("message"))
             .and_then(|bead| self.bead_from(bead))
+            .or_else(|| Some(self.bead(&text(payload, "bead_id")?)))
             .or_else(|| {
                 kind.starts_with("convoy.")
                     .then(|| self.bead(subject.as_deref().unwrap_or_default()))

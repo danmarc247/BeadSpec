@@ -76,7 +76,7 @@ export function AboutTab() {
             </div>
           ))}
         </dl>
-        <p className="mt-2 text-xs text-(--color-fg-muted)">You can use each of them without the others. Gas City needs Beads, but does not know OpenSpec.</p>
+        <p className="mt-2 text-xs text-(--color-fg-muted)">Beads and OpenSpec also work without Gas City. Gas City needs Beads, and knows nothing about OpenSpec.</p>
       </section>
 
       <Glossary />

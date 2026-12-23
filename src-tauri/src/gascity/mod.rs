@@ -472,7 +472,7 @@ impl GasCity {
                 }
             }
         };
-        let (status, mail, sessions, beads, pending, runs) = tokio::join!(
+        let (status, mail, sessions, beads, pending, runs, stalled) = tokio::join!(
             city.live(&["status"], &[], &["status", "--json"], load_details),
             city.live(
                 &["mail"],
@@ -489,6 +489,14 @@ impl GasCity {
             only_live(&["beads"], &[("status", "in_progress"), ("limit", "200")]),
             only_live(&["pending"], &[]),
             only_live(&["runs"], &[("limit", "100")]),
+            only_live(
+                &["events"],
+                &[
+                    ("type", "execution.step_stalled"),
+                    ("since", "30m"),
+                    ("limit", "50")
+                ]
+            ),
         );
         let status = gather.take(status).unwrap_or_default();
         let mail = gather.take(mail);
@@ -499,7 +507,7 @@ impl GasCity {
                 .unwrap_or_default()
         };
         let (beads, pending) = (optional(beads), optional(pending));
-        let runs = optional(runs);
+        let (runs, stalled) = (optional(runs), optional(stalled));
 
         let reader = city.reader();
         let session_key = if sessions.get("items").is_some() {
@@ -544,6 +552,10 @@ impl GasCity {
             work: work.as_ref(),
             working: &working,
             runs: &reader.runs(list(&runs, "runs")),
+            stalled: list(&stalled, "items")
+                .iter()
+                .filter_map(|event| text(event, "subject"))
+                .collect(),
         });
         let (needs_you, needs_you_total, _) = bounded(needs_you, None, MAX_HIGHLIGHTS);
         let (stuck, stuck_total, _) = bounded(stuck, None, MAX_HIGHLIGHTS);
@@ -1044,6 +1056,8 @@ struct StuckInput<'a> {
     work: Option<&'a WorkCounts>,
     working: &'a [WorkingItem],
     runs: &'a [RunRow],
+    /// Issues that gc lately found claimed by an agent that did not start on them.
+    stalled: HashSet<String>,
 }
 
 fn stuck(input: &StuckInput<'_>) -> Vec<AttentionItem> {
@@ -1056,6 +1070,18 @@ fn stuck(input: &StuckInput<'_>) -> Vec<AttentionItem> {
         target: None,
     };
     let mut stuck = Vec::new();
+    let is_stalled = |claim: &&WorkingItem| claim.live && input.stalled.contains(&claim.bead.id);
+    for claim in input.working.iter().filter(is_stalled) {
+        let agent = claim.agent_name.as_deref().unwrap_or(&claim.assignee);
+        stuck.push(AttentionItem {
+            bead: Some(claim.bead.clone()),
+            ..item(
+                AttentionKind::Claim,
+                format!("{agent} is not getting started"),
+                Some("It claimed this bead, then did nothing. Gas City restarts it.".into()),
+            )
+        });
+    }
     for claim in input.working.iter().filter(|claim| !claim.live) {
         // Somebody outside the city may hold the issue. That is not a fault.
         let Some(agent) = &claim.agent_name else {

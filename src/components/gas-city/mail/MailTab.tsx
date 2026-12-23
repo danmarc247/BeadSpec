@@ -78,7 +78,7 @@ function MessageRow({ message, selected, onSelect }: { message: MailRow; selecte
     <PlainButton
       aria-current={selected || undefined}
       onClick={onSelect}
-      className={cn('w-full px-4 py-3 text-left text-sm -outline-offset-2 transition-colors', selected ? 'bg-(--color-accent)/10' : 'hover:bg-(--color-surface-hi)')}
+      className={cn('block w-full rounded-none px-4 py-3 text-left text-sm -outline-offset-2 transition-colors', selected ? 'bg-(--color-accent)/10' : 'hover:bg-(--color-surface-hi)')}
     >
       <span className="flex items-baseline justify-between gap-3">
         <span className={cn('min-w-0 truncate', message.read ? 'text-(--color-fg-muted)' : 'font-semibold')}>

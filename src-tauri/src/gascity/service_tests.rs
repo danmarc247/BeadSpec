@@ -37,7 +37,7 @@ impl FakeSupervisor {
                     let path = target.split('?').next().unwrap_or_default();
                     let (status, body) = routes
                         .iter()
-                        .find(|(route, ..)| *route == path)
+                        .find(|(route, ..)| *route == target || *route == path)
                         .map_or((404, "{}"), |(_, status, body)| (*status, body.as_str()));
                     let answer = format!(
                         "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
@@ -172,6 +172,11 @@ fn cities(path: &str) -> String {
 fn running_city() -> Routes {
     vec![
         ("/health", 200, api!("health.json")),
+        (
+            "/v0/city/demo-city/events?type=execution.step_stalled&since=30m&limit=50",
+            200,
+            api!("events-stalled.json"),
+        ),
         ("/v0/city/demo-city/status", 200, api!("status.json")),
         ("/v0/city/demo-city/sessions", 200, api!("sessions.json")),
         ("/v0/city/demo-city/agents", 200, api!("agents.json")),
@@ -230,6 +235,11 @@ async fn a_running_city_is_read_through_the_api_alone() {
         .stuck
         .iter()
         .any(|item| item.kind == AttentionKind::Rig && item.title.contains("beta")));
+    let stalled = overview
+        .stuck
+        .iter()
+        .find(|s| s.kind == AttentionKind::Claim);
+    assert_eq!(stalled.unwrap().bead.as_ref().unwrap().id, "al-di9");
     // The status and the run list were both incomplete in the recordings.
     assert!(overview.info.partial && !overview.info.needs_details);
     assert!(overview.info.problems.iter().any(|p| p.contains("warming")));

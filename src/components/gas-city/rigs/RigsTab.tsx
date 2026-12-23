@@ -54,7 +54,7 @@ function RigCard({ rig }: { rig: RigRow }) {
         </div>
         {open
           ? <Pill tone="info">Open now</Pill>
-          : usable && <Button size="xs" aria-label={`Open project ${rig.name}`} onClick={() => void openProject(rig.path!)}>Open project</Button>}
+          : usable && <Button size="xs" className="shrink-0 whitespace-nowrap" aria-label={`Open project ${rig.name}`} onClick={() => void openProject(rig.path!)}>Open project</Button>}
       </div>
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
         {!rig.hq && <Fact label="Agents running" value={rig.agents_running === null ? 'Not known' : `${rig.agents_running} of ${rig.agents_total}`} />}
