@@ -304,3 +304,60 @@ fn changes_are_validated_and_linked_to_issues() {
     assert_eq!(client.fail("change_link_issue", link)["code"], "not_found");
     client.call("issue_update", json!({"id": id, "status": "closed"}));
 }
+
+/// Command lines of the Beads servers that work on the test project.
+fn servers() -> Vec<String> {
+    let mut command = if cfg!(windows) {
+        let mut command = Command::new("powershell");
+        let list = "Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine }";
+        command.args(["-NoProfile", "-NonInteractive", "-Command", list]);
+        command
+    } else {
+        let mut command = Command::new("ps");
+        command.args(["-A", "-ww", "-o", "args="]);
+        command
+    };
+    let output = command.output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let project = project();
+    let project = project.to_str().unwrap();
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter(|line| line.contains(project) && line.contains(" serve "))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// A client may close the input or kill the program. Neither may leave a server behind, and
+/// a server that someone else uses goes on.
+#[test]
+#[ignore]
+fn no_server_outlives_the_program() {
+    let with_server = std::env::var("BEADSPEC_TEST_BACKEND").as_deref() == Ok("server");
+    let ends = |what: &str| {
+        let started = std::time::Instant::now();
+        while !servers().is_empty() {
+            let left = servers();
+            assert!(started.elapsed().as_secs() < 15, "{what} left {left:#?}");
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+    };
+    ends("an earlier test");
+    let mut other = start(&[]);
+    other.call("issue_list", json!({}));
+    let alone = servers().len();
+    for kill in [false, true] {
+        let mut client = start(&[]);
+        client.call("issue_list", json!({}));
+        assert_eq!(servers().len() > alone, with_server, "{:#?}", servers());
+        if kill {
+            drop(client);
+        } else {
+            assert!(client.close().success());
+        }
+        other.call("issue_list", json!({}));
+        other.call("issue_ready", json!({}));
+    }
+    drop(other);
+    ends("a killed program");
+}

@@ -25,7 +25,7 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, RwLock};
 
-use crate::process::HideConsole;
+use crate::process::{tethered_script, HideConsole};
 
 pub const HISTORY_COVERAGE: &str = "Recent activity may exclude events from before live updates were enabled or outside retained history.";
 
@@ -120,9 +120,12 @@ impl WorkspaceTarget {
 struct HttpSession {
     base: String,
     child: Child,
-    /// Keeping stdin open tethers a WSL `bd serve` child so dropping or closing
-    /// the session signals a graceful Linux shutdown even if the app crashes.
+    /// Keeping stdin open tethers a `bd serve` child on macOS, Linux and in WSL, so dropping or
+    /// closing the session signals a graceful shutdown even if the app crashes.
     _tether: Option<tokio::process::ChildStdin>,
+    /// The same for a `bd serve` on Windows.
+    #[cfg(windows)]
+    _leash: Option<crate::process::Leash>,
     capabilities: HashSet<String>,
 }
 struct Inner {
@@ -962,21 +965,36 @@ impl BeadsDataSource {
                 (child, Some(tether))
             }
             _ => {
-                let mut command = Command::new(&self.inner.binary);
+                let serve = ["-C", &self.project_path, "serve", "--addr", "127.0.0.1:0"];
+                let mut command;
+                if cfg!(unix) {
+                    command = Command::new("/bin/sh");
+                    command
+                        .args(["-c", &tethered_script("\"$@\""), "sh"])
+                        .arg(&self.inner.binary)
+                        .stdin(Stdio::piped());
+                } else {
+                    command = Command::new(&self.inner.binary);
+                    command.stdin(Stdio::null());
+                }
                 apply_no_window(&mut command);
-                let child = command
+                let mut child = command
                     .current_dir(&self.project_path)
-                    .args(["-C", &self.project_path, "serve", "--addr", "127.0.0.1:0"])
+                    .args(serve)
                     .env("BD_NON_INTERACTIVE", "1")
-                    .stdin(Stdio::null())
                     .stdout(Stdio::piped())
                     .stderr(Stdio::piped())
                     .kill_on_drop(true)
                     .spawn()
                     .map_err(|e| format!("Cannot start Beads HTTP server: {e}"))?;
-                (child, None)
+                let tether = child.stdin.take();
+                (child, tether)
             }
         };
+        #[cfg(windows)]
+        let leash = crate::process::Leash::on(&child)
+            .map_err(|error| eprintln!("[warn] bd serve could outlive BeadSpec: {error}"))
+            .ok();
         // Give WSL startup a tighter budget than connect()'s 30s timeout so that
         // disabled WSL localhost forwarding falls back cleanly to WSL CLI mode.
         let startup_timeout = if self.inner.target.is_wsl() {
@@ -1086,6 +1104,8 @@ impl BeadsDataSource {
                     base,
                     child,
                     _tether: tether,
+                    #[cfg(windows)]
+                    _leash: leash,
                     capabilities,
                 });
                 Ok(())
@@ -1156,7 +1176,7 @@ impl BeadsDataSource {
 }
 
 /// Shut down an owned `bd serve` child process.
-/// When a stdin tether is present (WSL), close stdin first and allow a brief
+/// When a stdin tether is present (everywhere but on Windows itself), close stdin first and allow a brief
 /// grace window so the Linux wrapper receives EOF and terminates `bd serve`
 /// cleanly before we fall back to forceful termination.
 async fn shutdown_server_child(
@@ -1682,6 +1702,8 @@ esac
                     base: "http://127.0.0.1:1".into(),
                     child: exited_child,
                     _tether: None,
+                    #[cfg(windows)]
+                    _leash: None,
                     capabilities: HashSet::new(),
                 })),
                 lifecycle: Mutex::new(()),

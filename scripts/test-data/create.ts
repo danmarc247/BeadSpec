@@ -4,8 +4,9 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { generateChange, loadIssues, shiftTime, type SeedProject } from '../../test-data/seed.ts'
-import { UserError, requireProgram, run } from './tools.ts'
+import { UserError, processesWith, requireProgram, run } from './tools.ts'
 
 const SAMPLE = resolve(import.meta.dirname, '../../test-data/harbor')
 
@@ -210,6 +211,25 @@ export function removeTestData(folder: string) {
     throw new UserError(`${folder} was not created by this script, so it was not deleted.`)
   }
   stopServer(folder)
-  // Windows can hold files for a moment after a process ends.
-  rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  try {
+    // Windows can hold files for a moment after a process ends.
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  } catch (error) {
+    const running = processesWith(folder)
+    const reason = running.length > 0
+      ? `These programs still use it:\n${running.join('\n')}`
+      : 'No running program names it in its command line.'
+    throw new Error(`${folder} could not be deleted: ${(error as Error).message}\n${reason}`)
+  }
+}
+
+/** Stops the servers of the project and returns the programs that still run on it after a moment. */
+export async function leftoverProcesses(folder: string, patience = 10_000): Promise<string[]> {
+  stopServer(folder)
+  const deadline = Date.now() + patience
+  for (;;) {
+    const running = processesWith(folder)
+    if (running.length === 0 || Date.now() > deadline) return running
+    await delay(250)
+  }
 }
