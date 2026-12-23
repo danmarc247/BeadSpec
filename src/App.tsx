@@ -13,6 +13,7 @@ import { RecoveryDialog } from './components/recovery/RecoveryDialog'
 import { ConnectingOverlay } from './components/ConnectingOverlay'
 import { SettingsProvider } from './contexts/SettingsContext'
 import { SettingsDialog } from './components/settings/SettingsDialog'
+import { AgentEnvironmentsGuide } from './components/agent-environments/AgentEnvironmentsGuide'
 import { TestDataBadge } from './components/TestDataBadge'
 import { AppTooltipProvider } from './components/ui/Tooltip'
 
@@ -44,6 +45,7 @@ export default function App() {
             <ConnectingOverlay />
             <RecoveryDialog />
             <SettingsDialog />
+            <AgentEnvironmentsGuide />
             <TestDataBadge />
           </DensityProvider>
         </HashStateProvider>

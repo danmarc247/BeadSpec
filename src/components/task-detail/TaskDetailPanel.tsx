@@ -24,6 +24,7 @@ import { HumanQueueToggle } from "./HumanQueueToggle";
 import { ImpactPanel } from "./ImpactPanel";
 import { CodeChanges } from "../code-changes/CodeChanges";
 import { MismatchChips } from "./MismatchChips";
+import { OpenInMenu } from "../agent-environments/OpenInMenu";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { useFeatureFlag } from "../../contexts/SettingsContext";
 import { useAppState } from "../../contexts/HashStateContext";
@@ -157,6 +158,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
             <span className="text-[11px] text-(--color-fg-subtle) font-mono select-all">
               {task.id}
             </span>
+            <OpenInMenu issue={task} project={project ?? ""} />
             <TaskHeaderActions task={task} project={project ?? ""} />
           </div>
         </div>

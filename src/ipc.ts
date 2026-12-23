@@ -4,6 +4,9 @@ export { commands } from './bindings'
 import { commands } from './bindings'
 import type {
   ActivityEvent,
+  AgentApp,
+  AgentAppRequest,
+  AgentAppsReport,
   ProjectBackendStatus,
   ChangeBeadsProgress,
   ChangeDependencies,
@@ -213,4 +216,12 @@ export function runToolAction(
 
 export function cancelToolAction(): Promise<boolean> {
   return commands.cancelToolAction()
+}
+
+export function findAgentApps(targetPath: string | null, apps: AgentApp[]): Promise<AgentAppsReport> {
+  return unwrap(commands.findAgentApps(targetPath, apps))
+}
+
+export function openInAgentApp(app: AgentApp, request: AgentAppRequest): Promise<null> {
+  return unwrap(commands.openInAgentApp(app, request))
 }

@@ -1,5 +1,7 @@
 import { emit } from '@tauri-apps/api/event'
 import { load } from '@tauri-apps/plugin-store'
+import { readEnvironmentIds } from '../lib/agentEnvironments/open'
+import type { EnvironmentId } from '../lib/agentEnvironments/types'
 import type { PersistedModuleSettings } from './moduleSettings'
 
 const STORE_FILE = 'settings.json'
@@ -45,6 +47,8 @@ export interface AppSettings {
   tooltips: TooltipPrefs
   /** Whether an MCP client may choose what the window shows. */
   followMcp: boolean
+  /** The agent environments that "Open in" offers. BeadSpec does not look for the others. */
+  agentEnvironments: EnvironmentId[]
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -58,6 +62,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   notificationPrefs: { assignment: true, unblock: true, comment: true, globalMute: false },
   tooltips: { enabled: true, delayMs: 500 },
   followMcp: false,
+  agentEnvironments: [],
 }
 
 async function getStore() {
@@ -76,6 +81,7 @@ export async function loadSettings(): Promise<AppSettings> {
       binaryPaths: { ...DEFAULT_SETTINGS.binaryPaths, ...raw.binaryPaths },
       notificationPrefs: { ...DEFAULT_SETTINGS.notificationPrefs, ...raw.notificationPrefs },
       tooltips: { ...DEFAULT_SETTINGS.tooltips, ...raw.tooltips },
+      agentEnvironments: readEnvironmentIds(raw.agentEnvironments),
     }
   } catch {
     return DEFAULT_SETTINGS

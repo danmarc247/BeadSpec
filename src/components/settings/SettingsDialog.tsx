@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { commands, unwrap } from '../../ipc'
 import { useSettings } from '../../contexts/SettingsContext'
 import { NotificationPrefsPanel } from '../notifications/NotificationPrefs'
+import { AgentEnvironmentsList } from '../agent-environments/AgentEnvironmentsList'
 import { ToolManager } from '../tools/ToolManager'
 import type { AppSettings } from '../../stores/settingsStore'
 import {
@@ -61,6 +62,7 @@ function SettingsContent({ onClose }: { onClose: () => void }) {
       <ModulesAndWorkspaceModeSection settings={settings} updateSettings={updateSettings} />
       <FeaturesSection settings={settings} updateSettings={updateSettings} />
       <ToolsSection />
+      <AgentEnvironmentsSection />
       <BinaryPathsSection settings={settings} updateSettings={updateSettings} />
       <IdentitySection settings={settings} updateSettings={updateSettings} />
       <QuickCaptureSection settings={settings} updateSettings={updateSettings} />
@@ -529,6 +531,15 @@ function ToolsSection() {
     <div>
       <SectionHeader title="Tools & Updates" />
       <ToolManager />
+    </div>
+  )
+}
+
+function AgentEnvironmentsSection() {
+  return (
+    <div>
+      <SectionHeader title="Agent environments" />
+      <AgentEnvironmentsList />
     </div>
   )
 }

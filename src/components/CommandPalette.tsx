@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
+import { openAgentEnvironments } from './agent-environments/guideState'
 import { openShortcutModal } from './shortcuts/ShortcutModal'
 import { useShortcut } from './shortcuts/useShortcut'
 import { useAppState } from '../contexts/HashStateContext'
@@ -95,6 +96,10 @@ export function CommandPalette() {
     {
       type: 'action', id: 'shortcuts', label: 'Keyboard shortcuts',
       action: () => { close(); openShortcutModal() }
+    },
+    {
+      type: 'action', id: 'agent-environments', label: 'Agent environments — T3 Code, Paseo, Herdr, Rex, Paradev, OpenChamber',
+      action: () => { close(); openAgentEnvironments() }
     },
     ...visibleViews.map(v => ({
       type: 'view' as const,
