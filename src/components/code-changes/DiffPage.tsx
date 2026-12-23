@@ -1,5 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
-import type { ChangedFile, FilePatch, TraceSubject } from '../../bindings'
+import type { ChangedFile, FilePatch, LinkedCommit, TraceSubject } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
@@ -105,7 +105,7 @@ export function DiffPage({ project, subject, diff: { target, path }, onSelect, o
                 {patch && <SymbolLinks project={project} subject={subject} target={target} file={file} patch={patch} />}
                 <FileChanges
                   file={file} patch={patch} error={commit ? commitPatch.error : null} retry={() => void commitPatch.refetch()}
-                  command={commit ? `git show ${shortHash(commit.hash)} -- ${shellWord(file.path)}` : `gh pr diff ${pull!.number}`}
+                  command={commit ? showCommand(commit, file.path) : `gh pr diff ${pull!.number}`}
                 />
               </>
             )}
@@ -291,6 +291,12 @@ function CopyText({ text, shown = text }: { text: string; shown?: string }) {
       <IconButton size="sm" label={`Copy ${shown}`} onClick={() => void copy()}><Icon name="Copy" size="sm" /></IconButton>
     </span>
   )
+}
+
+function showCommand({ hash, is_merge }: LinkedCommit, path: string): string {
+  const short = shortHash(hash)
+  // "git show" leaves most files of a merge out.
+  return `git ${is_merge ? `diff ${short}^1 ${short}` : `show ${short}`} -- ${shellWord(path)}`
 }
 
 /** Quoted for a POSIX shell when the path needs it. */

@@ -1,0 +1,52 @@
+# Code Changes
+
+The **Code changes** tab shows which commits and pull requests belong to an issue or an OpenSpec change, and what they changed. Open it in an issue, or in a change in the OpenSpec view.
+
+BeadSpec only reads. It never commits, pushes, comments or changes a pull request.
+
+## Why something is listed
+
+Each entry says why it is there. BeadSpec does not guess from similar titles or dates.
+
+| Reason | Applies to |
+|---|---|
+| The message, title, description or branch name contains the whole issue ID. `app-1.1` does not match `app-1.10`. | Commits and pull requests |
+| It is on, or merges, a branch that the issue has a `branch:` label for. The default branch does not count, because everything is on it. | Commits and pull requests |
+| It is the external reference of the issue | Commits and pull requests |
+| It changes files in `openspec/changes/<name>`, or names the change as `openspec:<name>` | OpenSpec changes |
+| It contains a commit that is listed | Pull requests |
+
+An OpenSpec change also lists what belongs to its issues.
+
+To link a commit, put the issue ID in its message, for example `Refuse double bookings (app-1.1)`.
+
+## Pull requests
+
+Commits come from your local git repository and work offline. Pull requests are optional and need the [GitHub CLI](https://cli.github.com/):
+
+1. Install `gh` on the computer that holds the project. For an SSH or WSL project that is the other computer or the WSL distribution.
+2. Sign in there with `gh auth login`.
+
+If `gh` is missing, signed out or offline, the tab says so and still shows the commits. Other hosts than GitHub are not supported.
+
+BeadSpec uses the repository of the `origin` remote. If it is a fork, the tab says so and does not show pull requests of the original repository.
+
+BeadSpec asks GitHub only when you open the tab. It sends the issue IDs, branch names and commit hashes it searches for to the GitHub host of your own remote, and nothing else.
+
+## Read a change
+
+Select a commit or pull request to see its files and changed lines. Added lines have a `+` and removed lines a `−`.
+
+| Key | Action |
+|---|---|
+| `↑` `↓` | Scroll, or go to another file when the file list has the focus |
+| `N` / `P` | Next or previous change in the file |
+| `Esc` | Back to the list |
+
+Very large changes are cut. BeadSpec shows at most 500 files and 2,000 lines per file, says how much is missing, and gives you a command that shows the rest.
+
+Your git settings for external diff programs, text converters and pagers are not used, so opening a change never starts a program from the repository.
+
+## From a change to its impact
+
+If the project has a [GitNexus](https://www.npmjs.com/package/gitnexus) index, changed functions and classes are listed above the lines. **Impact** shows what uses them, and **Code flows** shows where they are called. Without an index these links are hidden.

@@ -715,3 +715,28 @@ mod pull_requests {
         assert_eq!(failed.kind, TraceErrorKind::TooLarge);
     }
 }
+
+#[test]
+fn an_ssh_project_gets_the_same_arguments_and_protection() {
+    let repo = Repo::new();
+    repo.write("it's here.txt", "one\n");
+    repo.commit("First");
+    repo.write("it's here.txt", "two\n");
+    repo.commit("Second");
+    let spy = repo.spy("external");
+    repo.git(&["config", "core.pager", &spy]);
+    repo.git(&["config", "core.fsmonitor", &spy]);
+    let folder = repo.root();
+    let command = workspace::remote_git(
+        folder.to_str().unwrap(),
+        &["diff", "HEAD~1", "HEAD", "--", "it's here.txt"],
+    );
+    let output = std::process::Command::new("sh")
+        .args(["-c", &command])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains("-one\n+two"), "{text}");
+    assert_eq!(repo.ran(), None);
+}

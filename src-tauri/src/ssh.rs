@@ -158,7 +158,7 @@ fn normalize_path(path: &str) -> Result<String, String> {
     ))
 }
 
-fn remote_command(path: &str, args: &[&str]) -> Result<String, String> {
+pub(crate) fn remote_command(path: &str, args: &[&str]) -> Result<String, String> {
     if args.is_empty() || args.iter().any(|arg| arg.contains('\0')) {
         return Err("Invalid SSH command arguments".into());
     }

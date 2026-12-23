@@ -106,6 +106,15 @@ describe('diff of a commit', () => {
     expect(host.textContent).toContain(`git show ${HASH.slice(0, 7)} -- 'it'\\''s.json'`)
   })
 
+  it('names a command that also works for a merge', async () => {
+    const { host } = await app({
+      list_linked_commits: () => commits([commit({ is_merge: true })]),
+      get_commit_file_patch: () => ({ ...patch('+a'), total_lines: 9 }),
+    })
+    await openCommit()
+    expect(host.textContent).toContain('git diff 4c1f0aa^1 4c1f0aa -- src/a.ts')
+  })
+
   it('shows a problem with one file next to the file list', async () => {
     let broken = true
     const { host } = await app({

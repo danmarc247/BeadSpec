@@ -53,6 +53,15 @@ enum Place {
     Ssh(SshWorkspace),
 }
 
+/// The command with its variables, for a computer that does not get ours.
+fn with_environment(env: &[(&str, &str)], command: &[&str]) -> Vec<String> {
+    let settings = env.iter().map(|(name, value)| format!("{name}={value}"));
+    std::iter::once("env".to_owned())
+        .chain(settings)
+        .chain(command.iter().map(|part| (*part).to_owned()))
+        .collect()
+}
+
 pub(super) enum ToolError {
     Missing,
     TimedOut,
@@ -136,15 +145,10 @@ impl Workspace {
                 .await
                 .map_err(remote_error)?,
             Place::Ssh(remote) => {
-                let settings: Vec<String> = env
-                    .iter()
-                    .map(|(name, value)| format!("{name}={value}"))
-                    .collect();
-                let mut with_env = vec!["env"];
-                with_env.extend(settings.iter().map(String::as_str));
-                with_env.extend(command);
+                let command = with_environment(env, &command);
+                let command: Vec<&str> = command.iter().map(String::as_str).collect();
                 remote
-                    .run_truncating(&with_env, limit)
+                    .run_truncating(&command, limit)
                     .await
                     .map_err(remote_error)?
             }
@@ -211,4 +215,18 @@ fn remote_error(error: String) -> ToolError {
     } else {
         ToolError::Failed(error)
     }
+}
+
+#[cfg(all(test, unix))]
+/// What SSH hands to the shell of the other computer for a git command in `folder`.
+pub(super) fn remote_git(folder: &str, args: &[&str]) -> String {
+    let command: Vec<&str> = ["git"]
+        .iter()
+        .chain(GIT_SETTINGS)
+        .chain(args)
+        .copied()
+        .collect();
+    let command = with_environment(GIT_ENV, &command);
+    let command: Vec<&str> = command.iter().map(String::as_str).collect();
+    crate::ssh::remote_command(folder, &command).unwrap()
 }

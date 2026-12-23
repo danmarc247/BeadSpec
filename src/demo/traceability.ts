@@ -140,7 +140,12 @@ const COMMITS: DemoCommit[] = [
 // A merge brings in what its branch changed.
 COMMITS[0].files = COMMITS[1].files
 
-const hashOf = (id: string) => [...id].reduce((hash, c) => hash + c.charCodeAt(0).toString(16), '4c1f0aa9').padEnd(40, '7b2e').slice(0, 40)
+/** Looks like a real hash and is the same on every run. */
+function hashOf(id: string): string {
+  let seed = 7
+  for (const char of id) seed = (seed * 31 + char.charCodeAt(0)) >>> 0
+  return Array.from({ length: 40 }, () => (seed = (seed * 1103515245 + 12345) >>> 0, (seed >>> 16) % 16).toString(16)).join('')
+}
 
 /** Extra commits that name harbor-9k2.2, for a long list. */
 const generated = (count: number): DemoCommit[] => Array.from({ length: count }, (_, i) => ({
@@ -181,10 +186,16 @@ function fileOf({ hunks: _hunks, total: _total, ...file }: DemoFile, patch: File
   }
 }
 
+// Every pull request shows the files of this commit.
+const PULL_FILES = COMMITS[1].files
+const pullCount = (key: 'additions' | 'deletions') =>
+  PULL_FILES.map(file => fileOf(file, patchOf(file))[key]).reduce((sum, count) => sum + count, 0)
+
 const REPOSITORY = 'harbor-marina/harbor'
 const pull = (number: number, title: string, hours: number, patch: Partial<PullRequest>): PullRequest => ({
   number, title, state: 'open', url: `https://github.com/${REPOSITORY}/pull/${number}`, author: 'maya', branch: 'main', base: 'main',
-  created_at: hoursAgo(hours), merged_at: null, additions: 214, deletions: 38, changed_files: 6, reasons: [], ...patch,
+  created_at: hoursAgo(hours), merged_at: null, additions: pullCount('additions'), deletions: pullCount('deletions'),
+  changed_files: PULL_FILES.length, reasons: [], ...patch,
 })
 const names = (id: string, place: 'title' | 'description'): LinkReason => ({ kind: 'issue_id', id, place })
 const PULLS: { issues: string[]; pull: PullRequest }[] = [
@@ -281,9 +292,8 @@ export function createTraceHandlers({ git, gh, commits: extra }: Pick<DemoOption
     },
     getPullRequestDiff: () => {
       needsGh()
-      const files = COMMITS[1].files
-      const patches = files.map(patchOf)
-      return { files: files.map((file, i) => fileOf(file, patches[i])), patches, incomplete: false }
+      const patches = PULL_FILES.map(patchOf)
+      return { files: PULL_FILES.map((file, i) => fileOf(file, patches[i])), patches, incomplete: false }
     },
   }
 }
