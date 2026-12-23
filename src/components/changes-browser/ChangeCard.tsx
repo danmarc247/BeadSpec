@@ -240,16 +240,26 @@ export function ChangeCard({ change, progress, isReadOnly = false, allTasks, all
           ))}
         </div>
 
-        {!isReadOnly && changeStatus !== 'complete' && (
+        <div className="flex items-center gap-1.5">
+          {!isReadOnly && changeStatus !== 'complete' && (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={(e) => { e.stopPropagation(); setShowImportModal(true) }}
+              className="whitespace-nowrap"
+            >
+              {importedEpicId ? 'Import missing tasks' : 'Import to Beads'}
+            </Button>
+          )}
           <Button
             variant="secondary"
             size="xs"
-            onClick={(e) => { e.stopPropagation(); setShowImportModal(true) }}
-            className="whitespace-nowrap"
+            aria-label={`Review ${change.name}`}
+            onClick={(e) => { e.stopPropagation(); setState({ openspec: { change: change.name } }) }}
           >
-            {importedEpicId ? 'Import missing tasks' : 'Import to Beads'}
+            Review
           </Button>
-        )}
+        </div>
       </div>
 
       {deps && (deps.upstream.length > 0 || deps.downstream.length > 0) && (

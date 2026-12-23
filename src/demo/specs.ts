@@ -3,7 +3,7 @@ import type {
   SpecReview, StoredReview, ValidationIssue, ValidationItem, ValidationReport,
 } from '../bindings'
 import { parseDeltaSpec, parseMainSpec, splitLines } from '../lib/openspec/parseSpec'
-import { readChange } from '../lib/openspec/review'
+import { applyReviewUpdate, readChange } from '../lib/openspec/review'
 import { fail } from './ipc'
 
 /** The files of the demo project, below src/demo/openspec/. */
@@ -120,31 +120,7 @@ export class DemoSpecs {
   }
 
   updateReview(change: string, update: ReviewUpdate): StoredReview {
-    const { accepted = {}, comments = [] } = structuredClone(this.review(change).review)
-    const comment = (id: string) => comments.find(c => c.id === id) ?? fail('This comment was deleted in another window')
-    switch (update.action) {
-      case 'set_acceptance':
-        if (update.acceptance) accepted[update.requirement] = update.acceptance
-        else delete accepted[update.requirement]
-        break
-      case 'add_comment':
-        comments.push({
-          id: `n${++this.nextId}`, requirement: update.requirement, scenario: update.scenario, body: update.body,
-          created_at: now(), resolved: false,
-        })
-        break
-      case 'edit_comment': comment(update.id).body = update.body; break
-      case 'resolve_comment': comment(update.id).resolved = update.resolved; break
-      case 'delete_comment': comments.splice(comments.indexOf(comment(update.id)), 1); break
-      case 'rename_requirement':
-        if (accepted[update.from]) {
-          accepted[update.to] = accepted[update.from]
-          delete accepted[update.from]
-        }
-        for (const c of comments) if (c.requirement === update.from) c.requirement = update.to
-        break
-    }
-    this.reviews.set(change, { accepted, comments })
+    this.reviews.set(change, applyReviewUpdate(this.review(change).review, update, `n${++this.nextId}`))
     return this.review(change)
   }
 

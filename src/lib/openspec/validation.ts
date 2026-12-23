@@ -45,12 +45,13 @@ const RULES: [RegExp, (m: RegExpExecArray) => string, number?][] = [
   [/^Consider splitting changes/, () => 'This change touches many specs. Two smaller changes are easier to review.'],
 ]
 
+const ARCHIVE_REFUSAL = 'Archive would refuse this delta'
 const LEVELS: Record<string, ExplainedIssue['level']> = { ERROR: 'error', WARNING: 'warning' }
 
 export function explainIssue({ level, path, line, message }: ValidationIssue): ExplainedIssue {
   const capability = /^(?:specs\/)?(.+)\/spec\.md$/.exec(path)?.[1] ?? null
   // The CLI calls these INFO, but they are the reason why archiving fails.
-  const blocksArchive = message.startsWith('Archive would refuse this delta')
+  const blocksArchive = message.startsWith(ARCHIVE_REFUSAL)
   const base = { level: blocksArchive ? 'warning' as const : LEVELS[level] ?? 'info', capability, line }
   for (const [pattern, text, nameGroup] of RULES) {
     const match = pattern.exec(message)
@@ -64,6 +65,12 @@ export const explainItem = (item: ValidationItem) => {
   const order = { error: 0, warning: 1, info: 2 }
   return item.issues.map(explainIssue).sort((a, b) => order[a.level] - order[b.level])
 }
+
+const isArchiveRefusal = ({ original }: ExplainedIssue) => !!original?.startsWith(ARCHIVE_REFUSAL)
+
+/** The issues to show with a requirement. Its own warning already says why archiving would fail. */
+export const issuesToShow = (requirement: ReviewRequirement, issues: ExplainedIssue[]) =>
+  issuesFor(requirement, issues).filter(issue => !requirement.warning || !isArchiveRefusal(issue))
 
 /** The issues of one requirement, found by its name or by the line they point at. */
 export const issuesFor = ({ capability, requirement }: ReviewRequirement, issues: ExplainedIssue[]) =>

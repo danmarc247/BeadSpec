@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 
+/** What the OpenSpec view shows. */
+export interface OpenSpecState {
+  tab?: 'specs'  // omit for the list of changes
+  spec?: string  // open main spec
+  change?: string  // open change
+  section?: 'overview' | 'requirements'  // omit to let the change decide
+  requirement?: string  // key of the requirement to show first
+}
+
 export interface AppHashState {
   view?: 'all' | 'focus' | 'ready' | 'health' | 'changes' | 'activity' | 'processes' | 'memory'
   taskId?: string
@@ -11,6 +20,7 @@ export interface AppHashState {
   filters?: Record<string, string[] | string>  // e.g. { branch: ['main', 'fix'], search: 'foo' }
   groupBy?: string | null   // serialized GroupConfig, e.g. "field:status", "label:openspec", null
   healthTab?: 'checks' | 'formulas' | 'sessions' | 'reviews'  // sub-tab within health view
+  openspec?: OpenSpecState
   workspaceScope?: 'off'  // omit from hash when 'on' (default); include as 'off' when disabled
 }
 

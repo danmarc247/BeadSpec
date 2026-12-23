@@ -1,5 +1,5 @@
 /** Combines a change's specs with the reviewer's decisions. */
-import type { Acceptance, ChangeSource, ReviewComment, SpecReview } from '../../bindings'
+import type { Acceptance, ChangeSource, ReviewComment, ReviewUpdate, SpecReview } from '../../bindings'
 import { diffLines, plainLines, type DiffLine, type DiffSide } from './diff'
 import { ruleLines, scenarioLines } from './inline'
 import {
@@ -155,6 +155,33 @@ export const reviewProgress = (items: ReviewItem[]): ReviewProgress => ({
   total: items.length,
   openComments: items.reduce((sum, item) => sum + item.openComments, 0),
 })
+
+/** The result of an update, as `update_spec_review` stores it. Used to show it at once. */
+export function applyReviewUpdate(review: SpecReview, update: ReviewUpdate, newId = 'saving'): SpecReview {
+  const accepted = { ...review.accepted }
+  const comments = review.comments ?? []
+  const edit = (id: string, patch: Partial<ReviewComment>) => comments.map(c => (c.id === id ? { ...c, ...patch } : c))
+  switch (update.action) {
+    case 'set_acceptance':
+      if (update.acceptance) accepted[update.requirement] = update.acceptance
+      else delete accepted[update.requirement]
+      return { accepted, comments }
+    case 'add_comment': {
+      const { requirement, scenario, body } = update
+      const comment = { id: newId, requirement, scenario, body, created_at: Math.floor(Date.now() / 1000), resolved: false }
+      return { accepted, comments: [...comments, comment] }
+    }
+    case 'edit_comment': return { accepted, comments: edit(update.id, { body: update.body }) }
+    case 'resolve_comment': return { accepted, comments: edit(update.id, { resolved: update.resolved }) }
+    case 'delete_comment': return { accepted, comments: comments.filter(c => c.id !== update.id) }
+    case 'rename_requirement':
+      if (accepted[update.from]) {
+        accepted[update.to] = accepted[update.from]
+        delete accepted[update.from]
+      }
+      return { accepted, comments: comments.map(c => (c.requirement === update.from ? { ...c, requirement: update.to } : c)) }
+  }
+}
 
 export type ReviewFilter = 'all' | 'open' | 'commented'
 
