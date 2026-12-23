@@ -5,6 +5,7 @@ import type { ReadyIssue, Task } from '../bindings'
 import { useAppState } from '../contexts/HashStateContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { buildTaskView, listState } from '../lib/taskView'
+import { useModuleSettingsStore } from '../stores/moduleSettings'
 import { useActiveProject, useProjectCapabilities, useProjectStore, useWorkspaceContext } from './useProject'
 
 const NO_TASKS: Task[] = []
@@ -54,6 +55,7 @@ export function useTaskView() {
   const workspace = useWorkspaceContext()
   const { state } = useAppState()
   const { settings } = useSettings()
+  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
   const mode = state.view === 'ready' || state.view === 'focus' ? state.view : 'all'
   const isReady = mode === 'ready'
 
@@ -69,9 +71,9 @@ export function useTaskView() {
     actor,
     filters: state.filters ?? {},
     scopeLabels: workspace ? [workspace.label_worktree, workspace.label_repo] : [],
-    scopeOn: state.workspaceScope !== 'off',
+    scopeOn: enableGitCodeViews && state.workspaceScope !== 'off',
     showSystem: state.systemItems === 'on',
-  }), [allTasks, readyIssues, isReady, actor, workspace, state.filters, state.workspaceScope, state.systemItems])
+  }), [allTasks, readyIssues, isReady, actor, workspace, enableGitCodeViews, state.filters, state.workspaceScope, state.systemItems])
 
   const hasData = all.hasData && (!isReady || ready.hasData)
   const error = all.error ?? (isReady ? ready.error : null)

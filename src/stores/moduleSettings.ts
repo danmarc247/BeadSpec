@@ -84,14 +84,18 @@ export function readPersistedModuleSettings(
     const raw = storage.getItem(MODULE_SETTINGS_STORAGE_KEY)
     if (!raw) return { ...DEFAULT_MODULE_SETTINGS }
     const parsed: unknown = JSON.parse(raw)
-    if (typeof parsed !== 'object' || parsed === null) return { ...DEFAULT_MODULE_SETTINGS }
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return { ...DEFAULT_MODULE_SETTINGS }
+    }
     const record = parsed as Record<string, unknown>
     const upstreamTracker = isValidTracker(record.upstreamTracker)
       ? record.upstreamTracker
       : DEFAULT_MODULE_SETTINGS.upstreamTracker
-    const enableUpstreamTracker = typeof record.enableUpstreamTracker === 'boolean'
+    const rawEnableUpstream = typeof record.enableUpstreamTracker === 'boolean'
       ? record.enableUpstreamTracker
       : upstreamTracker !== 'none'
+    const resolvedTracker: UpstreamTracker = rawEnableUpstream ? upstreamTracker : 'none'
+    const enableUpstreamTracker = resolvedTracker !== 'none'
     return {
       enableOpenSpec: typeof record.enableOpenSpec === 'boolean'
         ? record.enableOpenSpec
@@ -103,7 +107,7 @@ export function readPersistedModuleSettings(
         ? record.enableGitCodeViews
         : DEFAULT_MODULE_SETTINGS.enableGitCodeViews,
       enableUpstreamTracker,
-      upstreamTracker: enableUpstreamTracker ? upstreamTracker : 'none',
+      upstreamTracker: resolvedTracker,
       preset: isValidPreset(record.preset) ? record.preset : DEFAULT_MODULE_SETTINGS.preset,
     }
   } catch {

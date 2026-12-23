@@ -114,6 +114,22 @@ describe('useModuleSettingsStore', () => {
       }),
     })
     expect(readPersistedModuleSettings(invalidFields)).toEqual(DEFAULT_MODULE_SETTINGS)
+
+    const arrayPayload = memoryStorage({
+      [MODULE_SETTINGS_STORAGE_KEY]: '["not","an","object"]',
+    })
+    expect(readPersistedModuleSettings(arrayPayload)).toEqual(DEFAULT_MODULE_SETTINGS)
+
+    const inconsistentTracker = memoryStorage({
+      [MODULE_SETTINGS_STORAGE_KEY]: JSON.stringify({
+        enableUpstreamTracker: true,
+        upstreamTracker: 'none',
+      }),
+    })
+    expect(readPersistedModuleSettings(inconsistentTracker)).toMatchObject({
+      enableUpstreamTracker: false,
+      upstreamTracker: 'none',
+    })
   })
 
   it('detects git context labels accurately', () => {

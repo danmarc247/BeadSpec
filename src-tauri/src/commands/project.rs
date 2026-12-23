@@ -102,7 +102,7 @@ pub(crate) async fn detect_capabilities_for_path(
             },
         );
     }
-    let resolved = std::fs::canonicalize(project_path)
+    let resolved = dunce::canonicalize(project_path)
         .unwrap_or_else(|_| std::path::PathBuf::from(project_path));
     if !resolved.is_dir() {
         return Ok(ProjectCapabilities::default());
@@ -636,8 +636,11 @@ pub async fn enable_project_journal(
 ) -> Result<ProjectBackendStatus, String> {
     let gate = watcher_registry.lifecycle_gate(&project_path);
     let _lifecycle = gate.lock().await;
-    watcher_registry.stop_project(&project_path);
+    if registry.is_open_without_beads(&project_path).await {
+        return Err("Live Beads updates are unavailable because Beads is not initialized in this workspace.".into());
+    }
     let source = registry.get(&project_path).await?;
+    watcher_registry.stop_project(&project_path);
     let result = source.enable_journal().await;
     if registry.get(&project_path).await.is_err() {
         return Err("Project disconnected while enabling live updates".into());
@@ -897,7 +900,7 @@ mod ssh_tests {
         let registry = Arc::new(ProjectRegistry::new());
         let missing_bd = "/nonexistent/bd-not-installed";
 
-        // OpenSpec-only opens cleanly without .beads or bd
+        // OpenSpec-only opens cleanly without .beads or bd, and never creates .beads
         let openspec = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(openspec.path().join("openspec")).unwrap();
         let openspec_path = openspec.path().to_string_lossy().into_owned();
@@ -909,7 +912,30 @@ mod ssh_tests {
         assert!(meta.compatible);
         assert!(!caps.has_beads);
         assert!(caps.has_openspec);
+        assert!(!openspec.path().join(".beads").exists());
         assert!(registry.is_open_without_beads(&openspec_path).await);
+
+        // Git-only worktree (.git file) opens cleanly without creating .beads
+        let git_wt = tempfile::tempdir().unwrap();
+        std::fs::write(git_wt.path().join(".git"), "gitdir: /repo/.git/worktrees/wt\n").unwrap();
+        let git_wt_path = git_wt.path().to_string_lossy().into_owned();
+        let (meta, source, caps) =
+            open_project_in_registry(&git_wt_path, missing_bd, "tester", &registry)
+                .await
+                .expect("git-only worktree should open cleanly");
+        assert!(source.is_none());
+        assert!(meta.compatible);
+        assert!(!caps.has_beads);
+        assert!(caps.has_git);
+        assert!(!git_wt.path().join(".beads").exists());
+        assert!(registry.is_open_without_beads(&git_wt_path).await);
+
+        // Missing directory returns empty capabilities cleanly without panicking
+        let missing = openspec.path().join("does-not-exist");
+        let missing_caps = detect_capabilities_for_path(&missing.to_string_lossy())
+            .await
+            .expect("missing directory should not error on capability probe");
+        assert_eq!(missing_caps, ProjectCapabilities::default());
 
         // Gas City-only opens cleanly without .beads or bd
         let gascity = tempfile::tempdir().unwrap();

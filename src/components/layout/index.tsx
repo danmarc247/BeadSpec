@@ -93,6 +93,8 @@ export function AppLayout() {
   const isGasCityView = state.view === 'gascity' && enableGasCity
   const showFallbackOpenSpec = !hasBeads && !isProgressView && !isChangesView && !isActivityView && !isProcessesView && !isMemoryView && !isGasCityView && openspecEnabled && (capabilities?.has_openspec ?? false)
   const showFallbackGasCity = !hasBeads && !showFallbackOpenSpec && !isProgressView && !isChangesView && !isActivityView && !isProcessesView && !isMemoryView && !isGasCityView && enableGasCity && (capabilities?.has_gas_city ?? false)
+  const showFallbackProcesses = !hasBeads && !showFallbackOpenSpec && !showFallbackGasCity && !isProgressView && !isChangesView && !isActivityView && !isProcessesView && !isMemoryView && !isGasCityView && enableGitCodeViews && ((capabilities?.has_gitnexus ?? false) || (capabilities?.has_git ?? false))
+  const showFallbackActivity = !hasBeads && !showFallbackOpenSpec && !showFallbackGasCity && !showFallbackProcesses && !isProgressView && !isChangesView && !isActivityView && !isProcessesView && !isMemoryView && !isGasCityView
 
   if (!isLoaded) return <div className="h-screen w-screen bg-(--color-bg)" />
 
@@ -115,11 +117,11 @@ export function AppLayout() {
           <div className="flex-1 overflow-hidden">
             <OpenSpecView />
           </div>
-        ) : isActivityView ? (
+        ) : isActivityView || showFallbackActivity ? (
           <div className="flex-1 overflow-hidden">
             <ActivityFeed />
           </div>
-        ) : isProcessesView ? (
+        ) : isProcessesView || showFallbackProcesses ? (
           <div className="flex-1 overflow-hidden">
             <ProcessBrowser />
           </div>

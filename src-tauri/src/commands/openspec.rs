@@ -884,6 +884,9 @@ pub async fn import_change_to_beads(
     change: String,
     registry: tauri::State<'_, Arc<ProjectRegistry>>,
 ) -> Result<CommandOutput, String> {
+    if registry.is_open_without_beads(&project_path).await {
+        return Err("Beads is not initialized in this workspace.".into());
+    }
     let source = registry.get(&project_path).await?;
     import_open_spec_tasks(&source, &change).await
 }
@@ -1343,6 +1346,9 @@ pub async fn reconcile_openspec_checkboxes(
 ) -> Result<SyncReport, String> {
     if SshWorkspace::parse(&project_path)?.is_some() {
         return Err("Remote OpenSpec artifacts are read-only in BeadSpec".into());
+    }
+    if registry.is_open_without_beads(&project_path).await {
+        return Err("Beads is not initialized in this workspace.".into());
     }
     let source = registry.get(&project_path).await?;
     Ok(reconcile_tasks_checkboxes(&project_path, &source).await)

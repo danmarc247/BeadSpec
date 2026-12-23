@@ -34,7 +34,15 @@ export function useSwitchProject() {
   const { setState } = useAppState()
 
   return useCallback(async (path: string): Promise<ProjectMeta | null> => {
-    const { activeProject: previous, activeProjectId, setActiveProject } = useProjectStore.getState()
+    const {
+      activeProject: previous,
+      activeProjectId,
+      capabilities: previousCapabilities,
+      workspaceContext: previousWorkspaceContext,
+      setActiveProject,
+      setCapabilities,
+      setWorkspaceContext,
+    } = useProjectStore.getState()
     if (hasUnsavedDescriptions(previous)) {
       const message = 'A description in this project has unsaved changes. They are kept as a draft on that issue. Switch project anyway?'
       if (!window.confirm(message)) return null
@@ -65,7 +73,9 @@ export function useSwitchProject() {
       return meta
     } catch (e) {
       console.error('Failed to connect:', e)
-      // Restore previous project so the user is not stranded
+      // Restore previous project and its metadata so the user is not stranded
+      setWorkspaceContext(previousWorkspaceContext)
+      setCapabilities(previousCapabilities)
       setActiveProject(previous, activeProjectId)
       throw connectError(e)
     }
