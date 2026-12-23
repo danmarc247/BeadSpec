@@ -8,7 +8,7 @@ BeadSpec is a desktop app for [Beads](https://github.com/gastownhall/beads) issu
 
 ![Progress view with active items and the completion of each plan](docs-site/public/screenshots/progress.webp)
 
-[Install](#install) · [First start](#first-start) · [Features](#features) · [WSL and SSH](#projects-in-wsl-and-over-ssh) · [Limits](#limits) · [Changelog](CHANGELOG.md)
+[Install](#install) · [First start](#first-start) · [Features](#features) · [WSL and SSH](#projects-in-wsl-and-over-ssh) · [Limits](#limits) · [Architecture](#architecture) · [Changelog](CHANGELOG.md)
 
 ## Supported tools
 
@@ -24,6 +24,41 @@ Only Beads is required for working with issues. The other tools are optional, an
 BeadSpec reads this data and runs the tools' own commands to change it. Issues and plans are stored by the tools, so they can still be used without BeadSpec.
 
 At the first start you choose between two roles. The project manager role opens with the Progress view and hides everything about Git and code. The developer role shows all views. The role can be changed in Settings.
+
+### How the tools work together
+
+The diagram shows one piece of work with all tools in use. With Beads alone, it starts at the issues.
+
+```mermaid
+flowchart LR
+    plan["OpenSpec change<br/>requirements and tasks.md"]
+    issues["Beads issues<br/>status and dependencies"]
+    city["Gas City<br/>runs coding agents"]
+    people["People and<br/>coding agents"]
+    code["Code in Git"]
+    index["GitNexus index"]
+    specs["OpenSpec specs"]
+
+    plan -- "import tasks" --> issues
+    issues -- "claim" --> people
+    issues -- "gc sling" --> city
+    city -- "commit" --> code
+    people -- "commit" --> code
+    code -- "index" --> index
+    people -- "close" --> issues
+    city -- "close" --> issues
+    issues -. "tick finished tasks" .-> plan
+    plan -- "archive" --> specs
+```
+
+| Step | Done by | Automatic |
+|---|---|---|
+| Import the tasks of a change as issues | BeadSpec, on request | No |
+| Tick a task when its issue is closed | BeadSpec, while the project is open | Yes, except over SSH |
+| Link commits and pull requests to an issue | BeadSpec, by the issue ID in the message | Yes |
+| Close an issue after a commit or merge | People or agents | No |
+| Update the GitNexus index after new commits | GitNexus, on request | No |
+| Archive a finished change into the specs | OpenSpec, on request | No |
 
 ## Features
 
@@ -118,6 +153,20 @@ ssh me@build-box 'bd version'
 
 Then choose **Add project** and **SSH**, or enter an address such as `ssh://me@build-box/srv/project`. Your existing SSH configuration and keys are used. Password login is not supported, and unknown host keys are rejected.
 
+Commands run where the project is stored. Their arguments are passed as a list, and are quoted for SSH.
+
+```mermaid
+flowchart LR
+    app["BeadSpec"]
+    local["This computer<br/>bd, openspec, gc, gitnexus, git"]
+    wsl["WSL distribution<br/>bd, openspec, gc, gitnexus, git"]
+    remote["Remote computer<br/>bd, openspec, gc"]
+
+    app -- "starts the program" --> local
+    app -- "wsl.exe" --> wsl
+    app -- "ssh, with your keys" --> remote
+```
+
 Error messages are explained in [Projects and environments](docs-site/guide/features/projects.md#ssh-and-your-keys).
 
 ## Limits
@@ -136,6 +185,102 @@ Error messages are explained in [Projects and environments](docs-site/guide/feat
 - [Troubleshooting](docs-site/guide/troubleshooting.md)
 - [All guides](docs-site/guide)
 
+## Architecture
+
+BeadSpec is a [Tauri 2](https://tauri.app/) app with a React frontend and a Rust backend. The backend has no database of its own for issues or plans. It reads them from the tools and runs the tools to change them.
+
+```mermaid
+flowchart TB
+    user["User"]
+    agent["Coding agent"]
+
+    subgraph app["BeadSpec"]
+        ui["Interface<br/>React, TanStack Query, Zustand"]
+        mcp["beadspec-mcp<br/>MCP server"]
+        core["Backend<br/>Rust"]
+    end
+
+    subgraph project["Project"]
+        beads[("Beads")]
+        files["OpenSpec files"]
+        git["Git repository"]
+        nexus[("GitNexus index")]
+    end
+
+    subgraph services["Services"]
+        gascity["Gas City"]
+        trackers["Linear, Jira,<br/>GitHub, GitLab"]
+    end
+
+    user --> ui
+    agent -- "stdin, stdout" --> mcp
+    ui <-- "commands, events" --> core
+    mcp -- "same modules" --> core
+    core -- "bd" --> beads
+    core -- "openspec" --> files
+    core -- "git, gh" --> git
+    core -- "gitnexus" --> nexus
+    core -- "HTTP, gc" --> gascity
+    core -- "HTTPS, read-only" --> trackers
+```
+
+The interface calls the backend through Tauri commands. Their TypeScript types are generated from the Rust code into `src/bindings.ts`. `beadspec-mcp` is a separate program that is built from the same Rust modules, so it also works while the app is closed. It cannot read trackers.
+
+### Reading and changing issues
+
+For projects that use a Dolt server, on this computer or in WSL, BeadSpec starts a private `bd serve` and reads issues over HTTP. Projects with an embedded database and SSH projects are read with the `bd` command. Changes are made with the command as well in WSL, and in projects with Beads hooks or with policies that only the command applies.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as Interface
+    participant Core as Backend
+    participant Beads
+
+    User->>UI: Change the priority
+    UI->>UI: Show the new value
+    UI->>Core: change_issues
+    alt Local project without hooks
+        Core->>Beads: Request to bd serve
+    else Embedded, WSL, SSH or hooks
+        Core->>Beads: bd update
+    end
+    Beads-->>Core: Result
+    Core-->>UI: Result for each issue
+    alt Saved
+        UI-->>User: Message with Undo
+    else Failed
+        UI->>UI: Restore the old value
+        UI-->>User: Reason and Retry
+    end
+```
+
+Undo writes the earlier values back. Issues that were changed by others in the meantime are left as they are.
+
+### Live updates
+
+```mermaid
+flowchart LR
+    journal["Beads journal<br/>if switched on"]
+    full["Full refresh<br/>every 30 seconds"]
+    watcher["File watcher<br/>OpenSpec folder"]
+    live["Live Mode<br/>every 5, 15 or 30 seconds"]
+    poller["Backend"]
+    cache["Query cache"]
+    views["Open views"]
+    notes["Notifications"]
+
+    journal --> poller
+    full --> poller
+    watcher --> poller
+    poller -- "events" --> cache
+    live --> cache
+    cache --> views
+    live -- "finished work" --> notes
+```
+
+The journal is a Beads feature and is switched on per project in **Health**. Live Mode pauses while the window is hidden.
+
 ## Build from source
 
 [Rust](https://rustup.rs/), [Bun](https://bun.sh/) and the [system packages for Tauri 2](https://v2.tauri.app/start/prerequisites/) are required.
@@ -150,6 +295,44 @@ bun run demo           # run the interface with sample data in a browser
 A build takes 10 GB of disk space or more. It can be deleted with `cargo clean --manifest-path src-tauri/Cargo.toml`.
 
 Tests and contribution rules are described in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Source code
+
+| Folder | Contents |
+|---|---|
+| `src/components` | Views and dialogs |
+| `src/lib` | Logic without React: actions, progress, filters, help and Learn texts |
+| `src/hooks`, `src/stores` | Queries and interface state |
+| `src/demo`, `src/sample` | Sample backend for the browser demo, the tests and Learn |
+| `src-tauri/src/commands` | Commands that the interface calls |
+| `src-tauri/src/bd`, `db` | Access to Beads, journal and file watchers |
+| `src-tauri/src/gascity`, `gitnexus`, `trackers`, `traceability` | Access to the other tools, Git and GitHub |
+| `src-tauri/src/tools`, `agents`, `agent_env` | Installing tools, setting up coding agents, opening agent environments |
+| `src-tauri/src/mcp`, `follow` | MCP server and its connection to the window |
+| `openspec`, `.beads` | Specs and issues of BeadSpec itself |
+
+The [architecture page](docs-site/contributing/architecture.md) has the details.
+
+### Checks and releases
+
+```mermaid
+flowchart LR
+    push["Push to main"]
+    ci["CI<br/>types, lint, unit and browser tests, Rust"]
+    integration["Integration<br/>real bd, dolt and openspec<br/>on Linux and Windows"]
+    tag["Version tag"]
+    build["Installers for macOS,<br/>Windows and Linux"]
+    draft["Draft release"]
+    release["Published release"]
+
+    push --> ci
+    push --> integration
+    ci --> tag
+    integration --> tag
+    tag --> build
+    build --> draft
+    draft -- "checked by hand" --> release
+```
 
 ## Credits
 
