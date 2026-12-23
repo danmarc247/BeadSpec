@@ -1,6 +1,6 @@
 import type { Introduction } from '../types'
 
-// Checked against gc 1.5.3.
+// Checked against gc 1.5.3. The test run was with Codex 0.180 on Linux; nothing is known about other agents.
 export const gasCity: Introduction = {
   id: 'gas-city',
   tool: 'gas-city',
@@ -38,7 +38,7 @@ export const gasCity: Introduction = {
       task: 'Open **Show the berth number in the reservation email**, the issue that coder-1 works on.',
       done: {
         manager: 'It is a normal issue. Where a person’s name would be, it says harbor/coder-1. When an agent closes its issue, that only means the agent says it is finished. Agree on who checks the result.',
-        developer: 'It is a normal issue, assigned to `harbor/coder-1`. When the agent closes it, that only means the agent says it is finished. Read the diff and run the tests before you rely on it.',
+        developer: 'It is a normal issue, assigned to `harbor/coder-1`. In our test run with Codex, the agent committed its file and closed the issue with a one-sentence reason. That only means the agent says it is finished: read the diff and run the tests.',
       },
       place: { state: { view: 'gascity', gasCityTab: 'agents' }, mark: { tour: 'gas-city-agent', item: 'harbor/coder-1' } },
       goal: { type: 'open', issue: 'harbor-t1a' },
@@ -75,7 +75,7 @@ export const gasCity: Introduction = {
       title: 'An agent asks you something',
       text: 'Agents can write to each other and to you. Gas City calls this **mail**. In this city the **mayor**, an agent that plans the work, has a question.',
       task: 'Open the question **Email or text message for skippers?** under **Needs you**.',
-      done: 'The agent needs to know which provider may be paid. That is a decision for a person. You can also answer from the view **Needs you**, where such mail appears next to your other open questions.',
+      done: 'The agent needs to know which provider may be paid. You can also answer from the view **Needs you**. In our test run with Codex, an agent that could not save its work left the issue open and wrote such a mail.',
       place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-needs-you' } },
       goal: { type: 'view', state: { view: 'gascity', gasCityTab: 'mail' } },
       commands: [{ command: 'gc mail inbox', does: 'Lists unread mail.', changes: null }],
@@ -101,6 +101,27 @@ export const gasCity: Introduction = {
         { command: 'gc stop', does: 'Stops the city.', changes: 'Ends all sessions and unregisters the city.' },
       ],
       topic: 'gas-city.stop',
+    },
+    {
+      id: 'real',
+      title: 'Before you start a real city',
+      text: {
+        manager: 'We tried a small city with the coding agent Codex, on Linux. The agent did its task, but first it waited for an answer in its own window, where nobody saw it. It also needed an AI model that our account may use. Other agents may behave differently.',
+        developer: 'We ran a small city with Codex 0.180 on Linux. `gc register` and `gc start` install and enable a background service, a systemd user unit. By default, Gas City starts Codex without a sandbox. Other agents and systems may differ.',
+      },
+      task: 'Open the line **Session** of coder-1.',
+      done: {
+        manager: 'These commands show the window of the agent. Ask a developer to look into it once after the start. In our test, an agent whose model was refused still looked active, while its issue stayed open.',
+        developer: 'Look into the terminal once after the start. Codex asked “Hooks need review” there and waited. The default model gpt-5.5 was refused with our ChatGPT login: the agent looked active, and the issue stayed open.',
+      },
+      place: { state: { view: 'gascity', gasCityTab: 'agents' }, mark: { tour: 'gas-city-agent', item: 'harbor/coder-1' } },
+      goal: { type: 'visible', mark: { tour: 'gas-city-session', item: 'pc-harbor-coder-1' } },
+      commands: [
+        { command: 'gc register', does: 'Makes the city known to the background service.', changes: 'Installs and enables that service. On Linux it is a systemd user unit.' },
+        { command: 'gc start', does: 'Starts the city.', changes: 'The same, and agents start to work, which costs money.' },
+        { command: 'gc session attach pc-harbor-coder-1', does: 'Opens the terminal of the agent, so that you can answer.', changes: 'Starts the session if it is asleep.' },
+      ],
+      topic: 'gas-city.agents',
     },
     {
       id: 'check',

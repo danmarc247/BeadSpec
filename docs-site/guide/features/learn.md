@@ -22,7 +22,7 @@ The developer wording is also [in this guide](/guide/how-the-tools-fit).
 |---|---|---|
 | Beads | Read an issue, see what blocks it, claim it and close it | 8 |
 | OpenSpec | Read a plan, review its requirements, follow it into Beads | 7 |
-| Gas City | See which agent works on what, answer its question, know what it costs and how to stop it | 7 |
+| Gas City | See which agent works on what, answer its question, know what it costs, how to stop it, and what to look at when you start a real one | 8 |
 | GitNexus | Follow a path through the code and look up what depends on a function | 7 |
 
 Each step says what you see and why it matters, outlines the place, and asks you to do one thing. BeadSpec notices when you have done it. The last step asks you to find something without the outline; **Show me where** gives it to you.

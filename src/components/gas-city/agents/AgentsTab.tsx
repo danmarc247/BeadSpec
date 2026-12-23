@@ -126,7 +126,7 @@ function SessionFacts({ session }: { session: SessionRow }) {
           {session.last_active && `, last active ${formatRelative(session.last_active)}`}
           {session.attached && ', open in a terminal'}
         </summary>
-        <div className="mt-2 space-y-3">
+        <div data-tour="gas-city-session" data-tour-item={session.id} className="mt-2 space-y-3">
           <CopyCommand label="Read the last lines of its terminal" command={gcCommand(city.path, 'session', 'peek', session.id)} />
           <CopyCommand label="Join its terminal (starts it if it is asleep)" command={gcCommand(city.path, 'session', 'attach', session.id)} />
         </div>

@@ -1172,6 +1172,18 @@
         "--json-schema",
         "--rig"
       ],
+      "register": [
+        "--city",
+        "--city-name",
+        "--city-url",
+        "--context",
+        "--help",
+        "--json",
+        "--json-schema",
+        "--name",
+        "--rig",
+        "--yes"
+      ],
       "resume": [
         "--city",
         "--city-name",
@@ -1218,6 +1230,15 @@
         "--context",
         "--help",
         "--json",
+        "--json-schema",
+        "--rig"
+      ],
+      "session attach": [
+        "--city",
+        "--city-name",
+        "--city-url",
+        "--context",
+        "--help",
         "--json-schema",
         "--rig"
       ],

@@ -21,7 +21,7 @@ const COMMANDS = {
   openspec: ['archive', 'init', 'list', 'new change', 'show', 'status', 'validate'],
   gc: [
     'cities', 'convoy list', 'convoy status', 'costs', 'doctor', 'import list', 'init', 'mail inbox', 'mail send',
-    'order check', 'order list', 'resume', 'rig add', 'rig list', 'rig remove', 'session list', 'session peek',
+    'order check', 'order list', 'register', 'resume', 'rig add', 'rig list', 'rig remove', 'session attach', 'session list', 'session peek',
     'sling', 'start', 'status', 'stop', 'supervisor status', 'suspend',
   ],
   gitnexus: ['analyze', 'clean', 'context', 'doctor', 'impact', 'list', 'serve', 'status'],
