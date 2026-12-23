@@ -32,6 +32,10 @@ BeadSpec SHALL NOT start a supervisor, agent or database when it opens or refres
 - **WHEN** the user chooses to load a part of that city
 - **THEN** only that part is read with `gc`, after the view has named the databases this starts.
 
+#### Scenario: The city stops while the view is open
+- **WHEN** a running city stops between two refreshes
+- **THEN** BeadSpec does not read it with `gc`, and consent given before the city ran no longer counts.
+
 ### Requirement: Show the live state of a running city
 BeadSpec SHALL read a running city from the supervisor's HTTP API and fall back to `gc`. The overview SHALL say whether the city runs, who works on which bead, what needs the user, and what is stuck.
 
@@ -60,6 +64,10 @@ BeadSpec SHALL explain Gas City in plain words with a diagram and a searchable g
 #### Scenario: Gas City is not installed
 - **WHEN** no working `gc` is found
 - **THEN** the view explains what Gas City is and how to install it.
+
+#### Scenario: A city exists, but gc is missing
+- **WHEN** a city is off or on another computer, and no working `gc` is found there
+- **THEN** the view says so, shows what the files say, and offers no action that needs `gc`.
 
 #### Scenario: There is no city yet
 - **WHEN** `gc` is installed and no city is found
