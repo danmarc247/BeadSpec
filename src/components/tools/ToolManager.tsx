@@ -27,7 +27,7 @@ interface PendingAction {
 const STATUS_BADGE: Record<ToolStatusKind, { variant: BadgeVariant; label: string }> = {
   installed: { variant: 'default', label: 'Installed' },
   up_to_date: { variant: 'success', label: 'Up to date' },
-  update_available: { variant: 'warning', label: 'Update available' },
+  update_available: { variant: 'info', label: 'Update available' },
   missing: { variant: 'muted', label: 'Not installed' },
   outdated_unsupported: { variant: 'danger', label: 'Too old for BeadSpec' },
 }
@@ -35,7 +35,7 @@ const STATUS_BADGE: Record<ToolStatusKind, { variant: BadgeVariant; label: strin
 const OUTCOME_BADGE: Record<ToolActionOutcome, { variant: BadgeVariant; label: string }> = {
   succeeded: { variant: 'success', label: 'Done' },
   failed: { variant: 'danger', label: 'Failed' },
-  cancelled: { variant: 'warning', label: 'Stopped' },
+  cancelled: { variant: 'default', label: 'Stopped' },
 }
 
 const METHOD_LABELS: Record<InstallMethod, string> = {
@@ -360,7 +360,7 @@ function ToolList({ targetPath }: { targetPath: string | null }) {
                   )}
 
                   {activePlan.notes.length > 0 && (
-                    <ul className="flex flex-col gap-1 text-2xs text-(--color-warning-fg)">
+                    <ul className="flex flex-col gap-1 text-xs text-(--color-fg)">
                       {activePlan.notes.map((note, idx) => (
                         <li key={idx}>{note}</li>
                       ))}
@@ -465,8 +465,8 @@ function VersionMeta({ tool }: { tool: ToolStatus }) {
     return (
       <span className="inline-flex items-center gap-1 font-mono text-(--color-fg-muted)">
         <span>v{tool.installed_version ?? '?'}</span>
-        <Icon name="ArrowRight" size="sm" className="h-3 w-3 text-(--color-warning)" />
-        <span className="text-(--color-warning-fg)">v{tool.latest_version}</span>
+        <Icon name="ArrowRight" size="sm" className="h-3 w-3 text-(--color-info)" />
+        <span className="text-(--color-info-fg)">v{tool.latest_version}</span>
       </span>
     )
   }
