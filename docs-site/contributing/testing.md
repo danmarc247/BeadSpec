@@ -86,7 +86,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `changes` | Number of extra generated OpenSpec changes, such as `300` |
 | `requirements` | Adds an OpenSpec change with this many requirements, such as `500` |
 | `delay` | Milliseconds added to every backend command |
-| `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild) |
+| `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild), `outdated` (GitNexus too old), `too-large` (indexing runs out of memory) |
 | `git` | `on`, `none` (the project is not in a git repository) |
 | `gh` | `on`, `missing`, `signed-out`, `offline`, `not-github` (the remote is somewhere else) |
 | `commits` | Number of extra generated commits that name `harbor-9k2.2`, such as `60` |

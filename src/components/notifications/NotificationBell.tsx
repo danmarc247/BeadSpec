@@ -7,6 +7,7 @@ import { describeItem, detailOf, headlineOf, totalOf, type Note, type NoteItem }
 import { useLiveModeStore } from '../../stores/liveModeStore'
 import { unreadCount, useNotificationStore } from '../../stores/notificationStore'
 import { openSettingsDialog } from '../settings/SettingsDialog'
+import { HelpLink } from '../help/HelpLink'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
@@ -84,10 +85,15 @@ function NotificationPanel({ project, notes, onClose }: { project: string; notes
       align="end"
       collisionPadding={8}
       aria-label="Finished work"
+      // The first button explains itself on focus, and Escape would close that instead of the list.
+      onOpenAutoFocus={event => { event.preventDefault(); content.current?.focus() }}
       className="flex max-h-[min(32rem,75vh)] w-96 max-w-[calc(100vw-1rem)] flex-col"
     >
       <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-(--color-border) px-4 py-2.5">
-        <h2 className="text-sm font-semibold text-(--color-fg)">Finished work</h2>
+        <div className="flex items-center gap-1">
+          <h2 className="text-sm font-semibold text-(--color-fg)">Finished work</h2>
+          <HelpLink topic="beadspec.notifications" />
+        </div>
         {notes.length > 0 && (
           <div className="flex items-center gap-1">
             {unreadCount(notes) > 0 && (

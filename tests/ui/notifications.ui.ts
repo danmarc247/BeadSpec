@@ -65,6 +65,23 @@ for (const view of ['All', 'OpenSpec']) {
   })
 }
 
+test('explains itself in the help, which stays usable next to new messages', async ({ page, openDemo }) => {
+  await openDemo({ finished: 'history' })
+  await bell(page).click()
+  await list(page).getByRole('button', { name: 'Help: Messages about finished work' }).click()
+  const help = page.getByRole('complementary', { name: 'Help' })
+  const heading = help.getByRole('heading', { name: 'Messages about finished work' })
+  await expect(heading).toBeFocused()
+  await expect(list(page)).toBeHidden()
+  await page.waitForTimeout(500)
+  await finish(page, 'harbor-r2k')
+  await expect(message(page)).toContainText('Typo in the Dutch translation', waitForLive)
+  await expect(heading).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(help).toBeHidden()
+  await expect(message(page)).toBeVisible()
+})
+
 test('says nothing about issues closed in this window', async ({ page, openDemo }) => {
   await openDemo({ finished: 'history' })
   await issueRow(page, ISSUE.title).click()

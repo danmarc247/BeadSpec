@@ -1,7 +1,7 @@
 //! Where a project's index is, how old it is, and whether it can be read.
 use super::error::{GitnexusError, GitnexusErrorKind};
 use super::{analyze, runner, session};
-use crate::bd::runner::{spawn_managed, SpawnError};
+use crate::bd::runner::{spawn_managed, spawn_managed_with_limit, SpawnError};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
@@ -33,7 +33,11 @@ pub struct GitnexusStatus {
     pub commits_behind: Option<u32>,
     pub symbols: Option<u32>,
     pub flows: Option<u32>,
+    /// Files that git does not ignore. Only counted while there is no index yet.
+    pub files: Option<u32>,
     pub analyzing: bool,
+    /// How long the active indexing run has taken so far.
+    pub analyzing_seconds: Option<u32>,
     /// Why the last indexing run in this session failed.
     pub analyze_error: Option<GitnexusError>,
 }
@@ -48,7 +52,9 @@ impl GitnexusStatus {
             commits_behind: None,
             symbols: None,
             flows: None,
+            files: None,
             analyzing: false,
+            analyzing_seconds: None,
             analyze_error: None,
         }
     }
@@ -298,6 +304,33 @@ pub(super) async fn written_at_for_repo(repo: &Repo) -> Option<SystemTime> {
     }
 }
 
+/// How much there is to index. None when git cannot tell or the list is too long to read.
+async fn count_files(repo: &Repo) -> Option<u32> {
+    const LIMIT: usize = 64 * 1024 * 1024;
+    let args = [
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+    ];
+    let (exit_code, truncated, list) = if let Some(wsl) = &repo.wsl {
+        let command = [&["git"][..], &args[..]].concat();
+        let output = wsl
+            .run_with_options(&command, &[], GIT_TIMEOUT, LIMIT)
+            .await
+            .ok()?;
+        (output.exit_code, output.truncated, output.stdout)
+    } else {
+        let output = spawn_managed_with_limit("git", &args, &repo.root, GIT_TIMEOUT, &[], LIMIT)
+            .await
+            .ok()?;
+        (output.exit_code, output.truncated, output.stdout)
+    };
+    let files = list.iter().filter(|byte| **byte == 0).count();
+    (exit_code == Some(0) && !truncated).then_some(files as u32)
+}
+
 /// Run git. The outer error means git did not run; the inner one is its stderr,
 /// in English whatever the user's language, so it can be matched.
 async fn git(cwd: &Path, args: &[&str]) -> Result<Result<String, String>, GitnexusError> {
@@ -441,17 +474,23 @@ pub async fn status(
     let meta_result = read_meta_for_repo(&repo).await;
     let written = meta_result.as_ref().ok().and_then(|(_, w, _)| *w);
     let cache_key = repo.cache_key();
-    let (analyzing, analyze_error) = analyze::state_of(&cache_key, written);
+    let (running_for, analyze_error) = analyze::state_of(&cache_key, written);
     let base = GitnexusStatus {
         repo_root: Some(repo.root_arg()),
         worktree: repo.worktree,
-        analyzing,
+        analyzing: running_for.is_some(),
+        analyzing_seconds: running_for.map(|time| time.as_secs() as u32),
         analyze_error,
         ..GitnexusStatus::new(GitnexusState::NotIndexed)
     };
     let (meta, _written, shadow_mtime) = match meta_result {
         Ok(tuple) => tuple,
-        Err(error) if error.kind == GitnexusErrorKind::NotIndexed => return Ok(base),
+        Err(error) if error.kind == GitnexusErrorKind::NotIndexed => {
+            return Ok(GitnexusStatus {
+                files: count_files(&repo).await,
+                ..base
+            })
+        }
         Err(_) => {
             return Ok(GitnexusStatus {
                 state: GitnexusState::Unreadable,
@@ -460,7 +499,7 @@ pub async fn status(
         }
     };
     let (mut state, commits_behind) = compare_with_head(&repo, &meta.last_commit).await?;
-    if !analyzing && needs_rebuild(&binary, &repo, shadow_mtime).await {
+    if running_for.is_none() && needs_rebuild(&binary, &repo, shadow_mtime).await {
         state = GitnexusState::Unreadable;
     }
     Ok(GitnexusStatus {

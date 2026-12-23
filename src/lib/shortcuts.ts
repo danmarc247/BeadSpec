@@ -9,8 +9,8 @@ export interface ShortcutDef {
   combos: string[]
   /** What to show, when that is not just the first combo. */
   display?: string[]
-  /** Also works while typing in a field. */
-  inFields?: boolean
+  /** Also works while typing in a field: all of the combos, or only these. */
+  inFields?: boolean | readonly string[]
   /** Also works while a dialog or menu has focus. */
   inDialogs?: boolean
 }
@@ -40,7 +40,7 @@ export const SHORTCUTS = {
   },
   splitRight: { group: 'Tabs and panes', description: 'Split pane right', combos: ['mod+\\'] },
   splitDown: { group: 'Tabs and panes', description: 'Split pane down', combos: ['mod+shift+\\'] },
-  help: { group: 'App', description: 'Show keyboard shortcuts', combos: ['?'], inDialogs: true },
+  help: { group: 'App', description: 'Open help', combos: ['?', 'f1'], display: ['?', 'f1'], inFields: ['f1'] },
   settings: { group: 'App', description: 'Open settings', combos: ['mod+,'], ...everywhere },
   refresh: { group: 'App', description: 'Refresh', combos: ['mod+r'], ...everywhere },
   zoomIn: { group: 'App', description: 'Zoom in', combos: ['mod+=', 'mod++', 'mod+shift+='], ...everywhere },
