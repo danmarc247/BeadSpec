@@ -5,16 +5,19 @@
 
 use crate::commands::openspec::{list_changes, ChangeInfo};
 use crate::db::pool::ProjectRegistry;
+use crate::openspec_tasks::resolve_inside_project;
 use crate::progress::{aggregate, checklist, ChecklistRead, ProgressOverview};
 use crate::ssh::SshWorkspace;
 use crate::wsl::WslWorkspace;
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
 /// Print all active `tasks.md` files in a single remote round-trip, NUL-delimited as
-/// `<change_name>\0<content>\0`. Skips symlinks and missing files.
+/// `OK\0<change_name>\0<content>\0` or `ERR\0<change_name>\0\0`.
+/// Skips symlinks and strips any embedded NUL bytes inside file contents so a single
+/// malformed file cannot desynchronize subsequent entries.
 const SSH_READ_ALL_TASKS: &str = r#"
 [ ! -L openspec ] && [ ! -L openspec/changes ] || exit 1
 for dir in openspec/changes/*; do
@@ -23,27 +26,88 @@ for dir in openspec/changes/*; do
     file="$dir/tasks.md"
     [ -f "$file" ] && [ ! -L "$file" ] || continue
     name=${dir##*/}
-    printf '%s\000' "$name"
-    cat "$file"
-    printf '\000'
+    if [ -r "$file" ]; then
+        printf 'OK\000%s\000' "$name"
+        LC_ALL=C tr -d '\000' < "$file"
+        printf '\000'
+    else
+        printf 'ERR\000%s\000\000' "$name"
+    fi
 done
 exit 0
 "#;
 
-fn parse_remote_tasks_bundle(bundle: &str) -> HashMap<String, ChecklistRead> {
-    let mut map = HashMap::new();
-    if bundle.is_empty() {
-        return map;
-    }
-    let trimmed = bundle.strip_suffix('\0').unwrap_or(bundle);
-    let mut parts = trimmed.split('\0');
-    while let (Some(name), Some(content)) = (parts.next(), parts.next()) {
-        if !name.is_empty() {
-            map.insert(
-                name.to_owned(),
-                ChecklistRead::Counted(checklist::count(content)),
-            );
+fn is_safe_change_name(name: &str) -> bool {
+    !name.is_empty()
+        && name != "."
+        && name != ".."
+        && !name.contains(['/', '\\', '\0'])
+        && !name.chars().any(char::is_control)
+}
+
+fn parse_remote_tasks_bundle_bytes(
+    bundle: &[u8],
+    expected_names: &[String],
+) -> HashMap<String, ChecklistRead> {
+    let mut map = HashMap::with_capacity(expected_names.len());
+    if !bundle.is_empty() {
+        let trimmed = bundle.strip_suffix(&[0]).unwrap_or(bundle);
+        let mut parts = trimmed.split(|&b| b == 0);
+        while let (Some(status), Some(name_bytes), Some(content_bytes)) =
+            (parts.next(), parts.next(), parts.next())
+        {
+            let Ok(name) = std::str::from_utf8(name_bytes) else {
+                continue;
+            };
+            if name.is_empty() {
+                continue;
+            }
+            let entry = if status == b"OK" {
+                match std::str::from_utf8(content_bytes) {
+                    Ok(content) => ChecklistRead::Counted(checklist::count(content)),
+                    Err(_) => ChecklistRead::Unreadable,
+                }
+            } else {
+                ChecklistRead::Unreadable
+            };
+            map.insert(name.to_owned(), entry);
         }
+    }
+    // Any expected active plan with `has_tasks` that was skipped remotely (e.g. symlink or
+    // missing/unreadable) must surface as `Unreadable`, not silently absent.
+    for name in expected_names {
+        map.entry(name.clone()).or_insert(ChecklistRead::Unreadable);
+    }
+    map
+}
+
+fn mark_all_unreadable(names: &[String]) -> HashMap<String, ChecklistRead> {
+    names
+        .iter()
+        .map(|name| (name.clone(), ChecklistRead::Unreadable))
+        .collect()
+}
+
+fn read_local_checklists(
+    project_root: &Path,
+    change_names: &[String],
+) -> HashMap<String, ChecklistRead> {
+    let base = project_root.join("openspec").join("changes");
+    let mut map = HashMap::with_capacity(change_names.len());
+    for name in change_names {
+        let entry = if !is_safe_change_name(name) {
+            ChecklistRead::Unreadable
+        } else {
+            let path = base.join(name).join("tasks.md");
+            match resolve_inside_project(project_root, &path) {
+                Ok(Some(resolved)) => match std::fs::read_to_string(&resolved) {
+                    Ok(content) => ChecklistRead::Counted(checklist::count(&content)),
+                    Err(_) => ChecklistRead::Unreadable,
+                },
+                Ok(None) | Err(_) => ChecklistRead::Unreadable,
+            }
+        };
+        map.insert(name.clone(), entry);
     }
     map
 }
@@ -52,45 +116,39 @@ async fn read_checklists(
     project_path: &str,
     changes: &[ChangeInfo],
 ) -> HashMap<String, ChecklistRead> {
-    let active_with_tasks: Vec<&ChangeInfo> = changes
+    let expected_names: Vec<String> = changes
         .iter()
         .filter(|c| !c.is_archived && c.has_tasks)
+        .map(|c| c.name.clone())
         .collect();
-    if active_with_tasks.is_empty() {
+    if expected_names.is_empty() {
         return HashMap::new();
     }
 
     if let Ok(Some(remote)) = SshWorkspace::parse(project_path) {
-        return match remote.text(&["sh", "-c", SSH_READ_ALL_TASKS]).await {
-            Ok(bundle) => parse_remote_tasks_bundle(&bundle),
-            Err(_) => active_with_tasks
-                .into_iter()
-                .map(|c| (c.name.clone(), ChecklistRead::Unreadable))
-                .collect(),
+        return match remote.run(&["sh", "-c", SSH_READ_ALL_TASKS]).await {
+            Ok(output) if output.exit_code == Some(0) => {
+                parse_remote_tasks_bundle_bytes(&output.stdout, &expected_names)
+            }
+            _ => mark_all_unreadable(&expected_names),
         };
     }
 
     if let Ok(Some(wsl)) = WslWorkspace::parse(project_path) {
-        return match wsl.text(&["sh", "-c", SSH_READ_ALL_TASKS]).await {
-            Ok(bundle) => parse_remote_tasks_bundle(&bundle),
-            Err(_) => active_with_tasks
-                .into_iter()
-                .map(|c| (c.name.clone(), ChecklistRead::Unreadable))
-                .collect(),
+        return match wsl.run(&["sh", "-c", SSH_READ_ALL_TASKS]).await {
+            Ok(output) if output.exit_code == Some(0) => {
+                parse_remote_tasks_bundle_bytes(&output.stdout, &expected_names)
+            }
+            _ => mark_all_unreadable(&expected_names),
         };
     }
 
-    let base = Path::new(project_path).join("openspec/changes");
-    let mut map = HashMap::with_capacity(active_with_tasks.len());
-    for change in active_with_tasks {
-        let path = base.join(&change.name).join("tasks.md");
-        let entry = match std::fs::read_to_string(&path) {
-            Ok(content) => ChecklistRead::Counted(checklist::count(&content)),
-            Err(_) => ChecklistRead::Unreadable,
-        };
-        map.insert(change.name.clone(), entry);
+    let root = PathBuf::from(project_path);
+    let names_for_task = expected_names.clone();
+    match tokio::task::spawn_blocking(move || read_local_checklists(&root, &names_for_task)).await {
+        Ok(map) => map,
+        Err(_) => mark_all_unreadable(&expected_names),
     }
-    map
 }
 
 /// Return ready-made Progress Dashboard totals, per-day series, stuck causes, and
@@ -162,10 +220,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_remote_tasks_bundle() {
-        let bundle = "plan-a\0- [x] One\n- [ ] Two\0plan-b\0* [X] Done\0";
-        let parsed = parse_remote_tasks_bundle(bundle);
-        assert_eq!(parsed.len(), 2);
+    fn parses_remote_tasks_bundle_with_errors_and_invalid_utf8_isolation() {
+        let mut bundle = Vec::new();
+        bundle.extend_from_slice(b"OK\0plan-a\0- [x] One\n- [ ] Two\0");
+        bundle.extend_from_slice(b"OK\0plan-bad-utf8\0\xff\xfe\0");
+        bundle.extend_from_slice(b"ERR\0plan-unreadable\0\0");
+        bundle.extend_from_slice(b"OK\0plan-b\0* [X] Done\0");
+        let expected = vec![
+            "plan-a".to_owned(),
+            "plan-bad-utf8".to_owned(),
+            "plan-unreadable".to_owned(),
+            "plan-b".to_owned(),
+            "plan-skipped-symlink".to_owned(),
+        ];
+
+        let parsed = parse_remote_tasks_bundle_bytes(&bundle, &expected);
+        assert_eq!(parsed.len(), 5);
         match parsed.get("plan-a") {
             Some(ChecklistRead::Counted(p)) => {
                 assert_eq!(p.done, 1);
@@ -173,6 +243,18 @@ mod tests {
             }
             other => panic!("unexpected plan-a: {other:?}"),
         }
+        assert!(matches!(
+            parsed.get("plan-bad-utf8"),
+            Some(ChecklistRead::Unreadable)
+        ));
+        assert!(matches!(
+            parsed.get("plan-unreadable"),
+            Some(ChecklistRead::Unreadable)
+        ));
+        assert!(matches!(
+            parsed.get("plan-skipped-symlink"),
+            Some(ChecklistRead::Unreadable)
+        ));
         match parsed.get("plan-b") {
             Some(ChecklistRead::Counted(p)) => {
                 assert_eq!(p.done, 1);
@@ -180,5 +262,127 @@ mod tests {
             }
             other => panic!("unexpected plan-b: {other:?}"),
         }
+    }
+
+    #[test]
+    fn local_checklist_reader_rejects_traversal_names() {
+        let temp = tempfile::tempdir().unwrap();
+        let changes = temp.path().join("openspec").join("changes");
+        std::fs::create_dir_all(changes.join("good")).unwrap();
+        std::fs::write(changes.join("good").join("tasks.md"), "- [x] Ok\n").unwrap();
+        std::fs::write(temp.path().join("tasks.md"), "- [x] Escaped\n").unwrap();
+
+        let map = read_local_checklists(
+            temp.path(),
+            &["good".to_owned(), "../..".to_owned(), "a/b".to_owned()],
+        );
+        assert!(matches!(
+            map.get("good"),
+            Some(ChecklistRead::Counted(p)) if p.done == 1 && p.total == 1
+        ));
+        assert!(matches!(map.get("../.."), Some(ChecklistRead::Unreadable)));
+        assert!(matches!(map.get("a/b"), Some(ChecklistRead::Unreadable)));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn local_checklist_reader_refuses_symlinks_outside_project() {
+        use std::os::unix::fs::symlink;
+
+        let outside = tempfile::tempdir().unwrap();
+        let secret = outside.path().join("secret.md");
+        std::fs::write(&secret, "- [x] Secret\n").unwrap();
+
+        let project = tempfile::tempdir().unwrap();
+        let escaped_dir = project
+            .path()
+            .join("openspec")
+            .join("changes")
+            .join("escaped");
+        std::fs::create_dir_all(&escaped_dir).unwrap();
+        symlink(&secret, escaped_dir.join("tasks.md")).unwrap();
+
+        let map = read_local_checklists(project.path(), &["escaped".to_owned()]);
+        assert!(matches!(
+            map.get("escaped"),
+            Some(ChecklistRead::Unreadable)
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn remote_shell_script_blocks_injection_nul_bytes_and_symlinks() {
+        use std::os::unix::fs::symlink;
+
+        let outside = tempfile::tempdir().unwrap();
+        let secret = outside.path().join("outside.md");
+        std::fs::write(&secret, "- [x] Leaked\n").unwrap();
+
+        let project = tempfile::tempdir().unwrap();
+        let changes = project.path().join("openspec").join("changes");
+
+        // 1. Malicious directory name that would execute if unquoted
+        let evil_name = "$(touch pwned); 'evil' -n";
+        std::fs::create_dir_all(changes.join(evil_name)).unwrap();
+        std::fs::write(changes.join(evil_name).join("tasks.md"), "- [x] Safe\n").unwrap();
+
+        // 2. File containing embedded NUL bytes
+        std::fs::create_dir_all(changes.join("has-nul")).unwrap();
+        std::fs::write(
+            changes.join("has-nul").join("tasks.md"),
+            b"- [x] First\0\n- [ ] Second\n",
+        )
+        .unwrap();
+
+        // 3. Subsequent normal change (must NOT be desynchronized by has-nul!)
+        std::fs::create_dir_all(changes.join("zzz-after")).unwrap();
+        std::fs::write(
+            changes.join("zzz-after").join("tasks.md"),
+            "- [x] After\n- [x] Both\n",
+        )
+        .unwrap();
+
+        // 4. Symlinked tasks.md pointing outside project
+        std::fs::create_dir_all(changes.join("sym-escape")).unwrap();
+        symlink(&secret, changes.join("sym-escape").join("tasks.md")).unwrap();
+
+        let output = std::process::Command::new("sh")
+            .args(["-c", SSH_READ_ALL_TASKS])
+            .current_dir(project.path())
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "stderr: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            !project.path().join("pwned").exists(),
+            "command injection occurred!"
+        );
+
+        let expected = vec![
+            evil_name.to_owned(),
+            "has-nul".to_owned(),
+            "zzz-after".to_owned(),
+            "sym-escape".to_owned(),
+        ];
+        let parsed = parse_remote_tasks_bundle_bytes(&output.stdout, &expected);
+        assert!(matches!(
+            parsed.get(evil_name),
+            Some(ChecklistRead::Counted(p)) if p.done == 1 && p.total == 1
+        ));
+        assert!(matches!(
+            parsed.get("has-nul"),
+            Some(ChecklistRead::Counted(p)) if p.done == 1 && p.total == 2
+        ));
+        assert!(matches!(
+            parsed.get("zzz-after"),
+            Some(ChecklistRead::Counted(p)) if p.done == 2 && p.total == 2
+        ));
+        assert!(matches!(
+            parsed.get("sym-escape"),
+            Some(ChecklistRead::Unreadable)
+        ));
     }
 }

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
 import type { ProgressOverview } from '../bindings'
@@ -21,26 +21,26 @@ export interface UseProgressResult {
 export function useProgress(projectPath: string | null | undefined): UseProgressResult {
   const todayKey = localDateKey(new Date())
   const dayStarts = useMemo(() => buildLocalDayStarts(new Date()), [todayKey])
-  const lastGoodRef = useRef<Date | null>(null)
 
   const query = useQuery<ProgressOverview, Error>({
     queryKey: ['progress', projectPath, todayKey],
-    queryFn: async () => {
-      const overview = await unwrap(commands.getProgressOverview(projectPath!, dayStarts))
-      lastGoodRef.current = new Date()
-      return overview
-    },
+    queryFn: async () => unwrap(commands.getProgressOverview(projectPath!, dayStarts)),
     enabled: Boolean(projectPath),
     staleTime: 10_000,
     placeholderData: keepPreviousData,
   })
+
+  const lastGoodAt = useMemo(
+    () => (query.dataUpdatedAt > 0 ? new Date(query.dataUpdatedAt) : null),
+    [query.dataUpdatedAt],
+  )
 
   return {
     data: query.data,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     error: query.error,
-    lastGoodAt: lastGoodRef.current,
+    lastGoodAt,
     dayStarts,
     refetch: () => query.refetch(),
   }

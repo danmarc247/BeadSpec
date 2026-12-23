@@ -281,8 +281,10 @@ fn parse_archive_date(folder: &str) -> (Option<String>, Option<f64>) {
     }
     let date_str = &folder[..10];
     let iso = format!("{date_str}T12:00:00Z");
-    let ms = parse_ts_ms(&iso);
-    (Some(date_str.to_owned()), ms)
+    match parse_ts_ms(&iso) {
+        Some(ms) => (Some(date_str.to_owned()), Some(ms)),
+        None => (None, None),
+    }
 }
 
 /// Map an epoch ms timestamp into the local day bucket defined by `day_starts`.
@@ -387,12 +389,14 @@ pub fn aggregate(
                 {
                     custom_statuses.insert(row.task.status.clone());
                 }
-                for slug in row.change_slugs() {
-                    if slug != "paused"
-                        && !active_slugs.contains_key(slug)
-                        && !archived_slugs.contains(slug)
-                    {
-                        unknown_labels.insert(format!("openspec:{slug}"));
+                if plans_error.is_none() {
+                    for slug in row.change_slugs() {
+                        if slug != "paused"
+                            && !active_slugs.contains_key(slug)
+                            && !archived_slugs.contains(slug)
+                        {
+                            unknown_labels.insert(format!("openspec:{slug}"));
+                        }
                     }
                 }
             }
@@ -983,7 +987,10 @@ pub fn aggregate(
                     .description_first_line
                     .as_deref()
                     .map(|line| truncate_chars(line, 160)),
-                CauseKind::Marked => row.paused_note.clone(),
+                CauseKind::Marked => row
+                    .paused_note
+                    .as_deref()
+                    .map(|line| truncate_chars(line, 160)),
                 CauseKind::Postponed => None,
                 CauseKind::Circle => None,
             };

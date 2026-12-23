@@ -9,6 +9,7 @@ import { plural } from '../../lib/progress/words'
 interface ActiveWorkSpotlightProps {
   activePlans: readonly PieceFigures[]
   activeItems: readonly ActiveItem[]
+  totalActiveCount?: number
   isFetching: boolean
   onOpenTask: (id: string) => void
   onOpenPlan: (fig: PieceFigures) => void
@@ -17,6 +18,7 @@ interface ActiveWorkSpotlightProps {
 export function ActiveWorkSpotlight({
   activePlans,
   activeItems,
+  totalActiveCount,
   isFetching,
   onOpenTask,
   onOpenPlan,
@@ -35,10 +37,10 @@ export function ActiveWorkSpotlight({
   }, [liveEnabled])
 
   const syncLabel = tick >= 0 ? formatSyncAge(lastSyncedAt) : ''
-  const totalActive = activeItems.length
+  const totalActive = totalActiveCount ?? activeItems.length
   const totalActivePlans = activePlans.length
   const visibleItems = activeItems.slice(0, 8)
-  const extraItems = Math.max(0, activeItems.length - visibleItems.length)
+  const extraItems = Math.max(0, totalActive - visibleItems.length)
 
   return (
     <section

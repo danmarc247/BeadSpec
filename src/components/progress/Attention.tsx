@@ -16,7 +16,10 @@ function formatCauseReason(cause: StuckCause): string {
   if (cause.kind === 'circle') return 'These items wait for each other.'
   if (cause.kind === 'postponed') {
     if (cause.until) {
-      const parsed = Date.parse(cause.until)
+      const normalized = /^\d{4}-\d{2}-\d{2}$/.test(cause.until)
+        ? `${cause.until}T12:00:00Z`
+        : cause.until
+      const parsed = Date.parse(normalized)
       if (!Number.isNaN(parsed)) {
         const label = new Date(parsed).toLocaleDateString('en-GB', {
           day: 'numeric',

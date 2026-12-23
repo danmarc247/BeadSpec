@@ -23,6 +23,7 @@ import {
   hasActiveFilters,
   sortPieces,
   type ProgressFilterState,
+  type ProgressStateFilter,
 } from '../../lib/progress/filterPieces'
 import { computeForecast } from '../../lib/progress/forecast'
 import {
@@ -34,6 +35,18 @@ import { plural } from '../../lib/progress/words'
 
 function filterStorageKey(projectPath: string): string {
   return `beadspec:progress-filters:${projectPath}`
+}
+
+const VALID_STATE_FILTERS: ReadonlySet<string> = new Set<ProgressStateFilter>([
+  'stuck',
+  'active',
+  'notstarted',
+  'closing',
+  'writing',
+])
+
+function isValidStateFilter(value: unknown): value is ProgressStateFilter {
+  return typeof value === 'string' && VALID_STATE_FILTERS.has(value)
 }
 
 function readSavedFilters(projectPath: string | null): ProgressFilterState {
@@ -56,8 +69,10 @@ function readSavedFilters(projectPath: string | null): ProgressFilterState {
     return {
       period,
       search: typeof rec.search === 'string' ? rec.search : '',
-      states: Array.isArray(rec.states) ? rec.states : [],
-      areas: Array.isArray(rec.areas) ? rec.areas : [],
+      states: Array.isArray(rec.states) ? rec.states.filter(isValidStateFilter) : [],
+      areas: Array.isArray(rec.areas)
+        ? rec.areas.filter((a): a is string => typeof a === 'string' && a.length > 0)
+        : [],
       sort,
     }
   } catch {
@@ -166,6 +181,17 @@ export function ProgressView() {
       setState({ view: 'changes', openspec: { change: slug } })
     },
     [setState],
+  )
+
+  const handleOpenActivePlan = useCallback(
+    (fig: PieceFigures) => {
+      if (fig.piece.kind === 'plan' && fig.piece.slug) {
+        handleOpenOpenSpecChange(fig.piece.slug)
+      } else {
+        handleOpenPiece(fig)
+      }
+    },
+    [handleOpenOpenSpecChange, handleOpenPiece],
   )
 
   const handleFocusFullList = useCallback(() => {
@@ -389,9 +415,10 @@ export function ProgressView() {
           <ActiveWorkSpotlight
             activePlans={summary.activePlans}
             activeItems={summary.activeItems}
+            totalActiveCount={summary.activeTotalCount}
             isFetching={isFetching}
             onOpenTask={(id) => openTask(id)}
-            onOpenPlan={handleOpenPiece}
+            onOpenPlan={handleOpenActivePlan}
           />
         )}
 

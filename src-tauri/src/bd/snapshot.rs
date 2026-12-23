@@ -54,7 +54,7 @@ pub struct IssueRow {
 fn parse_paused_note(notes: &str) -> Option<String> {
     let mut last: Option<String> = None;
     for line in notes.lines() {
-        if let Some(rest) = line.strip_prefix("Paused:") {
+        if let Some(rest) = line.trim_start().strip_prefix("Paused:") {
             let reason = rest.trim();
             if !reason.is_empty() {
                 last = Some(reason.to_owned());

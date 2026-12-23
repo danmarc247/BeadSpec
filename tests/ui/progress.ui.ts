@@ -118,7 +118,12 @@ for (const theme of THEMES) {
       await spotlight.getByRole('button', { name: /Reject overlapping reservations at write time/ }).click()
       await expect(workspaceTabs(page).first()).toContainText('Reject overlapping reservations')
 
-      // Return to Progress and drill into an OpenSpec plan directly
+      // Return to Progress and click an active plan pill in the spotlight -> opens OpenSpec change
+      await openView(page, 'Progress')
+      await spotlight.getByRole('button', { name: /Berth reservations\s+61%/ }).click()
+      await expect(page.getByText('add-berth-reservations').first()).toBeVisible()
+
+      // Return to Progress and drill into an OpenSpec plan from the list directly
       await openView(page, 'Progress')
       await page.getByRole('button', { name: 'Open plan Berth reservations in OpenSpec' }).click()
       await expect(page.getByText('add-berth-reservations').first()).toBeVisible()

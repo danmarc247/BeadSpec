@@ -79,6 +79,8 @@ export interface OverviewSummary {
   outsideAdded: number
   causes: StuckCause[]
   activeItems: ActiveItem[]
+  /** True count of currently active items in scope (not truncated at the 40-item global display cap). */
+  activeTotalCount: number
   activePlans: PieceFigures[]
   isFirstDay: boolean
   allDone: boolean
@@ -378,10 +380,34 @@ export function computeOverviewSummary(
     ? overview.causes.filter((c) => c.pieces.some((p) => selectedSet.has(p)))
     : overview.causes
 
-  const selectedKeys = new Set(figures.map((f) => f.piece.key))
-  const activeItems = isFiltered
-    ? overview.active_items.filter((a) => a.piece_key !== null && selectedKeys.has(a.piece_key))
-    : overview.active_items
+  let activeItems: ActiveItem[]
+  if (isFiltered) {
+    // Source from per-piece active_items so plans outside the global top-40 cap still surface when filtered.
+    const seen = new Set<string>()
+    const collected: ActiveItem[] = []
+    for (const fig of figures) {
+      for (const item of fig.piece.active_items) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id)
+          collected.push(item)
+        }
+      }
+    }
+    collected.sort(
+      (a, b) =>
+        a.priority - b.priority ||
+        b.updated_at.localeCompare(a.updated_at) ||
+        a.id.localeCompare(b.id),
+    )
+    activeItems = collected
+  } else {
+    activeItems = overview.active_items
+  }
+
+  const activeTotalCount = isFiltered
+    ? counts.active
+    : counts.active + overview.outside.counts.active
+  done = Math.min(done, total)
 
   return {
     pieces: figures,
@@ -406,6 +432,7 @@ export function computeOverviewSummary(
     outsideAdded: outsideRange.addedNew + outsideRange.addedLater,
     causes,
     activeItems,
+    activeTotalCount,
     activePlans,
     isFirstDay,
     allDone: total > 0 && done === total,

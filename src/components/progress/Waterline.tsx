@@ -174,7 +174,7 @@ export function Waterline({
                 ) : (
                   <>
                     {summary.pct}
-                    <sup className="progress-hero-pct ml-1 text-(--color-fg-muted)">%</sup>
+                    <span className="progress-hero-pct ml-1 text-(--color-fg-muted)">%</span>
                   </>
                 )}
               </div>
@@ -261,7 +261,7 @@ export function Waterline({
             <div
               role="group"
               aria-label="Completion by plan"
-              className="hidden items-end gap-1.5 @regular:flex"
+              className="hidden items-start gap-1.5 @regular:flex"
             >
               {columns.map((col, idx) => {
                 const donePct = col.total > 0 ? (col.done / col.total) * 100 : 0

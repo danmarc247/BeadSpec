@@ -416,3 +416,59 @@ fn handles_20000_items_accurately_and_stays_under_500kb() {
         serialized.len()
     );
 }
+
+#[test]
+fn plans_error_falls_back_to_labels_without_false_unknown_labels_and_rejects_bad_archive_dates() {
+    let values = vec![json!({
+        "id": "fb-1",
+        "title": "Fallback task",
+        "status": "blocked",
+        "priority": 1,
+        "issue_type": "task",
+        "labels": ["openspec:alpha-plan"],
+        "notes": format!("  Paused: {}", "x".repeat(220)),
+        "created_at": "2026-12-10T10:00:00Z",
+        "updated_at": "2026-12-12T10:00:00Z"
+    })];
+    let snapshot = IssueSnapshot::from_values(&values);
+    let rows: Vec<&IssueRow> = snapshot.rows().collect();
+    let days = make_day_starts("2026-12-24T00:00:00Z", 30);
+
+    let overview = aggregate(
+        &rows,
+        &[],
+        &HashMap::new(),
+        &days,
+        None,
+        Some("openspec unreadable".into()),
+        1,
+        1,
+        "http".into(),
+    );
+    assert_eq!(overview.pieces.len(), 1);
+    assert_eq!(overview.pieces[0].slug.as_deref(), Some("alpha-plan"));
+    assert!(
+        overview.notes.unknown_labels.is_empty(),
+        "plans_error should not flag every label as unknown"
+    );
+    assert_eq!(overview.causes.len(), 1);
+    let reason = overview.causes[0].reason.as_deref().unwrap();
+    assert!(reason.chars().count() <= 161 && reason.ends_with('…'));
+
+    // Invalid calendar archive date returns (None, None).
+    let bad_archived = vec![archived_change("9999-99-99-bogus", "bogus")];
+    let overview2 = aggregate(
+        &[],
+        &bad_archived,
+        &HashMap::new(),
+        &days,
+        None,
+        None,
+        1,
+        1,
+        "http".into(),
+    );
+    assert_eq!(overview2.closed_plans.len(), 1);
+    assert_eq!(overview2.closed_plans[0].closed_on, None);
+    assert_eq!(overview2.closed_plans[0].closed_on_ms, None);
+}

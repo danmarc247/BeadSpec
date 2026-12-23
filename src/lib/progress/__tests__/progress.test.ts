@@ -164,6 +164,54 @@ describe('progress measures', () => {
     expect(onlyA.total).toBe(4)
     expect(onlyA.done).toBe(2)
   })
+
+  it('surfaces per-piece active items when filtered even if omitted from the global 40-item cap', () => {
+    const dayStarts = buildLocalDayStarts(new Date(2026, 11, 23))
+    const p0 = makePiece({
+      key: 'plan:first',
+      title: 'First',
+      counts: { ...EMPTY_COUNTS, active: 1 },
+      active_items: [
+        {
+          id: 'a-1',
+          title: 'First active',
+          piece_key: 'plan:first',
+          piece_title: 'First',
+          piece_kind: 'plan',
+          priority: 1,
+          updated_at: '2026-12-23T00:00:00Z',
+          quiet_days: 0,
+          status: 'in_progress',
+        },
+      ],
+    })
+    const p1 = makePiece({
+      key: 'plan:tail',
+      title: 'Tail',
+      counts: { ...EMPTY_COUNTS, active: 2 },
+      active_items: [
+        {
+          id: 'b-1',
+          title: 'Tail active item',
+          piece_key: 'plan:tail',
+          piece_title: 'Tail',
+          piece_kind: 'plan',
+          priority: 2,
+          updated_at: '2026-12-23T00:00:00Z',
+          quiet_days: 0,
+          status: 'in_progress',
+        },
+      ],
+    })
+    // Simulate global active_items truncation omitting plan:tail's items.
+    const overview = makeOverview([p0, p1], { active_items: p0.active_items })
+    const unfiltered = computeOverviewSummary(overview, [0, 1], 30, dayStarts)
+    expect(unfiltered.activeTotalCount).toBe(3)
+
+    const filteredTail = computeOverviewSummary(overview, [1], 30, dayStarts)
+    expect(filteredTail.activeTotalCount).toBe(2)
+    expect(filteredTail.activeItems.map((i) => i.id)).toEqual(['b-1'])
+  })
 })
 
 describe('progress forecast', () => {

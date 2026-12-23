@@ -166,6 +166,10 @@ impl<'a> Items<'a> {
                     _ => {}
                 }
             }
+            if blockers[i].len() > 1 {
+                blockers[i].sort_unstable();
+                blockers[i].dedup();
+            }
         }
 
         let roles = outside_work
