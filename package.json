@@ -35,6 +35,7 @@
     "test:unit": "vitest run",
     "test:ui": "playwright test",
     "screenshots": "playwright test --config playwright.screenshots.config.ts",
+    "screenshots:tour": "playwright test --config playwright.tour.config.ts",
     "test:integration": "node scripts/test-data/integration.ts",
     "dev:test-data": "node scripts/test-data/dev.ts",
     "test-data": "node scripts/test-data/cli.ts",
