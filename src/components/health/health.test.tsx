@@ -70,6 +70,15 @@ describe('the checks', () => {
     expect(app.calls.some(call => call.command === 'bd_preflight')).toBe(false)
   })
 
+  it('say calmly that a check is not available, with the answer on demand', async () => {
+    await open({ bd_doctor: () => { throw 'WSL command failed: \n{"code":"proxy.doctor.unsupported","reason":"unimplemented"}' } })
+    const row = document.querySelector('[data-check=doctor]')!
+    expect(row.textContent).toContain('Not available for this kind of database')
+    expect(row.querySelector('[aria-label="Not available"]')).not.toBeNull()
+    expect(row.querySelector('[aria-label="Problem"]')).toBeNull()
+    expect(row.querySelector('details')!.open).toBe(false)
+  })
+
   it('stop at once when bd is missing, and say what to do', async () => {
     const app = await open({ bd_doctor: () => { throw 'bd CLI not found — install Beads 1.3 or newer' } })
     expect(text()).toContain('The program bd is missing')

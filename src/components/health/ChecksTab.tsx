@@ -39,6 +39,7 @@ const STATES: Record<CheckState, { icon: IconName; className: string; label: str
   failed: { icon: 'CircleX', className: 'text-(--color-danger)', label: 'Problem' },
   info: { icon: 'ListChecks', className: 'text-(--color-fg-subtle)', label: 'Checklist' },
   unknown: { icon: 'CircleHelp', className: 'text-(--color-fg-subtle)', label: 'No clear answer' },
+  unavailable: { icon: 'CircleMinus', className: 'text-(--color-fg-subtle)', label: 'Not available' },
 }
 
 type Answers = Partial<Record<CheckId, Answer>>

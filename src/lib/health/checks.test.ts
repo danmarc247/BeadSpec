@@ -72,6 +72,17 @@ describe('readCheck', () => {
     })
   })
 
+  it('calls a check that this kind of database does not have not available, never a failure', () => {
+    // bd 1.4 for a database in proxied-server mode, inside WSL.
+    const answer = '{\n  "code": "proxy.doctor.unsupported",\n  "error": "doctor is not supported in proxied-server mode",\n  "mutates": false,\n  "reason": "unimplemented",\n  "schema_version": 1\n}'
+    const notAvailable = { state: 'unavailable', text: 'Not available for this kind of database. Nothing is wrong with it.', findings: [] }
+    expect(readCheck('doctor', { ok: false, text: `WSL command failed: \n${answer}` })).toEqual(notAvailable)
+    expect(readCheck('doctor', { ok: true, text: answer })).toEqual(notAvailable)
+    expect(readCheck('lint', { ok: false, text: answer.replace('doctor', 'lint') })).toEqual(notAvailable)
+    // Any other error with a code stays a failure.
+    expect(readCheck('doctor', { ok: false, text: '{"code":"proxy.connection.refused","error":"no","reason":"io"}' }).state).toBe('failed')
+  })
+
   it('shows the preflight as the checklist that it is', () => {
     const text = 'PR Readiness Checklist:\n\n[ ] Tests pass: run your project\'s test suite\n[ ] No beads pollution: check the diff\n\nRun \'bd preflight --check\' to validate automatically.'
     expect(readCheck('preflight', { ok: true, text })).toEqual({
@@ -86,6 +97,7 @@ describe('overallText', () => {
     expect(overallText(['good', 'info', 'good'])).toBe('Everything that was checked is in order.')
     expect(overallText(['good', 'look', 'look', 'info'])).toBe('2 checks found something to look at.')
     expect(overallText(['failed', 'look', 'good'])).toBe('1 check found a problem or could not run. 1 check found something to look at.')
+    expect(overallText(['good', 'unavailable'])).toBe('Everything that was checked is in order.')
     expect(overallText(['good', 'unknown'])).toBe('No problems found. 1 check gave no clear answer.')
   })
 })
