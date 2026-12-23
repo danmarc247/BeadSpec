@@ -262,6 +262,16 @@ pub async fn get_store_health(
             reason: Some("Store size check is only available for local projects".into()),
         });
     }
+    if registry.is_open_without_beads(&project_path).await {
+        return Ok(StoreHealth {
+            supported: false,
+            store_size_kb: 0,
+            issue_count: 0,
+            needs_gc: false,
+            recommended_command: None,
+            reason: Some("Beads is not initialized in this workspace.".into()),
+        });
+    }
     let source = registry.get(&project_path).await?;
     let snapshot = source.snapshot().await?;
     let beads_dir = source.beads_dir().to_path_buf();

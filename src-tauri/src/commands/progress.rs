@@ -186,6 +186,9 @@ pub async fn get_progress_overview(
                 Err(err) => (None, Some(err), transport_name),
             }
         }
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            (None, None, "none".to_owned())
+        }
         Err(_) => (
             None,
             Some(format!(

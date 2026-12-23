@@ -17,6 +17,7 @@ export const commands = {
 	linkDependency: (projectPath: string, blockedId: string, blockingId: string) => typedError<WriteResult, string>(__TAURI_INVOKE("link_dependency", { projectPath, blockedId, blockingId })),
 	unlinkDependency: (projectPath: string, blockedId: string, blockingId: string) => typedError<WriteResult, string>(__TAURI_INVOKE("unlink_dependency", { projectPath, blockedId, blockingId })),
 	connectProject: (projectPath: string) => typedError<ProjectMeta, string>(__TAURI_INVOKE("connect_project", { projectPath })),
+	detectProjectCapabilities: (projectPath: string) => typedError<ProjectCapabilities, string>(__TAURI_INVOKE("detect_project_capabilities", { projectPath })),
 	getProjectBackendStatus: (projectPath: string) => typedError<ProjectBackendStatus, string>(__TAURI_INVOKE("get_project_backend_status", { projectPath })),
 	enableProjectJournal: (projectPath: string) => typedError<ProjectBackendStatus, string>(__TAURI_INVOKE("enable_project_journal", { projectPath })),
 	/**
@@ -1016,6 +1017,15 @@ export type ProjectBackendStatus = {
 	journal_enabled: boolean,
 	historical_coverage: string,
 	reason: string | null,
+};
+
+export type ProjectCapabilities = {
+	has_beads: boolean,
+	has_openspec: boolean,
+	has_gas_city: boolean,
+	has_gitnexus: boolean,
+	has_git: boolean,
+	detected_trackers: string[],
 };
 
 export type ProjectMeta = {

@@ -86,10 +86,13 @@ pub async fn list_worker_findings(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<Vec<WorkerFinding>, String> {
-    let source = registry
-        .get(&project_path)
-        .await
-        .map_err(|_| not_connected(&project_path))?;
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            return Ok(Vec::new());
+        }
+        Err(_) => return Err(not_connected(&project_path)),
+    };
     let snapshot = source.snapshot().await?;
     Ok(worker_findings(snapshot.rows().map(|row| &row.task)))
 }

@@ -546,9 +546,21 @@ pub async fn get_change_beads_progress(
     change_slug: String,
     registry: tauri::State<'_, Arc<ProjectRegistry>>,
 ) -> Result<ChangeBeadsProgress, String> {
-    let source = registry.get(&project_path).await.map_err(|_| {
-        format!("Project not connected — call connect_project first for '{project_path}'")
-    })?;
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            return Ok(ChangeBeadsProgress {
+                done: 0,
+                total: 0,
+                epic_id: None,
+            });
+        }
+        Err(_) => {
+            return Err(format!(
+                "Project not connected — call connect_project first for '{project_path}'"
+            ));
+        }
+    };
     Ok(change_beads_progress(
         &*source.snapshot().await?,
         &change_slug,
@@ -604,21 +616,29 @@ pub async fn list_change_summaries(
     project_path: String,
     registry: tauri::State<'_, Arc<ProjectRegistry>>,
 ) -> Result<ChangeSummariesResponse, String> {
-    let source = registry.get(&project_path).await.map_err(|_| {
-        format!("Project not connected — call connect_project first for '{project_path}'")
-    })?;
-    load_change_summaries(&project_path, &source).await
+    let source = match registry.get(&project_path).await {
+        Ok(source) => Some(source),
+        Err(_) if registry.is_open_without_beads(&project_path).await => None,
+        Err(_) => {
+            return Err(format!(
+                "Project not connected — call connect_project first for '{project_path}'"
+            ));
+        }
+    };
+    load_change_summaries(&project_path, source.as_ref()).await
 }
 
 async fn load_change_summaries(
     project_path: &str,
-    source: &BeadsDataSource,
+    source: Option<&BeadsDataSource>,
 ) -> Result<ChangeSummariesResponse, String> {
     let changes = list_changes(project_path.to_owned()).await?;
-    let snapshot_result = source.snapshot().await;
-    let (revision, beads_error, snapshot) = match snapshot_result {
-        Ok(snapshot) => (snapshot.revision, None, Some(snapshot)),
-        Err(error) => (0, Some(error), None),
+    let (revision, beads_error, snapshot) = match source {
+        Some(source) => match source.snapshot().await {
+            Ok(snapshot) => (snapshot.revision, None, Some(snapshot)),
+            Err(error) => (0, Some(error), None),
+        },
+        None => (0, None, None),
     };
 
     let is_remote = SshWorkspace::parse(project_path)?.is_some()
@@ -699,9 +719,7 @@ async fn load_change_summaries(
             (None, Some(error)) => BeadsChangeState::Unknown {
                 error: error.clone(),
             },
-            (None, None) => BeadsChangeState::Unknown {
-                error: "Beads snapshot unavailable".into(),
-            },
+            (None, None) => BeadsChangeState::NotImported,
         };
 
         summaries.push(ChangeSummary { info, tasks, beads });
@@ -722,9 +740,20 @@ pub async fn get_change_dependencies(
     change_slug: String,
     registry: tauri::State<'_, Arc<ProjectRegistry>>,
 ) -> Result<ChangeDependencies, String> {
-    let source = registry.get(&project_path).await.map_err(|_| {
-        format!("Project not connected — call connect_project first for '{project_path}'")
-    })?;
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            return Ok(ChangeDependencies {
+                upstream: vec![],
+                downstream: vec![],
+            });
+        }
+        Err(_) => {
+            return Err(format!(
+                "Project not connected — call connect_project first for '{project_path}'"
+            ));
+        }
+    };
     load_change_dependencies(&source, &change_slug).await
 }
 

@@ -353,10 +353,17 @@ pub async fn list_tasks(
     sort_dir: Option<String>,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<TasksResponse, String> {
-    let source = registry
-        .get(&project_path)
-        .await
-        .map_err(|_| not_connected(&project_path))?;
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            return Ok(TasksResponse {
+                tasks: Vec::new(),
+                total_count: 0,
+                revision: 0,
+            });
+        }
+        Err(_) => return Err(not_connected(&project_path)),
+    };
     let snapshot = source.snapshot().await?;
     let tasks = snapshot.rows().map(|row| row.task.clone()).collect();
     let mut response = filter_tasks(
@@ -385,10 +392,20 @@ pub async fn list_tasks_page(
     limit: u32,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<TasksPageResponse, String> {
-    let source = registry
-        .get(&project_path)
-        .await
-        .map_err(|_| not_connected(&project_path))?;
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            return Ok(TasksPageResponse {
+                tasks: Vec::new(),
+                total_count: 0,
+                offset,
+                limit,
+                has_more: false,
+                revision: 0,
+            });
+        }
+        Err(_) => return Err(not_connected(&project_path)),
+    };
     let snapshot = source.snapshot().await?;
     let tasks = snapshot.rows().map(|row| row.task.clone()).collect();
     Ok(page_tasks(
@@ -443,10 +460,13 @@ pub async fn list_ready_issues(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<Vec<ReadyIssue>, String> {
-    let source = registry
-        .get(&project_path)
-        .await
-        .map_err(|_| not_connected(&project_path))?;
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            return Ok(Vec::new());
+        }
+        Err(_) => return Err(not_connected(&project_path)),
+    };
     let (ready, blocked) = source.ready_explained().await?;
     Ok(ready_issues(&ready, &blocked))
 }
@@ -458,10 +478,17 @@ pub async fn get_task_summaries(
     ids: Vec<String>,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<TaskSummariesResponse, String> {
-    let source = registry
-        .get(&project_path)
-        .await
-        .map_err(|_| not_connected(&project_path))?;
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            return Ok(TaskSummariesResponse {
+                revision: 0,
+                tasks: Vec::new(),
+                missing: ids,
+            });
+        }
+        Err(_) => return Err(not_connected(&project_path)),
+    };
     let snapshot = source.snapshot().await?;
     Ok(summaries_from_snapshot(&snapshot, &ids))
 }
@@ -473,10 +500,18 @@ pub async fn get_task_counts(
     labels: Option<Vec<String>>,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<TaskCounts, String> {
-    let source = registry
-        .get(&project_path)
-        .await
-        .map_err(|_| not_connected(&project_path))?;
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            return Ok(TaskCounts {
+                revision: 0,
+                total: 0,
+                by_status: BTreeMap::new(),
+                by_priority: BTreeMap::new(),
+            });
+        }
+        Err(_) => return Err(not_connected(&project_path)),
+    };
     let snapshot = source.snapshot().await?;
     Ok(counts_from_snapshot(
         &snapshot,
@@ -490,10 +525,11 @@ pub async fn get_issue_revision(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<u32, String> {
-    let source = registry
-        .get(&project_path)
-        .await
-        .map_err(|_| not_connected(&project_path))?;
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => return Ok(0),
+        Err(_) => return Err(not_connected(&project_path)),
+    };
     Ok(source.check_for_changes().await?.revision)
 }
 
@@ -629,10 +665,13 @@ pub async fn search_tasks(
     if query.trim().is_empty() {
         return Ok(Vec::new());
     }
-    let source = registry
-        .get(&project_path)
-        .await
-        .map_err(|_| not_connected(&project_path))?;
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            return Ok(Vec::new());
+        }
+        Err(_) => return Err(not_connected(&project_path)),
+    };
     let snapshot = source.snapshot().await?;
     Ok(best_matches(snapshot.rows().map(|row| &row.task), &query))
 }
@@ -811,10 +850,13 @@ pub async fn get_task_history(
     issue_id: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<Vec<HistoryEntry>, String> {
-    let source = registry
-        .get(&project_path)
-        .await
-        .map_err(|_| not_connected(&project_path))?;
+    let source = match registry.get(&project_path).await {
+        Ok(source) => source,
+        Err(_) if registry.is_open_without_beads(&project_path).await => {
+            return Ok(Vec::new());
+        }
+        Err(_) => return Err(not_connected(&project_path)),
+    };
     let events = cli_values(&source, &["history", &issue_id, "--events", "--json"]).await?;
     let comments = cli_values(&source, &["comments", &issue_id, "--json"]).await?;
     let snapshots = cli_values(&source, &["history", &issue_id, "--json"])
