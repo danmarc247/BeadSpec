@@ -16,6 +16,22 @@ export function age(since: string | null, now = Date.now()): string | null {
   return Number.isNaN(at) ? null : formatDistanceStrict(Math.min(at, now), now)
 }
 
+/** What the time of an item stands for, such as "Waiting for 6 minutes". */
+export function sinceText({ kind, since }: Pick<NeedItem, 'kind' | 'since'>, now = Date.now()): string | null {
+  const time = age(since, now)
+  if (time === null) return null
+  switch (kind) {
+    case 'session': return `Waiting for ${time}`
+    case 'stuck': return `Stuck for ${time}`
+    case 'reply':
+    case 'mail': return `Written ${time} ago`
+    case 'due': return `Due ${time} ago`
+    case 'failed': return `Failed ${time} ago`
+    case 'finished': return `Finished ${time} ago`
+    default: return `Last change ${time} ago`
+  }
+}
+
 /** One sentence on why the item is in the list. */
 export function reasonOf(item: NeedItem, now = Date.now()): string {
   switch (item.kind) {

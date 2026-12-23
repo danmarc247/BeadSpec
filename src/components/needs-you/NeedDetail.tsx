@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import type { NeedItem } from '../../lib/needs-you/items'
-import { ACTION_LABELS, age, holdsText, reasonOf } from '../../lib/needs-you/words'
+import { ACTION_LABELS, holdsText, reasonOf, sinceText } from '../../lib/needs-you/words'
 import { formatAbsolute } from '../../lib/format/date'
 import { useTextDraft } from '../../stores/textDrafts'
 import { MarkdownView } from '../markdown/MarkdownView'
@@ -24,7 +24,7 @@ export interface DetailProps<T extends NeedItem = NeedItem> {
 /** One item in full, with what can be done about it. */
 export function NeedDetail({ item, project, actions, isGone, headingRef }: DetailProps & { isGone: boolean; headingRef: Ref<HTMLHeadingElement> }) {
   const { icon, color } = lookOf(item)
-  const waited = age(item.since)
+  const waited = sinceText(item)
   const holds = holdsText(item.holds)
   const issue = 'issue' in item ? item.issue : item.kind === 'reply' ? item.reply : null
   const assignee = 'issue' in item ? item.issue.assignee : null
@@ -43,7 +43,7 @@ export function NeedDetail({ item, project, actions, isGone, headingRef }: Detai
           {issue && <PriorityChip value={issue.priority} />}
           {item.issueId && <span className="font-mono">{item.issueId}</span>}
           {assignee && <span>Assigned to {assignee}</span>}
-          {waited && item.since && <time dateTime={item.since} title={formatAbsolute(item.since, { includeTime: true })}>{item.kind === 'question' ? 'Last change' : 'Since'} {waited}{item.kind === 'question' && ' ago'}</time>}
+          {waited && item.since && <time dateTime={item.since} title={formatAbsolute(item.since, { includeTime: true })}>{waited}</time>}
           {holds && <span className="font-medium text-(--color-fg)">{holds}</span>}
         </div>
       </header>

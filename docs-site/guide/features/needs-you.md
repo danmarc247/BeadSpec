@@ -1,0 +1,47 @@
+# Needs you
+
+**Needs you** is the first entry of the navigation. It lists everything in the open project that cannot go on, or cannot be finished, without a person. The number next to it says how many items wait.
+
+![Needs you with a decision open](/screenshots/needs-you.png)
+
+## What is listed
+
+| Group | Items |
+|-------|-------|
+| Answer | Issues with the `human` label, comments written after your last one, Gas City mail to you, and agents that ask for permission |
+| Decide | Questions that list options, issues of the type `decision`, and issues whose put-off date has passed |
+| Repair | Work that was started and then went quiet, blocked issues without a named reason, issues that wait for each other, failed workflow steps, and stuck agents |
+| Close | Groups whose parts are all done, finished OpenSpec plans, and open issues that a commit mentions |
+
+Within a group, the item that holds up the most work comes first, then the oldest. Only modules that are present and switched on are asked. If one source fails, the view names it and still shows the others.
+
+**Waiting for other work** is a separate, closed part below the list. Those issues go on by themselves.
+
+Items that appeared since your last visit are marked **New**. This is stored on your computer only.
+
+## Working through the list
+
+Select an item to see it next to the list, or in a sheet when the window is narrow. The arrow keys, or `J` and `K`, move to the next and previous item. After you act on an item, the next one opens.
+
+For a question you can choose:
+
+- **Answer and close**: adds your answer and closes the issue (`bd human respond`).
+- **Answer and hand back**: adds your answer as a comment and removes the `human` label. The issue stays open, so work on it can go on.
+- **Put off until…**: uses `bd defer`. Nobody picks the issue up before that day. Find it under **Put off**, where you can bring it back at any time.
+- **Close without an answer**: closes the issue after you confirm (`bd human dismiss`).
+
+If the question has a line that says only "Options" with a list below it, the entries become choices. **Other** takes your own text.
+
+If something cannot be saved, you see the error and your text stays. **Undo** is only offered where the change can be taken back. An answer stays in the issue, so a closed question offers **Reopen** instead.
+
+## Agents in Gas City
+
+For a permission request you see the exact command, and allow or refuse that one request. This cannot be taken back. Other questions can only be answered in the session, and the view shows the command that opens it. Gas City cannot see every question that an agent asks in its own terminal.
+
+## Asking a person
+
+Open an issue and use the **flag** button in the Details tab, or run:
+
+```bash
+bd label add <id> human
+```

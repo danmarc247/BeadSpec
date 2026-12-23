@@ -124,6 +124,10 @@ describe('answering a question', () => {
   it('closes with the chosen option, and offers to reopen instead of an undo', async () => {
     const app = await renderApp({ hash: VIEW, handlers: backend([DECISION]) })
     expect(find('button', 'Answer and close').hasAttribute('disabled')).toBe(true)
+    // The list is only shown as choices. The original can still be read.
+    const original = find('details', /Show the original text/)
+    expect(original.textContent).toContain('Options')
+    expect(document.querySelector('article')?.textContent?.replace(original.textContent ?? '', '')).not.toContain('Options')
     await click(find('label', /^Free berths/).querySelector('input')!)
     await typeText(box(), 'Clerks asked for it.')
     await click(find('button', 'Answer and close'))

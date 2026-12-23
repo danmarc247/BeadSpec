@@ -22,12 +22,18 @@ function toOption(text: string): AnswerOption {
   return detail ? { label, detail } : { label }
 }
 
+interface QuestionParts {
+  options: AnswerOption[]
+  /** Everything but the heading and its list. */
+  rest: string
+}
+
 /**
  * The options of a question, but only if it lists them clearly: a line that says "Options" and
  * nothing else, and a list right below it. Anything else returns null and stays text, because
  * a wrong guess would put words into somebody's mouth.
  */
-export function parseOptions(text: string | null): AnswerOption[] | null {
+function readQuestion(text: string | null): QuestionParts | null {
   if (!text) return null
   const lines = text.split(/\r?\n/)
   let fenced = false
@@ -40,7 +46,9 @@ export function parseOptions(text: string | null): AnswerOption[] | null {
   const entries: string[] = []
   let indent = 0
   let afterBlank = true
-  for (const line of lines.slice(headings[0] + 1)) {
+  let end = headings[0] + 1
+  for (; end < lines.length; end++) {
+    const line = lines[end]
     if (!line.trim()) {
       afterBlank = true
       continue
@@ -62,5 +70,12 @@ export function parseOptions(text: string | null): AnswerOption[] | null {
   const isClear = options.length >= MIN_OPTIONS && options.length <= MAX_OPTIONS
     && labels.size === options.length
     && options.every(option => option.label.length > 0 && option.label.length <= MAX_LABEL)
-  return isClear ? options : null
+  if (!isClear) return null
+  const rest = [lines.slice(0, headings[0]), lines.slice(end)].map(part => part.join('\n').trim()).filter(Boolean).join('\n\n')
+  return { options, rest }
 }
+
+export const parseOptions = (text: string | null) => readQuestion(text)?.options ?? null
+
+/** For next to the choices, so that nobody reads the same list twice. */
+export const textWithoutOptions = (text: string) => readQuestion(text)?.rest ?? text

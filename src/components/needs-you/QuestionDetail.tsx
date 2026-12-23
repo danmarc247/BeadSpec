@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { AnswerThen } from '../../bindings'
 import type { NeedItem } from '../../lib/needs-you/items'
+import { textWithoutOptions } from '../../lib/needs-you/options'
 import { cn } from '../../lib/cn'
 import { useTextDraft } from '../../stores/textDrafts'
 import { MarkdownView } from '../markdown/MarkdownView'
@@ -43,6 +44,13 @@ export function QuestionDetail({ item, project, actions }: DetailProps<NeedItem 
     </Button>
   )
 
+  const textBox = (
+    <TextBox
+      label={picked ? 'Add a reason (optional)' : 'Your answer'} rows={options ? 1 : 3} value={text} readOnly={isBusy} onChange={setText}
+      onSend={() => send(main)} sends={main === 'close' ? 'answer and close' : 'answer and hand back'}
+    />
+  )
+
   return (
     <DetailLayout footer={isClosing ? (
       <div role="group" aria-label="Close without an answer" className="space-y-3">
@@ -55,23 +63,7 @@ export function QuestionDetail({ item, project, actions }: DetailProps<NeedItem 
       </div>
     ) : (
       <>
-        {options && (
-          <fieldset disabled={isBusy}>
-            <legend className="mb-1.5 text-xs font-medium text-(--color-fg)">Your choice</legend>
-            <div className="space-y-1">
-              {options.map(option => (
-                <Choice key={option.label} name={item.key} label={option.label} detail={option.detail} checked={choice === optionValue(option.label)} onChoose={() => setChoice(optionValue(option.label))} />
-              ))}
-              <Choice name={item.key} label="Other" detail="Write your own answer" checked={choice === OTHER} onChoose={() => setChoice(OTHER)} />
-            </div>
-          </fieldset>
-        )}
-        {(!options || choice !== '') && (
-          <TextBox
-            label={picked ? 'Add a reason (optional)' : 'Your answer'} value={text} readOnly={isBusy} onChange={setText}
-            onSend={() => send(main)} sends={main === 'close' ? 'answer and close' : 'answer and hand back'}
-          />
-        )}
+        {!options && textBox}
         <ActionError actions={actions} itemKey={item.key} />
         <div className="flex flex-wrap items-center gap-2">
           {button('close', 'Answer and close')}
@@ -87,7 +79,26 @@ export function QuestionDetail({ item, project, actions }: DetailProps<NeedItem 
         </dl>
       </>
     )}>
-      {issue.text ? <MarkdownView source={issue.text} project={project} /> : <p className="text-(--color-fg-muted)">The issue has no description.</p>}
+      {issue.text ? <MarkdownView source={options ? textWithoutOptions(issue.text) : issue.text} project={project} /> : <p className="text-(--color-fg-muted)">The issue has no description.</p>}
+      {/* With the question, so that a long list never pushes the buttons away. */}
+      {options && (
+        <fieldset disabled={isBusy}>
+          <legend className="mb-1.5 text-xs font-medium text-(--color-fg)">Your choice</legend>
+          <div className="space-y-1">
+            {options.map(option => (
+              <Choice key={option.label} name={item.key} label={option.label} detail={option.detail} checked={choice === optionValue(option.label)} onChoose={() => setChoice(optionValue(option.label))} />
+            ))}
+            <Choice name={item.key} label="Other" detail="Write your own answer" checked={choice === OTHER} onChoose={() => setChoice(OTHER)} />
+          </div>
+        </fieldset>
+      )}
+      {options && choice !== '' && textBox}
+      {options && issue.text && (
+        <details className="text-xs text-(--color-fg-muted)">
+          <summary className="min-h-6 cursor-pointer content-center">Show the original text</summary>
+          <div className="mt-2 text-sm text-(--color-fg)"><MarkdownView source={issue.text} project={project} /></div>
+        </details>
+      )}
       <Conversation project={project} id={issue.id} />
       <OpenIssueButton id={issue.id} />
     </DetailLayout>

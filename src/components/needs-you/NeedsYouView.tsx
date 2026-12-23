@@ -134,7 +134,7 @@ function ProjectNeeds({ needs, project }: { needs: NeedsYouList; project: string
             waitingTotal={needs.waitingTotal} putOff={needs.putOff} unsent={unsent} actions={actions} listRef={listRef}
           >
             {!isReady && needs.sources.some(source => source.isLoading) ? <div role="status" aria-label="Loading"><TaskRowSkeleton /><TaskRowSkeleton /><TaskRowSkeleton /></div>
-              : view.total === 0 ? <Nothing needs={needs} />
+              : view.total === 0 ? <div className="px-2"><Nothing needs={needs} /></div>
               : visible.length === 0 ? <NoMatches view={view} />
               : null}
           </NeedList>

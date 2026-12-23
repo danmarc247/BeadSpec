@@ -122,7 +122,7 @@ export function NeedList(props: Props) {
 function ListRow({ row, isOpen, onToggle, ...props }: Props & { row: Row; isOpen: (id: SectionId) => boolean; onToggle: (id: SectionId) => void }) {
   switch (row.type) {
     case 'heading': return (
-      <h3 className="flex items-baseline gap-2 px-4 pb-1.5 pt-4 text-xs text-(--color-fg-muted)">
+      <h3 className="flex items-baseline gap-2 px-5 pb-1.5 pt-4 text-xs text-(--color-fg-muted)">
         <span className="font-semibold text-(--color-fg)">{ACTION_LABELS[row.action].title}</span>
         <span className="tabular-nums">{row.count}</span>
         <span className="truncate">{ACTION_LABELS[row.action].hint}</span>
@@ -130,7 +130,7 @@ function ListRow({ row, isOpen, onToggle, ...props }: Props & { row: Row; isOpen
     )
     case 'item': return <ItemRow {...props} row={row.row} position={row.position} />
     case 'section': return (
-      <h3 className="mt-3 border-t border-(--color-border) px-2 py-1.5">
+      <h3 className="mt-3 border-t border-(--color-border) px-3 py-1.5">
         <Button variant="ghost" aria-expanded={isOpen(row.id)} onClick={() => onToggle(row.id)} className="w-full justify-start px-2 text-xs">
           <Icon name={isOpen(row.id) ? 'ChevronDown' : 'ChevronRight'} size="sm" className="shrink-0" />
           <span className="text-(--color-fg)">{row.title}</span>
@@ -143,7 +143,7 @@ function ListRow({ row, isOpen, onToggle, ...props }: Props & { row: Row; isOpen
     case 'put-off': return <PutOffRow item={row.item} actions={props.actions} />
     case 'unsent': return <UnsentRow item={row.item} />
     case 'note': return (
-      <p role="status" className="flex flex-wrap items-center gap-2 px-4 py-2 text-xs text-(--color-fg-muted)">
+      <p role="status" className="flex flex-wrap items-center gap-2 px-5 py-2 text-xs text-(--color-fg-muted)">
         {row.text}
         {row.retry && <Button size="xs" onClick={row.retry}>Try again</Button>}
       </p>
@@ -164,7 +164,7 @@ function ItemRow({ row: { item, isNew }, position, rows, opened, selected, onSel
       aria-current={isSelected ? 'true' : undefined}
       onClick={() => onSelect(item)}
       className={cn(
-        'flex w-full items-start gap-2.5 rounded-none border-l-2 border-solid px-3.5 py-2.5 font-normal whitespace-normal -outline-offset-2',
+        'flex w-full items-start gap-2.5 rounded-none border-l-2 border-solid px-4.5 py-2.5 font-normal whitespace-normal -outline-offset-2',
         isSelected
           ? 'border-(--color-accent) bg-(--color-accent-subtle) hover:bg-(--color-accent-subtle)'
           : 'border-transparent hover:bg-(--color-surface-hi)',
@@ -190,7 +190,7 @@ function WaitingRow({ item, onSelectIssue }: { item: WaitingItem; onSelectIssue:
   const { openTask } = useOpenTask()
   const { needs_you: cause, waits_for: names, waits_for_total: total } = item
   return (
-    <div className="px-4 py-2">
+    <div className="px-5 py-2">
       <PlainButton onClick={() => openTask(item.id)} className="min-h-6 max-w-full whitespace-normal text-sm font-normal text-(--color-fg) hover:underline">{item.title}</PlainButton>
       <p className="text-xs text-(--color-fg-muted)">
         Waits for {names.map(name => name.title).join(', ')}{total > names.length && ` and ${total - names.length} more`}
@@ -208,7 +208,7 @@ function PutOffRow({ item, actions }: { item: PutOffItem; actions: NeedActions }
   const { openTask } = useOpenTask()
   const error = actions.errorOf(`put-off:${item.id}`)
   return (
-    <div className="flex items-start gap-3 px-4 py-2">
+    <div className="flex items-start gap-3 px-5 py-2">
       <div className="min-w-0 flex-1">
         <PlainButton onClick={() => openTask(item.id)} className="min-h-6 max-w-full whitespace-normal text-sm font-normal text-(--color-fg) hover:underline">{item.title}</PlainButton>
         <p className="text-xs text-(--color-fg-muted)">{item.until ? `Until ${formatAbsolute(item.until)}` : 'Without a date, so it does not come back by itself'}</p>
@@ -228,7 +228,7 @@ function UnsentRow({ item }: { item: UnsentText }) {
   const { openTask } = useOpenTask()
   const setDraft = useTextDrafts(s => s.setDraft)
   return (
-    <div className="space-y-1.5 px-4 py-2">
+    <div className="space-y-1.5 px-5 py-2">
       <p className="line-clamp-4 select-text whitespace-pre-wrap text-sm text-(--color-fg)">{item.text}</p>
       <div className="flex items-center gap-2">
         <Button size="xs" aria-label={`Discard the unsent answer to ${item.id}`} onClick={() => setDraft(item.key, '')}>Discard</Button>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import recorded from '../../../src-tauri/tests/fixtures/needs-you/list.json'
-import { parseOptions } from './options'
+import { parseOptions, textWithoutOptions } from './options'
 
 const described = (id: string) => {
   const issue: { description?: string } | undefined = recorded.find(candidate => candidate.id === id)
@@ -27,6 +27,16 @@ describe('parseOptions', () => {
   it('keeps lines that belong to an option with it', () => {
     expect(parseOptions('Options:\n- **Keep**: nothing\n  changes\n- **Drop**\n  - saves space'))
       .toEqual([{ label: 'Keep', detail: 'nothing changes' }, { label: 'Drop', detail: 'saves space' }])
+  })
+
+  it('gives the text without the list, and keeps what is around it', () => {
+    expect(textWithoutOptions('Which one?\n\nOptions:\n- **Keep**: nothing\n  changes\n- Drop\n\nAsk Mira first.')).toBe('Which one?\n\nAsk Mira first.')
+    expect(textWithoutOptions('## Options\n- Yes\n- No')).toBe('')
+    expect(textWithoutOptions('Which?\r\n\r\nOptions:\r\n- Yes\r\n- No\r\n\r\n## Notes\r\nNone')).toBe('Which?\n\n## Notes\nNone')
+  })
+
+  it('leaves the text alone when it has no clear options', () => {
+    expect(textWithoutOptions('Options:\n- Yes')).toBe('Options:\n- Yes')
   })
 
   it.each([

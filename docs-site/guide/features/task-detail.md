@@ -32,7 +32,7 @@ HTML is shown as text. Images from the web are not loaded; click their name to o
 
 ### Human decision flag
 
-The **flag for human decision** button (⚑) toggles the `human` label on an issue. Flagged issues appear in the [Human Queue](/guide/features/human-queue) chip in the toolbar.
+The **flag for human decision** button (⚑) toggles the `human` label on an issue. Flagged issues appear in [Needs you](/guide/features/needs-you).
 
 ## Dependencies tab
 
