@@ -7,6 +7,7 @@ import { ActionMenu } from '../actions/ActionMenu'
 import { useActionContext } from '../actions/useActionContext'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { IconButton } from '../ui/IconButton'
 
 /** Most used first. "More" has the rest of the action list. */
 const BUTTONS = ['issue.status', 'issue.priority', 'issue.assign'] as const
@@ -51,7 +52,7 @@ export function BulkActionToolbar({ visible }: { visible: readonly Task[] }) {
         )
       })}
       <ActionMenu {...menu('more')} without={BUTTONS} trigger={<Button size="xs" trailingIcon={<Icon name="ChevronDown" size="sm" />}>More</Button>} />
-      <Button variant="ghost" size="xs" className="ml-auto" onClick={useSelection.getState().clear}>Clear</Button>
+      <IconButton size="sm" label="Clear the selection" shortcut="Esc" className="ml-auto" onClick={useSelection.getState().clear}><Icon name="X" size="sm" /></IconButton>
     </div>
   )
 }

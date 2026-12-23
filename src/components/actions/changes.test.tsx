@@ -153,6 +153,7 @@ describe('several issues', () => {
     await click(inDialog('Change 1 issue'))
     expect(issues.get(C).priority).toBe(1)
     expect(dialog()).toBeNull()
+    expect(text()).not.toMatch(/\d selected/)
   })
 
   it('keeps what failed selected, says why, and retries only that', async () => {
@@ -230,6 +231,7 @@ describe('several issues', () => {
     expect(find('[role=progressbar]', 'Changing issues').getAttribute('aria-valuemax')).toBe('12')
     await press({ key: 'Escape', code: 'Escape' })
     expect(dialog()).not.toBeNull()
+    expect(document.activeElement?.textContent).toBe('Stop')
     await click(inDialog('Stop'))
     await act(async () => { answer() })
     await settle()

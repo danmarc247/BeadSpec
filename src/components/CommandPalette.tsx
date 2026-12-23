@@ -277,8 +277,9 @@ function useMainGroups(
   }).slice(0, RECENT_SHOWN)
 
   return [
-    about,
+    // First, because the actions for an issue fill the list.
     { title: 'Recent', items: recentItems },
+    about,
     // Settings are many, and wait until something is typed.
     ...GROUP_TITLES.filter(([group]) => group !== 'settings' || text).map(([group, title]) => ({ title, items: inGroup(group) })),
   ]

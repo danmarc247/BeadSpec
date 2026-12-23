@@ -57,7 +57,6 @@ const SHADOW_ALLOWED_FILES = new Set([
  * New files and every file under `src/components/ui/*` must have 0 violations.
  */
 const LEGACY_ALLOW_LIST: Record<string, number> = {
-  'src/components/CommandPalette.tsx': 2,
   'src/components/ConnectingOverlay.tsx': 2,
   'src/components/ErrorBoundary.tsx': 1,
   'src/components/activity-feed/ActivityFeed.tsx': 1,
@@ -88,7 +87,6 @@ const LEGACY_ALLOW_LIST: Record<string, number> = {
   'src/components/task-detail/BreadcrumbBar.tsx': 1,
   'src/components/task-detail/CommentsSection.tsx': 3,
   'src/components/task-detail/DependencyGraphTab.tsx': 46,
-  'src/components/task-detail/DescriptionEditor.tsx': 1,
   'src/components/task-detail/DoltRevisionEntry.tsx': 8,
   'src/components/task-detail/HumanQueueToggle.tsx': 8,
   'src/components/task-detail/InlineTitle.tsx': 1,
@@ -98,11 +96,9 @@ const LEGACY_ALLOW_LIST: Record<string, number> = {
   'src/components/task-detail/OpenSpecPanel.tsx': 27,
   'src/components/task-detail/OutsideFilterIndicator.tsx': 3,
   'src/components/task-detail/RufloMemoryPanel.tsx': 6,
-  'src/components/task-detail/StatusDropdown.tsx': 8,
   'src/components/task-detail/TaskDetailPanel.tsx': 7,
-  'src/components/task-list/BulkActionToolbar.tsx': 4,
   'src/components/task-list/TaskList.tsx': 8,
-  'src/components/tray/TrayPopover.tsx': 5,
+  'src/components/tray/TrayPopover.tsx': 4,
   'src/components/workspace/LeafPane.tsx': 6,
   'src/components/workspace/SplitContainer.tsx': 1,
   'src/components/workspace/TabBar.tsx': 3,

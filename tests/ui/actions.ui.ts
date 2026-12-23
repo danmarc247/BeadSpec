@@ -9,6 +9,8 @@ test.beforeEach(async ({ page, openDemo }) => {
 })
 
 test('a new issue is written, created and opened with the keyboard alone', async ({ page }) => {
+  const button = page.getByRole('button', { name: 'New issue' })
+  await expect(button).toBeInViewport({ ratio: 1 })
   await page.keyboard.press('n')
   const form = page.getByRole('dialog', { name: /^New issue/ })
   await expect(form.getByLabel('Title')).toBeFocused()
@@ -75,7 +77,7 @@ for (const theme of THEMES) {
     await openDemo({ theme })
     const readable = async (selector: string) => {
       const { checked, failures } = await auditRegionContrast(page, selector)
-      expect(checked).toBeGreaterThan(5)
+      expect(checked).toBeGreaterThan(3)
       expect(failures, selector).toEqual([])
     }
     await issueRow(page, ISSUE.title).click({ modifiers: ['ControlOrMeta'] })

@@ -68,7 +68,9 @@ function OpenChangeDialog({ request }: { request: ChangeRequestToReview }) {
       onProgress: done => setPhase(current => (current.step === 'running' ? { ...current, done } : current)),
     })
     const settled = run.results.filter(({ outcome }) => outcome.kind === 'changed' || outcome.kind === 'unchanged').map(({ issue }) => issue.id)
-    useSelection.getState().drop(project.path, settled)
+    // Only what still needs attention stays ticked.
+    const same = issues.filter(issue => !willChange(issue, change)).map(issue => issue.id)
+    useSelection.getState().drop(project.path, [...settled, ...same])
     if (settled.length < run.results.length) return setPhase({ step: 'done', run })
     close()
     const { entry } = run
@@ -88,7 +90,7 @@ function OpenChangeDialog({ request }: { request: ChangeRequestToReview }) {
           ;(isRisky ? cancelButton : change.kind === 'close' ? reasonField : applyButton).current?.focus()
         }}
       >
-        <Dialog.Header>{refusals ? 'Close anyway?' : describeChange(change)}</Dialog.Header>
+        <Dialog.Header>{refusals ? 'Close anyway?' : change.kind === 'close' ? `Close ${issues.length === 1 ? issues[0].id : 'issues'}` : describeChange(change)}</Dialog.Header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 text-sm text-(--color-fg-muted)">
           <p className="mb-3 text-xs text-(--color-fg-subtle)">
             Project {project.name}{projectOriginTag(project.path) && ` (${projectOriginTag(project.path)})`}
@@ -116,9 +118,7 @@ function OpenChangeDialog({ request }: { request: ChangeRequestToReview }) {
             </>
           )}
           {phase.step === 'running' && (
-            <Button disabled={phase.stopping} onClick={() => { abort.current.abort(); setPhase({ ...phase, stopping: true }) }}>
-              {phase.stopping ? 'Stopping…' : 'Stop'}
-            </Button>
+            <StopButton stopping={phase.stopping} onStop={() => { abort.current.abort(); setPhase({ ...phase, stopping: true }) }} />
           )}
           {phase.step === 'done' && (
             <ResultActions
@@ -205,6 +205,14 @@ function Row({ issue, children }: { issue: IssueInfo; children?: React.ReactNode
       {children && <div className="text-xs break-words">{children}</div>}
     </li>
   )
+}
+
+function StopButton({ stopping, onStop }: { stopping: boolean; onStop: () => void }) {
+  const button = useRef<HTMLButtonElement>(null)
+  // The button that had the focus is gone.
+  useEffect(() => { button.current?.focus() }, [])
+  // Stays focusable while it stops, or the focus would be lost again.
+  return <Button ref={button} aria-disabled={stopping || undefined} onClick={() => { if (!stopping) onStop() }}>{stopping ? 'Stopping…' : 'Stop'}</Button>
 }
 
 function Progress({ done, total, stopping }: { done: number; total: number; stopping: boolean }) {

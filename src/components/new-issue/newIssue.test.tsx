@@ -58,6 +58,12 @@ describe('a new issue', () => {
     expect(activeTab()).toBe(id)
   })
 
+  it('opens from the button next to the search', async () => {
+    await renderApp()
+    await click(find('section[aria-label=Issues] button', 'New issue'))
+    expect(document.activeElement).toBe(field('Title'))
+  })
+
   it('offers another one, which keeps the type and labels but no text', async () => {
     const { created } = await open()
     await type(field('Title'), 'First')
