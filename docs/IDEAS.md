@@ -11,7 +11,7 @@ State: 23 December 2026, `main` with PR #25 and PR #18 merged.
 | In review | Built on a branch, not merged |
 | In progress | Being built, or partly on a branch |
 | Planned `.12` | Has a Beads issue: `.12` means `BEADSPEC-oy5ed.12` |
-| Not tracked | No Beads issue yet. "Fits `.12`" names the issue it could join |
+| Not tracked | No Beads issue when the list was written; section 17 lists those created since. "Fits `.12`" names the issue it could join |
 
 **Request** marks something the project owner asked for that is not finished.
 The last column names the report with the details. The reports are working notes and are not in this repository.
@@ -248,6 +248,11 @@ All are part of the **request** in `.7`. The design with mockups is finished. Th
 | **Request:** Dashboard part for the outside tracker, and a read-only page that links outside issue, bead, change and pull request. | Planned `.38` | Beads issue |
 | **Request:** Linear and Jira sync through Beads' own commands. Off by default, with a wizard or a plain form, a preview, and tokens in the system keychain. | Planned `.19` | TRACKERS.md |
 | First version only sends, or only reads. Each read is guarded, because Beads can drop links and other data on a pull. | Planned `.19` | TRACKERS.md |
+| **Request:** Local mock servers for Linear, Jira, GitHub Issues and GitLab Issues, for development, tests and the sample data. | In progress `.19` | TRACKERS.md |
+| **Request:** Install native BeadSpec skills and the MCP server for Claude Code, Codex, Antigravity, OpenCode and Pi from Settings. | Planned `.41` | Beads issue |
+| **Request:** T3 Code as an optional integration: shared context, prefilled drafts that are never sent automatically, later small views in the chat. | Planned `.42` | Beads issue |
+| **Request:** Paseo as an optional integration: shared context, links, later a small plugin. Recommend the existing Paseo Beads plugin instead of rebuilding it. | Planned `.42` | Beads issue |
+| **Request:** Tests for every integration: missing, too old, broken, working, switched off, and setup in a temporary folder. | Planned `.43` | Beads issue |
 | Two-way sync, once Beads has fixed these problems. | Not tracked, later | TRACKERS.md |
 | Azure DevOps and Notion through the same screen. | Not tracked, later | TRACKERS.md |
 | Disconnect that says what stays behind. | Planned `.19` | TRACKERS.md |
@@ -392,7 +397,7 @@ None of these has its own issue in the overhaul epic, unless a number is given. 
 | Which size field should the estimate use? | Estimate field first, then size labels |
 | Which spending and time limits should agents have by default? | Low limits that the user can change |
 
-Already decided: the app never removes a tick by itself, amber has one meaning, GitHub Issues stay off, and BeadSpec does not become a plugin of another program.
+Already decided: the app never removes a tick by itself, amber has one meaning, GitHub Issues stay off, and BeadSpec itself stays a separate app. Small companion plugins that open it are allowed.
 
 ## 16. Looked at and left out
 
@@ -405,3 +410,26 @@ Already decided: the app never removes a tick by itself, amber has one meaning, 
 | Budgets and end dates for Gas City work | Gas City has no data for them |
 | Results per person | It would turn a plan view into a ranking |
 | Custom themes, moving marks in lists, and coloured logos in rows | They work against the calm design |
+
+## 17. Issues created from this list
+
+These ideas were marked "Not tracked" above and now have a Beads issue. The issue is the current state.
+
+| Issue | Idea |
+|---|---|
+| `.44` | Create issues in the main window |
+| `.45` | First start and recovery screen |
+| `.46` | Finish pack design and Gas City branch plan |
+| `.47` | Edit all issue fields with conflict warning |
+| `.48` | Formula variables form |
+| `.49` | OpenSpec import preview |
+| `.50` | Hide workflow steps in issue lists |
+| `.51` | Notifications and tray: finish or remove |
+| `.52` | Updater: remove or make our own |
+| `.53` | Update dependencies on the newest main |
+| `.54` | Real tests: Codex in a Gas City, Windows 11 with WSL |
+| `.55` | Put off, due dates and duplicates |
+| `.56` | Send an OpenSpec change to a Gas City |
+| `.57` | Board view |
+| `.58` | Clean up finished OpenSpec changes and old issues |
+| `.59` | Seen and unseen changes, since your last visit |
