@@ -9,6 +9,11 @@ describe('parseMemoryKey', () => {
     expect(parsed.rest.extra).toBe('v')
   })
 
+  it('reads new keys, and leaves commas in old ones alone', () => {
+    expect(parseMemoryKey('branch:x,type:note,ts:17')).toMatchObject({ branch: 'x', type: 'note', ts: 17 })
+    expect(parseMemoryKey('title:a, b|type:note').rest.title).toBe('a, b')
+  })
+
   it('keeps nonnumeric ts in rest', () => {
     const parsed = parseMemoryKey('ts:soon')
     expect(parsed.ts).toBeUndefined()
@@ -18,7 +23,7 @@ describe('parseMemoryKey', () => {
 
 describe('keyWithoutGit', () => {
   it('drops only the parts that name a branch, worktree or repo', () => {
-    expect(keyWithoutGit('branch:x|worktree:y|repo:z|openspec:c|type:note')).toBe('openspec:c|type:note')
+    expect(keyWithoutGit('branch:x|worktree:y|repo:z|openspec:c|type:note')).toBe('openspec:c,type:note')
     expect(keyWithoutGit('branch:x|repo:z')).toBe('other')
   })
 })

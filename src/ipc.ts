@@ -17,7 +17,8 @@ import type {
   GitnexusImpact,
   GitnexusStatus,
   IssueMatch,
-  MemoryListResponse,
+  MemoryEntry,
+  NotesPlace,
   ProcessDetail,
   ProcessSummary,
   ReviewEntry,
@@ -175,16 +176,20 @@ export function runGitnexusImpact(projectPath: string, symbol: string, symbolId:
   return unwrap(commands.runGitnexusImpact(projectPath, symbol, symbolId))
 }
 
-export function rufloMemoryList(prefix?: string, limit?: number): Promise<MemoryListResponse> {
-  return unwrap(commands.rufloMemoryList(prefix ?? null, limit ?? null))
+export function rufloMemoryList(projectPath: string, place: NotesPlace, limit: number): Promise<MemoryEntry[]> {
+  return unwrap(commands.rufloMemoryList(projectPath, place, limit))
 }
 
-export function rufloMemoryStore(key: string, value: string): Promise<void> {
-  return unwrap(commands.rufloMemoryStore(key, value)).then(() => undefined)
+export function rufloMemoryText(projectPath: string, place: NotesPlace, note: { key: string; namespace: string }): Promise<string> {
+  return unwrap(commands.rufloMemoryText(projectPath, place, note.key, note.namespace))
 }
 
-export function rufloMemoryDelete(key: string): Promise<void> {
-  return unwrap(commands.rufloMemoryDelete(key)).then(() => undefined)
+export function rufloMemoryStore(projectPath: string, key: string, value: string): Promise<void> {
+  return unwrap(commands.rufloMemoryStore(projectPath, key, value)).then(() => undefined)
+}
+
+export function rufloMemoryDelete(projectPath: string, place: NotesPlace, note: { key: string; namespace: string }): Promise<void> {
+  return unwrap(commands.rufloMemoryDelete(projectPath, place, note.key, note.namespace)).then(() => undefined)
 }
 
 export function listSessionSnapshots(projectPath: string): Promise<SessionSnapshot[]> {
@@ -207,8 +212,8 @@ export function listReviews(projectPath: string, scope: ReviewScope): Promise<Re
   return unwrap(commands.listReviews(projectPath, scope))
 }
 
-export function getReview(key: string): Promise<ReviewEntry> {
-  return unwrap(commands.getReview(key))
+export function getReview(projectPath: string, key: string): Promise<ReviewEntry> {
+  return unwrap(commands.getReview(projectPath, key))
 }
 
 export function getEpicReadySnapshot(projectPath: string, epicId: string): Promise<EpicReadySnapshot> {

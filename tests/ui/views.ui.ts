@@ -14,7 +14,7 @@ const VIEWS: Array<{ name: string; shows: (page: Page) => Promise<void> }> = [
     name: 'Memory',
     shows: async page => {
       await page.getByRole('button', { name: /^branch:main \(/ }).click()
-      await expect(page.getByText('exclusion constraint').first()).toBeVisible()
+      await expect(page.getByRole('button', { name: /^branch:main,.*type:trajectory/ }).first()).toBeVisible()
     },
   },
   { name: 'Gas City', shows: page => expect(page.getByText('1 agent is working on a bead, 1 is stuck')).toBeVisible() },

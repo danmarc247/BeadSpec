@@ -13,7 +13,7 @@ import {
   recordOpenspecValidation,
   listOpenspecValidations,
 } from '../../ipc'
-import { commands, unwrap } from '../../ipc'
+import { useRufloAvailable } from '../memory-browser/useRufloAvailable'
 import type { ChangeInfo, ValidationHistoryEntry, ValidationResult } from '../../bindings'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -172,7 +172,21 @@ function ValidateSection({
   const [timestamp, setTimestamp] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [notRecorded, setNotRecorded] = useState<string | null>(null)
+  const { available: rufloAvailable } = useRufloAvailable()
   const queryClient = useQueryClient()
+
+  /** Keeps the result in the project's notes. A failure must not hide the result itself. */
+  async function record(outcome: ValidationResult) {
+    setNotRecorded(null)
+    if (!rufloAvailable) return
+    try {
+      await recordOpenspecValidation(projectRoot, changeName, JSON.stringify(outcome))
+      await queryClient.invalidateQueries({ queryKey: ['validation-history', projectRoot, changeName] })
+    } catch (e) {
+      setNotRecorded(String(e))
+    }
+  }
 
   async function handleValidate() {
     setLoading(true)
@@ -181,14 +195,10 @@ function ValidateSection({
       const r = await runOpenspecValidate(projectRoot, changeName)
       setResult(r)
       setTimestamp(new Date().toLocaleTimeString())
-      recordOpenspecValidation(projectRoot, changeName, JSON.stringify(r))
-        .then(() => queryClient.invalidateQueries({ queryKey: ['validation-history', projectRoot, changeName] }))
-        .catch(e => console.warn('[openspec] validation history record failed', e))
+      void record(r)
     } catch (e) {
       setErr(String(e))
-      recordOpenspecValidation(projectRoot, changeName, JSON.stringify({ valid: false, errors: [String(e)] }))
-        .then(() => queryClient.invalidateQueries({ queryKey: ['validation-history', projectRoot, changeName] }))
-        .catch(err => console.warn('[openspec] validation history record failed', err))
+      void record({ valid: false, errors: [String(e)] })
     } finally {
       setLoading(false)
     }
@@ -215,6 +225,10 @@ function ValidateSection({
         <div className="text-xs text-(--color-danger-fg) bg-(--color-danger-subtle) border border-(--color-danger)/40 rounded px-2 py-1">
           {err}
         </div>
+      )}
+
+      {notRecorded && (
+        <div className="text-xs text-(--color-fg-muted)">Not saved to the validation history. {notRecorded}</div>
       )}
 
       {result === null && !err && (
@@ -254,12 +268,7 @@ function ValidateSection({
 function ValidationHistory({ projectRoot, changeName }: { projectRoot: string; changeName: string }) {
   const [showAll, setShowAll] = useState(false)
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
-  const { data: rufloAvailable = false } = useQuery({
-    queryKey: ['ruflo-version'],
-    queryFn: async () => { await unwrap(commands.rufloVersionProbe()); return true },
-    staleTime: Infinity,
-    retry: false,
-  })
+  const { available: rufloAvailable } = useRufloAvailable()
   const history = useQuery<ValidationHistoryEntry[]>({
     queryKey: ['validation-history', projectRoot, changeName],
     queryFn: () => listOpenspecValidations(projectRoot, changeName),
@@ -269,6 +278,9 @@ function ValidationHistory({ projectRoot, changeName }: { projectRoot: string; c
   })
   if (!rufloAvailable) {
     return <div className="text-xs text-(--color-fg-subtle)">Validation history requires the ruflo CLI.</div>
+  }
+  if (history.error) {
+    return <div role="alert" className="text-xs text-(--color-danger-fg)">Could not load the validation history. {String(history.error)}</div>
   }
   const entries = history.data ?? []
   const visible = showAll ? entries : entries.slice(0, 5)

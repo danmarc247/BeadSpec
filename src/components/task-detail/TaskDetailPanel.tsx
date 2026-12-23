@@ -20,6 +20,7 @@ import { ActivityTimeline } from "./ActivityTimeline";
 import { BreadcrumbBar } from "./BreadcrumbBar";
 import { invalidateProjectData } from "../../hooks/projectInvalidation";
 import { ErrorBoundary } from "../ErrorBoundary";
+import { useRufloAvailable } from "../memory-browser/useRufloAvailable";
 import { RufloMemoryPanel } from "./RufloMemoryPanel";
 import { OpenSpecPanel } from "./OpenSpecPanel";
 import { HumanQueueToggle } from "./HumanQueueToggle";
@@ -80,21 +81,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
     staleTime: 30_000,
   });
 
-  // Check if ruflo is available once per project (attempt --version probe)
-  const { data: rufloAvailable = false } = useQuery<boolean>({
-    queryKey: ["rufloAvailable", project],
-    queryFn: async () => {
-      try {
-        await unwrap(commands.rufloVersionProbe());
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    enabled: !!project,
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  });
+  const { available: rufloAvailable } = useRufloAvailable();
 
   // Git refs — pre-fetched so the branch badge shows before activity tab is opened
   const { data: gitRefsData, isLoading: gitRefsLoading } = useQuery<GitRefs>({
@@ -354,7 +341,6 @@ function DetailsTab({
   scopeChangeChild: { id: string; title: string } | null;
 }) {
   const openspecEnabled = useFeatureFlag("openspec");
-  const rufloEnabled = useFeatureFlag("ruflo");
   const enableGitCodeViews = useModuleSettingsStore((s) => s.enableGitCodeViews);
   const setInnerSubTab = useWorkspaceStore(s => s.setInnerSubTab);
   const { setState } = useAppState();
@@ -408,9 +394,9 @@ function DetailsTab({
         />
       )}
 
-      {/* Ruflo memory panel — shown when Ruflo feature is enabled and ruflo is on PATH */}
-      {rufloEnabled && rufloAvailable && (
+      {rufloAvailable && (
         <RufloMemoryPanel
+          key={task.id}
           taskId={task.id}
           title={task.title}
           labels={task.labels ?? []}

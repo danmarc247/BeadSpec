@@ -301,7 +301,27 @@ const VIEWS: Stop[] = [
     prepare: async page => {
       await openView(page, 'Memory')
       await page.getByRole('button', { name: /^branch:main \(/ }).click()
-      await expect(page.getByText('exclusion constraint').first()).toBeVisible()
+      await expect(page.getByRole('button', { name: /^branch:main,.*type:trajectory/ }).first()).toBeVisible()
+    },
+  },
+  {
+    name: 'memory-home-folder',
+    prepare: async page => {
+      await openView(page, 'Memory')
+      await page.getByRole('button', { name: 'Home folder' }).click()
+      await page.getByRole('button', { name: /^branch:main \(/ }).click()
+      await page.getByRole('main').getByRole('button', { name: /type:validate-history/ }).first().click()
+      await expect(dialog(page).getByText('"valid":true')).toBeVisible()
+    },
+  },
+  {
+    name: 'related-memories',
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('button', { name: 'Related memories' }).click()
+      await page.getByRole('button', { name: /Used an exclusion constraint/ }).first().click()
+      await expect(page.getByText('Outcome: tests pass.')).toBeVisible()
+      await page.getByText('Outcome: tests pass.').scrollIntoViewIfNeeded()
     },
   },
   {

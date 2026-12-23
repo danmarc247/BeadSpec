@@ -113,26 +113,6 @@ pub(crate) fn find_ruflo_with_override(settings_path: &str) -> Option<std::path:
     })
 }
 
-/// Run `ruflo` with a given settings path override — usable from Rust (not a Tauri command).
-pub async fn run_ruflo_inner(
-    project_path: String,
-    args: Vec<String>,
-    settings_path: &str,
-) -> Result<CommandOutput, String> {
-    if let Some(wsl) = crate::wsl::WslWorkspace::parse(&project_path)? {
-        let mut command = vec!["ruflo"];
-        command.extend(args.iter().map(String::as_str));
-        let out = wsl.run(&command).await?;
-        return Ok(CommandOutput {
-            stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
-            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
-            exit_code: out.exit_code.unwrap_or(-1),
-        });
-    }
-    let ruflo = find_ruflo_with_override(settings_path).ok_or("ruflo CLI not found")?;
-    Ok(run_subprocess(&ruflo, &args, &project_path).await)
-}
-
 /// Run a generic subprocess via `spawn_managed`. Returns `CommandOutput` regardless
 /// of exit status. Uses `kill_on_drop(true)` and a hard 10-second timeout.
 pub(crate) async fn run_subprocess(
@@ -182,27 +162,6 @@ async fn run_project_bd(
         format!("project_not_connected: '{project_id}' — call connect_project first")
     })?;
     source.run_cli(args).await
-}
-
-/// Helper: run a ruflo sub-command via spawn_managed and return stdout on success.
-pub(crate) async fn run_ruflo_managed(
-    ruflo_path: std::path::PathBuf,
-    args: &[&str],
-    timeout: Duration,
-) -> Result<String, String> {
-    let ruflo_str = ruflo_path.to_string_lossy().into_owned();
-    let cwd = crate::paths::home_dir().unwrap_or_else(std::env::temp_dir);
-    let out = spawn_managed(&ruflo_str, args, &cwd, timeout, &[])
-        .await
-        .map_err(|e| e.to_string())?;
-    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
-    let exit_code = out.exit_code.unwrap_or(-1);
-    if exit_code == 0 {
-        Ok(stdout)
-    } else {
-        let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
-        Err(format!("ruflo exited {exit_code}: {stderr}"))
-    }
 }
 
 /// Run `bd preflight` in the given project. Read op — 10s timeout.
@@ -385,41 +344,6 @@ pub async fn bd_human_dismiss(
         &["human", "dismiss", &issue_id],
     )
     .await
-}
-
-// ── Named ruflo commands ──────────────────────────────────────────────────────
-
-/// Run `ruflo memory search -q <query> --format json`. Read op — 10s timeout.
-///
-/// `query` is passed as a single argument.  Empty queries are rejected.
-#[tauri::command]
-#[specta::specta]
-pub async fn ruflo_memory_search(
-    query: String,
-    settings: State<'_, Arc<Mutex<AppSettings>>>,
-) -> Result<String, String> {
-    if query.is_empty() {
-        return Err("query must not be empty".to_string());
-    }
-    let settings_path = settings.lock().unwrap().binary_paths.ruflo.clone();
-    let ruflo = find_ruflo_with_override(&settings_path).ok_or("ruflo CLI not found")?;
-    run_ruflo_managed(
-        ruflo,
-        &["memory", "search", "-q", &query, "--format", "json"],
-        Duration::from_secs(10),
-    )
-    .await
-}
-
-/// Run `ruflo --version` to probe whether ruflo is available. Read op — 10s timeout.
-#[tauri::command]
-#[specta::specta]
-pub async fn ruflo_version_probe(
-    settings: State<'_, Arc<Mutex<AppSettings>>>,
-) -> Result<String, String> {
-    let settings_path = settings.lock().unwrap().binary_paths.ruflo.clone();
-    let ruflo = find_ruflo_with_override(&settings_path).ok_or("ruflo CLI not found")?;
-    run_ruflo_managed(ruflo, &["--version"], Duration::from_secs(10)).await
 }
 
 // ── Workspace / git helpers ───────────────────────────────────────────────────
@@ -755,13 +679,13 @@ mod ipc_allowlist_tests {
         // Their signatures are:
         //   bd_preflight(project_id: String, settings: State<'_, Arc<Mutex<AppSettings>>>, registry: State<'_, Arc<ProjectRegistry>>) -> Result<String, String>
         //   bd_formula_pour(project_id: String, formula_name: String, settings: ..., registry: ...) -> Result<String, String>
-        //   ruflo_memory_search(query: String, settings: ...) -> Result<String, String>
+        //   ruflo_memory_search(project_path: String, query: String, settings: ...) -> Result<Vec<MemoryHit>, String>
         //
         // None accept `binary_path` — if they did, this file would fail to
         // compile due to the type mismatch in the Tauri command macro.
         let _ = super::bd_preflight as fn(_, _, _, _) -> _;
         let _ = super::bd_formula_pour as fn(_, _, _, _, _) -> _;
-        let _ = super::ruflo_memory_search as fn(_, _) -> _;
+        let _ = crate::commands::ruflo_memory::ruflo_memory_search as fn(_, _, _) -> _;
 
         // binary_path cannot be renderer-supplied: enforced by typed IPC signatures
         // above (the `as fn(_, _, ...)` coercions would fail to compile otherwise).
