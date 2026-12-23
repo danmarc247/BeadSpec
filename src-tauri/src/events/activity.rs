@@ -364,6 +364,13 @@ pub async fn list_recent_events(
 }
 
 #[cfg(test)]
+fn format_ts(epoch: i64) -> String {
+    let st = std::time::UNIX_EPOCH + std::time::Duration::from_secs(epoch.max(0) as u64);
+    let dt: DateTime<Utc> = st.into();
+    dt.to_rfc3339()
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -470,11 +477,4 @@ mod tests {
         assert_eq!(parsed.correlation_id.as_deref(), Some("BEADSPEC-1"));
         assert!(parse_memory_event("type:event|kind:hook.demo|ts:10", "{not-json").is_none());
     }
-}
-
-#[cfg(test)]
-fn format_ts(epoch: i64) -> String {
-    let st = std::time::UNIX_EPOCH + std::time::Duration::from_secs(epoch.max(0) as u64);
-    let dt: DateTime<Utc> = st.into();
-    dt.to_rfc3339()
 }
