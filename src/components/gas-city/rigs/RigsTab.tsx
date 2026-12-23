@@ -10,7 +10,7 @@ import { Panel } from '../shared/Panel'
 import { Pill } from '../shared/StatePill'
 import { Term } from '../shared/Term'
 import { useCity } from '../shared/cityContext'
-import { useCityNavigation } from '../shared/useOpenBead'
+import { useCityNavigation } from '../shared/useCityNavigation'
 import { useRigs } from '../useGasCity'
 
 export function RigsTab() {

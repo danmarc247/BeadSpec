@@ -1,4 +1,4 @@
-import type { AttentionItem, AttentionKind, CityOverview, WorkingItem } from '../../../bindings'
+import type { AttentionItem, AttentionKind, CityOverview, OrderRow, WorkingItem } from '../../../bindings'
 import { cn } from '../../../lib/cn'
 import { formatRelative } from '../../../lib/format/date'
 import { Card } from '../../ui/Card'
@@ -12,9 +12,10 @@ import { Nothing, Panel } from '../shared/Panel'
 import { Term } from '../shared/Term'
 import { TONE_TEXT, type Tone } from '../shared/tone'
 import { useCity } from '../shared/cityContext'
-import { useAgents, useOverview } from '../useGasCity'
+import { didFail } from '../orders/orderText'
+import { useAgents, useOrderResults, useOverview } from '../useGasCity'
 import { CityMap } from './CityMap'
-import { districts, skyline, uptimeText } from './cityMap'
+import { districts, skyline, uptimeText, type District } from './cityMap'
 import { RunsPanel } from './RunsPanel'
 import { UsagePanel } from './UsagePanel'
 import { PlainButton } from '../shared/PlainButton'
@@ -23,31 +24,24 @@ export function OverviewTab() {
   const { city } = useCity()
   const overview = useOverview()
   const agents = useAgents()
+  const orders = useOrderResults()
+  const failedOrders = (orders.data?.orders ?? []).filter(didFail).map(orderProblem)
   const places = districts(agents.data?.agents ?? [], city.rigs)
   const live = city.state === 'running'
 
   return (
     <CitySection query={overview} needs="city" what="the overview">
-      {data => (
-        <>
+      {data => {
+        const known = !data.info.needs_details
+        return <>
           <Summary data={data} places={places} />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Attention
-              title="Needs you"
-              icon="Hand"
-              items={data.needs_you}
-              total={data.needs_you_total}
-              known={data.unread_mail !== null}
-              nothing="Nothing is waiting for you."
-            />
-            <Attention
-              title="Stuck or failing"
-              icon="TriangleAlert"
-              items={data.stuck}
-              total={data.stuck_total}
-              known={!data.info.needs_details}
-              nothing="Nothing looks stuck."
-            />
+          <div className={cn('grid gap-4', known && 'lg:grid-cols-2')}>
+            {known && (
+              <Attention title="Needs you" icon="Hand" items={data.needs_you} total={data.needs_you_total} nothing="Nothing is waiting for you." />
+            )}
+            {(known || data.stuck_total > 0) && (
+              <Attention title="Stuck or failing" icon="TriangleAlert" items={[...data.stuck, ...failedOrders]} total={data.stuck_total + failedOrders.length} nothing={orders.isLoading ? 'Nothing so far. Still checking the orders.' : 'Nothing looks stuck.'} />
+            )}
           </div>
           <CityMap places={places} loading={agents.isPending} known={live || !agents.data?.info.needs_details} />
           <Others items={data.working} />
@@ -58,12 +52,12 @@ export function OverviewTab() {
             </div>
           )}
         </>
-      )}
+      }}
     </CitySection>
   )
 }
 
-function Summary({ data, places }: { data: CityOverview; places: ReturnType<typeof districts> }) {
+function Summary({ data, places }: { data: CityOverview; places: District[] }) {
   const { openTab } = useCity()
   const { agents, work } = data
   const unknown = 'Unknown'
@@ -71,7 +65,7 @@ function Summary({ data, places }: { data: CityOverview; places: ReturnType<type
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-5 pt-4">
         <div className="min-w-0 pb-4">
-          <p className="text-lg font-semibold text-(--color-fg)">{headline(data)}</p>
+          <p className="text-lg font-semibold text-(--color-fg)">{headline(data, places)}</p>
           <p className="mt-1 text-sm text-(--color-fg-muted)">
             {data.uptime_seconds !== null && `Up for ${uptimeText(data.uptime_seconds)}. `}
             {data.suspended && 'The city is paused: agents take no new work. '}
@@ -80,25 +74,28 @@ function Summary({ data, places }: { data: CityOverview; places: ReturnType<type
         </div>
         <CitySkyline buildings={skyline(places)} label={skylineLabel(places)} />
       </div>
-      <dl className="grid grid-cols-2 border-t border-(--color-border) md:grid-cols-4">
+      {!data.info.needs_details && <dl className="grid grid-cols-2 border-t border-(--color-border) md:grid-cols-4">
         <Stat icon="Bot" label="Agents running" value={agents ? `${agents.running}` : unknown} detail={agents ? `of ${agents.total}, with built-in helpers` : undefined} onClick={() => openTab('agents')} />
         <Stat icon="CircleDot" label="Beads in progress" value={work ? `${work.in_progress}` : unknown} detail={work ? `${work.ready} ready to start` : undefined} />
         <Stat icon="Mail" label="Unread mail for you" value={data.unread_mail === null ? unknown : `${data.unread_mail}`} onClick={() => openTab('mail')} />
         <Stat icon="FolderGit2" label="Rigs" value={`${data.rig_count}`} detail="projects in this city" onClick={() => openTab('rigs')} />
-      </dl>
+      </dl>}
     </Card>
   )
 }
 
-function headline({ info, agents, needs_you_total, working }: CityOverview): string {
-  if (info.state !== 'running') return `${info.city_name} is not running`
+function headline({ info, agents, needs_you_total, working }: CityOverview, places: District[]): string {
+  if (info.state !== 'running') {
+    const own = places.reduce((sum, place) => sum + place.agents.length, 0)
+    return own === 0 ? 'No agents set up yet' : `${own} ${own === 1 ? 'agent' : 'agents'} set up, none running`
+  }
   if (agents?.running === 0) return `${info.city_name} is running, but no agent is`
   const busy = working.filter(item => item.live).length
   const work = busy === 0 ? 'no agent has a bead right now' : `${busy} ${busy === 1 ? 'agent is' : 'agents are'} working on a bead`
   return needs_you_total > 0 ? `${needs_you_total === 1 ? 'One thing needs' : `${needs_you_total} things need`} you, ${work}` : `All quiet: ${work}`
 }
 
-function skylineLabel(places: ReturnType<typeof districts>): string {
+function skylineLabel(places: District[]): string {
   const rigs = places.map(place => {
     const busy = place.agents.filter(agent => agent.state === 'working').length
     return `${place.rig ?? 'HQ'}: ${place.agents.length} agents, ${busy} working`
@@ -124,6 +121,17 @@ function Stat({ icon, label, value, detail, onClick }: { icon: IconName; label: 
   )
 }
 
+function orderProblem(order: OrderRow): AttentionItem {
+  return {
+    kind: 'order',
+    title: `Order ${order.name} did not succeed`,
+    detail: `Last result: ${order.last_outcome?.replace(/[-_]/g, ' ')}`,
+    bead: null,
+    at: order.last_run,
+    target: order.name,
+  }
+}
+
 const KINDS: Record<AttentionKind, { icon: IconName; tone: Tone }> = {
   mail: { icon: 'Mail', tone: 'info' },
   question: { icon: 'MessageCircleQuestion', tone: 'warning' },
@@ -135,18 +143,17 @@ const KINDS: Record<AttentionKind, { icon: IconName; tone: Tone }> = {
   health: { icon: 'HeartPulse', tone: 'warning' },
 }
 
-function Attention({ title, icon, items, total, known, nothing }: {
+function Attention({ title, icon, items, total, nothing }: {
   title: string
   icon: IconName
   items: AttentionItem[]
   total: number
-  known: boolean
   nothing: string
 }) {
   return (
     <Panel title={title} icon={icon} aside={total > 0 ? total : undefined}>
       {items.length === 0
-        ? <Nothing icon={known ? 'Check' : 'CircleHelp'}>{known ? nothing : 'Not known while the city is off.'}</Nothing>
+        ? <Nothing>{nothing}</Nothing>
         : (
           <ul className="max-h-80 divide-y divide-(--color-border) overflow-y-auto">
             {items.map((item, index) => <AttentionRow key={`${item.kind}-${item.target ?? item.bead?.id ?? index}`} item={item} />)}

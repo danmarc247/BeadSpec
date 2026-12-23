@@ -45,9 +45,11 @@ function SectionSkeleton({ what }: { what: string }) {
 function LoadDetails({ needs, what, loading }: { needs: Consent; what: string; loading: boolean }) {
   const { city, consent, allow } = useCity()
   if (covers(consent, needs)) return null
-  const databases = needs === 'all' && city.rigs.length > 0
-    ? `the databases of the city and its ${city.rigs.length === 1 ? 'rig' : `${city.rigs.length} rigs`}`
-    : 'the city’s database'
+  const several = needs === 'all' && city.rigs.length > 0
+  const rigs = city.rigs.length === 1 ? 'rig' : `${city.rigs.length} rigs`
+  const effect = several
+    ? `the databases of the city and its ${rigs}, about 200 MB of memory each. They keep running until you stop the city.`
+    : 'the city’s database, about 200 MB of memory. It keeps running until you stop the city.'
   const remote = city.state === 'remote'
   return (
     <section aria-label={`Load ${what}`} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-(--color-info)/40 bg-(--color-info)/10 p-4">
@@ -58,8 +60,7 @@ function LoadDetails({ needs, what, loading }: { needs: Consent; what: string; l
             {remote ? `Load ${what} from the other computer?` : `Load ${what} while the city is off?`}
           </p>
           <p className="mt-1 text-(--color-fg-muted)">
-            {remote ? 'gc runs there. If the city is off, this starts' : 'This starts'} {databases}, about 200 MB of memory each.
-            {' '}They keep running until you stop the city. No agents start.
+            {remote ? 'gc runs there. If the city is off, this starts' : 'This starts'} {effect} No agents start.
           </p>
         </div>
       </div>

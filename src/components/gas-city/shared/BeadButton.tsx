@@ -1,7 +1,7 @@
 import type { BeadLink } from '../../../bindings'
 import { cn } from '../../../lib/cn'
 import { Icon } from '../../ui/Icon'
-import { useCityNavigation } from './useOpenBead'
+import { useCityNavigation } from './useCityNavigation'
 import { PlainButton } from './PlainButton'
 
 /** A link to a bead. When it is in another project, it says which one it opens. */
@@ -14,7 +14,7 @@ export function BeadButton({ bead, label, className }: { bead: BeadLink; label?:
       <span className="shrink-0 font-mono text-[11px] text-(--color-fg-subtle)">{bead.id}</span>
     </>
   )
-  const shape = cn('inline-flex min-w-0 max-w-full items-center gap-1.5 text-left', className)
+  const shape = cn('inline-flex min-w-0 max-w-full items-baseline gap-1.5 text-left', className)
   if (!bead.project_path) return <span className={shape}>{content}</span>
   const elsewhere = !isOpen(bead.project_path, bead.rig)
   const where = elsewhere ? ` in project ${bead.rig ?? bead.project_path}` : ''

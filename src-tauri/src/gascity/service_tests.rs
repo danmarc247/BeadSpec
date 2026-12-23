@@ -314,7 +314,7 @@ async fn a_stopped_city_starts_nothing_until_details_are_requested() {
     ] {
         assert!(info.needs_details, "{info:?}");
     }
-    let orders = gas.orders(&city).await.unwrap();
+    let orders = gas.orders(&city, true).await.unwrap();
     assert_eq!(
         orders
             .orders
@@ -404,7 +404,7 @@ async fn gc_is_never_pointed_at_a_folder_without_city_toml() {
     let agents = gas.agents(&rig, true).await.unwrap();
     assert_eq!(agents.info.state, CityState::Missing);
     assert!(agents.info.problems[0].contains("no city.toml"));
-    gas.orders(&rig).await.unwrap();
+    gas.orders(&rig, true).await.unwrap();
     gas.overview(&rig, true).await.unwrap();
     assert!(!machine
         .gc_calls()
@@ -469,7 +469,7 @@ async fn ui_fixtures_are_what_the_service_returns() {
         "list_city_rigs": json!(gas.rigs(&city, false)),
         "list_city_convoys": json!(gas.convoys(&city, false)),
         "get_city_convoy": json!(gas.convoy(&city, "al-adz", false)),
-        "list_city_orders": json!(gas.orders(&city)),
+        "list_city_orders": json!(gas.orders(&city, true)),
         "list_city_mail": json!(gas.mail(&city, false)),
         "list_city_activity": json!(gas.activity(&city, false)),
         "get_city_usage": json!(gas.usage(&city)),
@@ -486,7 +486,7 @@ async fn ui_fixtures_are_what_the_service_returns() {
         "list_city_agents": json!(gas.agents(&city, false)),
         "list_city_rigs": json!(gas.rigs(&city, false)),
         "list_city_convoys": json!(gas.convoys(&city, false)),
-        "list_city_orders": json!(gas.orders(&city)),
+        "list_city_orders": json!(gas.orders(&city, true)),
         "list_city_mail": json!(gas.mail(&city, false)),
         "list_city_activity": json!(gas.activity(&city, false)),
         "get_city_usage": json!(gas.usage(&city)),

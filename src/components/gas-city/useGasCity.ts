@@ -1,6 +1,6 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
-import type { CityState, SectionInfo } from '../../bindings'
+import type { CityOrders, CityState, SectionInfo } from '../../bindings'
 import { covers, useCity, type Consent } from './shared/cityContext'
 
 export const GAS_CITY_KEY = 'gas-city'
@@ -45,12 +45,14 @@ function useCityQuery<T extends { info: SectionInfo }>(
   needs: Consent,
   read: (path: string, loadDetails: boolean) => Promise<T>,
   variant?: string,
+  enabled = true,
 ): UseQueryResult<T> {
   const { city, consent } = useCity()
   const loadDetails = city.state !== 'running' && needs !== 'none' && covers(consent, needs)
   return useQuery<T>({
     queryKey: [GAS_CITY_KEY, name, city.path, city.state, loadDetails, variant],
     queryFn: () => read(city.path, loadDetails),
+    enabled,
     refetchInterval: query => query.state.data?.info.state === 'running' ? POLL_MS : false,
     // Coming back to the window must not start a stopped city's databases again.
     refetchOnWindowFocus: !loadDetails,
@@ -64,8 +66,20 @@ export const useAgents = () => useCityQuery('agents', 'city', (path, load) => un
 export const useRigs = () => useCityQuery('rigs', 'city', (path, load) => unwrap(commands.listCityRigs(path, load)))
 export const useConvoys = () => useCityQuery('convoys', 'all', (path, load) => unwrap(commands.listCityConvoys(path, load)))
 export const useConvoy = (id: string) => useCityQuery('convoy', 'all', (path, load) => unwrap(commands.getCityConvoy(path, id, load)), id)
-export const useOrders = () => useCityQuery('orders', 'none', path => unwrap(commands.listCityOrders(path)))
 export const useMail = () => useCityQuery('mail', 'city', (path, load) => unwrap(commands.listCityMail(path, load)))
 export const useActivity = (routine: boolean) => useCityQuery('activity', 'none', path => unwrap(commands.listCityActivity(path, routine)), String(routine))
 export const useUsage = () => useCityQuery('usage', 'none', path => unwrap(commands.getCityUsage(path)))
 export const useRuns = () => useCityQuery('runs', 'none', path => unwrap(commands.listCityRuns(path)))
+
+const useOrderQuery = (results: boolean, enabled: boolean) =>
+  useCityQuery('orders', 'none', path => unwrap(commands.listCityOrders(path, results)), String(results), enabled)
+
+/** Last results of the orders. They can take the supervisor several seconds. */
+export const useOrderResults = () => useOrderQuery(true, useCity().city.state === 'running')
+
+/** The orders at once, and with their last results as soon as those are known. */
+export function useOrders(): { query: UseQueryResult<CityOrders>; loadingResults: boolean } {
+  const results = useOrderResults()
+  const list = useOrderQuery(false, !results.data)
+  return { query: results.data ? results : list, loadingResults: results.isLoading }
+}

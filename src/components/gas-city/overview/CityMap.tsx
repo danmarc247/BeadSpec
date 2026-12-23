@@ -5,15 +5,16 @@ import { Icon } from '../../ui/Icon'
 import { Skeleton } from '../../ui/Skeleton'
 import { BeadButton } from '../shared/BeadButton'
 import { useCity } from '../shared/cityContext'
-import { useCityNavigation } from '../shared/useOpenBead'
+import { useCityNavigation } from '../shared/useCityNavigation'
 import { AGENT_STATE, TONE_TEXT } from '../shared/tone'
 import { shortName, type District } from './cityMap'
 
 /** Who works on what: one block per rig, with its agents inside. */
 export function CityMap({ places, loading, known }: { places: District[]; loading: boolean; known: boolean }) {
+  const title = known ? 'Who is working on what' : 'The agents of this city'
   return (
-    <section aria-label="Who is working on what">
-      <h3 className="mb-2 text-sm font-semibold">Who is working on what</h3>
+    <section aria-label={title}>
+      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
       {loading
         ? <Skeleton className="h-32 w-full" />
         : (
@@ -61,7 +62,7 @@ function AgentTile({ agent, known }: { agent: AgentRow; known: boolean }) {
       <div className="min-w-0 flex-1 text-sm">
         <div className="flex items-baseline justify-between gap-2">
           <span className="min-w-0 truncate font-medium" title={agent.name}>{shortName(agent)}</span>
-          <span className="shrink-0 text-xs text-(--color-fg-muted)">{known ? state.label : 'Not known'}</span>
+          {(known || agent.state === 'suspended') && <span className="shrink-0 text-xs text-(--color-fg-muted)">{state.label}</span>}
         </div>
         {bead && <BeadButton bead={bead} className="mt-0.5" />}
         {agent.session?.waiting_for && <p className="mt-0.5 text-xs">Waiting for your answer</p>}

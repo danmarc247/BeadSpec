@@ -152,7 +152,8 @@ export const commands = {
 	listCityConvoys: (cityPath: string, loadDetails: boolean) => typedError<CityConvoys, string>(__TAURI_INVOKE("list_city_convoys", { cityPath, loadDetails })),
 	/**  See `get_city_overview` for `load_details`. */
 	getCityConvoy: (cityPath: string, convoyId: string, loadDetails: boolean) => typedError<ConvoyDetail, string>(__TAURI_INVOKE("get_city_convoy", { cityPath, convoyId, loadDetails })),
-	listCityOrders: (cityPath: string) => typedError<CityOrders, string>(__TAURI_INVOKE("list_city_orders", { cityPath })),
+	/**  `results` adds last runs, which can take the supervisor several seconds. */
+	listCityOrders: (cityPath: string, results: boolean) => typedError<CityOrders, string>(__TAURI_INVOKE("list_city_orders", { cityPath, results })),
 	/**  See `get_city_overview` for `load_details`. */
 	listCityMail: (cityPath: string, loadDetails: boolean) => typedError<CityMail, string>(__TAURI_INVOKE("list_city_mail", { cityPath, loadDetails })),
 	/**  `routine` also returns housekeeping events, which make up most of the log. */

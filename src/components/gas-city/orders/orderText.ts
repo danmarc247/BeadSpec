@@ -49,3 +49,7 @@ export function whenText({ trigger, when }: Pick<OrderRow, 'trigger' | 'when'>):
     default: return [trigger, when].filter(Boolean).join(' ') || 'Unknown'
   }
 }
+
+export function didFail({ last_outcome }: Pick<OrderRow, 'last_outcome'>): boolean {
+  return last_outcome !== null && last_outcome !== 'success'
+}

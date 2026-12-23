@@ -119,6 +119,25 @@ describe('a running city', () => {
     expect(findLeaf(root, activePaneId)?.activeTabId).toBe('al-di9')
   })
 
+  it('lists orders before their slow last results, and reports failed ones', async () => {
+    const orders = running.list_city_orders
+    const failing = { ...orders, orders: orders.orders.map(order => order.name === 'hello' ? { ...order, last_outcome: 'failed' } : order) }
+    const quick = { ...orders, orders: orders.orders.map(order => ({ ...order, last_outcome: null, last_run: null, due: null })) }
+    let finish = () => {}
+    const slow = new Promise(resolve => { finish = () => resolve(failing) })
+    await show({ ...running, list_city_orders: ({ results }: { results: boolean }) => results ? slow : quick })
+    expect(text()).toContain('2 things need you')
+    await openTab('Orders')
+    expect(text()).toContain('Say hello every minute')
+    expect(text()).toContain('Asking Gas City for the last results')
+    finish()
+    await settle()
+    expect(text()).not.toContain('Asking Gas City')
+    expect(text()).toContain('gc --city /work/demo-city order history hello')
+    await openTab('Overview')
+    expect(text()).toContain('Order hello did not succeed')
+  })
+
   it('refreshes once a minute, and only the tab on screen', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'Date'] })
     window.location.hash = encodeURIComponent(JSON.stringify({ view: 'gascity', gasCityTab: 'orders' }))
@@ -130,6 +149,7 @@ describe('a running city', () => {
     expect(calls).toEqual([])
     await vi.advanceTimersByTimeAsync(20_000)
     expect(calls.map(call => call.command).sort()).toEqual(['list_city_orders', 'list_gas_cities'])
+    expect(calls.find(call => call.command === 'list_city_orders')?.args.results).toBe(true)
   })
 
   it('explains a word where it appears', async () => {
@@ -151,8 +171,9 @@ describe('a city that is not running', () => {
     })
     expect(text()).toContain('Gas City is not running')
     expect(text()).toContain('gc start /work/demo-city')
-    expect(text()).toContain('This starts the city’s database, about 200 MB of memory each')
-    expect(text()).toContain('Not known while the city is off.')
+    expect(text()).toContain('This starts the city’s database, about 200 MB of memory.')
+    expect(text()).not.toMatch(/Unknown|Nothing is waiting|Nothing looks stuck/)
+    expect(text()).toContain('Rig beta is missing')
     for (const tab of CITY_TABS) await openTab(tab.label)
     expect(gasCalls(calls).filter(call => call.args.loadDetails === true)).toEqual([])
 

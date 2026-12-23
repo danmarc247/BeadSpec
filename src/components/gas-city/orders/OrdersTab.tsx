@@ -12,25 +12,23 @@ import { Pill } from '../shared/StatePill'
 import { Term } from '../shared/Term'
 import { useCity } from '../shared/cityContext'
 import { useOrders } from '../useGasCity'
-import { whenText } from './orderText'
+import { didFail, whenText } from './orderText'
 
 export function OrdersTab() {
   const [search, setSearch] = useState('')
-  const query = useOrders()
+  const { query, loadingResults } = useOrders()
   return (
     <CitySection query={query} what="orders">
-      {data => <OrderList data={data} search={search} onSearch={setSearch} />}
+      {data => <OrderList data={data} loadingResults={loadingResults} search={search} onSearch={setSearch} />}
     </CitySection>
   )
 }
 
-const failed = (order: OrderRow) => order.last_outcome !== null && order.last_outcome !== 'success'
-
-function OrderList({ data, search, onSearch }: { data: CityOrders; search: string; onSearch: (value: string) => void }) {
+function OrderList({ data, loadingResults, search, onSearch }: { data: CityOrders; loadingResults: boolean; search: string; onSearch: (value: string) => void }) {
   const found = data.orders.filter(order => matches(search, order.name, order.description, order.formula, order.rig, whenText(order)))
   const own = found.filter(order => !order.from_pack)
   const builtIn = found.filter(order => order.from_pack)
-  const failing = builtIn.filter(failed).length
+  const failing = builtIn.filter(didFail).length
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -39,6 +37,7 @@ function OrderList({ data, search, onSearch }: { data: CityOrders; search: strin
         </p>
         <SearchField label="Search orders" value={search} onChange={onSearch} />
       </div>
+      {loadingResults && <p role="status" className="text-xs text-(--color-fg-muted)">Asking Gas City for the last results. This can take some seconds.</p>}
       <Truncated shown={data.orders.length} total={data.total} what="orders" />
       <Panel title="Your orders" icon="CalendarClock">
         {own.length === 0
@@ -80,7 +79,7 @@ function Order({ order }: { order: OrderRow }) {
         {order.description && <span>{does}</span>}
         {order.due && <span className="text-(--color-info)">Due now</span>}
       </p>
-      {failed(order) && <CopyCommand className="mt-2 max-w-xl" label="See its last runs" command={gcCommand(city.path, 'order', 'history', order.name)} />}
+      {didFail(order) && <CopyCommand className="mt-2 max-w-xl" label="See its last runs" command={gcCommand(city.path, 'order', 'history', order.name)} />}
     </li>
   )
 }
@@ -88,7 +87,7 @@ function Order({ order }: { order: OrderRow }) {
 function LastRun({ order }: { order: OrderRow }) {
   const at = order.last_run ? ` ${formatRelative(order.last_run)}` : ''
   if (!order.enabled) return <Pill tone="neutral">Off</Pill>
-  if (failed(order)) return <Pill tone="danger">{order.last_outcome === 'failed' ? 'Failed' : order.last_outcome?.replace(/[-_]/g, ' ')}{at}</Pill>
+  if (didFail(order)) return <Pill tone="danger">{order.last_outcome === 'failed' ? 'Failed' : order.last_outcome?.replace(/[-_]/g, ' ')}{at}</Pill>
   // The API reports success for an order that never ran, so the date decides.
   if (order.last_run) return <Pill tone="success">Worked{at}</Pill>
   return <Pill tone="neutral">{order.due === null ? 'Last run not known' : 'Has not run yet'}</Pill>

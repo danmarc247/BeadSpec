@@ -505,12 +505,6 @@ pub(crate) fn orders(orders: &[Value], checks: &[Value], own: &HashSet<String>) 
     rows
 }
 
-pub(crate) fn failed_order(order: &Value) -> Option<(String, String)> {
-    let outcome = text(order, "last_run_outcome").filter(|outcome| outcome != "success")?;
-    let name = text(order, "scoped_name").or_else(|| text(order, "name"))?;
-    Some((name, outcome))
-}
-
 pub(crate) fn usage_window(value: &Value, key: &str) -> Option<UsageWindow> {
     let window = value.get(key)?.as_object()?;
     let window = Value::Object(window.clone());

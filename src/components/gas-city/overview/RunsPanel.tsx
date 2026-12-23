@@ -7,7 +7,16 @@ import { Term } from '../shared/Term'
 import type { Tone } from '../shared/tone'
 import { useRuns } from '../useGasCity'
 
-const TONES: Record<string, Tone> = { active: 'info', waiting: 'warning', completed: 'success', failed: 'danger' }
+const STATUS: Record<string, { label: string; tone: Tone }> = {
+  pending: { label: 'Not started', tone: 'neutral' },
+  active: { label: 'Running', tone: 'info' },
+  waiting: { label: 'Waiting', tone: 'warning' },
+  canceling: { label: 'Stopping', tone: 'neutral' },
+  completed: { label: 'Done', tone: 'success' },
+  failed: { label: 'Failed', tone: 'danger' },
+  canceled: { label: 'Cancelled', tone: 'neutral' },
+  skipped: { label: 'Skipped', tone: 'neutral' },
+}
 const SHOWN = 6
 
 export function RunsPanel() {
@@ -28,11 +37,12 @@ export function RunsPanel() {
 }
 
 function Run({ run }: { run: RunRow }) {
+  const { label, tone } = STATUS[run.status] ?? { label: run.status, tone: 'neutral' }
   return (
     <li className="px-4 py-2.5 text-sm">
       <div className="flex items-center justify-between gap-3">
         <BeadButton bead={run.bead} />
-        <Pill tone={TONES[run.status] ?? 'neutral'}>{run.status}</Pill>
+        <Pill tone={tone}>{label}</Pill>
       </div>
       <p className="mt-0.5 text-xs text-(--color-fg-muted)">
         {run.formula && `Formula ${run.formula}`}{run.target && ` for ${run.target}`}{run.started_at && `, started ${formatRelative(run.started_at)}`}

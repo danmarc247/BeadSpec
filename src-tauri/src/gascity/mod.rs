@@ -472,7 +472,7 @@ impl GasCity {
                 }
             }
         };
-        let (status, mail, sessions, beads, pending, checks, runs) = tokio::join!(
+        let (status, mail, sessions, beads, pending, runs) = tokio::join!(
             city.live(&["status"], &[], &["status", "--json"], load_details),
             city.live(
                 &["mail"],
@@ -488,7 +488,6 @@ impl GasCity {
             ),
             only_live(&["beads"], &[("status", "in_progress"), ("limit", "200")]),
             only_live(&["pending"], &[]),
-            only_live(&["orders", "check"], &[]),
             only_live(&["runs"], &[("limit", "100")]),
         );
         let status = gather.take(status).unwrap_or_default();
@@ -500,7 +499,7 @@ impl GasCity {
                 .unwrap_or_default()
         };
         let (beads, pending) = (optional(beads), optional(pending));
-        let (checks, runs) = (optional(checks), optional(runs));
+        let runs = optional(runs);
 
         let reader = city.reader();
         let session_key = if sessions.get("items").is_some() {
@@ -544,7 +543,6 @@ impl GasCity {
             agents: agents.as_ref(),
             work: work.as_ref(),
             working: &working,
-            checks: list(&checks, "checks"),
             runs: &reader.runs(list(&runs, "runs")),
         });
         let (needs_you, needs_you_total, _) = bounded(needs_you, None, MAX_HIGHLIGHTS);
@@ -792,19 +790,18 @@ impl GasCity {
         })
     }
 
-    pub async fn orders(&self, city_path: &str) -> Result<CityOrders, String> {
+    /// `results` adds the last run and whether an order is due. The supervisor
+    /// can need several seconds for those, so the list is available without them.
+    pub async fn orders(&self, city_path: &str, results: bool) -> Result<CityOrders, String> {
         let city = self.open(city_path).await?;
         let mut gather = Gather::new(&city);
-        let (orders, checks) = if city.api.is_some() {
-            let (orders, checks) = tokio::join!(
-                // Listing orders starts nothing, so it needs no consent.
-                city.live(&["orders"], &[], &["order", "list", "--json"], true),
-                city.api(&["orders", "check"], &[]),
-            );
+        // Listing orders starts nothing, so it needs no consent.
+        let list_orders = city.live(&["orders"], &[], &["order", "list", "--json"], true);
+        let (orders, checks) = if results && city.api.is_some() {
+            let (orders, checks) = tokio::join!(list_orders, city.api(&["orders", "check"], &[]));
             (orders, gather.take(checks).unwrap_or_default())
         } else {
-            let orders = city.quiet(&["order", "list", "--json"]).await;
-            (orders, Value::Null)
+            (list_orders.await, Value::Null)
         };
         let orders = gather.take(orders).unwrap_or_default();
         let own = city.own_orders(list(&orders, "orders")).await;
@@ -1046,7 +1043,6 @@ struct StuckInput<'a> {
     agents: Option<&'a AgentCounts>,
     work: Option<&'a WorkCounts>,
     working: &'a [WorkingItem],
-    checks: &'a [Value],
     runs: &'a [RunRow],
 }
 
@@ -1108,19 +1104,6 @@ fn stuck(input: &StuckInput<'_>) -> Vec<AttentionItem> {
                 run.error.clone(),
             )
         });
-    }
-    for check in input.checks {
-        if let Some((name, outcome)) = read::failed_order(check) {
-            stuck.push(AttentionItem {
-                at: text(check, "last_run"),
-                target: Some(name.clone()),
-                ..item(
-                    AttentionKind::Order,
-                    format!("Order {name} did not succeed"),
-                    Some(format!("Last result: {}", outcome.replace(['-', '_'], " "))),
-                )
-            });
-        }
     }
     for rig in &input.city.files.rigs {
         let detail = match &rig.path {

@@ -83,10 +83,15 @@ pub async fn get_city_convoy(
     gas.convoy(&city_path, &convoy_id, load_details).await
 }
 
+/// `results` adds last runs, which can take the supervisor several seconds.
 #[tauri::command]
 #[specta::specta]
-pub async fn list_city_orders(city_path: String, gas: Gas<'_>) -> Result<CityOrders, String> {
-    gas.orders(&city_path).await
+pub async fn list_city_orders(
+    city_path: String,
+    results: bool,
+    gas: Gas<'_>,
+) -> Result<CityOrders, String> {
+    gas.orders(&city_path, results).await
 }
 
 /// See `get_city_overview` for `load_details`.
