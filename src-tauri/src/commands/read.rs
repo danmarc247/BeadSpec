@@ -563,7 +563,7 @@ pub async fn get_task(
     load_task_detail(&source, &issue_id).await
 }
 
-pub(crate) async fn load_task_detail(
+pub async fn load_task_detail(
     source: &BeadsDataSource,
     issue_id: &str,
 ) -> Result<TaskDetail, String> {
@@ -864,6 +864,10 @@ pub async fn get_task_history(
         .unwrap_or_default();
     Ok(task_history_from_values(&events, &snapshots, &comments))
 }
+
+#[cfg(test)]
+#[path = "read_cases_test.rs"]
+mod cases_test;
 
 #[cfg(test)]
 mod tests {

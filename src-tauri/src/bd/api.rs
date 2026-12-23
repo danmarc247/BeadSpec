@@ -274,7 +274,7 @@ impl BeadsDataSource {
             WorkspaceTarget::Ssh(remote) => (remote.to_string(), PathBuf::from("bd")),
             WorkspaceTarget::Wsl(wsl) => (wsl.to_string(), PathBuf::from("bd")),
             WorkspaceTarget::Local => {
-                let path = std::fs::canonicalize(project_path)
+                let path = dunce::canonicalize(project_path)
                     .map_err(|e| format!("Invalid project directory: {e}"))?;
                 let binary =
                     find_bd(bd_override).ok_or("bd CLI not found — install Beads 1.3 or newer")?;
@@ -309,7 +309,7 @@ impl BeadsDataSource {
                 PathBuf::from(wsl.with_path(beads_path)?.to_string()),
             ),
             WorkspaceTarget::Local => {
-                let path = std::fs::canonicalize(beads_path)
+                let path = dunce::canonicalize(beads_path)
                     .map_err(|e| format!("Cannot resolve Beads workspace: {e}"))?;
                 (path.clone(), path)
             }
@@ -1276,8 +1276,7 @@ fn verify_context(expected: &Value, received: &Value, is_linux_remote: bool) -> 
             normalize_linux_path(path).ok()
                 == normalize_linux_path(field(expected, "beads_dir")).ok()
         } else {
-            std::fs::canonicalize(path).ok()
-                == std::fs::canonicalize(field(expected, "beads_dir")).ok()
+            dunce::canonicalize(path).ok() == dunce::canonicalize(field(expected, "beads_dir")).ok()
         };
         if !same {
             return Err("Beads server workspace directory mismatch".into());

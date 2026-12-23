@@ -5,11 +5,13 @@ import type {
   Task,
   TaskCounts,
   TaskDetail,
+  TaskFilters,
   TaskSummariesResponse,
   TasksPageResponse,
-  TasksResponse,
 } from '../bindings'
-import { CHANGES, CONTEXT_LABELS, HISTORY, PROGRESS, generatedChange, generatedTask, seedTasks } from './data'
+import { historyOf } from './data'
+import { filterTasks } from './filterTasks'
+import { loadChanges, loadTasks } from './sample'
 import type { DemoOptions } from './options'
 import { fail } from './ipc'
 import { DemoSpecs, LARGE_CHANGE } from './specs'
@@ -19,24 +21,11 @@ export interface DemoTask extends TaskDetail {
   worker: string | null
 }
 
-export interface TaskQuery {
-  statuses: string[]
-  labels: string[]
-  priorities: number[]
-  search: string | null
-  sortCol: string | null
-  sortDir: string | null
-}
-
-const text = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
-const time = (a: string, b: string) => Date.parse(a) - Date.parse(b)
-
 /** The in-memory project behind the demo. Writes change it, so later reads show them. */
 export class DemoProject {
   readonly tasks = new Map<string, DemoTask>()
   readonly changes: ChangeInfo[] = []
   readonly specs: DemoSpecs
-  private readonly progress = new Map(Object.entries(PROGRESS))
   private readonly idsByLabel = new Map<string, Set<string>>()
   private readonly comments = new Map<string, HistoryEntry[]>()
   private created = 0
@@ -47,25 +36,32 @@ export class DemoProject {
   }
 
   constructor({ scenario, issues, changes, requirements }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements'>) {
+    const documents = new Map<string, Record<string, string>>()
     if (scenario !== 'empty' && scenario !== 'gascity-only' && scenario !== 'beads-only') {
-      // Archiving renames a change, so every project needs its own copies.
-      this.changes.push(...CHANGES.map(change => ({ ...change })))
-      if (requirements > 0) this.changes.push({ ...generatedChange(0), name: LARGE_CHANGE, slug: LARGE_CHANGE, specs: ['deadlines', 'exceptions'] })
-      this.changes.push(...Array.from({ length: changes }, (_, i) => generatedChange(i)))
+      for (const { info, files } of loadChanges(changes)) {
+        this.changes.push(info)
+        documents.set(info.name, files)
+      }
+      if (requirements > 0) {
+        this.changes.push({
+          name: LARGE_CHANGE,
+          slug: LARGE_CHANGE,
+          is_archived: false,
+          has_proposal: true,
+          has_design: false,
+          has_tasks: false,
+          last_modified: String(Math.floor(Date.now() / 1000)),
+          specs: ['deadlines', 'exceptions'],
+        })
+      }
     }
-    this.specs = new DemoSpecs(this.changes, name => this.changeProgress(name), requirements)
+    this.specs = new DemoSpecs(this.changes, name => this.changeProgress(name), requirements, documents)
     if (scenario === 'empty' || scenario === 'openspec-only' || scenario === 'gascity-only') return
 
-    for (let i = 0; i < changes; i++) {
-      this.progress.set(generatedChange(i).slug, [i % 9, 8])
-    }
-
-    const seeds = [...seedTasks(), ...Array.from({ length: issues }, (_, i) => generatedTask(i, changes))]
-    for (const task of seeds) {
-      const context = scenario === 'unlabelled'
-        ? []
-        : CONTEXT_LABELS.filter(label => !label.startsWith('branch:') || !task.labels.some(l => l.startsWith('branch:')))
-      this.insert({ ...task, labels: [...context, ...task.labels].sort() })
+    for (const { comments, ...task } of loadTasks(issues, changes)) {
+      const labels = scenario === 'unlabelled' ? task.labels.filter(label => !/^(branch|repo|worktree):/.test(label)) : task.labels
+      this.insert({ ...task, labels })
+      if (comments.length > 0) this.comments.set(task.id, comments)
     }
     for (const task of this.tasks.values()) {
       for (const id of task.dependencies) this.tasks.get(id)?.dependents.push(task.id)
@@ -84,35 +80,24 @@ export class DemoProject {
     return task.dependencies.filter(id => this.get(id).status !== 'closed')
   }
 
-  /** Mirrors filter_tasks() in src-tauri/src/commands/read.rs, including its default order. */
-  query({ statuses, labels, priorities, search, sortCol, sortDir }: TaskQuery): TasksResponse {
-    const needle = search?.toLowerCase()
-    const matches = [...this.tasks.values()].filter(task =>
-      (statuses.length === 0 || statuses.includes(task.status)) &&
-      labels.every(label => task.labels.includes(label)) &&
-      (priorities.length === 0 || priorities.includes(task.priority)) &&
-      (!needle || `${task.id}\n${task.title}`.toLowerCase().includes(needle)))
-
-    const direction = sortDir?.toLowerCase() === 'asc' ? 1 : -1
-    const primary = (a: DemoTask, b: DemoTask) => {
-      if (sortCol === 'status' || sortCol === 'title') return text(a[sortCol].toLowerCase(), b[sortCol].toLowerCase())
-      if (sortCol === 'created_at') return time(a.created_at, b.created_at)
-      return a.priority - b.priority
-    }
-    matches.sort((a, b) => primary(a, b) * direction || time(b.created_at, a.created_at) || text(a.id, b.id))
-    return { tasks: matches.map(toTask), total_count: matches.length, revision: this._revision }
-  }
-
-  queryPage(query: TaskQuery, offset: number, limit: number): TasksPageResponse {
-    const all = this.query(query)
-    const start = Math.min(offset, all.tasks.length)
-    const end = Math.min(start + limit, all.tasks.length)
+  queryPage(
+    filters: TaskFilters | null,
+    statusFilter: string[] | null,
+    labelFilter: string[] | null,
+    sortCol: string | null,
+    sortDir: string | null,
+    offset: number,
+    limit: number,
+  ): TasksPageResponse {
+    const all = filterTasks(this.tasks.values(), filters, statusFilter, labelFilter, sortCol, sortDir)
+    const start = Math.min(offset, all.length)
+    const end = Math.min(start + limit, all.length)
     return {
-      tasks: all.tasks.slice(start, end),
-      total_count: all.total_count,
+      tasks: all.slice(start, end).map(toTask),
+      total_count: all.length,
       offset,
       limit,
-      has_more: end < all.tasks.length,
+      has_more: end < all.length,
       revision: this._revision,
     }
   }
@@ -246,13 +231,18 @@ export class DemoProject {
   }
 
   history(id: string): HistoryEntry[] {
-    return [...HISTORY(id), ...(this.comments.get(id) ?? [])]
+    return [...historyOf(id), ...(this.comments.get(id) ?? [])].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
+  }
+
+  /** Text of a file in a change, such as `proposal.md` or `specs/webhooks/spec.md`. */
+  document(change: string, path: string): string {
+    return this.specs.document(change, path) ?? fail('File not found')
   }
 
   /** Checked and total boxes in a change's tasks.md. */
-  changeProgress(name: string) {
-    const [done, total] = this.progress.get(slugOf(name)) ?? [0, 0]
-    return { done, total }
+  changeProgress(change: string) {
+    const boxes = this.specs.document(change, 'tasks.md')?.match(/^\s*- \[[ x]\]/gim) ?? []
+    return { done: boxes.filter(box => /x/i.test(box)).length, total: boxes.length }
   }
 
   private insert(task: DemoTask) {
@@ -266,11 +256,10 @@ export class DemoProject {
   }
 }
 
-/** The types used in data.ts that is_system_issue() in src-tauri/src/commands/read.rs hides. */
-const SYSTEM_TYPES = new Set(['gate', 'molecule', 'message'])
+const text = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
-/** Archived changes carry a date prefix that is not part of the slug. */
-export const slugOf = (name: string) => name.replace(/^\d{4}-\d\d-\d\d-/, '')
+/** The types used in Harbor that is_system_issue() in src-tauri/src/commands/read.rs hides. */
+const SYSTEM_TYPES = new Set(['gate', 'molecule', 'message'])
 
 export const toTask = (task: DemoTask): Task => ({
   id: task.id,

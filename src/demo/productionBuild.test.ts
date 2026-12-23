@@ -16,6 +16,6 @@ describe('production build', () => {
     expect(modules.some(id => id.endsWith('/src/main.tsx'))).toBe(true)
 
     expect(files.map(f => f.fileName).filter(name => /demo/i.test(name))).toEqual([])
-    expect(modules.filter(id => id.includes('/src/demo/') || id.includes('@tauri-apps/api/mocks'))).toEqual([])
+    expect(modules.filter(id => /\/src\/demo\/|\/test-data\/|@tauri-apps\/api\/mocks/.test(id))).toEqual([])
   }, 120_000)
 })
