@@ -103,6 +103,7 @@ export async function renderApp(options: AppOptions = {}) {
           task_type: task.task_type,
           dependencies: [],
           dependents: [],
+          links: [],
         })
       }
       return { revision: 1, tasks: found, missing }
