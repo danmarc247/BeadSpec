@@ -24,6 +24,9 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ### Fixed
 - When the project of the last session cannot be opened, one page says why, what to do next and lets you try again. Before, a short message disappeared and the window said that no project was open
+- Health says that a check is not available when Beads does not have it for the kind of database, in place of a red failure
+- When every issue is closed, the list says that everything is finished and offers the closed issues. Before, it said that nothing matches the filters
+- Rows of tabs no longer show a small vertical scrollbar on Windows
 - Health no longer shows a green tick when `bd doctor` gave no answer, and no longer stops after switching projects
 - **Memory shows the notes of the open project.** Until now BeadSpec asked Ruflo in the home folder, so related memories, trajectories, reviews and validation history were missing too. Notes that BeadSpec kept in the home folder are under **Home folder** in the Memory view
 - Notes open with their full text and show when they were saved. New keys use commas, because current Ruflo refuses `|`, and a note that could not be stored says why

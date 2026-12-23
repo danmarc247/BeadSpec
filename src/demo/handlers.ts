@@ -198,6 +198,9 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     bdPreflight: () => { needsBd(); return 'PR Readiness Checklist:\n\n[ ] Tests pass: run your project\'s test suite, linter, and formatter\n[ ] No beads pollution: check .beads/issues.jsonl diff\n\nRun \'bd preflight --check\' to validate automatically.' },
     bdDoctor: () => {
       needsBd()
+      if (options.doctor === 'unsupported') {
+        return fail(`bd command failed: \n${JSON.stringify({ code: 'proxy.doctor.unsupported', error: 'doctor is not supported in proxied-server mode', mutates: false, reason: 'unimplemented', schema_version: 1 }, null, 2)}`)
+      }
       return JSON.stringify({
         checks: [
           { name: 'Installation', status: 'ok', message: '.beads/ directory found' },

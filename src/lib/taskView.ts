@@ -1,5 +1,5 @@
 import type { ReadyIssue, Task } from '../bindings'
-import { applyFilters, type ActiveFilters } from './filterParser'
+import { applyFilters, hasActiveFilters, type ActiveFilters } from './filterParser'
 import { isDefaultStatusFilter } from './hashState'
 
 export interface TaskViewInput {
@@ -78,7 +78,15 @@ export function buildTaskView(input: TaskViewInput): TaskView {
 
 export type ListState =
   | 'no-project' | 'loading' | 'error' | 'empty-project'
-  | 'nothing-ready' | 'nothing-assigned' | 'no-match' | 'list'
+  | 'all-finished' | 'nothing-ready' | 'nothing-assigned' | 'no-match' | 'list'
+
+/** All work of this view is closed, and nothing but the default status filter hides it. */
+function isAllFinished(mode: 'all' | 'focus' | 'ready', { projectTasks, viewTasks, filters: { status, ...others } }: TaskView): boolean {
+  // The Ready view never lists closed issues, so there the project decides, and the default status is not applied.
+  const work = mode === 'ready' ? projectTasks : viewTasks
+  const isDefault = mode === 'ready' ? status === undefined : isDefaultStatusFilter({ status })
+  return isDefault && !hasActiveFilters(others) && work.length > 0 && work.every(task => task.status === 'closed')
+}
 
 /** Which one of its states the issue list is in. */
 export function listState({ hasProject, isLoading, failed, mode, view }: {
@@ -94,6 +102,7 @@ export function listState({ hasProject, isLoading, failed, mode, view }: {
   if (isLoading) return 'loading'
   if (view.visible.length > 0) return 'list'
   if (view.projectTasks.length === 0) return 'empty-project'
+  if (isAllFinished(mode, view)) return 'all-finished'
   if (view.viewTasks.length === 0 && mode === 'ready') return 'nothing-ready'
   if (view.viewTasks.length === 0 && mode === 'focus') return 'nothing-assigned'
   return 'no-match'

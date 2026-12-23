@@ -107,6 +107,23 @@ function ListPlaceholder({ state, view }: { state: Exclude<ListState, 'list'>; v
           action={<Button variant="primary" size="sm" onClick={() => openNewIssue(project)}>New issue</Button>}
         />
       )
+    case 'all-finished':
+      return (
+        <EmptyState
+          icon={<Icon name="CircleCheck" size="sm" />}
+          title="Everything is finished"
+          description={view.mode === 'focus' ? 'Every issue assigned to you is closed.' : 'Every issue in this project is closed.'}
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setState({ ...(view.mode === 'ready' && { view: 'all' as const }), filters: { status: ['closed'] } })}
+            >
+              Show closed issues
+            </Button>
+          }
+        />
+      )
     case 'nothing-ready':
       return (
         <EmptyState

@@ -66,7 +66,7 @@ export class DemoProject {
 
     for (const { comments, ...task } of loadTasks(issues, changes)) {
       const labels = scenario === 'unlabelled' ? task.labels.filter(label => !/^(branch|repo|worktree):/.test(label)) : task.labels
-      this.insert({ ...task, labels })
+      this.insert({ ...task, labels, ...(scenario === 'all-closed' && { status: 'closed' }) })
       if (comments.length > 0) this.comments.set(task.id, comments)
     }
     if (this.tasks.has(REPLIED.id)) this.comments.set(REPLIED.id, REPLIED.comments)

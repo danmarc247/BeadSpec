@@ -8,7 +8,7 @@ const CHOICES = {
   scenario: [
     'default', 'no-project', 'first-run', 'empty', 'unlabelled', 'loading',
     'connecting', 'error', 'connect-error', 'recovery', 'bd-missing',
-    'openspec-only', 'gascity-only', 'beads-only',
+    'openspec-only', 'gascity-only', 'beads-only', 'all-closed',
   ],
   theme: ['dark', 'oled', 'light', 'cream', 'system'],
   density: ['default', 'compact', 'comfortable'],
@@ -20,6 +20,7 @@ const CHOICES = {
   progress: ['default', 'big', 'first-day', 'all-done', 'no-openspec', 'no-beads', 'beads-error', 'plans-error'],
   needs: ['default', 'none', 'failing'],
   ruflo: ['on', 'off'],
+  doctor: ['on', 'unsupported'],
   tools: ['preview', 'failing', 'missing'],
   place: [
     'found', 'empty', 'plans-only', 'folder-missing', 'not-a-folder', 'no-permission', 'ssh-missing', 'host-key-unknown',
@@ -86,6 +87,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     progress: choice('progress'),
     needs: choice('needs'),
     ruflo: choice('ruflo'),
+    doctor: choice('doctor'),
     tracker: choice('tracker'),
     trackerState: choice('trackerState'),
     tools: choice('tools'),

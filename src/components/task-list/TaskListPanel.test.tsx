@@ -75,6 +75,18 @@ describe('states', () => {
     expect(rowIds()).toHaveLength(work.length)
   })
 
+  it('says that everything is finished, and shows the closed issues on request', async () => {
+    const tasks = HARBOR.tasks.map(t => ({ ...t, status: 'closed' }))
+    for (const view of ['all', 'ready'] as const) {
+      await renderApp({ hash: { view, filters: { status: ['open', 'in_progress'] } }, handlers: { list_tasks: () => ({ tasks, total_count: tasks.length }), list_ready_issues: () => [] } })
+      expect(panel().textContent).toContain('Everything is finished')
+      expect(panel().textContent).not.toContain('No matching issues')
+      await click(find('button', 'Show closed issues', panel()))
+      expect(rowIds()).toHaveLength(work.length)
+      await closeApp()
+    }
+  })
+
   it('names the person nothing is assigned to', async () => {
     await renderApp({ hash: { view: 'focus' }, settings: { actor: 'Ines' } })
     expect(panel().textContent).toContain('Nothing is assigned to Ines')
