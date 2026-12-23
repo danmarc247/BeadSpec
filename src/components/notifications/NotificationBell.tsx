@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useSettings } from '../../contexts/SettingsContext'
+import { useNeedsYou } from '../../hooks/useNeedsYou'
 import { useActiveProject } from '../../hooks/useProject'
 import { cn } from '../../lib/cn'
 import { formatRelative } from '../../lib/format/date'
 import { describeItem, detailOf, headlineOf, totalOf, type Note, type NoteItem } from '../../lib/notifications/note'
 import { useLiveModeStore } from '../../stores/liveModeStore'
+import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { unreadCount, useNotificationStore } from '../../stores/notificationStore'
 import { openSettingsDialog } from '../settings/SettingsDialog'
 import { HelpLink } from '../help/HelpLink'
@@ -20,6 +23,16 @@ const NO_NOTES: Note[] = []
 
 /** The bell in the top bar and the list of finished work under it. */
 export function NotificationBell() {
+  const isNeedsYouHidden = useModuleSettingsStore(s => s.hidden.includes('view.needs-you'))
+  return isNeedsYouHidden ? <BellWithWaiting /> : <Bell waiting={0} />
+}
+
+/** Takes over the count of the tab Needs you while that is switched off. */
+function BellWithWaiting() {
+  return <Bell waiting={useNeedsYou().items.length} />
+}
+
+function Bell({ waiting }: { waiting: number }) {
   const project = useActiveProject()
   const live = useLiveModeStore(s => s.enabled)
   const { enabled } = useSettings().settings.notificationPrefs
@@ -49,7 +62,7 @@ export function NotificationBell() {
       <Popover.Trigger asChild>
         <IconButton
           data-tour="notifications"
-          label={['Notifications', !enabled ? 'off' : !live && 'off while Live is off', unread > 0 && `${unread} new`].filter(Boolean).join(', ')}
+          label={['Notifications', !enabled ? 'off' : !live && 'off while Live is off', unread > 0 && `${unread} new`, waiting > 0 && `${waiting} ${waiting === 1 ? 'item needs' : 'items need'} you`].filter(Boolean).join(', ')}
           className="relative"
         >
           <Icon name={isActive ? 'Bell' : 'BellOff'} size="md" />
@@ -61,18 +74,20 @@ export function NotificationBell() {
               {unread}
             </span>
           )}
+          {waiting > 0 && <span aria-hidden className="absolute bottom-0.5 left-0.5 size-2 rounded-full bg-(--color-warning)" />}
         </IconButton>
       </Popover.Trigger>
-      {open && <NotificationPanel project={project} notes={notes} onClose={() => change(false)} />}
+      {open && <NotificationPanel project={project} notes={notes} waiting={waiting} onClose={() => change(false)} />}
     </Popover.Root>
   )
 }
 
-function NotificationPanel({ project, notes, onClose }: { project: string; notes: Note[]; onClose: () => void }) {
+function NotificationPanel({ project, notes, waiting, onClose }: { project: string; notes: Note[]; waiting: number; onClose: () => void }) {
   const clear = useNotificationStore(s => s.clear)
   const markRead = useNotificationStore(s => s.markRead)
   const content = useRef<HTMLDivElement>(null)
   const openItem = useOpenNoteItem()
+  const setState = useSetAppState()
 
   const openAndClose = (item: NoteItem) => {
     openItem(item)
@@ -104,6 +119,13 @@ function NotificationPanel({ project, notes, onClose }: { project: string; notes
           </div>
         )}
       </div>
+      {waiting > 0 && (
+        <div className="flex flex-shrink-0 items-center gap-3 border-b border-(--color-border) px-4 py-2.5">
+          <span aria-hidden className="size-2 shrink-0 rounded-full bg-(--color-warning)" />
+          <p className="min-w-0 flex-1 text-sm text-(--color-fg)">{waiting === 1 ? '1 item waits' : `${waiting} items wait`} for you</p>
+          <Button size="xs" onClick={() => { setState({ view: 'needs-you' }); onClose() }}>Open Needs you</Button>
+        </div>
+      )}
       <PausedNotice />
       {notes.length === 0 ? (
         <div className="px-4 py-8 text-center">

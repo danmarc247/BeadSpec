@@ -100,6 +100,8 @@ describe('hiding a tab of an issue', () => {
     expect(nav()).toContain('Activity')
 
     await click(find('button', 'Undo'))
+    // The tab gets the focus back.
+    await settle(10)
     expect(tab('issue.activity').getAttribute('aria-selected')).toBe('true')
 
     await act(async () => { tab('issue.details').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })) })
@@ -159,5 +161,29 @@ describe('the switches in Settings', () => {
       expect(toggle(name).getAttribute('aria-disabled')).toBe('true')
     }
     expect(text()).toContain('It has the last tab, so it stays on.')
+  })
+})
+
+describe('the count of a hidden Needs you', () => {
+  const issue = (id: string) => ({
+    kind: 'question', id, title: `Question ${id}`, issue_type: 'task', status: 'open', assignee: null, priority: 1,
+    since: '2026-01-05T10:00:00Z', holds: 0, text: 'Which berth?', reason: null, circle: [], finished_children: 0,
+  })
+  const waits = { get_needs_you: () => ({ items: [issue('H-1'), issue('H-2')], put_off: [], waiting_total: 0, revision: 1 }) }
+
+  it('moves to the bell, which opens the view', async () => {
+    await renderApp({ hash: { view: 'all' }, modules: hiddenModules(['view.needs-you']), handlers: waits })
+    expect(nav()).not.toContain('Needs you')
+    const bell = find('button', /^Notifications/)
+    expect(bell.getAttribute('aria-label')).toContain('2 items need you')
+    await click(bell)
+    await click(find('button', 'Open Needs you'))
+    expect(text()).toContain('You hid this tab.')
+  })
+
+  it('stays at the tab while that is listed', async () => {
+    await renderApp({ hash: { view: 'all' }, handlers: waits })
+    expect(find('button', /^Notifications/).getAttribute('aria-label')).not.toContain('need you')
+    expect(find('nav button', /^Needs you, 2 items/)).toBeTruthy()
   })
 })
