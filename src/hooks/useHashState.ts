@@ -5,8 +5,6 @@ export interface AppHashState {
   taskId?: string
   processId?: string
   symbolId?: string   // GitNexus symbol shown in the code flows view
-  activityKinds?: string
-  activityRange?: 'hour' | 'today' | 'week'
   memoryNamespace?: string
   impactSymbol?: string
   filters?: Record<string, string[] | string>  // e.g. { branch: ['main', 'fix'], search: 'foo' }

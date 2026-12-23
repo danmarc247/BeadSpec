@@ -77,8 +77,21 @@ const SHOTS: Shot[] = [
     name: 'activity-feed',
     prepare: async page => {
       await openView(page, 'Activity')
-      await page.getByRole('button', { name: 'Week' }).click()
       await expect(page.getByText('GitNexus index refreshed').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'view-filters',
+    prepare: async page => {
+      await openView(page, 'Activity')
+      await page.getByRole('textbox', { name: 'Search events' }).fill('harbor')
+      await page.getByRole('button', { name: 'Source' }).click()
+      await page.getByRole('checkbox', { name: /^Beads/ }).click()
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Event', exact: true }).click()
+      await page.getByRole('checkbox', { name: /^Issue updated/ }).click()
+      await page.getByRole('checkbox', { name: /^Issue created/ }).click()
+      await expect(page.getByText(/^\d+ of 34 events$/).first()).toBeVisible()
     },
   },
   {
