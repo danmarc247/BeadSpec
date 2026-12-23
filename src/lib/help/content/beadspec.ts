@@ -1,3 +1,4 @@
+import { aboutTool, toolFacts } from '../../toolFacts'
 import type { ProductHelp } from '../types'
 
 const GUIDE = 'https://boardthatpowder.github.io/BeadSpec/guide'
@@ -5,7 +6,7 @@ const GUIDE = 'https://boardthatpowder.github.io/BeadSpec/guide'
 export const BEADSPEC_HELP = {
   id: 'beadspec',
   name: 'BeadSpec',
-  summary: 'This app: its views, projects and settings.',
+  summary: toolFacts('beadspec').summary,
   module: null,
   checked: { version: null, date: '2026-12-23' },
   licence: 'MIT or Apache-2.0',
@@ -15,23 +16,7 @@ export const BEADSPEC_HELP = {
       id: 'beadspec.what',
       kind: 'explain',
       title: 'What does BeadSpec do?',
-      text: {
-        manager: `BeadSpec shows the state of a project in one window: what is planned, how far it is, what is stuck and what needs a decision from you.
-
-- **OpenSpec** keeps the plans.
-- **Beads** keeps the work list.
-- **Gas City** runs AI workers, if your team uses them.
-
-BeadSpec shows what these tools know. It keeps no second copy that could disagree.`,
-        developer: `BeadSpec is a window onto tools that work without it:
-
-- **Beads** keeps the issues. BeadSpec needs it to show them.
-- **OpenSpec** keeps plans and requirements. Optional.
-- **Gas City** runs coding agents. Optional.
-- **GitNexus** maps your code. Optional.
-
-Their data stays in their own folders. You can use the commands and BeadSpec side by side.`,
-      },
+      text: aboutTool('beadspec'),
       keywords: ['start', 'overview', 'introduction', 'about'],
       related: ['beads.what', 'openspec.what', 'gas-city.what', 'gitnexus.what', 'beadspec.modules'],
     },

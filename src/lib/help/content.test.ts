@@ -1,30 +1,15 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CITY_TABS } from '../../components/gas-city/tabs'
 import { ALL_VIEWS } from '../../components/layout/viewSelection'
 import { SHORTCUTS } from '../shortcuts'
+import { commandsIn, problemWith, recordedCli } from './__fixtures__/recordedCli'
 import { CITY_TAB_TOPICS, VIEW_TOPICS } from './context'
 import { HELP_PRODUCTS, findTopic, productsFor, termsFor, wordingFor, type HelpCommand, type HelpTopic } from './index'
-
-interface Recorded { version: string; options: Record<string, string[]> }
-const recorded = JSON.parse(readFileSync(join(process.cwd(), 'src/lib/help/__fixtures__/cli.json'), 'utf8')) as Record<string, Recorded>
 
 const TOOL: Partial<Record<string, string>> = { beads: 'bd', openspec: 'openspec', 'gas-city': 'gc', gitnexus: 'gitnexus' }
 const AUDIENCES = ['manager', 'developer'] as const
 const topics = HELP_PRODUCTS.flatMap(product => product.topics.map(topic => ({ product, topic })))
 const textsOf = (topic: HelpTopic) => AUDIENCES.map(audience => wordingFor(topic.text, audience))
-
-/** Why a command line does not fit the recorded `--help`, or null. */
-function problemWith(line: string): string | null {
-  const [tool, ...rest] = line.split(/\s+/)
-  const { options } = recorded[tool]
-  const words = rest.filter(part => /^[a-z][\w-]*$/.test(part))
-  const command = [words.slice(0, 2).join(' '), words[0]].find(name => name in options)
-  if (!command) return `${line}: "${tool} ${words.slice(0, 2).join(' ')}" is not recorded`
-  const unknown = rest.filter(part => part.startsWith('--')).filter(flag => !options[command].includes(flag))
-  return unknown.length ? `${line}: no option ${unknown.join(', ')}` : null
-}
 
 describe('help content', () => {
   it('gives every topic and word a unique id', () => {
@@ -58,8 +43,7 @@ describe('help content', () => {
   })
 
   it('shows only commands and options that the recorded tools have', () => {
-    const inText = topics.flatMap(({ topic }) => textsOf(topic).flatMap(text =>
-      [...text.matchAll(/`((?:bd|openspec|gc|gitnexus) [^`]+)`/g)].map(match => match[1])))
+    const inText = topics.flatMap(({ topic }) => textsOf(topic).flatMap(commandsIn))
     const listed = topics.flatMap(({ topic }) => (topic.commands ?? []).map((entry: HelpCommand) => entry.command))
     expect(listed.length).toBeGreaterThan(40)
     expect([...listed, ...inText].map(problemWith).filter(Boolean)).toEqual([])
@@ -71,7 +55,7 @@ describe('help content', () => {
   it('was checked against the recorded versions, with date, licence and source', () => {
     for (const product of HELP_PRODUCTS) {
       const tool = TOOL[product.id]
-      expect(product.checked.version, product.id).toBe(tool ? recorded[tool].version : null)
+      expect(product.checked.version, product.id).toBe(tool ? recordedCli[tool].version : null)
       expect(product.checked.date).toMatch(/^\d{4}-\d\d-\d\d$/)
       expect(product.licence).not.toBe('')
       for (const source of [product.source, ...product.topics.flatMap(topic => topic.source ?? [])]) {
