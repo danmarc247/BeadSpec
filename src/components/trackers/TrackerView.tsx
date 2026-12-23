@@ -7,6 +7,7 @@ import { errorMessage } from '../../lib/errorMessage'
 import { stateText, type MappingRow, type MappingState } from '../../lib/trackers/mapping'
 import type { TrackerFacts } from '../../lib/trackers/trackers'
 import { defineFilters } from '../../lib/view-filters'
+import { visibleText } from '../../lib/visibleText'
 import { useReading } from '../../stores/trackerReadings'
 import { NoMatches } from '../filters/NoMatches'
 import { ViewFilterBar } from '../filters/ViewFilterBar'
@@ -29,7 +30,7 @@ const filtersFor = (tracker: string) => defineFilters<MappingRow>({
   filters: [
     { kind: 'choice', id: 'match', label: 'Match', value: row => row.state, options: STATES.map(value => ({ value, label: stateText(value, tracker) })) },
     { kind: 'yes-no', id: 'finished', label: 'Work', yes: 'Finished', no: 'Unfinished', value: row => row.finished },
-    { kind: 'choice', id: 'assignee', label: `Assignee in ${tracker}`, value: row => (row.issue ? row.issue.assignee ?? '' : null), optionLabel: name => name || 'Nobody' },
+    { kind: 'choice', id: 'assignee', label: `Assignee in ${tracker}`, value: row => (row.issue ? row.issue.assignee ?? '' : null), optionLabel: name => (name ? visibleText(name) : 'Nobody') },
   ],
   sorts: [
     { id: 'match', label: 'Match', by: row => STATES.indexOf(row.state) },
