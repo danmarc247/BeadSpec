@@ -3,17 +3,34 @@ pub mod commands;
 pub mod db;
 pub mod env_fix;
 pub mod events;
+pub mod gascity;
+pub mod gitnexus;
 pub mod notifications;
+pub mod openspec_tasks;
+pub mod paths;
+mod process;
 pub mod recovery_log;
 pub mod settings;
 mod ssh;
 pub mod tray;
+pub(crate) mod wsl;
 
 use std::sync::{Arc, Mutex};
 use tauri::{Emitter, Listener, Manager};
 use tauri_specta::Builder;
 
 use crate::settings::AppSettings;
+
+// ── Desktop hooks ─────────────────────────────────────────────────────────────
+
+/// Set for automated runs of the real app (scripts/visual-windows). Such a run must not
+/// add a tray icon or take a global shortcut away from the person using the desktop.
+const NO_DESKTOP_HOOKS: &str = "BEADSPEC_NO_DESKTOP_HOOKS";
+
+/// Whether to register what reaches outside the app's own windows.
+fn desktop_hooks_enabled(no_desktop_hooks: Option<&std::ffi::OsStr>) -> bool {
+    no_desktop_hooks.is_none_or(|value| value != "1")
+}
 
 // ── App-wide state ─────────────────────────────────────────────────────────────
 
@@ -59,8 +76,14 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::project::disconnect_project,
         commands::project::list_projects,
         commands::project::list_ssh_city_rigs,
+        commands::project::list_wsl_city_rigs,
         commands::read::list_tasks,
+        commands::read::list_ready_issues,
+        commands::read::list_tasks_page,
         commands::read::get_task,
+        commands::read::get_task_summaries,
+        commands::read::get_task_counts,
+        commands::read::get_issue_revision,
         commands::read::get_task_history,
         commands::read::search_tasks,
         commands::workers::list_worker_findings,
@@ -70,6 +93,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::app::launch_to_tray,
         commands::recovery::probe_dolt_health,
         commands::recovery::attempt_dolt_recovery,
+        commands::recovery::get_store_health,
         commands::external::bd_preflight,
         commands::external::bd_doctor,
         commands::external::bd_lint,
@@ -89,18 +113,29 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::external::get_workspace_context,
         commands::external::get_git_refs_for_issue,
         commands::external::get_dolt_history_for_issue,
+        commands::gitnexus::get_gitnexus_status,
+        commands::gitnexus::run_gitnexus_analyze,
+        commands::gitnexus::list_gitnexus_processes,
+        commands::gitnexus::get_gitnexus_process,
+        commands::gitnexus::find_issues_touching_process,
+        commands::gitnexus::get_gitnexus_symbol,
         commands::gitnexus::run_gitnexus_impact,
-        commands::gitnexus_symbols::lookup_symbols,
-        commands::gitnexus_status::get_gitnexus_status,
-        commands::gitnexus_status::run_gitnexus_analyze,
-        commands::gitnexus_processes::list_gitnexus_processes,
-        commands::gitnexus_processes::get_gitnexus_process,
-        commands::gitnexus_processes::list_gitnexus_clusters,
-        commands::gitnexus_processes::find_issues_touching_process,
-        commands::gitnexus_processes::get_gitnexus_index_status,
-        commands::gitnexus_processes::trigger_gitnexus_reanalyze,
+        commands::gitnexus::lookup_symbols,
         events::activity::list_recent_events,
+        commands::gascity::get_gas_city_context,
+        commands::gascity::list_gas_cities,
+        commands::gascity::get_city_overview,
+        commands::gascity::list_city_agents,
+        commands::gascity::list_city_rigs,
+        commands::gascity::list_city_convoys,
+        commands::gascity::get_city_convoy,
+        commands::gascity::list_city_orders,
+        commands::gascity::list_city_mail,
+        commands::gascity::list_city_activity,
+        commands::gascity::get_city_usage,
+        commands::gascity::list_city_runs,
         commands::openspec::list_changes,
+        commands::openspec::list_change_summaries,
         commands::openspec::read_change_artifact,
         commands::openspec::get_change_progress,
         commands::openspec::get_change_beads_progress,
@@ -110,6 +145,17 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::openspec::reconcile_openspec_checkboxes,
         commands::openspec_validate_history::record_openspec_validation,
         commands::openspec_validate_history::list_openspec_validations,
+        commands::spec_review::files::read_change_source,
+        commands::spec_review::files::read_main_specs,
+        commands::spec_review::files::save_requirement,
+        commands::spec_review::store::get_spec_review,
+        commands::spec_review::store::update_spec_review,
+        commands::spec_review::workflow::get_change_plan,
+        commands::spec_review::workflow::validate_specs,
+        commands::spec_review::workflow::list_workflow_schemas,
+        commands::spec_review::workflow::create_change,
+        commands::spec_review::workflow::preview_archive,
+        commands::spec_review::workflow::archive_change,
         commands::reviews::list_reviews,
         commands::reviews::get_review,
         commands::bd_mol::get_epic_ready_snapshot,
@@ -148,6 +194,7 @@ pub fn run() {
         .manage(watcher_registry)
         .manage(app_state.clone())
         .manage(settings_state.clone())
+        .manage(Arc::new(gascity::GasCity::default()))
         .setup(move |app| {
             builder.mount_events(app);
 
@@ -161,8 +208,13 @@ pub fn run() {
                 app.emit("bd_not_found", ()).ok();
             }
 
+            let desktop_hooks =
+                desktop_hooks_enabled(std::env::var_os(NO_DESKTOP_HOOKS).as_deref());
+
             // Set up system tray / menu-bar icon.
-            tray::setup_tray(app.handle()).ok();
+            if desktop_hooks {
+                tray::setup_tray(app.handle()).ok();
+            }
 
             // Flush window state to disk on main window close so it persists even
             // when the process is killed without a clean RunEvent::Exit (e.g. dev mode).
@@ -213,7 +265,7 @@ pub fn run() {
             // Register global shortcut for quick capture.
             // If registration fails (e.g. conflict with another app), log a warning
             // and set available=false — the app continues to work without the shortcut.
-            {
+            if desktop_hooks {
                 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
                 let shortcut_str = {
@@ -265,4 +317,18 @@ pub fn run() {
                 });
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::desktop_hooks_enabled;
+    use std::ffi::OsStr;
+
+    #[test]
+    fn desktop_hooks_are_on_unless_switched_off() {
+        assert!(desktop_hooks_enabled(None));
+        assert!(desktop_hooks_enabled(Some(OsStr::new("0"))));
+        assert!(desktop_hooks_enabled(Some(OsStr::new(""))));
+        assert!(!desktop_hooks_enabled(Some(OsStr::new("1"))));
+    }
 }

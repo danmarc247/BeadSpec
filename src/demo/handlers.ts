@@ -1,8 +1,10 @@
 import { emit } from '@tauri-apps/api/event'
 import type { HealthReport, ProjectBackendStatus, WriteResult } from '../bindings'
 import {
-  DOCS, EVENTS, MEMORY, PROCESSES, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, hoursAgo, processDetail,
+  DOCS, EVENTS, FORMULAS, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, hoursAgo,
 } from './data'
+import { createGasCityHandlers } from './gascity'
+import { createGitnexusHandlers } from './gitnexus'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { toTask, type DemoProject } from './project'
@@ -13,12 +15,13 @@ import { toTask, type DemoProject } from './project'
  * a command that returns nothing.
  */
 export function createHandlers(options: DemoOptions, project: DemoProject): CommandHandlers {
-  const { scenario, gitnexus, ruflo } = options
+  const { scenario, gascity, gitnexus, openspec, ruflo } = options
   const never = new Promise<never>(() => {})
   const written = (output = ''): WriteResult => ({ optimistic_id: 'demo', output })
   const needsBd = () => { if (scenario === 'bd-missing') fail('bd CLI not found') }
   const needsRuflo = () => { if (ruflo === 'off') fail('ruflo CLI not found') }
-  const needsGitnexus = () => { if (gitnexus === 'off') fail('MissingCli: gitnexus not found on PATH') }
+  const needsOpenspec = () => { if (openspec === 'off') fail('The OpenSpec command was not found. Install it with “npm install -g @fission-ai/openspec”, or set its path in Settings.') }
+  const needsLocal = (path: string) => { if (path.startsWith('ssh://')) fail('This is not available for projects on another computer') }
 
   let journal = false
   const backendStatus = (): ProjectBackendStatus => ({
@@ -39,10 +42,6 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     orphans: [{ ...orphan, safety: { decision: 'escalate', reason: 'Clients are connected' } }],
   }
 
-  const indexedAt = gitnexus === 'off' ? null : hoursAgo(gitnexus === 'stale' ? 72 : 0.2)
-  const indexAge = gitnexus === 'stale' ? 72 * 3600 : 720
-  const indexMessage = { fresh: 'Index is up to date', stale: 'Index is 3 days old', off: 'GitNexus is not installed' }
-
   return {
     // Projects
     listProjects: () => (scenario === 'first-run' ? [] : PROJECTS),
@@ -50,11 +49,12 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       if (scenario === 'connecting') return never
       if (scenario === 'connect-error') return fail('server_not_running:3307')
       if (scenario === 'recovery') await emit('dolt-recovery-required', unhealthy)
-      return [...PROJECTS, REMOTE_PROJECT].find(p => p.project_path === path) ?? fail(`No Beads workspace found at ${path}`)
+      return [...PROJECTS, REMOTE_PROJECT, WSL_PROJECT].find(p => p.project_path === path) ?? fail(`No Beads workspace found at ${path}`)
     },
     retryConnectProject: () => PROJECTS[0],
     disconnectProject: () => null,
     listSshCityRigs: () => [REMOTE_PROJECT],
+    listWslCityRigs: () => [WSL_PROJECT],
     getWorkspaceContext: () => ({
       branch: 'main', label_branch: 'branch:main', label_worktree: 'worktree:harbor', label_repo: 'repo:harbor',
     }),
@@ -63,6 +63,14 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     probeDoltHealth: () => (scenario === 'recovery' ? unhealthy : { ...unhealthy, health: { kind: 'ok' }, orphans: [] }),
     attemptDoltRecovery: (_path, force) =>
       force ? { outcome: 'success', port: 3307 } : { outcome: 'still_unsafe', reason: 'Clients are connected' },
+    getStoreHealth: () => ({
+      supported: true,
+      store_size_kb: 4096,
+      issue_count: project.tasks.size,
+      needs_gc: false,
+      recommended_command: null,
+      reason: null,
+    }),
 
     // Issues
     listTasks: (_path, filters, statusFilter, labelFilter, sortCol, sortDir) => {
@@ -77,10 +85,30 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
         sortDir,
       })
     },
+    listReadyIssues: () => {
+      if (scenario === 'loading') return never
+      if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
+      return project.ready()
+    },
+    listTasksPage: (_path, filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit) => {
+      if (scenario === 'loading') return never
+      if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
+      return project.queryPage({
+        statuses: [...(statusFilter ?? []), ...(filters?.status ?? [])],
+        labels: [...(labelFilter ?? []), ...(filters?.labels ?? [])],
+        priorities: filters?.priority ?? [],
+        search: filters?.search ?? null,
+        sortCol,
+        sortDir,
+      }, offset, limit)
+    },
     getTask: (_path, id) => {
       const { worker: _worker, ...detail } = project.get(id)
       return detail
     },
+    getTaskSummaries: (_path, ids) => project.summaries(ids),
+    getTaskCounts: (_path, labels) => project.counts(labels ?? []),
+    getIssueRevision: () => project.revision,
     getTaskHistory: (_path, id) => project.history(id),
     searchTasks: (_path, query) => {
       const { tasks } = project.query({ statuses: [], labels: [], priorities: [], search: query, sortCol: null, sortDir: 'asc' })
@@ -122,10 +150,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     bdOrphans: () => { needsBd(); return '[]' },
     bdFormulaList: () => {
       needsBd()
-      return JSON.stringify([
-        { name: 'release-checklist', description: 'Tag, build, publish and announce a release' },
-        { name: 'incident-review', description: 'Timeline, causes and follow-up issues' },
-      ])
+      return JSON.stringify(scenario === 'empty' ? [] : FORMULAS)
     },
     bdFormulaPour: () => 'Created harbor-w01 and 4 child issues',
     bdHumanList: () => {
@@ -168,56 +193,47 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       from_title: 'Reject overlaps', to_title: project.get(id).title, from_status: 'open', to_status: 'in_progress',
     }],
 
-    // GitNexus
-    getGitnexusStatus: () => ({
-      available: gitnexus !== 'off', last_indexed_at: indexedAt, age_seconds: indexAge,
-      stale: gitnexus === 'stale', message: indexMessage[gitnexus],
-    }),
-    getGitnexusIndexStatus: () => ({ last_indexed_at: indexedAt, age_seconds: indexAge, stale: gitnexus === 'stale' }),
-    listGitnexusProcesses: () => { needsGitnexus(); return PROCESSES },
-    listGitnexusClusters: () => {
-      needsGitnexus()
-      const counts = new Map<string, number>()
-      for (const { cluster } of PROCESSES) counts.set(cluster, (counts.get(cluster) ?? 0) + 1)
-      return [...counts].map(([name, process_count]) => ({ name, process_count }))
-    },
-    getGitnexusProcess: (_path, name) => {
-      needsGitnexus()
-      return processDetail(PROCESSES.find(p => p.name === name) ?? fail(`Process not found: ${name}`))
-    },
-    findIssuesTouchingProcess: () => [
-      { id: 'harbor-9k2.2', title: 'Reject overlapping reservations at write time', overlap_count: 3 },
-    ],
-    runGitnexusAnalyze: () => { needsGitnexus(); return { started: true } },
-    triggerGitnexusReanalyze: () => { needsGitnexus(); return { started: true } },
-    runGitnexusImpact: (_path, symbol) => {
-      needsGitnexus()
-      return {
-        symbol,
-        risk: 'High',
-        upstream_by_process: [{
-          process: PROCESSES[0].name,
-          callers: [
-            { name: 'handlePost', location: 'src/api/http.ts:44' },
-            { name: 'bulkImport', location: 'src/jobs/import.ts:91' },
-          ],
-        }],
-        downstream: [{ name: 'insertReservation', location: 'src/api/db.ts:105' }],
-        affected_processes: PROCESSES.slice(0, 3).map(p => p.name),
-        index_status: gitnexus === 'stale' ? 'Stale' : 'Fresh',
-      }
-    },
-    lookupSymbols: (_path, names) => names.map(() => null),
+    ...createGitnexusHandlers(gitnexus),
+    ...createGasCityHandlers(gascity, project),
 
     // Activity
     listRecentEvents: (_path, limit) => (scenario === 'empty' || limit === 0 ? [] : EVENTS.slice(-limit)),
 
     // OpenSpec
     listChanges: () => (scenario === 'error' ? fail('Could not read openspec/changes') : project.changes),
+    listChangeSummaries: () => {
+      if (scenario === 'loading') return never
+      if (scenario === 'error') return fail('Could not read openspec/changes')
+      const depLinks = (slug: string) => slug === 'add-berth-reservations'
+        ? { upstream: [{ slug: 'upgrade-postgres', epic_id: 'harbor-c0e' }], downstream: [{ slug: 'offline-tablets', epic_id: 'harbor-q8c' }] }
+        : { upstream: [], downstream: [] }
+      return {
+        revision: project.revision,
+        beads_error: null,
+        changes: project.changes.map(info => {
+          const tasks = info.has_tasks
+            ? { state: 'counted' as const, ...project.changeProgress(info.name) }
+            : { state: 'missing' as const }
+          const issues = project.labelled(`openspec:${info.slug}`)
+          const children = issues.filter(t => t.task_type !== 'epic' && t.task_type !== 'feature')
+          const epic_id = issues.find(t => t.task_type === 'epic')?.id ?? null
+          const beads = epic_id || children.length > 0
+            ? {
+                state: 'imported' as const,
+                done: children.filter(t => t.status === 'closed').length,
+                total: children.length,
+                epic_id,
+                ...depLinks(info.slug),
+              }
+            : { state: 'not_imported' as const }
+          return { info, tasks, beads }
+        }),
+      }
+    },
     readChangeArtifact: (_path, name, artifact) => {
       const change = project.changes.find(c => c.name === name)
       const missing = !change || (artifact === 'design.md' && !change.has_design) || (artifact === 'tasks.md' && !change.has_tasks)
-      return missing ? fail('File not found') : DOCS[artifact] ?? DOCS.spec
+      return missing ? fail('File not found') : project.specs.document(name, artifact) ?? DOCS[artifact] ?? fail('File not found')
     },
     getChangeProgress: (_path, name) => project.changeProgress(name),
     getChangeBeadsProgress: (_path, slug) => {
@@ -255,8 +271,38 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     importChangeToBeads: () => ({ stdout: 'Created epic harbor-z01\nCreated 6 tasks', stderr: '', exit_code: 0 }),
     reconcileOpenspecCheckboxes: () => ({
       changes_scanned: project.changes.filter(c => !c.is_archived).length,
-      lines_flipped: 0, lines_already_correct: 14, issues_unmatched: 0, errors: [],
+      lines_flipped: 0, lines_already_correct: 14, issues_unmatched: 0, errors: [], differences: [],
     }),
+
+    // OpenSpec reviews
+    readChangeSource: (_path, change) => (scenario === 'loading' ? never : project.specs.source(change)),
+    readMainSpecs: () => (scenario === 'loading' ? never : scenario === 'error' ? fail('Could not read openspec/specs') : project.specs.specs()),
+    saveRequirement: (path, _change, edit) => { needsLocal(path); return project.specs.save(edit) },
+    getSpecReview: (_path, change) => project.specs.review(change),
+    updateSpecReview: (_path, change, update) => project.specs.updateReview(change, update),
+    getChangePlan: (_path, change) => { needsOpenspec(); return project.specs.plan(change) },
+    validateSpecs: (_path, change) => { needsOpenspec(); return project.specs.validate(change) },
+    listWorkflowSchemas: path => {
+      needsOpenspec()
+      needsLocal(path)
+      return [
+        { name: 'spec-driven', description: 'Proposal, specs, design, then tasks', artifacts: ['proposal', 'specs', 'design', 'tasks'] },
+        { name: 'quick-fix', description: 'Specs and tasks for small corrections', artifacts: ['specs', 'tasks'] },
+      ]
+    },
+    createChange: async (path, name, description) => {
+      needsOpenspec()
+      needsLocal(path)
+      project.specs.create(name, description)
+      await emit('changes_list_changed', { project: path })
+      return null
+    },
+    previewArchive: (path, change) => { needsOpenspec(); needsLocal(path); return project.specs.previewArchive(change) },
+    archiveChange: async (path, change, fingerprint, allowUnfinished) => {
+      const archived = project.specs.archive(change, fingerprint, allowUnfinished)
+      await emit('changes_list_changed', { project: path })
+      return archived
+    },
 
     // Desktop integration
     getShortcutStatus: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: options.shortcut === 'free' }),

@@ -17,12 +17,11 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { commands, unwrap } from '../../ipc'
-import type { TaskDetail } from '../../bindings'
+import { getTaskSummaries } from '../../ipc'
+import type { TaskDetail, TaskSummary } from '../../bindings'
 import { listen } from '@tauri-apps/api/event'
-import { useAppState } from '../../contexts/HashStateContext'
-import { useNavigationHistory } from '../../hooks/useNavigationHistory'
-import { useWorkspaceStore } from '../../stores/workspace'
+import { useOpenTask } from '../../hooks/useOpenTask'
+import { findPriority } from '../../lib/priority'
 
 interface TaskNode {
   id: string
@@ -42,13 +41,6 @@ const STATUS_BORDER: Record<string, string> = {
   closed:      '#22c55e',
 }
 
-const PRIORITY_LABEL: Record<number, { label: string; color: string }> = {
-  1: { label: 'P1', color: '#ef4444' },
-  2: { label: 'P2', color: '#f97316' },
-  3: { label: 'P3', color: '#eab308' },
-  4: { label: 'P4', color: '#737373' },
-}
-
 interface ExpandCtx { toggle: (id: string, branch: 'dependency' | 'dependent') => void }
 const ExpandContext = createContext<ExpandCtx>({ toggle: () => {} })
 
@@ -57,8 +49,8 @@ function TaskNodeComponent({ data }: { data: TaskNode }) {
   const isSelf = data.relation === 'self'
   const isClosed = data.status === 'closed'
   const shortId = data.id.split('-').pop() ?? data.id
-  const priority = PRIORITY_LABEL[data.priority]
-  const openPinned = useWorkspaceStore(s => s.openPinned)
+  const priority = findPriority(data.priority)
+  const { openTask } = useOpenTask()
   const { toggle } = useContext(ExpandContext)
 
   return (
@@ -93,7 +85,7 @@ function TaskNodeComponent({ data }: { data: TaskNode }) {
         <div className="flex items-center gap-1.5">
           {priority && (
             <span className="text-[10px] font-semibold" style={{ color: priority.color }}>
-              {priority.label}
+              P{priority.value}
             </span>
           )}
           {/* Expand/collapse control — always visible on non-self nodes; active when hiddenCount > 0 */}
@@ -128,7 +120,7 @@ function TaskNodeComponent({ data }: { data: TaskNode }) {
               variant="ghost"
               size="xs"
               aria-label="Open in new tab"
-              onClick={(e) => { e.stopPropagation(); openPinned(data.id) }}
+              onClick={(e) => { e.stopPropagation(); openTask(data.id, { pin: true }) }}
               className="w-4 h-4 flex items-center justify-center rounded text-(--color-fg-subtle) opacity-0 group-hover:opacity-100 hover:text-(--color-fg) hover:bg-(--color-surface-hi) transition-all"
             >
               <Icon name="ExternalLink" size="sm" className="h-2.5 w-2.5" strokeWidth={1.5} />
@@ -160,18 +152,24 @@ function TaskNodeComponent({ data }: { data: TaskNode }) {
 
 const nodeTypes: NodeTypes = { task: TaskNodeComponent }
 
-// Fetch TaskDetail for ids not yet in the map, writing results in-place.
-async function fetchInto(map: Map<string, TaskDetail>, ids: string[], project: string) {
-  const missing = ids.filter(id => !map.has(id))
+type GraphNodeInfo = Pick<TaskSummary, 'id' | 'title' | 'status' | 'priority' | 'dependencies' | 'dependents'>
+
+// Fetch summaries for ids not yet in the map in one batched snapshot call.
+async function fetchInto(map: Map<string, GraphNodeInfo>, ids: string[], project: string) {
+  const missing = [...new Set(ids.filter(id => !map.has(id)))]
   if (!missing.length) return
-  const results = await Promise.all(
-    missing.map(id => unwrap(commands.getTask(project, id)).catch(() => null))
-  )
-  results.forEach(t => { if (t) map.set(t.id, t) })
+  try {
+    const response = await getTaskSummaries(project, missing)
+    for (const summary of response.tasks) {
+      map.set(summary.id, summary)
+    }
+  } catch {
+    // Missing or failed summaries fall back to placeholder nodes in buildGraph.
+  }
 }
 
 interface VisibleNode {
-  detail: TaskDetail
+  detail: GraphNodeInfo
   depth: number
   branch: 'dependency' | 'dependent' | null
   parentId: string | null
@@ -185,7 +183,7 @@ interface GraphResult {
 
 function buildGraph(
   task: TaskDetail,
-  taskMap: Map<string, TaskDetail>,
+  taskMap: Map<string, GraphNodeInfo>,
   expandedDeps: Set<string>,
   expandedDependents: Set<string>,
 ): GraphResult {
@@ -201,7 +199,7 @@ function buildGraph(
     const detail = taskMap.get(id)
     if (!detail) {
       // Insert a placeholder so we can still render it
-      visible.set(id, { detail: { id, title: id, status: 'open', priority: 2, dependencies: [], dependents: [] } as unknown as TaskDetail, depth, branch: 'dependency', parentId })
+      visible.set(id, { detail: { id, title: id, status: 'open', priority: 2, dependencies: [], dependents: [] }, depth, branch: 'dependency', parentId })
       continue
     }
     visible.set(id, { detail, depth, branch: 'dependency', parentId })
@@ -220,7 +218,7 @@ function buildGraph(
     if (visible.has(id)) continue
     const detail = taskMap.get(id)
     if (!detail) {
-      visible.set(id, { detail: { id, title: id, status: 'open', priority: 2, dependencies: [], dependents: [] } as unknown as TaskDetail, depth, branch: 'dependent', parentId })
+      visible.set(id, { detail: { id, title: id, status: 'open', priority: 2, dependencies: [], dependents: [] }, depth, branch: 'dependent', parentId })
       continue
     }
     visible.set(id, { detail, depth, branch: 'dependent', parentId })
@@ -328,8 +326,7 @@ interface EnrichedNode {
 interface Props { task: TaskDetail; project: string }
 
 export function DependencyGraphTab({ task, project }: Props) {
-  const { setState } = useAppState()
-  const { pushTask } = useNavigationHistory()
+  const { openTask } = useOpenTask()
   const queryClient = useQueryClient()
 
   const [expandedDeps, setExpandedDeps] = useState<Set<string>>(new Set())
@@ -353,9 +350,10 @@ export function DependencyGraphTab({ task, project }: Props) {
   // Track all visible ids for realtime invalidation (updated when query resolves)
   const visibleIdsRef = useRef<Set<string>>(new Set([task.id]))
 
-  // Listen for tasks_changed events and invalidate when a visible id is affected
+  // Listen for tasks_changed events for this project and invalidate when a visible id is affected
   useEffect(() => {
-    const unlisten = listen<{ task_ids: string[] }>('tasks_changed', (e) => {
+    const unlisten = listen<{ project?: string; task_ids: string[] }>('tasks_changed', (e) => {
+      if (e.payload.project && e.payload.project !== project) return
       if (e.payload.task_ids.some(id => visibleIdsRef.current.has(id))) {
         queryClient.invalidateQueries({ queryKey: ['dep-graph', project, task.id] })
       }
@@ -367,10 +365,10 @@ export function DependencyGraphTab({ task, project }: Props) {
   const expandedDepsSorted = useMemo(() => [...expandedDeps].sort(), [expandedDeps])
   const expandedDependentsSorted = useMemo(() => [...expandedDependents].sort(), [expandedDependents])
 
-  const { data: taskMap = new Map<string, TaskDetail>() } = useQuery({
+  const { data: taskMap = new Map<string, GraphNodeInfo>() } = useQuery({
     queryKey: ['dep-graph', project, task.id, expandedDepsSorted, expandedDependentsSorted],
     queryFn: async () => {
-      const map = new Map<string, TaskDetail>([[task.id, task]])
+      const map = new Map<string, GraphNodeInfo>([[task.id, task]])
 
       // Layer 0: 1-hop
       await fetchInto(map, [...task.dependencies, ...task.dependents], project)
@@ -406,11 +404,9 @@ export function DependencyGraphTab({ task, project }: Props) {
   // Keep the visible-ids ref current for the realtime listener
   useEffect(() => { visibleIdsRef.current = visibleIds }, [visibleIds])
 
-  const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
-    if (node.id === task.id) return
-    pushTask(task.id)
-    setState({ taskId: node.id })
-  }, [task.id, pushTask, setState])
+  const onNodeClick = useCallback((id: string) => {
+    if (id !== task.id) openTask(id, { from: task.id })
+  }, [task.id, openTask])
 
   if (!task.dependencies?.length && !task.dependents?.length) {
     return (
@@ -433,17 +429,13 @@ export function DependencyGraphTab({ task, project }: Props) {
     blocked: (e.style as React.CSSProperties | undefined)?.stroke === '#f59e0b',
   }))
 
-  const onCyNodeClick = useCallback((id: string) => {
-    if (id !== task.id) { pushTask(task.id); setState({ taskId: id }) }
-  }, [task.id, pushTask, setState])
-
   if (nodes.length > 50) {
     return (
       <ExpandContext.Provider value={{ toggle: toggleExpand }}>
         <CytoscapeGraph
           nodes={enrichedNodes}
           edges={enrichedEdges}
-          onNodeClick={onCyNodeClick}
+          onNodeClick={onNodeClick}
           onToggle={toggleExpand}
         />
       </ExpandContext.Provider>
@@ -456,7 +448,7 @@ export function DependencyGraphTab({ task, project }: Props) {
         <ReactFlow
           nodes={nodes}
           edges={edges}
-          onNodeClick={onNodeClick}
+          onNodeClick={(_, node) => onNodeClick(node.id)}
           nodeTypes={nodeTypes}
           nodesDraggable={false}
           nodesConnectable={false}

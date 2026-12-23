@@ -1,0 +1,821 @@
+{
+  "get_city_overview": {
+    "agents": null,
+    "info": {
+      "city_name": "demo-city",
+      "city_path": "/work/demo-city",
+      "needs_details": true,
+      "partial": false,
+      "problems": [],
+      "source": "files",
+      "state": "supervisor_off"
+    },
+    "needs_you": [],
+    "needs_you_total": 0,
+    "rig_count": 2,
+    "stuck": [
+      {
+        "at": null,
+        "bead": null,
+        "detail": "Folder not found: /work/beta",
+        "kind": "rig",
+        "target": "beta",
+        "title": "Rig beta is missing"
+      }
+    ],
+    "stuck_total": 1,
+    "suspended": false,
+    "unread_mail": null,
+    "uptime_seconds": null,
+    "version": null,
+    "work": null,
+    "working": [],
+    "working_total": 0
+  },
+  "get_city_usage": {
+    "available": false,
+    "info": {
+      "city_name": "demo-city",
+      "city_path": "/work/demo-city",
+      "needs_details": false,
+      "partial": false,
+      "problems": [],
+      "source": "files",
+      "state": "supervisor_off"
+    },
+    "last_24h": null,
+    "today": null
+  },
+  "get_gas_city_context": {
+    "matches": [
+      {
+        "city_name": "demo-city",
+        "city_path": "/work/demo-city",
+        "registered": true,
+        "rig_name": "alpha"
+      }
+    ],
+    "problems": [],
+    "project_path": "/work/alpha",
+    "remote": false,
+    "role": "rig"
+  },
+  "list_city_activity": {
+    "events": [
+      {
+        "actor": "controller",
+        "at": "2026-12-23T08:13:57.9502944+01:00",
+        "bead": null,
+        "detail": "partial: protected 1 claim(s) held by identities this city could not vouch for; each scope names the identity and why; not run: worker-gone (1 claim(s) kept: al-j91 (absent_from_roster))",
+        "failure": false,
+        "key": "663",
+        "kind": "order.skipped",
+        "subject": "orphan-sweep"
+      },
+      {
+        "actor": "controller",
+        "at": "2026-12-23T08:03:42.42188188+01:00",
+        "bead": null,
+        "detail": "context canceled",
+        "failure": true,
+        "key": "518",
+        "kind": "order.failed",
+        "subject": "order-tracking-sweep"
+      },
+      {
+        "actor": "controller",
+        "at": "2026-12-23T08:03:11.540928886+01:00",
+        "bead": null,
+        "detail": "open-work gate has suppressed this order for 20 consecutive dispatch checks since 2026-12-23T07:00:01Z",
+        "failure": false,
+        "key": "501",
+        "kind": "order.suppressed",
+        "subject": "mol-dog-stale-db"
+      },
+      {
+        "actor": "cache-reconcile",
+        "at": "2026-12-23T07:57:38.364839868+01:00",
+        "bead": null,
+        "detail": null,
+        "failure": false,
+        "key": "303",
+        "kind": "bead.closed",
+        "subject": "dc-wisp-1aj"
+      },
+      {
+        "actor": "gc",
+        "at": "2026-12-23T07:54:51.742022529+01:00",
+        "bead": null,
+        "detail": "exited gracefully",
+        "failure": false,
+        "key": "268",
+        "kind": "session.stopped",
+        "subject": "bd.dog-1"
+      },
+      {
+        "actor": "human",
+        "at": "2026-12-23T07:49:59.20937135+01:00",
+        "bead": {
+          "id": "dc-wisp-rj0",
+          "issue_type": null,
+          "project_path": "/work/demo-city",
+          "rig": null,
+          "status": null,
+          "title": null
+        },
+        "detail": "To mayor: Status please",
+        "failure": false,
+        "key": "90",
+        "kind": "mail.sent",
+        "subject": "dc-wisp-rj0"
+      },
+      {
+        "actor": "human",
+        "at": "2026-12-23T07:49:56.859166204+01:00",
+        "bead": {
+          "id": "al-adz",
+          "issue_type": null,
+          "project_path": "/work/alpha",
+          "rig": "alpha",
+          "status": null,
+          "title": null
+        },
+        "detail": "Login sprint",
+        "failure": false,
+        "key": "83",
+        "kind": "convoy.created",
+        "subject": "al-adz"
+      },
+      {
+        "actor": "gc",
+        "at": "2026-12-23T07:49:23.096039736+01:00",
+        "bead": null,
+        "detail": null,
+        "failure": false,
+        "key": "24",
+        "kind": "session.woke",
+        "subject": "mayor"
+      },
+      {
+        "actor": "cache-reconcile",
+        "at": "2026-12-23T07:49:20.738468476+01:00",
+        "bead": null,
+        "detail": null,
+        "failure": false,
+        "key": "12",
+        "kind": "bead.created",
+        "subject": "dc-wisp-4fw"
+      },
+      {
+        "actor": "gc",
+        "at": "2026-12-23T07:49:17.695160579+01:00",
+        "bead": null,
+        "detail": null,
+        "failure": false,
+        "key": "3",
+        "kind": "controller.started",
+        "subject": null
+      }
+    ],
+    "hidden": 7,
+    "info": {
+      "city_name": "demo-city",
+      "city_path": "/work/demo-city",
+      "needs_details": false,
+      "partial": false,
+      "problems": [],
+      "source": "files",
+      "state": "supervisor_off"
+    },
+    "truncated": false
+  },
+  "list_city_agents": {
+    "agents": [
+      {
+        "description": null,
+        "housekeeping": true,
+        "name": "alpha/core.control-dispatcher",
+        "pool": null,
+        "provider": null,
+        "rig": "alpha",
+        "scale": "scaled (min=0, max=1)",
+        "session": null,
+        "state": "stopped"
+      },
+      {
+        "description": null,
+        "housekeeping": false,
+        "name": "alpha/worker",
+        "pool": null,
+        "provider": "fakeai",
+        "rig": "alpha",
+        "scale": "scaled (min=0, max=2)",
+        "session": null,
+        "state": "stopped"
+      },
+      {
+        "description": null,
+        "housekeeping": true,
+        "name": "bd.dog",
+        "pool": null,
+        "provider": null,
+        "rig": null,
+        "scale": "scaled (min=0, max=2)",
+        "session": null,
+        "state": "stopped"
+      },
+      {
+        "description": null,
+        "housekeeping": true,
+        "name": "beta/core.control-dispatcher",
+        "pool": null,
+        "provider": null,
+        "rig": "beta",
+        "scale": "scaled (min=0, max=1)",
+        "session": null,
+        "state": "stopped"
+      },
+      {
+        "description": null,
+        "housekeeping": false,
+        "name": "beta/reviewer",
+        "pool": null,
+        "provider": "fakeslow",
+        "rig": "beta",
+        "scale": "scaled (min=0, no maximum)",
+        "session": null,
+        "state": "suspended"
+      },
+      {
+        "description": null,
+        "housekeeping": true,
+        "name": "core.control-dispatcher",
+        "pool": null,
+        "provider": null,
+        "rig": null,
+        "scale": "scaled (min=0, max=1)",
+        "session": null,
+        "state": "stopped"
+      },
+      {
+        "description": null,
+        "housekeeping": false,
+        "name": "helper",
+        "pool": null,
+        "provider": "fakeslow",
+        "rig": null,
+        "scale": "scaled (min=0, no maximum)",
+        "session": null,
+        "state": "stopped"
+      },
+      {
+        "description": null,
+        "housekeeping": false,
+        "name": "mayor",
+        "pool": null,
+        "provider": null,
+        "rig": null,
+        "scale": "scaled (min=0, no maximum)",
+        "session": null,
+        "state": "stopped"
+      }
+    ],
+    "info": {
+      "city_name": "demo-city",
+      "city_path": "/work/demo-city",
+      "needs_details": true,
+      "partial": false,
+      "problems": [],
+      "source": "cli",
+      "state": "supervisor_off"
+    },
+    "other_sessions": [],
+    "total": 8,
+    "truncated": false
+  },
+  "list_city_convoys": {
+    "convoys": [],
+    "info": {
+      "city_name": "demo-city",
+      "city_path": "/work/demo-city",
+      "needs_details": true,
+      "partial": false,
+      "problems": [],
+      "source": "files",
+      "state": "supervisor_off"
+    },
+    "total": 0,
+    "truncated": false
+  },
+  "list_city_mail": {
+    "info": {
+      "city_name": "demo-city",
+      "city_path": "/work/demo-city",
+      "needs_details": true,
+      "partial": false,
+      "problems": [],
+      "source": "files",
+      "state": "supervisor_off"
+    },
+    "messages": [],
+    "only_yours": false,
+    "total": 0,
+    "truncated": false
+  },
+  "list_city_orders": {
+    "info": {
+      "city_name": "demo-city",
+      "city_path": "/work/demo-city",
+      "needs_details": false,
+      "partial": false,
+      "problems": [],
+      "source": "cli",
+      "state": "supervisor_off"
+    },
+    "orders": [
+      {
+        "description": "Say hello every minute",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": false,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "hello",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "1m"
+      },
+      {
+        "description": "Check beads provider health and recover on failure",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "beads-health",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "30s"
+      },
+      {
+        "description": "Nudge dependents' assignees when a blocker bead closes",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "cascade-nudge-on-blocker-close",
+        "reason": null,
+        "rig": null,
+        "trigger": "event",
+        "when": "bead.closed"
+      },
+      {
+        "description": "Convert satisfied cross-rig blocks deps to related",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "cross-rig-deps",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "5m"
+      },
+      {
+        "description": "Check dolt server health without restarting it",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "dolt-health",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "30s"
+      },
+      {
+        "description": "Push dolt databases to configured remotes",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "dolt-remotes-patrol",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "15m"
+      },
+      {
+        "description": "Fails on purpose",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "fails",
+        "reason": null,
+        "rig": null,
+        "trigger": "manual",
+        "when": null
+      },
+      {
+        "description": "Evaluate and close pending gates (timer, GitHub)",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "gate-sweep",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "30s"
+      },
+      {
+        "description": "Export bead scopes to a JSONL git archive",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "jsonl-export",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "15m"
+      },
+      {
+        "description": "Back up every bead scope with bd backup",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "mol-dog-backup",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "6h"
+      },
+      {
+        "description": "Flatten Dolt commit history to reduce storage",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "mol-dog-compactor",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "2h"
+      },
+      {
+        "description": "Probe Dolt server health and report status",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "mol-dog-doctor",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "5m"
+      },
+      {
+        "description": "Detect phantom database resurrection after cleanup",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "mol-dog-phantom-db",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "1h"
+      },
+      {
+        "description": "Detect and clean stale Dolt databases and orphan dolt sql-server processes",
+        "due": null,
+        "enabled": true,
+        "formula": "mol-dog-stale-db",
+        "from_pack": true,
+        "kind": "formula",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "mol-dog-stale-db",
+        "reason": null,
+        "rig": null,
+        "trigger": "cron",
+        "when": "0 */4 * * *"
+      },
+      {
+        "description": "Nightly review",
+        "due": null,
+        "enabled": true,
+        "formula": "tiny",
+        "from_pack": true,
+        "kind": "formula",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "nightly",
+        "reason": null,
+        "rig": null,
+        "trigger": "cron",
+        "when": "0 3 * * *"
+      },
+      {
+        "description": "Mail + nudge the addressee when a human gate bead is created",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "notify-on-human-gate-creation",
+        "reason": null,
+        "rig": null,
+        "trigger": "event",
+        "when": "bead.created"
+      },
+      {
+        "description": "Close stale delivered nudge beads and read mail beads",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "nudge-mail-sweep",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "5m"
+      },
+      {
+        "description": "Nudge the target session when a bead is routed to it",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "nudge-on-route",
+        "reason": null,
+        "rig": null,
+        "trigger": "event",
+        "when": "bead.updated"
+      },
+      {
+        "description": "Close stale order-tracking beads and prune expired tracking history",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "order-tracking-sweep",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "1m"
+      },
+      {
+        "description": "Reset beads assigned to dead agents back to the work pool",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "orphan-sweep",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "5m"
+      },
+      {
+        "description": "Clean stale gc/* branches from all rigs",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "prune-branches",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "6h"
+      },
+      {
+        "description": "Reap stale wisps and purge closed molecules",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "reaper",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "30m"
+      },
+      {
+        "description": "Re-mail + re-nudge the addressee of a human gate left open past a staleness threshold",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "renudge-stale-human-gates",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "5m"
+      },
+      {
+        "description": "Detect beads repeatedly bouncing back to pool (spawn storm)",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "spawn-storm-detect",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "5m"
+      },
+      {
+        "description": "TTL-based cleanup of expired ephemeral beads (wisps)",
+        "due": null,
+        "enabled": true,
+        "formula": null,
+        "from_pack": true,
+        "kind": "exec",
+        "last_outcome": null,
+        "last_run": null,
+        "name": "wisp-compact",
+        "reason": null,
+        "rig": null,
+        "trigger": "cooldown",
+        "when": "1h"
+      }
+    ],
+    "total": 25,
+    "truncated": false
+  },
+  "list_city_rigs": {
+    "info": {
+      "city_name": "demo-city",
+      "city_path": "/work/demo-city",
+      "needs_details": true,
+      "partial": false,
+      "problems": [],
+      "source": "files",
+      "state": "supervisor_off"
+    },
+    "rigs": [
+      {
+        "agents_running": null,
+        "agents_total": null,
+        "also_in": [],
+        "default_branch": null,
+        "exists": true,
+        "has_beads": true,
+        "hq": true,
+        "name": "demo-city",
+        "path": "/work/demo-city",
+        "prefix": "dc",
+        "suspended": null
+      },
+      {
+        "agents_running": null,
+        "agents_total": null,
+        "also_in": [],
+        "default_branch": "main",
+        "exists": true,
+        "has_beads": true,
+        "hq": false,
+        "name": "alpha",
+        "path": "/work/alpha",
+        "prefix": "al",
+        "suspended": null
+      },
+      {
+        "agents_running": null,
+        "agents_total": null,
+        "also_in": [],
+        "default_branch": "main",
+        "exists": false,
+        "has_beads": false,
+        "hq": false,
+        "name": "beta",
+        "path": "/work/beta",
+        "prefix": "bt",
+        "suspended": null
+      }
+    ],
+    "total": 3,
+    "truncated": false
+  },
+  "list_city_runs": {
+    "available": false,
+    "info": {
+      "city_name": "demo-city",
+      "city_path": "/work/demo-city",
+      "needs_details": false,
+      "partial": false,
+      "problems": [],
+      "source": "files",
+      "state": "supervisor_off"
+    },
+    "runs": [],
+    "total": 0,
+    "truncated": false
+  },
+  "list_gas_cities": {
+    "cities": [
+      {
+        "name": "demo-city",
+        "path": "/work/demo-city",
+        "registered": true,
+        "rigs": [
+          {
+            "exists": true,
+            "has_beads": true,
+            "name": "alpha",
+            "path": "/work/alpha"
+          },
+          {
+            "exists": false,
+            "has_beads": false,
+            "name": "beta",
+            "path": "/work/beta"
+          }
+        ],
+        "state": "supervisor_off"
+      }
+    ],
+    "gc": {
+      "found": true,
+      "note": null,
+      "path": "/work/gc",
+      "version": "1.5.3"
+    },
+    "problems": [],
+    "supervisor": {
+      "dashboard_url": null,
+      "running": false,
+      "version": null
+    },
+    "truncated": false
+  }
+}

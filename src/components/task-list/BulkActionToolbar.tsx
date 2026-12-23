@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { commands, unwrap } from '../../ipc'
 import { useQueryClient } from '@tanstack/react-query'
 import { useActiveProject } from '../../hooks/useProject'
+import { invalidateProjectData } from '../../hooks/projectInvalidation'
+import { CORE_STATUSES, statusLabel } from '../../lib/status'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { useToast } from '../ui/useToast'
-
-const STATUSES = ['open', 'in_progress', 'blocked', 'closed']
 
 interface Props {
   selectedIds: string[]
@@ -29,11 +29,14 @@ export function BulkActionToolbar({ selectedIds, onClear }: Props) {
       await Promise.all(selectedIds.map(id =>
         unwrap(commands.changeTaskStatus(project, id, status, false))
       ))
-      queryClient.invalidateQueries({ queryKey: ['tasks', project] })
       toast(`Updated ${selectedIds.length} tasks to ${status}`)
       onClear()
     } catch (e) { toast(`Bulk status failed: ${e}`) }
-    finally { setBusy(false) }
+    finally {
+      // Some may have been changed even when one failed.
+      void invalidateProjectData(queryClient, project)
+      setBusy(false)
+    }
   }
 
   const bulkLabel = async () => {
@@ -43,12 +46,15 @@ export function BulkActionToolbar({ selectedIds, onClear }: Props) {
       await Promise.all(selectedIds.map(id =>
         unwrap(commands.addLabel(project, id, labelInput.trim()))
       ))
-      queryClient.invalidateQueries({ queryKey: ['tasks', project] })
       toast(`Added label "${labelInput.trim()}" to ${selectedIds.length} tasks`)
       setLabelInput('')
       onClear()
     } catch (e) { toast(`Bulk label failed: ${e}`) }
-    finally { setBusy(false) }
+    finally {
+      // Some may have been changed even when one failed.
+      void invalidateProjectData(queryClient, project)
+      setBusy(false)
+    }
   }
 
   return (
@@ -62,7 +68,7 @@ export function BulkActionToolbar({ selectedIds, onClear }: Props) {
         className="bg-(--color-surface-hi) border border-(--color-border-strong) text-xs text-(--color-fg-muted) rounded px-2 py-1 outline-none"
       >
         <option value="" disabled>Set status…</option>
-        {STATUSES.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
+        {CORE_STATUSES.map(s => <option key={s} value={s}>{statusLabel(s)}</option>)}
       </select>
       <div className="flex items-center gap-1">
         <input

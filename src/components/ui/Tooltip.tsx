@@ -35,18 +35,18 @@ export function Tooltip({ label, shortcut, description, children }: TooltipProps
           forceMount
           side="bottom"
           sideOffset={6}
-          className="z-[9999] max-w-xs rounded bg-(--color-surface) border border-(--color-border-strong) px-2.5 py-1.5 shadow-lg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 duration-100 motion-reduce:animate-none motion-reduce:transition-none"
+          className="z-[9999] max-w-xs rounded-sm bg-(--color-fg) px-2 py-1 text-(--color-bg) shadow-(--shadow-popover) data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 duration-(--dur-1) motion-reduce:animate-none motion-reduce:transition-none"
         >
           <div className="flex items-center gap-2">
-            <span className="text-xs text-(--color-fg)">{label}</span>
+            <span className="text-xs font-medium">{label}</span>
             {shortcut && (
-              <kbd className="ml-auto text-[10px] text-(--color-fg-muted) font-mono bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-1 py-0.5 leading-none">
+              <kbd className="ml-auto rounded-sm border border-current/35 px-1 font-mono text-2xs leading-4">
                 {shortcut}
               </kbd>
             )}
           </div>
           {description && (
-            <div className="text-[11px] text-(--color-fg-subtle) mt-0.5">{description}</div>
+            <div className="mt-0.5 text-2xs opacity-85">{description}</div>
           )}
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>

@@ -7,20 +7,17 @@ function read(relativePath: string) {
 }
 
 describe('accessibility pass contract', () => {
-  it('uses the accent focus-visible ring on focusable primitives', () => {
+  it('uses the global accent-text focus-visible outline without per-component suppression', () => {
     const indexCss = read('src/index.css')
     const button = read('src/components/ui/Button.tsx')
     const iconButton = read('src/components/ui/IconButton.tsx')
     const tabs = read('src/components/ui/Tabs.tsx')
 
     expect(indexCss).toContain('*:focus-visible')
-    expect(indexCss).toContain('outline: 2px solid var(--color-accent)')
+    expect(indexCss).toContain('outline: 2px solid var(--color-accent-text)')
     expect(indexCss).toContain('outline-offset: 2px')
     for (const source of [button, iconButton, tabs]) {
-      expect(source).toContain('focus-visible:ring-2')
-      expect(source).toContain('focus-visible:ring-(--color-accent)')
-      expect(source).toContain('focus-visible:ring-offset-1')
-      expect(source).toContain('focus-visible:ring-offset-(--color-bg)')
+      expect(source).not.toContain('focus-visible:outline-none')
     }
   })
 
@@ -38,7 +35,8 @@ describe('accessibility pass contract', () => {
     expect(taskList).toContain("aria-label={sortLabel('title')}")
     expect(taskList).toContain("aria-label={sortLabel('status')}")
     expect(taskList).toContain("aria-label={sortLabel('priority')}")
-    expect(changesBrowser).toContain("aria-label={collapsed ? 'Show archived' : 'Hide archived'}")
+    expect(changesBrowser).toContain('role="tablist" aria-label="Change state"')
+    expect(changesBrowser).toContain('aria-label="Search changes"')
     expect(processBrowser).toContain('aria-label="Filter by cluster"')
     expect(processBrowser).toContain('htmlFor="process-search"')
     expect(processBrowser).toContain('htmlFor="process-cluster"')

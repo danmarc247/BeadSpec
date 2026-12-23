@@ -1,5 +1,4 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ShortcutProvider } from './components/shortcuts/ShortcutProvider'
 import { ShortcutModal } from './components/shortcuts/ShortcutModal'
 import { HashStateProvider } from './contexts/HashStateContext'
 import { AppLayout } from './components/layout'
@@ -31,7 +30,6 @@ export default function App() {
       <SettingsProvider>
       <AppTooltipProvider>
       <TauriSyncProvider>
-      <ShortcutProvider>
         <HashStateProvider>
           <DensityProvider>
             <AppInit />
@@ -47,7 +45,6 @@ export default function App() {
             <SettingsDialog />
           </DensityProvider>
         </HashStateProvider>
-      </ShortcutProvider>
       </TauriSyncProvider>
       </AppTooltipProvider>
       </SettingsProvider>

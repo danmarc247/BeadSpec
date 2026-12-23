@@ -1,7 +1,7 @@
 import type { Task } from '../../bindings'
 import type { WorkerProvenance } from '../../lib/worker-findings'
 import { parsePausedNote } from '../../lib/parsePausedNote'
-import { STATUS_PALETTE } from '../../lib/palettes'
+import { LABEL_CHIP_CLASS, STATUS_PALETTE } from '../../lib/palettes'
 import { Button } from '../ui/Button'
 import { PriorityChip } from '../ui/PriorityChip'
 import { StatusPill } from '../ui/StatusPill'
@@ -17,25 +17,14 @@ export function formatLabel(label: string): string {
   return label
 }
 
-const LABEL_CHIP_COLORS: Record<string, string> = {
-  branch:   'bg-violet-900/30 text-violet-400/80 border border-violet-800/30',
-  repo:     'bg-violet-900/30 text-violet-400/80 border border-violet-800/30',
-  worktree: 'bg-violet-900/30 text-violet-400/80 border border-violet-800/30',
-  openspec: 'bg-blue-900/30 text-blue-400/80 border border-blue-800/30',
-  area:     'bg-blue-900/30 text-blue-400/80 border border-blue-800/30',
-  worker:   'bg-teal-900/30 text-teal-400/80 border border-teal-800/30',
-  ruflo:    'bg-teal-900/30 text-teal-400/80 border border-teal-800/30',
-}
-
-export function labelChipClass(label: string): string {
-  const prefix = label.split(':')[0]
-  return LABEL_CHIP_COLORS[prefix] ?? 'bg-(--color-surface-hi)/60 text-(--color-fg-subtle) border border-(--color-border-strong)/30'
+export function labelChipClass(_label: string): string {
+  return LABEL_CHIP_CLASS
 }
 
 // Kept for external consumers that import these helpers
 export function statusDotClass(status: string) {
   const palette = STATUS_PALETTE[status] ?? STATUS_PALETTE.open
-  return [palette.dot, status === 'in_progress' ? 'shadow-[0_0_6px_rgba(59,130,246,0.45)]' : ''].filter(Boolean).join(' ')
+  return palette.dot
 }
 
 export function statusBadgeClass(status: string) {
@@ -51,9 +40,10 @@ interface TaskListItemProps {
   isSelected?: boolean
   onClick?: (e: React.MouseEvent) => void
   onDoubleClick?: () => void
+  onFocus?: () => void
 }
 
-export function TaskListItem({ task, provenance, isActive, isFocused, isSelected, onClick, onDoubleClick }: TaskListItemProps) {
+export function TaskListItem({ task, provenance, isActive, isFocused, isSelected, onClick, onDoubleClick, onFocus }: TaskListItemProps) {
   const visibleLabels = task.labels.slice(0, 2)
   const hasMetadata = Boolean(provenance) || visibleLabels.length > 0
   const isPaused = task.labels.includes('openspec:paused')
@@ -66,35 +56,41 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
       size="md"
       onClick={onClick}
       onDoubleClick={onDoubleClick}
+      onFocus={onFocus}
+      data-issue-row={task.id}
+      aria-current={isActive || undefined}
       style={{ fontSize: 'var(--font-size)' }}
       className={[
-        'relative w-full h-full justify-start rounded-none border-0 border-b border-(--color-border)/40 pl-4 pr-3 text-left font-normal transition-all overflow-hidden',
+        'relative flex w-full h-full justify-start rounded-none border-0 border-b border-(--color-border) pl-4 pr-3 text-left font-normal transition-colors overflow-hidden',
         isActive
-          ? 'bg-blue-950/30 ring-1 ring-inset ring-blue-500/20'
+          ? 'bg-(--color-accent-subtle) text-(--color-fg)'
           : isSelected
-            ? 'bg-(--color-surface-hi)/50'
+            ? 'bg-(--color-surface-active)'
             : isFocused
-              ? 'bg-(--color-surface-hi)/20'
-              : 'hover:bg-(--color-surface-hi)/20',
+              ? 'bg-(--color-surface-hi)'
+              : 'hover:bg-(--color-surface-hi)',
       ].join(' ')}
     >
-      {/* Status stripe — 3px left edge, colored by status */}
-      <span aria-hidden className={`absolute left-0 top-0 h-full w-[3px] flex-shrink-0 ${palette.dot}`} />
+      {/* Status stripe — 2px left edge, accent when active, status dot otherwise */}
+      <span
+        aria-hidden
+        className={`absolute left-0 top-0 h-full w-0.5 shrink-0 ${isActive ? 'bg-(--color-accent)' : palette.dot}`}
+      />
 
       {/* Main content */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
-          <span className={`text-xs truncate flex-1 ${isActive ? 'text-(--color-fg)' : 'text-(--color-fg-muted)'}`}>
+          <span className={`text-xs truncate flex-1 ${isActive ? 'font-medium text-(--color-fg)' : 'text-(--color-fg)'}`}>
             {task.title}
           </span>
-          <StatusPill status={isPaused ? 'paused' : task.status} title={pauseReason} />
+          <StatusPill status={isPaused ? 'paused' : task.status} title={pauseReason} className="py-0 leading-4" />
         </div>
         {hasMetadata && (
           <div className="flex items-center gap-1 mt-1">
-            <span className="text-[10px] font-mono text-(--color-fg-subtle)">{task.id}</span>
+            <span className="text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
             {provenance && (
               <span
-                className={`text-[10px] px-1.5 py-0 rounded font-mono leading-4 max-w-24 truncate ${labelChipClass(`worker:${provenance.worker}`)}`}
+                className={`text-2xs px-1.5 py-0 rounded-sm font-mono leading-4 max-w-24 truncate ${labelChipClass(`worker:${provenance.worker}`)}`}
                 title={provenance.firstLine}
                 aria-label={`Filed by ruflo-${provenance.worker}`}
               >
@@ -104,26 +100,26 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
             {visibleLabels.map(l => (
               <span
                 key={l}
-                className={`text-[10px] px-1.5 py-0 rounded font-mono leading-4 max-w-24 truncate ${labelChipClass(l)}`}
+                className={`text-2xs px-1.5 py-0 rounded-sm font-mono leading-4 max-w-24 truncate ${labelChipClass(l)}`}
                 title={l}
               >
                 {formatLabel(l)}
               </span>
             ))}
             {task.labels.length > 2 && (
-              <span className="text-[10px] text-(--color-fg-subtle)">+{task.labels.length - 2}</span>
+              <span className="text-2xs text-(--color-fg-subtle)">+{task.labels.length - 2}</span>
             )}
           </div>
         )}
         {!hasMetadata && (
           <div className="mt-0.5">
-            <span className="text-[10px] font-mono text-(--color-fg-subtle)">{task.id}</span>
+            <span className="text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
           </div>
         )}
       </div>
 
       {/* Priority chip */}
-      <span className="flex-shrink-0 text-(--color-fg-subtle) ml-2">
+      <span className="shrink-0 ml-2">
         <PriorityChip value={task.priority} size="sm" />
       </span>
     </Button>

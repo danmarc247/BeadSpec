@@ -10,6 +10,7 @@ use tokio::sync::RwLock;
 use tokio::time::{sleep, timeout};
 
 use crate::db::recovery::discover_db_name;
+use crate::process::HideConsole;
 use crate::recovery_log::{append, LogEntry, LogEvent};
 
 /// Bounded ring buffer of recent dolt stderr lines.
@@ -157,7 +158,9 @@ impl DoltServerRegistry {
                 }
             };
 
-            let child_result = Command::new(&dolt_bin)
+            let mut cmd = Command::new(&dolt_bin);
+            crate::bd::runner::apply_no_window(&mut cmd);
+            let child_result = cmd
                 .args([
                     "sql-server",
                     "-H",
@@ -169,6 +172,7 @@ impl DoltServerRegistry {
                 .current_dir(embeddeddolt_dir)
                 .stdout(std::process::Stdio::piped())
                 .stderr(std::process::Stdio::piped())
+                .hide_console()
                 .spawn();
 
             let mut child = match child_result {
@@ -433,9 +437,7 @@ pub fn find_dolt(settings_override: Option<&str>) -> Option<PathBuf> {
         }
     }
     // Common install locations per OS
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(std::path::PathBuf::from);
+    let home = crate::paths::home_dir();
     let static_candidates: &[&str] = if cfg!(target_os = "macos") {
         &["/opt/homebrew/bin/dolt", "/usr/local/bin/dolt"]
     } else if cfg!(target_os = "linux") {

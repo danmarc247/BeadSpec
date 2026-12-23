@@ -59,6 +59,23 @@ describe('listTasks', () => {
   })
 })
 
+describe('listReadyIssues', () => {
+  it('leaves out blocked work and system records, and follows the ledger', async () => {
+    const { handlers } = setup()
+    const { tasks } = await handlers.listTasks(PATH, null, null, null, null, null)
+    expect(tasks.filter(t => t.is_system).map(t => t.task_type).sort()).toEqual(['gate', 'message', 'molecule'])
+
+    const ready = async () => new Map((await handlers.listReadyIssues(PATH)).map(r => [r.task.id, r]))
+    const before = await ready()
+    expect([...before.values()].every(r => r.task.status === 'open' && !r.task.is_system)).toBe(true)
+    expect(before.has('harbor-j7n')).toBe(false)
+    expect(before.get('harbor-k4p')).toMatchObject({ reason: 'no blocking dependencies', unblocks: ['harbor-j7n'] })
+
+    await handlers.changeTaskStatus(PATH, 'harbor-k4p', 'closed', false)
+    expect((await ready()).get('harbor-j7n')).toMatchObject({ reason: '1 blocker(s) resolved', unblocked_by: ['harbor-k4p'] })
+  })
+})
+
 describe('writes', () => {
   it('shows a created and labelled issue in later reads', async () => {
     const { handlers } = setup()
@@ -96,5 +113,60 @@ describe('writes', () => {
     await handlers.addComment(PATH, 'harbor-9k2.2', 'Ready for review')
     const history = await handlers.getTaskHistory(PATH, 'harbor-9k2.2')
     expect(history[history.length - 1]).toMatchObject({ entry_type: 'comment', body: 'Ready for review' })
+  })
+
+  // The statuses that the detail view, the row picker and the bulk toolbar offer.
+  const OFFERED = ['open', 'in_progress', 'blocked', 'closed']
+
+  it.each([...OFFERED, 'deferred'])('changes an issue that is %s to every offered status', async from => {
+    for (const to of OFFERED) {
+      const { handlers, project } = setup()
+      project.setField('harbor-e8m', 'status', from)
+      await handlers.changeTaskStatus(PATH, 'harbor-e8m', to, false)
+      expect((await handlers.getTask(PATH, 'harbor-e8m')).status).toBe(to)
+    }
+  })
+
+  it('changes several issues at once', async () => {
+    const { handlers } = setup()
+    const { tasks } = await handlers.listTasks(PATH, null, null, null, null, null)
+    await Promise.all(tasks.map(task => handlers.changeTaskStatus(PATH, task.id, 'open', false)))
+    const after = await handlers.listTasks(PATH, null, null, null, null, null)
+    expect(new Set(after.tasks.map(task => task.status))).toEqual(new Set(['open']))
+  })
+
+  it('refuses to close a blocked issue unless forced', async () => {
+    const { handlers } = setup()
+    const close = (force: boolean) => (async () => handlers.changeTaskStatus(PATH, 'harbor-j7n', 'closed', force))()
+    await expect(close(false)).rejects.toThrow('blocked by open issues [harbor-k4p]')
+    expect((await handlers.getTask(PATH, 'harbor-j7n')).status).toBe('open')
+    await close(true)
+    expect((await handlers.getTask(PATH, 'harbor-j7n')).status).toBe('closed')
+  })
+
+  it('pages, summarizes, counts, and tracks issue revisions', async () => {
+    const { handlers } = setup('issues=20&changes=5')
+    const rev1 = await handlers.getIssueRevision(PATH)
+    const page1 = await handlers.listTasksPage(PATH, null, ['open'], null, 'priority', 'asc', 0, 5)
+    expect(page1.tasks.length).toBe(5)
+    expect(page1.total_count).toBeGreaterThan(5)
+    expect(page1.has_more).toBe(true)
+    expect(page1.revision).toBe(rev1)
+
+    const counts = await handlers.getTaskCounts(PATH, null)
+    expect(counts.total).toBeGreaterThanOrEqual(page1.total_count)
+    expect(counts.by_status.open).toBe(page1.total_count)
+
+    const summary = await handlers.getTaskSummaries(PATH, ['harbor-9k2.1', 'harbor-9k2.1', 'nonexistent'])
+    expect(summary.tasks.map(t => t.id)).toEqual(['harbor-9k2.1'])
+    expect(summary.missing).toEqual(['nonexistent'])
+
+    const changeSummaries = await handlers.listChangeSummaries(PATH)
+    expect(changeSummaries.beads_error).toBeNull()
+    expect(changeSummaries.changes.length).toBeGreaterThan(5)
+
+    await handlers.createTask(PATH, 'Bump revision', null, 2, null)
+    const rev2 = await handlers.getIssueRevision(PATH)
+    expect(rev2).toBeGreaterThan(rev1)
   })
 })

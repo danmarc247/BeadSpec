@@ -16,6 +16,10 @@ test.describe('5,000 issues and 300 changes', () => {
 
   test('an OpenSpec change can be found by name', async ({ page }) => {
     await openView(page, 'OpenSpec')
+    const cards = page.getByTestId('change-card')
+    await expect(cards.first()).toBeVisible()
+    expect(await cards.count()).toBeLessThan(40)
+
     await page.getByPlaceholder('Search changes…').fill('module-cleanup-287')
     await expect(page.getByText('module-cleanup-287', { exact: true })).toBeVisible()
     await expect(page.getByText('module-cleanup-12', { exact: true })).toHaveCount(0)

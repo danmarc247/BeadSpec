@@ -1,88 +1,45 @@
-// Platform-aware keyboard shortcuts for the workspace.
-// Mounted once near the workspace root (task 9.2).
-import { useHotkeys } from 'react-hotkeys-hook'
+// Keyboard shortcuts for tabs and panes. Mounted once by the app layout.
 import { useQueryClient } from '@tanstack/react-query'
+import { useShortcut } from '../components/shortcuts/useShortcut'
 import { useWorkspaceStore } from '../stores/workspace'
+import { findLeaf } from '../utils/paneTree'
+import { useNavigationHistory } from './useNavigationHistory'
+import { useOpenTask } from './useOpenTask'
+
+function activeLeaf() {
+  const { root, activePaneId } = useWorkspaceStore.getState()
+  return findLeaf(root, activePaneId)
+}
+
+function showTab(pick: (activeIndex: number, count: number) => number) {
+  const leaf = activeLeaf()
+  if (!leaf) return
+  const active = leaf.tabs.findIndex((t) => t.id === leaf.activeTabId)
+  const tab = leaf.tabs[pick(active, leaf.tabs.length)]
+  if (tab) useWorkspaceStore.getState().setActiveTab(leaf.id, tab.id)
+}
 
 export function useWorkspaceShortcuts() {
   const queryClient = useQueryClient()
-  const {
-    activePaneId,
-    closeTab,
-    reopenLast,
-    splitPane,
-  } = useWorkspaceStore()
+  const { goBack } = useOpenTask()
+  const canGoBack = useNavigationHistory((s) => s.trail.length > 1)
 
-  // Lazy getter for active leaf tabs (avoids stale closure).
-  function activeLeaf() {
-    const r = useWorkspaceStore.getState().root
-    const id = useWorkspaceStore.getState().activePaneId
-    return r.kind === 'leaf' && r.id === id ? r : null
-  }
-
-  // mod+r — global refresh
-  useHotkeys('mod+r', (e) => {
-    e.preventDefault()
-    queryClient.invalidateQueries()
-  }, { enableOnFormTags: false })
-
-  // mod+w — close active tab
-  useHotkeys('mod+w', (e) => {
-    e.preventDefault()
+  useShortcut('goBack', () => goBack(), canGoBack)
+  useShortcut('refresh', () => { void queryClient.invalidateQueries() })
+  useShortcut('closeTab', () => {
     const leaf = activeLeaf()
-    if (!leaf?.activeTabId) return
-    closeTab(activePaneId, leaf.activeTabId)
-  }, { enableOnFormTags: false })
-
-  // mod+shift+t — reopen recently closed
-  useHotkeys('mod+shift+t', (e) => {
-    e.preventDefault()
-    reopenLast()
-  }, { enableOnFormTags: false })
-
-  // mod+\ — split right
-  useHotkeys('mod+\\', (e) => {
-    e.preventDefault()
+    if (leaf?.activeTabId) useWorkspaceStore.getState().closeTab(leaf.id, leaf.activeTabId)
+  })
+  useShortcut('reopenTab', () => useWorkspaceStore.getState().reopenLast())
+  useShortcut('splitRight', () => {
+    const { activePaneId, splitPane } = useWorkspaceStore.getState()
     splitPane(activePaneId, 'horizontal')
-  }, { enableOnFormTags: false })
-
-  // mod+shift+\ — split down
-  useHotkeys('mod+shift+\\', (e) => {
-    e.preventDefault()
+  })
+  useShortcut('splitDown', () => {
+    const { activePaneId, splitPane } = useWorkspaceStore.getState()
     splitPane(activePaneId, 'vertical')
-  }, { enableOnFormTags: false })
-
-  // ctrl+tab — next tab
-  useHotkeys('ctrl+tab', (e) => {
-    e.preventDefault()
-    const { setActiveTab } = useWorkspaceStore.getState()
-    const leaf = activeLeaf()
-    if (!leaf || leaf.tabs.length < 2) return
-    const idx = leaf.tabs.findIndex((t) => t.id === (leaf.activeTabId ?? ''))
-    const next = leaf.tabs[(idx + 1) % leaf.tabs.length]
-    setActiveTab(activePaneId, next.id)
-  }, { enableOnFormTags: false })
-
-  // ctrl+shift+tab — prev tab
-  useHotkeys('ctrl+shift+tab', (e) => {
-    e.preventDefault()
-    const { setActiveTab } = useWorkspaceStore.getState()
-    const leaf = activeLeaf()
-    if (!leaf || leaf.tabs.length < 2) return
-    const idx = leaf.tabs.findIndex((t) => t.id === (leaf.activeTabId ?? ''))
-    const prev = leaf.tabs[(idx - 1 + leaf.tabs.length) % leaf.tabs.length]
-    setActiveTab(activePaneId, prev.id)
-  }, { enableOnFormTags: false })
-
-  // mod+1..9 — jump to tab N
-  for (let n = 1; n <= 9; n++) {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    useHotkeys(`mod+${n}`, (e) => {
-      e.preventDefault()
-      const { setActiveTab } = useWorkspaceStore.getState()
-      const leaf = activeLeaf()
-      if (!leaf || n > leaf.tabs.length) return
-      setActiveTab(activePaneId, leaf.tabs[n - 1].id)
-    }, { enableOnFormTags: false })
-  }
+  })
+  useShortcut('nextTab', () => showTab((active, count) => (active + 1) % count))
+  useShortcut('previousTab', () => showTab((active, count) => (active - 1 + count) % count))
+  useShortcut('jumpToTab', (index) => showTab(() => index))
 }

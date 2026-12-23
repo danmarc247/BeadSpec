@@ -70,8 +70,11 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `density` | `default`, `compact`, `comfortable` |
 | `issues` | Number of extra generated issues, such as `5000` |
 | `changes` | Number of extra generated OpenSpec changes, such as `300` |
+| `requirements` | Adds an OpenSpec change with this many requirements, such as `500` |
 | `delay` | Milliseconds added to every backend command |
-| `gitnexus` | `fresh`, `stale`, `off` |
+| `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild) |
+| `openspec` | `on`, `off` (OpenSpec CLI not installed) |
+| `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `ruflo` | `on`, `off` |
 | `actor` | Name used by the Focus view (`me`) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |
@@ -83,7 +86,10 @@ The code is in `src/demo/`:
 |---|---|
 | `handlers.ts` | One handler per backend command |
 | `data.ts` | The invented project. Never put real names, paths or issues here |
+| `openspec/` | The specs and changes of the invented project, as ordinary OpenSpec files |
+| `specs.ts` | Specs, changes and reviews in memory |
 | `project.ts` | Issue data in memory, and the filter rules of `list_tasks` |
+| `gascity.ts`, `gitnexus.ts` | The invented Gas City and code index |
 | `plugins.ts` | Tauri plugin calls (settings store, window, opener) |
 | `options.ts` | The URL options |
 
@@ -129,8 +135,27 @@ To test two worktrees at the same time, give one another port: `DEMO_PORT=5300 b
 |---|---|
 | `SCREENSHOT_DIR` | Another output folder |
 | `SCREENSHOT_FORMAT=png` | PNG instead of WebP |
+| `SCREENSHOT_WIDTH` | Another maximum width; `0` keeps the full size |
 
 To take only some, add a filter: `bun run screenshots -g "task-list|settings"`. The list of screenshots is in `tests/ui/docs.screenshots.ts`.
+
+## Windows screenshots
+
+`bun run visual:windows` photographs BeadSpec on Windows, in both themes and at two window sizes. Run it on Windows, or in WSL on a Windows machine. It uses the debugging port of the app's web view: it never moves the mouse, types, or captures the screen, and the window stays hidden.
+
+```bash
+# The real app. Get beadspec.exe from the workflow "Windows visual test build".
+bun run visual:windows -- --exe path/to/beadspec.exe
+
+# The browser demo in Edge, with full data in every view
+bun run visual:windows -- --demo --scale 1,1.25,1.5
+```
+
+The images and an `index.md` with problems and console errors go to `build/visual-windows/<time>/`. `--help` lists all options, for example a project to open.
+
+- The test build has its own identifier (`src-tauri/tauri.visual-test.conf.json`), so it never touches the data of an installed BeadSpec. It adds no tray icon and no global shortcut.
+- Everything on the Windows side is in `%LOCALAPPDATA%\BeadSpecVisualTest`. You can delete that folder. From WSL, the first run downloads Node.js for Windows into it.
+- To photograph a new view of the app, add one entry to `scripts/visual-windows/views.mjs`. The demo run uses the list in `tests/ui/docs.screenshots.ts`.
 
 ## What to test
 

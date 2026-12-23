@@ -1,0 +1,110 @@
+{
+ "items": [
+  {
+   "name": "bd.dog-1",
+   "running": false,
+   "suspended": false,
+   "pool": "bd.dog",
+   "provider": "fakeai",
+   "display_name": "Fake non-AI provider",
+   "pack_derived": true,
+   "pack": "bd",
+   "state": "stopped",
+   "available": true
+  },
+  {
+   "name": "bd.dog-2",
+   "running": true,
+   "suspended": false,
+   "pool": "bd.dog",
+   "session": {
+    "name": "bd__dog-dc-wisp-4j6",
+    "last_activity": "2026-12-23T07:57:41+01:00",
+    "attached": false
+   },
+   "provider": "fakeai",
+   "display_name": "Fake non-AI provider",
+   "pack_derived": true,
+   "pack": "bd",
+   "state": "idle",
+   "available": true
+  },
+  {
+   "name": "core.control-dispatcher",
+   "description": "Deterministic compiler-v2 workflow control worker",
+   "running": true,
+   "suspended": false,
+   "session": {
+    "name": "core__control-dispatcher-dc-wisp-818",
+    "last_activity": "2026-12-23T07:58:03+01:00",
+    "attached": false
+   },
+   "pack_derived": true,
+   "pack": "core",
+   "state": "idle",
+   "available": true
+  },
+  {
+   "name": "alpha/core.control-dispatcher",
+   "description": "Deterministic compiler-v2 workflow control worker",
+   "running": true,
+   "suspended": false,
+   "rig": "alpha",
+   "session": {
+    "name": "core__control-dispatcher-dc-wisp-zp2",
+    "last_activity": "2026-12-23T07:58:02+01:00",
+    "attached": false
+   },
+   "pack_derived": true,
+   "pack": "core",
+   "state": "idle",
+   "available": true
+  },
+  {
+   "name": "beta/core.control-dispatcher",
+   "description": "Deterministic compiler-v2 workflow control worker",
+   "running": false,
+   "suspended": false,
+   "rig": "beta",
+   "pack_derived": true,
+   "pack": "core",
+   "state": "stopped",
+   "available": true
+  },
+  {
+   "name": "alpha/worker-1",
+   "running": true,
+   "suspended": false,
+   "rig": "alpha",
+   "pool": "alpha/worker",
+   "session": {
+    "name": "worker-dc-wisp-ola",
+    "last_activity": "2026-12-23T07:58:02+01:00",
+    "attached": false
+   },
+   "provider": "fakeai",
+   "display_name": "Fake non-AI provider",
+   "pack_derived": true,
+   "state": "idle",
+   "available": true
+  },
+  {
+   "name": "alpha/worker-2",
+   "running": true,
+   "suspended": false,
+   "rig": "alpha",
+   "pool": "alpha/worker",
+   "session": {
+    "name": "worker-dc-wisp-h7c",
+    "last_activity": "2026-12-23T07:58:02+01:00",
+    "attached": false
+   },
+   "provider": "fakeai",
+   "display_name": "Fake non-AI provider",
+   "pack_derived": true,
+   "state": "idle",
+   "available": true
+  }
+ ],
+ "total": 7
+}

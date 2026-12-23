@@ -28,15 +28,31 @@ export const commands = {
 	retryConnectProject: (projectPath: string) => typedError<ProjectMeta, string>(__TAURI_INVOKE("retry_connect_project", { projectPath })),
 	disconnectProject: (projectPath: string) => typedError<null, string>(__TAURI_INVOKE("disconnect_project", { projectPath })),
 	listProjects: () => typedError<ProjectMeta[], string>(__TAURI_INVOKE("list_projects")),
-	/**  Discover a remote city's Beads workspaces using the installed gc. */
+	/**
+	 *  Discover a remote city's Beads workspaces from the city's own files.
+	 *  Refuses a folder without `city.toml`.
+	 */
 	listSshCityRigs: (cityAddress: string) => typedError<ProjectMeta[], string>(__TAURI_INVOKE("list_ssh_city_rigs", { cityAddress })),
+	/**  Discover a WSL Gas City's Beads workspaces using `gc` inside that WSL distro. */
+	listWslCityRigs: (cityAddress: string) => typedError<ProjectMeta[], string>(__TAURI_INVOKE("list_wsl_city_rigs", { cityAddress })),
 	listTasks: (projectPath: string, filters: {
 	status: string[],
 	priority: number[],
 	labels: string[],
 	search: string | null,
 } | null, statusFilter: string[] | null, labelFilter: string[] | null, sortCol: string | null, sortDir: string | null) => typedError<TasksResponse, string>(__TAURI_INVOKE("list_tasks", { projectPath, filters, statusFilter, labelFilter, sortCol, sortDir })),
+	/**  Issues Beads itself considers ready to start. */
+	listReadyIssues: (projectPath: string) => typedError<ReadyIssue[], string>(__TAURI_INVOKE("list_ready_issues", { projectPath })),
+	listTasksPage: (projectPath: string, filters: {
+	status: string[],
+	priority: number[],
+	labels: string[],
+	search: string | null,
+} | null, statusFilter: string[] | null, labelFilter: string[] | null, sortCol: string | null, sortDir: string | null, offset: number, limit: number) => typedError<TasksPageResponse, string>(__TAURI_INVOKE("list_tasks_page", { projectPath, filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit })),
 	getTask: (projectPath: string, issueId: string) => typedError<TaskDetail, string>(__TAURI_INVOKE("get_task", { projectPath, issueId })),
+	getTaskSummaries: (projectPath: string, ids: string[]) => typedError<TaskSummariesResponse, string>(__TAURI_INVOKE("get_task_summaries", { projectPath, ids })),
+	getTaskCounts: (projectPath: string, labels: string[] | null) => typedError<TaskCounts, string>(__TAURI_INVOKE("get_task_counts", { projectPath, labels })),
+	getIssueRevision: (projectPath: string) => typedError<number, string>(__TAURI_INVOKE("get_issue_revision", { projectPath })),
 	getTaskHistory: (projectPath: string, issueId: string) => typedError<HistoryEntry[], string>(__TAURI_INVOKE("get_task_history", { projectPath, issueId })),
 	searchTasks: (projectPath: string, query: string) => typedError<SearchResult[], string>(__TAURI_INVOKE("search_tasks", { projectPath, query })),
 	listWorkerFindings: (projectPath: string) => typedError<WorkerFinding[], string>(__TAURI_INVOKE("list_worker_findings", { projectPath })),
@@ -79,6 +95,7 @@ export const commands = {
 	 *  On success, the caller should call `connect_project` again.
 	 */
 	attemptDoltRecovery: (projectPath: string, force: boolean) => typedError<RecoveryResult, string>(__TAURI_INVOKE("attempt_dolt_recovery", { projectPath, force })),
+	getStoreHealth: (projectPath: string) => typedError<StoreHealth, string>(__TAURI_INVOKE("get_store_health", { projectPath })),
 	/**  Run `bd preflight` in the given project. Read op — 10s timeout. */
 	bdPreflight: (projectId: string) => typedError<string, string>(__TAURI_INVOKE("bd_preflight", { projectId })),
 	/**  Run `bd doctor --json` in the given project. Read op — 10s timeout. */
@@ -121,19 +138,52 @@ export const commands = {
 	/**  Find git commits and branches that mention a given issue ID. */
 	getGitRefsForIssue: (projectPath: string, issueId: string) => typedError<GitRefs, string>(__TAURI_INVOKE("get_git_refs_for_issue", { projectPath, issueId })),
 	getDoltHistoryForIssue: (projectPath: string, issueId: string) => typedError<DoltRevision[], string>(__TAURI_INVOKE("get_dolt_history_for_issue", { projectPath, issueId })),
-	runGitnexusImpact: (projectPath: string, symbol: string) => typedError<GitnexusImpactReport, string>(__TAURI_INVOKE("run_gitnexus_impact", { projectPath, symbol })),
-	lookupSymbols: (projectPath: string, names: string[]) => typedError<(SymbolHit | null)[], string>(__TAURI_INVOKE("lookup_symbols", { projectPath, names })),
-	getGitnexusStatus: (projectPath: string) => typedError<GitnexusStatus, string>(__TAURI_INVOKE("get_gitnexus_status", { projectPath })),
-	runGitnexusAnalyze: (projectPath: string) => typedError<GitnexusAnalyzeHandle, string>(__TAURI_INVOKE("run_gitnexus_analyze", { projectPath })),
-	listGitnexusProcesses: (projectPath: string) => typedError<ProcessSummary[], string>(__TAURI_INVOKE("list_gitnexus_processes", { projectPath })),
-	getGitnexusProcess: (projectPath: string, name: string) => typedError<ProcessDetail, string>(__TAURI_INVOKE("get_gitnexus_process", { projectPath, name })),
-	listGitnexusClusters: (projectPath: string) => typedError<Cluster[], string>(__TAURI_INVOKE("list_gitnexus_clusters", { projectPath })),
-	findIssuesTouchingProcess: (projectPath: string, processName: string) => typedError<IssueMatch[], string>(__TAURI_INVOKE("find_issues_touching_process", { projectPath, processName })),
-	getGitnexusIndexStatus: (projectPath: string) => typedError<IndexStatus, string>(__TAURI_INVOKE("get_gitnexus_index_status", { projectPath })),
-	triggerGitnexusReanalyze: (projectPath: string) => typedError<ReanalyzeHandle, string>(__TAURI_INVOKE("trigger_gitnexus_reanalyze", { projectPath })),
+	getGitnexusStatus: (projectPath: string) => typedError<GitnexusStatus, GitnexusError>(__TAURI_INVOKE("get_gitnexus_status", { projectPath })),
+	/**
+	 *  Start indexing in the background. `gitnexus_analyze_progress` events report
+	 *  the start and the end; the returned payload is the one for the start.
+	 */
+	runGitnexusAnalyze: (projectPath: string, rebuild: boolean) => typedError<GitnexusAnalyzeProgress, GitnexusError>(__TAURI_INVOKE("run_gitnexus_analyze", { projectPath, rebuild })),
+	listGitnexusProcesses: (projectPath: string) => typedError<ProcessSummary[], GitnexusError>(__TAURI_INVOKE("list_gitnexus_processes", { projectPath })),
+	getGitnexusProcess: (projectPath: string, processId: string) => typedError<ProcessDetail, GitnexusError>(__TAURI_INVOKE("get_gitnexus_process", { projectPath, processId })),
+	findIssuesTouchingProcess: (projectPath: string, processId: string) => typedError<IssueMatch[], GitnexusError>(__TAURI_INVOKE("find_issues_touching_process", { projectPath, processId })),
+	getGitnexusSymbol: (projectPath: string, symbolId: string) => typedError<SymbolDetail, GitnexusError>(__TAURI_INVOKE("get_gitnexus_symbol", { projectPath, symbolId })),
+	/**  `symbol_id` picks one symbol when several share the name. */
+	runGitnexusImpact: (projectPath: string, symbol: string, symbolId: string | null) => typedError<GitnexusImpact, GitnexusError>(__TAURI_INVOKE("run_gitnexus_impact", { projectPath, symbol, symbolId })),
+	lookupSymbols: (projectPath: string, names: string[]) => typedError<(SymbolHit | null)[], GitnexusError>(__TAURI_INVOKE("lookup_symbols", { projectPath, names })),
 	listRecentEvents: (projectPath: string, limit: number, sinceTs: string | null) => typedError<ActivityEvent[], string>(__TAURI_INVOKE("list_recent_events", { projectPath, limit, sinceTs })),
+	/**  Which city a project belongs to. Reads files and starts nothing. */
+	getGasCityContext: (projectPath: string) => typedError<GasCityContext, string>(__TAURI_INVOKE("get_gas_city_context", { projectPath })),
+	/**  Cities on the project's machine, or on this one without a project. */
+	listGasCities: (projectPath: string | null) => typedError<GasCityList, string>(__TAURI_INVOKE("list_gas_cities", { projectPath })),
+	/**
+	 *  `load_details` allows reading a city that is not running, which starts
+	 *  database servers that keep running. Pass it only after the user agreed.
+	 */
+	getCityOverview: (cityPath: string, loadDetails: boolean) => typedError<CityOverview, string>(__TAURI_INVOKE("get_city_overview", { cityPath, loadDetails })),
+	/**  See `get_city_overview` for `load_details`. */
+	listCityAgents: (cityPath: string, loadDetails: boolean) => typedError<CityAgents, string>(__TAURI_INVOKE("list_city_agents", { cityPath, loadDetails })),
+	/**  See `get_city_overview` for `load_details`. */
+	listCityRigs: (cityPath: string, loadDetails: boolean) => typedError<CityRigs, string>(__TAURI_INVOKE("list_city_rigs", { cityPath, loadDetails })),
+	/**  See `get_city_overview` for `load_details`. */
+	listCityConvoys: (cityPath: string, loadDetails: boolean) => typedError<CityConvoys, string>(__TAURI_INVOKE("list_city_convoys", { cityPath, loadDetails })),
+	/**  See `get_city_overview` for `load_details`. */
+	getCityConvoy: (cityPath: string, convoyId: string, loadDetails: boolean) => typedError<ConvoyDetail, string>(__TAURI_INVOKE("get_city_convoy", { cityPath, convoyId, loadDetails })),
+	/**  `results` adds last runs, which can take the supervisor several seconds. */
+	listCityOrders: (cityPath: string, results: boolean) => typedError<CityOrders, string>(__TAURI_INVOKE("list_city_orders", { cityPath, results })),
+	/**  See `get_city_overview` for `load_details`. */
+	listCityMail: (cityPath: string, loadDetails: boolean) => typedError<CityMail, string>(__TAURI_INVOKE("list_city_mail", { cityPath, loadDetails })),
+	/**  `routine` also returns housekeeping events, which make up most of the log. */
+	listCityActivity: (cityPath: string, routine: boolean) => typedError<CityActivity, string>(__TAURI_INVOKE("list_city_activity", { cityPath, routine })),
+	getCityUsage: (cityPath: string) => typedError<CityUsage, string>(__TAURI_INVOKE("get_city_usage", { cityPath })),
+	listCityRuns: (cityPath: string) => typedError<CityRuns, string>(__TAURI_INVOKE("list_city_runs", { cityPath })),
 	/**  List all OpenSpec changes (active and archived) for the given project. */
 	listChanges: (projectPath: string) => typedError<ChangeInfo[], string>(__TAURI_INVOKE("list_changes", { projectPath })),
+	/**
+	 *  List every OpenSpec change with its `tasks.md` progress, Beads progress,
+	 *  and inter-change links in one backend pass using the shared snapshot.
+	 */
+	listChangeSummaries: (projectPath: string) => typedError<ChangeSummariesResponse, string>(__TAURI_INVOKE("list_change_summaries", { projectPath })),
 	/**
 	 *  Read the raw content of a specific artifact file within a change directory.
 	 * 
@@ -161,6 +211,28 @@ export const commands = {
 	reconcileOpenspecCheckboxes: (projectPath: string) => typedError<SyncReport, string>(__TAURI_INVOKE("reconcile_openspec_checkboxes", { projectPath })),
 	recordOpenspecValidation: (projectPath: string, changeSlug: string, resultJson: string) => typedError<null, string>(__TAURI_INVOKE("record_openspec_validation", { projectPath, changeSlug, resultJson })),
 	listOpenspecValidations: (projectPath: string, changeSlug: string) => typedError<ValidationHistoryEntry[], string>(__TAURI_INVOKE("list_openspec_validations", { projectPath, changeSlug })),
+	/**  Read the requirements and documents of a change, with the main specs it changes. */
+	readChangeSource: (projectPath: string, change: string) => typedError<ChangeSource, string>(__TAURI_INVOKE("read_change_source", { projectPath, change })),
+	/**  Read all main specs and which active changes touch them. */
+	readMainSpecs: (projectPath: string) => typedError<SpecEntry[], string>(__TAURI_INVOKE("read_main_specs", { projectPath })),
+	/**  Write one requirement, unless the file changed since it was read. */
+	saveRequirement: (projectPath: string, change: string, edit: RequirementEdit) => typedError<SaveOutcome, string>(__TAURI_INVOKE("save_requirement", { projectPath, change, edit })),
+	/**  Read the stored review of a change. A change without one has an empty review. */
+	getSpecReview: (projectPath: string, change: string) => typedError<StoredReview, string>(__TAURI_INVOKE("get_spec_review", { projectPath, change })),
+	/**  Apply one update to a review and return the result. */
+	updateSpecReview: (projectPath: string, change: string, update: ReviewUpdate) => typedError<StoredReview, string>(__TAURI_INVOKE("update_spec_review", { projectPath, change, update })),
+	/**  Ask OpenSpec which documents of a change exist and how many tasks are done. */
+	getChangePlan: (projectPath: string, change: string) => typedError<ChangePlan, string>(__TAURI_INVOKE("get_change_plan", { projectPath, change })),
+	/**  Validate one change, or all changes and specs. */
+	validateSpecs: (projectPath: string, change: string | null) => typedError<ValidationReport, string>(__TAURI_INVOKE("validate_specs", { projectPath, change })),
+	/**  The workflows a new change can follow. */
+	listWorkflowSchemas: (projectPath: string) => typedError<WorkflowSchema[], string>(__TAURI_INVOKE("list_workflow_schemas", { projectPath })),
+	/**  Create an empty change. */
+	createChange: (projectPath: string, name: string, description: string, schema: string | null) => typedError<null, string>(__TAURI_INVOKE("create_change", { projectPath, name, description, schema })),
+	/**  Archive a copy of the change and report the result. The project stays as it is. */
+	previewArchive: (projectPath: string, change: string) => typedError<ArchivePreview, string>(__TAURI_INVOKE("preview_archive", { projectPath, change })),
+	/**  Archive a change as previewed. Returns its new folder name. */
+	archiveChange: (projectPath: string, change: string, fingerprint: string, allowUnfinished: boolean) => typedError<string, string>(__TAURI_INVOKE("archive_change", { projectPath, change, fingerprint, allowUnfinished })),
 	listReviews: (projectPath: string, scope: ReviewScope) => typedError<ReviewEntry[], string>(__TAURI_INVOKE("list_reviews", { projectPath, scope })),
 	getReview: (key: string) => typedError<ReviewEntry, string>(__TAURI_INVOKE("get_review", { key })),
 	getEpicReadySnapshot: (projectPath: string, epicId: string) => typedError<EpicReadySnapshot, string>(__TAURI_INVOKE("get_epic_ready_snapshot", { projectPath, epicId })),
@@ -185,6 +257,15 @@ export const commands = {
 };
 
 /* Types */
+/**  The text of a requirement at the moment someone accepted it. */
+export type Acceptance = {
+	/**  Hash of the reviewed text, computed by the frontend. */
+	hash: string,
+	text: string,
+	/**  Seconds since 1970. */
+	at: number,
+};
+
 export type ActivityEvent = {
 	id: string,
 	ts: string,
@@ -195,15 +276,82 @@ export type ActivityEvent = {
 	correlation_id: string | null,
 };
 
+export type AgentCounts = {
+	running: number,
+	total: number,
+	suspended: number | null,
+	quarantined: number | null,
+};
+
+export type AgentRow = {
+	name: string,
+	rig: string | null,
+	pool: string | null,
+	scale: string | null,
+	provider: string | null,
+	description: string | null,
+	state: AgentState,
+	/**  Supplied by Gas City itself, not one of the user's agents. */
+	housekeeping: boolean,
+	session: SessionRow | null,
+};
+
+export type AgentState = "working" | "idle" | "stopped" | "suspended" | "quarantined" | "unknown";
+
+/**  What archiving would do, found out by archiving a copy. */
+export type ArchivePreview = {
+	/**  New folder below `openspec/changes/archive/`. `None` when OpenSpec refuses. */
+	archived_as: string | null,
+	/**  Why OpenSpec refuses. */
+	refusal: string | null,
+	unfinished_tasks: boolean,
+	merges: SpecMerge[],
+	warnings: string[],
+	/**  Identifies the files this preview is about. */
+	fingerprint: string,
+};
+
+export type AttentionItem = {
+	kind: AttentionKind,
+	title: string,
+	detail: string | null,
+	bead: BeadLink | null,
+	at: string | null,
+	/**  Session, mail, order or rig that commands for this item refer to. */
+	target: string | null,
+};
+
+export type AttentionKind = "mail" | "question" | "claim" | "order" | "run" | "agent" | "rig" | "health";
+
+/**  An issue and the project it can be opened in. */
+export type BeadLink = {
+	id: string,
+	title: string | null,
+	status: string | null,
+	issue_type: string | null,
+	project_path: string | null,
+	rig: string | null,
+};
+
+/**
+ *  Beads import state for a single change. A failed Beads read is always
+ *  reported as `Unknown`, never as `NotImported`.
+ */
+export type BeadsChangeState = { state: "not_imported" } | { state: "imported"; done: number; total: number; epic_id: string | null; upstream: ChangeDepLink[]; downstream: ChangeDepLink[] } | { state: "unknown"; error: string };
+
 export type BlockerLink = {
 	blocker_id: string,
 	blocker_title: string,
 	blocker_status: string,
 };
 
-export type CallerRef = {
-	name: string,
-	qualified_path: string,
+/**  One capability a change touches. */
+export type CapabilitySource = {
+	/**  Folder below `specs/`, such as `auth` or `identity/auth`. */
+	id: string,
+	delta: SpecFile,
+	/**  The main spec. `None` for a new capability. */
+	main: SpecFile | null,
 };
 
 /**
@@ -254,15 +402,180 @@ export type ChangeInfo = {
 	specs: string[],
 };
 
+/**  Where a change stands. */
+export type ChangePlan = {
+	schema: string,
+	artifacts: PlanArtifact[],
+	/**  All documents that building needs exist. */
+	planned: boolean,
+	tasks_done: number,
+	tasks_total: number,
+};
+
 /**  Task-completion progress derived from a `tasks.md` file. */
 export type ChangeProgress = {
 	done: number,
 	total: number,
 };
 
-export type Cluster = {
+/**  Everything needed to review a change. */
+export type ChangeSource = {
+	change: string,
+	is_archived: boolean,
+	capabilities: CapabilitySource[],
+	/**  The change's other Markdown files. Which ones exist depends on its schema. */
+	documents: SpecFile[],
+};
+
+/**  Batched response for `list_change_summaries`. */
+export type ChangeSummariesResponse = {
+	revision: number,
+	beads_error: string | null,
+	changes: ChangeSummary[],
+};
+
+/**  Combined summary for one OpenSpec change, computed in one backend pass. */
+export type ChangeSummary = {
+	info: ChangeInfo,
+	tasks: TaskProgressState,
+	beads: BeadsChangeState,
+};
+
+export type CityActivity = {
+	info: SectionInfo,
+	events: CityEventRow[],
+	/**  Routine events left out of `events`. */
+	hidden: number,
+	truncated: boolean,
+};
+
+export type CityAgents = {
+	info: SectionInfo,
+	agents: AgentRow[],
+	/**  Sessions that do not belong to a listed agent. */
+	other_sessions: SessionRow[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CityConvoys = {
+	info: SectionInfo,
+	convoys: ConvoyRow[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CityEventRow = {
+	key: string,
+	at: string | null,
+	kind: string,
+	actor: string | null,
+	subject: string | null,
+	detail: string | null,
+	failure: boolean,
+	bead: BeadLink | null,
+};
+
+export type CityMail = {
+	info: SectionInfo,
+	messages: MailRow[],
+	/**  Only your own mail could be read, not mail between agents. */
+	only_yours: boolean,
+	total: number,
+	truncated: boolean,
+};
+
+export type CityMatch = {
+	city_name: string,
+	city_path: string,
+	rig_name: string | null,
+	/**  Listed in the machine's city registry. `gc stop` removes a city from it. */
+	registered: boolean,
+};
+
+export type CityOrders = {
+	info: SectionInfo,
+	orders: OrderRow[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CityOverview = {
+	info: SectionInfo,
+	version: string | null,
+	uptime_seconds: number | null,
+	suspended: boolean,
+	agents: AgentCounts | null,
+	work: WorkCounts | null,
+	unread_mail: number | null,
+	rig_count: number,
+	working: WorkingItem[],
+	working_total: number,
+	needs_you: AttentionItem[],
+	needs_you_total: number,
+	stuck: AttentionItem[],
+	stuck_total: number,
+};
+
+export type CityRig = {
 	name: string,
-	process_count: number,
+	/**  `None` when the city names the rig but has no folder for it on this machine. */
+	path: string | null,
+	exists: boolean,
+	has_beads: boolean,
+};
+
+export type CityRigs = {
+	info: SectionInfo,
+	rigs: RigRow[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CityRuns = {
+	info: SectionInfo,
+	available: boolean,
+	runs: RunRow[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CitySource = 
+/**  Live data from the supervisor's HTTP API. */
+"api" | 
+/**  Output of `gc` commands. */
+"cli" | 
+/**  Configuration and log files only. */
+"files";
+
+/**  What we know about a city without starting anything. */
+export type CityState = 
+/**  The supervisor's API lists the city as running. */
+"running" | 
+/**  The supervisor knows the city and is still bringing it up. */
+"starting" | 
+/**  The supervisor is up, but this city is not running in it. */
+"stopped" | "supervisor_off" | 
+/**  `gc` reports a supervisor process, but its API does not answer. */
+"api_unreachable" | 
+/**  A city on an SSH host. The API is not reachable from here. */
+"remote" | 
+/**  The city folder, or its `city.toml`, no longer exists. */
+"missing";
+
+export type CitySummary = {
+	name: string,
+	path: string,
+	registered: boolean,
+	state: CityState,
+	rigs: CityRig[],
+};
+
+export type CityUsage = {
+	info: SectionInfo,
+	available: boolean,
+	today: UsageWindow | null,
+	last_24h: UsageWindow | null,
 };
 
 /**  Generic output from a shelled-out CLI command. */
@@ -278,6 +591,38 @@ export type CommitRef = {
 	subject: string,
 	date: string,
 };
+
+export type ConvoyDetail = {
+	info: SectionInfo,
+	bead: BeadLink,
+	closed: number | null,
+	total: number | null,
+	members: ConvoyMember[],
+	truncated: boolean,
+};
+
+export type ConvoyMember = {
+	bead: BeadLink,
+	assignee: string | null,
+};
+
+export type ConvoyRow = {
+	bead: BeadLink,
+	closed: number | null,
+	total: number,
+	created_at: string | null,
+	updated_at: string | null,
+};
+
+export type DifferenceKind = 
+/**  The box is ticked, but an issue of the task is not closed. */
+"ticked_but_open" | 
+/**  An issue has the number of this task, but the text of the two differs. */
+"text_changed" | 
+/**  The task of this issue is no longer in `tasks.md`. */
+"not_in_tasks" | 
+/**  Several tasks or issues fit, or the issues of one task disagree. */
+"unclear";
 
 /**  Classification of a dolt SQL server's health at startup probe time. */
 export type DoltHealth = { kind: "ok" } | { kind: "port_bound_but_not_responding"; pid: number | null } | { kind: "port_unbound_but_orphan_running"; pid: number; port: number; data_dir: string } | { kind: "not_running" } | { kind: "foreign_process_holding_port"; pid: number; exe: string } | { kind: "spawn_failed"; attempts: number; last_error: string; stderr_tail: string };
@@ -302,6 +647,31 @@ export type EpicReadySnapshot = {
 	source: SnapshotSource,
 };
 
+export type GasCityContext = {
+	project_path: string,
+	remote: boolean,
+	role: ProjectRole,
+	/**  More than one entry means the project belongs to several cities. */
+	matches: CityMatch[],
+	problems: string[],
+};
+
+export type GasCityList = {
+	gc: GcInstall,
+	supervisor: SupervisorInfo,
+	cities: CitySummary[],
+	truncated: boolean,
+	problems: string[],
+};
+
+export type GcInstall = {
+	found: boolean,
+	path: string | null,
+	version: string | null,
+	/**  Why a `gc` on PATH was not accepted, such as Graphviz's tool of the same name. */
+	note: string | null,
+};
+
 /**  Git refs (commits + branches) that mention a given issue ID. */
 export type GitRefs = {
 	commits: CommitRef[],
@@ -309,39 +679,53 @@ export type GitRefs = {
 	diff: string,
 };
 
-export type GitnexusAnalyzeHandle = {
-	started: boolean,
+/**  Payload of `gitnexus_analyze_progress`. */
+export type GitnexusAnalyzeProgress = {
+	project_path: string,
+	stage: GitnexusAnalyzeStage,
+	error: GitnexusError | null,
 };
 
-export type GitnexusCaller = {
-	name: string,
-	location: string,
+export type GitnexusAnalyzeStage = "started" | "finished" | "failed";
+
+export type GitnexusError = {
+	kind: GitnexusErrorKind,
+	message: string,
 };
 
-export type GitnexusImpactReport = {
-	symbol: string,
-	risk: GitnexusRisk,
-	upstream_by_process: GitnexusProcessGroup[],
-	downstream: GitnexusCaller[],
-	affected_processes: string[],
-	index_status: GitnexusIndexStatus,
-};
+export type GitnexusErrorKind = "not_installed" | "not_a_repository" | "not_indexed" | 
+/**  An index exists but cannot be read; only a forced rebuild repairs it. */
+"unreadable" | 
+/**  GitNexus runs on this computer only, not on an SSH host. */
+"remote" | 
+/**  The symbol or flow is not in the index. */
+"not_found" | 
+/**  This project is already being indexed. */
+"busy" | "timeout" | "other";
 
-export type GitnexusIndexStatus = "Fresh" | "Stale" | "Unknown";
+export type GitnexusImpact = { status: "found"; symbol: SymbolRef; upstream: ImpactDirection; downstream: ImpactDirection } | 
+/**  Several symbols share the name; ask again with one id. */
+{ status: "ambiguous"; total: number; candidates: SymbolCandidate[] };
 
-export type GitnexusProcessGroup = {
-	process: string,
-	callers: GitnexusCaller[],
-};
+export type GitnexusRisk = "low" | "medium" | "high" | "critical" | "unknown";
 
-export type GitnexusRisk = "Low" | "Medium" | "High" | "Critical" | "Unknown";
+export type GitnexusState = "not_installed" | "remote" | "not_a_repository" | "not_indexed" | "unreadable" | 
+/**  The index was built from another commit than the one checked out. */
+"stale" | "fresh";
 
 export type GitnexusStatus = {
-	available: boolean,
-	last_indexed_at: string | null,
-	age_seconds: number,
-	stale: boolean,
-	message: string,
+	state: GitnexusState,
+	repo_root: string | null,
+	/**  A linked git worktree, which needs an index of its own. */
+	worktree: boolean,
+	indexed_at: string | null,
+	/**  Commits made since the index. None when git cannot relate the two. */
+	commits_behind: number | null,
+	symbols: number | null,
+	flows: number | null,
+	analyzing: boolean,
+	/**  Why the last indexing run in this session failed. */
+	analyze_error: GitnexusError | null,
 };
 
 /**  Full diagnostic report returned to the frontend on project open. */
@@ -363,19 +747,57 @@ export type HistoryEntry = {
 	body: string | null,
 };
 
-export type IndexStatus = {
-	last_indexed_at: string | null,
-	age_seconds: number,
-	stale: boolean,
+export type ImpactArea = {
+	name: string,
+	symbol_count: number,
+	direct: boolean,
+};
+
+export type ImpactDepth = {
+	depth: number,
+	total: number,
+	/**  Up to 100 of them. */
+	symbols: SymbolRef[],
+};
+
+export type ImpactDirection = {
+	total: number,
+	risk: GitnexusRisk,
+	/**  Why GitNexus withheld a verdict. */
+	risk_note: string | null,
+	/**  Part of the analysis failed, so the numbers are a lower bound. */
+	partial: boolean,
+	depths: ImpactDepth[],
+	flows: ImpactFlowGroup[],
+	areas: ImpactArea[],
+};
+
+export type ImpactFlowGroup = {
+	/**  The symbol the flows start from. */
+	entry: string,
+	file: string,
+	flow_count: number,
 };
 
 export type IssueMatch = {
 	id: string,
 	title: string,
+	/**  How many files of the flow the issue's commits changed. */
 	overlap_count: number,
 };
 
 export type LiveUpdateMode = "streaming" | "polling" | "disabled" | "reconnecting";
+
+export type MailRow = {
+	bead: BeadLink,
+	from: string,
+	to: string,
+	subject: string,
+	body: string,
+	created_at: string | null,
+	read: boolean,
+	for_you: boolean,
+};
 
 export type MemoryEntry = {
 	key: string,
@@ -391,6 +813,25 @@ export type MemoryListResponse = {
 	total: number,
 };
 
+export type OrderRow = {
+	name: string,
+	description: string | null,
+	rig: string | null,
+	/**  `formula` or `exec`. */
+	kind: string | null,
+	formula: string | null,
+	trigger: string | null,
+	/**  Interval, cron schedule, event name or check command, by trigger. */
+	when: string | null,
+	enabled: boolean,
+	/**  Comes from an imported pack instead of the city's own `orders/` folder. */
+	from_pack: boolean,
+	due: boolean | null,
+	reason: string | null,
+	last_run: string | null,
+	last_outcome: string | null,
+};
+
 /**  A dolt sql-server process that is running but should not be. */
 export type OrphanInfo = {
 	pid: number,
@@ -399,23 +840,46 @@ export type OrphanInfo = {
 	safety: SafetyDecision,
 };
 
+/**  One document of the change's workflow, as its schema defines it. */
+export type PlanArtifact = {
+	id: string,
+	/**  Path or pattern inside the change folder, such as `specs/**\/*.md`. */
+	output: string,
+	/**  `done`, `skipped`, `ready` or `blocked`. A newer CLI may add others. */
+	status: string,
+	requires: string[],
+	/**  Existing files, from the change folder. */
+	files: string[],
+};
+
 export type ProcessDetail = {
+	id: string,
 	name: string,
-	cluster: string,
+	cluster: string | null,
+	crosses_clusters: boolean,
 	steps: ProcessStep[],
 };
 
 export type ProcessStep = {
+	step: number,
+	symbol_id: string,
 	symbol: string,
+	kind: string,
 	file: string,
-	line: number,
-	snippet: string | null,
+	/**  1-based, or None when the index has no position. */
+	start_line: number | null,
+	end_line: number | null,
+	cluster: string | null,
 };
 
 export type ProcessSummary = {
+	/**  Unique. Names are not: many flows can share a start and an end. */
+	id: string,
 	name: string,
-	cluster: string,
+	cluster: string | null,
+	crosses_clusters: boolean,
 	step_count: number,
+	entry_file: string,
 };
 
 export type ProjectBackendStatus = {
@@ -442,12 +906,42 @@ export type ProjectMeta = {
 	schema_message: string,
 };
 
-export type ReanalyzeHandle = {
-	started: boolean,
+export type ProjectRole = "city" | 
+/**  A folder inside a city that is not one of its rigs. */
+"inside_city" | "rig" | "none";
+
+/**  One row of `bd ready`, with the reason Beads gives when it gives one. */
+export type ReadyIssue = {
+	task: Task,
+	reason: string | null,
+	/**  Closed blockers that used to hold this issue back. */
+	unblocked_by: string[],
+	/**  Blocked issues that are waiting for this one. */
+	unblocks: string[],
 };
 
 /**  Result of an attempted recovery operation. */
 export type RecoveryResult = { outcome: "success"; port: number } | { outcome: "still_unsafe"; reason: string } | { outcome: "error"; message: string };
+
+/**  New text for the lines `start..end` of a delta spec. */
+export type RequirementEdit = {
+	path: string,
+	expected_hash: string,
+	start: number,
+	end: number,
+	text: string,
+};
+
+export type ReviewComment = {
+	id: string,
+	/**  Key of the requirement, chosen by the frontend. */
+	requirement: string,
+	/**  Name of the example the comment is about. `None` for the whole requirement. */
+	scenario: string | null,
+	body: string,
+	created_at: number,
+	resolved: boolean,
+};
 
 export type ReviewEntry = {
 	key: string,
@@ -465,16 +959,82 @@ export type ReviewKind = "PrReview" | "CodeReview" | "SecurityReview" | "Unknown
 
 export type ReviewScope = { scope: "Branch"; value: string } | { scope: "Pr"; value: string } | { scope: "TaskId"; value: string } | { scope: "All" };
 
-export type RiskLevel = "Low" | "Medium" | "High" | "Critical" | "Unknown";
+/**  One change to a review. */
+export type ReviewUpdate = 
+/**  Accept a requirement, restore an earlier acceptance, or withdraw it with `None`. */
+{ action: "set_acceptance"; requirement: string; acceptance: Acceptance | null } | { action: "add_comment"; requirement: string; scenario: string | null; body: string } | { action: "edit_comment"; id: string; body: string } | { action: "resolve_comment"; id: string; resolved: boolean } | { action: "delete_comment"; id: string } | 
+/**  A requirement got a new name in the app. Its review moves along. */
+{ action: "rename_requirement"; from: string; to: string };
+
+export type RigRow = {
+	name: string,
+	path: string | null,
+	prefix: string | null,
+	default_branch: string | null,
+	/**  The city's own entry (HQ), not a project. */
+	hq: boolean,
+	suspended: boolean | null,
+	exists: boolean,
+	has_beads: boolean,
+	agents_running: number | null,
+	agents_total: number | null,
+	also_in: string[],
+};
+
+export type RunRow = {
+	bead: BeadLink,
+	formula: string | null,
+	status: string,
+	target: string | null,
+	started_at: string | null,
+	updated_at: string | null,
+	error: string | null,
+};
 
 /**  Whether it is safe to automatically kill an orphan. */
 export type SafetyDecision = { decision: "allowed" } | { decision: "escalate"; reason: string };
+
+/**  What happened to an edit, with the file as it is now. */
+export type SaveOutcome = { outcome: "saved"; file: SpecFile } | 
+/**  Someone else changed the file. Nothing was written. */
+{ outcome: "conflict"; file: SpecFile };
 
 export type SearchResult = {
 	id: string,
 	title: string,
 	status: string,
 	score: number,
+};
+
+/**  Where an answer came from and how complete it is. */
+export type SectionInfo = {
+	city_name: string,
+	city_path: string,
+	state: CityState,
+	source: CitySource,
+	/**  Something could not be read. Missing values are unknown, not zero. */
+	partial: boolean,
+	problems: string[],
+	/**  More data exists, but reading it would start database servers. */
+	needs_details: boolean,
+};
+
+export type SessionRow = {
+	id: string,
+	session_name: string | null,
+	title: string | null,
+	alias: string | null,
+	agent: string | null,
+	rig: string | null,
+	provider: string | null,
+	state: string,
+	live: boolean,
+	attached: boolean,
+	last_active: string | null,
+	active_bead: BeadLink | null,
+	/**  Kind of question the session waits on, such as `tool-approval`. */
+	waiting_for: string | null,
+	bead: BeadLink,
 };
 
 export type SessionSnapshot = {
@@ -493,13 +1053,101 @@ export type ShortcutStatus = {
 
 export type SnapshotSource = "BdCli" | "Dolt" | "Http";
 
-export type SymbolHit = {
+/**  A main spec, or one that an active change is about to add. */
+export type SpecEntry = {
+	id: string,
+	file: SpecFile | null,
+	/**  Active changes with a delta for this spec. */
+	changes: string[],
+};
+
+/**  A Markdown file below `openspec/`. */
+export type SpecFile = {
+	/**  Path from the project folder, with forward slashes. */
+	path: string,
+	text: string,
+	/**  SHA-256 of the bytes on disk. Needed to save an edit. */
+	hash: string,
+};
+
+/**  A main spec before and after archiving. `None` means there is no such file. */
+export type SpecMerge = {
+	id: string,
+	before: string | null,
+	after: string | null,
+};
+
+export type SpecReview = {
+	/**  Accepted requirements by key. */
+	accepted?: { [key in string]: Acceptance },
+	comments?: ReviewComment[],
+};
+
+/**  Size and garbage-collection guidance for the local Beads store. */
+export type StoreHealth = {
+	supported: boolean,
+	store_size_kb: number,
+	issue_count: number,
+	needs_gc: boolean,
+	/**
+	 *  Always `Some("bd gc --skip-decay")` when `needs_gc` is true; plain `bd gc`
+	 *  deletes issues closed more than 90 days ago and must never be suggested.
+	 */
+	recommended_command: string | null,
+	reason: string | null,
+};
+
+/**  A review, and what went wrong reading it. */
+export type StoredReview = {
+	review: SpecReview,
+	/**  Set when the stored file was damaged. It names the copy that was kept. */
+	damaged_copy: string | null,
+};
+
+export type SupervisorInfo = {
+	/**  `None` when neither the API nor `gc` could tell. */
+	running: boolean | null,
+	version: string | null,
+	dashboard_url: string | null,
+};
+
+export type SymbolCandidate = {
+	symbol: SymbolRef,
+	line: number | null,
+	impacted: number | null,
+};
+
+export type SymbolDetail = {
+	symbol: SymbolRef,
+	start_line: number | null,
+	end_line: number | null,
+	callers: SymbolRef[],
+	callers_incomplete: boolean,
+	callees: SymbolRef[],
+	callees_incomplete: boolean,
+	flows: SymbolFlow[],
+};
+
+export type SymbolFlow = {
+	id: string,
 	name: string,
-	qualified_path: string,
+	step: number,
+	step_count: number,
+};
+
+/**  A name found in issue text. */
+export type SymbolHit = {
+	/**  The symbol with the most callers when several share the name. */
+	symbol: SymbolRef,
+	callers: number,
+	same_name_count: number,
+};
+
+export type SymbolRef = {
+	id: string,
+	name: string,
 	kind: string,
-	one_line_description: string,
-	risk_level: RiskLevel,
-	top_upstream_callers: CallerRef[],
+	file: string,
 };
 
 /**  Report returned by `reconcile_openspec_checkboxes`. */
@@ -509,6 +1157,8 @@ export type SyncReport = {
 	lines_already_correct: number,
 	issues_unmatched: number,
 	errors: string[],
+	/**  Where `tasks.md` and Beads disagree and a person has to decide. */
+	differences: TaskDifference[],
 };
 
 export type Task = {
@@ -520,8 +1170,17 @@ export type Task = {
 	assignee: string | null,
 	labels: string[],
 	worker_provenance: WorkerProvenance | null,
+	/**  True for records Beads and Gas City keep for themselves, not work items. */
+	is_system: boolean,
 	created_at: string,
 	updated_at: string,
+};
+
+export type TaskCounts = {
+	revision: number,
+	total: number,
+	by_status: { [key in string]: number },
+	by_priority: { [key in number]: number },
 };
 
 export type TaskDetail = {
@@ -539,6 +1198,17 @@ export type TaskDetail = {
 	updated_at: string,
 };
 
+/**  Something `tasks.md` and Beads do not agree on, which only a person can settle. */
+export type TaskDifference = {
+	change: string,
+	kind: DifferenceKind,
+	/**  Line in `tasks.md`, counted from 1. */
+	line: number | null,
+	/**  Number and text of the task. */
+	task: string | null,
+	issue_ids: string[],
+};
+
 export type TaskFilters = {
 	status: string[],
 	priority: number[],
@@ -546,12 +1216,52 @@ export type TaskFilters = {
 	search: string | null,
 };
 
+/**  Progress of `tasks.md` for a single change. */
+export type TaskProgressState = { state: "missing" } | { state: "counted"; done: number; total: number } | { state: "unreadable"; error: string };
+
+export type TaskSummariesResponse = {
+	revision: number,
+	tasks: TaskSummary[],
+	missing: string[],
+};
+
+export type TaskSummary = {
+	id: string,
+	title: string,
+	status: string,
+	priority: number,
+	task_type: string,
+	dependencies: string[],
+	dependents: string[],
+};
+
+export type TasksPageResponse = {
+	tasks: Task[],
+	total_count: number,
+	offset: number,
+	limit: number,
+	has_more: boolean,
+	revision: number,
+};
+
 export type TasksResponse = {
 	tasks: Task[],
 	total_count: number,
+	revision: number,
 };
 
 export type Transport = "http" | "cli";
+
+export type UsageWindow = {
+	model_calls: number,
+	input_tokens: number | null,
+	output_tokens: number | null,
+	cache_tokens: number | null,
+	compute_seconds: number | null,
+	cost_usd: number | null,
+	/**  Calls with no known price. The cost leaves them out. */
+	unpriced: number,
+};
 
 export type ValidationHistoryEntry = {
 	change_slug: string,
@@ -561,10 +1271,41 @@ export type ValidationHistoryEntry = {
 	ts_iso: string,
 };
 
+export type ValidationIssue = {
+	/**  `ERROR`, `WARNING` or `INFO`. */
+	level: string,
+	/**  File below the change's or project's `specs/`, or a part of a spec. */
+	path: string,
+	/**  One-based. */
+	line: number | null,
+	message: string,
+};
+
+export type ValidationItem = {
+	id: string,
+	/**  `change` or `spec`. */
+	kind: string,
+	valid: boolean,
+	issues: ValidationIssue[],
+};
+
+/**  Validation of one change, or of everything. Lists only items with something to say. */
+export type ValidationReport = {
+	total: number,
+	passed: number,
+	items: ValidationItem[],
+};
+
 /**  Result from running `openspec validate` against a change. */
 export type ValidationResult = {
 	valid: boolean,
 	errors: string[],
+};
+
+export type WorkCounts = {
+	ready: number,
+	in_progress: number,
+	open: number,
 };
 
 export type WorkerFinding = {
@@ -580,6 +1321,24 @@ export type WorkerFinding = {
 export type WorkerProvenance = {
 	worker: string,
 	notes_first_line: string,
+};
+
+export type WorkflowSchema = {
+	name: string,
+	description: string,
+	artifacts: string[],
+};
+
+export type WorkingItem = {
+	bead: BeadLink,
+	assignee: string,
+	agent_name: string | null,
+	/**
+	 *  Whether the assignee is a session that runs now. `None` when the sessions
+	 *  could not be read.
+	 */
+	live: boolean | null,
+	updated_at: string | null,
 };
 
 /**  Workspace context derived from git for the connected project. */

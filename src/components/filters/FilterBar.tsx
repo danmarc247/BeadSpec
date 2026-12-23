@@ -8,6 +8,8 @@ import {
   parseFilterDimensions,
   detectDimensionGroups,
   countsExcludingDim,
+  hasActiveFilters,
+  type ActiveFilters,
   serializeGroupConfig,
   deserializeGroupConfig,
   type GroupConfig,
@@ -17,31 +19,17 @@ import { useAppState } from '../../contexts/HashStateContext'
 import { useWorkspaceContext } from '../../hooks/useProject'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import type { Task } from '../../bindings'
+import { PRIORITIES, priorityLabel } from '../../lib/priority'
+import { statusLabel, statusesInUse } from '../../lib/status'
+import type { TaskView } from '../../lib/taskView'
 
 // ─── Structural label prefixes excluded from grouping sub-menu ────────────────
 const STRUCTURAL_PREFIXES = new Set(['worker'])
 
-const STATUS_OPTIONS = [
-  { value: 'open',        label: 'Open' },
-  { value: 'in_progress', label: 'In Progress' },
-  { value: 'blocked',     label: 'Blocked' },
-  { value: 'closed',      label: 'Closed' },
-]
-const PRIORITY_OPTIONS = [
-  { value: '1', label: 'P1 Critical' },
-  { value: '2', label: 'P2 High' },
-  { value: '3', label: 'P3 Medium' },
-  { value: '4', label: 'P4 Low' },
-]
+const PRIORITY_OPTIONS = PRIORITIES.map(p => ({ value: String(p.value), label: priorityLabel(p.value) }))
 
-// Colors per cluster name for chips
-const CLUSTER_CHIP_COLORS: Record<string, string> = {
-  Git:      'bg-violet-900/50 text-violet-300 border-violet-700/50',
-  Workflow: 'bg-blue-900/50 text-blue-300 border-blue-700/50',
-  People:   'bg-teal-900/50 text-teal-300 border-teal-700/50',
-  Triage:   'bg-rose-900/50 text-rose-300 border-rose-700/50',
-  '':       'bg-(--color-surface-hi)/80 text-(--color-fg-muted) border-(--color-border-strong)/50',
-}
+// All label chips use the same neutral high-contrast token surface.
+const CLUSTER_CHIP_CLASS = 'bg-(--color-surface-hi) text-(--color-fg-muted) border-(--color-border)'
 
 // Determine which cluster a dimension key belongs to
 const SEMANTIC_CLUSTERS: Array<{ name: string; keywords: string[] }> = [
@@ -131,16 +119,16 @@ function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
           variant="secondary"
           size="xs"
           className={[
-            'rounded-lg px-2.5 py-1.5',
+            'rounded-md px-2.5 py-1.5',
             isActive
-              ? 'border-emerald-500/70 text-emerald-300 bg-emerald-900/20'
-              : 'border-(--color-border-strong)/50 text-(--color-fg-muted) hover:border-neutral-500 hover:text-(--color-fg-muted) bg-(--color-surface-hi)/60',
+              ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text) hover:bg-(--color-accent-subtle)'
+              : 'border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:border-(--color-border-strong) hover:text-(--color-fg)',
           ].join(' ')}
         >
           <Icon name="Group" size="sm" className="h-3 w-3" />
           <span>Group</span>
           {isActive && (
-            <span className="bg-emerald-500 text-white rounded-full px-1.5 text-[10px] font-semibold leading-4">
+            <span className="rounded-sm bg-(--color-accent) px-1.5 text-2xs font-semibold leading-4 text-(--color-accent-fg)">
               {getGroupByLabel(config)}
             </span>
           )}
@@ -152,7 +140,7 @@ function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
         </Button>
       </Popover.Trigger>
 
-      <Popover.Content align="start" className="min-w-44 rounded-xl border-(--color-border) bg-(--color-bg) p-0 shadow-2xl">
+      <Popover.Content align="start" className="min-w-44 p-0">
         <div className="py-1.5">
           {/* None option */}
           <Button
@@ -162,22 +150,22 @@ function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
             className={[
               'h-auto w-full justify-start gap-2 rounded-none border-0 px-3 py-1.5 font-normal',
               config === null
-                ? 'text-emerald-300 bg-emerald-900/20'
-                : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)/40',
+                ? 'bg-(--color-accent-subtle) text-(--color-fg)'
+                : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)',
             ].join(' ')}
           >
-            <span className={`w-3 h-3 rounded border flex items-center justify-center flex-shrink-0 ${config === null ? 'bg-emerald-500 border-emerald-500' : 'border-neutral-600'}`}>
+            <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border ${config === null ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)'}`}>
               {config === null && (
-                <Icon name="Check" size="sm" className="h-2 w-2 text-white" />
+                <Icon name="Check" size="sm" className="h-2.5 w-2.5" />
               )}
             </span>
             <span>None</span>
           </Button>
 
           {/* Divider: By field */}
-          <div className="mx-3 my-1 border-t border-(--color-border)/60" />
+          <div className="mx-3 my-1 border-t border-(--color-border)" />
           <div className="px-3 pb-1">
-            <span className="text-[10px] font-semibold uppercase tracking-widest text-(--color-fg-subtle)">By field</span>
+            <span className="text-2xs font-medium text-(--color-fg-subtle)">By field</span>
           </div>
           {[...GROUP_BY_FIELD_OPTIONS].sort((a, b) => {
             const selA = config?.type === 'field' && `field:${config.field}` === a.value
@@ -203,15 +191,15 @@ function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
                 className={[
                   'h-auto w-full justify-start gap-2 rounded-none border-0 px-3 py-1.5 font-normal',
                   isSelected
-                    ? 'text-emerald-300 bg-emerald-900/20'
+                    ? 'bg-(--color-accent-subtle) text-(--color-fg)'
                     : eligible
-                      ? 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)/40'
-                      : 'text-neutral-700 cursor-not-allowed opacity-50',
+                      ? 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)'
+                      : 'cursor-default text-(--color-fg-faint)',
                 ].join(' ')}
               >
-                <span className={`w-3 h-3 rounded border flex items-center justify-center flex-shrink-0 ${isSelected ? 'bg-emerald-500 border-emerald-500' : 'border-neutral-600'}`}>
+                <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border ${isSelected ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)'}`}>
                   {isSelected && (
-                    <Icon name="Check" size="sm" className="h-2 w-2 text-white" />
+                    <Icon name="Check" size="sm" className="h-2.5 w-2.5" />
                   )}
                 </span>
                 <span>{opt.label}</span>
@@ -220,12 +208,12 @@ function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
           })}
 
           {/* Divider: By label prefix */}
-          <div className="mx-3 my-1 border-t border-(--color-border)/60" />
+          <div className="mx-3 my-1 border-t border-(--color-border)" />
           <div className="px-3 pb-1">
-            <span className="text-[10px] font-semibold uppercase tracking-widest text-(--color-fg-subtle)">By label prefix</span>
+            <span className="text-2xs font-medium text-(--color-fg-subtle)">By label prefix</span>
           </div>
           {allLabelPrefixes.length === 0 ? (
-            <div className="px-3 py-1.5 text-xs text-(--color-fg-subtle) cursor-not-allowed opacity-50">
+            <div className="px-3 py-1.5 text-xs text-(--color-fg-faint)">
               No label prefixes found
             </div>
           ) : (
@@ -253,15 +241,15 @@ function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
                   className={[
                     'h-auto w-full justify-start gap-2 rounded-none border-0 px-3 py-1.5 font-normal',
                     isSelected
-                      ? 'text-emerald-300 bg-emerald-900/20'
+                      ? 'bg-(--color-accent-subtle) text-(--color-fg)'
                       : eligible
-                        ? 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)/40'
-                        : 'text-neutral-700 cursor-not-allowed opacity-50',
+                        ? 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)'
+                        : 'cursor-default text-(--color-fg-faint)',
                   ].join(' ')}
                 >
-                  <span className={`w-3 h-3 rounded border flex items-center justify-center flex-shrink-0 ${isSelected ? 'bg-emerald-500 border-emerald-500' : 'border-neutral-600'}`}>
+                  <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border ${isSelected ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)'}`}>
                     {isSelected && (
-                      <Icon name="Check" size="sm" className="h-2 w-2 text-white" />
+                      <Icon name="Check" size="sm" className="h-2.5 w-2.5" />
                     )}
                   </span>
                   <span className="font-mono">{prefix}</span>
@@ -278,32 +266,35 @@ function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
 // ─── FilterBar ────────────────────────────────────────────────────────────────
 
 interface FilterBarProps {
-  allTasks: Task[]
-  visibleTasks: Task[]
+  view: TaskView
 }
 
-export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
+export function FilterBar({ view }: FilterBarProps) {
   const { state, setState } = useAppState()
-  const activeFilters: Record<string, string[] | string> = state.filters ?? {}
+  const { filters: activeFilters, candidates, projectTasks, visible } = view
   const [filtersOpen, setFiltersOpen] = useState(false)
   const workspaceContext = useWorkspaceContext()
   const rufloEnabled = useFeatureFlag('ruflo')
 
-  // workspaceScope: 'on' unless explicitly set to 'off' in hash
-  const workspaceScope = state.workspaceScope === 'off' ? 'off' : 'on'
+  const workspaceScope = view.scopeApplied ? 'on' : 'off'
   const toggleWorkspaceScope = () => {
     setState({ workspaceScope: workspaceScope === 'on' ? 'off' : undefined })
   }
 
-  // All possible label-prefix dimensions (from all tasks)
-  const allLabels = useMemo(() => allTasks.flatMap(t => t.labels), [allTasks])
+  // All possible label-prefix dimensions, whatever the scope and filters are
+  const allLabels = useMemo(() => projectTasks.flatMap(t => t.labels), [projectTasks])
   const { dimensions: rawDimensions } = useMemo(() => parseFilterDimensions(allLabels), [allLabels])
   const dimensions = useMemo(
     () => rufloEnabled ? rawDimensions : rawDimensions.filter(d => !d.key.toLowerCase().includes('ruflo')),
     [rawDimensions, rufloEnabled],
   )
   const groups = useMemo(() => detectDimensionGroups(dimensions), [dimensions])
-
+  const statusOptions = useMemo(
+    () => statusesInUse(projectTasks.map(t => t.status)).map(value => ({ value, label: statusLabel(value) })),
+    [projectTasks],
+  )
+  const statusCounts = useMemo(() => countsExcludingDim(candidates, activeFilters, 'status'), [candidates, activeFilters])
+  const priorityCounts = useMemo(() => countsExcludingDim(candidates, activeFilters, 'priority'), [candidates, activeFilters])
 
   const toggle = (dim: string, value: string) => {
     const raw = activeFilters[dim]
@@ -311,7 +302,7 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
     const next = current.includes(value)
       ? current.filter(v => v !== value)
       : [...current, value]
-    const updated: Record<string, string[] | string> = { ...activeFilters }
+    const updated = { ...state.filters }
     if (next.length) updated[dim] = next
     else delete updated[dim]
     setState({ filters: updated })
@@ -350,7 +341,7 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
       {/* Row A: Scope + Search */}
       <div className="flex items-center gap-1.5 px-3 pt-2 pb-1">
         {/* Workspace scope chip — leftmost, only shown for git projects */}
-        {workspaceContext !== null && (
+        {workspaceContext !== null && view.scopeUsable && (
           <Tooltip
             label="Workspace scope"
             description={workspaceScope === 'on'
@@ -362,14 +353,15 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
               variant="secondary"
               size="xs"
               onClick={toggleWorkspaceScope}
+              aria-pressed={workspaceScope === 'on'}
               className={[
-                'flex-shrink-0 rounded-lg px-2.5 py-1.5',
+                'shrink-0 rounded-md px-2.5 py-1.5',
                 workspaceScope === 'on'
-                  ? 'bg-blue-900/30 text-blue-300 border-blue-500/60 hover:bg-blue-900/50'
-                  : 'bg-blue-900/10 text-blue-400/50 border-blue-700/30 opacity-50 hover:opacity-70',
+                  ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text) hover:bg-(--color-accent-subtle)'
+                  : 'border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-subtle) hover:text-(--color-fg)',
               ].join(' ')}
             >
-              <Icon name="Crosshair" size="sm" className="h-3 w-3 flex-shrink-0" />
+              <Icon name="Crosshair" size="sm" className="h-3 w-3 shrink-0" />
               <span className={workspaceScope === 'off' ? 'line-through' : ''}>
                 Workspace scope
               </span>
@@ -378,32 +370,32 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
         )}
 
         {/* Search */}
-        <div className="flex flex-1 items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-(--color-surface-hi)/40 border border-(--color-border-strong)/50 focus-within:border-neutral-500 transition-colors">
-          <Icon name="Search" size="sm" className="h-3 w-3 text-(--color-fg-subtle) flex-shrink-0" />
+        <div className="flex flex-1 items-center gap-1.5 rounded-md border border-(--color-border-control) bg-(--color-bg) px-2.5 py-1.5 transition-colors focus-within:border-(--color-accent-text)">
+          <Icon name="Search" size="sm" className="h-3 w-3 shrink-0 text-(--color-fg-subtle)" />
           <input
             id="filter-search"
             placeholder="Search…"
             value={searchValue}
             onChange={e => {
-              const updated: Record<string, string[] | string> = { ...activeFilters }
+              const updated = { ...state.filters }
               if (e.target.value) updated.search = e.target.value
               else delete updated.search
               setState({ filters: updated })
             }}
-            className="bg-transparent text-xs text-(--color-fg-muted) placeholder-neutral-600 outline-none flex-1 min-w-0"
+            className="min-w-0 flex-1 bg-transparent text-xs text-(--color-fg) placeholder:text-(--color-fg-subtle) outline-none"
           />
         </div>
       </div>
 
       {/* Row B: Dropdowns + Clear */}
-      <div className="flex items-center gap-1.5 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-1.5 px-3 py-2">
         {/* Status */}
         <FilterPill
           label="Status"
-          options={STATUS_OPTIONS}
+          options={statusOptions}
           active={Array.isArray(activeFilters.status) ? activeFilters.status as string[] : []}
           onToggle={v => toggle('status', v)}
-          counts={countsExcludingDim(allTasks, activeFilters, 'status')}
+          counts={statusCounts}
         />
 
         {/* Priority */}
@@ -412,7 +404,7 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
           options={PRIORITY_OPTIONS}
           active={Array.isArray(activeFilters.priority) ? activeFilters.priority as string[] : []}
           onToggle={v => toggle('priority', v)}
-          counts={countsExcludingDim(allTasks, activeFilters, 'priority')}
+          counts={priorityCounts}
         />
 
         {/* More filters button */}
@@ -423,16 +415,16 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
                 variant="secondary"
                 size="xs"
                 className={[
-                  'rounded-lg px-2.5 py-1.5',
+                  'rounded-md px-2.5 py-1.5',
                   filtersOpen || activeSecondaryDimCount > 0
-                    ? 'border-violet-500/70 text-violet-300 bg-violet-900/20'
-                    : 'border-(--color-border-strong)/50 text-(--color-fg-muted) hover:border-neutral-500 hover:text-(--color-fg-muted) bg-(--color-surface-hi)/60',
+                    ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text) hover:bg-(--color-accent-subtle)'
+                    : 'border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:border-(--color-border-strong) hover:text-(--color-fg)',
                 ].join(' ')}
               >
                 <Icon name="ListFilter" size="sm" className="h-3 w-3" />
                 <span>Filters</span>
                 {activeSecondaryDimCount > 0 && (
-                  <span className="bg-violet-500 text-white rounded-full px-1.5 text-[10px] font-semibold leading-4">
+                  <span className="rounded-sm bg-(--color-accent) px-1.5 text-2xs font-semibold leading-4 text-(--color-accent-fg)">
                     {activeSecondaryDimCount}
                   </span>
                 )}
@@ -444,11 +436,11 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
               </Button>
             </Popover.Trigger>
 
-            <Popover.Content align="start" className="rounded-xl border-(--color-border) bg-(--color-bg) p-0 shadow-2xl">
+            <Popover.Content align="start" className="p-0">
               <FiltersPopover
                 groups={groups}
                 activeFilters={activeFilters}
-                allTasks={allTasks}
+                allTasks={candidates}
                 onToggle={toggle}
               />
             </Popover.Content>
@@ -456,10 +448,10 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
         )}
 
         {/* Group by dropdown */}
-        <GroupByDropdown allTasks={allTasks} visibleTasks={visibleTasks} />
+        <GroupByDropdown allTasks={projectTasks} visibleTasks={visible} />
 
         {/* Clear all — shown if any filter or group is active */}
-        {(Object.values(activeFilters).some(v => Array.isArray(v) ? v.length > 0 : !!v) || groupByConfig !== null) && (
+        {(hasActiveFilters(activeFilters) || groupByConfig !== null) && (
           <Button
             variant="ghost"
             size="xs"
@@ -474,24 +466,67 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
 
       {/* Row 2: Active chips strip for secondary filters */}
       {secondaryActive.length > 0 && (
-        <div className="flex items-center gap-1.5 px-3 pb-2 overflow-x-auto scrollbar-none">
-          {secondaryActive.map(({ dim, value, cluster }) => (
+        <div className="flex items-center gap-1.5 overflow-x-auto px-3 pb-2 scrollbar-none">
+          {secondaryActive.map(({ dim, value }) => (
             <span
               key={`${dim}:${value}`}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border flex-shrink-0 ${CLUSTER_CHIP_COLORS[cluster] ?? CLUSTER_CHIP_COLORS['']}`}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-sm border px-2 py-0.5 text-xs ${CLUSTER_CHIP_CLASS}`}
             >
-              <span className="opacity-60">{dim}:</span>
-              <span className="max-w-32 truncate">{value}</span>
+              <span className="text-(--color-fg-subtle)">{dim}:</span>
+              <span className="max-w-32 truncate text-(--color-fg)">{value}</span>
               <IconButton
                 label={`Remove ${dim}:${value}`}
+                size="sm"
                 onClick={() => removeChip(dim, value)}
-                className="ml-0.5 opacity-60 hover:opacity-100 transition-opacity flex-shrink-0"
+                className="ml-0.5 h-5 w-5 shrink-0"
               >
                 <Icon name="X" size="sm" className="h-2.5 w-2.5" />
               </IconButton>
             </span>
           ))}
         </div>
+      )}
+
+      <ListNotices view={view} />
+    </div>
+  )
+}
+
+/** Says what is kept out of the list, with the control that brings it back. */
+function ListNotices({ view }: { view: TaskView }) {
+  const { state, setState } = useAppState()
+  const { hiddenByScope, systemCount } = view
+  const showSystem = state.systemItems === 'on'
+  if (hiddenByScope === 0 && systemCount === 0) return null
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 text-xs text-(--color-fg-subtle)">
+      {hiddenByScope > 0 && (
+        <span role="status" className="flex items-center gap-1.5">
+          {hiddenByScope} {hiddenByScope === 1 ? 'issue' : 'issues'} hidden by Workspace scope
+          <Button variant="link" size="xs" onClick={() => setState({ workspaceScope: 'off' })} className="h-auto p-0">
+            Show all
+          </Button>
+        </span>
+      )}
+      {systemCount > 0 && (
+        <Button
+          variant="ghost"
+          size="xs"
+          role="switch"
+          aria-checked={showSystem}
+          title="Gates, molecules, wisps, templates and other records Beads keeps for itself"
+          onClick={() => setState({ systemItems: showSystem ? undefined : 'on' })}
+          className="h-auto gap-1.5 border-0 px-0 py-0 font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg)"
+        >
+          <span
+            aria-hidden
+            className={`relative h-3 w-5 flex-shrink-0 rounded-full transition-colors ${showSystem ? 'bg-(--color-accent)' : 'bg-(--color-border-strong)'}`}
+          >
+            <span className={`absolute left-0.5 top-0.5 h-2 w-2 rounded-full bg-(--color-bg) transition-transform ${showSystem ? 'translate-x-2' : ''}`} />
+          </span>
+          Show system items ({systemCount})
+        </Button>
       )}
     </div>
   )
@@ -512,7 +547,7 @@ function FiltersPopover({
   onToggle,
 }: {
   groups: ReturnType<typeof detectDimensionGroups>
-  activeFilters: Record<string, string[] | string>
+  activeFilters: ActiveFilters
   allTasks: Task[]
   onToggle: (dim: string, value: string) => void
 }) {
@@ -530,7 +565,7 @@ function FiltersPopover({
           <div key={group.name || `ungrouped-${gi}`}>
             {group.name && (
               <div className="px-3 pt-2 pb-1">
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-(--color-fg-subtle)">
+                <span className="text-2xs font-medium text-(--color-fg-subtle)">
                   {group.name}
                 </span>
               </div>
@@ -594,21 +629,21 @@ function DimSection({
         ].join(' ')}
       >
         <div className="flex items-center gap-2">
-          <span className={`text-xs font-medium capitalize ${allDisabled ? 'text-(--color-fg-subtle)' : 'text-(--color-fg-muted)'}`}>
+          <span className={`text-xs font-medium capitalize ${allDisabled ? 'text-(--color-fg-faint)' : 'text-(--color-fg-muted)'}`}>
             {dim.key}
           </span>
           {active.length > 0 && (
-            <span className="text-[10px] bg-violet-500/20 text-violet-300 border border-violet-500/30 rounded-full px-1.5 leading-4">
+            <span className="rounded-sm border border-(--color-accent-border) bg-(--color-accent-subtle) px-1.5 text-2xs leading-4 text-(--color-accent-text)">
               {active.length}
             </span>
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-(--color-fg-subtle)">{totalCount}</span>
+          <span className="text-2xs text-(--color-fg-subtle)">{totalCount}</span>
           <Icon
             name="ChevronDown"
             size="sm"
-            className={`h-3 w-3 transition-all ${allDisabled ? 'text-neutral-700' : 'text-(--color-fg-subtle) group-hover:text-(--color-fg-muted)'} ${expanded ? 'rotate-180' : ''}`}
+            className={`h-3 w-3 transition-all ${allDisabled ? 'text-(--color-fg-faint)' : 'text-(--color-fg-subtle) group-hover:text-(--color-fg-muted)'} ${expanded ? 'rotate-180' : ''}`}
           />
         </div>
       </Button>
@@ -629,22 +664,22 @@ function DimSection({
                 className={[
                   'h-auto w-full justify-start gap-2 rounded-none border-0 px-4 py-1 font-normal',
                   disabled
-                    ? 'text-neutral-700 cursor-not-allowed opacity-50'
+                    ? 'cursor-default text-(--color-fg-faint)'
                     : isActive
-                      ? 'text-violet-300 hover:bg-violet-900/20'
-                      : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)/40',
+                      ? 'bg-(--color-accent-subtle) text-(--color-fg)'
+                      : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)',
                 ].join(' ')}
               >
                 <span className={[
-                  'w-3 h-3 rounded border flex items-center justify-center flex-shrink-0 transition-colors',
-                  isActive ? 'bg-violet-500 border-violet-500' : 'border-neutral-600',
+                  'flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border transition-colors',
+                  isActive ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)',
                 ].join(' ')}>
                   {isActive && (
-                    <Icon name="Check" size="sm" className="h-2 w-2 text-white" />
+                    <Icon name="Check" size="sm" className="h-2.5 w-2.5" />
                   )}
                 </span>
-                <span className="flex-1 truncate">{val}</span>
-                <span className={`text-[10px] tabular-nums ${count === 0 ? 'text-neutral-800' : 'text-(--color-fg-subtle)'}`}>
+                <span className="flex-1 truncate text-left">{val}</span>
+                <span className={`text-2xs tabular-nums ${count === 0 ? 'text-(--color-fg-faint)' : 'text-(--color-fg-subtle)'}`}>
                   {count}
                 </span>
               </Button>
@@ -672,34 +707,23 @@ function FilterPill({
   const [open, setOpen] = useState(false)
 
   const activeCount = active.length
-  const allDisabled = options.every(o => (counts[o.value] ?? 0) === 0 && !active.includes(o.value))
-
-  // Three-bucket sort: active first, then available (count > 0), then disabled
-  const sortedOptions = [
-    ...options.filter(o => active.includes(o.value)),
-    ...options.filter(o => !active.includes(o.value) && (counts[o.value] ?? 0) > 0),
-    ...options.filter(o => !active.includes(o.value) && (counts[o.value] ?? 0) === 0),
-  ]
 
   return (
-    <Popover.Root open={open && !allDisabled} onOpenChange={setOpen}>
+    <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
         <Button
           variant="secondary"
           size="xs"
-          disabled={allDisabled}
           className={[
-            'rounded-lg px-2.5 py-1.5',
-            allDisabled
-              ? 'border-(--color-border) text-(--color-fg-subtle) bg-(--color-surface-hi)/60 cursor-not-allowed opacity-50'
-              : activeCount
-                ? 'border-blue-500/70 text-blue-300 bg-blue-900/20'
-                : 'border-(--color-border-strong)/50 text-(--color-fg-muted) hover:border-neutral-500 hover:text-(--color-fg-muted) bg-(--color-surface-hi)/60',
+            'rounded-md px-2.5 py-1.5',
+            activeCount
+              ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text) hover:bg-(--color-accent-subtle)'
+              : 'border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:border-(--color-border-strong) hover:text-(--color-fg)',
           ].join(' ')}
         >
           <span>{label}</span>
           {activeCount > 0 && (
-            <span className="bg-blue-500 text-white rounded-full px-1.5 text-[10px] font-semibold leading-4">
+            <span className="rounded-sm bg-(--color-accent) px-1.5 text-2xs font-semibold leading-4 text-(--color-accent-fg)">
               {activeCount}
             </span>
           )}
@@ -711,38 +735,36 @@ function FilterPill({
         </Button>
       </Popover.Trigger>
 
-      <Popover.Content align="start" className="min-w-40 rounded-xl border-(--color-border) bg-(--color-bg) p-0 shadow-2xl">
+      <Popover.Content align="start" className="min-w-40 p-0">
         <div className="py-1.5">
-          {sortedOptions.map(opt => {
+          {options.map(opt => {
             const count = counts[opt.value] ?? 0
             const isActive = active.includes(opt.value)
-            const disabled = count === 0 && !isActive
             return (
               <Button
                 key={opt.value}
                 variant="ghost"
                 size="xs"
-                onClick={() => !disabled && onToggle(opt.value)}
-                disabled={disabled}
+                role="checkbox"
+                aria-checked={isActive}
+                onClick={() => onToggle(opt.value)}
                 className={[
                   'h-auto w-full justify-start gap-2 rounded-none border-0 px-3 py-1.5 font-normal',
-                  disabled
-                    ? 'text-neutral-700 cursor-not-allowed opacity-50'
-                    : isActive
-                      ? 'text-blue-300 hover:bg-blue-900/20'
-                      : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)/40',
+                  isActive
+                    ? 'bg-(--color-accent-subtle) text-(--color-fg)'
+                    : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi)',
                 ].join(' ')}
               >
                 <span className={[
-                  'w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0',
-                  isActive ? 'bg-blue-500 border-blue-500' : 'border-neutral-600',
+                  'flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border',
+                  isActive ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)',
                 ].join(' ')}>
                   {isActive && (
-                    <Icon name="Check" size="sm" className="h-2 w-2 text-white" />
+                    <Icon name="Check" size="sm" className="h-2.5 w-2.5" />
                   )}
                 </span>
-                <span className="flex-1 capitalize">{opt.label}</span>
-                <span className={`text-[10px] tabular-nums ${count === 0 ? 'text-neutral-700' : 'text-(--color-fg-subtle)'}`}>
+                <span className="flex-1 text-left">{opt.label}</span>
+                <span className={`text-2xs tabular-nums ${count === 0 ? 'text-(--color-fg-faint)' : 'text-(--color-fg-subtle)'}`}>
                   {count}
                 </span>
               </Button>

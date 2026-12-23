@@ -1,52 +1,49 @@
 import { useCallback, useEffect, useState } from 'react'
+import { DEFAULT_FILTERS, decodeHash, encodeHash, type AppHashState } from '../lib/hashState'
+import { activeTabForHash, useWorkspaceStore } from '../stores/workspace'
 
-export interface AppHashState {
-  view?: 'all' | 'focus' | 'ready' | 'health' | 'changes' | 'activity' | 'processes' | 'memory'
-  taskId?: string
-  processId?: string
-  activityKinds?: string
-  activityRange?: 'hour' | 'today' | 'week'
-  memoryNamespace?: string
-  impactSymbol?: string
-  filters?: Record<string, string[] | string>  // e.g. { branch: ['main', 'fix'], search: 'foo' }
-  groupBy?: string | null   // serialized GroupConfig, e.g. "field:status", "label:openspec", null
-  healthTab?: 'checks' | 'formulas' | 'sessions' | 'reviews'  // sub-tab within health view
-  workspaceScope?: 'off'  // omit from hash when 'on' (default); include as 'off' when disabled
+export type { AppHashState, OpenSpecState } from '../lib/hashState'
+
+/** WebKit refuses more than 100 address changes in a few seconds, as when an arrow key is held. */
+const FOLLOW_TAB_MS = 150
+
+function replaceHash(state: AppHashState, taskId: string | null) {
+  window.history.replaceState(null, '', '#' + encodeHash(state, taskId))
 }
-
-function encode(state: AppHashState): string {
-  return encodeURIComponent(JSON.stringify(state))
-}
-
-function decode(hash: string): AppHashState {
-  try {
-    const raw = hash.startsWith('#') ? hash.slice(1) : hash
-    return JSON.parse(decodeURIComponent(raw)) as AppHashState
-  } catch {
-    return {}
-  }
-}
-
-const DEFAULT_STATE: AppHashState = { filters: { status: ['open', 'in_progress'] } }
 
 export function useHashState(): [AppHashState, (patch: Partial<AppHashState>) => void] {
   const [state, setState] = useState<AppHashState>(() => {
     const hash = window.location.hash
-    if (!hash || hash === '#') return DEFAULT_STATE
-    return decode(hash)
+    if (!hash || hash === '#') return { filters: DEFAULT_FILTERS }
+    return decodeHash(hash).state
   })
 
-  // Sync to URL
+  // View state → URL. Each change is one step for the browser's back and forward.
   useEffect(() => {
-    const newHash = '#' + encode(state)
-    if (window.location.hash !== newHash) {
-      window.history.pushState(null, '', newHash)
-    }
+    const taskId = activeTabForHash(useWorkspaceStore.getState())
+    const current = decodeHash(window.location.hash)
+    if (!window.location.hash) replaceHash(state, taskId)
+    else if (encodeHash(current.state) !== encodeHash(state)) {
+      window.history.pushState(null, '', '#' + encodeHash(state, taskId))
+    } else if (current.taskId !== taskId) replaceHash(state, taskId)
   }, [state])
 
-  // Listen for popstate (back/forward)
+  // Active tab → URL, one way and without adding history entries.
   useEffect(() => {
-    const handler = () => setState(decode(window.location.hash))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const follow = () => {
+      timer = undefined
+      const taskId = activeTabForHash(useWorkspaceStore.getState())
+      const current = decodeHash(window.location.hash)
+      if (current.taskId !== taskId) replaceHash(current.state, taskId)
+    }
+    const unsubscribe = useWorkspaceStore.subscribe(() => { timer ??= setTimeout(follow, FOLLOW_TAB_MS) })
+    return () => { unsubscribe(); clearTimeout(timer) }
+  }, [])
+
+  // Browser back/forward
+  useEffect(() => {
+    const handler = () => setState(decodeHash(window.location.hash).state)
     window.addEventListener('popstate', handler)
     return () => window.removeEventListener('popstate', handler)
   }, [])

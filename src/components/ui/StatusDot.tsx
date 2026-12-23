@@ -1,23 +1,21 @@
 import { cn } from '../../lib/cn'
-import { STATUS_PALETTE } from '../../lib/palettes'
+import { resolveStatus } from '../../lib/palettes'
 
 interface StatusDotProps {
   status: string
   size?: 'sm' | 'md'
+  /** Kept for backwards compatibility; decorative glows are disabled per design foundations. */
   glow?: boolean
   className?: string
 }
 
-export function StatusDot({ status, size = 'sm', glow, className }: StatusDotProps) {
-  const palette = STATUS_PALETTE[status] ?? STATUS_PALETTE.open
-  const sizeClass = size === 'md' ? 'w-2.5 h-2.5' : 'w-1.5 h-1.5'
-  const glowClass = (glow ?? status === 'in_progress')
-    ? 'shadow-[0_0_6px_rgba(59,130,246,0.45)]'
-    : undefined
+export function StatusDot({ status, size = 'sm', className }: StatusDotProps) {
+  const { classes } = resolveStatus(status)
+  const sizeClass = size === 'md' ? 'h-2.5 w-2.5' : 'h-1.5 w-1.5'
   return (
     <span
       aria-hidden
-      className={cn('rounded-full flex-shrink-0', palette.dot, sizeClass, glowClass, className)}
+      className={cn('shrink-0 rounded-full', classes.dot, sizeClass, className)}
     />
   )
 }

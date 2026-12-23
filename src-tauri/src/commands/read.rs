@@ -1,13 +1,15 @@
 use crate::bd::api::BeadsDataSource;
+use crate::bd::snapshot::IssueSnapshot;
 use crate::commands::workers::{parse_worker_provenance, WorkerProvenance};
 use crate::db::pool::ProjectRegistry;
 use serde_json::Value;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 use tauri::State;
 
 // ── Data types ────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct Task {
     pub id: String,
     pub title: String,
@@ -17,8 +19,21 @@ pub struct Task {
     pub assignee: Option<String>,
     pub labels: Vec<String>,
     pub worker_provenance: Option<WorkerProvenance>,
+    /// True for records Beads and Gas City keep for themselves, not work items.
+    pub is_system: bool,
     pub created_at: String,
     pub updated_at: String,
+}
+
+/// One row of `bd ready`, with the reason Beads gives when it gives one.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct ReadyIssue {
+    pub task: Task,
+    pub reason: Option<String>,
+    /// Closed blockers that used to hold this issue back.
+    pub unblocked_by: Vec<String>,
+    /// Blocked issues that are waiting for this one.
+    pub unblocks: Vec<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -69,6 +84,43 @@ fn not_connected(project_path: &str) -> String {
 pub struct TasksResponse {
     pub tasks: Vec<Task>,
     pub total_count: u32,
+    pub revision: u32,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct TasksPageResponse {
+    pub tasks: Vec<Task>,
+    pub total_count: u32,
+    pub offset: u32,
+    pub limit: u32,
+    pub has_more: bool,
+    pub revision: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct TaskSummary {
+    pub id: String,
+    pub title: String,
+    pub status: String,
+    pub priority: i32,
+    pub task_type: String,
+    pub dependencies: Vec<String>,
+    pub dependents: Vec<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct TaskSummariesResponse {
+    pub revision: u32,
+    pub tasks: Vec<TaskSummary>,
+    pub missing: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct TaskCounts {
+    pub revision: u32,
+    pub total: u32,
+    pub by_status: BTreeMap<String, u32>,
+    pub by_priority: BTreeMap<i32, u32>,
 }
 
 pub(crate) fn string_field(value: &Value, field: &str) -> String {
@@ -99,6 +151,20 @@ pub(crate) fn issue_labels(value: &Value) -> Vec<String> {
     labels
 }
 
+/// Issue types used for coordination between agents rather than for work.
+const SYSTEM_TYPES: [&str; 9] = [
+    "gate", "molecule", "event", "message", "session", "convoy", "agent", "role", "rig",
+];
+
+fn is_system_issue(value: &Value) -> bool {
+    // Wisps are the ephemeral rows; templates are never worked on directly.
+    value["ephemeral"].as_bool() == Some(true)
+        || value["is_template"].as_bool() == Some(true)
+        || value["issue_type"]
+            .as_str()
+            .is_some_and(|kind| SYSTEM_TYPES.contains(&kind))
+}
+
 pub(crate) fn task_from_issue(value: &Value) -> Task {
     Task {
         id: string_field(value, "id"),
@@ -109,6 +175,7 @@ pub(crate) fn task_from_issue(value: &Value) -> Task {
         assignee: value["assignee"].as_str().map(ToOwned::to_owned),
         labels: issue_labels(value),
         worker_provenance: value["notes"].as_str().and_then(parse_worker_provenance),
+        is_system: is_system_issue(value),
         created_at: string_field(value, "created_at"),
         updated_at: string_field(value, "updated_at"),
     }
@@ -172,6 +239,106 @@ fn filter_tasks(
     TasksResponse {
         total_count: tasks.len() as u32,
         tasks,
+        revision: 0,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn page_tasks(
+    tasks: Vec<Task>,
+    filters: Option<TaskFilters>,
+    status_filter: Option<Vec<String>>,
+    label_filter: Option<Vec<String>>,
+    sort_col: Option<String>,
+    sort_dir: Option<String>,
+    offset: u32,
+    limit: u32,
+    revision: u32,
+) -> TasksPageResponse {
+    let filtered = filter_tasks(
+        tasks,
+        filters,
+        status_filter,
+        label_filter,
+        sort_col,
+        sort_dir,
+    );
+    let total = filtered.tasks.len();
+    let start = (offset as usize).min(total);
+    let end = start.saturating_add(limit as usize).min(total);
+    let page = filtered.tasks[start..end].to_vec();
+    let has_more = end < total;
+    TasksPageResponse {
+        tasks: page,
+        total_count: filtered.total_count,
+        offset,
+        limit,
+        has_more,
+        revision,
+    }
+}
+
+pub(crate) fn summaries_from_snapshot(
+    snapshot: &IssueSnapshot,
+    ids: &[String],
+) -> TaskSummariesResponse {
+    let mut seen = HashSet::new();
+    let mut tasks = Vec::new();
+    let mut missing = Vec::new();
+    for id in ids {
+        if !seen.insert(id.as_str()) {
+            continue;
+        }
+        let Some(row) = snapshot.get(id).filter(|row| !row.is_deleted()) else {
+            missing.push(id.clone());
+            continue;
+        };
+        let mut dependencies = Vec::new();
+        for link in &row.links {
+            if !dependencies.contains(&link.target) {
+                dependencies.push(link.target.clone());
+            }
+        }
+        let mut dependents = Vec::new();
+        for (dep_row, _) in snapshot.dependents(id) {
+            if !dep_row.is_deleted() && !dependents.contains(&dep_row.task.id) {
+                dependents.push(dep_row.task.id.clone());
+            }
+        }
+        tasks.push(TaskSummary {
+            id: row.task.id.clone(),
+            title: row.task.title.clone(),
+            status: row.task.status.clone(),
+            priority: row.task.priority,
+            task_type: row.task.task_type.clone(),
+            dependencies,
+            dependents,
+        });
+    }
+    TaskSummariesResponse {
+        revision: snapshot.revision,
+        tasks,
+        missing,
+    }
+}
+
+pub(crate) fn counts_from_snapshot(snapshot: &IssueSnapshot, labels: &[String]) -> TaskCounts {
+    let mut total: u32 = 0;
+    let mut by_status: BTreeMap<String, u32> = BTreeMap::new();
+    let mut by_priority: BTreeMap<i32, u32> = BTreeMap::new();
+    for row in snapshot.rows().filter(|row| !row.is_deleted()) {
+        if !labels.iter().all(|label| row.task.labels.contains(label)) {
+            continue;
+        }
+        total = total.saturating_add(1);
+        *by_status.entry(row.task.status.clone()).or_insert(0) += 1;
+        *by_priority.entry(row.task.priority).or_insert(0) += 1;
+    }
+    TaskCounts {
+        revision: snapshot.revision,
+        total,
+        by_status,
+        by_priority,
     }
 }
 
@@ -190,20 +357,144 @@ pub async fn list_tasks(
         .get(&project_path)
         .await
         .map_err(|_| not_connected(&project_path))?;
-    let tasks = source
-        .list_issues()
-        .await?
-        .iter()
-        .map(task_from_issue)
-        .collect();
-    Ok(filter_tasks(
+    let snapshot = source.snapshot().await?;
+    let tasks = snapshot.rows().map(|row| row.task.clone()).collect();
+    let mut response = filter_tasks(
         tasks,
         filters,
         status_filter,
         label_filter,
         sort_col,
         sort_dir,
+    );
+    response.revision = snapshot.revision;
+    Ok(response)
+}
+
+#[tauri::command]
+#[specta::specta]
+#[allow(clippy::too_many_arguments)]
+pub async fn list_tasks_page(
+    project_path: String,
+    filters: Option<TaskFilters>,
+    status_filter: Option<Vec<String>>,
+    label_filter: Option<Vec<String>>,
+    sort_col: Option<String>,
+    sort_dir: Option<String>,
+    offset: u32,
+    limit: u32,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<TasksPageResponse, String> {
+    let source = registry
+        .get(&project_path)
+        .await
+        .map_err(|_| not_connected(&project_path))?;
+    let snapshot = source.snapshot().await?;
+    let tasks = snapshot.rows().map(|row| row.task.clone()).collect();
+    Ok(page_tasks(
+        tasks,
+        filters,
+        status_filter,
+        label_filter,
+        sort_col,
+        sort_dir,
+        offset,
+        limit,
+        snapshot.revision,
     ))
+}
+
+fn ready_issues(ready: &[Value], blocked: &[Value]) -> Vec<ReadyIssue> {
+    let mut unblocks: HashMap<&str, Vec<String>> = HashMap::new();
+    for issue in blocked {
+        for blocker in issue["blocked_by"].as_array().into_iter().flatten() {
+            if let Some(id) = blocker["id"].as_str() {
+                unblocks
+                    .entry(id)
+                    .or_default()
+                    .push(string_field(issue, "id"));
+            }
+        }
+    }
+    ready
+        .iter()
+        .map(|issue| {
+            let task = task_from_issue(issue);
+            ReadyIssue {
+                reason: issue["reason"].as_str().map(ToOwned::to_owned),
+                unblocked_by: issue["resolved_blockers"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .map(ToOwned::to_owned)
+                    .collect(),
+                unblocks: unblocks.remove(task.id.as_str()).unwrap_or_default(),
+                task,
+            }
+        })
+        .collect()
+}
+
+/// Issues Beads itself considers ready to start.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_ready_issues(
+    project_path: String,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<Vec<ReadyIssue>, String> {
+    let source = registry
+        .get(&project_path)
+        .await
+        .map_err(|_| not_connected(&project_path))?;
+    let (ready, blocked) = source.ready_explained().await?;
+    Ok(ready_issues(&ready, &blocked))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn get_task_summaries(
+    project_path: String,
+    ids: Vec<String>,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<TaskSummariesResponse, String> {
+    let source = registry
+        .get(&project_path)
+        .await
+        .map_err(|_| not_connected(&project_path))?;
+    let snapshot = source.snapshot().await?;
+    Ok(summaries_from_snapshot(&snapshot, &ids))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn get_task_counts(
+    project_path: String,
+    labels: Option<Vec<String>>,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<TaskCounts, String> {
+    let source = registry
+        .get(&project_path)
+        .await
+        .map_err(|_| not_connected(&project_path))?;
+    let snapshot = source.snapshot().await?;
+    Ok(counts_from_snapshot(
+        &snapshot,
+        labels.as_deref().unwrap_or(&[]),
+    ))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn get_issue_revision(
+    project_path: String,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<u32, String> {
+    let source = registry
+        .get(&project_path)
+        .await
+        .map_err(|_| not_connected(&project_path))?;
+    Ok(source.check_for_changes().await?.revision)
 }
 
 pub(crate) fn dependency_ids(edges: &[Value], issue_id: &str) -> (Vec<String>, Vec<String>) {
@@ -294,19 +585,16 @@ fn fuzzy_match(haystack: &str, needle: &str) -> bool {
     true
 }
 
-fn search_issue_values(issues: &[Value], query: &str) -> Vec<SearchResult> {
+fn best_matches<'a>(tasks: impl Iterator<Item = &'a Task>, query: &str) -> Vec<SearchResult> {
     if query.trim().is_empty() {
         return Vec::new();
     }
     let q = query.to_lowercase();
-    let mut results: Vec<_> = issues
-        .iter()
-        .filter(|v| v["status"] != "deleted")
-        .filter_map(|issue| {
-            let id = string_field(issue, "id");
-            let title = string_field(issue, "title");
-            let id_lower = id.to_lowercase();
-            let title_lower = title.to_lowercase();
+    let mut results: Vec<_> = tasks
+        .filter(|task| task.status != "deleted")
+        .filter_map(|task| {
+            let id_lower = task.id.to_lowercase();
+            let title_lower = task.title.to_lowercase();
             let score = if id_lower == q || title_lower == q {
                 100
             } else if id_lower.starts_with(&q) || title_lower.starts_with(&q) {
@@ -319,9 +607,9 @@ fn search_issue_values(issues: &[Value], query: &str) -> Vec<SearchResult> {
                 return None;
             };
             Some(SearchResult {
-                id,
-                title,
-                status: string_field(issue, "status"),
+                id: task.id.clone(),
+                title: task.title.clone(),
+                status: task.status.clone(),
                 score,
             })
         })
@@ -345,7 +633,8 @@ pub async fn search_tasks(
         .get(&project_path)
         .await
         .map_err(|_| not_connected(&project_path))?;
-    Ok(search_issue_values(&source.list_issues().await?, &query))
+    let snapshot = source.snapshot().await?;
+    Ok(best_matches(snapshot.rows().map(|row| &row.task), &query))
 }
 
 fn value_text(value: &Value) -> Option<String> {
@@ -554,6 +843,95 @@ mod tests {
         );
     }
 
+    /// The frontend tests run on what these commands really return for the recorded
+    /// issues. Set UPDATE_FIXTURES=1 to write the file again after a change here.
+    #[test]
+    fn frontend_fixture_is_what_the_commands_return() {
+        let list = fixture(include_str!("../../tests/fixtures/beads/list-all.json"));
+        let explain = fixture(include_str!(
+            "../../tests/fixtures/beads/ready-explain.json"
+        ));
+        let tasks: Vec<_> = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(task_from_issue)
+            .collect();
+        let expected = json!({
+            "tasks": tasks,
+            "ready": ready_issues(
+                explain["ready"].as_array().unwrap(),
+                explain["blocked"].as_array().unwrap(),
+            ),
+        });
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../src/test/fixtures/harbor.json");
+        if std::env::var_os("UPDATE_FIXTURES").is_some() {
+            let text = serde_json::to_string_pretty(&expected).unwrap() + "\n";
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, text).unwrap();
+        }
+        assert_eq!(fixture(&std::fs::read_to_string(&path).unwrap()), expected);
+    }
+
+    fn fixture(text: &str) -> Value {
+        serde_json::from_str(text).unwrap()
+    }
+
+    #[test]
+    fn system_records_are_marked_in_a_real_ledger() {
+        let list = fixture(include_str!("../../tests/fixtures/beads/list-all.json"));
+        let (system, work): (Vec<_>, Vec<_>) = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(task_from_issue)
+            .partition(|task| task.is_system);
+        assert_eq!(system.len(), 9);
+        assert!(work.iter().all(|task| !task.id.contains("wisp")));
+        // The steps of a poured molecule are real work; only its bookkeeping is hidden.
+        assert!(work.iter().any(|task| task.title == "Design dock"));
+        assert_eq!(work.len(), 12);
+    }
+
+    #[test]
+    fn templates_and_agent_records_are_system_items() {
+        for issue in [
+            json!({"id":"a","issue_type":"epic","is_template":true}),
+            json!({"id":"b","issue_type":"session"}),
+            json!({"id":"c","issue_type":"convoy"}),
+            json!({"id":"d","issue_type":"agent"}),
+        ] {
+            assert!(task_from_issue(&issue).is_system, "{issue}");
+        }
+        assert!(!task_from_issue(&json!({"id":"e","issue_type":"decision"})).is_system);
+        assert!(!task_from_issue(&json!({"id":"f"})).is_system);
+    }
+
+    #[test]
+    fn ready_rows_carry_reasons_resolved_blockers_and_waiting_issues() {
+        let explain = fixture(include_str!(
+            "../../tests/fixtures/beads/ready-explain.json"
+        ));
+        let rows = ready_issues(
+            explain["ready"].as_array().unwrap(),
+            explain["blocked"].as_array().unwrap(),
+        );
+        let by_title = |title: &str| rows.iter().find(|row| row.task.title == title).unwrap();
+        let scheduler = by_title("Dock scheduler accepts overlapping berths");
+        assert_eq!(
+            scheduler.reason.as_deref(),
+            Some("no blocking dependencies")
+        );
+        assert_eq!(scheduler.unblocks, ["harbor-yrh", "harbor-hpn"]);
+        let plan = by_title("Print berth plan");
+        assert_eq!(plan.unblocked_by, ["harbor-bdz"]);
+        assert!(plan.unblocks.is_empty());
+        assert!(!rows
+            .iter()
+            .any(|row| row.task.title == "Berth conflict report"));
+    }
+
     #[test]
     fn snapshot_filter_uses_status_or_labels_and_and_descending_priority_with_ties() {
         let issues = json!([
@@ -644,13 +1022,14 @@ mod tests {
             json!({"id":"B-sub","title":"A needle here","status":"open"}),
             json!({"id":"B-fuzzy","title":"n e e d l e","status":"open"}),
         ]);
-        let results = search_issue_values(&issues, "needle");
+        let tasks: Vec<_> = issues.iter().map(task_from_issue).collect();
+        let results = best_matches(tasks.iter(), "needle");
         assert_eq!(
             results.iter().map(|r| r.score).collect::<Vec<_>>(),
             [100, 80, 60, 40]
         );
         assert_eq!(results[0].status, "closed");
-        assert!(search_issue_values(&issues, "  ").is_empty());
+        assert!(best_matches(tasks.iter(), "  ").is_empty());
     }
 
     #[test]
@@ -701,5 +1080,93 @@ mod tests {
         assert_eq!(history.len(), 2);
         assert_eq!(history[0].new_value.as_deref(), Some("open"));
         assert_eq!(history[1].id, "event-close-status");
+    }
+
+    #[test]
+    fn list_tasks_page_filters_and_sorts_before_slicing() {
+        let rows = json!([
+            {"id":"B-1","title":"Alpha","status":"open","priority":2,"created_at":"2026-12-20T00:00:00Z"},
+            {"id":"B-2","title":"Beta","status":"closed","priority":1,"created_at":"2026-12-21T00:00:00Z"},
+            {"id":"B-3","title":"Gamma","status":"open","priority":0,"created_at":"2026-12-22T00:00:00Z"},
+            {"id":"B-4","title":"Delta","status":"open","priority":1,"created_at":"2026-12-23T00:00:00Z"},
+            {"id":"B-5","title":"Epsilon","status":"deleted","priority":0,"created_at":"2026-12-24T00:00:00Z"}
+        ]);
+        let snapshot = IssueSnapshot::from_values(rows.as_array().unwrap());
+        let tasks: Vec<Task> = snapshot.rows().map(|r| r.task.clone()).collect();
+
+        // Filter to open only, sort priority asc (B-3 P0, B-4 P1, B-1 P2), page offset=1 limit=1 -> B-4
+        let page = page_tasks(
+            tasks.clone(),
+            None,
+            Some(vec!["open".into()]),
+            None,
+            Some("priority".into()),
+            Some("asc".into()),
+            1,
+            1,
+            snapshot.revision,
+        );
+        assert_eq!(page.total_count, 3);
+        assert_eq!(page.tasks.len(), 1);
+        assert_eq!(page.tasks[0].id, "B-4");
+        assert!(page.has_more);
+        assert_eq!(page.revision, snapshot.revision);
+
+        let last_page = page_tasks(
+            tasks,
+            None,
+            Some(vec!["open".into()]),
+            None,
+            Some("priority".into()),
+            Some("asc".into()),
+            2,
+            5,
+            snapshot.revision,
+        );
+        assert_eq!(last_page.tasks.len(), 1);
+        assert_eq!(last_page.tasks[0].id, "B-1");
+        assert!(!last_page.has_more);
+    }
+
+    #[test]
+    fn summaries_and_unfiltered_counts_read_from_snapshot_including_p0_and_deferred() {
+        let rows = json!([
+            {"id":"B-0","title":"Urgent","status":"open","priority":0,"issue_type":"bug","labels":["repo:demo"],
+                "dependencies":[{"issue_id":"B-0","depends_on_id":"B-2","type":"blocks"}]},
+            {"id":"B-1","title":"Deferred","status":"deferred","priority":2,"issue_type":"task","labels":["repo:demo"],
+                "dependencies":[{"issue_id":"B-1","depends_on_id":"B-0","type":"blocks"}]},
+            {"id":"B-2","title":"Closed","status":"closed","priority":3,"issue_type":"task","labels":["repo:other"]},
+            {"id":"B-del","title":"Gone","status":"deleted","priority":1,"issue_type":"task","labels":["repo:demo"]}
+        ]);
+        let snapshot = IssueSnapshot::from_values(rows.as_array().unwrap());
+
+        let summaries = summaries_from_snapshot(
+            &snapshot,
+            &[
+                "B-0".into(),
+                "B-0".into(),
+                "B-del".into(),
+                "B-missing".into(),
+            ],
+        );
+        assert_eq!(summaries.revision, snapshot.revision);
+        assert_eq!(summaries.tasks.len(), 1);
+        assert_eq!(summaries.tasks[0].id, "B-0");
+        assert_eq!(summaries.tasks[0].dependencies, ["B-2"]);
+        assert_eq!(summaries.tasks[0].dependents, ["B-1"]);
+        assert_eq!(summaries.missing, ["B-del", "B-missing"]);
+
+        let all_counts = counts_from_snapshot(&snapshot, &[]);
+        assert_eq!(all_counts.total, 3);
+        assert_eq!(all_counts.by_status.get("open"), Some(&1));
+        assert_eq!(all_counts.by_status.get("deferred"), Some(&1));
+        assert_eq!(all_counts.by_status.get("closed"), Some(&1));
+        assert_eq!(all_counts.by_priority.get(&0), Some(&1));
+        assert_eq!(all_counts.by_priority.get(&2), Some(&1));
+        assert_eq!(all_counts.by_priority.get(&3), Some(&1));
+
+        let scoped_counts = counts_from_snapshot(&snapshot, &["repo:demo".into()]);
+        assert_eq!(scoped_counts.total, 2);
+        assert_eq!(scoped_counts.by_status.get("closed"), None);
     }
 }

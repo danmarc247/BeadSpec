@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
-import { invalidateProjectData } from './projectInvalidation'
+import { invalidateChangedTasks, invalidateProjectData } from './projectInvalidation'
 
 describe('project reconciliation', () => {
-  it('refreshes issue-derived caches and preserves another project and unrelated state', async () => {
+  it('refreshes all Beads and OpenSpec caches and preserves another project and unrelated state', async () => {
     const client = new QueryClient()
-    const families = ['tasks', 'task', 'task-history', 'doltHistory', 'lineage-deps', 'lineage-dependents', 'dep-graph', 'epicSnapshot', 'epicChildren', 'openspec-beads-progress', 'openspec-dependencies', 'openspec-progress', 'openspec-changes', 'openspec-artifact', 'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'search', 'breadcrumb-titles', 'human-queue']
+    const families = [
+      'tasks', 'ready', 'task', 'task-history', 'doltHistory', 'task-summaries', 'task-counts', 'store-health',
+      'lineage-deps', 'lineage-dependents', 'dep-graph', 'epicSnapshot', 'epicChildren',
+      'ready-issues', 'progress-dashboard', 'reviews',
+      'openspec-change-summaries', 'openspec-beads-progress', 'openspec-dependencies', 'openspec-progress',
+      'openspec-changes', 'openspec-artifact', 'openspec-doc', 'openspec-specs',
+      'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'search', 'breadcrumb-titles', 'human-queue',
+    ]
     for (const family of families) {
       client.setQueryData([family, '/one', 'issue'], 'cached')
       client.setQueryData([family, '/two', 'issue'], 'cached')
@@ -17,5 +24,24 @@ describe('project reconciliation', () => {
       expect(client.getQueryState([family, '/two', 'issue'])?.isInvalidated, family).toBe(false)
     }
     expect(client.getQueryState(['ruflo-memory'])?.isInvalidated).toBe(false)
+  })
+
+  it('invalidates only the changed per-task detail caches on tasks_changed', async () => {
+    const client = new QueryClient()
+    client.setQueryData(['task', '/one', 'B-1'], 'cached')
+    client.setQueryData(['task', '/one', 'B-2'], 'cached')
+    client.setQueryData(['task-history', '/one', 'B-1'], 'cached')
+    client.setQueryData(['task-history', '/one', 'B-2'], 'cached')
+    client.setQueryData(['tasks', '/one'], 'cached')
+    client.setQueryData(['openspec-change-summaries', '/one'], 'cached')
+
+    await invalidateChangedTasks(client, '/one', ['B-1'])
+
+    expect(client.getQueryState(['task', '/one', 'B-1'])?.isInvalidated).toBe(true)
+    expect(client.getQueryState(['task', '/one', 'B-2'])?.isInvalidated).toBe(false)
+    expect(client.getQueryState(['task-history', '/one', 'B-1'])?.isInvalidated).toBe(true)
+    expect(client.getQueryState(['task-history', '/one', 'B-2'])?.isInvalidated).toBe(false)
+    expect(client.getQueryState(['tasks', '/one'])?.isInvalidated).toBe(true)
+    expect(client.getQueryState(['openspec-change-summaries', '/one'])?.isInvalidated).toBe(true)
   })
 })

@@ -8,18 +8,19 @@ export function ToastContainer() {
   const remove = useToastStore(s => s.remove)
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none">
+    <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-88 max-w-[calc(100vw-2rem)] flex-col gap-2">
       {toasts.map(t => (
         <div
           key={t.id}
+          role="status"
+          aria-live="polite"
           className={clsx(
             'pointer-events-auto flex items-center gap-3',
-            'bg-(--color-surface-hi) border border-(--color-border-strong) text-(--color-fg) text-sm',
-            'px-4 py-2.5 rounded-lg shadow-xl transition-all',
-            'motion-reduce:animate-none motion-reduce:transition-none',
+            'rounded-lg border border-(--color-border) bg-(--color-surface-raised) px-3.5 py-2.5 text-sm text-(--color-fg) shadow-(--shadow-popover)',
+            'transition-all motion-reduce:animate-none motion-reduce:transition-none',
             t.dismissing
-              ? 'animate-out slide-out-to-bottom-2 fade-out-0 duration-150'
-              : 'animate-in slide-in-from-bottom-2 fade-in-0 duration-200',
+              ? 'animate-out slide-out-to-bottom-2 fade-out-0 duration-(--dur-2)'
+              : 'animate-in slide-in-from-bottom-2 fade-in-0 duration-(--dur-2)',
           )}
         >
           <span className="flex-1">{t.message}</span>
@@ -27,7 +28,7 @@ export function ToastContainer() {
             <Button
               variant="link"
               size="xs"
-              className="h-auto text-blue-400 hover:text-blue-300"
+              className="h-auto"
               onClick={() => { t.undoFn?.(); remove(t.id) }}
             >
               Undo
@@ -37,7 +38,7 @@ export function ToastContainer() {
             variant="ghost"
             size="xs"
             aria-label="Dismiss notification"
-            className="h-auto border-0 px-1 text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
+            className="h-6 w-6 border-0 p-0 text-(--color-fg-subtle) hover:text-(--color-fg)"
             onClick={() => remove(t.id)}
           >
             <Icon name="X" size="sm" />

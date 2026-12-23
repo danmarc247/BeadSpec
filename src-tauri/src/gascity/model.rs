@@ -1,0 +1,421 @@
+//! UI-ready shapes returned by the Gas City commands.
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+/// What we know about a city without starting anything.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CityState {
+    /// The supervisor's API lists the city as running.
+    Running,
+    /// The supervisor knows the city and is still bringing it up.
+    Starting,
+    /// The supervisor is up, but this city is not running in it.
+    Stopped,
+    SupervisorOff,
+    /// `gc` reports a supervisor process, but its API does not answer.
+    ApiUnreachable,
+    /// A city on an SSH host. The API is not reachable from here.
+    Remote,
+    /// The city folder, or its `city.toml`, no longer exists.
+    Missing,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CitySource {
+    /// Live data from the supervisor's HTTP API.
+    Api,
+    /// Output of `gc` commands.
+    Cli,
+    /// Configuration and log files only.
+    Files,
+}
+
+/// Where an answer came from and how complete it is.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct SectionInfo {
+    pub city_name: String,
+    pub city_path: String,
+    pub state: CityState,
+    pub source: CitySource,
+    /// Something could not be read. Missing values are unknown, not zero.
+    pub partial: bool,
+    pub problems: Vec<String>,
+    /// More data exists, but reading it would start database servers.
+    pub needs_details: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
+pub struct GcInstall {
+    pub found: bool,
+    pub path: Option<String>,
+    pub version: Option<String>,
+    /// Why a `gc` on PATH was not accepted, such as Graphviz's tool of the same name.
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ProjectRole {
+    City,
+    /// A folder inside a city that is not one of its rigs.
+    InsideCity,
+    Rig,
+    None,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct CityMatch {
+    pub city_name: String,
+    pub city_path: String,
+    pub rig_name: Option<String>,
+    /// Listed in the machine's city registry. `gc stop` removes a city from it.
+    pub registered: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct GasCityContext {
+    pub project_path: String,
+    pub remote: bool,
+    pub role: ProjectRole,
+    /// More than one entry means the project belongs to several cities.
+    pub matches: Vec<CityMatch>,
+    pub problems: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct SupervisorInfo {
+    /// `None` when neither the API nor `gc` could tell.
+    pub running: Option<bool>,
+    pub version: Option<String>,
+    pub dashboard_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityRig {
+    pub name: String,
+    /// `None` when the city names the rig but has no folder for it on this machine.
+    pub path: Option<String>,
+    pub exists: bool,
+    pub has_beads: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CitySummary {
+    pub name: String,
+    pub path: String,
+    pub registered: bool,
+    pub state: CityState,
+    pub rigs: Vec<CityRig>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct GasCityList {
+    pub gc: GcInstall,
+    pub supervisor: SupervisorInfo,
+    pub cities: Vec<CitySummary>,
+    pub truncated: bool,
+    pub problems: Vec<String>,
+}
+
+/// An issue and the project it can be opened in.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct BeadLink {
+    pub id: String,
+    pub title: Option<String>,
+    pub status: Option<String>,
+    pub issue_type: Option<String>,
+    pub project_path: Option<String>,
+    pub rig: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct AgentCounts {
+    pub running: u32,
+    pub total: u32,
+    pub suspended: Option<u32>,
+    pub quarantined: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct WorkCounts {
+    pub ready: u32,
+    pub in_progress: u32,
+    pub open: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct WorkingItem {
+    pub bead: BeadLink,
+    pub assignee: String,
+    pub agent_name: Option<String>,
+    /// Whether the assignee is a session that runs now. `None` when the sessions
+    /// could not be read.
+    pub live: Option<bool>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum AttentionKind {
+    Mail,
+    Question,
+    Claim,
+    Order,
+    Run,
+    Agent,
+    Rig,
+    Health,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct AttentionItem {
+    pub kind: AttentionKind,
+    pub title: String,
+    pub detail: Option<String>,
+    pub bead: Option<BeadLink>,
+    pub at: Option<String>,
+    /// Session, mail, order or rig that commands for this item refer to.
+    pub target: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityOverview {
+    pub info: SectionInfo,
+    pub version: Option<String>,
+    pub uptime_seconds: Option<u32>,
+    pub suspended: bool,
+    pub agents: Option<AgentCounts>,
+    pub work: Option<WorkCounts>,
+    pub unread_mail: Option<u32>,
+    pub rig_count: u32,
+    pub working: Vec<WorkingItem>,
+    pub working_total: u32,
+    pub needs_you: Vec<AttentionItem>,
+    pub needs_you_total: u32,
+    pub stuck: Vec<AttentionItem>,
+    pub stuck_total: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentState {
+    Working,
+    Idle,
+    Stopped,
+    Suspended,
+    Quarantined,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct AgentRow {
+    pub name: String,
+    pub rig: Option<String>,
+    pub pool: Option<String>,
+    pub scale: Option<String>,
+    pub provider: Option<String>,
+    pub description: Option<String>,
+    pub state: AgentState,
+    /// Supplied by Gas City itself, not one of the user's agents.
+    pub housekeeping: bool,
+    pub session: Option<SessionRow>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct SessionRow {
+    pub id: String,
+    pub session_name: Option<String>,
+    pub title: Option<String>,
+    pub alias: Option<String>,
+    pub agent: Option<String>,
+    pub rig: Option<String>,
+    pub provider: Option<String>,
+    pub state: String,
+    pub live: bool,
+    pub attached: bool,
+    pub last_active: Option<String>,
+    pub active_bead: Option<BeadLink>,
+    /// Kind of question the session waits on, such as `tool-approval`.
+    pub waiting_for: Option<String>,
+    pub bead: BeadLink,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityAgents {
+    pub info: SectionInfo,
+    pub agents: Vec<AgentRow>,
+    /// Sessions that do not belong to a listed agent.
+    pub other_sessions: Vec<SessionRow>,
+    pub total: u32,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct RigRow {
+    pub name: String,
+    pub path: Option<String>,
+    pub prefix: Option<String>,
+    pub default_branch: Option<String>,
+    /// The city's own entry (HQ), not a project.
+    pub hq: bool,
+    pub suspended: Option<bool>,
+    pub exists: bool,
+    pub has_beads: bool,
+    pub agents_running: Option<u32>,
+    pub agents_total: Option<u32>,
+    pub also_in: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityRigs {
+    pub info: SectionInfo,
+    pub rigs: Vec<RigRow>,
+    pub total: u32,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct ConvoyRow {
+    pub bead: BeadLink,
+    pub closed: Option<u32>,
+    pub total: u32,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityConvoys {
+    pub info: SectionInfo,
+    pub convoys: Vec<ConvoyRow>,
+    pub total: u32,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct ConvoyMember {
+    pub bead: BeadLink,
+    pub assignee: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct ConvoyDetail {
+    pub info: SectionInfo,
+    pub bead: BeadLink,
+    pub closed: Option<u32>,
+    pub total: Option<u32>,
+    pub members: Vec<ConvoyMember>,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct OrderRow {
+    pub name: String,
+    pub description: Option<String>,
+    pub rig: Option<String>,
+    /// `formula` or `exec`.
+    pub kind: Option<String>,
+    pub formula: Option<String>,
+    pub trigger: Option<String>,
+    /// Interval, cron schedule, event name or check command, by trigger.
+    pub when: Option<String>,
+    pub enabled: bool,
+    /// Comes from an imported pack instead of the city's own `orders/` folder.
+    pub from_pack: bool,
+    pub due: Option<bool>,
+    pub reason: Option<String>,
+    pub last_run: Option<String>,
+    pub last_outcome: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityOrders {
+    pub info: SectionInfo,
+    pub orders: Vec<OrderRow>,
+    pub total: u32,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct MailRow {
+    pub bead: BeadLink,
+    pub from: String,
+    pub to: String,
+    pub subject: String,
+    pub body: String,
+    pub created_at: Option<String>,
+    pub read: bool,
+    pub for_you: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityMail {
+    pub info: SectionInfo,
+    pub messages: Vec<MailRow>,
+    /// Only your own mail could be read, not mail between agents.
+    pub only_yours: bool,
+    pub total: u32,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityEventRow {
+    pub key: String,
+    pub at: Option<String>,
+    pub kind: String,
+    pub actor: Option<String>,
+    pub subject: Option<String>,
+    pub detail: Option<String>,
+    pub failure: bool,
+    pub bead: Option<BeadLink>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityActivity {
+    pub info: SectionInfo,
+    pub events: Vec<CityEventRow>,
+    /// Routine events left out of `events`.
+    pub hidden: u32,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
+pub struct UsageWindow {
+    pub model_calls: u32,
+    pub input_tokens: f64,
+    pub output_tokens: f64,
+    pub cache_tokens: f64,
+    pub compute_seconds: f64,
+    pub cost_usd: f64,
+    /// Calls with no known price. The cost leaves them out.
+    pub unpriced: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityUsage {
+    pub info: SectionInfo,
+    pub available: bool,
+    pub today: Option<UsageWindow>,
+    pub last_24h: Option<UsageWindow>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct RunRow {
+    pub bead: BeadLink,
+    pub formula: Option<String>,
+    pub status: String,
+    pub target: Option<String>,
+    pub started_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityRuns {
+    pub info: SectionInfo,
+    pub available: bool,
+    pub runs: Vec<RunRow>,
+    pub total: u32,
+    pub truncated: bool,
+}

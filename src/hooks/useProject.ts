@@ -32,9 +32,12 @@ interface ProjectState {
   activeProjectId: string | null
   workspaceContext: WorkspaceContext | null
   connecting: ConnectingState | null
+  /** Whether the project menu in the top bar is open. */
+  switcherOpen: boolean
   setActiveProject: (path: string | null, projectId?: string | null) => void
   setWorkspaceContext: (ctx: WorkspaceContext | null) => void
   setConnecting: (state: ConnectingState | null) => void
+  setSwitcherOpen: (open: boolean) => void
 }
 
 export const useProjectStore = create<ProjectState>((set) => ({
@@ -42,6 +45,7 @@ export const useProjectStore = create<ProjectState>((set) => ({
   activeProjectId: null,
   workspaceContext: null,
   connecting: null,
+  switcherOpen: false,
   setActiveProject: (path, projectId = null) => {
     set({ activeProject: path, activeProjectId: projectId })
     saveActiveProject(path)
@@ -49,6 +53,7 @@ export const useProjectStore = create<ProjectState>((set) => ({
   },
   setWorkspaceContext: (ctx) => set({ workspaceContext: ctx }),
   setConnecting: (state) => set({ connecting: state }),
+  setSwitcherOpen: (open) => set({ switcherOpen: open }),
 }))
 
 export function useActiveProject() {

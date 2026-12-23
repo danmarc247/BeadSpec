@@ -2,7 +2,8 @@ import { useEffect, useState, useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { importChangeToBeads } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
-import { useAppState } from '../../contexts/HashStateContext'
+import { invalidateProjectData } from '../../hooks/projectInvalidation'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import type { CommandOutput } from '../../bindings'
 import { IconButton } from '../ui/IconButton'
 import type { Task } from '../../bindings'
@@ -25,7 +26,7 @@ type ModalState =
 export function ImportModal({ changeName, changeSlug, onClose, allTasks }: ImportModalProps) {
   const project = useActiveProject()
   const queryClient = useQueryClient()
-  const { setState } = useAppState()
+  const { openTask } = useOpenTask()
   const [modalState, setModalState] = useState<ModalState>({ phase: 'running' })
 
   const runImport = useCallback(async () => {
@@ -38,7 +39,7 @@ export function ImportModal({ changeName, changeSlug, onClose, allTasks }: Impor
       const output = await importChangeToBeads(project, changeName)
       if (output.exit_code === 0) {
         await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ['tasks', project] }),
+          invalidateProjectData(queryClient, project),
           queryClient.invalidateQueries({ queryKey: ['openspec-beads-progress', project, changeSlug] }),
         ])
         setModalState({ phase: 'success', output })
@@ -67,7 +68,7 @@ export function ImportModal({ changeName, changeSlug, onClose, allTasks }: Impor
 
   function goToEpic() {
     if (epic) {
-      setState({ view: 'all', taskId: epic.id })
+      openTask(epic.id)
     }
     onClose()
   }

@@ -63,33 +63,67 @@ describe('groupTasks — field: status', () => {
     expect(result.find(s => s.key === 'in_progress')!.tasks).toEqual([IN_PROGRESS_TASK])
     expect(result.find(s => s.key === 'blocked')!.tasks).toEqual([BLOCKED_TASK])
   })
+
+  it('preserves extra statuses such as deferred instead of dropping them', () => {
+    const deferred = makeTask({ id: 't5', title: 'Deferred', status: 'deferred', priority: 2 })
+    const result = groupTasks([OPEN_TASK, deferred], { type: 'field', field: 'status' })
+    expect(result.map(s => s.key)).toEqual(['open', 'in_progress', 'blocked', 'deferred', 'closed'])
+    expect(result.find(s => s.key === 'deferred')!.tasks).toEqual([deferred])
+  })
+})
+
+describe('groupTasks — nothing is dropped', () => {
+  const odd = [
+    makeTask({ id: 'd', title: 'Deferred', status: 'deferred', priority: 0 }),
+    makeTask({ id: 'c', title: 'Custom', status: 'in_review', priority: 9 }),
+    OPEN_TASK,
+  ]
+
+  it('gives other Beads statuses a section and custom ones "Other"', () => {
+    const result = groupTasks(odd, { type: 'field', field: 'status' })
+    expect(result.map(s => [s.label, s.tasks.length])).toEqual([
+      ['Open', 1], ['In Progress', 0], ['Blocked', 0], ['Deferred', 1], ['Closed', 0], ['Other', 1],
+    ])
+  })
+
+  it('keeps every issue whatever the field', () => {
+    for (const field of ['status', 'priority', 'assignee', 'task_type'] as const) {
+      const ids = groupTasks(odd, { type: 'field', field }).flatMap(s => s.tasks.map(t => t.id))
+      expect(ids.sort()).toEqual(['c', 'd', 't1'])
+    }
+  })
 })
 
 describe('groupTasks — field: priority', () => {
-  it('returns sections P1–P4 in ascending order', () => {
+  it('returns sections P0–P4 in ascending order', () => {
     const tasks = [
       makeTask({ id: 'p3', title: 'P3', status: 'open', priority: 3 }),
       makeTask({ id: 'p1', title: 'P1', status: 'open', priority: 1 }),
       makeTask({ id: 'p2', title: 'P2', status: 'open', priority: 2 }),
     ]
     const result = groupTasks(tasks, { type: 'field', field: 'priority' })
-    expect(result.map(s => s.key)).toEqual(['1', '2', '3', '4'])
+    expect(result.map(s => s.key)).toEqual(['0', '1', '2', '3', '4'])
   })
 
   it('uses correct section labels', () => {
     const result = groupTasks([], { type: 'field', field: 'priority' })
-    expect(result[0].label).toBe('P1 Critical')
-    expect(result[1].label).toBe('P2 High')
-    expect(result[2].label).toBe('P3 Medium')
-    expect(result[3].label).toBe('P4 Low')
+    expect(result.map(s => s.label)).toEqual(['P0 Critical', 'P1 High', 'P2 Medium', 'P3 Low', 'P4 Backlog'])
   })
 
   it('includes empty sections', () => {
     const tasks = [makeTask({ id: 'p2', title: 'P2', status: 'open', priority: 2 })]
     const result = groupTasks(tasks, { type: 'field', field: 'priority' })
-    expect(result).toHaveLength(4)
+    expect(result).toHaveLength(5)
     const p1 = result.find(s => s.key === '1')!
     expect(p1.tasks).toHaveLength(0)
+  })
+
+  it('includes P0 section when P0 tasks are present so they never disappear', () => {
+    const p0 = makeTask({ id: 'p0', title: 'P0 urgent', status: 'open', priority: 0 })
+    const result = groupTasks([p0, OPEN_TASK], { type: 'field', field: 'priority' })
+    expect(result.map(s => s.key)).toEqual(['0', '1', '2', '3', '4'])
+    expect(result[0].label).toBe('P0 Critical')
+    expect(result[0].tasks).toEqual([p0])
   })
 })
 

@@ -7,6 +7,7 @@ import { snapToStep } from '../../stores/zoomStore'
 import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { useShortcut } from '../shortcuts/useShortcut'
 
 // Global open-state managed via a module-level setter so SettingsButton can open it
 // without prop drilling.
@@ -20,6 +21,8 @@ export function SettingsDialog() {
     _setOpen = setOpen
     return () => { _setOpen = null }
   }, [])
+
+  useShortcut('settings', () => setOpen(true))
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -138,7 +141,7 @@ function BinaryPathsSection({ settings, updateSettings }: SectionProps) {
     <div>
       <SectionHeader title="Binary Paths" />
       <div className="px-6 py-4 grid grid-cols-2 gap-4">
-        {(['bd', 'openspec', 'ruflo'] as const).map(key => (
+        {(['bd', 'openspec', 'ruflo', 'gitnexus'] as const).map(key => (
           <label key={key} className="flex flex-col gap-1">
             <span className="text-xs text-(--color-fg-muted) font-mono">{key}</span>
             <input

@@ -1,0 +1,58 @@
+import type { ActiveFilters } from './filterParser'
+
+export type AppView = 'all' | 'focus' | 'ready' | 'health' | 'changes' | 'activity' | 'processes' | 'memory' | 'gascity'
+
+/** What the OpenSpec view shows. */
+export interface OpenSpecState {
+  tab?: 'specs'  // omit for the list of changes
+  spec?: string  // open main spec
+  change?: string  // open change
+  section?: 'overview' | 'requirements'  // omit to let the change decide
+  requirement?: string  // key of the requirement to show first
+}
+
+/**
+ * View state kept in the URL hash.
+ *
+ * The open issue is deliberately not part of it: tabs belong to the workspace
+ * store and the hash only mirrors the active one. To open an issue use useOpenTask.
+ */
+export interface AppHashState {
+  view?: AppView
+  processId?: string
+  symbolId?: string   // GitNexus symbol shown in the code flows view
+  activityKinds?: string
+  activityRange?: 'hour' | 'today' | 'week'
+  memoryNamespace?: string
+  impactSymbol?: string
+  filters?: Record<string, string[] | string>  // e.g. { branch: ['main', 'fix'], search: 'foo' }
+  groupBy?: string | null   // serialized GroupConfig, e.g. "field:status", "label:openspec", null
+  healthTab?: 'checks' | 'formulas' | 'sessions' | 'reviews'  // sub-tab within health view
+  openspec?: OpenSpecState
+  gasCity?: string    // folder of the selected Gas City
+  gasCityTab?: string // tab id from gas-city/tabs.ts
+  workspaceScope?: 'off'  // omit from hash when 'on' (default); include as 'off' when disabled
+  systemItems?: 'on'      // omit from hash when hidden (default)
+}
+
+export const DEFAULT_FILTERS: Record<string, string[] | string> = { status: ['open', 'in_progress'] }
+
+export function isDefaultStatusFilter(filters: ActiveFilters): boolean {
+  return JSON.stringify(filters.status) === JSON.stringify(DEFAULT_FILTERS.status)
+}
+
+/** Hash text, without the leading '#'. */
+export function encodeHash(state: AppHashState, taskId: string | null = null): string {
+  return encodeURIComponent(JSON.stringify(taskId ? { ...state, taskId } : state))
+}
+
+export function decodeHash(hash: string): { state: AppHashState; taskId: string | null } {
+  try {
+    const value: unknown = JSON.parse(decodeURIComponent(hash.replace(/^#/, '')))
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return { state: {}, taskId: null }
+    const { taskId, ...state } = value as AppHashState & { taskId?: unknown }
+    return { state, taskId: typeof taskId === 'string' && taskId ? taskId : null }
+  } catch {
+    return { state: {}, taskId: null }
+  }
+}

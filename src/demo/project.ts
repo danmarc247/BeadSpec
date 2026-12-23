@@ -1,7 +1,18 @@
-import type { ChangeInfo, HistoryEntry, Task, TaskDetail, TasksResponse } from '../bindings'
+import type {
+  ChangeInfo,
+  HistoryEntry,
+  ReadyIssue,
+  Task,
+  TaskCounts,
+  TaskDetail,
+  TaskSummariesResponse,
+  TasksPageResponse,
+  TasksResponse,
+} from '../bindings'
 import { CHANGES, CONTEXT_LABELS, HISTORY, PROGRESS, generatedChange, generatedTask, seedTasks } from './data'
 import type { DemoOptions } from './options'
 import { fail } from './ipc'
+import { DemoSpecs, LARGE_CHANGE } from './specs'
 
 export interface DemoTask extends TaskDetail {
   /** Ruflo worker that filed the issue, if any. */
@@ -24,19 +35,29 @@ const time = (a: string, b: string) => Date.parse(a) - Date.parse(b)
 export class DemoProject {
   readonly tasks = new Map<string, DemoTask>()
   readonly changes: ChangeInfo[] = []
+  readonly specs: DemoSpecs
   private readonly progress = new Map(Object.entries(PROGRESS))
   private readonly idsByLabel = new Map<string, Set<string>>()
   private readonly comments = new Map<string, HistoryEntry[]>()
   private created = 0
+  private _revision = 1
 
-  constructor({ scenario, issues, changes }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes'>) {
+  get revision(): number {
+    return this._revision
+  }
+
+  constructor({ scenario, issues, changes, requirements }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements'>) {
+    if (scenario !== 'empty') {
+      // Archiving renames a change, so every project needs its own copies.
+      this.changes.push(...CHANGES.map(change => ({ ...change })))
+      if (requirements > 0) this.changes.push({ ...generatedChange(0), name: LARGE_CHANGE, slug: LARGE_CHANGE, specs: ['deadlines', 'exceptions'] })
+      this.changes.push(...Array.from({ length: changes }, (_, i) => generatedChange(i)))
+    }
+    this.specs = new DemoSpecs(this.changes, name => this.changeProgress(name), requirements)
     if (scenario === 'empty') return
 
-    this.changes.push(...CHANGES)
     for (let i = 0; i < changes; i++) {
-      const change = generatedChange(i)
-      this.changes.push(change)
-      this.progress.set(change.slug, [i % 9, 8])
+      this.progress.set(generatedChange(i).slug, [i % 9, 8])
     }
 
     const seeds = [...seedTasks(), ...Array.from({ length: issues }, (_, i) => generatedTask(i, changes))]
@@ -79,7 +100,77 @@ export class DemoProject {
       return a.priority - b.priority
     }
     matches.sort((a, b) => primary(a, b) * direction || time(b.created_at, a.created_at) || text(a.id, b.id))
-    return { tasks: matches.map(toTask), total_count: matches.length }
+    return { tasks: matches.map(toTask), total_count: matches.length, revision: this._revision }
+  }
+
+  queryPage(query: TaskQuery, offset: number, limit: number): TasksPageResponse {
+    const all = this.query(query)
+    const start = Math.min(offset, all.tasks.length)
+    const end = Math.min(start + limit, all.tasks.length)
+    return {
+      tasks: all.tasks.slice(start, end),
+      total_count: all.total_count,
+      offset,
+      limit,
+      has_more: end < all.tasks.length,
+      revision: this._revision,
+    }
+  }
+
+  summaries(ids: string[]): TaskSummariesResponse {
+    const seen = new Set<string>()
+    const tasks: TaskSummariesResponse['tasks'] = []
+    const missing: string[] = []
+    for (const id of ids) {
+      if (seen.has(id)) continue
+      seen.add(id)
+      const found = this.tasks.get(id)
+      if (!found || found.status === 'deleted') {
+        missing.push(id)
+        continue
+      }
+      tasks.push({
+        id: found.id,
+        title: found.title,
+        status: found.status,
+        priority: found.priority,
+        task_type: found.task_type,
+        dependencies: [...found.dependencies],
+        dependents: [...found.dependents],
+      })
+    }
+    return { revision: this._revision, tasks, missing }
+  }
+
+  counts(labels: string[] = []): TaskCounts {
+    const by_status: Record<string, number> = {}
+    const by_priority: Record<number, number> = {}
+    let total = 0
+    for (const task of this.tasks.values()) {
+      if (task.status === 'deleted') continue
+      if (!labels.every(label => task.labels.includes(label))) continue
+      total += 1
+      by_status[task.status] = (by_status[task.status] ?? 0) + 1
+      by_priority[task.priority] = (by_priority[task.priority] ?? 0) + 1
+    }
+    return { revision: this._revision, total, by_status, by_priority }
+  }
+
+  /** Mirrors ready_issues() in src-tauri/src/commands/read.rs, with the reasons bd gives. */
+  ready(): ReadyIssue[] {
+    const issues = [...this.tasks.values()].map(toTask).filter(task => !task.is_system)
+    return issues
+      .filter(task => task.status === 'open' && this.openBlockers(this.get(task.id)).length === 0)
+      .sort((a, b) => a.priority - b.priority || text(a.id, b.id))
+      .map(task => {
+        const { dependencies, dependents } = this.get(task.id)
+        return {
+          task,
+          reason: dependencies.length > 0 ? `${dependencies.length} blocker(s) resolved` : 'no blocking dependencies',
+          unblocked_by: [...dependencies],
+          unblocks: dependents.filter(id => this.get(id).status !== 'closed'),
+        }
+      })
   }
 
   create(title: string, description: string | null, priority: number | null, type: string | null): string {
@@ -89,6 +180,7 @@ export class DemoProject {
       id, title, description, status: 'open', priority: priority ?? 2, task_type: type ?? 'task', assignee: null,
       labels: [], dependencies: [], dependents: [], created_at: now, updated_at: now, worker: null,
     })
+    this._revision += 1
     return id
   }
 
@@ -100,6 +192,7 @@ export class DemoProject {
       other.dependents = other.dependents.filter(x => x !== id)
     }
     this.tasks.delete(id)
+    this._revision += 1
   }
 
   setField(id: string, field: string, value: string) {
@@ -108,18 +201,21 @@ export class DemoProject {
     else if (field === 'title' || field === 'description' || field === 'assignee' || field === 'status') task[field] = value
     else fail(`Unsupported field: ${field}`)
     task.updated_at = new Date().toISOString()
+    this._revision += 1
   }
 
   addLabel(id: string, label: string) {
     const task = this.get(id)
     if (!task.labels.includes(label)) task.labels = [...task.labels, label].sort()
     this.index(label, id)
+    this._revision += 1
   }
 
   removeLabel(id: string, label: string) {
     const task = this.get(id)
     task.labels = task.labels.filter(l => l !== label)
     this.idsByLabel.get(label)?.delete(id)
+    this._revision += 1
   }
 
   link(blockedId: string, blockingId: string) {
@@ -127,12 +223,14 @@ export class DemoProject {
     if (blocked.dependencies.includes(blockingId)) return
     blocked.dependencies = [...blocked.dependencies, blockingId]
     blocking.dependents = [...blocking.dependents, blockedId]
+    this._revision += 1
   }
 
   unlink(blockedId: string, blockingId: string) {
     const [blocked, blocking] = [this.get(blockedId), this.get(blockingId)]
     blocked.dependencies = blocked.dependencies.filter(id => id !== blockingId)
     blocking.dependents = blocking.dependents.filter(id => id !== blockedId)
+    this._revision += 1
   }
 
   comment(id: string, body: string) {
@@ -144,6 +242,7 @@ export class DemoProject {
       actor: 'me', timestamp, entry_type: 'comment', body,
     })
     this.comments.set(id, added)
+    this._revision += 1
   }
 
   history(id: string): HistoryEntry[] {
@@ -167,6 +266,9 @@ export class DemoProject {
   }
 }
 
+/** The types used in data.ts that is_system_issue() in src-tauri/src/commands/read.rs hides. */
+const SYSTEM_TYPES = new Set(['gate', 'molecule', 'message'])
+
 /** Archived changes carry a date prefix that is not part of the slug. */
 export const slugOf = (name: string) => name.replace(/^\d{4}-\d\d-\d\d-/, '')
 
@@ -181,6 +283,7 @@ export const toTask = (task: DemoTask): Task => ({
   worker_provenance: task.worker
     ? { worker: task.worker, notes_first_line: `Auto-filed by ruflo-${task.worker} worker on main` }
     : null,
+  is_system: SYSTEM_TYPES.has(task.task_type),
   created_at: task.created_at,
   updated_at: task.updated_at,
 })

@@ -3,9 +3,9 @@ use crate::db::pool::ProjectRegistry;
 use serde_json::{json, Value};
 use sqlx::types::chrono::{DateTime, Utc};
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime};
 use tauri::{AppHandle, Emitter, State};
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -20,8 +20,14 @@ pub struct ActivityEvent {
 }
 
 #[derive(Default)]
+struct RingState {
+    events: VecDeque<(Option<i64>, ActivityEvent)>,
+    ids: HashSet<String>,
+}
+
+#[derive(Default)]
 pub struct ActivityRingBuffer {
-    events: Mutex<VecDeque<ActivityEvent>>,
+    state: Mutex<RingState>,
 }
 
 impl ActivityRingBuffer {
@@ -30,40 +36,47 @@ impl ActivityRingBuffer {
     }
 
     pub fn push(&self, event: ActivityEvent) {
-        let mut guard = self.events.lock().unwrap();
-        if guard.iter().any(|existing| existing.id == event.id) {
+        let horizon_epoch = Utc::now().timestamp() - 7 * 24 * 60 * 60;
+        let ts = parse_ts(&event.ts).map(|dt| dt.timestamp());
+        if ts.is_some_and(|epoch| epoch < horizon_epoch) {
             return;
         }
-        guard.push_back(event);
-        let horizon_epoch = Utc::now().timestamp() - 7 * 24 * 60 * 60;
-        while guard.len() > 5000 {
-            guard.pop_front();
+        let mut guard = self.state.lock().unwrap();
+        if !guard.ids.insert(event.id.clone()) {
+            return;
         }
-        guard.retain(|event| {
-            parse_ts(&event.ts)
-                .map(|ts| ts.timestamp() >= horizon_epoch)
-                .unwrap_or(true)
-        });
+        guard.events.push_back((ts, event));
+        while guard.events.len() > 5000 {
+            if let Some((_, dropped)) = guard.events.pop_front() {
+                guard.ids.remove(&dropped.id);
+            }
+        }
+        while let Some((front_ts, _)) = guard.events.front() {
+            if front_ts.is_some_and(|epoch| epoch < horizon_epoch) {
+                if let Some((_, dropped)) = guard.events.pop_front() {
+                    guard.ids.remove(&dropped.id);
+                }
+            } else {
+                break;
+            }
+        }
     }
 
     pub fn since(&self, since_ts: Option<DateTime<Utc>>, limit: usize) -> Vec<ActivityEvent> {
         let horizon = Utc::now().timestamp() - 7 * 24 * 60 * 60;
+        let since_epoch = since_ts.map(|dt| dt.timestamp());
         let mut items: Vec<ActivityEvent> = self
-            .events
+            .state
             .lock()
             .unwrap()
+            .events
             .iter()
-            .filter(|event| {
-                parse_ts(&event.ts)
-                    .map(|ts| ts.timestamp() >= horizon)
-                    .unwrap_or(true)
+            .filter(|(epoch, _)| epoch.map(|e| e >= horizon).unwrap_or(true))
+            .filter(|(epoch, event)| match (since_ts, since_epoch, epoch) {
+                (Some(since), _, _) => parse_ts(&event.ts).map(|ts| ts > since).unwrap_or(false),
+                (None, _, _) => true,
             })
-            .filter(|event| {
-                since_ts
-                    .map(|since| parse_ts(&event.ts).map(|ts| ts > since).unwrap_or(false))
-                    .unwrap_or(true)
-            })
-            .cloned()
+            .map(|(_, event)| event.clone())
             .collect();
         items.sort_by(|a, b| b.ts.cmp(&a.ts));
         items.truncate(limit);
@@ -170,10 +183,7 @@ pub fn emit_bd_event(
 }
 
 pub fn start_all_sources(handle: AppHandle, project_dir: String) {
-    let project_dir = match std::fs::canonicalize(&project_dir) {
-        Ok(path) => path.to_string_lossy().into_owned(),
-        Err(_) => project_dir,
-    };
+    let project_dir = crate::db::pool::canonical_path(&project_dir).unwrap_or(project_dir);
     let started = STARTED_PROJECTS.get_or_init(|| Mutex::new(HashSet::new()));
     {
         let mut guard = started.lock().unwrap();
@@ -223,51 +233,33 @@ async fn start_ruflo_memory_source(handle: AppHandle) {
     }
 }
 
+/// Report index builds, including those started in a terminal.
 async fn start_gitnexus_source(handle: AppHandle, project_dir: PathBuf) {
-    let mut newest_seen = None::<SystemTime>;
-    let mut stale_emitted = false;
-    let mut interval = tokio::time::interval(Duration::from_secs(5));
+    let text = project_dir.to_string_lossy();
+    if text.starts_with("ssh://") || crate::wsl::WslWorkspace::is_wsl_path(&text) {
+        return;
+    }
+    let mut seen = None::<SystemTime>;
+    let mut interval = tokio::time::interval(Duration::from_secs(10));
     loop {
         interval.tick().await;
-        let snapshot = gitnexus_cache_snapshot(&project_dir);
-        let Some((newest_index, newest_ack)) = snapshot else {
+        let Some((modified, indexed_at)) = crate::gitnexus::index::last_indexed(&project_dir, seen)
+        else {
             continue;
         };
-        if newest_seen.map(|seen| newest_index > seen).unwrap_or(true) {
-            newest_seen = Some(newest_index);
-            emit_event(
-                &handle,
-                ActivityEvent {
-                    id: format!("gitnexus:index_refreshed:{}", unix_secs(newest_index)),
-                    ts: Utc::now().to_rfc3339(),
-                    kind: "gitnexus.index_refreshed".into(),
-                    source: "gitnexus".into(),
-                    summary: "GitNexus index cache refreshed".into(),
-                    detail: json!({ "project_dir": project_dir }).to_string(),
-                    correlation_id: None,
-                },
-            );
-            stale_emitted = false;
-        }
-        let stale = newest_ack
-            .and_then(|ack| newest_index.duration_since(ack).ok())
-            .map(|delta| delta.as_secs() > 300)
-            .unwrap_or(true);
-        if stale && !stale_emitted {
-            emit_event(
-                &handle,
-                ActivityEvent {
-                    id: format!("gitnexus:index_stale:{}", unix_secs(newest_index)),
-                    ts: Utc::now().to_rfc3339(),
-                    kind: "gitnexus.index_stale".into(),
-                    source: "gitnexus".into(),
-                    summary: "GitNexus index is newer than the last acknowledgement".into(),
-                    detail: json!({ "project_dir": project_dir, "stale_seconds": newest_ack.and_then(|ack| newest_index.duration_since(ack).ok()).map(|d| d.as_secs()) }).to_string(),
-                    correlation_id: None,
-                },
-            );
-            stale_emitted = true;
-        }
+        seen = Some(modified);
+        emit_event(
+            &handle,
+            ActivityEvent {
+                id: format!("gitnexus:index_refreshed:{indexed_at}"),
+                ts: indexed_at,
+                kind: "gitnexus.index_refreshed".into(),
+                source: "gitnexus".into(),
+                summary: "GitNexus index refreshed".into(),
+                detail: json!({ "project_dir": project_dir }).to_string(),
+                correlation_id: None,
+            },
+        );
     }
 }
 
@@ -342,42 +334,6 @@ fn parse_memory_event(key: &str, value: &str) -> Option<(i64, ActivityEvent)> {
     ))
 }
 
-fn gitnexus_cache_snapshot(project_dir: &Path) -> Option<(SystemTime, Option<SystemTime>)> {
-    let cache_dir = project_dir.join(".claude/cache");
-    let entries = std::fs::read_dir(cache_dir).ok()?;
-    let mut newest_index = None::<SystemTime>;
-    let mut newest_ack = None::<SystemTime>;
-    for entry in entries.flatten() {
-        let file_name = entry.file_name();
-        let name = file_name.to_string_lossy();
-        if !name.starts_with("gitnexus-") {
-            continue;
-        }
-        let Ok(meta) = entry.metadata() else {
-            continue;
-        };
-        let Ok(modified) = meta.modified() else {
-            continue;
-        };
-        if name.ends_with(".json") {
-            newest_index = Some(
-                newest_index
-                    .map(|old| old.max(modified))
-                    .unwrap_or(modified),
-            );
-        } else if name.ends_with("-ack") {
-            newest_ack = Some(newest_ack.map(|old| old.max(modified)).unwrap_or(modified));
-        }
-    }
-    newest_index.map(|index| (index, newest_ack))
-}
-
-fn unix_secs(time: SystemTime) -> u64 {
-    time.duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
-
 #[tauri::command]
 #[specta::specta]
 pub async fn list_recent_events(
@@ -414,11 +370,12 @@ mod tests {
     #[test]
     fn quiet_buffer_expires_events_on_reads() {
         let buffer = ActivityRingBuffer::new();
-        buffer
-            .events
-            .lock()
-            .unwrap()
-            .push_back(event(1, Utc::now() - Duration::from_secs(8 * 24 * 60 * 60)));
+        let old = event(1, Utc::now() - Duration::from_secs(8 * 24 * 60 * 60));
+        let ts = parse_ts(&old.ts).map(|dt| dt.timestamp());
+        let mut guard = buffer.state.lock().unwrap();
+        guard.ids.insert(old.id.clone());
+        guard.events.push_back((ts, old));
+        drop(guard);
         assert!(buffer.since(None, 10).is_empty());
     }
     #[test]

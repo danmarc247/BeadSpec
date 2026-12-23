@@ -24,7 +24,7 @@ pub struct ProjectMeta {
 
 /// Derive an opaque, stable project identifier from the canonical project path.
 /// Returns the hex-encoded first 8 bytes of SHA-256(path).
-fn project_id_from_path(canonical_path: &str) -> String {
+pub(crate) fn project_id_from_path(canonical_path: &str) -> String {
     let hash = Sha256::digest(canonical_path.as_bytes());
     hash[..8].iter().map(|b| format!("{b:02x}")).collect()
 }
@@ -133,18 +133,27 @@ pub async fn connect_project(
     // storage independently via bd context, including from linked worktrees.
     let canonical_project_path = crate::db::pool::canonical_path(&project_path)?;
     let remote = crate::ssh::SshWorkspace::parse(&canonical_project_path)?;
+    let wsl = crate::wsl::WslWorkspace::parse(&canonical_project_path)?;
 
     let gate = watcher_registry.lifecycle_gate(&canonical_project_path);
     let _lifecycle = gate.lock().await;
-    let name_path = remote
-        .as_ref()
-        .map(|remote| remote.path.as_str())
-        .unwrap_or(&canonical_project_path);
-    let project_name = Path::new(name_path)
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or(&canonical_project_path)
-        .to_string();
+    let project_name = if let Some(remote) = remote.as_ref() {
+        Path::new(&remote.path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(&canonical_project_path)
+            .to_string()
+    } else if let Some(wsl) = wsl.as_ref() {
+        wsl.file_name()
+            .unwrap_or(&canonical_project_path)
+            .to_string()
+    } else {
+        Path::new(&canonical_project_path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(&canonical_project_path)
+            .to_string()
+    };
     let (bd_path, actor) = {
         let settings = settings.lock().map_err(|_| "Settings unavailable")?;
         (settings.binary_paths.bd.clone(), settings.actor.clone())
@@ -152,7 +161,7 @@ pub async fn connect_project(
     let source = registry
         .get_or_connect(&canonical_project_path, &bd_path, &actor)
         .await?;
-    let prefix = if remote.is_some() {
+    let prefix = if remote.is_some() || wsl.is_some() {
         source.database_name().to_owned()
     } else {
         resolve_db_name(&canonical_project_path).unwrap_or_default()
@@ -222,22 +231,48 @@ pub async fn disconnect_project(
     Ok(())
 }
 
-/// Discover a remote city's Beads workspaces using the installed gc.
+/// Discover a remote city's Beads workspaces from the city's own files.
+/// Refuses a folder without `city.toml`.
 #[tauri::command]
 #[specta::specta]
-pub async fn list_ssh_city_rigs(city_address: String) -> Result<Vec<ProjectMeta>, String> {
-    let city = crate::ssh::SshWorkspace::parse(&city_address)?
-        .ok_or("Enter an SSH address for the Gas City directory")?;
-    let result = city
-        .text(&["gc", "--city", &city.path, "rig", "list", "--json"])
-        .await?;
-    parse_ssh_city_rigs(&city, &result)
+pub async fn list_ssh_city_rigs(
+    city_address: String,
+    gas: State<'_, Arc<crate::gascity::GasCity>>,
+) -> Result<Vec<ProjectMeta>, String> {
+    let rigs = gas.remote_rigs(&city_address).await?;
+    Ok(rigs
+        .into_iter()
+        .map(|rig| ProjectMeta {
+            project_id: project_id_from_path(&rig.project_path),
+            project_path: rig.project_path,
+            name: rig.name,
+            prefix: rig.prefix,
+            compatible: false,
+            schema_message: "SSH rig discovered".into(),
+        })
+        .collect())
 }
 
-fn parse_ssh_city_rigs(
-    city: &crate::ssh::SshWorkspace,
+/// Discover a WSL Gas City's Beads workspaces using `gc` inside that WSL distro.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_wsl_city_rigs(city_address: String) -> Result<Vec<ProjectMeta>, String> {
+    let city = crate::wsl::WslWorkspace::parse(&city_address)?
+        .ok_or(r"Enter a WSL path for the Gas City directory, such as \\wsl.localhost\Ubuntu\home\user\city")?;
+    let result = city
+        .text(&["gc", "--city", &city.linux_path, "rig", "list", "--json"])
+        .await?;
+    parse_wsl_city_rigs(&city, &result)
+}
+
+fn parse_city_rigs<F>(
     result: &str,
-) -> Result<Vec<ProjectMeta>, String> {
+    schema_message: &str,
+    resolve_path: F,
+) -> Result<Vec<ProjectMeta>, String>
+where
+    F: Fn(&str) -> Result<String, String>,
+{
     #[derive(serde::Deserialize)]
     struct Rig {
         name: String,
@@ -259,63 +294,129 @@ fn parse_ssh_city_rigs(
         .into_iter()
         .filter(|rig| rig.beads == "initialized")
         .map(|rig| {
-            let project_path = city.with_path(&rig.path)?.to_string();
+            let project_path = resolve_path(&rig.path)?;
             Ok(ProjectMeta {
                 project_id: project_id_from_path(&project_path),
                 project_path,
                 name: rig.name,
                 prefix: rig.prefix,
                 compatible: false,
-                schema_message: "SSH rig discovered".into(),
+                schema_message: schema_message.into(),
             })
         })
         .collect()
 }
 
+#[cfg(test)]
+fn parse_ssh_city_rigs(
+    city: &crate::ssh::SshWorkspace,
+    result: &str,
+) -> Result<Vec<ProjectMeta>, String> {
+    parse_city_rigs(result, "SSH rig discovered", |path| {
+        Ok(city.with_path(path)?.to_string())
+    })
+}
+
+fn parse_wsl_city_rigs(
+    city: &crate::wsl::WslWorkspace,
+    result: &str,
+) -> Result<Vec<ProjectMeta>, String> {
+    parse_city_rigs(
+        result,
+        &format!("WSL ({}) rig discovered", city.distro),
+        |path| Ok(city.with_path(path)?.to_string()),
+    )
+}
+
+pub(crate) fn discover_projects_in_home(home: &Path) -> Vec<ProjectMeta> {
+    let search_dirs: Vec<std::path::PathBuf> =
+        ["workspaces", "Projects", "projects", "code", "dev"]
+            .into_iter()
+            .map(|sub| home.join(sub))
+            .collect();
+    discover_projects_in_dirs(&search_dirs)
+}
+
+pub(crate) fn discover_projects_in_dirs(search_dirs: &[std::path::PathBuf]) -> Vec<ProjectMeta> {
+    let mut seen_roots = std::collections::HashSet::new();
+    let mut seen_projects = std::collections::HashSet::new();
+    let mut projects = Vec::new();
+
+    for dir_path in search_dirs {
+        // On case-insensitive filesystems (macOS APFS/HFS+, Windows NTFS),
+        // `~/Projects` and `~/projects` share the same FileIdentity. Skip
+        // already-scanned root directories before walking them.
+        if let Some(root_id) = crate::paths::file_identity(dir_path) {
+            if !seen_roots.insert(root_id) {
+                continue;
+            }
+        }
+        let Ok(entries) = std::fs::read_dir(dir_path) else {
+            continue;
+        };
+        let mut child_paths: Vec<std::path::PathBuf> =
+            entries.flatten().map(|entry| entry.path()).collect();
+        child_paths.sort();
+
+        for path in child_paths {
+            let beads_dir = path.join(".beads");
+            if !beads_dir.is_dir() {
+                continue;
+            }
+            if let Some(proj_id) = crate::paths::file_identity(&path) {
+                if !seen_projects.insert(proj_id) {
+                    continue;
+                }
+            }
+            let project_path = path.to_string_lossy().to_string();
+            let name = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("unknown")
+                .to_string();
+
+            let meta = read_metadata(&beads_dir);
+            let prefix = meta
+                .as_ref()
+                .and_then(|m| m.dolt_database.clone())
+                .or_else(|| discover_db_name_fallback(&beads_dir))
+                .unwrap_or_default();
+
+            projects.push(ProjectMeta {
+                project_id: project_id_from_path(&project_path),
+                project_path,
+                name,
+                prefix,
+                compatible: false,
+                schema_message: "Not connected".into(),
+            });
+        }
+    }
+    projects
+}
+
+pub(crate) fn discover_projects_from_env<F>(get_env: F) -> Vec<ProjectMeta>
+where
+    F: Fn(&str) -> Option<std::ffi::OsString>,
+{
+    let Some(home) = crate::paths::home_dir_from(get_env) else {
+        return Vec::new();
+    };
+    discover_projects_in_home(&home)
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn list_projects() -> Result<Vec<ProjectMeta>, String> {
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
-    let search_dirs = vec![
-        format!("{home}/workspaces"),
-        format!("{home}/Projects"),
-        format!("{home}/projects"),
-        format!("{home}/code"),
-        format!("{home}/dev"),
-    ];
-
-    let mut projects = Vec::new();
-    for dir in search_dirs {
-        let dir_path = Path::new(&dir);
-        if let Ok(entries) = std::fs::read_dir(dir_path) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                let beads_dir = path.join(".beads");
-                if beads_dir.is_dir() {
-                    let project_path = path.to_string_lossy().to_string();
-                    let name = path
-                        .file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or("unknown")
-                        .to_string();
-
-                    let meta = read_metadata(&beads_dir);
-                    let prefix = meta
-                        .as_ref()
-                        .and_then(|m| m.dolt_database.clone())
-                        .or_else(|| discover_db_name_fallback(&beads_dir))
-                        .unwrap_or_default();
-
-                    projects.push(ProjectMeta {
-                        project_id: project_id_from_path(&project_path),
-                        project_path,
-                        name,
-                        prefix,
-                        compatible: false,
-                        schema_message: "Not connected".into(),
-                    });
-                }
-            }
+    let mut projects = discover_projects_from_env(|name| std::env::var_os(name));
+    let wsl_projects = crate::wsl::discover_wsl_projects().await;
+    let mut seen_paths: std::collections::HashSet<String> = projects
+        .iter()
+        .map(|project| project.project_path.clone())
+        .collect();
+    for project in wsl_projects {
+        if seen_paths.insert(project.project_path.clone()) {
+            projects.push(project);
         }
     }
     Ok(projects)
@@ -357,7 +458,6 @@ pub async fn enable_project_journal(
     }
     result
 }
-
 #[cfg(test)]
 mod ssh_tests {
     use super::*;
@@ -374,5 +474,102 @@ mod ssh_tests {
         assert_eq!(rigs[0].project_path, "ssh://dev@host:2222/srv/web checkout");
         assert_eq!(rigs[0].prefix, "web");
         assert!(parse_ssh_city_rigs(&city, r#"{"ok":false}"#).is_err());
+    }
+
+    #[test]
+    fn wsl_rig_list_maps_linux_paths_to_canonical_unc_and_filters_uninitialized() {
+        let city = crate::wsl::WslWorkspace::parse(r"\\wsl$\Ubuntu\home\alice\city")
+            .unwrap()
+            .unwrap();
+        let data = r#"{"ok":true,"rigs":[{"name":"harbor","path":"/home/alice/work/harbor","prefix":"hb","beads":"initialized"},
+            {"name":"queued","path":"/home/alice/work/queued","beads":"missing"}]}"#;
+        let rigs = parse_wsl_city_rigs(&city, data).unwrap();
+        assert_eq!(rigs.len(), 1);
+        assert_eq!(
+            rigs[0].project_path,
+            r"\\wsl.localhost\Ubuntu\home\alice\work\harbor"
+        );
+        assert_eq!(rigs[0].prefix, "hb");
+        assert!(rigs[0].schema_message.contains("Ubuntu"));
+    }
+
+    #[test]
+    fn discovery_finds_projects_with_home_unset_via_userprofile() {
+        let tmp = tempfile::tempdir().unwrap();
+        let proj = tmp.path().join("Projects").join("alpha");
+        std::fs::create_dir_all(proj.join(".beads")).unwrap();
+        std::fs::write(
+            proj.join(".beads").join("metadata.json"),
+            r#"{"dolt_database":"alpha_db"}"#,
+        )
+        .unwrap();
+
+        let profile = tmp.path().as_os_str().to_os_string();
+        let found = discover_projects_from_env(|key| {
+            if key == "USERPROFILE" {
+                Some(profile.clone())
+            } else {
+                None
+            }
+        });
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].name, "alpha");
+        assert_eq!(found[0].prefix, "alpha_db");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn discovery_deduplicates_aliased_roots_and_projects_by_file_identity() {
+        let tmp = tempfile::tempdir().unwrap();
+        let projects_upper = tmp.path().join("Projects");
+        let projects_lower = tmp.path().join("projects");
+        let app = projects_upper.join("harbor");
+        std::fs::create_dir_all(app.join(".beads")).unwrap();
+        // Simulate a case-insensitive filesystem alias (macOS ~/Projects == ~/projects)
+        // plus a direct project symlink inside ~/code.
+        std::os::unix::fs::symlink(&projects_upper, &projects_lower).unwrap();
+        let code_dir = tmp.path().join("code");
+        std::fs::create_dir_all(&code_dir).unwrap();
+        std::os::unix::fs::symlink(&app, code_dir.join("harbor-link")).unwrap();
+
+        let found = discover_projects_in_home(tmp.path());
+        assert_eq!(
+            found.len(),
+            1,
+            "aliased roots/projects should appear once: {found:?}"
+        );
+        assert_eq!(found[0].name, "harbor");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn discovery_keeps_distinct_projects_with_same_name_on_case_sensitive_fs() {
+        let tmp = tempfile::tempdir().unwrap();
+        let upper = tmp.path().join("Projects").join("harbor");
+        let lower = tmp.path().join("projects").join("harbor");
+        std::fs::create_dir_all(upper.join(".beads")).unwrap();
+        std::fs::create_dir_all(lower.join(".beads")).unwrap();
+        // On a case-insensitive Unix FS (macOS), upper and lower are the same inode;
+        // on case-sensitive Linux, they have distinct inodes and both must be kept.
+        let same_inode = crate::paths::file_identity(&upper) == crate::paths::file_identity(&lower);
+        let found = discover_projects_in_home(tmp.path());
+        assert_eq!(found.len(), if same_inode { 1 } else { 2 });
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn discovery_deduplicates_case_insensitive_roots_on_windows() {
+        let tmp = tempfile::tempdir().unwrap();
+        let app = tmp.path().join("Projects").join("harbor");
+        std::fs::create_dir_all(app.join(".beads")).unwrap();
+
+        // discover_projects_in_home scans both Projects and projects.
+        let found = discover_projects_in_home(tmp.path());
+        assert_eq!(
+            found.len(),
+            1,
+            "NTFS case-insensitive roots must not duplicate projects: {found:?}"
+        );
+        assert_eq!(found[0].name, "harbor");
     }
 }

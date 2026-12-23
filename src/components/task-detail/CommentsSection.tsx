@@ -3,8 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import type { HistoryEntry } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
+import { formatCombo, isMac } from '../../lib/shortcuts'
 import { useTextDraft } from '../../stores/textDrafts'
-import { useModifierLabel } from '../shortcuts/ShortcutProvider'
 import { useToast } from '../ui/useToast'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -29,7 +29,6 @@ export function CommentsSection({ taskId, project }: Props) {
   const queryClient = useQueryClient()
 
   const [draft, setDraft] = useTextDraft(`comment\n${project}\n${taskId}`)
-  const modifier = useModifierLabel()
 
   const { data: history = [] } = useQuery<HistoryEntry[]>({
     queryKey: ['task-history', project, taskId],
@@ -90,7 +89,7 @@ export function CommentsSection({ taskId, project }: Props) {
           readOnly={submitting}
           onChange={e => setDraft(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) void submit() }}
-          placeholder={`Add a comment… (${modifier}+Enter to send)`}
+          placeholder={`Add a comment… (${formatCombo('mod+enter', isMac())} to send)`}
           className="min-h-12 max-h-32 flex-1 resize-y rounded-lg border border-(--color-border-strong) bg-(--color-surface-hi) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)"
         />
         <Button

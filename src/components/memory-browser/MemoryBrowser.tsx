@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useActiveProject } from '../../hooks/useProject'
 import { useAppState } from '../../contexts/HashStateContext'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { rufloMemoryDelete, rufloMemoryList, rufloMemoryStore } from '../../ipc'
 import type { MemoryEntry, MemoryListResponse } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
@@ -138,7 +139,7 @@ function NamespaceTree({ entries, selected, onSelect }: { entries: MemoryEntry[]
 }
 
 function MemoryDrawer({ entry, namespace, onClose }: { entry: MemoryEntry; namespace: string; onClose: () => void }) {
-  const { setState } = useAppState()
+  const { openTask } = useOpenTask()
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const facets = parseMemoryKey(entry.key)
@@ -184,7 +185,7 @@ function MemoryDrawer({ entry, namespace, onClose }: { entry: MemoryEntry; names
         </div>
         <pre className="mt-4 whitespace-pre-wrap text-sm text-(--color-fg-muted) select-text">{entry.body}</pre>
         <div className="mt-4 flex gap-2">
-          {facets.issue && <Button variant="primary" size="xs" onClick={() => setState({ view: 'all', taskId: facets.issue })}>Open issue</Button>}
+          {facets.issue && <Button variant="primary" size="xs" onClick={() => openTask(facets.issue!)}>Open issue</Button>}
           <IconButton
             label="Delete entry"
             onClick={() => remove.mutate()}

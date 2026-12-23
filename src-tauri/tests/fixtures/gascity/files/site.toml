@@ -1,0 +1,9 @@
+workspace_name = "demo-city"
+
+[[rig]]
+name = "alpha"
+path = "/work/alpha"
+
+[[rig]]
+name = "beta"
+path = "/work/beta"

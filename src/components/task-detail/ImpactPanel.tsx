@@ -1,24 +1,47 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { commands, unwrap } from '../../ipc'
-import type { GitRefs, GitnexusImpactReport, TaskDetail } from '../../bindings'
+import { commands, runGitnexusImpact, unwrap } from '../../ipc'
+import type {
+  GitRefs, GitnexusImpact, GitnexusRisk, GitnexusStatus, ImpactDirection, SymbolCandidate, SymbolRef, TaskDetail,
+} from '../../bindings'
 import { extractDiffSymbols } from './extractDiffSymbols'
 import { useAppState } from '../../contexts/HashStateContext'
 import { RISK_PALETTE } from '../../lib/palettes'
+import { cn } from '../../lib/cn'
+import { GitnexusGate, GitnexusProblem, StaleIndexBanner } from '../gitnexus/GitnexusSetup'
+import { SymbolRow } from '../gitnexus/SymbolRow'
 import { Button } from '../ui/Button'
+import { EmptyState } from '../ui/EmptyState'
+import { Icon } from '../ui/Icon'
+import { TaskRowSkeleton } from '../ui/Skeleton'
 
-function riskClass(risk: string) {
-  const palette = RISK_PALETTE[risk] ?? RISK_PALETTE.Unknown
-  return `${palette.bg} ${palette.text} ${palette.border}`
+const RISK_LABEL: Record<GitnexusRisk, string> = {
+  low: 'Low risk',
+  medium: 'Medium risk',
+  high: 'High risk',
+  critical: 'Critical risk',
+  unknown: 'Risk unknown',
+}
+
+/** A name the user asked about, and the symbol picked when it was ambiguous. */
+interface Target {
+  name: string
+  id: string | null
 }
 
 export function ImpactPanel({ task, project }: { task: TaskDetail; project: string; paneId: string }) {
+  if (!project) return null
+  return (
+    <GitnexusGate project={project}>
+      {status => <ImpactSearch task={task} project={project} status={status} />}
+    </GitnexusGate>
+  )
+}
+
+function ImpactSearch({ task, project, status }: { task: TaskDetail; project: string; status: GitnexusStatus }) {
   const { state, setState } = useAppState()
   const [symbol, setSymbol] = useState('')
-  const [lastSymbol, setLastSymbol] = useState('')
-  const [result, setResult] = useState<GitnexusImpactReport | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [target, setTarget] = useState<Target | null>(null)
 
   const { data: gitRefs } = useQuery<GitRefs>({
     queryKey: ['gitRefs', project, task.id],
@@ -26,29 +49,24 @@ export function ImpactPanel({ task, project }: { task: TaskDetail; project: stri
     enabled: !!project && !!task.id,
     staleTime: 60_000,
   })
+  const suggestions = useMemo(() => extractDiffSymbols(gitRefs?.diff ?? ''), [gitRefs?.diff])
 
-  const candidates = useMemo(() => extractDiffSymbols(gitRefs?.diff ?? ''), [gitRefs?.diff])
+  const impact = useQuery({
+    queryKey: ['gitnexus-impact', project, status.indexed_at, target?.name, target?.id],
+    queryFn: () => runGitnexusImpact(project, target!.name, target!.id),
+    enabled: !!target,
+    retry: false,
+  })
 
-  async function run(nextSymbol: string) {
-    const trimmed = nextSymbol.trim()
+  function run(name: string) {
+    const trimmed = name.trim()
     if (!trimmed) return
-    setLoading(true)
-    setError(null)
-    setResult(null)
-    setLastSymbol(trimmed)
-    try {
-      const report = await unwrap(commands.runGitnexusImpact(project, trimmed))
-      setResult(report)
-    } catch (e) {
-      setError(String(e))
-    } finally {
-      setLoading(false)
-    }
+    setSymbol(trimmed)
+    setTarget({ name: trimmed, id: null })
   }
 
   useEffect(() => {
     if (state.impactSymbol) {
-      setSymbol(state.impactSymbol)
       run(state.impactSymbol)
       setState({ impactSymbol: undefined })
     }
@@ -61,122 +79,192 @@ export function ImpactPanel({ task, project }: { task: TaskDetail; project: stri
   }
 
   return (
-    <div className="p-5 space-y-4">
-      <div className="p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <div className="text-sm font-medium text-(--color-fg)">GitNexus Impact</div>
-            <div className="text-xs text-(--color-fg-subtle)">Run upstream impact for a symbol touched by this task.</div>
-          </div>
-          <Button
-            variant="secondary"
-            size="xs"
-            onClick={() => lastSymbol && run(lastSymbol)}
-            disabled={!lastSymbol || loading}
-          >
-            Refresh
-          </Button>
+    <div>
+      <StaleIndexBanner project={project} status={status} />
+      <div className="space-y-4 p-5">
+        <div>
+          <h3 className="text-sm font-medium text-(--color-fg)">What a change can affect</h3>
+          <p className="text-xs text-(--color-fg-muted)">Enter a function, class or type to see what uses it and what it uses.</p>
         </div>
 
-        {candidates.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {candidates.map(candidate => (
-              <Button
-                key={candidate}
-                variant="secondary"
-                size="xs"
-                onClick={() => { setSymbol(candidate); run(candidate) }}
-                className="border-blue-900/60 bg-blue-950/30 font-mono text-blue-300 hover:bg-blue-900/40"
-              >
-                {candidate}
+        {suggestions.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-(--color-fg-muted)">Changed in this issue:</span>
+            {suggestions.map(name => (
+              <Button key={name} variant="secondary" size="xs" onClick={() => run(name)} className="font-mono">
+                {name}
               </Button>
             ))}
           </div>
         )}
 
-        <form onSubmit={onSubmit} className="mt-3 flex gap-2">
+        <form onSubmit={onSubmit} className="flex gap-2">
           <input
+            aria-label="Symbol name"
             value={symbol}
             onChange={e => setSymbol(e.target.value)}
             placeholder="Symbol name"
-            className="min-w-0 flex-1 rounded border border-(--color-border) bg-(--color-bg) px-3 py-2 text-sm text-(--color-fg) outline-none focus:border-blue-700"
+            spellCheck={false}
+            className="min-w-0 flex-1 rounded border border-(--color-border) bg-(--color-bg) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)"
           />
-          <Button variant="primary" size="md" disabled={loading || !symbol.trim()}>
-            {loading ? 'Running…' : 'Run'}
+          <Button type="submit" variant="primary" size="md" loading={impact.isFetching} disabled={!symbol.trim()}>
+            Analyze
           </Button>
         </form>
-      </div>
 
-      {!result && !error && !loading && (
-        <Callout tone="neutral">Select a candidate or enter a symbol to run impact analysis.</Callout>
-      )}
-      {error && <Callout tone="error">{errorHint(error)}</Callout>}
-      {result && <ImpactResult report={result} />}
+        <div aria-live="polite">
+          {!target ? (
+            <EmptyState
+              icon={<Icon name="Network" size="lg" />}
+              title="No symbol selected"
+              description="Pick a suggestion or type a name."
+            />
+          ) : impact.isPending ? (
+            <div role="status" aria-label="Analyzing"><TaskRowSkeleton /><TaskRowSkeleton /></div>
+          ) : !impact.data ? (
+            <GitnexusProblem project={project} error={impact.error} retry={() => void impact.refetch()} />
+          ) : impact.data.status === 'ambiguous' ? (
+            <CandidatePicker
+              name={target.name}
+              total={impact.data.total}
+              candidates={impact.data.candidates}
+              onPick={id => setTarget({ name: target.name, id })}
+            />
+          ) : (
+            <ImpactResult
+              result={impact.data}
+              onOpen={symbol => setState({ view: 'processes', symbolId: symbol.id })}
+              onBack={target.id ? () => setTarget({ name: target.name, id: null }) : undefined}
+            />
+          )}
+        </div>
+      </div>
     </div>
   )
 }
 
-function errorHint(error: string) {
-  if (error.startsWith('MissingCli')) return 'GitNexus CLI is unavailable. Install or configure it, then run npx gitnexus analyze.'
-  if (error.startsWith('NoIndex')) return 'No GitNexus index was found. Run npx gitnexus analyze.'
-  if (error.startsWith('SymbolNotFound')) return 'GitNexus could not resolve that symbol.'
-  if (error.startsWith('Timeout')) return 'GitNexus impact timed out after 15 seconds.'
-  return error
-}
-
-function Callout({ tone, children }: { tone: 'neutral' | 'error' | 'warn'; children: React.ReactNode }) {
-  const cls = tone === 'error'
-    ? 'border-red-900/50 bg-red-950/30 text-red-300'
-    : tone === 'warn'
-      ? 'border-amber-900/50 bg-amber-950/30 text-amber-300'
-      : 'border-(--color-border) bg-(--color-surface)/50 text-(--color-fg-muted)'
-  return <div className={`rounded border px-3 py-2 text-sm ${cls}`}>{children}</div>
-}
-
-function ImpactResult({ report }: { report: GitnexusImpactReport }) {
+function CandidatePicker({ name, total, candidates, onPick }: {
+  name: string
+  total: number
+  candidates: SymbolCandidate[]
+  onPick: (id: string) => void
+}) {
   return (
-    <div className="p-4 space-y-4">
-      {report.index_status === 'Stale' && <Callout tone="warn">GitNexus index appears stale. Results may miss recent edits.</Callout>}
-      <div className="flex items-center gap-2">
-        <span className="font-mono text-sm text-(--color-fg)">{report.symbol}</span>
-        <span aria-label={`risk: ${report.risk}`} className={`rounded border px-2 py-0.5 text-xs ${riskClass(report.risk)}`}>
-          {report.risk}
-        </span>
-        <span className="rounded bg-(--color-surface-hi) px-2 py-0.5 text-xs text-(--color-fg-muted)">
-          {report.affected_processes.length} processes
-        </span>
-      </div>
+    <section>
+      <h4 className="mb-1 text-sm text-(--color-fg)">{total} symbols are named <code className="font-mono">{name}</code>. Which one?</h4>
+      {candidates.map(({ symbol, line, impacted }) => (
+        <SymbolRow
+          key={symbol.id}
+          symbol={symbol}
+          line={line}
+          note={impacted == null ? undefined : `affects ${impacted}`}
+          onSelect={picked => onPick(picked.id)}
+        />
+      ))}
+      {total > candidates.length && (
+        <p className="mt-1 text-xs text-(--color-fg-muted)">Showing {candidates.length} of {total}.</p>
+      )}
+    </section>
+  )
+}
 
-      <section>
-        <div className="mb-2 text-xs font-medium text-(--color-fg-muted)">Upstream callers</div>
-        {report.upstream_by_process.length === 0 ? (
-          <div className="text-xs text-(--color-fg-subtle)">No upstream callers — nothing calls this symbol.</div>
-        ) : report.upstream_by_process.map(group => (
-          <details key={group.process} className="mb-2 rounded border border-(--color-border)/60 bg-(--color-bg)/40" open>
-            <summary className="cursor-pointer px-3 py-2 text-xs text-(--color-fg-muted)">{group.process} ({group.callers.length})</summary>
-            <div className="border-t border-(--color-border)/60 px-3 py-2 space-y-1">
-              {group.callers.map((caller, idx) => (
-                <div key={`${caller.name}-${idx}`} className="flex justify-between gap-3 text-xs">
-                  <span className="text-(--color-fg-muted)">{caller.name}</span>
-                  <span className="truncate font-mono text-(--color-fg-subtle)">{caller.location}</span>
-                </div>
-              ))}
-            </div>
-          </details>
-        ))}
-      </section>
+function Callout({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded border border-(--color-warning)/40 bg-(--color-warning)/10 px-3 py-2 text-xs text-(--color-fg)">
+      {children}
+    </p>
+  )
+}
 
-      <section>
-        <div className="mb-2 text-xs font-medium text-(--color-fg-muted)">Downstream callees</div>
-        {report.downstream.length === 0 ? (
-          <div className="text-xs text-(--color-fg-subtle)">No downstream callees — this symbol calls nothing.</div>
-        ) : report.downstream.map((callee, idx) => (
-          <div key={`${callee.name}-${idx}`} className="flex justify-between gap-3 text-xs">
-            <span className="text-(--color-fg-muted)">{callee.name}</span>
-            <span className="truncate font-mono text-(--color-fg-subtle)">{callee.location}</span>
-          </div>
-        ))}
-      </section>
+function ImpactResult({ result, onOpen, onBack }: {
+  result: Extract<GitnexusImpact, { status: 'found' }>
+  onOpen: (symbol: SymbolRef) => void
+  onBack?: () => void
+}) {
+  const { symbol, upstream: report, downstream } = result
+  const palette = RISK_PALETTE[report.risk]
+  const flowCount = report.flows.reduce((sum, flow) => sum + flow.flow_count, 0)
+  return (
+    <div className="space-y-5">
+      <header className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="break-all font-mono text-sm text-(--color-fg)">{symbol.name}</span>
+          <span
+            role="img"
+            aria-label={`risk: ${report.risk}`}
+            className={cn('inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs', palette.bg, palette.text, palette.border)}
+          >
+            <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', palette.dot)} />
+            {RISK_LABEL[report.risk]}
+          </span>
+          {onBack && <Button variant="link" size="xs" onClick={onBack}>Pick another {symbol.name}</Button>}
+        </div>
+        <p className="break-all font-mono text-xs text-(--color-fg-subtle)">{symbol.file}</p>
+        {report.risk_note && <Callout>{report.risk_note}</Callout>}
+        {(report.partial || downstream.partial) && (
+          <Callout>GitNexus finished only part of this analysis. The real numbers can be higher.</Callout>
+        )}
+      </header>
+
+      <Direction
+        title="Used by"
+        direction={report}
+        onOpen={onOpen}
+        empty="No callers found in the index. That does not prove nothing uses it."
+      />
+
+      {report.flows.length > 0 && (
+        <section>
+          <h4 className="mb-1 text-xs font-medium text-(--color-fg-muted)">Affected flows ({flowCount})</h4>
+          <ul className="space-y-1 text-xs">
+            {report.flows.map(flow => (
+              <li key={`${flow.file}:${flow.entry}`} className="flex gap-3 px-2">
+                <span className="shrink-0 text-(--color-fg)">from {flow.entry}</span>
+                <span className="min-w-0 flex-1 truncate font-mono text-(--color-fg-subtle)">{flow.file}</span>
+                <span className="shrink-0 text-(--color-fg-muted)">{flow.flow_count}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {report.areas.length > 0 && (
+        <section>
+          <h4 className="mb-1 text-xs font-medium text-(--color-fg-muted)">Affected areas</h4>
+          <p className="px-2 text-xs text-(--color-fg)">
+            {report.areas.map(area => `${area.name} (${area.symbol_count})`).join(', ')}
+          </p>
+        </section>
+      )}
+
+      <Direction title="Uses" direction={downstream} onOpen={onOpen} empty="No calls to other indexed code found." />
+      <p className="text-xs text-(--color-fg-subtle)">Test files are left out.</p>
     </div>
+  )
+}
+
+function Direction({ title, direction, empty, onOpen }: {
+  title: string
+  direction: ImpactDirection
+  empty: string
+  onOpen: (symbol: SymbolRef) => void
+}) {
+  return (
+    <section aria-label={title}>
+      <h4 className="mb-1 text-xs font-medium text-(--color-fg-muted)">{title} ({direction.total})</h4>
+      {direction.total === 0 && <p className="text-xs text-(--color-fg-muted)">{empty}</p>}
+      {direction.depths.map(({ depth, total, symbols }) => (
+        <details key={depth} open={depth === 1} className="mb-2 rounded border border-(--color-border)">
+          <summary className="cursor-pointer px-3 py-2 text-xs text-(--color-fg)">
+            {depth === 1 ? 'Directly' : `Through ${depth - 1} other ${depth === 2 ? 'symbol' : 'symbols'}`} ({total})
+          </summary>
+          <div className="border-t border-(--color-border) p-1">
+            {symbols.map(symbol => <SymbolRow key={symbol.id} symbol={symbol} onSelect={onOpen} />)}
+            {total > symbols.length && (
+              <p className="px-2 py-1 text-xs text-(--color-fg-muted)">Showing {symbols.length} of {total}.</p>
+            )}
+          </div>
+        </details>
+      ))}
+    </section>
   )
 }

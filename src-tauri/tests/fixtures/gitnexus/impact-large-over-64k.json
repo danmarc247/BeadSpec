@@ -1,0 +1,3842 @@
+{
+  "target": {
+    "id": "Function:src/lib/cn.ts:cn",
+    "name": "cn",
+    "type": "Function",
+    "filePath": "src/lib/cn.ts"
+  },
+  "direction": "upstream",
+  "impactedCount": 165,
+  "risk": "CRITICAL",
+  "riskSharedAxes": "HIGH",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 15,
+    "processes_affected": 54,
+    "modules_affected": 14
+  },
+  "byDepthCounts": {
+    "1": 15,
+    "2": 106,
+    "3": 44
+  },
+  "affected_processes": [
+    {
+      "name": "OpenSpecPanel",
+      "type": "Function",
+      "filePath": "src/components/task-detail/OpenSpecPanel.tsx",
+      "affected_process_count": 12,
+      "total_hits": 16,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ProcessDetailBody",
+      "type": "Function",
+      "filePath": "src/components/process-browser/ProcessBrowser.tsx",
+      "affected_process_count": 7,
+      "total_hits": 15,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "FormulasBrowser",
+      "type": "Function",
+      "filePath": "src/components/bd-formulas/FormulasBrowser.tsx",
+      "affected_process_count": 9,
+      "total_hits": 14,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "TopBar",
+      "type": "Function",
+      "filePath": "src/components/layout/index.tsx",
+      "affected_process_count": 12,
+      "total_hits": 14,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "BdHumanQueueChip",
+      "type": "Function",
+      "filePath": "src/components/notifications/BdHumanQueue.tsx",
+      "affected_process_count": 7,
+      "total_hits": 14,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "DetailsTab",
+      "type": "Function",
+      "filePath": "src/components/task-detail/TaskDetailPanel.tsx",
+      "affected_process_count": 8,
+      "total_hits": 14,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ActiveTab",
+      "type": "Function",
+      "filePath": "src/components/workspace/LeafPane.tsx",
+      "affected_process_count": 11,
+      "total_hits": 14,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "SettingsDialog",
+      "type": "Function",
+      "filePath": "src/components/settings/SettingsDialog.tsx",
+      "affected_process_count": 6,
+      "total_hits": 12,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "TabBar",
+      "type": "Function",
+      "filePath": "src/components/workspace/TabBar.tsx",
+      "affected_process_count": 3,
+      "total_hits": 11,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ActivityTimeline",
+      "type": "Function",
+      "filePath": "src/components/task-detail/ActivityTimeline.tsx",
+      "affected_process_count": 4,
+      "total_hits": 9,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "RufloMemoryPanel",
+      "type": "Function",
+      "filePath": "src/components/task-detail/RufloMemoryPanel.tsx",
+      "affected_process_count": 4,
+      "total_hits": 9,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "TrayPopover",
+      "type": "Function",
+      "filePath": "src/components/tray/TrayPopover.tsx",
+      "affected_process_count": 5,
+      "total_hits": 9,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "WorkspaceRoot",
+      "type": "Function",
+      "filePath": "src/components/workspace/WorkspacePane.tsx",
+      "affected_process_count": 3,
+      "total_hits": 9,
+      "earliest_broken_step": 2
+    },
+    {
+      "name": "QuickCaptureApp",
+      "type": "Function",
+      "filePath": "src/QuickCaptureApp.tsx",
+      "affected_process_count": 6,
+      "total_hits": 7,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "WorkspaceDndProvider",
+      "type": "Function",
+      "filePath": "src/components/workspace/WorkspaceDndProvider.tsx",
+      "affected_process_count": 2,
+      "total_hits": 7,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "App",
+      "type": "Function",
+      "filePath": "src/App.tsx",
+      "affected_process_count": 6,
+      "total_hits": 6,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ActivityRow",
+      "type": "Function",
+      "filePath": "src/components/activity-feed/ActivityRow.tsx",
+      "affected_process_count": 3,
+      "total_hits": 6,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "SettingsButton",
+      "type": "Function",
+      "filePath": "src/components/layout/SettingsButton.tsx",
+      "affected_process_count": 2,
+      "total_hits": 6,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "HumanQueueToggle",
+      "type": "Function",
+      "filePath": "src/components/task-detail/HumanQueueToggle.tsx",
+      "affected_process_count": 3,
+      "total_hits": 6,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "InlineTitle",
+      "type": "Function",
+      "filePath": "src/components/task-detail/InlineTitle.tsx",
+      "affected_process_count": 3,
+      "total_hits": 6,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ArtifactLink",
+      "type": "Function",
+      "filePath": "src/components/task-detail/OpenSpecPanel.tsx",
+      "affected_process_count": 3,
+      "total_hits": 6,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ChangesBrowser",
+      "type": "Function",
+      "filePath": "src/components/changes-browser/ChangesBrowser.tsx",
+      "affected_process_count": 5,
+      "total_hits": 5,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "KpiBar",
+      "type": "Function",
+      "filePath": "src/components/filters/KpiBar.tsx",
+      "affected_process_count": 2,
+      "total_hits": 5,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "GitnexusBadge",
+      "type": "Function",
+      "filePath": "src/components/gitnexus/GitnexusBadge.tsx",
+      "affected_process_count": 4,
+      "total_hits": 5,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ProcessDetail",
+      "type": "Function",
+      "filePath": "src/components/process-browser/ProcessBrowser.tsx",
+      "affected_process_count": 3,
+      "total_hits": 5,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "CommentsSection",
+      "type": "Function",
+      "filePath": "src/components/task-detail/CommentsSection.tsx",
+      "affected_process_count": 4,
+      "total_hits": 5,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "LabelManager",
+      "type": "Function",
+      "filePath": "src/components/task-detail/LabelManager.tsx",
+      "affected_process_count": 4,
+      "total_hits": 5,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AppLayout",
+      "type": "Function",
+      "filePath": "src/components/layout/index.tsx",
+      "affected_process_count": 4,
+      "total_hits": 4,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ImpactPanel",
+      "type": "Function",
+      "filePath": "src/components/task-detail/ImpactPanel.tsx",
+      "affected_process_count": 3,
+      "total_hits": 4,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "BulkActionToolbar",
+      "type": "Function",
+      "filePath": "src/components/task-list/BulkActionToolbar.tsx",
+      "affected_process_count": 4,
+      "total_hits": 4,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "TaskListItem",
+      "type": "Function",
+      "filePath": "src/components/task-list/TaskListItem.tsx",
+      "affected_process_count": 4,
+      "total_hits": 4,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "LeafPane",
+      "type": "Function",
+      "filePath": "src/components/workspace/LeafPane.tsx",
+      "affected_process_count": 4,
+      "total_hits": 4,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ActivityFeed",
+      "type": "Function",
+      "filePath": "src/components/activity-feed/ActivityFeed.tsx",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "EpicTaskRow",
+      "type": "Function",
+      "filePath": "src/components/epic-dashboard/EpicDashboard.tsx",
+      "affected_process_count": 2,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ProjectBackendPanel",
+      "type": "Function",
+      "filePath": "src/components/health/ProjectBackendPanel.tsx",
+      "affected_process_count": 1,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "NotificationPrefsPanel",
+      "type": "Function",
+      "filePath": "src/components/notifications/NotificationPrefs.tsx",
+      "affected_process_count": 2,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "BreadcrumbBar",
+      "type": "Function",
+      "filePath": "src/components/task-detail/BreadcrumbBar.tsx",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "TaskNodeComponent",
+      "type": "Function",
+      "filePath": "src/components/task-detail/DependencyGraphTab.tsx",
+      "affected_process_count": 2,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "TaskList",
+      "type": "Function",
+      "filePath": "src/components/task-list/TaskList.tsx",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ChangeCard",
+      "type": "Function",
+      "filePath": "src/components/changes-browser/ChangeCard.tsx",
+      "affected_process_count": 2,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "StatusFilterPill",
+      "type": "Function",
+      "filePath": "src/components/changes-browser/ChangesBrowser.tsx",
+      "affected_process_count": 1,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "TaskLinkChip",
+      "type": "Function",
+      "filePath": "src/components/common/TaskLinkChip.tsx",
+      "affected_process_count": 1,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "WorkerFindingsPanel",
+      "type": "Function",
+      "filePath": "src/components/health/WorkerFindingsPanel.tsx",
+      "affected_process_count": 2,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ViewSwitcher",
+      "type": "Function",
+      "filePath": "src/components/layout/ViewSwitcher.tsx",
+      "affected_process_count": 2,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "BdHumanQueuePopover",
+      "type": "Function",
+      "filePath": "src/components/notifications/BdHumanQueue.tsx",
+      "affected_process_count": 1,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "GitHistoryPanel",
+      "type": "Function",
+      "filePath": "src/components/task-detail/GitHistoryPanel.tsx",
+      "affected_process_count": 1,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ToastContainer",
+      "type": "Function",
+      "filePath": "src/components/ui/Toast.tsx",
+      "affected_process_count": 2,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "CommandPalette",
+      "type": "Function",
+      "filePath": "src/components/CommandPalette.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "MemoryBrowser",
+      "type": "Function",
+      "filePath": "src/components/memory-browser/MemoryBrowser.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "StoreDialog",
+      "type": "Function",
+      "filePath": "src/components/memory-browser/MemoryBrowser.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ProcessBrowser",
+      "type": "Function",
+      "filePath": "src/components/process-browser/ProcessBrowser.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "PrioritySelector",
+      "type": "Function",
+      "filePath": "src/components/task-detail/PrioritySelector.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "StatusDropdown",
+      "type": "Function",
+      "filePath": "src/components/task-detail/StatusDropdown.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "TabContextMenu",
+      "type": "Function",
+      "filePath": "src/components/workspace/TabContextMenu.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    }
+  ],
+  "affected_modules": [
+    {
+      "name": "Task-detail",
+      "hits": 102,
+      "impact": "direct"
+    },
+    {
+      "name": "Workspace",
+      "hits": 12,
+      "impact": "indirect"
+    },
+    {
+      "name": "Settings",
+      "hits": 7,
+      "impact": "indirect"
+    },
+    {
+      "name": "Process-browser",
+      "hits": 4,
+      "impact": "indirect"
+    },
+    {
+      "name": "Ui",
+      "hits": 4,
+      "impact": "indirect"
+    },
+    {
+      "name": "Changes-browser",
+      "hits": 2,
+      "impact": "indirect"
+    },
+    {
+      "name": "Layout",
+      "hits": 2,
+      "impact": "indirect"
+    },
+    {
+      "name": "Notifications",
+      "hits": 2,
+      "impact": "indirect"
+    },
+    {
+      "name": "Reviews",
+      "hits": 2,
+      "impact": "indirect"
+    },
+    {
+      "name": "Task-list",
+      "hits": 2,
+      "impact": "indirect"
+    },
+    {
+      "name": "Cluster_80",
+      "hits": 1,
+      "impact": "indirect"
+    },
+    {
+      "name": "Epic-dashboard",
+      "hits": 1,
+      "impact": "indirect"
+    },
+    {
+      "name": "Filters",
+      "hits": 1,
+      "impact": "indirect"
+    },
+    {
+      "name": "Health",
+      "hits": 1,
+      "impact": "indirect"
+    }
+  ],
+  "pagination": {
+    "limit": 100,
+    "offset": 0,
+    "truncated": true
+  },
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/Badge.tsx:Badge",
+        "name": "Badge",
+        "filePath": "src/components/ui/Badge.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/Button.tsx:Button",
+        "name": "Button",
+        "filePath": "src/components/ui/Button.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_355_projectbackendpanel",
+            "label": "ProjectBackendPanel → Cn",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_395_commentssection",
+            "label": "CommentsSection → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_345_openspecpanel",
+            "label": "OpenSpecPanel → Cn",
+            "processType": "cross_community",
+            "step": 4
+          },
+          {
+            "id": "proc_378_quickcaptureapp",
+            "label": "QuickCaptureApp → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_401_impactpanel",
+            "label": "ImpactPanel → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_397_tasknodecomponent",
+            "label": "TaskNodeComponent → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_383_statusfilterpill",
+            "label": "StatusFilterPill → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_385_tasklinkchip",
+            "label": "TaskLinkChip → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_360_notificationprefspan",
+            "label": "NotificationPrefsPanel → Cn",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_387_epictaskrow",
+            "label": "EpicTaskRow → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_391_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_298_settingsdialog",
+            "label": "SettingsDialog → Cn",
+            "processType": "cross_community",
+            "step": 5
+          },
+          {
+            "id": "proc_350_detailstab",
+            "label": "DetailsTab → Cn",
+            "processType": "cross_community",
+            "step": 4
+          },
+          {
+            "id": "proc_389_gitnexusbadge",
+            "label": "GitnexusBadge → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_407_tasklistitem",
+            "label": "TaskListItem → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_409_toastcontainer",
+            "label": "ToastContainer → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_403_labelmanager",
+            "label": "LabelManager → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_365_processdetail",
+            "label": "ProcessDetail → Cn",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_375_ruflomemorypanel",
+            "label": "RufloMemoryPanel → Cn",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_381_formulasbrowser",
+            "label": "FormulasBrowser → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_399_githistorypanel",
+            "label": "GitHistoryPanel → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_405_bulkactiontoolbar",
+            "label": "BulkActionToolbar → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_393_bdhumanqueuepopover",
+            "label": "BdHumanQueuePopover → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_370_activitytimeline",
+            "label": "ActivityTimeline → Cn",
+            "processType": "cross_community",
+            "step": 3
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/Card.tsx:Card",
+        "name": "Card",
+        "filePath": "src/components/ui/Card.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/Dialog.tsx:Body",
+        "name": "Body",
+        "filePath": "src/components/ui/Dialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/Dialog.tsx:Content",
+        "name": "Content",
+        "filePath": "src/components/ui/Dialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_253_traypopover",
+            "label": "TrayPopover → Cn",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_189_workspacedndprovider",
+            "label": "WorkspaceDndProvider → Cn",
+            "processType": "cross_community",
+            "step": 6
+          },
+          {
+            "id": "proc_330_artifactlink",
+            "label": "ArtifactLink → Cn",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_269_activityrow",
+            "label": "ActivityRow → Cn",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_338_topbar",
+            "label": "TopBar → Cn",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_310_humanqueuetoggle",
+            "label": "HumanQueueToggle → Cn",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_215_settingsbutton",
+            "label": "SettingsButton → Cn",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_285_kpibar",
+            "label": "KpiBar → Cn",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_141_workspaceroot",
+            "label": "WorkspaceRoot → Cn",
+            "processType": "cross_community",
+            "step": 6
+          },
+          {
+            "id": "proc_321_inlinetitle",
+            "label": "InlineTitle → Cn",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_4_tabbar",
+            "label": "TabBar → Cn",
+            "processType": "cross_community",
+            "step": 6
+          },
+          {
+            "id": "proc_236_processdetailbody",
+            "label": "ProcessDetailBody → Cn",
+            "processType": "intra_community",
+            "step": 4
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/Dialog.tsx:Footer",
+        "name": "Footer",
+        "filePath": "src/components/ui/Dialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/Dialog.tsx:Header",
+        "name": "Header",
+        "filePath": "src/components/ui/Dialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/IconButton.tsx:IconButton",
+        "name": "IconButton",
+        "filePath": "src/components/ui/IconButton.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_236_processdetailbody",
+            "label": "ProcessDetailBody → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_253_traypopover",
+            "label": "TrayPopover → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_4_tabbar",
+            "label": "TabBar → Cn",
+            "processType": "cross_community",
+            "step": 4
+          },
+          {
+            "id": "proc_141_workspaceroot",
+            "label": "WorkspaceRoot → Cn",
+            "processType": "cross_community",
+            "step": 4
+          },
+          {
+            "id": "proc_215_settingsbutton",
+            "label": "SettingsButton → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_189_workspacedndprovider",
+            "label": "WorkspaceDndProvider → Cn",
+            "processType": "cross_community",
+            "step": 3
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/Popover.tsx:Content",
+        "name": "Content",
+        "filePath": "src/components/ui/Popover.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_285_kpibar",
+            "label": "KpiBar → Cn",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_253_traypopover",
+            "label": "TrayPopover → Cn",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_189_workspacedndprovider",
+            "label": "WorkspaceDndProvider → Cn",
+            "processType": "cross_community",
+            "step": 5
+          },
+          {
+            "id": "proc_330_artifactlink",
+            "label": "ArtifactLink → Cn",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_269_activityrow",
+            "label": "ActivityRow → Cn",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_310_humanqueuetoggle",
+            "label": "HumanQueueToggle → Cn",
+            "processType": "intra_community",
+            "step": 4
+          },
+          {
+            "id": "proc_215_settingsbutton",
+            "label": "SettingsButton → Cn",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_141_workspaceroot",
+            "label": "WorkspaceRoot → Cn",
+            "processType": "cross_community",
+            "step": 7
+          },
+          {
+            "id": "proc_321_inlinetitle",
+            "label": "InlineTitle → Cn",
+            "processType": "cross_community",
+            "step": 4
+          },
+          {
+            "id": "proc_4_tabbar",
+            "label": "TabBar → Cn",
+            "processType": "cross_community",
+            "step": 7
+          },
+          {
+            "id": "proc_236_processdetailbody",
+            "label": "ProcessDetailBody → Cn",
+            "processType": "intra_community",
+            "step": 5
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/PriorityChip.tsx:PriorityChip",
+        "name": "PriorityChip",
+        "filePath": "src/components/ui/PriorityChip.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/StatusDot.tsx:StatusDot",
+        "name": "StatusDot",
+        "filePath": "src/components/ui/StatusDot.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/StatusPill.tsx:StatusPill",
+        "name": "StatusPill",
+        "filePath": "src/components/ui/StatusPill.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_305_tasklistitem",
+            "label": "TaskListItem → Icon",
+            "processType": "intra_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/Tabs.tsx:Content",
+        "name": "Content",
+        "filePath": "src/components/ui/Tabs.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_330_artifactlink",
+            "label": "ArtifactLink → Cn",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_215_settingsbutton",
+            "label": "SettingsButton → Cn",
+            "processType": "intra_community",
+            "step": 6
+          },
+          {
+            "id": "proc_269_activityrow",
+            "label": "ActivityRow → Cn",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_4_tabbar",
+            "label": "TabBar → Cn",
+            "processType": "cross_community",
+            "step": 8
+          },
+          {
+            "id": "proc_236_processdetailbody",
+            "label": "ProcessDetailBody → Cn",
+            "processType": "intra_community",
+            "step": 6
+          },
+          {
+            "id": "proc_310_humanqueuetoggle",
+            "label": "HumanQueueToggle → Cn",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_285_kpibar",
+            "label": "KpiBar → Cn",
+            "processType": "intra_community",
+            "step": 5
+          },
+          {
+            "id": "proc_141_workspaceroot",
+            "label": "WorkspaceRoot → Cn",
+            "processType": "cross_community",
+            "step": 8
+          },
+          {
+            "id": "proc_321_inlinetitle",
+            "label": "InlineTitle → Cn",
+            "processType": "cross_community",
+            "step": 5
+          },
+          {
+            "id": "proc_253_traypopover",
+            "label": "TrayPopover → Cn",
+            "processType": "intra_community",
+            "step": 6
+          },
+          {
+            "id": "proc_189_workspacedndprovider",
+            "label": "WorkspaceDndProvider → Cn",
+            "processType": "cross_community",
+            "step": 7
+          }
+        ]
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/Tabs.tsx:List",
+        "name": "List",
+        "filePath": "src/components/ui/Tabs.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:src/components/ui/Tabs.tsx:Trigger",
+        "name": "Trigger",
+        "filePath": "src/components/ui/Tabs.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "File:src/components/ui/Dialog.tsx",
+        "name": "Dialog.tsx",
+        "filePath": "src/components/ui/Dialog.tsx",
+        "relationType": "USES",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:src/components/ui/Popover.tsx",
+        "name": "Popover.tsx",
+        "filePath": "src/components/ui/Popover.tsx",
+        "relationType": "USES",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:src/components/ui/Tabs.tsx",
+        "name": "Tabs.tsx",
+        "filePath": "src/components/ui/Tabs.tsx",
+        "relationType": "USES",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/QuickCaptureApp.tsx:QuickCaptureApp",
+        "name": "QuickCaptureApp",
+        "filePath": "src/QuickCaptureApp.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_221_quickcaptureapp",
+            "label": "QuickCaptureApp → TypedError",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_106_quickcaptureapp",
+            "label": "QuickCaptureApp → Unwrap",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_105_quickcaptureapp",
+            "label": "QuickCaptureApp → ContextToChips",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_378_quickcaptureapp",
+            "label": "QuickCaptureApp → Cn",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_108_quickcaptureapp",
+            "label": "QuickCaptureApp → ResolveTheme",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_107_quickcaptureapp",
+            "label": "QuickCaptureApp → ApplyResolvedTheme",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/CommandPalette.tsx:CommandPalette",
+        "name": "CommandPalette",
+        "filePath": "src/components/CommandPalette.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_258_commandpalette",
+            "label": "CommandPalette → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/activity-feed/ActivityFeed.tsx:ActivityFeed",
+        "name": "ActivityFeed",
+        "filePath": "src/components/activity-feed/ActivityFeed.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_112_activityfeed",
+            "label": "ActivityFeed → ActivityChannel",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_113_activityfeed",
+            "label": "ActivityFeed → AppendActivityEvent",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_274_activityfeed",
+            "label": "ActivityFeed → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/activity-feed/ActivityFilters.tsx:ActivityFilters",
+        "name": "ActivityFilters",
+        "filePath": "src/components/activity-feed/ActivityFilters.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/activity-feed/ActivityRow.tsx:ActivityRow",
+        "name": "ActivityRow",
+        "filePath": "src/components/activity-feed/ActivityRow.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_269_activityrow",
+            "label": "ActivityRow → Cn",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_114_activityrow",
+            "label": "ActivityRow → ToValidDate",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/bd-formulas/FormulasBrowser.tsx:FormulaCard",
+        "name": "FormulaCard",
+        "filePath": "src/components/bd-formulas/FormulasBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/bd-formulas/FormulasBrowser.tsx:FormulasBrowser",
+        "name": "FormulasBrowser",
+        "filePath": "src/components/bd-formulas/FormulasBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_116_formulasbrowser",
+            "label": "FormulasBrowser → Content",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_223_formulasbrowser",
+            "label": "FormulasBrowser → Unwrap",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_115_formulasbrowser",
+            "label": "FormulasBrowser → ParseFormulaList",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_229_formulasbrowser",
+            "label": "FormulasBrowser → Icon",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_289_formulasbrowser",
+            "label": "FormulasBrowser → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_118_formulasbrowser",
+            "label": "FormulasBrowser → Root",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_381_formulasbrowser",
+            "label": "FormulasBrowser → Cn",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_117_formulasbrowser",
+            "label": "FormulasBrowser → Header",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_257_formulasbrowser",
+            "label": "FormulasBrowser → TypedError",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/bd-formulas/PourConfirmDialog.tsx:PourConfirmDialog",
+        "name": "PourConfirmDialog",
+        "filePath": "src/components/bd-formulas/PourConfirmDialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_229_formulasbrowser",
+            "label": "FormulasBrowser → Icon",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_118_formulasbrowser",
+            "label": "FormulasBrowser → Root",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_117_formulasbrowser",
+            "label": "FormulasBrowser → Header",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_116_formulasbrowser",
+            "label": "FormulasBrowser → Content",
+            "processType": "intra_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/changes-browser/ChangeCard.tsx:ArtifactLink",
+        "name": "ArtifactLink",
+        "filePath": "src/components/changes-browser/ChangeCard.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/changes-browser/ChangeCard.tsx:ChangeCard",
+        "name": "ChangeCard",
+        "filePath": "src/components/changes-browser/ChangeCard.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_302_changecard",
+            "label": "ChangeCard → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_260_changecard",
+            "label": "ChangeCard → MakeLeaf",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/changes-browser/ChangeCard.tsx:DependencyChipRow",
+        "name": "DependencyChipRow",
+        "filePath": "src/components/changes-browser/ChangeCard.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/changes-browser/ChangesBrowser.tsx:ArchivedSection",
+        "name": "ArchivedSection",
+        "filePath": "src/components/changes-browser/ChangesBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/changes-browser/ChangesBrowser.tsx:ChangesBrowser",
+        "name": "ChangesBrowser",
+        "filePath": "src/components/changes-browser/ChangesBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_171_changesbrowser",
+            "label": "ChangesBrowser → BuildTaskQueryKey",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_206_changesbrowser",
+            "label": "ChangesBrowser → UseAppState",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_149_changesbrowser",
+            "label": "ChangesBrowser → TypedError",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_222_changesbrowser",
+            "label": "ChangesBrowser → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_154_changesbrowser",
+            "label": "ChangesBrowser → Unwrap",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/changes-browser/ChangesBrowser.tsx:StatusFilterPill",
+        "name": "StatusFilterPill",
+        "filePath": "src/components/changes-browser/ChangesBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_383_statusfilterpill",
+            "label": "StatusFilterPill → Cn",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/changes-browser/ImportModal.tsx:ImportModal",
+        "name": "ImportModal",
+        "filePath": "src/components/changes-browser/ImportModal.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/common/TaskLinkChip.tsx:TaskLinkChip",
+        "name": "TaskLinkChip",
+        "filePath": "src/components/common/TaskLinkChip.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_385_tasklinkchip",
+            "label": "TaskLinkChip → Cn",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/epic-dashboard/EpicDashboard.tsx:EpicDashboard",
+        "name": "EpicDashboard",
+        "filePath": "src/components/epic-dashboard/EpicDashboard.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_278_activetab",
+            "label": "ActiveTab → UseAppState",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_243_activetab",
+            "label": "ActiveTab → MakeLeaf",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_135_activetab",
+            "label": "ActiveTab → GroupChildren",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_241_activetab",
+            "label": "ActiveTab → UseProjectStore",
+            "processType": "cross_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/epic-dashboard/EpicDashboard.tsx:EpicTaskRow",
+        "name": "EpicTaskRow",
+        "filePath": "src/components/epic-dashboard/EpicDashboard.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_387_epictaskrow",
+            "label": "EpicTaskRow → Cn",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_208_epictaskrow",
+            "label": "EpicTaskRow → UseToastStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/epic-dashboard/EpicDashboard.tsx:EpicValidationPill",
+        "name": "EpicValidationPill",
+        "filePath": "src/components/epic-dashboard/EpicDashboard.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/filters/FilterBar.tsx:DimSection",
+        "name": "DimSection",
+        "filePath": "src/components/filters/FilterBar.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/filters/FilterBar.tsx:FilterBar",
+        "name": "FilterBar",
+        "filePath": "src/components/filters/FilterBar.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/filters/FilterBar.tsx:FilterPill",
+        "name": "FilterPill",
+        "filePath": "src/components/filters/FilterBar.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/filters/FilterBar.tsx:GroupByDropdown",
+        "name": "GroupByDropdown",
+        "filePath": "src/components/filters/FilterBar.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/filters/KpiBar.tsx:KpiBar",
+        "name": "KpiBar",
+        "filePath": "src/components/filters/KpiBar.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_18_topbar",
+            "label": "TopBar → UseProjectStore",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_48_topbar",
+            "label": "TopBar → UseAppState",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_285_kpibar",
+            "label": "KpiBar → Cn",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_338_topbar",
+            "label": "TopBar → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_49_topbar",
+            "label": "TopBar → BuildTaskQueryKey",
+            "processType": "intra_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/gitnexus/GitnexusBadge.tsx:GitnexusBadge",
+        "name": "GitnexusBadge",
+        "filePath": "src/components/gitnexus/GitnexusBadge.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_273_gitnexusbadge",
+            "label": "GitnexusBadge → TypedError",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_389_gitnexusbadge",
+            "label": "GitnexusBadge → Cn",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_313_gitnexusbadge",
+            "label": "GitnexusBadge → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_242_gitnexusbadge",
+            "label": "GitnexusBadge → Unwrap",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/health/BdHealthPanel.tsx:BdHealthPanel",
+        "name": "BdHealthPanel",
+        "filePath": "src/components/health/BdHealthPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/health/BdHealthPanel.tsx:CheckSection",
+        "name": "CheckSection",
+        "filePath": "src/components/health/BdHealthPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/health/ProjectBackendPanel.tsx:ProjectBackendPanel",
+        "name": "ProjectBackendPanel",
+        "filePath": "src/components/health/ProjectBackendPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_355_projectbackendpanel",
+            "label": "ProjectBackendPanel → Cn",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/health/ProjectBackendStatusView.tsx:ProjectBackendStatusView",
+        "name": "ProjectBackendStatusView",
+        "filePath": "src/components/health/ProjectBackendStatusView.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_355_projectbackendpanel",
+            "label": "ProjectBackendPanel → Cn",
+            "processType": "intra_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/health/ReviewsHealthTab.tsx:ReviewsHealthTab",
+        "name": "ReviewsHealthTab",
+        "filePath": "src/components/health/ReviewsHealthTab.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/health/SessionsTab.tsx:SessionsTab",
+        "name": "SessionsTab",
+        "filePath": "src/components/health/SessionsTab.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/health/WorkerFindingsPanel.tsx:WorkerFindingsPanel",
+        "name": "WorkerFindingsPanel",
+        "filePath": "src/components/health/WorkerFindingsPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_324_workerfindingspanel",
+            "label": "WorkerFindingsPanel → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_276_workerfindingspanel",
+            "label": "WorkerFindingsPanel → MakeLeaf",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/layout/HelpButton.tsx:HelpButton",
+        "name": "HelpButton",
+        "filePath": "src/components/layout/HelpButton.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/layout/ProjectSwitcher.tsx:ProjectSwitcher",
+        "name": "ProjectSwitcher",
+        "filePath": "src/components/layout/ProjectSwitcher.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_122_topbar",
+            "label": "TopBar → UsePendingEdits",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_301_topbar",
+            "label": "TopBar → TypedError",
+            "processType": "cross_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/layout/RefreshButton.tsx:RefreshButton",
+        "name": "RefreshButton",
+        "filePath": "src/components/layout/RefreshButton.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/layout/SettingsButton.tsx:SettingsButton",
+        "name": "SettingsButton",
+        "filePath": "src/components/layout/SettingsButton.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_215_settingsbutton",
+            "label": "SettingsButton → Cn",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/layout/ViewSwitcher.tsx:ViewSwitcher",
+        "name": "ViewSwitcher",
+        "filePath": "src/components/layout/ViewSwitcher.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_120_viewswitcher",
+            "label": "ViewSwitcher → UseFeatureFlag",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_333_viewswitcher",
+            "label": "ViewSwitcher → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/layout/index.tsx:HealthPanel",
+        "name": "HealthPanel",
+        "filePath": "src/components/layout/index.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.7,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/memory-browser/MemoryBrowser.tsx:MemoryBrowser",
+        "name": "MemoryBrowser",
+        "filePath": "src/components/memory-browser/MemoryBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_341_memorybrowser",
+            "label": "MemoryBrowser → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/memory-browser/MemoryBrowser.tsx:MemoryDrawer",
+        "name": "MemoryDrawer",
+        "filePath": "src/components/memory-browser/MemoryBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/memory-browser/MemoryBrowser.tsx:NamespaceTree",
+        "name": "NamespaceTree",
+        "filePath": "src/components/memory-browser/MemoryBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/memory-browser/MemoryBrowser.tsx:StoreDialog",
+        "name": "StoreDialog",
+        "filePath": "src/components/memory-browser/MemoryBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_230_storedialog",
+            "label": "StoreDialog → UseToastStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/notifications/BdHumanQueue.tsx:BdHumanQueueChip",
+        "name": "BdHumanQueueChip",
+        "filePath": "src/components/notifications/BdHumanQueue.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_228_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → UseAppState",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_12_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → TypedError",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_19_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → IsBdNotFound",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_391_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → Cn",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_21_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → Unwrap",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_153_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_20_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → ParseHumanList",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/notifications/BdHumanQueue.tsx:BdHumanQueuePopover",
+        "name": "BdHumanQueuePopover",
+        "filePath": "src/components/notifications/BdHumanQueue.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_21_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → Unwrap",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_153_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → UseProjectStore",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_12_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → TypedError",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_19_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → IsBdNotFound",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_20_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → ParseHumanList",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_228_bdhumanqueuechip",
+            "label": "BdHumanQueueChip → UseAppState",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_393_bdhumanqueuepopover",
+            "label": "BdHumanQueuePopover → Cn",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/notifications/BdHumanQueue.tsx:HumanQueueItemRow",
+        "name": "HumanQueueItemRow",
+        "filePath": "src/components/notifications/BdHumanQueue.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/notifications/NotificationPrefs.tsx:Toggle",
+        "name": "Toggle",
+        "filePath": "src/components/notifications/NotificationPrefs.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_360_notificationprefspan",
+            "label": "NotificationPrefsPanel → Cn",
+            "processType": "cross_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/process-browser/ProcessBrowser.tsx:IssueMatchesPopover",
+        "name": "IssueMatchesPopover",
+        "filePath": "src/components/process-browser/ProcessBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_125_processdetailbody",
+            "label": "ProcessDetailBody → Trigger",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_246_processdetailbody",
+            "label": "ProcessDetailBody → UseAppState",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_124_processdetailbody",
+            "label": "ProcessDetailBody → Root",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_123_processdetailbody",
+            "label": "ProcessDetailBody → Content",
+            "processType": "intra_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/process-browser/ProcessBrowser.tsx:ProcessDetailBody",
+        "name": "ProcessDetailBody",
+        "filePath": "src/components/process-browser/ProcessBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_124_processdetailbody",
+            "label": "ProcessDetailBody → Root",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_236_processdetailbody",
+            "label": "ProcessDetailBody → Cn",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_246_processdetailbody",
+            "label": "ProcessDetailBody → UseAppState",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_248_processdetailbody",
+            "label": "ProcessDetailBody → UseToastStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_123_processdetailbody",
+            "label": "ProcessDetailBody → Content",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_125_processdetailbody",
+            "label": "ProcessDetailBody → Trigger",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/process-browser/ProcessBrowser.tsx:ProcessList",
+        "name": "ProcessList",
+        "filePath": "src/components/process-browser/ProcessBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/process-browser/ProcessBrowser.tsx:ReanalyzeButton",
+        "name": "ReanalyzeButton",
+        "filePath": "src/components/process-browser/ProcessBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/recovery/RecoveryDialog.tsx:Footer",
+        "name": "Footer",
+        "filePath": "src/components/recovery/RecoveryDialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/recovery/RecoveryDialog.tsx:Header",
+        "name": "Header",
+        "filePath": "src/components/recovery/RecoveryDialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/recovery/RecoveryDialog.tsx:RecoveryDialog",
+        "name": "RecoveryDialog",
+        "filePath": "src/components/recovery/RecoveryDialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.7,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/reviews/ReviewRow.tsx:ReviewRow",
+        "name": "ReviewRow",
+        "filePath": "src/components/reviews/ReviewRow.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/settings/SettingsDialog.tsx:AppearanceSection",
+        "name": "AppearanceSection",
+        "filePath": "src/components/settings/SettingsDialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/settings/SettingsDialog.tsx:SettingsContent",
+        "name": "SettingsContent",
+        "filePath": "src/components/settings/SettingsDialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_298_settingsdialog",
+            "label": "SettingsDialog → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_263_settingsdialog",
+            "label": "SettingsDialog → Icon",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_50_settingsdialog",
+            "label": "SettingsDialog → SectionHeader",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_210_settingsdialog",
+            "label": "SettingsDialog → UseSettings",
+            "processType": "cross_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/settings/SettingsDialog.tsx:SettingsDialog",
+        "name": "SettingsDialog",
+        "filePath": "src/components/settings/SettingsDialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.7,
+        "processes": [
+          {
+            "id": "proc_50_settingsdialog",
+            "label": "SettingsDialog → SectionHeader",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_210_settingsdialog",
+            "label": "SettingsDialog → UseSettings",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_298_settingsdialog",
+            "label": "SettingsDialog → Cn",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_263_settingsdialog",
+            "label": "SettingsDialog → Icon",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/settings/SettingsDialog.tsx:ToggleRow",
+        "name": "ToggleRow",
+        "filePath": "src/components/settings/SettingsDialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_298_settingsdialog",
+            "label": "SettingsDialog → Cn",
+            "processType": "cross_community",
+            "step": 4
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/settings/SettingsDialog.tsx:TooltipsSection",
+        "name": "TooltipsSection",
+        "filePath": "src/components/settings/SettingsDialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/shared/issueChips.tsx:IssueChip",
+        "name": "IssueChip",
+        "filePath": "src/components/shared/issueChips.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/shortcuts/ShortcutModal.tsx:ShortcutModal",
+        "name": "ShortcutModal",
+        "filePath": "src/components/shortcuts/ShortcutModal.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.7,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/ActivityTimeline.tsx:ActivityTimeline",
+        "name": "ActivityTimeline",
+        "filePath": "src/components/task-detail/ActivityTimeline.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_126_activitytimeline",
+            "label": "ActivityTimeline → DeriveFieldDiffs",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_279_activitytimeline",
+            "label": "ActivityTimeline → Icon",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_127_activitytimeline",
+            "label": "ActivityTimeline → RevisionLabel",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_370_activitytimeline",
+            "label": "ActivityTimeline → Cn",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/ActivityTimeline.tsx:DiffPanel",
+        "name": "DiffPanel",
+        "filePath": "src/components/task-detail/ActivityTimeline.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/AssigneePicker.tsx:AssigneePicker",
+        "name": "AssigneePicker",
+        "filePath": "src/components/task-detail/AssigneePicker.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/BreadcrumbBar.tsx:BreadcrumbBar",
+        "name": "BreadcrumbBar",
+        "filePath": "src/components/task-detail/BreadcrumbBar.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_353_breadcrumbbar",
+            "label": "BreadcrumbBar → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_128_breadcrumbbar",
+            "label": "BreadcrumbBar → UseNavigationHistory",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_262_breadcrumbbar",
+            "label": "BreadcrumbBar → UseAppState",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/CommentsSection.tsx:CommentsSection",
+        "name": "CommentsSection",
+        "filePath": "src/components/task-detail/CommentsSection.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_182_commentssection",
+            "label": "CommentsSection → ToValidDate",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_292_commentssection",
+            "label": "CommentsSection → Icon",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_264_commentssection",
+            "label": "CommentsSection → UseToastStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_395_commentssection",
+            "label": "CommentsSection → Cn",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/DependencyGraphTab.tsx:CytoscapeGraph",
+        "name": "CytoscapeGraph",
+        "filePath": "src/components/task-detail/DependencyGraphTab.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/DependencyGraphTab.tsx:TaskNodeComponent",
+        "name": "TaskNodeComponent",
+        "filePath": "src/components/task-detail/DependencyGraphTab.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_291_tasknodecomponent",
+            "label": "TaskNodeComponent → MakeLeaf",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_397_tasknodecomponent",
+            "label": "TaskNodeComponent → Cn",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/DoltRevisionEntry.tsx:DoltRevisionEntry",
+        "name": "DoltRevisionEntry",
+        "filePath": "src/components/task-detail/DoltRevisionEntry.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_370_activitytimeline",
+            "label": "ActivityTimeline → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_279_activitytimeline",
+            "label": "ActivityTimeline → Icon",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_127_activitytimeline",
+            "label": "ActivityTimeline → RevisionLabel",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_126_activitytimeline",
+            "label": "ActivityTimeline → DeriveFieldDiffs",
+            "processType": "cross_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/GitHistoryPanel.tsx:GitHistoryPanel",
+        "name": "GitHistoryPanel",
+        "filePath": "src/components/task-detail/GitHistoryPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_399_githistorypanel",
+            "label": "GitHistoryPanel → Cn",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/HumanQueueToggle.tsx:HumanQueueToggle",
+        "name": "HumanQueueToggle",
+        "filePath": "src/components/task-detail/HumanQueueToggle.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_310_humanqueuetoggle",
+            "label": "HumanQueueToggle → Cn",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_280_humanqueuetoggle",
+            "label": "HumanQueueToggle → UseToastStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/ImpactPanel.tsx:ImpactPanel",
+        "name": "ImpactPanel",
+        "filePath": "src/components/task-detail/ImpactPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_290_impactpanel",
+            "label": "ImpactPanel → Unwrap",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_323_impactpanel",
+            "label": "ImpactPanel → TypedError",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_401_impactpanel",
+            "label": "ImpactPanel → Cn",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/LabelManager.tsx:LabelManager",
+        "name": "LabelManager",
+        "filePath": "src/components/task-detail/LabelManager.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_340_labelmanager",
+            "label": "LabelManager → TypedError",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_403_labelmanager",
+            "label": "LabelManager → Cn",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_306_labelmanager",
+            "label": "LabelManager → UseToastStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_314_labelmanager",
+            "label": "LabelManager → Unwrap",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/MemoryTrajectoryTab.tsx:MemoryTrajectoryTab",
+        "name": "MemoryTrajectoryTab",
+        "filePath": "src/components/task-detail/MemoryTrajectoryTab.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_334_ruflomemorypanel",
+            "label": "RufloMemoryPanel → Unwrap",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_352_ruflomemorypanel",
+            "label": "RufloMemoryPanel → TypedError",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_375_ruflomemorypanel",
+            "label": "RufloMemoryPanel → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_132_ruflomemorypanel",
+            "label": "RufloMemoryPanel → ParseTrajectoryKey",
+            "processType": "intra_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/OpenSpecPanel.tsx:ArtifactLink",
+        "name": "ArtifactLink",
+        "filePath": "src/components/task-detail/OpenSpecPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_330_artifactlink",
+            "label": "ArtifactLink → Cn",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_304_artifactlink",
+            "label": "ArtifactLink → MakeLeaf",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/OpenSpecPanel.tsx:OpenSpecPanelBody",
+        "name": "OpenSpecPanelBody",
+        "filePath": "src/components/task-detail/OpenSpecPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_345_openspecpanel",
+            "label": "OpenSpecPanel → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_52_openspecpanel",
+            "label": "OpenSpecPanel → ParsePausedNote",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_51_openspecpanel",
+            "label": "OpenSpecPanel → Icon",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_170_openspecpanel",
+            "label": "OpenSpecPanel → UseAppState",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_131_openspecpanel",
+            "label": "OpenSpecPanel → DetectDrift",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_224_openspecpanel",
+            "label": "OpenSpecPanel → MakeLeaf",
+            "processType": "cross_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/OpenSpecPanel.tsx:PausedBanner",
+        "name": "PausedBanner",
+        "filePath": "src/components/task-detail/OpenSpecPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_345_openspecpanel",
+            "label": "OpenSpecPanel → Cn",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_52_openspecpanel",
+            "label": "OpenSpecPanel → ParsePausedNote",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_170_openspecpanel",
+            "label": "OpenSpecPanel → UseAppState",
+            "processType": "cross_community",
+            "step": 3
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/OpenSpecPanel.tsx:ValidateSection",
+        "name": "ValidateSection",
+        "filePath": "src/components/task-detail/OpenSpecPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/OpenSpecPanel.tsx:ValidationHistory",
+        "name": "ValidationHistory",
+        "filePath": "src/components/task-detail/OpenSpecPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/PrioritySelector.tsx:PrioritySelector",
+        "name": "PrioritySelector",
+        "filePath": "src/components/task-detail/PrioritySelector.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_317_priorityselector",
+            "label": "PrioritySelector → UseToastStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/RufloMemoryPanel.tsx:RufloMemoryPanel",
+        "name": "RufloMemoryPanel",
+        "filePath": "src/components/task-detail/RufloMemoryPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_132_ruflomemorypanel",
+            "label": "RufloMemoryPanel → ParseTrajectoryKey",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_352_ruflomemorypanel",
+            "label": "RufloMemoryPanel → TypedError",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_375_ruflomemorypanel",
+            "label": "RufloMemoryPanel → Cn",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_334_ruflomemorypanel",
+            "label": "RufloMemoryPanel → Unwrap",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/SlashMenu.tsx:SlashMenu",
+        "name": "SlashMenu",
+        "filePath": "src/components/task-detail/SlashMenu.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_350_detailstab",
+            "label": "DetailsTab → Cn",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_172_detailstab",
+            "label": "DetailsTab → Icon",
+            "processType": "cross_community",
+            "step": 3
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/StatusDropdown.tsx:BlockerConfirmDialog",
+        "name": "BlockerConfirmDialog",
+        "filePath": "src/components/task-detail/StatusDropdown.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/StatusDropdown.tsx:StatusDropdown",
+        "name": "StatusDropdown",
+        "filePath": "src/components/task-detail/StatusDropdown.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_327_statusdropdown",
+            "label": "StatusDropdown → UseToastStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/SymbolMentionPopover.tsx:SymbolMentionPopover",
+        "name": "SymbolMentionPopover",
+        "filePath": "src/components/task-detail/SymbolMentionPopover.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/TaskDetailPanel.tsx:TaskDetailPanel",
+        "name": "TaskDetailPanel",
+        "filePath": "src/components/task-detail/TaskDetailPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.7,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/TaskDetailPanel.tsx:TaskHeaderActions",
+        "name": "TaskHeaderActions",
+        "filePath": "src/components/task-detail/TaskDetailPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-detail/TaskPickerModal.tsx:TaskPickerModal",
+        "name": "TaskPickerModal",
+        "filePath": "src/components/task-detail/TaskPickerModal.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-list/BulkActionToolbar.tsx:BulkActionToolbar",
+        "name": "BulkActionToolbar",
+        "filePath": "src/components/task-list/BulkActionToolbar.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_336_bulkactiontoolbar",
+            "label": "BulkActionToolbar → UseToastStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_358_bulkactiontoolbar",
+            "label": "BulkActionToolbar → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_405_bulkactiontoolbar",
+            "label": "BulkActionToolbar → Cn",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-list/TaskList.tsx:GroupHeaderRow",
+        "name": "GroupHeaderRow",
+        "filePath": "src/components/task-list/TaskList.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-list/TaskList.tsx:TaskList",
+        "name": "TaskList",
+        "filePath": "src/components/task-list/TaskList.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_326_tasklist",
+            "label": "TaskList → MakeLeaf",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_411_tasklist",
+            "label": "TaskList → TypedError",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_363_tasklist",
+            "label": "TaskList → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-list/TaskList.tsx:TaskRowLineage",
+        "name": "TaskRowLineage",
+        "filePath": "src/components/task-list/TaskList.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/task-list/TaskListItem.tsx:TaskListItem",
+        "name": "TaskListItem",
+        "filePath": "src/components/task-list/TaskListItem.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_305_tasklistitem",
+            "label": "TaskListItem → Icon",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_407_tasklistitem",
+            "label": "TaskListItem → Cn",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/tray/TrayPopover.tsx:TrayPopover",
+        "name": "TrayPopover",
+        "filePath": "src/components/tray/TrayPopover.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_368_traypopover",
+            "label": "TrayPopover → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_253_traypopover",
+            "label": "TrayPopover → Cn",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_343_traypopover",
+            "label": "TrayPopover → UseToastStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_412_traypopover",
+            "label": "TrayPopover → TypedError",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/ui/ErrorState.tsx:ErrorState",
+        "name": "ErrorState",
+        "filePath": "src/components/ui/ErrorState.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_247_processdetail",
+            "label": "ProcessDetail → Icon",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_365_processdetail",
+            "label": "ProcessDetail → Cn",
+            "processType": "intra_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/ui/Toast.tsx:ToastContainer",
+        "name": "ToastContainer",
+        "filePath": "src/components/ui/Toast.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_409_toastcontainer",
+            "label": "ToastContainer → Cn",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Function:src/components/ui/Tooltip.tsx:Tooltip",
+        "name": "Tooltip",
+        "filePath": "src/components/ui/Tooltip.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.7,
+        "processes": [
+          {
+            "id": "proc_236_processdetailbody",
+            "label": "ProcessDetailBody → Cn",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_215_settingsbutton",
+            "label": "SettingsButton → Cn",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_285_kpibar",
+            "label": "KpiBar → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_269_activityrow",
+            "label": "ActivityRow → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_338_topbar",
+            "label": "TopBar → Cn",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_253_traypopover",
+            "label": "TrayPopover → Cn",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_189_workspacedndprovider",
+            "label": "WorkspaceDndProvider → Cn",
+            "processType": "cross_community",
+            "step": 4
+          },
+          {
+            "id": "proc_4_tabbar",
+            "label": "TabBar → Cn",
+            "processType": "cross_community",
+            "step": 5
+          },
+          {
+            "id": "proc_310_humanqueuetoggle",
+            "label": "HumanQueueToggle → Cn",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_141_workspaceroot",
+            "label": "WorkspaceRoot → Cn",
+            "processType": "cross_community",
+            "step": 5
+          },
+          {
+            "id": "proc_321_inlinetitle",
+            "label": "InlineTitle → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_330_artifactlink",
+            "label": "ArtifactLink → Cn",
+            "processType": "intra_community",
+            "step": 2
+          }
+        ]
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "File:src/components/CommandPalette.tsx",
+        "name": "CommandPalette.tsx",
+        "filePath": "src/components/CommandPalette.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/bd-formulas/PourConfirmDialog.tsx",
+        "name": "PourConfirmDialog.tsx",
+        "filePath": "src/components/bd-formulas/PourConfirmDialog.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/changes-browser/ChangesBrowser.tsx",
+        "name": "ChangesBrowser.tsx",
+        "filePath": "src/components/changes-browser/ChangesBrowser.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/changes-browser/ImportModal.tsx",
+        "name": "ImportModal.tsx",
+        "filePath": "src/components/changes-browser/ImportModal.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/filters/FilterBar.tsx",
+        "name": "FilterBar.tsx",
+        "filePath": "src/components/filters/FilterBar.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/health/BdHealthPanel.tsx",
+        "name": "BdHealthPanel.tsx",
+        "filePath": "src/components/health/BdHealthPanel.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/health/SessionsTab.tsx",
+        "name": "SessionsTab.tsx",
+        "filePath": "src/components/health/SessionsTab.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/layout/index.tsx",
+        "name": "index.tsx",
+        "filePath": "src/components/layout/index.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/memory-browser/MemoryBrowser.tsx",
+        "name": "MemoryBrowser.tsx",
+        "filePath": "src/components/memory-browser/MemoryBrowser.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/process-browser/ProcessBrowser.tsx",
+        "name": "ProcessBrowser.tsx",
+        "filePath": "src/components/process-browser/ProcessBrowser.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/recovery/RecoveryDialog.tsx",
+        "name": "RecoveryDialog.tsx",
+        "filePath": "src/components/recovery/RecoveryDialog.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/settings/SettingsDialog.tsx",
+        "name": "SettingsDialog.tsx",
+        "filePath": "src/components/settings/SettingsDialog.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/shortcuts/ShortcutModal.tsx",
+        "name": "ShortcutModal.tsx",
+        "filePath": "src/components/shortcuts/ShortcutModal.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/task-detail/DependencyGraphTab.tsx",
+        "name": "DependencyGraphTab.tsx",
+        "filePath": "src/components/task-detail/DependencyGraphTab.tsx",
+        "relationType": "USES",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/task-detail/PrioritySelector.tsx",
+        "name": "PrioritySelector.tsx",
+        "filePath": "src/components/task-detail/PrioritySelector.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/task-detail/StatusDropdown.tsx",
+        "name": "StatusDropdown.tsx",
+        "filePath": "src/components/task-detail/StatusDropdown.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/task-detail/TaskDetailPanel.tsx",
+        "name": "TaskDetailPanel.tsx",
+        "filePath": "src/components/task-detail/TaskDetailPanel.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/task-detail/TaskPickerModal.tsx",
+        "name": "TaskPickerModal.tsx",
+        "filePath": "src/components/task-detail/TaskPickerModal.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:src/components/workspace/TabContextMenu.tsx",
+        "name": "TabContextMenu.tsx",
+        "filePath": "src/components/workspace/TabContextMenu.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/App.tsx:App",
+        "name": "App",
+        "filePath": "src/App.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_104_app",
+            "label": "App → UseSettings",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_198_app",
+            "label": "App → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_103_app",
+            "label": "App → IsMac",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_15_app",
+            "label": "App → InvalidateProjectData",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_16_app",
+            "label": "App → Save",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_17_app",
+            "label": "App → GetStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/filters/FilterBar.tsx:FiltersPopover",
+        "name": "FiltersPopover",
+        "filePath": "src/components/filters/FilterBar.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/layout/index.tsx:AppLayout",
+        "name": "AppLayout",
+        "filePath": "src/components/layout/index.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_121_applayout",
+            "label": "AppLayout → ActiveLeaf",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_181_applayout",
+            "label": "AppLayout → ResolveTheme",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_180_applayout",
+            "label": "AppLayout → ApplyResolvedTheme",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_200_applayout",
+            "label": "AppLayout → MakeLeaf",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/layout/index.tsx:TaskListItems",
+        "name": "TaskListItems",
+        "filePath": "src/components/layout/index.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/layout/index.tsx:TaskListPanel",
+        "name": "TaskListPanel",
+        "filePath": "src/components/layout/index.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/layout/index.tsx:TopBar",
+        "name": "TopBar",
+        "filePath": "src/components/layout/index.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_338_topbar",
+            "label": "TopBar → Cn",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_122_topbar",
+            "label": "TopBar → UsePendingEdits",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_48_topbar",
+            "label": "TopBar → UseAppState",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_49_topbar",
+            "label": "TopBar → BuildTaskQueryKey",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_301_topbar",
+            "label": "TopBar → TypedError",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_18_topbar",
+            "label": "TopBar → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/notifications/NotificationPrefs.tsx:NotificationPrefsPanel",
+        "name": "NotificationPrefsPanel",
+        "filePath": "src/components/notifications/NotificationPrefs.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_360_notificationprefspan",
+            "label": "NotificationPrefsPanel → Cn",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/process-browser/ProcessBrowser.tsx:InstallHint",
+        "name": "InstallHint",
+        "filePath": "src/components/process-browser/ProcessBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/process-browser/ProcessBrowser.tsx:ProcessBrowser",
+        "name": "ProcessBrowser",
+        "filePath": "src/components/process-browser/ProcessBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_348_processbrowser",
+            "label": "ProcessBrowser → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/process-browser/ProcessBrowser.tsx:ProcessDetail",
+        "name": "ProcessDetail",
+        "filePath": "src/components/process-browser/ProcessBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_247_processdetail",
+            "label": "ProcessDetail → Icon",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_365_processdetail",
+            "label": "ProcessDetail → Cn",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/process-browser/ProcessBrowser.tsx:StaleIndexBanner",
+        "name": "StaleIndexBanner",
+        "filePath": "src/components/process-browser/ProcessBrowser.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/reviews/ReviewsSection.tsx:ReviewsSection",
+        "name": "ReviewsSection",
+        "filePath": "src/components/reviews/ReviewsSection.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/settings/SettingsDialog.tsx:FeaturesSection",
+        "name": "FeaturesSection",
+        "filePath": "src/components/settings/SettingsDialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_50_settingsdialog",
+            "label": "SettingsDialog → SectionHeader",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_298_settingsdialog",
+            "label": "SettingsDialog → Cn",
+            "processType": "cross_community",
+            "step": 3
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/shared/issueChips.tsx:renderWithChips",
+        "name": "renderWithChips",
+        "filePath": "src/components/shared/issueChips.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/task-detail/DependencyGraphTab.tsx:DependencyGraphTab",
+        "name": "DependencyGraphTab",
+        "filePath": "src/components/task-detail/DependencyGraphTab.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/task-detail/DescriptionEditor.tsx:DescriptionEditor",
+        "name": "DescriptionEditor",
+        "filePath": "src/components/task-detail/DescriptionEditor.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_172_detailstab",
+            "label": "DetailsTab → Icon",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_53_detailstab",
+            "label": "DetailsTab → UseToastStore",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_134_detailstab",
+            "label": "DetailsTab → CreateSlashDetector",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_183_detailstab",
+            "label": "DetailsTab → UsePendingEdits",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_350_detailstab",
+            "label": "DetailsTab → Cn",
+            "processType": "cross_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/task-detail/InlineTitle.tsx:InlineTitle",
+        "name": "InlineTitle",
+        "filePath": "src/components/task-detail/InlineTitle.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_293_inlinetitle",
+            "label": "InlineTitle → UseToastStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_321_inlinetitle",
+            "label": "InlineTitle → Cn",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/task-detail/OpenSpecPanel.tsx:OpenSpecPanel",
+        "name": "OpenSpecPanel",
+        "filePath": "src/components/task-detail/OpenSpecPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_51_openspecpanel",
+            "label": "OpenSpecPanel → Icon",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_131_openspecpanel",
+            "label": "OpenSpecPanel → DetectDrift",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_345_openspecpanel",
+            "label": "OpenSpecPanel → Cn",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_52_openspecpanel",
+            "label": "OpenSpecPanel → ParsePausedNote",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_170_openspecpanel",
+            "label": "OpenSpecPanel → UseAppState",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_224_openspecpanel",
+            "label": "OpenSpecPanel → MakeLeaf",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/task-detail/TaskDetailPanel.tsx:DetailsTab",
+        "name": "DetailsTab",
+        "filePath": "src/components/task-detail/TaskDetailPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_134_detailstab",
+            "label": "DetailsTab → CreateSlashDetector",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_172_detailstab",
+            "label": "DetailsTab → Icon",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_53_detailstab",
+            "label": "DetailsTab → UseToastStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_350_detailstab",
+            "label": "DetailsTab → Cn",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_183_detailstab",
+            "label": "DetailsTab → UsePendingEdits",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_315_detailstab",
+            "label": "DetailsTab → MakeLeaf",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/workspace/LeafPane.tsx:ActiveTab",
+        "name": "ActiveTab",
+        "filePath": "src/components/workspace/LeafPane.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_243_activetab",
+            "label": "ActiveTab → MakeLeaf",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_135_activetab",
+            "label": "ActiveTab → GroupChildren",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_278_activetab",
+            "label": "ActiveTab → UseAppState",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_199_activetab",
+            "label": "ActiveTab → Unwrap",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_54_activetab",
+            "label": "ActiveTab → Present",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_196_activetab",
+            "label": "ActiveTab → TypedError",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_241_activetab",
+            "label": "ActiveTab → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/workspace/LeafPane.tsx:LeafPane",
+        "name": "LeafPane",
+        "filePath": "src/components/workspace/LeafPane.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_373_leafpane",
+            "label": "LeafPane → UseProjectStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_316_leafpane",
+            "label": "LeafPane → Icon",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_136_leafpane",
+            "label": "LeafPane → UseDragActive",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_335_leafpane",
+            "label": "LeafPane → MakeLeaf",
+            "processType": "intra_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/workspace/OpenSpecDocPanel.tsx:OpenSpecDocPanel",
+        "name": "OpenSpecDocPanel",
+        "filePath": "src/components/workspace/OpenSpecDocPanel.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_54_activetab",
+            "label": "ActiveTab → Present",
+            "processType": "intra_community",
+            "step": 2
+          },
+          {
+            "id": "proc_196_activetab",
+            "label": "ActiveTab → TypedError",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_199_activetab",
+            "label": "ActiveTab → Unwrap",
+            "processType": "cross_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/workspace/TabBar.tsx:SortableTab",
+        "name": "SortableTab",
+        "filePath": "src/components/workspace/TabBar.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_22_tabbar",
+            "label": "TabBar → MakeLeaf",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_4_tabbar",
+            "label": "TabBar → Cn",
+            "processType": "cross_community",
+            "step": 2
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/workspace/TabBar.tsx:TabBar",
+        "name": "TabBar",
+        "filePath": "src/components/workspace/TabBar.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_4_tabbar",
+            "label": "TabBar → Cn",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_22_tabbar",
+            "label": "TabBar → MakeLeaf",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      },
+      {
+        "depth": 3,
+        "id": "Function:src/components/workspace/WorkspaceDndProvider.tsx:WorkspaceDndProvider",
+        "name": "WorkspaceDndProvider",
+        "filePath": "src/components/workspace/WorkspaceDndProvider.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_189_workspacedndprovider",
+            "label": "WorkspaceDndProvider → Cn",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_141_workspaceroot",
+            "label": "WorkspaceRoot → Cn",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_155_workspaceroot",
+            "label": "WorkspaceRoot → MakeLeaf",
+            "processType": "intra_community",
+            "step": 2
+          }
+        ]
+      }
+    ]
+  }
+}

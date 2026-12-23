@@ -1,17 +1,22 @@
-import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { getChangeBeadsProgress, getChangeDependencies } from '../../ipc'
-import { useActiveProject } from '../../hooks/useProject'
+import { useState } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
-import { useWorkspaceStore } from '../../stores/workspace'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { formatRelative } from '../../lib/format/date'
 import { STATUS_PALETTE } from '../../lib/palettes'
 import { Tooltip } from '../ui/Tooltip'
 import { ImportModal } from './ImportModal'
-import type { ChangeDepLink, ChangeInfo, ChangeProgress, Task } from '../../bindings'
+import type { ChangeDepLink, ChangeInfo, ChangeSummary, Task } from '../../bindings'
 import { Button } from '../ui/Button'
 
-type ChangeStatus = 'draft' | 'not_started' | 'in_progress' | 'complete' | 'archived'
+export type ChangeStatus = 'draft' | 'not_started' | 'in_progress' | 'complete' | 'archived'
+
+export function deriveChangeStatus(summary: ChangeSummary): ChangeStatus {
+  if (summary.info.is_archived) return 'archived'
+  if (summary.tasks.state !== 'counted' || summary.tasks.total === 0) return 'draft'
+  if (summary.tasks.done === summary.tasks.total) return 'complete'
+  if (summary.tasks.done > 0) return 'in_progress'
+  return 'not_started'
+}
 
 const CHANGE_STATUS_LABELS: Record<ChangeStatus, string> = {
   draft: 'Draft',
@@ -30,11 +35,10 @@ const CHANGE_STATUS_PALETTE_KEY: Record<ChangeStatus, string> = {
 }
 
 interface ChangeCardProps {
-  change: ChangeInfo
-  progress?: ChangeProgress
+  summary: ChangeSummary
   isReadOnly?: boolean
   allTasks: Task[]
-  allChanges: ChangeInfo[]
+  changesBySlug: Map<string, ChangeInfo>
 }
 
 function changeStatusClass(status: ChangeStatus) {
@@ -50,7 +54,7 @@ function relativeTime(lastModified: string | null): string {
 }
 
 function ProgressBar({ done, total, color = 'blue', label }: { done: number; total: number; color?: 'blue' | 'green'; label?: string }) {
-  const barColor = color === 'green' ? 'bg-green-600' : 'bg-blue-500'
+  const barColor = color === 'green' ? 'bg-(--color-success)' : 'bg-(--color-accent)'
   if (total === 0) {
     return <span className="text-xs text-(--color-fg-subtle)">No tasks yet</span>
   }
@@ -58,15 +62,15 @@ function ProgressBar({ done, total, color = 'blue', label }: { done: number; tot
   return (
     <div className="flex items-center gap-2">
       {label && (
-        <span className="text-[10px] text-(--color-fg-subtle) font-medium w-8 flex-shrink-0">{label}</span>
+        <span className="text-2xs text-(--color-fg-subtle) font-medium w-8 flex-shrink-0">{label}</span>
       )}
       <div className="flex-1 h-1.5 bg-(--color-surface-hi) rounded-full overflow-hidden">
         <div
-          className={`h-full ${barColor} rounded-full transition-all duration-300`}
+          className={`h-full ${barColor} rounded-full transition-all duration-300 motion-reduce:transition-none`}
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className="text-[10px] text-(--color-fg-subtle) font-mono flex-shrink-0">
+      <span className="text-2xs text-(--color-fg-subtle) font-mono flex-shrink-0">
         {done}/{total}
       </span>
     </div>
@@ -81,87 +85,69 @@ interface ArtifactLinkProps {
 }
 
 function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
-  const openDocTab = useWorkspaceStore((s) => s.openDocTab)
-  const { setState } = useAppState()
+  const { openDoc } = useOpenTask()
   function handleClick(e: React.MouseEvent) {
     e.stopPropagation()
     if (!present) return
-    openDocTab(change, artifact)
-    setState({ view: undefined })
+    openDoc(change, artifact)
   }
   return (
     <Tooltip label={present ? `Open ${label}` : `${label} not present`}>
-    <Button
-      variant="ghost"
-      size="xs"
-      onClick={handleClick}
-      disabled={!present}
-      className={[
-        'h-auto px-2 py-0.5 text-[10px] font-mono',
-        present
-          ? 'border-(--color-border-strong) text-(--color-fg-muted) hover:text-(--color-fg) hover:border-neutral-500 cursor-pointer'
-          : 'border-(--color-border) text-neutral-700 cursor-not-allowed opacity-40',
-      ].join(' ')}
-    >
-      {label}
-    </Button>
+      <Button
+        variant="ghost"
+        size="xs"
+        onClick={handleClick}
+        disabled={!present}
+        className={[
+          'h-auto px-2 py-0.5 text-2xs font-mono',
+          present
+            ? 'border-(--color-border-strong) text-(--color-fg-muted) hover:text-(--color-fg) hover:border-(--color-fg-subtle) cursor-pointer'
+            : 'border-(--color-border) text-(--color-fg-subtle) cursor-not-allowed opacity-40',
+        ].join(' ')}
+      >
+        {label}
+      </Button>
     </Tooltip>
   )
 }
 
-export function ChangeCard({ change, progress, isReadOnly = false, allTasks, allChanges }: ChangeCardProps) {
-  const project = useActiveProject()
+export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlug }: ChangeCardProps) {
   const { setState } = useAppState()
-  const openDocTab = useWorkspaceStore((s) => s.openDocTab)
-  const openEpicTab = useWorkspaceStore((s) => s.openEpicTab)
-  const { data: beadsProgress } = useQuery({
-    queryKey: ['openspec-beads-progress', project, change.slug],
-    queryFn: () => getChangeBeadsProgress(project!, change.slug),
-    enabled: !!project,
-  })
-  const { data: deps } = useQuery({
-    queryKey: ['openspec-dependencies', project, change.slug],
-    queryFn: () => getChangeDependencies(project!, change.slug),
-    enabled: !!project && !!beadsProgress?.epic_id,
-  })
+  const { openTask, openEpic, openDoc } = useOpenTask()
   const [showImportModal, setShowImportModal] = useState(false)
 
-  const changesBySlug = useMemo(() => {
-    const map = new Map<string, ChangeInfo>()
-    for (const c of allChanges) map.set(c.slug, c)
-    return map
-  }, [allChanges])
+  const { info: change, tasks: taskState, beads } = summary
+  const changeStatus = deriveChangeStatus(summary)
 
+  const importedEpicId = beads.state === 'imported' ? beads.epic_id : null
+  const beadsDone = beads.state === 'imported' ? beads.done : 0
+  const beadsTotal = beads.state === 'imported' ? beads.total : 0
+  const upstream = beads.state === 'imported' ? beads.upstream : []
+  const downstream = beads.state === 'imported' ? beads.downstream : []
 
-  const changeStatus: ChangeStatus = change.is_archived
-    ? 'archived'
-    : !progress || progress.total === 0
-    ? 'draft'
-    : progress.done === progress.total
-    ? 'complete'
-    : progress.done > 0
-    ? 'in_progress'
-    : 'not_started'
+  const openDashboard = () => {
+    if (importedEpicId) openEpic(change.name, importedEpicId)
+  }
 
-  // Use the server-computed epic_id so the "imported" pill is immune to the
-  // UI's global status filter. The pill only needs the ID — TaskDetailPanel
-  // fetches its own data when navigated to.
-  const importedEpicId = beadsProgress?.epic_id ?? null
-
-  const beadsDone = beadsProgress?.done ?? 0
-  const beadsTotal = beadsProgress?.total ?? 0
-
+  // The import dialog sits beside the card: clicks in it would also reach the card's handler.
   return (
+    <>
     <div
+      data-testid="change-card"
       role={importedEpicId ? 'button' : undefined}
       tabIndex={importedEpicId ? 0 : undefined}
       aria-label={importedEpicId ? `Open ${change.name} dashboard` : undefined}
-      onClick={() => { if (importedEpicId) openEpicTab(change.name, importedEpicId) }}
+      onClick={importedEpicId ? openDashboard : undefined}
+      onKeyDown={importedEpicId ? (e) => {
+        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+        e.preventDefault()
+        openDashboard()
+      } : undefined}
       className={[
         'border rounded-xl px-4 py-3 flex flex-col gap-2.5 transition-colors',
         importedEpicId ? 'cursor-pointer' : '',
         change.is_archived
-          ? 'border-(--color-border) bg-(--color-surface)/40 opacity-70'
+          ? 'border-(--color-border) bg-(--color-surface)/40 opacity-75'
           : 'border-(--color-border) bg-(--color-surface)/70 hover:border-(--color-border-strong)',
       ].join(' ')}
     >
@@ -171,35 +157,49 @@ export function ChangeCard({ change, progress, isReadOnly = false, allTasks, all
           <span className="text-sm font-medium text-(--color-fg) truncate font-mono">
             {change.name}
           </span>
-          <span className={`flex-shrink-0 rounded border px-1.5 py-0.5 text-[10px] ${changeStatusClass(changeStatus)}`}>
+          <span className={`flex-shrink-0 rounded border px-1.5 py-0.5 text-2xs ${changeStatusClass(changeStatus)}`}>
             {CHANGE_STATUS_LABELS[changeStatus]}
           </span>
-          {importedEpicId ? (
+          {beads.state === 'imported' && importedEpicId ? (
             <Button
               variant="ghost"
               size="xs"
-              onClick={(e) => { e.stopPropagation(); setState({ view: 'all', taskId: importedEpicId }) }}
-              className="h-auto px-1.5 py-0.5 text-[10px] bg-blue-950/40 text-blue-400 border-blue-900/50 flex-shrink-0 hover:bg-blue-950/70"
+              onClick={(e) => { e.stopPropagation(); openTask(importedEpicId) }}
+              className="h-auto px-1.5 py-0.5 text-2xs bg-(--color-accent-subtle) text-(--color-accent-text) border-(--color-accent-border) flex-shrink-0 hover:bg-(--color-accent-subtle)/80"
             >
               imported → {importedEpicId}
             </Button>
+          ) : beads.state === 'imported' ? (
+            <span className="text-2xs px-1.5 py-0.5 rounded bg-(--color-accent-subtle) text-(--color-accent-text) border border-(--color-accent-border) flex-shrink-0">
+              imported ({beadsTotal})
+            </span>
+          ) : beads.state === 'unknown' ? (
+            <Tooltip label={beads.error}>
+              <span className="text-2xs px-1.5 py-0.5 rounded bg-(--color-warning-subtle) text-(--color-warning-fg) border border-(--color-warning)/40 flex-shrink-0">
+                beads unknown
+              </span>
+            </Tooltip>
           ) : (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-(--color-surface-hi)/60 text-(--color-fg-subtle) flex-shrink-0">
+            <span className="text-2xs px-1.5 py-0.5 rounded bg-(--color-surface-hi)/60 text-(--color-fg-subtle) flex-shrink-0">
               not imported
             </span>
           )}
         </div>
-        <span className="text-[11px] text-(--color-fg-subtle) flex-shrink-0">
+        <span className="text-2xs text-(--color-fg-subtle) flex-shrink-0">
           {relativeTime(change.last_modified)}
         </span>
       </div>
 
       {/* Progress bars */}
       <div className="flex flex-col gap-1.5">
-        {progress ? (
-          <ProgressBar done={progress.done} total={progress.total} label={beadsTotal > 0 ? 'spec' : undefined} />
+        {taskState.state === 'counted' ? (
+          <ProgressBar done={taskState.done} total={taskState.total} label={beadsTotal > 0 ? 'spec' : undefined} />
+        ) : taskState.state === 'unreadable' ? (
+          <span className="text-xs text-(--color-warning-fg)" title={taskState.error}>
+            Could not read tasks.md
+          </span>
         ) : (
-          <div className="h-1.5 bg-(--color-surface-hi) rounded-full animate-pulse" />
+          <span className="text-xs text-(--color-fg-subtle)">No tasks.md</span>
         )}
         {beadsTotal > 0 && (
           <ProgressBar done={beadsDone} total={beadsTotal} color="green" label="beads" />
@@ -232,7 +232,7 @@ export function ChangeCard({ change, progress, isReadOnly = false, allTasks, all
               key={specId}
               variant="ghost"
               size="xs"
-              onClick={(e) => { e.stopPropagation(); openDocTab(change.name, `specs/${specId}/spec.md`); setState({ view: undefined }) }}
+              onClick={(e) => { e.stopPropagation(); openDoc(change.name, `specs/${specId}/spec.md`) }}
               className="h-auto px-2 py-0.5 text-xs bg-purple-900/30 text-purple-300 hover:bg-purple-800/40"
             >
               spec: {specId}
@@ -240,50 +240,61 @@ export function ChangeCard({ change, progress, isReadOnly = false, allTasks, all
           ))}
         </div>
 
-        {!isReadOnly && changeStatus !== 'complete' && (
+        <div className="flex items-center gap-1.5">
+          {!isReadOnly && changeStatus !== 'complete' && beads.state !== 'unknown' && (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={(e) => { e.stopPropagation(); setShowImportModal(true) }}
+              className="whitespace-nowrap"
+            >
+              {importedEpicId ? 'Import missing tasks' : 'Import to Beads'}
+            </Button>
+          )}
           <Button
             variant="secondary"
             size="xs"
-            onClick={(e) => { e.stopPropagation(); setShowImportModal(true) }}
-            className="whitespace-nowrap"
+            aria-label={`Review ${change.name}`}
+            onClick={(e) => { e.stopPropagation(); setState({ openspec: { change: change.name } }) }}
           >
-            {importedEpicId ? 'Import missing tasks' : 'Import to Beads'}
+            Review
           </Button>
-        )}
+        </div>
       </div>
 
-      {deps && (deps.upstream.length > 0 || deps.downstream.length > 0) && (
+      {(upstream.length > 0 || downstream.length > 0) && (
         <div className="flex flex-col gap-1 pt-1 border-t border-(--color-border)/60">
-          {deps.upstream.length > 0 && (
+          {upstream.length > 0 && (
             <DependencyChipRow
               label="Blocked by"
-              links={deps.upstream}
+              links={upstream}
               direction="upstream"
               changesBySlug={changesBySlug}
-              onOpenEpic={(epicId) => setState({ view: 'all', taskId: epicId })}
+              onOpenEpic={(epicId) => openTask(epicId)}
             />
           )}
-          {deps.downstream.length > 0 && (
+          {downstream.length > 0 && (
             <DependencyChipRow
               label="Blocking"
-              links={deps.downstream}
+              links={downstream}
               direction="downstream"
               changesBySlug={changesBySlug}
-              onOpenEpic={(epicId) => setState({ view: 'all', taskId: epicId })}
+              onOpenEpic={(epicId) => openTask(epicId)}
             />
           )}
         </div>
       )}
-
-      {showImportModal && (
-        <ImportModal
-          changeName={change.name}
-          changeSlug={change.slug}
-          allTasks={allTasks}
-          onClose={() => setShowImportModal(false)}
-        />
-      )}
     </div>
+
+    {showImportModal && (
+      <ImportModal
+        changeName={change.name}
+        changeSlug={change.slug}
+        allTasks={allTasks}
+        onClose={() => setShowImportModal(false)}
+      />
+    )}
+    </>
   )
 }
 
@@ -298,11 +309,11 @@ interface DependencyChipRowProps {
 function DependencyChipRow({ label, links, direction, changesBySlug, onOpenEpic }: DependencyChipRowProps) {
   const chipPalette =
     direction === 'upstream'
-      ? 'bg-rose-950/30 text-rose-300 border border-rose-900/40 hover:bg-rose-950/60'
-      : 'bg-emerald-950/30 text-emerald-300 border border-emerald-900/40 hover:bg-emerald-950/60'
+      ? 'bg-(--color-danger-subtle) text-(--color-danger-fg) border border-(--color-danger)/40 hover:bg-(--color-danger-subtle)/80'
+      : 'bg-(--color-success-subtle) text-(--color-success-fg) border border-(--color-success)/40 hover:bg-(--color-success-subtle)/80'
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-[10px] text-(--color-fg-subtle) font-medium w-14 flex-shrink-0">{label}</span>
+      <span className="text-2xs text-(--color-fg-subtle) font-medium w-14 flex-shrink-0">{label}</span>
       <div className="flex items-center gap-1 flex-wrap">
         {links.map(link => {
           const target = changesBySlug.get(link.slug)
@@ -312,10 +323,10 @@ function DependencyChipRow({ label, links, direction, changesBySlug, onOpenEpic 
               key={link.epic_id}
               variant="ghost"
               size="xs"
-              onClick={() => onOpenEpic(link.epic_id)}
+              onClick={(e) => { e.stopPropagation(); onOpenEpic(link.epic_id) }}
               aria-label={`${label} ${link.slug} — open epic ${link.epic_id}`}
               className={[
-                'h-auto px-1.5 py-0.5 text-[10px] font-mono',
+                'h-auto px-1.5 py-0.5 text-2xs font-mono',
                 chipPalette,
                 archived ? 'opacity-60' : '',
               ].join(' ')}

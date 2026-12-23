@@ -1,14 +1,16 @@
+import { PRIORITIES, findPriority, type PriorityInfo } from './priority'
+
 export type WorkerProvenance = {
   worker: string
   firstLine: string
 }
 
-export type WorkerSeverity = 'critical' | 'high' | 'medium' | 'low' | 'unknown'
+export type WorkerSeverity = PriorityInfo['severity'] | 'unknown'
 
 const WORKER_PREFIX = 'Auto-filed by ruflo-'
 const CURRENT_WORKER_DELIMITER = ' worker on '
 const LEGACY_WORKER_DELIMITER = ' on '
-const SEVERITIES: WorkerSeverity[] = ['critical', 'high', 'medium', 'low', 'unknown']
+const SEVERITIES: WorkerSeverity[] = [...PRIORITIES.map(p => p.severity), 'unknown']
 
 // Keep this parser coupled to ruflo's on-finding.sh prefix and the Rust
 // parse_worker_provenance helper in src-tauri/src/commands/workers.rs.
@@ -43,11 +45,7 @@ function isWorkerToken(value: string): boolean {
 }
 
 export function priorityToSeverity(priority: number): WorkerSeverity {
-  if (priority === 1) return 'critical'
-  if (priority === 2) return 'high'
-  if (priority === 3) return 'medium'
-  if (priority === 4) return 'low'
-  return 'unknown'
+  return findPriority(priority)?.severity ?? 'unknown'
 }
 
 export function formatSeverityBreakdown(priorities: number[]): string {
