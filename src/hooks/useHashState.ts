@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 export interface AppHashState {
-  view?: 'all' | 'focus' | 'ready' | 'health' | 'changes' | 'activity' | 'processes' | 'memory'
+  view?: 'all' | 'focus' | 'ready' | 'health' | 'changes' | 'activity' | 'processes' | 'memory' | 'gascity'
   taskId?: string
   processId?: string
   activityKinds?: string
@@ -11,6 +11,8 @@ export interface AppHashState {
   filters?: Record<string, string[] | string>  // e.g. { branch: ['main', 'fix'], search: 'foo' }
   groupBy?: string | null   // serialized GroupConfig, e.g. "field:status", "label:openspec", null
   healthTab?: 'checks' | 'formulas' | 'sessions' | 'reviews'  // sub-tab within health view
+  gasCity?: string  // folder of the selected Gas City
+  gasCityTab?: string  // tab id from gas-city/tabs.ts
   workspaceScope?: 'off'  // omit from hash when 'on' (default); include as 'off' when disabled
 }
 

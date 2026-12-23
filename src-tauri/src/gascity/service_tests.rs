@@ -85,6 +85,10 @@ impl Machine {
         );
         machine.write("town/orders/hello.toml", "");
         machine.write(
+            "town/.beads/routes.jsonl",
+            include_str!("../../tests/fixtures/gascity/files/routes.jsonl"),
+        );
+        machine.write(
             "home/supervisor.toml",
             &format!("[supervisor]\nport = {port}\n"),
         );
@@ -412,10 +416,6 @@ async fn gc_is_never_pointed_at_a_folder_without_city_toml() {
 #[tokio::test]
 async fn remote_rig_discovery_reads_files_and_refuses_a_rig_folder() {
     let machine = Machine::new(1, true);
-    machine.write(
-        "town/.beads/routes.jsonl",
-        "{\"prefix\":\"dc\",\"path\":\".\"}\n",
-    );
     let host = Host::TestShell;
     let city = detect::city(&host, &machine.city()).await.unwrap();
     let rigs = remote_rigs(&host, &city).unwrap();
@@ -442,4 +442,90 @@ fn remote_addresses_keep_host_and_port() {
         host.address("/srv/web checkout"),
         "ssh://dev@host:2222/srv/web checkout"
     );
+}
+
+/// The UI tests use the service's real answers. After a change, rewrite them
+/// with `BEADSPEC_UPDATE_FIXTURES=1 cargo test --lib gascity`.
+#[cfg(unix)]
+#[tokio::test]
+async fn ui_fixtures_are_what_the_service_returns() {
+    let mut routes = running_city();
+    routes.retain(|(path, ..)| !path.ends_with("/runs"));
+    routes.push(("/v0/city/demo-city/runs", 200, api!("runs.json")));
+    let (machine, _server) = live_machine(routes).await;
+    machine.install_gc("supervisor-status-running");
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let answer = |value: Result<Value, serde_json::Error>| value.unwrap();
+    macro_rules! json {
+        ($call:expr) => {
+            answer(serde_json::to_value($call.await.unwrap()))
+        };
+    }
+    let running = serde_json::json!({
+        "get_gas_city_context": json!(gas.context(&machine.path("alpha"))),
+        "list_gas_cities": json!(gas.cities(None)),
+        "get_city_overview": json!(gas.overview(&city, false)),
+        "list_city_agents": json!(gas.agents(&city, false)),
+        "list_city_rigs": json!(gas.rigs(&city, false)),
+        "list_city_convoys": json!(gas.convoys(&city, false)),
+        "get_city_convoy": json!(gas.convoy(&city, "al-adz", false)),
+        "list_city_orders": json!(gas.orders(&city)),
+        "list_city_mail": json!(gas.mail(&city, false)),
+        "list_city_activity": json!(gas.activity(&city, false)),
+        "get_city_usage": json!(gas.usage(&city)),
+        "list_city_runs": json!(gas.runs(&city)),
+    });
+
+    let off = Machine::new(1, true);
+    off.install_gc("supervisor-status");
+    let (gas, city) = (off.gas_city(), off.city());
+    let stopped = serde_json::json!({
+        "get_gas_city_context": json!(gas.context(&off.path("alpha"))),
+        "list_gas_cities": json!(gas.cities(None)),
+        "get_city_overview": json!(gas.overview(&city, false)),
+        "list_city_agents": json!(gas.agents(&city, false)),
+        "list_city_rigs": json!(gas.rigs(&city, false)),
+        "list_city_convoys": json!(gas.convoys(&city, false)),
+        "list_city_orders": json!(gas.orders(&city)),
+        "list_city_mail": json!(gas.mail(&city, false)),
+        "list_city_activity": json!(gas.activity(&city, false)),
+        "get_city_usage": json!(gas.usage(&city)),
+        "list_city_runs": json!(gas.runs(&city)),
+    });
+    for (name, machine, value) in [("running", &machine, running), ("stopped", &off, stopped)] {
+        let address = dashboard_address(&value);
+        let text = serde_json::to_string_pretty(&value)
+            .unwrap()
+            .replace(&machine.city(), "/work/demo-city")
+            .replace(machine.root.to_str().unwrap(), "/work")
+            .replace(&address, "127.0.0.1:8372")
+            + "\n";
+        let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../src/components/gas-city/fixtures")
+            .join(format!("{name}.json"));
+        if std::env::var_os("BEADSPEC_UPDATE_FIXTURES").is_some() {
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(&file, &text).unwrap();
+        }
+        assert_eq!(
+            fs::read_to_string(&file).unwrap(),
+            text,
+            "{name}.json is outdated"
+        );
+    }
+}
+
+/// The fake supervisor's address, which changes with every run.
+#[cfg(unix)]
+fn dashboard_address(value: &Value) -> String {
+    value["list_gas_cities"]["supervisor"]["dashboard_url"]
+        .as_str()
+        .map_or_else(
+            || "no dashboard".into(),
+            |url| {
+                url.trim_start_matches("http://")
+                    .trim_end_matches('/')
+                    .to_owned()
+            },
+        )
 }
