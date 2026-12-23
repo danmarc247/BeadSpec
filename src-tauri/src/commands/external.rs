@@ -70,14 +70,13 @@ pub(crate) fn find_ruflo_with_override(settings_path: &str) -> Option<std::path:
             return Some(p);
         }
     }
-    let home = std::env::var("HOME").unwrap_or_default();
-    let nvm_candidates: Vec<std::path::PathBuf> = {
-        let nvm_dir = format!("{home}/.nvm/versions/node");
+    let nvm_candidates: Vec<std::path::PathBuf> = if let Some(home) = crate::paths::home_dir() {
+        let nvm_dir = home.join(".nvm").join("versions").join("node");
         if let Ok(entries) = std::fs::read_dir(&nvm_dir) {
             let mut paths: Vec<_> = entries
                 .flatten()
                 .filter_map(|e| {
-                    let p = e.path().join("bin/ruflo");
+                    let p = e.path().join("bin").join("ruflo");
                     if p.is_file() {
                         Some(p)
                     } else {
@@ -92,19 +91,24 @@ pub(crate) fn find_ruflo_with_override(settings_path: &str) -> Option<std::path:
         } else {
             vec![]
         }
+    } else {
+        vec![]
     };
     if let Some(p) = nvm_candidates.into_iter().next() {
         return Some(p);
     }
     // Fall back to PATH search
+    let names: &[&str] = if cfg!(windows) {
+        &["ruflo.cmd", "ruflo.exe", "ruflo"]
+    } else {
+        &["ruflo"]
+    };
     std::env::var_os("PATH").and_then(|p| {
         std::env::split_paths(&p).find_map(|dir| {
-            let c = dir.join("ruflo");
-            if c.is_file() {
-                Some(c)
-            } else {
-                None
-            }
+            names.iter().find_map(|name| {
+                let c = dir.join(name);
+                c.is_file().then_some(c)
+            })
         })
     })
 }
@@ -177,8 +181,8 @@ pub(crate) async fn run_ruflo_managed(
     timeout: Duration,
 ) -> Result<String, String> {
     let ruflo_str = ruflo_path.to_string_lossy().into_owned();
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
-    let out = spawn_managed(&ruflo_str, args, std::path::Path::new(&home), timeout, &[])
+    let cwd = crate::paths::home_dir().unwrap_or_else(std::env::temp_dir);
+    let out = spawn_managed(&ruflo_str, args, &cwd, timeout, &[])
         .await
         .map_err(|e| e.to_string())?;
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();

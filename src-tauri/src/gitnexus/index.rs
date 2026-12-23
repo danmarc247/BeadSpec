@@ -145,10 +145,9 @@ async fn git(cwd: &Path, args: &[&str]) -> Result<Result<String, String>, Gitnex
 }
 
 fn registry_file() -> Option<PathBuf> {
-    let set = |name| std::env::var_os(name).filter(|value| !value.is_empty());
-    let home = match set("GITNEXUS_HOME") {
+    let home = match std::env::var_os("GITNEXUS_HOME").filter(|value| !value.is_empty()) {
         Some(home) => PathBuf::from(home),
-        None => PathBuf::from(set("HOME").or_else(|| set("USERPROFILE"))?).join(".gitnexus"),
+        None => crate::paths::home_dir()?.join(".gitnexus"),
     };
     Some(home.join("registry.json"))
 }

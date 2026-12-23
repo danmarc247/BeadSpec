@@ -109,11 +109,22 @@ impl<R: Runtime> NotificationManager<R> {
 /// Returns the current Beads actor — mirrors what bd uses for the actor field.
 pub fn current_actor() -> String {
     std::env::var("BEADS_ACTOR")
-        .or_else(|_| {
-            std::process::Command::new("git")
-                .args(["config", "user.name"])
-                .output()
+        .ok()
+        .filter(|value| !value.is_empty())
+        .or_else(|| {
+            let mut cmd = std::process::Command::new("git");
+            cmd.args(["config", "user.name"]);
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                cmd.creation_flags(0x0800_0000);
+            }
+            cmd.output()
+                .ok()
+                .filter(|o| o.status.success())
                 .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+                .filter(|value| !value.is_empty())
         })
-        .unwrap_or_else(|_| std::env::var("USER").unwrap_or_else(|_| "unknown".into()))
+        .or_else(crate::paths::current_username)
+        .unwrap_or_else(|| "unknown".into())
 }

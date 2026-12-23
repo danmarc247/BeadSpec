@@ -5,6 +5,7 @@ pub mod env_fix;
 pub mod events;
 pub mod gitnexus;
 pub mod notifications;
+pub mod paths;
 pub mod recovery_log;
 pub mod settings;
 mod ssh;

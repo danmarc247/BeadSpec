@@ -218,9 +218,7 @@ pub fn find_bd(settings_path: &str) -> Option<PathBuf> {
 }
 
 fn dirs_home() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
+    crate::paths::home_dir()
 }
 
 /// Check if bd is locatable (override-aware via empty settings path → fallback + PATH).

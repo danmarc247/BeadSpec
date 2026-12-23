@@ -29,23 +29,46 @@ pub fn log_path() -> PathBuf {
 
 #[cfg(target_os = "macos")]
 fn dirs_base_log() -> PathBuf {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
-    PathBuf::from(home).join("Library/Logs/BeadSpec")
+    log_base_for_macos(crate::paths::home_dir())
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn log_base_for_macos(home: Option<PathBuf>) -> PathBuf {
+    home.unwrap_or_else(std::env::temp_dir)
+        .join("Library/Logs/BeadSpec")
 }
 
 #[cfg(target_os = "linux")]
 fn dirs_base_data() -> PathBuf {
-    let xdg = std::env::var("XDG_DATA_HOME").unwrap_or_else(|_| {
-        let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
-        format!("{home}/.local/share")
-    });
-    PathBuf::from(xdg).join("BeadSpec")
+    let xdg = std::env::var_os("XDG_DATA_HOME")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from);
+    log_base_for_linux(xdg, crate::paths::home_dir())
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn log_base_for_linux(xdg_data_home: Option<PathBuf>, home: Option<PathBuf>) -> PathBuf {
+    xdg_data_home
+        .or_else(|| home.map(|h| h.join(".local/share")))
+        .unwrap_or_else(std::env::temp_dir)
+        .join("BeadSpec")
 }
 
 #[cfg(windows)]
 fn dirs_base_local_app() -> PathBuf {
-    let base = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| "C:\\Temp".to_string());
-    PathBuf::from(base).join("BeadSpec\\Logs")
+    let local_app_data = std::env::var_os("LOCALAPPDATA")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from);
+    log_base_for_windows(local_app_data, crate::paths::home_dir())
+}
+
+#[cfg(any(windows, test))]
+fn log_base_for_windows(local_app_data: Option<PathBuf>, home: Option<PathBuf>) -> PathBuf {
+    local_app_data
+        .or_else(|| home.map(|h| h.join("AppData").join("Local")))
+        .unwrap_or_else(std::env::temp_dir)
+        .join("BeadSpec")
+        .join("Logs")
 }
 
 // ── Log entry type ────────────────────────────────────────────────────────────
@@ -308,6 +331,46 @@ mod tests {
         assert!(
             current_content.contains(sentinel_after),
             "recovery.log must contain the post-rotation sentinel"
+        );
+    }
+
+    #[test]
+    fn platform_log_paths_handle_missing_home_without_hardcoded_tmp() {
+        let home = PathBuf::from("/custom/user");
+        assert_eq!(
+            log_base_for_macos(Some(home.clone())),
+            home.join("Library/Logs/BeadSpec")
+        );
+        assert_eq!(
+            log_base_for_macos(None),
+            std::env::temp_dir().join("Library/Logs/BeadSpec")
+        );
+
+        assert_eq!(
+            log_base_for_linux(None, Some(home.clone())),
+            home.join(".local/share/BeadSpec")
+        );
+        assert_eq!(
+            log_base_for_linux(Some(PathBuf::from("/xdg/data")), None),
+            PathBuf::from("/xdg/data/BeadSpec")
+        );
+        assert_eq!(
+            log_base_for_linux(None, None),
+            std::env::temp_dir().join("BeadSpec")
+        );
+
+        let win_home = PathBuf::from(r"C:\Users\alice");
+        assert_eq!(
+            log_base_for_windows(None, Some(win_home.clone())),
+            win_home
+                .join("AppData")
+                .join("Local")
+                .join("BeadSpec")
+                .join("Logs")
+        );
+        assert_eq!(
+            log_base_for_windows(Some(PathBuf::from(r"D:\Local")), None),
+            PathBuf::from(r"D:\Local").join("BeadSpec").join("Logs")
         );
     }
 }

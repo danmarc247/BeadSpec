@@ -433,9 +433,7 @@ pub fn find_dolt(settings_override: Option<&str>) -> Option<PathBuf> {
         }
     }
     // Common install locations per OS
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(std::path::PathBuf::from);
+    let home = crate::paths::home_dir();
     let static_candidates: &[&str] = if cfg!(target_os = "macos") {
         &["/opt/homebrew/bin/dolt", "/usr/local/bin/dolt"]
     } else if cfg!(target_os = "linux") {
