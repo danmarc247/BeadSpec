@@ -29,6 +29,12 @@ describe('parseFormulaList', () => {
     expect(parse(list, 'ssh://build-box/srv/lighthouse').formulas[0].location).toBe('project')
   })
 
+  it.each(['\\\\wsl.localhost\\Ubuntu\\srv\\harbor', '\\\\wsl$\\Ubuntu\\srv\\harbor', '\\\\?\\UNC\\wsl.localhost\\Ubuntu\\srv\\harbor'])(
+    'recognises the project folder inside WSL: %s', project => {
+      const list = [{ name: 'x', source: '/srv/harbor/.beads/formulas/x.formula.toml' }]
+      expect(parse(list, project).formulas[0].location).toBe('project')
+    })
+
   it('accepts entries without details', () => {
     expect(parse([{ name: 'x' }, { description: 'no name' }, 'x']).formulas)
       .toEqual([{ name: 'x', description: '', type: null, steps: 0, vars: 0, location: null }])

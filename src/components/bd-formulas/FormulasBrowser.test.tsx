@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useProjectStore } from '../../hooks/useProject'
 import { useViewFilterStore } from '../../stores/viewFilterStore'
@@ -47,6 +48,20 @@ describe('FormulasBrowser', () => {
     await click(find('button', 'Sort: Name'))
     await click(find('[role=radio]', 'Most steps first'))
     expect(listed().slice(0, 3)).toEqual(['release-checklist', 'incident-review', 'mol-do-work'])
+  })
+
+  it('never shows the formulas of the previous project', async () => {
+    const answers: Record<string, (value: string) => void> = {}
+    mockBackend({ handlers: { bd_formula_list: ({ projectId }) => new Promise(resolve => { answers[String(projectId)] = resolve }) } })
+    await render(<FormulasBrowser />)
+    await act(async () => useProjectStore.setState({ activeProject: '/projects/tidepool' }))
+    await wait()
+    await act(async () => {
+      answers['/projects/tidepool']?.(JSON.stringify([{ name: 'count-crabs' }]))
+      answers['/projects/harbor']?.(JSON.stringify(recorded))
+    })
+    await wait()
+    expect(listed()).toEqual(['count-crabs'])
   })
 
   it('tells hidden formulas from a project without formulas', async () => {

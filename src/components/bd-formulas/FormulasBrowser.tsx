@@ -89,6 +89,18 @@ function FormulaCard({ formula, isPouring, pourResult, onPour }: FormulaCardProp
 
 export function FormulasBrowser() {
   const project = useActiveProject()
+  if (!project) {
+    return (
+      <div className="h-full flex items-center justify-center">
+        <p className="text-(--color-fg-muted) text-sm">No project connected. Open a project first.</p>
+      </div>
+    )
+  }
+  // The key drops the list, a running request and an open dialog of the previous project.
+  return <ProjectFormulas key={project} project={project} />
+}
+
+function ProjectFormulas({ project }: { project: string }) {
   const [formulas, setFormulas] = useState<Formula[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [rawErrorOutput, setRawErrorOutput] = useState<string | null>(null)
@@ -100,7 +112,6 @@ export function FormulasBrowser() {
   const view = useViewFilters('formulas', formulaFilters, formulas)
 
   const loadFormulas = useCallback(async () => {
-    if (!project) return
     setIsLoading(true)
     setRawErrorOutput(null)
     setBdNotFound(false)
@@ -128,10 +139,10 @@ export function FormulasBrowser() {
 
   // Load on mount / project change
   useEffect(() => {
-    if (project && !hasLoaded) {
+    if (!hasLoaded) {
       loadFormulas()
     }
-  }, [project, hasLoaded, loadFormulas])
+  }, [hasLoaded, loadFormulas])
 
   const handlePourRequest = useCallback((name: string) => {
     setPendingPour(name)
@@ -139,7 +150,7 @@ export function FormulasBrowser() {
   }, [])
 
   const handlePourConfirm = useCallback(async () => {
-    if (!project || !pendingPour) return
+    if (!pendingPour) return
     const name = pendingPour
     setPendingPour(null)
     setIsPouring(true)
@@ -163,14 +174,6 @@ export function FormulasBrowser() {
     setPendingPour(null)
   }, [])
 
-  if (!project) {
-    return (
-      <div className="h-full flex items-center justify-center">
-        <p className="text-(--color-fg-subtle) text-sm">No project connected. Open a project first.</p>
-      </div>
-    )
-  }
-
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Confirmation dialog */}
@@ -186,7 +189,7 @@ export function FormulasBrowser() {
       <div className="flex items-center justify-between px-5 py-4 border-b border-(--color-border) flex-shrink-0">
         <div>
           <h2 className="text-base font-semibold text-(--color-fg)">Formulas</h2>
-          <p className="text-xs text-(--color-fg-subtle) mt-0.5">Pour bd formulas into the connected project</p>
+          <p className="text-xs text-(--color-fg-muted) mt-0.5">Pour bd formulas into the connected project</p>
         </div>
         <Button
           variant="secondary"

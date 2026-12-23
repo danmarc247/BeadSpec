@@ -10,9 +10,15 @@ export interface Formula {
   location: 'project' | 'shared' | null
 }
 
-/** Path with forward slashes and without the host of a project opened over SSH. */
+/**
+ * Path with forward slashes, as bd itself sees it: without the host of a project opened
+ * over SSH, and without the Windows name of a WSL distribution (\\\\wsl.localhost\\Ubuntu).
+ */
 const normalize = (path: string) =>
-  path.replace(/\\/g, '/').replace(/^ssh:\/\/[^/]+/, '').replace(/\/+$/, '').toLowerCase()
+  path.replace(/\\/g, '/')
+    .replace(/^ssh:\/\/[^/]+/, '')
+    .replace(/^\/\/(\?\/UNC\/)?(wsl\.localhost|wsl\$)\/[^/]+/i, '')
+    .replace(/\/+$/, '').toLowerCase()
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 const count = (value: unknown) => (typeof value === 'number' ? value : 0)
