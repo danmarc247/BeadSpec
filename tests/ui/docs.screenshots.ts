@@ -143,6 +143,55 @@ const SHOTS: Shot[] = [
     prepare: openMapping,
   },
   {
+    name: 'tracker-widget',
+    query: { tracker: 'linear' },
+    prepare: async page => {
+      await openView(page, 'Progress')
+      const widget = page.locator('[data-tour="progress-tracker"]')
+      await widget.getByRole('button', { name: 'Read from Linear' }).click()
+      await expect(widget.getByText('Only in Linear')).toBeVisible()
+      await widget.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    },
+  },
+  {
+    name: 'tracker-issue',
+    query: { tracker: 'linear' },
+    prepare: async page => {
+      await openIssue(page)
+      const card = page.getByRole('region', { name: 'Linear issue' })
+      await card.getByRole('button', { name: 'Read from Linear' }).click()
+      await expect(card.getByRole('table')).toBeVisible()
+    },
+  },
+  {
+    name: 'tracker-setup',
+    query: { tracker: 'linear', trackerState: 'no-token' },
+    prepare: async page => {
+      await openView(page, 'Linear')
+      await page.getByRole('button', { name: 'Setup', exact: true }).click()
+      await expect(page.getByLabel('Team key')).toBeVisible()
+    },
+  },
+  {
+    name: 'tracker-settings',
+    query: { tracker: 'jira' },
+    prepare: async page => {
+      await page.getByRole('button', { name: 'Settings' }).click()
+      await page.getByRole('switch', { name: 'Issue tracker' }).evaluate(element => element.scrollIntoView({ block: 'start' }))
+      await expect(page.getByLabel('Project key')).toBeVisible()
+    },
+  },
+  {
+    name: 'tracker-problem',
+    query: { tracker: 'github', trackerState: 'rate-limited' },
+    prepare: async page => {
+      await openView(page, 'GitHub')
+      await page.getByRole('button', { name: 'Read from GitHub' }).click()
+      await expect(page.getByRole('alert')).toBeVisible()
+      await page.getByRole('list', { name: 'Issues and beads' }).getByRole('button').first().click()
+    },
+  },
+  {
     name: 'gitnexus-setup',
     query: { gitnexus: 'off' },
     prepare: async page => {

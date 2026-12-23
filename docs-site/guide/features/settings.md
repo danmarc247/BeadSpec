@@ -15,6 +15,8 @@ Toggle optional integrations on or off. Changes take effect immediately.
 
 Both are enabled by default. If the corresponding binary is not found, BeadSpec degrades gracefully — see [Integrations](/guide/integrations).
 
+**Issue tracker** is off at first and belongs to the open project — see [Issue Trackers](/guide/features/issue-trackers).
+
 ## Binary Paths
 
 Override the path BeadSpec uses to find each CLI tool. Leave blank to use auto-detection from `PATH`.

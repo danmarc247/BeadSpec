@@ -1,9 +1,7 @@
 import { create } from 'zustand'
 import type { TrackerConnection, TrackerKind } from '../bindings'
-import { isTrackerKind, TRACKER_KINDS } from '../lib/trackers/trackers'
+import { isTrackerKind, TRACKER_KINDS, TRACKER_SETTINGS_KEY } from '../lib/trackers/trackers'
 import type { StorageLike } from './moduleSettings'
-
-export const TRACKER_SETTINGS_KEY = 'beadspec:trackers'
 
 export type TrackerChoice = 'none' | TrackerKind
 type Place = Omit<TrackerConnection, 'kind'>

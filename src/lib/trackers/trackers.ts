@@ -56,3 +56,5 @@ export const TRACKER_KINDS = ['linear', 'jira', 'github', 'gitlab'] as const sat
 
 export const isTrackerKind = (value: unknown): value is TrackerKind =>
   (TRACKER_KINDS as readonly unknown[]).includes(value)
+
+export const TRACKER_SETTINGS_KEY = 'beadspec:trackers'

@@ -4,7 +4,9 @@ import project from '../../test-data/harbor/project.json'
 import dataset from '../../test-data/harbor/trackers.json'
 import { loadIssues, type SeedIssue } from '../../test-data/seed'
 import { loadTrackers, trackerLinks, type Tracker, type TrackerId, type TrackerLink } from '../../test-data/trackers'
-import { TRACKER_SETTINGS_KEY, type TrackerSettings } from '../stores/trackerSettings'
+import { TRACKER_SETTINGS_KEY, TRACKERS as FACTS } from '../lib/trackers/trackers'
+// Only the type: the store reads what is saved as soon as it loads.
+import type { TrackerSettings } from '../stores/trackerSettings'
 import { NOW, PROJECT_PATH } from './data'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
@@ -100,7 +102,7 @@ export function createTrackerHandlers(options: DemoOptions, demo: DemoProject): 
     },
     readTrackerIssues: connection => {
       const { host } = info(connection)
-      const { name } = TRACKERS[connection.kind]
+      const { name } = FACTS[connection.kind]
       if (!hasToken) return error('no_token', `BeadSpec needs a ${name} token to read the issues.`)
       switch (trackerState) {
         case 'wrong-token': return error('wrong_token', `${name} does not accept the token. It may be wrong or expired.`, { detail: `${host} answered with status 401.` })

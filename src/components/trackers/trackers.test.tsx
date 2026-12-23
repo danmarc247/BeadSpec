@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import type { OutsideIssue, TrackerBead, TrackerError } from '../../bindings'
+import { parseOptions } from '../../demo/options'
+import { buildDemoProgressOverview } from '../../demo/progress'
+import { DemoProject } from '../../demo/project'
+import { buildLocalDayStarts } from '../../lib/progress/measures'
 import { click, closeApp, find, HARBOR, press, PROJECT, renderApp, settle, text, type, type AppOptions } from '../../test/app'
 
 afterEach(closeApp)
+
+const demoOptions = parseOptions(new URLSearchParams())
+const overview = buildDemoProgressOverview(demoOptions, new DemoProject(demoOptions), buildLocalDayStarts(new Date()))
 
 const task = HARBOR.tasks.find(entry => entry.status !== 'closed')!
 const TOKEN = 'made-up-secret-token'
@@ -50,6 +57,7 @@ async function open({ tracker, place = true, failure, handlers, ...options }: Se
         if (failure) throw { kind: 'unexpected', message: 'It failed.', detail: null, retry_after_seconds: null, ...failure }
         return { issues: [issue, { ...issue, key: 'HAR-2', title: 'Not here yet' }], read_at: '2026-01-05T10:00:00Z', capped: false, requests: 1 }
       },
+      get_progress_overview: () => overview,
       ...handlers,
     },
   })
@@ -225,7 +233,7 @@ it('works in manager mode', async () => {
     tracker: 'linear', hash: { view: 'progress' },
     modules: { preset: 'pm', enableOpenSpec: true, enableGasCity: false, enableGitCodeViews: false },
   })
-  expect(find('section', /./, document.querySelector('[data-tour=progress-tracker]')!.parentElement!)).toBeTruthy()
+  expect(document.querySelector('[data-tour=progress-tracker]')!.textContent).toContain('Linked')
   await click(find('button', 'Show mapping'))
   expect(document.querySelector('[data-tour=tracker-main]')).not.toBeNull()
 })

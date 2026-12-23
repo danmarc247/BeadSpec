@@ -294,5 +294,31 @@ for (const theme of THEMES) {
       expect(diff.checked).toBeGreaterThan(30)
       expect(diff.failures, `Diff (${theme}):\n${JSON.stringify(diff.failures, null, 2)}`).toEqual([])
     })
+
+    test('renders the issue tracker with accessible contrast', async ({ page, openDemo }) => {
+      const audit = async (selector: string) => {
+        const { checked, failures } = await auditRegionContrast(page, selector)
+        expect(checked, selector).toBeGreaterThan(5)
+        expect(failures, `${selector} (${theme}):\n${JSON.stringify(failures, null, 2)}`).toEqual([])
+      }
+      await openDemo({ theme, tracker: 'linear' })
+      await openView(page, 'Linear')
+      await page.getByRole('button', { name: 'Read from Linear' }).click()
+      await page.getByRole('list', { name: 'Issues and beads' }).getByRole('button', { name: /HAR-42/ }).click()
+      await expect(page.getByRole('button', { name: 'Open in Linear' })).toBeVisible()
+      await audit('[data-tour="tracker-main"]')
+      await page.getByRole('button', { name: 'Setup', exact: true }).click()
+      await expect(page.getByLabel('Team key')).toBeVisible()
+      await audit('[role="dialog"]')
+      await page.keyboard.press('Escape')
+      await openView(page, 'Progress')
+      await audit('[data-tour="progress-tracker"]')
+
+      await openDemo({ theme, tracker: 'linear', trackerState: 'wrong-token' })
+      await openView(page, 'Linear')
+      await page.getByRole('button', { name: 'Read from Linear' }).click()
+      await expect(page.getByRole('alert')).toBeVisible()
+      await audit('[data-tour="tracker-main"]')
+    })
   })
 }

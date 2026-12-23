@@ -51,6 +51,10 @@ If the `ruflo` binary is not found, the panel hides silently. No error is shown 
 
 To install Ruflo, see the [Ruflo project](https://github.com/gastownhall/ruflo).
 
+## Issue trackers
+
+BeadSpec can show the Linear, Jira, GitHub or GitLab issues that belong to your beads. It only reads, and it is off at first. See [Issue Trackers](/guide/features/issue-trackers).
+
 ## Feature degradation summary
 
 | Scenario | Behavior |

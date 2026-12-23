@@ -13,7 +13,7 @@ export function ReadingSummary({ facts, connection }: { facts: TrackerFacts; con
   const { reading, isReading } = useReading(connection)
   const host = useTrackerInfo(connection).data?.host
   if (isReading) return <>Reading the issues of {connection.project} from {facts.name}…</>
-  if (!reading) return <>Nothing was read from {facts.name} yet. The links below come from this project.</>
+  if (!reading) return <>Nothing was read from {facts.name} yet. The links come from the beads.</>
   const count = reading.issues.length
   return (
     <>

@@ -28,6 +28,8 @@ export function ConnectionForm({ facts, submitLabel, onSaved }: {
   const [isSaved, setIsSaved] = useState(false)
   const id = useId()
   const isJira = facts.kind === 'jira'
+  // Linear has one address for everyone.
+  const canHaveOwnServer = facts.kind === 'github' || facts.kind === 'gitlab'
   const info = useTrackerInfo(connection?.kind === facts.kind ? connection : null).data
 
   const change = (patch: Partial<typeof place>) => { setPlace({ ...place, ...patch }); setIsSaved(false) }
@@ -94,7 +96,7 @@ export function ConnectionForm({ facts, submitLabel, onSaved }: {
         environment variable <code className="font-mono">{TOKEN_VARIABLES[facts.kind]}</code> before you start BeadSpec.
       </p>
       {info && <TokenState info={info} />}
-      {!isJira && (
+      {canHaveOwnServer && (
         <details>
           <summary className="cursor-default text-sm text-(--color-fg-muted) select-none hover:text-(--color-fg)">Own server</summary>
           <div className="mt-2">{address}</div>

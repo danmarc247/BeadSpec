@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { StorageLike } from './moduleSettings'
-import { connectionOf, createTrackerSettingsStore, DEFAULT_TRACKER_SETTINGS, TRACKER_SETTINGS_KEY } from './trackerSettings'
+import { connectionOf, createTrackerSettingsStore, DEFAULT_TRACKER_SETTINGS } from './trackerSettings'
+import { TRACKER_SETTINGS_KEY } from '../lib/trackers/trackers'
 
 const HARBOR = '/projects/harbor'
 const LINEAR = { kind: 'linear' as const, address: 'https://api.linear.app', project: 'HAR', account: '' }
