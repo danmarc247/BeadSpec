@@ -23,6 +23,8 @@ const openFile = () => load(STORE_FILE, { defaults: {}, autoSave: false })
 let loading: Promise<void> | null = null
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 
+const warnSaveFailed = (error: unknown) => console.warn('[viewFilterStore] save failed:', error)
+
 async function readFile() {
   const store = await openFile()
   const raw = await store.get<unknown>(KEY)
@@ -53,15 +55,20 @@ export async function loadViewFilters() {
   }
 }
 
+/**
+ * Give the filters to the desktop side at once and write the file when changes pause. The
+ * desktop side also writes the file on exit, so closing the window loses nothing.
+ */
 async function save() {
   try {
     // Without the file's content, saving would drop the filters of other projects.
     await loadOnce()
     const store = await openFile()
     await store.set(KEY, useViewFilterStore.getState().projects)
-    await store.save()
+    if (saveTimer !== null) clearTimeout(saveTimer)
+    saveTimer = setTimeout(() => { store.save().catch(warnSaveFailed) }, SAVE_DELAY_MS)
   } catch (error) {
-    console.warn('[viewFilterStore] save failed:', error)
+    warnSaveFailed(error)
   }
 }
 
@@ -69,6 +76,5 @@ export function setViewFilters(project: string, view: string, saved: SavedFilter
   useViewFilterStore.setState(({ projects }) => ({
     projects: { ...projects, [project]: { ...projects[project], [view]: saved } },
   }))
-  if (saveTimer !== null) clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => { void save() }, SAVE_DELAY_MS)
+  void save()
 }

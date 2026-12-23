@@ -63,6 +63,19 @@ describe('useViewFilters', () => {
     expect(latest.view.rows).toEqual([BERTHS[0]])
   })
 
+  it('hands a change to the desktop side at once, because closing the window stops the timer', async () => {
+    const save = vi.fn()
+    stored = mockBackend({ handlers: { 'plugin:store|save': save } })
+    const { change } = await startApp()
+    await change(state => withSearch(state, 'pier'))
+    await change(state => withSearch(state, 'pier 2'))
+    await wait()
+    expect(stored.viewFilters).toEqual({ '/projects/harbor': { berths: { search: 'pier 2' } } })
+    expect(save).not.toHaveBeenCalled()
+    await wait(SAVE_DELAY)
+    expect(save).toHaveBeenCalledOnce()
+  })
+
   it('keeps projects and views apart, in memory and when saved', async () => {
     const app = await startApp('/projects/harbor')
     await app.change(state => withSearch(state, 'pier 1'))
