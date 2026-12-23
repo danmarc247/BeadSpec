@@ -235,6 +235,7 @@ describe('other situations', () => {
 
   it('shows how to create a city when there is none', async () => {
     await show({ ...running, list_gas_cities: none })
+    expect(document.querySelector('[data-tour="gas-city"]')).toBeTruthy()
     expect(text()).toContain('You have no city yet')
     expect(text()).toContain('gc init ~/my-city')
     expect(text()).toContain('gc --city ~/my-city rig add /work/alpha')

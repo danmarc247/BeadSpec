@@ -7,14 +7,15 @@ import { useWorkspaceStore } from '../stores/workspace'
 import { writeGroupBy } from '../stores/layoutStore'
 import { connectProjectWithContext, useProjectStore } from './useProject'
 
-function connectError(e: unknown): Error {
+export function connectError(e: unknown): Error {
+  if (e instanceof Error) return e
   if (typeof e !== 'string') return new Error('Failed to connect to project')
   if (e.startsWith('port_not_configured')) {
-    return new Error('No Dolt port configured — start the server with `bd dolt-start`')
+    return new Error('No Dolt port configured — start the server with `bd dolt start`')
   }
   if (e.startsWith('server_not_running:')) {
     const port = e.slice('server_not_running:'.length)
-    return new Error(`Dolt server not running on port ${port} — run \`bd dolt-start\``)
+    return new Error(`Dolt server not running on port ${port} — run \`bd dolt start\``)
   }
   if (e.startsWith('connection_failed:')) {
     return new Error(`Cannot connect to Dolt: ${e.slice('connection_failed:'.length)}`)

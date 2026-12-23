@@ -43,6 +43,28 @@ test('the tabs work with the arrow keys and fit in a narrow window', async ({ pa
   }
 })
 
+test('remains usable in a 520px window across every tab', async ({ page, openDemo }) => {
+  await page.setViewportSize({ width: 520, height: 768 })
+  await openDemo()
+  await openView(page, 'Gas City')
+  for (const [name, text] of [
+    ['Overview', '2 agents are working on a bead'],
+    ['Agents', 'Reads every change before it is merged'],
+    ['Rigs', 'tidepool'],
+    ['Convoys', 'Clearer messages for skippers'],
+    ['Orders', 'Run the slow tests and file a bead for each failure'],
+    ['Mail', 'Text messages need a paid provider.'],
+    ['Activity', 'The tide service answered 503'],
+    ['What is Gas City?', 'How the parts fit together'],
+  ]) {
+    await openTab(page, name)
+    const panel = page.getByRole('tabpanel')
+    await expect(panel.getByText(text).first()).toBeVisible()
+    const overflow = await panel.evaluate(el => el.scrollWidth - el.clientWidth)
+    expect(overflow, `${name} overflows at 520px`).toBe(0)
+  }
+})
+
 test('starts nothing in a city that is off until asked', async ({ page, openDemo }) => {
   const asked = () => page.evaluate(() => window.__DEMO__!.calls.filter(call => call.args.loadDetails === true).map(call => call.command))
   await openDemo({ gascity: 'off' })

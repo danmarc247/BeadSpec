@@ -42,7 +42,7 @@ function Mailbox({ data }: { data: CityMail }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Mailbox" className="flex gap-1">
+        <div role="group" aria-label="Mailbox" className="flex flex-wrap gap-1">
           {(data.only_yours ? boxes.slice(0, 1) : boxes).map(({ id, label }) => (
             <Button key={id} size="sm" variant={box === id ? 'secondary' : 'ghost'} aria-pressed={box === id} onClick={() => { setBox(id); select(null) }}>{label}</Button>
           ))}

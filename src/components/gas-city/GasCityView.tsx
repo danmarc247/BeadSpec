@@ -44,7 +44,7 @@ export function GasCityView() {
   const city = chooseCity(list.data.cities, state.gasCity, context.data)
   if (!city) {
     return (
-      <div className="h-full overflow-y-auto">
+      <div data-tour="gas-city" className="h-full overflow-y-auto">
         <div className="mx-auto max-w-6xl space-y-8 p-5">
           {list.data.problems.length > 0 && <Problems title="BeadSpec could not read the list of cities." problems={list.data.problems} />}
           <SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} />
