@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { IssueChange } from '../bindings'
-import { useToast } from '../components/ui/useToast'
+import { dismissUndoOf, useToast } from '../components/ui/useToast'
 import { runChange, showValues, undoChange } from '../lib/changeRunner'
 import {
   changedText, countIssues, noUndoReason, willChange, withChange, type IssueInfo,
@@ -32,13 +32,14 @@ export function useIssueChanges() {
       return toast(`That change was made in ${latest.project.name}. Open that project to undo it.`)
     }
     const { undone, changedSince, failed } = await undoChange(client, latest)
+    dismissUndoOf(latest.id)
     if (undone.length + changedSince.length + failed.length === 0) return
     const what = (ids: string[]) => (ids.length === 1 ? ids[0] : countIssues(ids.length))
     toast([
       undone.length > 0 && `Undone: ${what(undone)}.`,
       changedSince.length > 0 && `Not undone: ${what(changedSince)} changed again since then.`,
       failed.length > 0 && `Could not undo ${what(failed.map(({ id }) => id))}: ${failed[0].error}`,
-    ].filter(Boolean).join(' '), failed.length > 0 ? { undoFn: () => void undo(latest), duration: UNDO_MS } : { duration: UNDO_MS })
+    ].filter(Boolean).join(' '), failed.length > 0 ? { undoFn: () => void undo(latest), undoes: latest.id, duration: UNDO_MS } : { duration: UNDO_MS })
   }, [client, toast])
 
   const review = useCallback((path: string | null, issues: readonly IssueInfo[], change: IssueChange) => {
@@ -67,7 +68,7 @@ export function useIssueChanges() {
     if (outcome.kind === 'failed' || outcome.kind === 'unchanged') await showValues(client, path, [issue])
     switch (outcome.kind) {
       case 'changed':
-        toast(changedText(change, issue.id), entry ? { undoFn: () => void undo(entry), duration: UNDO_MS } : undefined)
+        toast(changedText(change, issue.id), entry ? { undoFn: () => void undo(entry), undoes: entry.id, duration: UNDO_MS } : undefined)
         return true
       case 'conflict':
         toast(outcome.now
