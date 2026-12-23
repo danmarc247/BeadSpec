@@ -94,17 +94,21 @@ impl<R: Runtime> NotificationManager<R> {
 
     /// Fire when a comment is added to a task owned/assigned to the current user.
     pub fn notify_comment(&self, _task_id: &str, task_title: &str, commenter: &str, preview: &str) {
-        // Truncate preview to 80 chars
-        let preview_short = if preview.len() > 80 {
-            format!("{}…", &preview[..80])
-        } else {
-            preview.to_string()
-        };
+        let preview_short = truncate_preview(preview, 80);
         self.send_if(
             self.prefs.comment,
             &format!("{commenter} commented on \"{task_title}\""),
             &preview_short,
         )
+    }
+}
+
+/// Truncate a notification preview to at most `max_chars` Unicode scalar values
+/// on a valid UTF-8 character boundary, appending `…` if truncated.
+fn truncate_preview(preview: &str, max_chars: usize) -> String {
+    match preview.char_indices().nth(max_chars) {
+        Some((idx, _)) => format!("{}…", &preview[..idx]),
+        None => preview.to_string(),
     }
 }
 
@@ -125,4 +129,31 @@ pub fn current_actor() -> String {
         })
         .or_else(crate::paths::current_username)
         .unwrap_or_else(|| "unknown".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::truncate_preview;
+
+    #[test]
+    fn truncate_preview_handles_ascii_and_multibyte_utf8_boundaries() {
+        let short_cjk = "あ".repeat(40); // 120 bytes, 40 chars
+        assert_eq!(truncate_preview(&short_cjk, 80), short_cjk);
+
+        let exact_umlauts = "ä".repeat(80); // 160 bytes, 80 chars
+        assert_eq!(truncate_preview(&exact_umlauts, 80), exact_umlauts);
+
+        // Byte 80 falls inside the 4-byte emoji `🚀` (bytes 78..82), while 80 chars
+        // includes `🚀` and `✨`.
+        let mixed_emoji = format!("{}🚀✨🎉", "a".repeat(78));
+        assert_eq!(
+            truncate_preview(&mixed_emoji, 80),
+            format!("{}🚀✨…", "a".repeat(78))
+        );
+
+        let long_cjk = "漢字".repeat(50); // 100 chars, 300 bytes
+        let truncated = truncate_preview(&long_cjk, 80);
+        assert_eq!(truncated.chars().count(), 81);
+        assert!(truncated.ends_with('…'));
+    }
 }

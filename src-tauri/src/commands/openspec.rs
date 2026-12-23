@@ -1,7 +1,7 @@
 /// Commands for browsing and interacting with OpenSpec change artifacts.
 ///
 /// All paths are resolved relative to the project root stored in `project_path`.
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use crate::bd::api::BeadsDataSource;
@@ -754,18 +754,43 @@ fn validate_change_id(change: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn resolve_openspec_program(configured: &str) -> PathBuf {
+    let trimmed = configured.trim();
+    if !trimmed.is_empty() {
+        PathBuf::from(trimmed)
+    } else {
+        crate::commands::spec_review::workflow::find_openspec("")
+            .unwrap_or_else(|| PathBuf::from("openspec"))
+    }
+}
+
 /// Run OpenSpec directly and read its structured validation report.
 #[tauri::command]
 #[specta::specta]
 pub async fn run_openspec_validate(
     project_path: String,
     change: String,
-    _settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
+    settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<ValidationResult, String> {
-    validate_open_spec(&project_path, &change).await
+    let openspec_path = settings
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .binary_paths
+        .openspec
+        .clone();
+    validate_open_spec_with_path(&project_path, &change, &openspec_path).await
 }
 
+#[allow(dead_code)]
 async fn validate_open_spec(project_path: &str, change: &str) -> Result<ValidationResult, String> {
+    validate_open_spec_with_path(project_path, change, "").await
+}
+
+async fn validate_open_spec_with_path(
+    project_path: &str,
+    change: &str,
+    openspec_path: &str,
+) -> Result<ValidationResult, String> {
     validate_change_id(change)?;
     let args = [
         "validate",
@@ -794,12 +819,9 @@ async fn validate_open_spec(project_path: &str, change: &str) -> Result<Validati
             exit_code: output.exit_code.unwrap_or(-1),
         }
     } else {
-        crate::commands::external::run_subprocess(
-            Path::new("openspec"),
-            &args.map(str::to_owned),
-            project_path,
-        )
-        .await
+        let program = resolve_openspec_program(openspec_path);
+        crate::commands::external::run_subprocess(&program, &args.map(str::to_owned), project_path)
+            .await
     };
 
     let report: Value = serde_json::from_str(&output.stdout)
@@ -1772,6 +1794,58 @@ mod tests {
             .await
             .unwrap_err();
         assert!(err.contains("outside project directory"), "{err}");
+    }
+
+    #[test]
+    fn resolve_openspec_program_prefers_non_empty_setting() {
+        assert_eq!(
+            resolve_openspec_program("/custom/bin/openspec"),
+            PathBuf::from("/custom/bin/openspec")
+        );
+        assert_eq!(
+            resolve_openspec_program("  /custom/bin/openspec  "),
+            PathBuf::from("/custom/bin/openspec")
+        );
+        let fallback = resolve_openspec_program("   ");
+        assert!(
+            fallback
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with("openspec")),
+            "unexpected fallback path: {fallback:?}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn validate_open_spec_honors_custom_binary_path() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let fake_openspec = dir.path().join("custom-openspec.sh");
+        let marker = dir.path().join("invoked-args");
+        let script = format!(
+            "#!/bin/sh\n\
+             printf '%s\\n' \"$*\" > '{}'\n\
+             printf '{{\"items\":[{{\"valid\":true,\"issues\":[]}}]}}\\n'\n",
+            marker.display()
+        );
+        std::fs::write(&fake_openspec, script).unwrap();
+        std::fs::set_permissions(&fake_openspec, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let result = validate_open_spec_with_path(
+            dir.path().to_str().unwrap(),
+            "add-greeting",
+            fake_openspec.to_str().unwrap(),
+        )
+        .await
+        .unwrap();
+        assert!(result.valid);
+        assert!(result.errors.is_empty());
+        assert_eq!(
+            std::fs::read_to_string(&marker).unwrap().trim(),
+            "validate add-greeting --type change --json --no-interactive"
+        );
     }
 }
 
