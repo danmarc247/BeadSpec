@@ -24,6 +24,13 @@ export interface SaveProblem {
   mayExist: boolean
 }
 
+/** The user must know whether to try again. */
+export function describeSaveProblem({ message, mayExist }: SaveProblem): string {
+  return mayExist
+    ? `No answer came back (${message}). The issue may have been created. Look for it before you try again. Your text is kept.`
+    : `Not created: ${message} Your text is kept.`
+}
+
 const LOST = /uncertain|timed? ?out|connection|error sending request/i
 
 /**

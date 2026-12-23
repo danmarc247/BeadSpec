@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useFeatureFlag, useSettings } from '../../contexts/SettingsContext'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
-import { contextLabels, useIssueForm, useSimilarIssues } from '../../hooks/useIssueForm'
+import { contextLabels, describeSaveProblem, useIssueForm, useSimilarIssues } from '../../hooks/useIssueForm'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useActiveProject, useProjectCapabilities, useWorkspaceContext } from '../../hooks/useProject'
 import { listChanges } from '../../ipc'
@@ -112,11 +112,7 @@ function NewIssueForm({ project }: { project: string }) {
             {form.failure && (
               <div role="alert" className="flex gap-2 rounded-md border border-(--color-danger) px-3 py-2 text-sm text-(--color-fg)">
                 <Icon name="CircleX" size="sm" className="mt-0.5 shrink-0 text-(--color-danger)" />
-                <span className="min-w-0 break-words">
-                  {form.failure.mayExist
-                    ? `No answer came back (${form.failure.message}). The issue may have been created. Look for it before you try again.`
-                    : `Not created: ${form.failure.message}`} Your text is kept.
-                </span>
+                <span className="min-w-0 break-words">{describeSaveProblem(form.failure)}</span>
               </div>
             )}
 
