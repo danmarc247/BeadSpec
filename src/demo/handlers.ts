@@ -1,8 +1,9 @@
 import { emit } from '@tauri-apps/api/event'
 import type { HealthReport, ProjectBackendStatus, WriteResult } from '../bindings'
 import {
-  DOCS, EVENTS, MEMORY, PROCESSES, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, hoursAgo, processDetail,
+  DOCS, EVENTS, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, hoursAgo,
 } from './data'
+import { createGitnexusHandlers } from './gitnexus'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { toTask, type DemoProject } from './project'
@@ -18,7 +19,6 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
   const written = (output = ''): WriteResult => ({ optimistic_id: 'demo', output })
   const needsBd = () => { if (scenario === 'bd-missing') fail('bd CLI not found') }
   const needsRuflo = () => { if (ruflo === 'off') fail('ruflo CLI not found') }
-  const needsGitnexus = () => { if (gitnexus === 'off') fail('MissingCli: gitnexus not found on PATH') }
 
   let journal = false
   const backendStatus = (): ProjectBackendStatus => ({
@@ -38,10 +38,6 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     configured_port: 3307,
     orphans: [{ ...orphan, safety: { decision: 'escalate', reason: 'Clients are connected' } }],
   }
-
-  const indexedAt = gitnexus === 'off' ? null : hoursAgo(gitnexus === 'stale' ? 72 : 0.2)
-  const indexAge = gitnexus === 'stale' ? 72 * 3600 : 720
-  const indexMessage = { fresh: 'Index is up to date', stale: 'Index is 3 days old', off: 'GitNexus is not installed' }
 
   return {
     // Projects
@@ -130,10 +126,10 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     bdFormulaPour: () => 'Created harbor-w01 and 4 child issues',
     bdHumanList: () => {
       needsBd()
-      return JSON.stringify(project.labelled('human').map(({ id, title, description }) => ({ id, title, prompt: description })))
+      return JSON.stringify(project.labelled('human').filter(t => t.status !== 'closed').map(({ id, title, description }) => ({ id, title, description })))
     },
-    bdHumanRespond: (_projectId, id, body) => { project.comment(id, body); project.removeLabel(id, 'human'); return '' },
-    bdHumanDismiss: (_projectId, id) => { project.removeLabel(id, 'human'); return '' },
+    bdHumanRespond: (_projectId, id, body) => { project.comment(id, body); project.setField(id, 'status', 'closed'); return '' },
+    bdHumanDismiss: (_projectId, id) => { project.setField(id, 'status', 'closed'); return '' },
 
     // Ruflo
     rufloVersionProbe: () => { needsRuflo(); return 'ruflo 3.1.0' },
@@ -168,46 +164,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       from_title: 'Reject overlaps', to_title: project.get(id).title, from_status: 'open', to_status: 'in_progress',
     }],
 
-    // GitNexus
-    getGitnexusStatus: () => ({
-      available: gitnexus !== 'off', last_indexed_at: indexedAt, age_seconds: indexAge,
-      stale: gitnexus === 'stale', message: indexMessage[gitnexus],
-    }),
-    getGitnexusIndexStatus: () => ({ last_indexed_at: indexedAt, age_seconds: indexAge, stale: gitnexus === 'stale' }),
-    listGitnexusProcesses: () => { needsGitnexus(); return PROCESSES },
-    listGitnexusClusters: () => {
-      needsGitnexus()
-      const counts = new Map<string, number>()
-      for (const { cluster } of PROCESSES) counts.set(cluster, (counts.get(cluster) ?? 0) + 1)
-      return [...counts].map(([name, process_count]) => ({ name, process_count }))
-    },
-    getGitnexusProcess: (_path, name) => {
-      needsGitnexus()
-      return processDetail(PROCESSES.find(p => p.name === name) ?? fail(`Process not found: ${name}`))
-    },
-    findIssuesTouchingProcess: () => [
-      { id: 'harbor-9k2.2', title: 'Reject overlapping reservations at write time', overlap_count: 3 },
-    ],
-    runGitnexusAnalyze: () => { needsGitnexus(); return { started: true } },
-    triggerGitnexusReanalyze: () => { needsGitnexus(); return { started: true } },
-    runGitnexusImpact: (_path, symbol) => {
-      needsGitnexus()
-      return {
-        symbol,
-        risk: 'High',
-        upstream_by_process: [{
-          process: PROCESSES[0].name,
-          callers: [
-            { name: 'handlePost', location: 'src/api/http.ts:44' },
-            { name: 'bulkImport', location: 'src/jobs/import.ts:91' },
-          ],
-        }],
-        downstream: [{ name: 'insertReservation', location: 'src/api/db.ts:105' }],
-        affected_processes: PROCESSES.slice(0, 3).map(p => p.name),
-        index_status: gitnexus === 'stale' ? 'Stale' : 'Fresh',
-      }
-    },
-    lookupSymbols: (_path, names) => names.map(() => null),
+    ...createGitnexusHandlers(gitnexus),
 
     // Activity
     listRecentEvents: (_path, limit) => (scenario === 'empty' || limit === 0 ? [] : EVENTS.slice(-limit)),

@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+import { listen } from '@tauri-apps/api/event'
+import { clearMocks, mockIPC } from '@tauri-apps/api/mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const storeState = new Map<string, unknown>()
@@ -39,5 +42,16 @@ describe('settingsStore theme settings', () => {
 
     expect(storeState.get('settings')).toMatchObject({ theme: 'light' })
     expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells the backend after the file is written, so new paths work without a restart', async () => {
+    mockIPC(() => null, { shouldMockEvents: true })
+    const onChange = vi.fn(() => expect(save).toHaveBeenCalledTimes(1))
+    await listen('settings-changed', onChange)
+
+    await saveSettings({ ...DEFAULT_SETTINGS, theme: 'light' })
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    clearMocks()
   })
 })

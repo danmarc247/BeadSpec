@@ -1,3 +1,5 @@
+import type { GitnexusRisk } from '../bindings'
+
 export interface PaletteClassSet {
   bg: string
   text: string
@@ -40,18 +42,13 @@ export const PRIORITY_PALETTE: Record<string, PaletteClassSet> = {
   '4': { bg: 'bg-neutral-800/70', text: 'text-neutral-400', border: 'border-neutral-700/50', dot: 'bg-neutral-500' },
 }
 
-export const RISK_PALETTE: Record<string, PaletteClassSet> = {
-  critical: { bg: 'bg-red-950/60',     text: 'text-red-300',     border: 'border-red-800/50',     dot: 'bg-red-500'     },
-  Critical: { bg: 'bg-red-950/60',     text: 'text-red-300',     border: 'border-red-800/50',     dot: 'bg-red-500'     },
-  high:     { bg: 'bg-orange-950/50',  text: 'text-orange-300',  border: 'border-orange-800/50',  dot: 'bg-orange-500'  },
-  High:     { bg: 'bg-orange-950/50',  text: 'text-orange-300',  border: 'border-orange-800/50',  dot: 'bg-orange-500'  },
-  medium:   { bg: 'bg-amber-950/40',   text: 'text-amber-300',   border: 'border-amber-800/50',   dot: 'bg-amber-500'   },
-  Medium:   { bg: 'bg-amber-950/40',   text: 'text-amber-300',   border: 'border-amber-800/50',   dot: 'bg-amber-500'   },
-  low:      { bg: 'bg-neutral-800',    text: 'text-neutral-300', border: 'border-neutral-700',    dot: 'bg-neutral-500' },
-  Low:      { bg: 'bg-neutral-800',    text: 'text-neutral-300', border: 'border-neutral-700',    dot: 'bg-neutral-500' },
-  none:     { bg: 'bg-neutral-900',    text: 'text-neutral-500', border: 'border-neutral-800',    dot: 'bg-neutral-600' },
-  Unknown:  { bg: 'bg-neutral-900',    text: 'text-neutral-500', border: 'border-neutral-800',    dot: 'bg-neutral-600' },
-}
+export const RISK_PALETTE = {
+  critical: { bg: 'bg-(--color-danger)/20',  text: 'text-(--color-fg)',       border: 'border-(--color-danger)/60',  dot: 'bg-(--color-danger)'    },
+  high:     { bg: 'bg-(--color-danger)/10',  text: 'text-(--color-fg)',       border: 'border-(--color-danger)/40',  dot: 'bg-(--color-danger)'    },
+  medium:   { bg: 'bg-(--color-warning)/10', text: 'text-(--color-fg)',       border: 'border-(--color-warning)/40', dot: 'bg-(--color-warning)'   },
+  low:      { bg: 'bg-(--color-surface-hi)', text: 'text-(--color-fg)',       border: 'border-(--color-border)',     dot: 'bg-(--color-success)'   },
+  unknown:  { bg: 'bg-(--color-surface-hi)', text: 'text-(--color-fg-muted)', border: 'border-(--color-border)',     dot: 'bg-(--color-fg-subtle)' },
+} satisfies Record<GitnexusRisk, PaletteClassSet>
 
 export const OUTCOME_PALETTE: Record<string, PaletteClassSet> = {
   complete: { bg: 'bg-green-950/40',  text: 'text-green-300',  border: 'border-green-800/50',  dot: 'bg-green-500'  },

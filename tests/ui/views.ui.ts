@@ -12,10 +12,10 @@ const VIEWS: Array<{ name: string; shows: (page: Page) => Promise<void> }> = [
     shows: async page => {
       // The default range starts at midnight, so its content depends on the time of day.
       await page.getByRole('button', { name: 'Week' }).click()
-      await expect(page.getByText('Indexed 1,204 symbols').first()).toBeVisible()
+      await expect(page.getByText('GitNexus index refreshed').first()).toBeVisible()
     },
   },
-  { name: 'Processes', shows: page => expect(page.getByText('ImportTides').first()).toBeVisible() },
+  { name: 'Code flows', shows: page => expect(page.getByText('ImportTides').first()).toBeVisible() },
   {
     name: 'Memory',
     shows: async page => {

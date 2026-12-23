@@ -1,0 +1,482 @@
+[
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/read.rs",
+    "id": "proc_0_get_task",
+    "name": "Get_task → Parse_json",
+    "step_count": 10
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/read.rs",
+    "id": "proc_1_get_task",
+    "name": "Get_task → Problem_message",
+    "step_count": 10
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/read.rs",
+    "id": "proc_2_get_task",
+    "name": "Get_task → Field",
+    "step_count": 10
+  },
+  {
+    "cluster": "Events",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/events/activity.rs",
+    "id": "proc_3_list_recent_events",
+    "name": "List_recent_events → Dirs_home",
+    "step_count": 10
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/commands/openspec.rs",
+    "id": "proc_137_ssh_city_rig_beads_a",
+    "name": "Ssh_city_rig_beads_and_openspec_round_trip → Parse_json",
+    "step_count": 9
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/commands/openspec.rs",
+    "id": "proc_138_ssh_city_rig_beads_a",
+    "name": "Ssh_city_rig_beads_and_openspec_round_trip → Problem_message",
+    "step_count": 9
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/commands/openspec.rs",
+    "id": "proc_139_ssh_city_rig_beads_a",
+    "name": "Ssh_city_rig_beads_and_openspec_round_trip → Field",
+    "step_count": 9
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/gitnexus_processes.rs",
+    "id": "proc_140_list_gitnexus_cluste",
+    "name": "List_gitnexus_clusters → Dirs_home",
+    "step_count": 9
+  },
+  {
+    "cluster": "Workspace",
+    "crosses_clusters": true,
+    "entry_file": "src/components/workspace/WorkspacePane.tsx",
+    "id": "proc_141_workspaceroot",
+    "name": "WorkspaceRoot → Cn",
+    "step_count": 9
+  },
+  {
+    "cluster": "Db",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/db/poller.rs",
+    "id": "proc_185_start",
+    "name": "Start → Parse_json",
+    "step_count": 9
+  },
+  {
+    "cluster": "Db",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/db/poller.rs",
+    "id": "proc_186_start",
+    "name": "Start → Problem_message",
+    "step_count": 9
+  },
+  {
+    "cluster": "Db",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/db/poller.rs",
+    "id": "proc_187_start",
+    "name": "Start → Field",
+    "step_count": 9
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/gitnexus_status.rs",
+    "id": "proc_188_get_gitnexus_status",
+    "name": "Get_gitnexus_status → Dirs_home",
+    "step_count": 9
+  },
+  {
+    "cluster": "Workspace",
+    "crosses_clusters": true,
+    "entry_file": "src/components/workspace/TabBar.tsx",
+    "id": "proc_4_tabbar",
+    "name": "TabBar → Cn",
+    "step_count": 9
+  },
+  {
+    "cluster": "Workspace",
+    "crosses_clusters": true,
+    "entry_file": "src/components/workspace/WorkspaceDndProvider.tsx",
+    "id": "proc_189_workspacedndprovider",
+    "name": "WorkspaceDndProvider → Cn",
+    "step_count": 8
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/bd/api.rs",
+    "id": "proc_211_dependencies",
+    "name": "Dependencies → Parse_json",
+    "step_count": 8
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/bd/api.rs",
+    "id": "proc_212_dependencies",
+    "name": "Dependencies → Problem_message",
+    "step_count": 8
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/bd/api.rs",
+    "id": "proc_213_dependencies",
+    "name": "Dependencies → Field",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/external.rs",
+    "id": "proc_214_ruflo_memory_search",
+    "name": "Ruflo_memory_search → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/bd/api.rs",
+    "id": "proc_232_ready",
+    "name": "Ready → Parse_json",
+    "step_count": 8
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/bd/api.rs",
+    "id": "proc_233_ready",
+    "name": "Ready → Problem_message",
+    "step_count": 8
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/bd/api.rs",
+    "id": "proc_234_ready",
+    "name": "Ready → Field",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/external.rs",
+    "id": "proc_235_ruflo_version_probe",
+    "name": "Ruflo_version_probe → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Db",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/db/poller.rs",
+    "id": "proc_249_bootstrap",
+    "name": "Bootstrap → Parse_json",
+    "step_count": 8
+  },
+  {
+    "cluster": "Db",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/db/poller.rs",
+    "id": "proc_250_bootstrap",
+    "name": "Bootstrap → Problem_message",
+    "step_count": 8
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/bd/api/tests.rs",
+    "id": "proc_251_real_beads_transport",
+    "name": "Real_beads_transport_round_trip → Field",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/external.rs",
+    "id": "proc_252_run_ruflo_inner",
+    "name": "Run_ruflo_inner → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Db",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/db/poller.rs",
+    "id": "proc_267_bootstrap",
+    "name": "Bootstrap → Field",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/gitnexus.rs",
+    "id": "proc_268_run_gitnexus_impact",
+    "name": "Run_gitnexus_impact → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/gitnexus_processes.rs",
+    "id": "proc_284_get_gitnexus_process",
+    "name": "Get_gitnexus_process → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/gitnexus_symbols.rs",
+    "id": "proc_297_lookup_one",
+    "name": "Lookup_one → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/openspec_validate_history.rs",
+    "id": "proc_309_list_openspec_valida",
+    "name": "List_openspec_validations → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/openspec_validate_history.rs",
+    "id": "proc_320_record_openspec_vali",
+    "name": "Record_openspec_validation → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/reviews.rs",
+    "id": "proc_329_get_review",
+    "name": "Get_review → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/reviews.rs",
+    "id": "proc_337_list_reviews",
+    "name": "List_reviews → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/ruflo_memory.rs",
+    "id": "proc_344_ruflo_memory_delete",
+    "name": "Ruflo_memory_delete → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/ruflo_memory.rs",
+    "id": "proc_349_ruflo_memory_list",
+    "name": "Ruflo_memory_list → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/ruflo_memory.rs",
+    "id": "proc_354_ruflo_memory_store",
+    "name": "Ruflo_memory_store → Dirs_home",
+    "step_count": 8
+  },
+  {
+    "cluster": "Recovery",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/db/recovery/mod.rs",
+    "id": "proc_144_guard",
+    "name": "Guard → Is_leap",
+    "step_count": 7
+  },
+  {
+    "cluster": "Task-detail",
+    "crosses_clusters": false,
+    "entry_file": "src/components/layout/SettingsButton.tsx",
+    "id": "proc_215_settingsbutton",
+    "name": "SettingsButton → Cn",
+    "step_count": 7
+  },
+  {
+    "cluster": "Task-detail",
+    "crosses_clusters": false,
+    "entry_file": "src/components/process-browser/ProcessBrowser.tsx",
+    "id": "proc_236_processdetailbody",
+    "name": "ProcessDetailBody → Cn",
+    "step_count": 7
+  },
+  {
+    "cluster": "Task-detail",
+    "crosses_clusters": false,
+    "entry_file": "src/components/tray/TrayPopover.tsx",
+    "id": "proc_253_traypopover",
+    "name": "TrayPopover → Cn",
+    "step_count": 7
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/bd/api.rs",
+    "id": "proc_283_connect_impl",
+    "name": "Connect_impl → Field",
+    "step_count": 7
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/bd/api.rs",
+    "id": "proc_296_issues_for_change",
+    "name": "Issues_for_change → Field",
+    "step_count": 7
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/bd/runner.rs",
+    "id": "proc_359_spawn_managed_times_",
+    "name": "Spawn_managed_times_out_and_kills_child → Dirs_home",
+    "step_count": 7
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/external.rs",
+    "id": "proc_364_get_git_refs_for_iss",
+    "name": "Get_git_refs_for_issue → Dirs_home",
+    "step_count": 7
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/ruflo_sessions.rs",
+    "id": "proc_369_list_session_snapsho",
+    "name": "List_session_snapshots → Dirs_home",
+    "step_count": 7
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/bd/api/tests.rs",
+    "id": "proc_5_real_beads_transport",
+    "name": "Real_beads_transport_round_trip → Native",
+    "step_count": 7
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/read.rs",
+    "id": "proc_6_get_task",
+    "name": "Get_task → Set_sync_mode",
+    "step_count": 7
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/recovery.rs",
+    "id": "proc_7_probe_dolt_health",
+    "name": "Probe_dolt_health → Is_leap",
+    "step_count": 7
+  },
+  {
+    "cluster": "Events",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/events/activity.rs",
+    "id": "proc_8_list_recent_events",
+    "name": "List_recent_events → New",
+    "step_count": 7
+  },
+  {
+    "cluster": "Events",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/events/activity.rs",
+    "id": "proc_9_list_recent_events",
+    "name": "List_recent_events → ManagedOutput",
+    "step_count": 7
+  },
+  {
+    "cluster": "Events",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/events/activity.rs",
+    "id": "proc_10_list_recent_events",
+    "name": "List_recent_events → Activity_channel",
+    "step_count": 6
+  },
+  {
+    "cluster": "Events",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/events/activity.rs",
+    "id": "proc_11_list_recent_events",
+    "name": "List_recent_events → ActivityEvent",
+    "step_count": 6
+  },
+  {
+    "cluster": "Notifications",
+    "crosses_clusters": true,
+    "entry_file": "src/components/notifications/BdHumanQueue.tsx",
+    "id": "proc_12_bdhumanqueuechip",
+    "name": "BdHumanQueueChip → TypedError",
+    "step_count": 6
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/bd/api.rs",
+    "id": "proc_142_connect_impl",
+    "name": "Connect_impl → Native",
+    "step_count": 6
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/commands/openspec.rs",
+    "id": "proc_143_ssh_city_rig_beads_a",
+    "name": "Ssh_city_rig_beads_and_openspec_round_trip → Set_sync_mode",
+    "step_count": 6
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/gitnexus_status.rs",
+    "id": "proc_145_run_gitnexus_analyze",
+    "name": "Run_gitnexus_analyze → New",
+    "step_count": 6
+  },
+  {
+    "cluster": "Commands",
+    "crosses_clusters": true,
+    "entry_file": "src-tauri/src/commands/gitnexus_processes.rs",
+    "id": "proc_146_list_gitnexus_cluste",
+    "name": "List_gitnexus_clusters → ManagedOutput",
+    "step_count": 6
+  },
+  {
+    "cluster": "Bd",
+    "crosses_clusters": false,
+    "entry_file": "src-tauri/src/bd/api.rs",
+    "id": "proc_190_issues_for_change",
+    "name": "Issues_for_change → Native",
+    "step_count": 6
+  }
+]
