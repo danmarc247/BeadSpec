@@ -11,8 +11,12 @@ pub(super) fn supported_version(text: &str) -> bool {
     })
 }
 
+pub(super) fn is_proxied_dolt_mode(mode: &str) -> bool {
+    matches!(mode, "proxied" | "proxied-server")
+}
+
 pub(super) fn commit_policy_requires_cli(mode: &str, policy: &str) -> bool {
-    mode != "proxied" && policy != "on"
+    !is_proxied_dolt_mode(mode) && policy != "on"
 }
 
 #[cfg(test)]
@@ -26,10 +30,20 @@ mod tests {
         assert!(!supported_version("unknown"));
     }
     #[test]
+    fn detects_proxied_dolt_modes() {
+        assert!(is_proxied_dolt_mode("proxied"));
+        assert!(is_proxied_dolt_mode("proxied-server"));
+        assert!(!is_proxied_dolt_mode("server"));
+        assert!(!is_proxied_dolt_mode("embedded"));
+        assert!(!is_proxied_dolt_mode(""));
+    }
+    #[test]
     fn default_on_allows_http() {
         assert!(!commit_policy_requires_cli("server", "on"));
         assert!(commit_policy_requires_cli("server", "batch"));
         assert!(commit_policy_requires_cli("server", "off"));
         assert!(!commit_policy_requires_cli("proxied", "off"));
+        assert!(!commit_policy_requires_cli("proxied-server", "off"));
+        assert!(!commit_policy_requires_cli("proxied-server", "batch"));
     }
 }
