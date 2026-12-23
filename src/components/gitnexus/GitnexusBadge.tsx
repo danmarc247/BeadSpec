@@ -62,7 +62,7 @@ export function GitnexusBadge() {
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <Button variant="secondary" size="xs">
+        <Button variant="secondary" size="xs" data-tour="gitnexus-status">
           <span
             aria-hidden
             className={cn('h-2 w-2 rounded-full', summary.dot, status.analyzing && 'animate-pulse motion-reduce:animate-none')}
@@ -70,7 +70,7 @@ export function GitnexusBadge() {
           GitNexus {status.analyzing ? 'indexing…' : summary.short}
         </Button>
       </Popover.Trigger>
-      <Popover.Content align="end" className="w-72 space-y-3 p-4">
+      <Popover.Content align="end" data-tour="gitnexus-status-details" className="w-72 space-y-3 p-4">
         <div className="space-y-1">
           <p className="text-sm">{summary.long}</p>
           {status.indexed_at && (

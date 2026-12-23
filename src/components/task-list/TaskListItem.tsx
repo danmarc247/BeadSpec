@@ -63,6 +63,8 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
       onDoubleClick={onDoubleClick}
       onFocus={onFocus}
       data-issue-row={task.id}
+      data-tour="issue-row"
+      data-tour-item={task.id}
       aria-current={isActive || undefined}
       className={[
         'relative flex w-full h-full justify-start rounded-none border-0 border-b border-(--color-border) pl-8 pr-3 text-left font-normal transition-colors overflow-hidden',

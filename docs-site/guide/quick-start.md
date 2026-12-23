@@ -8,7 +8,7 @@ This guide gets you from zero to a running BeadSpec session in under five minute
 - BeadSpec installed
 
 ::: tip Recommended companions
-BeadSpec is fully usable with just `bd`. We recommend also installing **OpenSpec** if you work with structured feature specs — it unlocks the Changes view and proposal browser. **Ruflo** is optional and adds cross-session agent memory features. Both can be enabled or disabled at any time in **Settings → Features**.
+BeadSpec is fully usable with just `bd`. We recommend also installing **OpenSpec** if you work with structured feature specs — it unlocks the Changes view and proposal browser. **Ruflo** is optional and adds cross-session agent memory features. Both can be enabled or disabled at any time in **Settings → Your view**.
 
 See [Optional Integrations](/guide/integrations) for installation pointers.
 :::

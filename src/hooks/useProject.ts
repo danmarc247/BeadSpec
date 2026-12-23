@@ -27,12 +27,22 @@ export interface ConnectingState {
   status: string
 }
 
+/** The project of the last session did not open. */
+export interface ConnectionFailure {
+  path: string
+  /** The message as the backend gave it. */
+  error: string
+  /** The try before this one ended with the same message. */
+  repeated: boolean
+}
+
 interface ProjectState {
   activeProject: string | null
   activeProjectId: string | null
   workspaceContext: WorkspaceContext | null
   capabilities: ProjectCapabilities | null
   connecting: ConnectingState | null
+  failure: ConnectionFailure | null
   /** Whether the project menu in the top bar is open. */
   switcherOpen: boolean
   setActiveProject: (path: string | null, projectId?: string | null) => void
@@ -48,11 +58,12 @@ export const useProjectStore = create<ProjectState>((set) => ({
   workspaceContext: null,
   capabilities: null,
   connecting: null,
+  failure: null,
   switcherOpen: false,
   setActiveProject: (path, projectId = null) => {
     set(path === null
       ? { activeProject: null, activeProjectId: null, capabilities: null, workspaceContext: null }
-      : { activeProject: path, activeProjectId: projectId })
+      : { activeProject: path, activeProjectId: projectId, failure: null })
     saveActiveProject(path)
     emitTo('quick-capture', ACTIVE_PROJECT_EVENT, { path, projectId } satisfies ActiveProjectChangedPayload).catch(() => {})
   },
@@ -118,5 +129,17 @@ export async function connectProjectWithContext(path: string): Promise<ProjectMe
     return meta
   } finally {
     useProjectStore.getState().setConnecting(null)
+  }
+}
+
+/** Open the project of the last session. When that fails, `failure` says why. */
+export async function openLastProject(path: string): Promise<void> {
+  const before = useProjectStore.getState().failure
+  try {
+    await connectProjectWithContext(path)
+  } catch (reason) {
+    const error = reason instanceof Error ? reason.message : String(reason)
+    useProjectStore.getState().setActiveProject(null)
+    useProjectStore.setState({ failure: { path, error, repeated: before?.path === path && before.error === error } })
   }
 }

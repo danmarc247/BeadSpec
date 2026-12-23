@@ -11,6 +11,7 @@ import { GitnexusAbout } from '../gitnexus/about/GitnexusAbout'
 import { GitnexusGate, GitnexusProblem, StaleIndexBanner } from '../gitnexus/GitnexusSetup'
 import { PathActions, sourceLocation } from '../gitnexus/PathActions'
 import { asGitnexusError } from '../gitnexus/errors'
+import { LearnButton } from '../learn/LearnButton'
 import { PanelHeader } from '../shared/PanelHeader'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
@@ -37,7 +38,10 @@ export function ProcessBrowser() {
         title="Code flows"
         description="How your code runs, step by step, from the GitNexus index"
         help="gitnexus.flows"
-        actions={<Button size="sm" aria-pressed={about} onClick={() => setAboutAt(about ? null : place)}>What is GitNexus?</Button>}
+        actions={<>
+          <LearnButton id="gitnexus" />
+          <Button size="sm" aria-pressed={about} onClick={() => setAboutAt(about ? null : place)}>What is GitNexus?</Button>
+        </>}
       />
       {about ? <div className="min-h-0 flex-1 overflow-y-auto"><GitnexusAbout /></div> : project ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -163,6 +167,8 @@ function FlowList({ flows, selected, onSelect, loading }: {
               return (
                 <Button
                   key={flow.id}
+                  data-tour="gitnexus-flow"
+                  data-tour-item={flow.name}
                   variant="ghost"
                   size="md"
                   aria-current={current || undefined}
@@ -253,7 +259,7 @@ function FlowSteps({ project, root, detail }: { project: string; root: string | 
         </div>
         <IssueMatchesPopover project={project} processId={detail.id} />
       </div>
-      <ol className="flex-1 overflow-auto py-2">
+      <ol data-tour="gitnexus-flow-steps" className="flex-1 overflow-auto py-2">
         {detail.steps.map(step => <FlowStep key={`${step.step}-${step.symbol_id}`} root={root} step={step} />)}
       </ol>
     </main>

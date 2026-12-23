@@ -150,23 +150,25 @@ for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
     await page.setViewportSize({ width: 720, height: 600 })
     const pages = {
       manager: ['How will you use BeadSpec?', 'How the work moves', 'Which project do you want to follow?', 'One thing is missing', 'What do you want to see?', 'You are ready'],
-      developer: ['How these fit together', 'Open a project', 'Tools on this computer', 'What do you want to use?', 'You are ready'],
+      developer: ['How will you use BeadSpec?', 'How these fit together', 'Open a project', 'Tools on this computer', 'What do you want to use?', 'You are ready'],
     } as const
     for (const role of ['manager', 'developer'] as const) {
       await page.context().clearCookies()
       await openDemo({ ...FIRST, theme, tools: 'missing' })
-      for (const title of pages[role]) {
-        await page.evaluate(() => localStorage.clear())
-        await page.reload()
-        await walkSetup(page, role, title, false)
-        await expect(setup(page).locator('[aria-busy=true]')).toHaveCount(0)
+      // One walk passes every page. Starting again for each of them takes longer than a test may.
+      await page.evaluate(() => localStorage.clear())
+      await page.reload()
+      const visited: string[] = []
+      await walkSetup(page, role, 'You are ready', false, async title => {
+        visited.push(title)
         await still(page)
         const { checked, failures } = await auditRegionContrast(page, '[data-tour="setup"]')
         expect(checked, title).toBeGreaterThan(3)
         expect(failures, title).toEqual([])
         expect(await overflow(page, '[data-tour="setup"]'), title).toEqual([])
         await expect(setup(page).locator('footer [data-variant=primary]')).toBeInViewport({ ratio: 1 })
-      }
+      })
+      expect(visited).toEqual(pages[role])
     }
   })
 

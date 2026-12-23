@@ -40,6 +40,17 @@ const SHOTS: Shot[] = [
   },
   { name: 'task-detail', prepare: openIssue },
   {
+    name: 'learn',
+    prepare: async page => {
+      await page.getByRole('button', { name: 'Learn what each tool does' }).click()
+      const learn = page.getByRole('dialog', { name: 'Learn' })
+      await learn.getByRole('tab', { name: 'Introductions' }).click()
+      await learn.getByRole('button', { name: 'Start: Beads: the list of work' }).click()
+      await learn.getByRole('button', { name: /^Step 2/ }).click()
+      await expect(learn.getByRole('button', { name: 'Show me where' })).toBeEnabled({ timeout: 45_000 })
+    },
+  },
+  {
     name: 'task-activity',
     prepare: async page => {
       await openIssue(page)
@@ -112,7 +123,7 @@ const SHOTS: Shot[] = [
     name: 'health-checks',
     prepare: async page => {
       await openView(page, 'Health')
-      await expect(page.getByRole('heading', { name: 'Beads connection' })).toBeVisible()
+      await expect(page.getByText('checks found something to look at')).toBeVisible()
     },
   },
   {
@@ -193,7 +204,7 @@ const SHOTS: Shot[] = [
     query: { tracker: 'jira' },
     prepare: async page => {
       await page.getByRole('button', { name: 'Settings' }).click()
-      await page.getByRole('switch', { name: 'Issue tracker' }).evaluate(element => element.scrollIntoView({ block: 'start' }))
+      await page.getByRole('dialog').getByRole('button', { name: 'Task source' }).click()
       await expect(page.getByLabel('Project key')).toBeVisible()
     },
   },
@@ -325,7 +336,7 @@ const SHOTS: Shot[] = [
     viewport: { width: 1280, height: 1000 },
     prepare: async page => {
       await page.getByRole('button', { name: 'Settings' }).click()
-      await page.getByRole('button', { name: 'Set up: Coding agents' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Coding agents', exact: true }).click()
       await page.getByRole('button', { name: 'Update for OpenCode' }).click()
       await expect(page.getByRole('region', { name: 'Update OpenCode?' })).toContainText('beadspec-mcp')
     },

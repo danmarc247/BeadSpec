@@ -103,9 +103,9 @@ export const Key = ({ children }: { children: ReactNode }) => (
   </kbd>
 )
 
-export function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+export function Section({ title, aside, tour, children }: { title: string; aside?: ReactNode; tour?: string; children: ReactNode }) {
   return (
-    <section>
+    <section data-tour={tour}>
       <div className="mb-2 flex min-h-7 items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-(--color-fg)">{title}</h3>
         {aside}

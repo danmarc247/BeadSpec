@@ -5,6 +5,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- **Learn:** a page that says what each tool does, how they work together and what does not happen by itself, plus step-by-step introductions to Beads, OpenSpec, Gas City and GitNexus. You try each step in BeadSpec itself, on a made-up project that is separate from yours. In two wordings, for project managers and for developers, and offline
 - **First setup** for project managers and for developers: your role, how the tools work together, a project, the tools it needs and the parts you want. Every step can be skipped, and you find it again in Settings, the help and the command palette. If you used BeadSpec before, it does not open by itself
 - **Add a project** in one dialog: from this computer, WSL, SSH or Gas City. BeadSpec looks before it opens, says in plain words what is wrong and what to do, and can set up Beads in an empty folder after showing the command. It never accepts an unknown SSH host for you and never asks for a password
 - **Two more themes:** OLED black (the dark theme on pure black) and Cream (light, on a warm background)
@@ -16,11 +17,15 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Code changes:** issues and OpenSpec changes show their commits and pull requests, the reason each one is linked, and the changed lines. Commits work offline; pull requests need the GitHub CLI. Changed functions link to their impact and code flows in GitNexus
 
 ### Changed
+- **Settings** has a page for each topic, a list of them and a search, in place of one long list. The roles are now called "For project managers" and "For developers"
+- **Health** says in plain sentences what each check found and which issues it is about, and Sessions names what is known about a session. The original output opens on demand. Worker findings has its own tab
 - New installations start with the dark theme instead of following the system. A theme you chose stays
 - Quick Capture shows the project it adds to, and keeps your text when you close it or saving fails
 - The list of commits moved from the Activity tab to the new Code changes tab
 
 ### Fixed
+- When the project of the last session cannot be opened, one page says why, what to do next and lets you try again. Before, a short message disappeared and the window said that no project was open
+- Health no longer shows a green tick when `bd doctor` gave no answer, and no longer stops after switching projects
 - **Memory shows the notes of the open project.** Until now BeadSpec asked Ruflo in the home folder, so related memories, trajectories, reviews and validation history were missing too. Notes that BeadSpec kept in the home folder are under **Home folder** in the Memory view
 - Notes open with their full text and show when they were saved. New keys use commas, because current Ruflo refuses `|`, and a note that could not be stored says why
 - BeadSpec no longer starts Ruflo every 3 seconds for each project, and no longer leaves Ruflo daemons running

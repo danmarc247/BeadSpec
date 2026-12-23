@@ -5,9 +5,11 @@ import {
   type HelpAudience, type HelpModule, type HelpTopic, type ProductHelp, type TopicEntry, type TopicId,
 } from '../../lib/help'
 import { SHORTCUTS, shortcutLabel } from '../../lib/shortcuts'
+import { isSample } from '../../lib/learn/sample'
 import { openAddProject } from '../../stores/addProject'
 import { openSetup } from '../../stores/onboarding'
 import { goTo } from '../../stores/help'
+import { openLearn } from '../../stores/learn'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
 import { MarkdownView } from '../markdown/MarkdownView'
 import { Badge } from '../ui/Badge'
@@ -42,6 +44,7 @@ export function HomePage({ audience, viewTopic }: { audience: HelpAudience; view
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
+        {!isSample() && <Button size="sm" leadingIcon={<Icon name="GraduationCap" size="sm" />} onClick={() => openLearn()}>Learn</Button>}
         <Button size="sm" leadingIcon={<Icon name="Keyboard" size="sm" />} onClick={() => goTo({ kind: 'shortcuts' })}>Keyboard shortcuts</Button>
         <Button size="sm" leadingIcon={<Icon name="BookOpen" size="sm" />} onClick={() => goTo({ kind: 'words' })}>Words</Button>
       </div>

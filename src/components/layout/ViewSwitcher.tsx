@@ -28,7 +28,8 @@ export function ViewSwitcher() {
               size="xs"
               aria-current={activeView === v.id ? 'page' : undefined}
               aria-label={v.id === 'needs-you' && waiting > 0 ? `${v.label}, ${waiting} ${waiting === 1 ? 'item' : 'items'}` : undefined}
-              data-tour={v.id === 'needs-you' ? 'needs-you-nav' : undefined}
+              data-tour={v.id === 'needs-you' ? 'needs-you-nav' : 'view'}
+              data-tour-item={v.id}
               onClick={() => setState(viewSelectionState(v.id))}
               className={[
                 'h-auto whitespace-nowrap border-0 px-2.5 py-1',

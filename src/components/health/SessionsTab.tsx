@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { listSessionSnapshots } from '../../ipc'
 import type { SessionSnapshot } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
+import { sessionFacts } from '../../lib/health/session'
 import { useAppState } from '../../contexts/HashStateContext'
 import { PanelHeader } from '../shared/PanelHeader'
 import { Dialog } from '../ui/Dialog'
@@ -12,6 +13,7 @@ import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { TaskRowSkeleton } from '../ui/Skeleton'
 import { useToast } from '../ui/useToast'
+import { RawOutput } from './RawOutput'
 
 const iconButtonClass = 'inline-flex h-7 w-7 items-center justify-center rounded-md border border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg) disabled:opacity-50'
 
@@ -52,7 +54,7 @@ export function SessionsTab({ project }: { project: string }) {
     <div className="h-full overflow-hidden flex flex-col">
       <PanelHeader
         title="Sessions"
-        description="Session snapshots from recent agent runs"
+        description="What Ruflo saved about recent runs of coding agents"
         actions={(
           <IconButton label="Refresh sessions" onClick={load} disabled={isLoading} className={iconButtonClass}>
             <Icon name="RefreshCw" size="sm" />
@@ -62,12 +64,12 @@ export function SessionsTab({ project }: { project: string }) {
       <div className="flex-1 overflow-auto p-5">
       {error?.includes('ruflo CLI not found') ? (
         <ErrorState
-          title="Ruflo CLI not configured"
-          description="Install Ruflo and ensure it is available on PATH, then try again."
+          title="Ruflo is not installed"
+          description="Sessions come from Ruflo. Install it, or set its path in Settings, then try again."
           retry={load}
         />
       ) : error ? (
-        <ErrorState title="Could not load sessions" description={error} retry={load} />
+        <ErrorState title="Could not load the sessions" details={error} retry={load} />
       ) : isLoading ? (
         <div className="overflow-hidden rounded border border-(--color-border)/60">
           <TaskRowSkeleton />
@@ -81,38 +83,57 @@ export function SessionsTab({ project }: { project: string }) {
           description="Sessions appear after your first agent run."
         />
       ) : (
-        <div className="space-y-2">
+        <ul className="mx-auto max-w-3xl divide-y divide-(--color-border) overflow-hidden rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel)">
           {snapshots?.map(snapshot => (
-            <Button key={snapshot.id} variant="secondary" size="sm" onClick={() => setSelected(snapshot)} className="h-auto w-full justify-between border-(--color-border) bg-(--color-surface)/40 px-3 py-2 text-left hover:bg-(--color-surface)">
-              <span className="text-sm text-(--color-fg-muted)">{snapshot.name}</span>
-              <span className="text-xs text-(--color-fg-subtle)">{snapshot.is_auto ? 'auto' : 'manual'} · {formattedSnapshotDate(snapshot.created_at)}</span>
-            </Button>
+            <li key={snapshot.id}>
+              <Button variant="ghost" onClick={() => setSelected(snapshot)} className="h-auto w-full justify-between gap-4 rounded-none border-0 px-4 py-3 text-left font-normal">
+                <span className="min-w-0 truncate text-sm text-(--color-fg)">{snapshot.name}</span>
+                <span className="shrink-0 text-xs text-(--color-fg-muted)">{snapshot.is_auto ? 'Saved automatically' : 'Saved by hand'}{snapshot.created_at && `, ${formattedSnapshotDate(snapshot.created_at)}`}</span>
+              </Button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
       </div>
       {selected && (
         <Dialog.Root open onOpenChange={(open) => { if (!open) setSelected(null) }}>
-          <Dialog.Content className="left-auto right-0 top-0 h-full max-h-none w-96 max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-4">
-            <Dialog.Header className="sr-only">Session snapshot details</Dialog.Header>
-            <Button variant="ghost" size="xs" onClick={() => setSelected(null)} className="-ml-2 mb-4 h-auto self-start border-0 text-(--color-fg-subtle) hover:text-(--color-fg-muted)">Close</Button>
-            <div className="text-sm font-medium text-(--color-fg)">{selected.name}</div>
-            <div className="mt-1 text-xs text-(--color-fg-subtle)">{formattedSnapshotDate(selected.created_at)}</div>
-            <pre className="mt-4 whitespace-pre-wrap text-xs text-(--color-fg-muted)">{selected.metadata ?? '{}'}</pre>
-            <div className="mt-4 flex flex-col gap-2">
-              <Button variant="primary" size="sm" onClick={() => setState({ view: 'memory', memoryNamespace: `session:${selected.id}` })}>View memory entries from this session</Button>
-              <IconButton
-                label="Copy session ID"
-                description="Copy this session identifier to the clipboard."
-                onClick={() => copySessionId(selected.id)}
-                className={iconButtonClass}
-              >
-                <Icon name="Copy" size="sm" />
-              </IconButton>
+          <Dialog.Content
+            aria-describedby={undefined}
+            onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus() }}
+            className="left-auto right-0 top-0 h-full max-h-none w-96 max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <Dialog.Header className="min-w-0 border-0 p-0"><h2 className="[overflow-wrap:anywhere]">{selected.name}</h2></Dialog.Header>
+              <IconButton label="Close" onClick={() => setSelected(null)}><Icon name="X" size="sm" /></IconButton>
             </div>
+            <dl className="mt-4 divide-y divide-(--color-border) rounded-lg bg-(--color-surface) px-4 text-sm">
+              {([
+                ['Saved', formattedSnapshotDate(selected.created_at) || 'Unknown'],
+                ['How', selected.is_auto ? 'Automatically' : 'By hand'],
+                ...sessionFacts(selected.metadata),
+              ] as const).map(([name, value]) => (
+                <div key={name} className="flex justify-between gap-6 py-2.5">
+                  <dt className="shrink-0 text-(--color-fg-muted)">{name}</dt>
+                  <dd className="min-w-0 text-right text-(--color-fg) [overflow-wrap:anywhere]">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-4 flex flex-col gap-2">
+              <Button variant="primary" onClick={() => setState({ view: 'memory', memoryNamespace: `session:${selected.id}` })}>Show what it noted down</Button>
+              <Button variant="secondary" leadingIcon={<Icon name="Copy" size="sm" />} onClick={() => copySessionId(selected.id)}>Copy session ID</Button>
+            </div>
+            <div className="mt-2"><RawOutput>{`Session ID: ${selected.id}\n${prettyJson(selected.metadata)}`}</RawOutput></div>
           </Dialog.Content>
         </Dialog.Root>
       )}
     </div>
   )
+}
+
+function prettyJson(text: string | null): string {
+  try {
+    return JSON.stringify(JSON.parse(text ?? '{}'), null, 2)
+  } catch {
+    return text ?? ''
+  }
 }

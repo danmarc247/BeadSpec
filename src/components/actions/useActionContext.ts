@@ -14,6 +14,7 @@ import type { IssueInfo } from '../../lib/issueChanges'
 import { useChangeHistory } from '../../stores/changeHistory'
 import { draftKey, getDraft, startDraft } from '../../stores/descriptionDrafts'
 import { openHelp, topicPage } from '../../stores/help'
+import { openLearn } from '../../stores/learn'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import { openAddProject } from '../../stores/addProject'
 import { openSetup } from '../../stores/onboarding'
@@ -21,7 +22,8 @@ import { openNewIssue } from '../../stores/newIssue'
 import { useSelection } from '../../stores/selection'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { useViews } from '../layout/useViews'
-import { openSettingsDialog, openSettingsPage } from '../settings/SettingsDialog'
+import { openSettingsDialog } from '../settings/SettingsDialog'
+import { showSettings } from '../../stores/settingsWindow'
 import { useViewTopic } from '../help/useHelp'
 import { useToast } from '../ui/useToast'
 import { useCurrentIssue } from './uiState'
@@ -50,20 +52,6 @@ function focusWhenShown(selector: string, tries = 60) {
     if (element) element.focus()
     else if (tries > 0) focusWhenShown(selector, tries - 1)
   }, 50)
-}
-
-/** Settings are one long page, so a section is reached by scrolling. */
-function showSettings(section?: string) {
-  openSettingsDialog()
-  if (!section) return
-  const scroll = (tries: number) => {
-    const heading = [...document.querySelectorAll('[data-settings-section]')].find(element => element.getAttribute('data-settings-section') === section)
-    if (!heading) { if (tries > 0) setTimeout(() => scroll(tries - 1), 50); return }
-    heading.scrollIntoView({ block: 'start' })
-    const control = heading.parentElement?.querySelector<HTMLElement>('input, select, button')
-    control?.focus({ preventScroll: true })
-  }
-  scroll(20)
 }
 
 /**
@@ -145,9 +133,9 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       },
       newIssue: parent => openNewIssue(project, parent),
       show: setState,
-      openSettings: showSettings,
-      openSettingsPage,
+      openSettings: (section, setting) => section ? showSettings(section, setting) : openSettingsDialog(),
       openHelp: () => openHelp(topicPage(viewTopic)),
+      openLearn: () => openLearn(),
       openShortcuts: () => openHelp({ kind: 'shortcuts' }),
       switchProject: () => useProjectStore.getState().setSwitcherOpen(true),
       // The palette gives the focus back when it closes, so the dialog comes after that.

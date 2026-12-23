@@ -3,15 +3,17 @@ import { cn } from '../../../lib/cn'
 import { Card } from '../../ui/Card'
 import { Icon, type IconName } from '../../ui/Icon'
 
-export function Panel({ title, icon, aside, children, className }: {
+export function Panel({ title, icon, aside, children, className, tour }: {
   title: ReactNode
   icon?: IconName
   aside?: ReactNode
   children: ReactNode
   className?: string
+  /** Name for `data-tour`. */
+  tour?: string
 }) {
   return (
-    <Card className={cn('min-w-0', className)}>
+    <Card data-tour={tour} className={cn('min-w-0', className)}>
       <div className="flex items-center justify-between gap-3 border-b border-(--color-border) px-4 py-2.5">
         <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
           {icon && <Icon name={icon} size="sm" className="shrink-0 text-(--color-fg-subtle)" />}

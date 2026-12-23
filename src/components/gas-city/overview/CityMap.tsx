@@ -20,7 +20,7 @@ interface CityMapProps {
 export function CityMap({ places, stuck, loading, known }: CityMapProps) {
   const title = known ? 'Who is working on what' : 'The agents of this city'
   return (
-    <section aria-label={title}>
+    <section data-tour="gas-city-map" aria-label={title}>
       <h3 className="mb-2 text-sm font-semibold">{title}</h3>
       {loading
         ? <Skeleton className="h-32 w-full" />

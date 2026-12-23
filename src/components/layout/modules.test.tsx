@@ -185,12 +185,14 @@ describe('start', () => {
 })
 
 describe('Settings', () => {
-  it('does not call it the Developer preset when an older version had OpenSpec off', async () => {
+  it('says that the parts are not the usual ones when an older version had OpenSpec off', async () => {
     await open({ settings: { features: { openspec: false, ruflo: true } } })
     expect(nav()).not.toContain('OpenSpec')
     await press({ key: ',', ctrlKey: true })
     expect(find('[role=switch]', 'OpenSpec').getAttribute('aria-checked')).toBe('false')
-    expect(find('button', /^Developer/).getAttribute('aria-pressed')).toBe('false')
-    expect(text()).toContain('Custom')
+    expect(text()).toContain('You changed some of the parts below.')
+    await click(find('button', 'Use the usual parts again'))
+    expect(find('[role=switch]', 'OpenSpec').getAttribute('aria-checked')).toBe('true')
+    expect(text()).not.toContain('You changed some')
   })
 })

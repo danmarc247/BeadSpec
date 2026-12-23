@@ -2,13 +2,13 @@
 
 BeadSpec works out of the box with just `bd`. Two optional integrations add extra capabilities when their CLI tools are installed: **OpenSpec** and **Ruflo**.
 
-Both are off-by-default in new installations... actually both default to **on** — BeadSpec will attempt to detect them automatically. If the binary is not found, those features degrade silently without affecting core functionality.
+Both are **on** at first, and BeadSpec looks for them by itself. If the binary is not found, those features degrade silently without affecting core functionality.
 
 ## Enabling and disabling
 
-Open **Settings → Features** to toggle each integration independently:
+Open **Settings → Your view** to toggle each integration independently:
 
-- **OpenSpec integration** — shows the Changes view, OpenSpec doc tabs in the workspace, import/validate controls, and task progress panels.
+- **OpenSpec** — shows the OpenSpec view, OpenSpec doc tabs in the workspace, import/validate controls, and task progress panels.
 - **Ruflo integration** — shows the Ruflo memory panel and Ruflo filter chips in the task list.
 
 Toggling either setting takes effect immediately. No restart needed.
@@ -38,7 +38,7 @@ OpenSpec is a structured specification workflow. When enabled, BeadSpec adds:
 
 If the `openspec` binary is not found, these surfaces are hidden and the rest of the app continues normally.
 
-To install OpenSpec, see the [OpenSpec project](https://github.com/gastownhall/openspec).
+To install OpenSpec, see the [OpenSpec project](https://github.com/Fission-AI/OpenSpec).
 
 ## Ruflo
 
@@ -49,7 +49,7 @@ Ruflo is a cross-session memory and agent-tooling CLI. When enabled, BeadSpec ad
 
 If the `ruflo` binary is not found, the panel hides silently. No error is shown — Ruflo is entirely optional.
 
-To install Ruflo, see the [Ruflo project](https://github.com/gastownhall/ruflo).
+To install Ruflo, see the [Ruflo project](https://github.com/ruvnet/ruflo).
 
 ## Issue trackers
 

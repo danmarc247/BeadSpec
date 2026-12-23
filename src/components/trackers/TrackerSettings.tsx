@@ -23,7 +23,7 @@ export function TrackerSettings() {
   }
 
   return (
-    <div className="flex flex-col gap-4 px-6 pb-4">
+    <div className="flex flex-col gap-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <TrackerPicker value={settings.tracker} onChange={tracker => update(project, { tracker })} />
         <Button size="sm" onClick={() => openSetup(true)}>Set up step by step</Button>

@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { load } from '@tauri-apps/plugin-store'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { ViewSwitcher } from './ViewSwitcher'
+import { ConnectionFailed } from '../projects/ConnectionFailed'
 import { WorkspaceRoot } from '../workspace/WorkspacePane'
 import { useWorkspaceShortcuts } from '../../hooks/useWorkspaceShortcuts'
 import { initWorkspacePersistence } from '../../stores/workspacePersist'
@@ -9,7 +10,8 @@ import { KpiBar } from '../filters/KpiBar'
 import { usePersistedGroupBy } from '../../hooks/usePersistedGroupBy'
 import { useAppState } from '../../contexts/HashStateContext'
 import { TaskListPanel } from '../task-list/TaskListPanel'
-import { BdHealthPanel } from '../health/BdHealthPanel'
+import { ChecksTab } from '../health/ChecksTab'
+import { WorkerFindingsPanel } from '../health/WorkerFindingsPanel'
 import { FormulasBrowser } from '../bd-formulas/FormulasBrowser'
 import { NeedsYouView } from '../needs-you/NeedsYouView'
 import { NotificationBell } from '../notifications/NotificationBell'
@@ -31,9 +33,10 @@ import type { TopLevelView } from './viewSelection'
 import { SettingsButton } from './SettingsButton'
 import { HelpButton } from './HelpButton'
 import { useSettings } from '../../contexts/SettingsContext'
-import { useActiveProject, useHasBeads, useProjectCapabilities } from '../../hooks/useProject'
+import { useActiveProject, useHasBeads, useProjectCapabilities, useProjectStore } from '../../hooks/useProject'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useThemeEffect } from '../../lib/theme'
+import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
 import { Tabs } from '../ui/Tabs'
 
@@ -98,6 +101,7 @@ export function AppLayout() {
   const hasBeads = useHasBeads()
   const { activeView } = useViews()
   const Page = PAGES[activeView]
+  const failure = useProjectStore(s => s.failure)
 
   if (!isLoaded) return <div className="h-full bg-(--color-bg)" />
 
@@ -108,7 +112,11 @@ export function AppLayout() {
       onMouseUp={onMouseUp}
     >
         <TopBar />
-        {Page ? (
+        {failure ? (
+          <div className="flex-1 overflow-hidden">
+            <ConnectionFailed failure={failure} />
+          </div>
+        ) : Page ? (
           <div className="flex-1 overflow-hidden">
             <Page />
           </div>
@@ -203,10 +211,11 @@ function ResizableDivider({ onMouseDown }: { onMouseDown: () => void }) {
   )
 }
 
-type HealthTab = 'checks' | 'formulas' | 'sessions' | 'reviews'
+type HealthTab = 'checks' | 'findings' | 'formulas' | 'sessions' | 'reviews'
 
 const HEALTH_TABS: { id: HealthTab; label: string }[] = [
   { id: 'checks',   label: 'Checks' },
+  { id: 'findings', label: 'Worker findings' },
   { id: 'formulas', label: 'Formulas' },
   { id: 'sessions', label: 'Sessions' },
   { id: 'reviews',  label: 'Reviews' },
@@ -235,7 +244,12 @@ function HealthPanel() {
 
         {/* Tab content */}
         <Tabs.Content value="checks" className="flex-1 overflow-hidden">
-          <BdHealthPanel />
+          {project
+            ? <ChecksTab key={project} project={project} />
+            : <EmptyState icon={<Icon name="FolderOpen" size="sm" />} title="No project open" description="Open a project to check it." />}
+        </Tabs.Content>
+        <Tabs.Content value="findings" className="flex-1 overflow-hidden">
+          <WorkerFindingsPanel />
         </Tabs.Content>
         <Tabs.Content value="formulas" className="flex-1 overflow-hidden">
           <FormulasBrowser />

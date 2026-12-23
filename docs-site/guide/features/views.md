@@ -16,22 +16,19 @@ Shows issues with no unresolved blockers — i.e. issues where every dependency 
 
 ## Health
 
-A tabbed panel with two sub-views:
+A panel with five tabs. See [Health & Formulas](/guide/features/health-and-formulas).
 
-**Checks** — runs `bd` diagnostic commands against the connected project and shows pass/fail results for each:
-- **Preflight** — `bd preflight` (combined pre-PR gate)
-- **Doctor** — `bd doctor` (project health)
-- **Lint** — `bd lint` (issue quality)
-- **Stale** — `bd stale` (inactive issues)
-- **Orphans** — `bd orphans` (broken dependencies)
+**Checks** — runs `bd` diagnostic commands on the project and says in plain sentences what they found: the Beads setup, incomplete descriptions, forgotten issues, and issues that look finished but are still open. The checks run when you open the tab, and again with **Check again**.
 
-Checks run automatically when you open the Health view and can be re-run manually with the **Re-run** button.
+**Worker findings** — issues that background workers filed.
+
+**Sessions** and **Reviews** — what coding agents saved about their runs, and the reviews they wrote.
 
 **Formulas** — lists `bd` workflow formulas available for the connected project. Click **Pour** next to a formula to run it. A confirmation dialog appears before any formula is executed; output (stdout/stderr) is shown inline after the pour.
 
 ## OpenSpec (Changes)
 
-> **Optional.** Requires the `openspec` CLI and **Settings → Features → OpenSpec integration** enabled. If OpenSpec is disabled or not installed, this view does not appear in the navigation.
+> **Optional.** Requires the `openspec` CLI and **Settings → Your view → OpenSpec** enabled. If OpenSpec is disabled or not installed, this view does not appear in the navigation.
 
 Browse in-flight and archived change proposals from your project's `openspec/changes/` directory. Click a change to open its artifacts (proposal, spec, design, tasks) as read-only tabs in the workspace. Task completion status is pulled live from the Beads database.
 
@@ -39,6 +36,6 @@ See [Integrations → OpenSpec](/guide/integrations#openspec) for more detail.
 
 ## Issue tracker
 
-> **Optional.** Appears under the name of your tracker when **Settings → Issue tracker** is on.
+> **Optional.** Appears under the name of your tracker when **Settings → Task source → Issue tracker** is on.
 
 Shows which bead belongs to which issue in Linear, Jira, GitHub or GitLab. See [Issue Trackers](/guide/features/issue-trackers).

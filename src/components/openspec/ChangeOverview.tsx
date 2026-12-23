@@ -130,7 +130,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
 
         <aside className="space-y-8">
           {position && (
-            <Section title="Path">
+            <Section title="Path" tour="openspec-path">
               <ol>
                 {changeStages(position).map((stage, i, all) => (
                   <StageRow
@@ -149,7 +149,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
               <ul>{documents.map(path => <li key={path}><Button variant="link" size="xs" className="px-0" onClick={() => openDocument(path)}>{path}</Button></li>)}</ul>
             </Section>
           )}
-          {hasBeads && <Section title="Linked issues">
+          {hasBeads && <Section title="Linked issues" tour="openspec-linked-issues">
             {issuesError ? <p className="text-sm text-(--color-fg-muted)">Could not load issues.</p>
               : !issues ? <Skeleton className="h-8 w-full" />
               : issues.epic_id || issues.total > 0 ? (

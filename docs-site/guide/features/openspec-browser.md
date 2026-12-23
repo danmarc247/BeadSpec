@@ -1,6 +1,6 @@
 # OpenSpec Browser
 
-> **Optional integration.** Requires the `openspec` CLI and **Settings → Features → OpenSpec integration** enabled. See [Integrations](/guide/integrations#openspec).
+> **Optional integration.** Requires the `openspec` CLI and **Settings → Your view → OpenSpec** enabled. See [Integrations](/guide/integrations#openspec).
 
 The OpenSpec Browser lets you read and navigate OpenSpec change proposals and their linked Beads issues directly inside BeadSpec — without leaving the app or opening files manually.
 
@@ -16,7 +16,7 @@ The `openspec/` directory is committed to the repo alongside the source code, so
 
 ## Opening the browser
 
-Click the **OpenSpec** tab in the main navigation. This tab only appears when the OpenSpec integration is enabled in **Settings → Features**.
+Click the **OpenSpec** tab in the main navigation. This tab only appears when the OpenSpec integration is enabled in **Settings → Your view**.
 
 ## Navigating changes
 

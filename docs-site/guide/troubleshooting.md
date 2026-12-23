@@ -9,15 +9,19 @@
 2. If `bd` is installed but BeadSpec can't find it, use **Settings → Binary Paths → bd** to specify the full path (e.g. `/usr/local/bin/bd`)
 3. If `bd` is not installed, see the [Installation guide](/guide/installation)
 
+## A project does not open
+
+If the project of your last session cannot be opened, BeadSpec shows one page with the reason and the next step. **Try again** is enough when the database was still starting. **Choose** opens another project. The original message is under **Technical details**.
+
 ## Beads connection fails
 
-Open **bd Health** to inspect read/write transport, journal state and the reported reason. Verify `bd --version` is at least 1.3, check the configured binary path, and reopen the project. BeadSpec owns a loopback `bd serve` process for HTTP projects; embedded projects use native CLI commands.
+Open **Health → Checks** to inspect read/write transport, journal state and the reported reason. Verify `bd --version` is at least 1.3, check the configured binary path, and reopen the project. BeadSpec owns a loopback `bd serve` process for HTTP projects; embedded projects use native CLI commands.
 
 A project can use HTTP reads and CLI writes when hooks or maintenance policies require native commands. This is expected and is shown in the connection status.
 
 ## Issues not updating after bd command
 
-- Open **bd Health** and choose **Enable live updates** if journaling is disabled. This is a per-project opt-in and changes the project journal configuration.
+- Open **Health → Checks** and choose **Turn on live updates** if journaling is disabled. This is a per-project opt-in and changes the project journal configuration.
 - Journal updates should appear promptly. Full refreshes run every 30 seconds, including changes from pull, merge and direct database edits that may not create journal events.
 - Return focus to BeadSpec or press `⌘R` / `Ctrl+R` to refresh immediately.
 - If the connection reports an error, reopen the project and inspect the connection reason.
@@ -31,7 +35,7 @@ The activity feed contains retained journal and session activity, bounded to sev
 **Symptom**: The Changes view (OpenSpec tab) doesn't appear in the navigation.
 
 **Fix**:
-1. Check **Settings → Features** — ensure **OpenSpec integration** is toggled on.
+1. Check **Settings → Your view** — make sure **OpenSpec** is on.
 2. Check **Settings → Binary Paths → openspec** — ensure the path is correct or leave blank for auto-detect.
 3. Run `openspec --version` in a terminal to confirm the binary is installed and on your PATH.
 

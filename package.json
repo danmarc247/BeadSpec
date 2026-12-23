@@ -26,8 +26,9 @@
   "scripts": {
     "dev": "vite",
     "demo": "vite --config vite.demo.config.ts",
-    "build": "bun run gen-bindings && tsc && vite build",
-    "build:no-bindings": "tsc && vite build",
+    "build": "bun run gen-bindings && tsc && bun run build:web",
+    "build:no-bindings": "tsc && bun run build:web",
+    "build:web": "vite build && vite build --config vite.sample.config.ts",
     "preview": "vite preview",
     "tauri": "tauri",
     "gen-bindings": "cd src-tauri && cargo test --test bindings",

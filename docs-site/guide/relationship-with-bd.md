@@ -8,7 +8,7 @@ Beads 1.3 or newer is required. BeadSpec starts an app-owned `bd serve` on an ep
 
 **Reads and supported writes** use the Beads HTTP API. Native `bd` handles unsupported operations, relevant project hooks, and command-side export, push or backup policies. The default server auto-commit policy allows HTTP writes; direct-server `off` or `batch` policies use CLI writes.
 
-**Live updates** use the optional Beads journal. Open **bd Health** to see transport and journal status, then choose **Enable live updates** to enable it for that project. This changes the project journal configuration and restarts its Beads connection. BeadSpec never enables journaling automatically.
+**Live updates** use the optional Beads journal. Open **Health → Checks** to see transport and journal status, then choose **Turn on live updates** to enable it for that project. This changes the project journal configuration and restarts its Beads connection. BeadSpec never enables journaling automatically.
 
 Journal events refresh affected views promptly. Complete state refreshes run every 30 seconds and on focus or manual refresh, including changes made through pull, merge or direct database operations. Embedded journal checks run as finite native commands every two seconds.
 

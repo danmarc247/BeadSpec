@@ -1,0 +1,92 @@
+import type { Introduction } from '../types'
+
+const ISSUE = 'harbor-9k2.2'
+const FLOW = 'CreateReservation → FormatRange'
+
+// Checked against gitnexus 1.6.12. Never shown to managers.
+export const gitnexus: Introduction = {
+  id: 'gitnexus',
+  tool: 'gitnexus',
+  title: 'GitNexus: the map of the code',
+  about: 'Follow a path through the code, look up what depends on a function, and know when the map is wrong.',
+  developerOnly: true,
+  sample: 'The code of Harbor is made up. GitNexus is not running, and does not have to be installed.',
+  steps: [
+    {
+      id: 'flow',
+      title: 'A flow is one path through the code',
+      text: 'GitNexus reads your code and stores which function calls which. From that it derives flows: a chain of calls, from a first function to a last one. This list is for Harbor.',
+      task: 'Open **CreateReservation → FormatRange**.',
+      done: 'Seven functions, in the order in which they call each other, each with file and line. When you do not know this code yet, you now know which files to read first.',
+      place: { state: { view: 'processes' }, mark: { tour: 'gitnexus-flow', item: FLOW } },
+      goal: { type: 'visible', mark: { tour: 'gitnexus-flow-steps' } },
+      topic: 'gitnexus.flows',
+    },
+    {
+      id: 'callers',
+      title: 'Who calls this function?',
+      text: 'Each step of a flow is a function. You can open it and see its callers, what it calls itself, and all flows it is part of.',
+      task: 'Select **createReservation**, the first step.',
+      done: 'It has two callers: a web form and an import job. If you change what `createReservation` returns, look at both.',
+      place: { state: { view: 'processes', processId: 'proc_0_createreservation' }, mark: { tour: 'gitnexus-flow-steps' } },
+      goal: { type: 'visible', mark: { tour: 'gitnexus-symbol', item: 'createReservation' } },
+      commands: [{ command: 'gitnexus context createReservation', does: 'Prints callers and calls.', changes: null }],
+      topic: 'gitnexus.flows',
+    },
+    {
+      id: 'impact',
+      title: 'Look before you change it',
+      text: 'The tab **Impact** of an issue answers what depends on a function, also through others. BeadSpec offers the functions that the commits of this issue changed.',
+      task: 'Select **mapConstraintError**.',
+      done: '**Used by** starts with the direct callers. Below it are those that reach it through other functions. The risk level comes from counting them. It tells you how much to test, not whether your change is right.',
+      place: { state: { view: 'all' }, issue: { id: ISSUE, tab: 'impact' }, mark: { tour: 'gitnexus-impact-names' } },
+      goal: { type: 'visible', mark: { tour: 'gitnexus-impact', item: 'mapConstraintError' } },
+      commands: [{ command: 'gitnexus impact mapConstraintError', does: 'Prints what depends on it.', changes: null }],
+      topic: 'gitnexus.impact',
+    },
+    {
+      id: 'limits',
+      title: '“No callers” does not mean unused',
+      text: 'GitNexus knows only the calls that it finds in the text of the code. A function that is started by its name, for example from a table of jobs, looks as if nobody uses it.',
+      task: 'Type `importTides` into the field and select **Analyze**.',
+      done: 'No callers, and the risk is **unknown**, not low. Search the whole project for the name before you delete such a function.',
+      place: { state: { view: 'all' }, issue: { id: ISSUE, tab: 'impact' }, mark: { tour: 'gitnexus-impact-search' } },
+      goal: { type: 'visible', mark: { tour: 'gitnexus-impact', item: 'importTides' } },
+      topic: 'gitnexus.limits',
+    },
+    {
+      id: 'commit',
+      title: 'From a commit to the map',
+      text: 'The tab **Code changes** lists the commits that name this issue. For each commit, BeadSpec looks up which functions it changed.',
+      task: 'Open the commit **Reject overlapping reservations**, then select **Impact of createReservation**.',
+      done: 'You went from an issue to its commit, and from there to the code that may notice the change. That helps when you review what somebody else, or an agent, has written.',
+      place: { state: { view: 'all' }, issue: { id: ISSUE, tab: 'code' }, mark: { tour: 'code-changes' } },
+      goal: { type: 'visible', mark: { tour: 'gitnexus-impact', item: 'createReservation' } },
+      topic: 'gitnexus.check-impact',
+    },
+    {
+      id: 'index',
+      title: 'The map gets old',
+      text: 'The index describes the code at one commit. After new commits it is out of date until somebody updates it. This button says how far behind it is.',
+      task: 'Select the button **GitNexus** at the top.',
+      done: '**Update index** reads the code again, on your computer. BeadSpec uses `--index-only` for this. Without that option, `gitnexus analyze` also writes to `AGENTS.md` and `CLAUDE.md`. The licence allows noncommercial use only.',
+      place: { state: { view: 'processes' }, mark: { tour: 'gitnexus-status' } },
+      goal: { type: 'visible', mark: { tour: 'gitnexus-status-details' } },
+      commands: [
+        { command: 'gitnexus status', does: 'Says whether the index fits the code.', changes: null },
+        { command: 'gitnexus analyze --index-only', does: 'Updates the index.', changes: 'Writes to `.gitnexus/`.' },
+      ],
+      topic: 'gitnexus.index',
+    },
+    {
+      id: 'check',
+      title: 'Now without help',
+      text: 'Somebody wants to change the function `notifySkipper`, and asks you what that may break.',
+      task: 'Look `notifySkipper` up in the tab **Impact** of this issue.',
+      done: 'Only `publishEvent` calls it directly. But creating and cancelling a reservation both go through `publishEvent`, so those are what you test.',
+      place: { state: { view: 'all' }, issue: { id: ISSUE }, mark: { tour: 'issue-tab', item: 'impact' } },
+      goal: { type: 'visible', mark: { tour: 'gitnexus-impact', item: 'notifySkipper' } },
+      topic: 'gitnexus.check-impact',
+    },
+  ],
+}

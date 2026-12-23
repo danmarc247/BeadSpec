@@ -50,6 +50,8 @@ export const RequirementCard = memo(function RequirementCard({
     // The keyboard selects cards with the shortcuts of the review, so this needs no key handler.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
+      data-tour="openspec-requirement"
+      data-tour-item={requirement.name}
       aria-labelledby={titleId}
       aria-current={isSelected || undefined}
       onClick={() => onSelect(item.key)}

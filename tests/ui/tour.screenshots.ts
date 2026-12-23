@@ -44,14 +44,10 @@ const previewPriority = async (page: Page) => {
   await expect(page.getByRole('dialog', { name: /^Set priority to/ })).toContainText('2 issues will change')
 }
 
-const openSettings = async (page: Page, section?: string) => {
+const openSettings = async (page: Page, section: string) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await expect(dialog(page)).toBeVisible()
-  // The first section shows without scrolling, below the title of the dialog.
-  if (section && section !== SETTINGS[0]) {
-    const heading = dialog(page).getByRole('heading', { name: section, exact: true }).first()
-    await heading.evaluate(element => element.scrollIntoView({ block: 'start' }))
-  }
+  await dialog(page).getByRole('button', { name: section, exact: true }).click()
+  await expect(dialog(page).getByRole('heading', { name: section, exact: true })).toBeVisible()
 }
 
 const openCodingAgents = async (page: Page) => {
@@ -77,6 +73,20 @@ const openChange = async (page: Page, change: string, tab?: string) => {
   await page.getByRole('button', { name: `Review ${change}` }).click()
   await expect(page.locator('[data-tour="openspec-requirement-review"]')).toBeVisible()
   if (tab) await openTab(page, tab)
+}
+
+const openLearn = async (page: Page, reader: 'Project manager' | 'Developer') => {
+  await page.getByRole('button', { name: 'Learn what each tool does' }).click()
+  await dialog(page).getByRole('button', { name: reader }).click()
+}
+
+/** A step of an introduction, with the sample project next to it. */
+const openStep = async (page: Page, reader: 'Project manager' | 'Developer', title: string, step: number) => {
+  await openLearn(page, reader)
+  await openTab(page, 'Introductions')
+  await dialog(page).getByRole('button', { name: `Start: ${title}` }).click()
+  await dialog(page).getByRole('button', { name: new RegExp(`^Step ${step}`) }).click()
+  await expect(dialog(page).getByRole('button', { name: 'Show me where' })).toBeEnabled({ timeout: 45_000 })
 }
 
 const checkLocal = async (page: Page, folder: string) => {
@@ -114,23 +124,19 @@ const previewCommand = async (page: Page, action: string, tool: string) => {
   await command.scrollIntoViewIfNeeded()
 }
 
-/** Each guide, high enough to show what works and what does not. */
+/** Each guide, scrolled to what works and what does not. */
 const ENVIRONMENTS = ['Herdr', 'OpenChamber', 'T3 Code', 'Paseo', 'Rex', 'Paradev'].map((name): Stop => ({
   name: `environment-${name.toLowerCase().replace(' ', '-')}`,
   query: { environments: 'on' },
-  viewport: { width: 1440, height: 2700 },
   prepare: async page => {
-    await openSettings(page)
-    await dialog(page).getByRole('button', { name: 'Guides: Agent environments' }).click()
+    await openSettings(page, 'Agent environments')
     await dialog(page).getByRole('button', { name: `Guide for ${name}` }).click()
     await expect(dialog(page).getByRole('button', { name: 'Look again' })).toBeAttached()
+    await dialog(page).getByRole('heading', { name: 'What works', exact: true }).evaluate(heading => heading.scrollIntoView())
   },
 }))
 
-const SETTINGS = [
-  'Modules & Workspace Mode', 'Integrations', 'Agents & Environments', 'Binary Paths', 'Identity', 'Quick Capture',
-  'Appearance', 'Tooltips', 'Tools & Updates', 'Notifications',
-]
+const SETTINGS = ['Your view', 'Appearance', 'Notifications', 'Quick Capture', 'Tools & Updates', 'Task source', 'Coding agents', 'Agent environments', 'Binary Paths']
 
 const VIEWS: Stop[] = [
   {
@@ -259,8 +265,8 @@ const VIEWS: Stop[] = [
     name: 'health-checks',
     prepare: async page => {
       await openView(page, 'Health')
-      await page.getByRole('button', { name: /^Doctor/ }).click()
-      await expect(page.getByRole('heading', { name: 'Beads connection' })).toBeVisible()
+      await expect(page.getByText('checks found something to look at')).toBeVisible()
+      await page.getByText('What bd doctor answered').click()
     },
   },
   {
@@ -661,6 +667,22 @@ const DIALOGS: Stop[] = [
     },
   },
   {
+    name: 'settings-tracker-connected',
+    query: { tracker: 'jira' },
+    prepare: async page => {
+      await openSettings(page, 'Task source')
+      await expect(page.getByLabel('Project key')).toBeVisible()
+    },
+  },
+  {
+    name: 'settings-search',
+    prepare: async page => {
+      await openSettings(page, 'Your view')
+      await dialog(page).getByRole('searchbox', { name: 'Search settings' }).fill('path')
+      await expect(dialog(page).getByRole('button', { name: /dolt/ })).toBeVisible()
+    },
+  },
+  {
     name: 'gas-city-setup-install',
     query: { gascity: 'not-installed' },
     prepare: async page => {
@@ -754,13 +776,13 @@ const DIALOGS: Stop[] = [
     prepare: page => expect(page.getByRole('dialog', { name: 'Dolt Server Recovery Required' })).toBeVisible(),
   },
   { name: 'connecting', query: { scenario: 'connecting' }, prepare: page => expect(page.getByText(/connecting/i).first()).toBeVisible() },
-  { name: 'connection-failed', query: { scenario: 'connect-error' }, prepare: page => expect(page.getByText(/could not|not running|failed/i).first()).toBeVisible() },
+  { name: 'connection-failed', query: { scenario: 'connect-error' }, prepare: page => expect(page.getByRole('heading', { name: 'Could not open harbor' })).toBeVisible() },
   {
     name: 'beads-missing',
     query: { scenario: 'bd-missing' },
     prepare: async page => {
       await openView(page, 'Health')
-      await expect(page.getByText('bd CLI not configured')).toBeVisible()
+      await expect(page.getByText('The program bd is missing')).toBeVisible()
     },
   },
   {
@@ -983,6 +1005,35 @@ const DIALOGS: Stop[] = [
       await expect(page.getByRole('complementary', { name: 'Help' })).toBeVisible()
     },
   },
+  {
+    name: 'learn-tools',
+    prepare: async page => {
+      await openLearn(page, 'Developer')
+      await dialog(page).locator('summary').first().click()
+    },
+  },
+  {
+    name: 'learn-tools-manager',
+    prepare: page => openLearn(page, 'Project manager'),
+  },
+  {
+    name: 'learn-together',
+    prepare: async page => {
+      await openLearn(page, 'Developer')
+      await dialog(page).getByRole('button', { name: 'How they work together' }).click()
+    },
+  },
+  {
+    name: 'learn-introductions',
+    prepare: async page => {
+      await openLearn(page, 'Developer')
+      await openTab(page, 'Introductions')
+    },
+  },
+  { name: 'learn-step-beads', prepare: page => openStep(page, 'Developer', 'Beads: the list of work', 2) },
+  { name: 'learn-step-openspec', prepare: page => openStep(page, 'Project manager', 'OpenSpec: the written plan', 3) },
+  { name: 'learn-step-gas-city', prepare: page => openStep(page, 'Project manager', 'Gas City: several agents at once', 6) },
+  { name: 'learn-step-gitnexus', prepare: page => openStep(page, 'Developer', 'GitNexus: the map of the code', 3) },
 ]
 
 const STOPS = [...VIEWS, ...DIALOGS, ...SETUP]

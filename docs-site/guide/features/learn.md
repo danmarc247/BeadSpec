@@ -1,0 +1,40 @@
+# Learn
+
+Learn explains the tools that BeadSpec works with, and lets you try them on a made-up project. It works offline, and none of the tools has to be installed.
+
+Open it with **Learn what each tool does** beside the issue list while no issue is open, with **Learn** in the help, or from the command palette. The button **Introduction** in the views OpenSpec, Gas City and Code flows opens the introduction to that tool.
+
+![An introduction: one step on the left, BeadSpec with the sample project on the right](/screenshots/learn.png)
+
+## What each tool does
+
+The first page has one line per tool: what it does and what it stores. Open a line for an example, what the tool does not do, and whether you need it.
+
+**How they work together** follows one piece of work from the plan to the finished code. Choose the tools you use: only Beads, Beads and OpenSpec, or also Gas City. Every step says where to look for the truth, and what is copied or linked from one tool to the other.
+
+**What does not happen by itself** lists what people often expect, and what they have to do themselves.
+
+The developer wording is also [in this guide](/guide/how-the-tools-fit).
+
+## Introductions
+
+| Introduction | You learn to | Steps |
+|---|---|---|
+| Beads | Read an issue, see what blocks it, claim it and close it | 8 |
+| OpenSpec | Read a plan, review its requirements, follow it into Beads | 7 |
+| Gas City | See which agent works on what, answer its question, know what it costs, how to stop it, and what to look at when you start a real one | 8 |
+| GitNexus | Follow a path through the code and look up what depends on a function | 7 |
+
+Each step says what you see and why it matters, outlines the place, and asks you to do one thing. BeadSpec notices when you have done it. The last step asks you to find something without the outline; **Show me where** gives it to you.
+
+- The numbers at the top go to any step. **Start step again** resets the sample.
+- You can close Learn at any time. **Go on** in the list takes you back to the step where you stopped.
+- `F6` moves between the steps and the sample.
+
+Before you start a real Gas City, read [Before you start a city](/guide/features/gas-city#before-you-start-a-city).
+
+The sample is a second BeadSpec inside the window, with the invented project Harbor. It cannot reach your projects, and it starts no agents.
+
+## Two wordings
+
+**Project manager** and **Developer** at the top change the wording without leaving the step. The wording for project managers is about progress, and has no commands and no introduction to GitNexus. Learn starts with the role from [Settings](/guide/features/settings); choosing another wording here changes only Learn.

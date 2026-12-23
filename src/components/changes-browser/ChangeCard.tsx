@@ -136,6 +136,8 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
     <>
     <div
       data-testid="change-card"
+      data-tour="openspec-change"
+      data-tour-item={change.name}
       role={importedEpicId ? 'button' : undefined}
       tabIndex={importedEpicId ? 0 : undefined}
       aria-label={importedEpicId ? `Open ${change.name} dashboard` : undefined}

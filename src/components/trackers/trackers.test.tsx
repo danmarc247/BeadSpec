@@ -187,6 +187,7 @@ describe('a reading that takes long', () => {
     const { asked } = await open({ tracker: 'linear', hash: { view: 'tracker' }, handlers: forever })
     await click(find('button', 'Read from Linear'))
     await click(find('button', 'Settings'))
+    await click(find('button', 'Task source'))
     await click(find('[role=switch]', 'Issue tracker'))
     expect(asked('stop_tracker_reading')).toBe(1)
   })
@@ -196,6 +197,7 @@ describe('a reading that takes long', () => {
     await open({ tracker: 'linear', hash: { view: 'tracker' }, handlers: { read_tracker_issues: () => new Promise(done => { answer = done }) } })
     await click(find('button', 'Read from Linear'))
     await click(find('button', 'Settings'))
+    await click(find('button', 'Task source'))
     await click(find('button', 'Disconnect'))
     answer({ issues: [issue], read_at: '2026-01-05T10:00:00Z', capped: false, pull_requests: [], requests: 1 })
     await settle(20)
@@ -261,6 +263,7 @@ describe('the setup', () => {
   it('works in the settings with the arrow keys, and can be undone', async () => {
     const { asked } = await open()
     await click(find('button', 'Settings'))
+    await click(find('button', 'Task source'))
     await click(find('[role=switch]', 'Issue tracker'))
     const none = find('[role=radio]', 'None')
     expect(none.getAttribute('aria-checked')).toBe('true')

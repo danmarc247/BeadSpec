@@ -25,7 +25,7 @@ const MCP_GUIDE = 'https://boardthatpowder.github.io/BeadSpec/guide/mcp-server'
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h4 className="text-sm font-semibold text-(--color-fg)">{title}</h4>
+      <h5 className="text-sm font-semibold text-(--color-fg)">{title}</h5>
       {children}
     </section>
   )
@@ -58,7 +58,7 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
     <article className="flex max-w-3xl flex-col gap-6" data-testid={`environment-${environment.id}`}>
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-xl font-semibold text-(--color-fg)">{environment.name}</h3>
+          <h4 className="text-lg font-semibold text-(--color-fg)">{environment.name}</h4>
           <EnvironmentSwitch environment={environment} label="I use this" />
         </div>
         <p className="text-sm text-(--color-fg)">{wordingFor(about.summary, audience)}</p>

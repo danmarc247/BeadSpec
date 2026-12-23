@@ -78,7 +78,7 @@ Closing, reopening and putting off can be undone like every other change. A sent
       id: 'beadspec.focus',
       kind: 'explain',
       title: 'Focus: your own issues',
-      text: 'Focus shows the issues that are assigned to you. “You” is the name in Settings > Identity, and it has to be spelled as in the issues. If the list is empty although you have work, check that name.',
+      text: 'Focus shows the issues that are assigned to you. “You” is **Your name** in Settings > Your view, and it has to be spelled as in the issues. If the list is empty although you have work, check that name.',
       keywords: ['mine', 'my work', 'assigned to me', 'actor', 'identity', 'empty', 'your name is not set'],
       related: ['beadspec.issues', 'beads.claim'],
       shortcuts: ['settings'],
@@ -145,7 +145,7 @@ It needs a token that may read issues. BeadSpec keeps the token in memory until 
       title: 'Memory: notes that agents keep',
       text: {
         manager: 'Memory shows notes that coding agents saved for this project with a tool called Ruflo. It appears only when that tool is installed. It is mostly useful for developers.',
-        developer: 'Memory shows what agents saved with Ruflo in the open project, grouped by the parts of each key. It appears only when Ruflo is installed and switched on in Settings > Integrations. A project inside WSL needs Ruflo inside WSL. SSH projects are not supported.\n\n**Home folder** shows notes that BeadSpec 0.3 and older kept there.',
+        developer: 'Memory shows what agents saved with Ruflo in the open project, grouped by the parts of each key. It appears only when Ruflo is installed and switched on in Settings > Your view. A project inside WSL needs Ruflo inside WSL. SSH projects are not supported.\n\n**Home folder** shows notes that BeadSpec 0.3 and older kept there.',
       },
       keywords: ['ruflo', 'agentdb', 'notes', 'namespace'],
       related: ['beadspec.modules'],
@@ -224,12 +224,12 @@ MCP servers and skills belong to the coding agent inside the program. For most, 
       kind: 'task',
       title: 'Show or hide parts of BeadSpec',
       text: {
-        manager: `Open Settings > Modules & Workspace Mode. **PM Mode** hides everything about code. The switches below it turn single parts on or off.
+        manager: `Open Settings > Your view. **For project managers** hides everything about code. The switches below it turn single parts on or off.
 
 Switching something off only hides it. No data is lost, and you can switch it on again at any time.`,
-        developer: `Open Settings > Modules & Workspace Mode. **Developer** shows everything, **PM Mode** hides the views about Git and code. The switches turn single modules on or off.
+        developer: `Open Settings > Your view. **For developers** shows everything, **For project managers** hides the views about Git and code. The switches turn single modules on or off.
 
-Switching a module off only hides it. Its tool stays installed and its files stay as they are. This help follows the mode you chose last: PM Mode uses wording for project managers, also after you switch single modules.`,
+Switching a module off only hides it. Its tool stays installed and its files stay as they are. This help follows the role you chose last: a project manager reads plain wording, also after you switch single modules.`,
       },
       keywords: ['settings', 'pm mode', 'developer mode', 'preset', 'switch off', 'hide', 'missing view', 'module'],
       related: ['beadspec.tools', 'beadspec.what'],
@@ -291,10 +291,10 @@ If the list is empty, everything is taken or blocked. Then **Progress** shows wh
       text: {
         manager: `The setup asks a few things, one page each: how you work, how the work moves, which project you follow, whether anything is missing, and what you want to see.
 
-You can skip it at any time. It goes on where you stopped. It also is in Settings > Modules & Workspace Mode, and in the command palette as **Set up BeadSpec**.`,
+You can skip it at any time. It goes on where you stopped. It also is in Settings > Your view, and in the command palette as **Set up BeadSpec**.`,
         developer: `The setup goes through your view, how the tools fit together, project, tools and optional parts, one page each. Nothing is installed or changed before you have seen the command.
 
-You can skip it at any time. It goes on where you stopped. It also is in Settings > Modules & Workspace Mode, and in the command palette as **Set up BeadSpec**.`,
+You can skip it at any time. It goes on where you stopped. It also is in Settings > Your view, and in the command palette as **Set up BeadSpec**.`,
       },
       keywords: ['onboarding', 'first start', 'wizard', 'welcome', 'role', 'begin'],
       related: ['beadspec.projects', 'beadspec.modules', 'beadspec.tools'],

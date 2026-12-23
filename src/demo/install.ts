@@ -1,7 +1,7 @@
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { prepareFinishedWork } from './finishedWork'
 import { createHandlers } from './handlers'
-import { createDispatcher } from './ipc'
+import { createDispatcher, type RawHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { createPluginHandlers } from './plugins'
 import { DemoProject } from './project'
@@ -20,8 +20,8 @@ declare global {
   interface Window { __DEMO__?: DemoInspector }
 }
 
-/** Replace the Tauri runtime. Must run before any app module loads. */
-export function installDemo(options: DemoOptions) {
+/** Replace the Tauri runtime. Must run before any app module loads. `plugins` answers in place of the usual plugin calls. */
+export function installDemo(options: DemoOptions, plugins: RawHandlers = {}) {
   const demo: DemoInspector = { calls: [], unmocked: [], project: new DemoProject(options) }
   window.__DEMO__ = demo
   prepareFinishedWork(options)
@@ -29,7 +29,7 @@ export function installDemo(options: DemoOptions) {
 
   const dispatch = createDispatcher(
     createHandlers(options, demo.project),
-    createPluginHandlers(options),
+    { ...createPluginHandlers(options), ...plugins },
     command => {
       demo.unmocked.push(command)
       console.error(`[demo] unmocked command: ${command}. Add a handler in src/demo/.`)
@@ -46,4 +46,5 @@ export function installDemo(options: DemoOptions) {
     // Real IPC serialises results, so the app never shares objects with the backend.
     return structuredClone(await dispatch(command, args))
   }, { shouldMockEvents: true })
+  return demo
 }

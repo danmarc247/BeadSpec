@@ -39,10 +39,10 @@ export function OverviewTab() {
           <Summary data={data} places={places} stuck={stuck} listed={agents.data?.total ?? 0} />
           <div className={cn('grid gap-4', known && '@lg:grid-cols-2')}>
             {known && (
-              <Attention title="Needs you" icon="Hand" items={data.needs_you} total={data.needs_you_total} nothing={live ? data.info.partial ? NOT_ALL_READ : 'Nothing is waiting for you.' : data.unread_mail === 0 ? 'No unread mail for you.' : 'Not known.'} />
+              <Attention tour="gas-city-needs-you" title="Needs you" icon="Hand" items={data.needs_you} total={data.needs_you_total} nothing={live ? data.info.partial ? NOT_ALL_READ : 'Nothing is waiting for you.' : data.unread_mail === 0 ? 'No unread mail for you.' : 'Not known.'} />
             )}
             {(known || data.stuck_total > 0) && (
-              <Attention title="Stuck or failing" icon="TriangleAlert" items={[...data.stuck, ...failedOrders]} total={data.stuck_total + failedOrders.length} nothing={nothingStuck(city.state, data.info.partial, orders.isLoading)} />
+              <Attention tour="gas-city-stuck" title="Stuck or failing" icon="TriangleAlert" items={[...data.stuck, ...failedOrders]} total={data.stuck_total + failedOrders.length} nothing={nothingStuck(city.state, data.info.partial, orders.isLoading)} />
             )}
           </div>
           <CityMap places={places} stuck={stuck} loading={agents.isPending} known={live || !agents.data?.info.needs_details} />
@@ -171,7 +171,8 @@ const KINDS: Record<AttentionKind, { icon: IconName; tone: Tone }> = {
   worker: { icon: 'Unplug', tone: 'warning' },
 }
 
-function Attention({ title, icon, items, total, nothing }: {
+function Attention({ tour, title, icon, items, total, nothing }: {
+  tour: string
   title: string
   icon: IconName
   items: AttentionItem[]
@@ -179,7 +180,7 @@ function Attention({ title, icon, items, total, nothing }: {
   nothing: string
 }) {
   return (
-    <Panel title={title} icon={icon} aside={total > 0 ? total : undefined}>
+    <Panel tour={tour} title={title} icon={icon} aside={total > 0 ? total : undefined}>
       {items.length === 0
         ? <Nothing>{nothing}</Nothing>
         : (

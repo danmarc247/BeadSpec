@@ -4,14 +4,13 @@ import { ISSUE, expect, issueRow, test } from './demo'
 const openAgents = async (page: Page) => {
   await expect(issueRow(page, ISSUE.title)).toBeVisible()
   await page.getByRole('button', { name: 'Settings' }).click()
-  await page.getByRole('button', { name: 'Set up: Coding agents' }).click()
+  await page.getByRole('button', { name: 'Coding agents', exact: true }).click()
 }
 
 test('Settings → Coding agents shows each agent and the exact change', async ({ page, openDemo }) => {
   await openDemo()
   await openAgents(page)
-  const dialog = page.getByRole('dialog', { name: 'Coding agents' })
-  await expect(dialog.getByRole('heading', { name: 'Coding agents' })).toBeFocused()
+  const dialog = page.getByRole('dialog').getByRole('region', { name: 'Coding agents' })
   await expect(dialog.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3 }) })).toHaveCount(5)
 
   // Everything works with the keyboard alone.
@@ -26,9 +25,6 @@ test('Settings → Coding agents shows each agent and the exact change', async (
   await expect(plan.getByRole('button', { name: 'Install', exact: true })).toBeDisabled()
   await plan.getByRole('button', { name: 'Cancel' }).click()
   await expect(plan).toBeHidden()
-
-  await dialog.getByRole('button', { name: 'Back to all settings' }).click()
-  await expect(page.getByRole('dialog', { name: 'Settings' }).getByRole('heading', { name: 'Tools & Updates' })).toBeVisible()
 })
 
 test('the command palette leads to the coding agents, which fit a narrow window', async ({ page, openDemo }) => {
@@ -38,7 +34,7 @@ test('the command palette leads to the coding agents, which fit a narrow window'
   await page.keyboard.press('ControlOrMeta+k')
   await page.keyboard.type('coding agents')
   await page.keyboard.press('Enter')
-  const dialog = page.getByRole('dialog', { name: 'Coding agents' })
+  const dialog = page.getByRole('dialog').getByRole('region', { name: 'Coding agents' })
   await expect(dialog.getByTestId('agents-server-problem')).toBeVisible()
   expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
 })

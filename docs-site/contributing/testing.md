@@ -140,6 +140,8 @@ Use `() => null` if the command returns nothing, and `fail('message')` to return
 
 The demo is never part of a release: `vite.config.ts` does not include `demo.html`, and `src/demo/productionBuild.test.ts` checks the production build.
 
+The [Learn](/contributing/introductions) page uses the same backend for its sample project. That is a build of its own in `dist/sample/`, and it is part of a release.
+
 ## UI tests
 
 `bun run test:ui` starts the demo on its own port and tests it with [Playwright](https://playwright.dev/). Install the browser once:

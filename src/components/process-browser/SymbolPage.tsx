@@ -43,7 +43,7 @@ export function SymbolPage({ project, status, symbolId }: {
       ) : !query.data ? (
         <GitnexusProblem project={project} error={query.error} retry={() => void query.refetch()} />
       ) : (
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-4">
+        <div data-tour="gitnexus-symbol" data-tour-item={query.data.symbol.name} className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-4">
           <header className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <h3 className="break-words text-base font-semibold text-(--color-fg)">{query.data.symbol.name}</h3>

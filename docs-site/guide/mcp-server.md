@@ -49,7 +49,7 @@ The server starts with the project of the folder it was started in. In a Git che
 
 An agent can choose another project only if you know it: one that you added in BeadSpec, one in the folders where BeadSpec looks for projects, or one you named with `--project`.
 
-Tools appear only for what the project has. If you switch off OpenSpec, Gas City or the code views in **Settings → Modules & Workspace Mode**, their tools disappear as well.
+Tools appear only for what the project has. If you switch off OpenSpec, Gas City or the code views in **Settings → Your view**, their tools disappear as well.
 
 ## Tools
 
@@ -71,7 +71,7 @@ There is no tool that deletes anything.
 
 ## Let the window follow your agent
 
-Switch on **Settings → Integrations → Follow MCP context**. An agent can then open an issue, a change or a view in the running BeadSpec window, which also switches to the right project. A short message tells you when that happened. The switch is off by default.
+Switch on **Settings → Coding agents → Follow MCP context**. An agent can then open an issue, a change or a view in the running BeadSpec window, which also switches to the right project. A short message tells you when that happened. The switch is off by default.
 
 The window never comes to the front by itself. If you have an unsaved description, BeadSpec stays in that project.
 

@@ -12,11 +12,11 @@ export function AgentEnvironmentsPage() {
 
   return (
     <div className="@container" data-tour="agent-environments">
-      <p className="px-6 pt-4 text-sm text-(--color-fg-muted)">
+      <p className="text-sm text-(--color-fg-muted)">
         These programs run your coding agents. You don’t need any of them. Choose one to see how it works
         with BeadSpec, and what does not work.
       </p>
-      <nav aria-label="Agent environments" className="flex flex-wrap gap-0.5 border-b border-(--color-border) px-4 py-3">
+      <nav aria-label="Agent environments" className="flex flex-wrap gap-0.5 border-b border-(--color-border) py-3">
         {ENVIRONMENTS.map(({ id, name }) => (
           <Button
             key={id}
@@ -30,7 +30,7 @@ export function AgentEnvironmentsPage() {
           </Button>
         ))}
       </nav>
-      <div className="px-6 py-5">
+      <div className="pt-5">
         <EnvironmentPage key={environment.id} environment={environment} />
       </div>
     </div>

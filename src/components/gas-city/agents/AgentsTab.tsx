@@ -86,7 +86,7 @@ function AgentRows({ agents, stuck, known }: { agents: AgentRow[]; stuck: Readon
   return (
     <ul className="divide-y divide-(--color-border)">
       {agents.map(agent => (
-        <li key={agent.name} className="px-4 py-3 text-sm">
+        <li key={agent.name} data-tour="gas-city-agent" data-tour-item={agent.name} className="px-4 py-3 text-sm">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="truncate font-medium" title={agent.name}>{shortName(agent)}</p>
@@ -126,7 +126,7 @@ function SessionFacts({ session }: { session: SessionRow }) {
           {session.last_active && `, last active ${formatRelative(session.last_active)}`}
           {session.attached && ', open in a terminal'}
         </summary>
-        <div className="mt-2 space-y-3">
+        <div data-tour="gas-city-session" data-tour-item={session.id} className="mt-2 space-y-3">
           <CopyCommand label="Read the last lines of its terminal" command={gcCommand(city.path, 'session', 'peek', session.id)} />
           <CopyCommand label="Join its terminal (starts it if it is asleep)" command={gcCommand(city.path, 'session', 'attach', session.id)} />
         </div>

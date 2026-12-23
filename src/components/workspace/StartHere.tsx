@@ -7,7 +7,9 @@ import { useReadyIssues, useTasks } from '../../hooks/useTasks'
 import { cn } from '../../lib/cn'
 import { formatRelative } from '../../lib/format/date'
 import { TONE_CLASSES, type Tone } from '../../lib/palettes'
+import { isSample } from '../../lib/learn/sample'
 import { shortcutLabel } from '../../lib/shortcuts'
+import { openLearn } from '../../stores/learn'
 import { openAddProject } from '../../stores/addProject'
 import { openNewIssue } from '../../stores/newIssue'
 import { openSetup } from '../../stores/onboarding'
@@ -110,6 +112,11 @@ function Work({ paneId }: { paneId: string }) {
         <span className="flex items-center gap-1.5"><Kbd>{shortcutLabel('focusSearch')}</Kbd> search issues</span>
         <span className="flex items-center gap-1.5"><Kbd>{shortcutLabel('palette')}</Kbd> jump to anything</span>
       </p>
+      {!isSample() && (
+        <Button variant="link" className="border-0 font-normal" leadingIcon={<Icon name="GraduationCap" size="sm" />} onClick={() => openLearn()}>
+          Learn what each tool does
+        </Button>
+      )}
     </>
   )
 }
