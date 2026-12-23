@@ -580,16 +580,10 @@ pub(crate) fn wsl_tethered_serve_script(
     Ok(format!(
         "cd {} 2>/dev/null || {{ printf 'WSL directory not found: %s\\n' {} >&2; exit {EXIT_MISSING_DIR}; }}; \
          {path_line}; BD_NON_INTERACTIVE=1; export BD_NON_INTERACTIVE; \
-         exec 3<&0; \
-         bd serve --addr 127.0.0.1:0 </dev/null 3<&- & p=$!; \
-         ( trap 'kill \"$c\" 2>/dev/null || true; exit 0' TERM INT; cat <&3 >/dev/null & c=$!; wait \"$c\" 2>/dev/null || true; kill \"$p\" 2>/dev/null || true ) </dev/null >/dev/null 2>&1 & t=$!; \
-         exec 3<&-; \
-         wait \"$p\"; st=$?; \
-         kill \"$t\" 2>/dev/null || true; \
-         wait \"$t\" 2>/dev/null || true; \
-         exit \"$st\"",
+         {}",
         quote_posix(&normalized),
         quote_posix(&normalized),
+        crate::process::tethered_script("bd serve --addr 127.0.0.1:0"),
     ))
 }
 

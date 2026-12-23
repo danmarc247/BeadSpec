@@ -163,7 +163,7 @@ function AddProject() {
       <div className="@container flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pt-1 pb-5">
         <p className="text-sm text-(--color-fg-muted)">A project is the folder that holds your work list or plans. BeadSpec looks into it first and changes nothing.</p>
 
-        <div role="radiogroup" aria-label="Where is it?" className="grid grid-flow-row grid-cols-2 gap-2 @compact:auto-cols-fr @compact:grid-flow-col @compact:grid-cols-none">
+        <div role="radiogroup" aria-label="Where is it?" className="grid grid-cols-2 gap-2 @compact:flex @compact:*:flex-auto">
           {sources.map(option => (
             <Choice
               key={option}

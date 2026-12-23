@@ -1,5 +1,6 @@
 //! Reads the files of a change and the main specs, and writes single requirements.
 use std::collections::BTreeMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -78,6 +79,8 @@ impl SpecFile {
     }
 }
 
+/// Far more than any document needs, and little enough to hold in memory.
+const LARGEST_FILE: u64 = 8 * 1024 * 1024;
 const CHANGES: &str = "openspec/changes";
 const ARCHIVE: &str = "openspec/changes/archive";
 const SPECS: &str = "openspec/specs";
@@ -112,8 +115,16 @@ fn is_file_inside(openspec: &Path, path: &Path) -> bool {
 }
 
 fn read_file(project: &Path, relative: &str) -> Result<SpecFile, String> {
-    let bytes = std::fs::read(project.join(relative))
-        .map_err(|error| format!("Cannot read {relative}: {error}"))?;
+    let failed = |error: std::io::Error| format!("Cannot read {relative}: {error}");
+    let mut bytes = Vec::new();
+    std::fs::File::open(project.join(relative))
+        .map_err(failed)?
+        .take(LARGEST_FILE + 1)
+        .read_to_end(&mut bytes)
+        .map_err(failed)?;
+    if bytes.len() as u64 > LARGEST_FILE {
+        return Err(format!("{relative} is larger than 8 MiB"));
+    }
     Ok(SpecFile::new(relative.into(), bytes))
 }
 

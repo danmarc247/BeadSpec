@@ -19,6 +19,12 @@ Both are enabled by default. If the corresponding binary is not found, BeadSpec 
 
 **Run the setup** in **Modules & Workspace Mode** goes through your view, project, tools and parts again, one page each. If you left it early, the button says **Finish the setup** and goes on where you stopped. See [The first start](/guide/features/projects#the-first-start).
 
+## Integrations
+
+| Setting | Description |
+|---|---|
+| Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off by default. See [MCP server](/guide/mcp-server) |
+
 ## Binary Paths
 
 Override the path BeadSpec uses to find each CLI tool. Leave blank to use auto-detection from `PATH`.

@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
-import { loadSettings, saveSettings, AppSettings, DEFAULT_SETTINGS } from '../stores/settingsStore'
+import { loadSettings, saveModuleSwitches, saveSettings, AppSettings, DEFAULT_SETTINGS } from '../stores/settingsStore'
 import type { FeatureFlags } from '../stores/settingsStore'
 import { useModuleSettingsStore } from '../stores/moduleSettings'
 
@@ -67,6 +67,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setSettings(migrated)
     })
   }, [])
+
+  const enableOpenSpec = useModuleSettingsStore(s => s.enableOpenSpec)
+  const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
+  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  useEffect(() => {
+    void saveModuleSwitches({ enableOpenSpec, enableGasCity, enableGitCodeViews })
+  }, [enableOpenSpec, enableGasCity, enableGitCodeViews])
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings(prev => {

@@ -339,7 +339,7 @@ async fn collect(mut pipe: impl AsyncRead + Unpin, tail: Arc<Mutex<Tail>>) {
 
 /// Makes tool output safe to show and to copy into a bug report: no colour
 /// codes, and no passwords or tokens from a private package registry.
-fn clean_output(raw: &str) -> String {
+pub(crate) fn clean_output(raw: &str) -> String {
     static ESCAPES: OnceLock<[regex::Regex; 2]> = OnceLock::new();
     static SECRETS: OnceLock<[regex::Regex; 3]> = OnceLock::new();
     let compile = |pattern: &str| regex::Regex::new(pattern).expect("fixed pattern");

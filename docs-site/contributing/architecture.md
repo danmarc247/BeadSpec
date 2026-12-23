@@ -30,6 +30,8 @@ beadspec/
 │   │   │   ├── openspec.rs   # OpenSpec integration commands
 │   │   │   └── recovery.rs   # Dolt health probe and recovery
 │   │   ├── db/           # Project registry, journal sync and filesystem watchers
+│   │   ├── follow/       # Private channel through which beadspec-mcp asks the window to show something
+│   │   ├── mcp/          # MCP server for coding agents (the program beadspec-mcp)
 │   │   ├── notifications/ # Notification manager
 │   │   ├── recovery_log.rs # Recovery event log
 │   │   ├── tray/         # System tray

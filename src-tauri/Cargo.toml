@@ -7,10 +7,19 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/boardthatpowder/BeadSpec"
 homepage = "https://boardthatpowder.github.io/BeadSpec"
 edition = "2021"
+default-run = "beadspec"
 
 [lib]
 name = "beadspec_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "beadspec"
+path = "src/main.rs"
+
+[[bin]]
+name = "beadspec-mcp"
+path = "src/bin/beadspec-mcp.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -56,6 +65,14 @@ tempfile = "3"
 # Removes colour codes and secrets from installer output before it is shown
 regex = "1"
 tauri-plugin-dialog = "2"
+# Model Context Protocol server (beadspec-mcp), the official SDK
+rmcp = { version = "3.17", default-features = false, features = ["server", "transport-io"] }
+
+[target.'cfg(windows)'.dependencies]
+# The follow channel: a named pipe with a random name that only its owner can open.
+# Job objects end `bd serve` together with the program that started it.
+uuid = { version = "1", features = ["v4"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [target.'cfg(unix)'.dependencies]
 # Ends a timed-out tool together with the workers it started
