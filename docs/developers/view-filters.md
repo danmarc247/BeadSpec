@@ -24,6 +24,7 @@ import { defineFilters } from '../lib/view-filters'
 interface Session { id: string; title: string; agent: string | null; running: boolean; startedAt: string }
 
 const sessionFilters = defineFilters<Session>({
+  noun: ['session', 'sessions'],
   text: session => [session.title, session.id],
   filters: [
     { kind: 'choice', id: 'agent', label: 'Agent', value: session => session.agent ?? '', optionLabel: name => name || 'No agent' },
@@ -35,16 +36,15 @@ const sessionFilters = defineFilters<Session>({
     { id: 'title', label: 'Title', by: session => session.title },
   ],
 })
-const NOUN = ['session', 'sessions'] as const
 
 export function SessionList({ sessions }: { sessions: Session[] }) {
   const view = useViewFilters('example-sessions', sessionFilters, sessions)
   if (view.total === 0) return <EmptyState icon={<Icon name="Clock" />} title="No sessions yet" />
   return (
     <>
-      <ViewFilterBar view={view} noun={NOUN} />
+      <ViewFilterBar view={view} />
       {view.rows.length === 0
-        ? <NoMatches view={view} noun={NOUN} />
+        ? <NoMatches view={view} />
         : <ul>{view.rows.map(session => <li key={session.id}>{session.title}</li>)}</ul>}
     </>
   )
@@ -53,6 +53,7 @@ export function SessionList({ sessions }: { sessions: Session[] }) {
 
 ## Rules
 
+- **Name the rows** in `noun`. The bar, the count and the no matches state use it.
 - **Pass all rows.** Filter before paging or virtualising. If the backend returns only a part, say so in the view.
 - **Create the definition once**, outside the component, and pass the same array between renders. A new definition or array is indexed again.
 - **Offer only what the data has.** Leave a filter out if nobody would use it. The bar already hides a menu that cannot narrow the list.

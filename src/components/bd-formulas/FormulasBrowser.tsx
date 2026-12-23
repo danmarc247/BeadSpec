@@ -13,8 +13,6 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { PourConfirmDialog } from './PourConfirmDialog'
 
-const NOUN = ['formula', 'formulas'] as const
-
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface PourResult {
@@ -206,7 +204,7 @@ export function FormulasBrowser() {
         </Button>
       </div>
 
-      <ViewFilterBar view={view} noun={NOUN} />
+      <ViewFilterBar view={view} />
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto px-5 py-4">
@@ -244,7 +242,7 @@ export function FormulasBrowser() {
             </p>
           </div>
         ) : view.rows.length === 0 ? (
-          <NoMatches view={view} noun={NOUN} />
+          <NoMatches view={view} />
         ) : (
           <div className="space-y-2">
             {view.rows.map(formula => (

@@ -19,6 +19,7 @@ const BERTHS: Berth[] = [
 ]
 
 const definition = defineFilters<Berth>({
+  noun: ['berth', 'berths'],
   text: berth => [berth.name],
   filters: [
     { kind: 'choice', id: 'area', label: 'Area', value: berth => berth.area },
@@ -36,8 +37,8 @@ function BerthView({ berths, filters = definition }: { berths: Berth[]; filters?
   const view = useViewFilters('berths', filters, berths)
   return (
     <>
-      <ViewFilterBar view={view} noun={['berth', 'berths']} />
-      {view.rows.length === 0 ? <NoMatches view={view} noun={['berth', 'berths']} /> : (
+      <ViewFilterBar view={view} />
+      {view.rows.length === 0 ? <NoMatches view={view} /> : (
         <ul>{view.rows.map(berth => <li key={berth.name} data-row>{berth.name}</li>)}</ul>
       )}
     </>

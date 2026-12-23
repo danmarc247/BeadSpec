@@ -12,6 +12,7 @@ const BERTHS: Berth[] = [
   { name: 'Pier 2', area: 'south', booked: null },
 ]
 const definition = defineFilters<Berth>({
+  noun: ['berth', 'berths'],
   text: berth => [berth.name],
   filters: [
     { kind: 'choice', id: 'area', label: 'Area', value: berth => berth.area },

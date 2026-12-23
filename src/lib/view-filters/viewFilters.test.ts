@@ -19,6 +19,7 @@ const NOW = new Date(2026, 10, 5, 14, 0).getTime()
 const daysAgo = (days: number) => new Date(2026, 10, 5 - days, 9, 0).toISOString()
 
 const definition = defineFilters<Berth>({
+  noun: ['berth', 'berths'],
   text: berth => [berth.name, berth.notes, berth.area],
   filters: [
     {
@@ -310,6 +311,7 @@ describe('20,000 rows', () => {
     const reads = { text: 0, choice: 0, yesNo: 0, date: 0, sort: 0 }
     const rows = Array.from({ length: SIZE }, (_, i) => ({ id: i, title: `Issue ${i}`, label: `label-${i % 5000}` }))
     const counted = defineFilters<(typeof rows)[number]>({
+      noun: ['issue', 'issues'],
       text: row => { reads.text++; return [row.title, row.label] },
       filters: [
         { kind: 'choice', id: 'label', label: 'Label', value: row => { reads.choice++; return row.label } },

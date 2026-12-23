@@ -7,15 +7,9 @@ import {
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
-import { countText, type Noun } from './countText'
+import { countText } from './countText'
 import { fieldClass } from './fieldClass'
 import { FilterMenu, OptionList } from './FilterMenu'
-
-interface ViewFilterBarProps<T> {
-  view: ViewFiltersHandle<T>
-  /** What the rows are, as [one, several]. */
-  noun: Noun
-}
 
 /** Value of the option that switches a filter off. No real value starts with a null character. */
 const ANY = '\0any'
@@ -24,10 +18,10 @@ const ANY = '\0any'
  * Search, filters, order and number of matches of a view. Put it above the list, and
  * NoMatches in place of the list when `view.rows` is empty but `view.total` is not.
  */
-export function ViewFilterBar<T>({ view, noun }: ViewFilterBarProps<T>) {
+export function ViewFilterBar<T>({ view }: { view: ViewFiltersHandle<T> }) {
   const { definition, state, total, update, searchRef } = view
   if (total === 0) return null
-  const { filters, sorts = [] } = definition
+  const { noun, filters, sorts = [] } = definition
 
   return (
     <div data-tour="view-filters" className="shrink-0 space-y-2 border-b border-(--color-border) px-5 py-2.5">
@@ -54,7 +48,7 @@ export function ViewFilterBar<T>({ view, noun }: ViewFilterBarProps<T>) {
         {sorts.length > 1 && <SortMenu view={view} />}
       </div>
       <div className="flex min-h-6 flex-wrap items-center gap-1.5">
-        <ResultCount view={view} noun={noun} />
+        <ResultCount view={view} />
         <Chips view={view} />
       </div>
     </div>
@@ -175,9 +169,9 @@ function SortMenu<T>({ view }: { view: ViewFiltersHandle<T> }) {
 /** Long enough that a screen reader is not interrupted by every key press. */
 const ANNOUNCE_DELAY_MS = 500
 
-function ResultCount<T>({ view, noun }: ViewFilterBarProps<T>) {
-  const { state, rows, total, isFiltered } = view
-  const text = countText(total, noun, isFiltered ? rows.length : undefined)
+function ResultCount<T>({ view }: { view: ViewFiltersHandle<T> }) {
+  const { definition, state, rows, total, isFiltered } = view
+  const text = countText(total, definition.noun, isFiltered ? rows.length : undefined)
 
   // Announce the result of the user's own changes, not every row that arrives by itself.
   const [announced, setAnnounced] = useState('')

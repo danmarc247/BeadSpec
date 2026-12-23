@@ -14,6 +14,7 @@ const LOCATIONS = [
 ]
 
 export const formulaFilters = defineFilters<Formula>({
+  noun: ['formula', 'formulas'],
   text: formula => [formula.name, formula.description],
   filters: [
     { kind: 'choice', id: 'type', label: 'Type', options: TYPES, value: formula => formula.type },

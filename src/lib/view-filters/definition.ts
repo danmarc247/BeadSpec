@@ -47,8 +47,13 @@ export interface SortOption<T> {
   descending?: boolean
 }
 
+/** One and several, such as ['event', 'events']. */
+export type Noun = readonly [one: string, several: string]
+
 /** What a view offers. Create it once, outside the component, with `defineFilters`. */
 export interface ViewFilters<T> {
+  /** What the rows are called. */
+  noun: Noun
   /** Texts to search. */
   text: (row: T) => ReadonlyArray<string | null | undefined>
   filters: ReadonlyArray<Filter<T>>

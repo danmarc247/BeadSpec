@@ -1,5 +1,4 @@
-/** One and several, such as ['event', 'events']. */
-export type Noun = readonly [one: string, several: string]
+import type { Noun } from '../../lib/view-filters'
 
 const number = new Intl.NumberFormat('en-US')
 

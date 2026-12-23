@@ -18,7 +18,6 @@ import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { TaskRowSkeleton } from '../ui/Skeleton'
 
-const NOUN = ['event', 'events'] as const
 const NO_EVENTS: ActivityEvent[] = []
 
 export function ActivityFeed() {
@@ -53,9 +52,9 @@ export function ActivityFeed() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <PanelHeader title="Activity Feed" description="Recent workflow events" />
-      <ViewFilterBar view={view} noun={NOUN} />
+      <ViewFilterBar view={view} />
       <p className="px-5 py-2 text-xs text-(--color-fg-muted)">
-        {view.total >= ACTIVITY_LIMIT && `Only the newest ${countText(ACTIVITY_LIMIT, NOUN)} are listed. `}
+        {view.total >= ACTIVITY_LIMIT && `Only the newest ${countText(ACTIVITY_LIMIT, activityFilters.noun)} are listed. `}
         Recent activity may exclude events from before live updates were enabled or outside retained history.
       </p>
       <div
@@ -82,7 +81,7 @@ export function ActivityFeed() {
             description="Events appear here as your team works."
           />
         ) : filtered.length === 0 ? (
-          <NoMatches view={view} noun={NOUN} />
+          <NoMatches view={view} />
         ) : (
           <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
             {virtualizer.getVirtualItems().map(item => (
