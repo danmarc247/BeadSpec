@@ -1,0 +1,306 @@
+// What each tool does. The only place for these texts: the Learn page, the help and the user docs
+// read them from here. No UI in this folder. Own words, checked against `--help` of the versions
+// in TOOLS_CHECKED and BeadSpec's code; Ruflo and the agent environments against their source and docs.
+import type { ToolFacts } from './types'
+
+export const TOOLS_CHECKED = {
+  manager: 'Checked on 23 December 2026 with Beads 1.4.1, OpenSpec 2.4.2 and Gas City 1.5.3. Ruflo and the agent environments: read in their documentation, not tried.',
+  developer: 'Checked on 23 December 2026 with `bd` 1.4.1, `openspec` 2.4.2, `gc` 1.5.3 and `gitnexus` 1.6.12. Ruflo 3.88.1 and the agent environments: read in their source and documentation, not run.',
+} as const
+
+export const TOOLS = [
+  {
+    id: 'beads',
+    name: 'Beads',
+    needed: true,
+    summary: 'Tracks issues, also called beads: what needs doing, who has it, and what blocks it.',
+    stores: {
+      manager: 'A database in the project folder. It is the truth about the state of the work.',
+      developer: 'A Dolt database, normally in the project’s `.beads` folder. It is the truth about the state of the work. Git ignores the database; `bd dolt push` sends it to others, once a Dolt remote is set up.',
+    },
+    details: {
+      use: {
+        manager: 'You look up what is in progress, what is stuck and what can start. You add issues, set their priority, and answer the questions that wait for you.',
+        developer: 'You look for an issue that nothing blocks (`bd ready`), claim it, comment on it and close it. In BeadSpec you do the same with the mouse or the keyboard. Agents use `bd` too.',
+      },
+      example: {
+        manager: 'The calendar of Harbor waits for two issues: refusing double bookings, which Maya has, and the search, which nobody has. So you would first find somebody for the search.',
+        developer: '`harbor-9k2.4`, the calendar, waits for `harbor-9k2.2` and `harbor-9k2.3`. When both are closed, `bd ready` lists it. Nobody has to change its status.',
+      },
+      limits: {
+        manager: 'It does not notice when work is finished. Somebody has to close the issue. Closed means that somebody said so, not that it was checked.',
+        developer: 'It does not notice a commit or a merge. Somebody has to close the issue. Closed means that somebody said so, not that it was reviewed.',
+      },
+      need: 'Yes, for everything about issues. Beads alone is enough to track work.',
+      missing: {
+        manager: 'Open Settings > Tools & Updates. It shows whether Beads is installed and can install it. Then a developer sets it up in the project once.',
+        developer: 'Install it in Settings > Tools & Updates. Then run `bd init` in the project folder. That makes a Git commit; `bd init --stealth --skip-agents` does not.',
+      },
+    },
+  },
+  {
+    id: 'openspec',
+    name: 'OpenSpec',
+    needed: false,
+    summary: {
+      manager: 'Holds written plans: why something changes, what the result must do, and a list of tasks.',
+      developer: 'Holds written plans, called changes: why something changes, what the result must do, and a task list.',
+    },
+    stores: {
+      manager: 'Text files in the project folder. They are the truth about what should be built.',
+      developer: 'Markdown files in the project’s `openspec` folder, which you commit. Plans are in `openspec/changes/`, and what holds today is in `openspec/specs/`. They are the truth about what should be built.',
+    },
+    details: {
+      use: {
+        manager: 'You read a plan before the work starts, comment on its promises, and later look up what the product is supposed to do.',
+        developer: 'You write a change before the code and review it like code. After the work you archive it, and its requirements move into the specs.',
+      },
+      example: {
+        manager: 'The plan “add-berth-reservations” promises that Harbor refuses a reservation that overlaps another one for the same berth. It gives an example: 11:00 to 13:00 is taken, so 10:00 to 12:00 is refused.',
+        developer: 'The change `add-berth-reservations` has the requirement “Reject overlapping reservations”. Its scenario says: berth 4 is reserved from 11:00 to 13:00, so a request for 10:00 to 12:00 fails with status 409.',
+      },
+      limits: {
+        manager: 'It does not record who agreed to a plan, and it cannot tell whether the finished work does what the plan says.',
+        developer: 'It does not record who agreed, and `openspec validate` checks the form of the files, not your code. It does not know Beads: the link to the issues is made by BeadSpec.',
+      },
+      need: {
+        manager: 'No. It helps when several people have to agree before the work starts. A small correction does not need a plan.',
+        developer: 'No. It helps when people or agents have to agree on behaviour first. A typo does not need a change.',
+      },
+      missing: {
+        manager: 'Open Settings > Tools & Updates to install it. Then a developer sets it up in the project once.',
+        developer: 'Install it in Settings > Tools & Updates, then run `openspec init` in the project folder. It asks for which agents it should add instruction files.',
+      },
+    },
+  },
+  {
+    id: 'agents',
+    name: { manager: 'Coding agents (Claude Code, Codex and others)', developer: 'Coding agents (Claude Code, Codex and others)' },
+    needed: false,
+    summary: {
+      manager: 'Write the software. An AI model reads and changes the files of the project and runs programs.',
+      developer: 'Write the code. An AI model reads and edits your files and runs commands.',
+    },
+    stores: {
+      manager: 'What they write is in the project folder. Their settings and past conversations are on the computer where they run.',
+      developer: 'Code in your repository, plus their own settings and session history, usually in your home folder, such as `~/.claude` or `~/.codex`.',
+    },
+    details: {
+      use: {
+        manager: 'Somebody gives an agent an issue instead of doing the work alone, answers its questions, and checks the result.',
+        developer: 'You start one in the project folder and give it an issue, for example “Do harbor-9k2.3”. You answer its questions, read the diff and run the tests.',
+      },
+      example: {
+        manager: 'An agent gets the issue about the reservation search. It reads the issue and the plan, writes the search and says that it is finished. Priya tries it before the issue is closed.',
+        developer: 'The agent reads `harbor-9k2.3` with `bd show harbor-9k2.3`, reads the requirement “Search reservations” in the change, writes the endpoint and its tests, and commits.',
+      },
+      limits: {
+        manager: '“Done” is what the agent says. Nobody has checked it yet. An agent also does not know your issues or plans unless it is told about them.',
+        developer: '“Done” is what the agent says; nothing has checked it. An agent uses your issues and changes only if its instructions or your message tell it to.',
+      },
+      need: 'No. People can do all the work themselves. The providers of the AI models charge for their use.',
+      missing: {
+        manager: 'Ask a developer which agent your team may use, and who pays for it.',
+        developer: 'Install one from its maker, sign in, and start it in the project folder. BeadSpec does not install coding agents.',
+      },
+    },
+  },
+  {
+    id: 'gas-city',
+    name: 'Gas City',
+    needed: false,
+    summary: {
+      manager: 'Starts several AI workers, gives them issues, and starts them again when they fail.',
+      developer: 'Starts several coding agents, gives them beads, and starts them again when they fail.',
+    },
+    stores: {
+      manager: 'Its own settings, in a folder called a city. Its messages are kept in Beads. The issues stay in the list of each project.',
+      developer: 'Its configuration, in a folder of its own called a city. Messages, sessions and groups of issues (convoys) are entries in Beads. Each project in the city, called a rig, keeps its own list of issues.',
+    },
+    details: {
+      use: {
+        manager: 'You look at which agents work, which are stuck, and which wait for an answer from you. Developers hand out the work.',
+        developer: 'You hand an issue to an agent with `gc sling`, watch the agents in the Gas City view, and answer their mail.',
+      },
+      example: {
+        manager: 'In the sample, the agent coder-1 works on “Show the berth number in the reservation email”. The agent called mayor has sent you a question: email or text message for skippers?',
+        developer: 'In the sample, `harbor/coder-1` has `harbor-t1a`, and `mayor` has sent mail: “Email or text message for skippers?”. `gc mail inbox` lists that mail.',
+      },
+      limits: {
+        manager: 'It does not check the result unless your team sets up a review step. We found no spending limit in it, so set one with the provider of the AI model.',
+        developer: 'It does not know OpenSpec. It reviews work only if you choose a workflow (formula) with a review step. We found no spending limit in it, so set one with your model provider.',
+      },
+      need: {
+        manager: 'No. It is not needed for one agent that somebody starts by hand. It needs Beads.',
+        developer: 'No. It is not needed for one agent that you start yourself. It needs Beads.',
+      },
+      missing: {
+        manager: 'Agree on a budget and on what agents may do. Then a developer sets it up; the Gas City view shows the steps.',
+        developer: 'Install it in Settings > Tools & Updates. Then follow the steps in the Gas City view: `gc init <folder>` makes a city, and `gc rig add <folder>` adds your project.',
+      },
+    },
+  },
+  {
+    id: 'gitnexus',
+    name: 'GitNexus',
+    developerOnly: true,
+    needed: false,
+    summary: 'Reads the code and maps what calls what, so that you can see what a change may affect.',
+    stores: 'A local index in the project’s `.gitnexus` folder, with copies of your source text. Git ignores it. The index describes one commit and is out of date after new ones, until you update it.',
+    details: {
+      use: 'Before you change a function, you look at the **Impact** tab of the issue to see what calls it. In **Code flows** you follow a path through code that you do not know.',
+      example: 'For `createReservation`, Impact lists `handlePost` and `importSpreadsheet` as direct callers. The import is easy to forget, so you test it as well.',
+      limits: '“No callers” means that GitNexus found none. It does not prove that the code is unused. BeadSpec does not update the index by itself.',
+      need: 'No. Everything except Impact and Code flows works without it. It is free for noncommercial use only.',
+      missing: 'Read the licence first. Then open **Code flows**: BeadSpec installs GitNexus there and makes the index with `gitnexus analyze --index-only`.',
+    },
+  },
+  {
+    id: 'ruflo',
+    name: 'Ruflo',
+    needed: false,
+    summary: 'Keeps notes that agents save for later sessions.',
+    stores: {
+      manager: 'A database of its own on the computer where the agent works.',
+      developer: 'A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec runs Ruflo in your home folder, so its Memory view shows the notes that are kept there.',
+    },
+    details: {
+      use: {
+        manager: 'Agents use it, not you. If you wonder why an agent did something, the Memory view may have a note about it.',
+        developer: 'Agents save a note at the end of a session and search the notes in the next one. You read them in the Memory view.',
+      },
+      example: {
+        manager: 'An agent notes that the tide table import failed because the last line of a file had no line ending. The next agent finds this note and does not have to search for the cause again.',
+        developer: 'While it works on `harbor-4fd`, an agent stores: “The importer drops the last row if the file has no final newline.” The next session finds the note with `ruflo memory search`.',
+      },
+      limits: {
+        manager: 'A note is not an issue and not a plan. Nothing corrects a note that is no longer true.',
+        developer: 'A note changes nothing in Beads or OpenSpec, and nothing corrects a note that is no longer true. Decisions belong in the issue or the change.',
+      },
+      need: {
+        manager: 'No. It is useful only if your agents already work with it.',
+        developer: 'No. It is useful only if your agents already work with it. BeadSpec uses only its notes, saved sessions and reviews.',
+      },
+      missing: {
+        manager: 'Do nothing. The Memory view is hidden, and everything else works.',
+        developer: 'Do nothing: the Memory view is hidden, and everything else works. If you want it, read its documentation first, because `ruflo init` adds many files to a project, among them `CLAUDE.md`.',
+      },
+    },
+  },
+  {
+    id: 'trackers',
+    name: 'Linear, Jira, GitHub and GitLab',
+    needed: false,
+    summary: 'Hold issues that the team tracks elsewhere.',
+    stores: {
+      manager: 'Their own servers. Beads can keep copies of their issues, and each copy knows which issue it came from.',
+      developer: 'Their own servers. `bd` can copy issues in both directions. Each copy in Beads names its original in the field `external_ref`.',
+    },
+    details: {
+      use: {
+        manager: 'Colleagues who do not use BeadSpec go on working there. A developer copies the issues between the tracker and Beads.',
+        developer: 'Colleagues who do not use Beads go on working there. You copy issues with `bd linear sync`, `bd jira sync`, `bd github sync` or `bd gitlab sync`.',
+      },
+      example: {
+        manager: 'The harbour office reports a problem in Jira. After the next copy, it is also an issue in Beads, where an agent or a developer can take it.',
+        developer: 'The harbour office reports a problem in Jira. You run `bd jira sync --pull`, and the issue is in Beads. After the work is closed, `bd jira sync --push` updates Jira.',
+      },
+      limits: {
+        manager: 'Nothing is copied by itself. If somebody changed both sides, Beads normally keeps the newer version. BeadSpec itself never changes the outside issue.',
+        developer: 'Nothing is copied until somebody runs the command. If both sides changed, `bd` keeps the newer version by default. BeadSpec itself does not run this and never changes the outside issue.',
+      },
+      need: 'No. If you do use both, agree on one place where people make changes.',
+      missing: {
+        manager: 'Nothing is missing. Ask a developer to connect it only if part of your team works there.',
+        developer: 'Nothing is missing. To connect one, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first.',
+      },
+    },
+  },
+  {
+    id: 'environments',
+    name: 'T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber',
+    needed: false,
+    summary: 'A place to run and watch coding agents.',
+    stores: {
+      manager: 'The conversations or windows of your agents. Issues and plans stay in the project.',
+      developer: 'Their own sessions. Issues and plans stay in the project.',
+    },
+    details: {
+      use: {
+        manager: 'Developers keep several agents open there, and see which ones are busy.',
+        developer: 'You keep several agents open and switch between them. Each agent reaches your issues as it does in any terminal, with `bd` or BeadSpec’s MCP server.',
+      },
+      example: {
+        manager: 'Maya has two agents open side by side. One writes the reservation search, the other repairs the tide table import. In BeadSpec you see both issues in progress.',
+        developer: 'One agent works on `harbor-9k2.3`, another on `harbor-4fd`. BeadSpec next to it shows both issues in progress once the agents have claimed them.',
+      },
+      limits: {
+        manager: '“Idle” there means that an agent is waiting. It does not mean that its issue is finished.',
+        developer: 'Without add-ons they do not show your issues or plans. “Idle” there means that an agent is waiting, not that its issue is finished.',
+      },
+      need: {
+        manager: 'No. Agents run without them, and BeadSpec needs none of them.',
+        developer: 'No. Agents also run in a normal terminal, and BeadSpec needs none of them.',
+      },
+      missing: 'Nothing is missing. Look at one when you often have several agents open.',
+    },
+  },
+  {
+    id: 'beadspec',
+    name: 'BeadSpec',
+    needed: true,
+    summary: 'This app. It shows the data of all these tools in one window, and lets you edit issues.',
+    stores: {
+      manager: 'Mostly just settings, and the marks and comments you make when you review a plan. They stay on your computer. The work itself stays in the other tools.',
+      developer: 'Mostly just settings, unsaved text, and the marks and comments you make when you review a change. They stay on your computer. The work itself stays in the other tools.',
+    },
+    details: {
+      use: {
+        manager: 'You open Progress to see how far the plans are, and the list of decisions to see what waits for you.',
+        developer: 'You find work in **Ready**, read the issue next to its plan and its commits, and keep an eye on what agents do.',
+      },
+      example: {
+        manager: 'Progress shows that 1 of the 6 issues for berth reservations is closed. You see which one is stuck without asking anybody.',
+        developer: 'The page of `harbor-9k2.2` shows its description, what it blocks, its history and the commits that name it.',
+      },
+      limits: {
+        manager: 'It does not do the work and does not decide anything. If a tool behind it is wrong or out of date, BeadSpec shows that too.',
+        developer: 'It does not run coding agents by itself, and it does not commit, push or merge your code. If a tool behind it is out of date, BeadSpec shows old data.',
+      },
+      need: 'No. Every tool here works without BeadSpec. It saves you from asking each of them separately.',
+      missing: 'You have it open.',
+    },
+  },
+  {
+    id: 'mcp',
+    name: { manager: 'BeadSpec’s connection for agents', developer: 'BeadSpec’s MCP server' },
+    needed: false,
+    summary: {
+      manager: 'Gives coding agents the same issues and plans that you see in BeadSpec.',
+      developer: 'Gives coding agents the same issues and changes that you see in BeadSpec. The program is `beadspec-mcp`.',
+    },
+    stores: 'Nothing. What an agent changes with it is stored in Beads.',
+    details: {
+      use: {
+        manager: 'A developer sets it up once for each agent. After that, the agent can look up issues and plans, and write comments that you see.',
+        developer: 'You add it once to the settings of your agent. The agent starts it when needed; the BeadSpec window does not have to be open.',
+      },
+      example: {
+        manager: 'You ask an agent “What can start now in Harbor?”. It looks at the same list as you and names the reservation search.',
+        developer: 'You ask “What can I start on?”. The agent calls `issue_ready` and names `harbor-9k2.3`, with the reason: its blocker is closed.',
+      },
+      limits: {
+        manager: 'It cannot delete anything, change the text of a plan or start agents.',
+        developer: 'It has no tool that deletes something, edits OpenSpec files or starts agents. With `--read-only` it changes nothing at all.',
+      },
+      need: {
+        manager: 'No. Agents can also work with Beads and OpenSpec directly.',
+        developer: 'No. An agent with a terminal can run `bd` and `openspec` itself.',
+      },
+      missing: {
+        manager: 'Ask a developer to set it up. It comes with BeadSpec.',
+        developer: 'It is installed next to the app. Add it to your agent as a local (stdio) MCP server; the page “MCP server” in the guide has the paths.',
+      },
+    },
+  },
+] as const satisfies readonly ToolFacts[]
