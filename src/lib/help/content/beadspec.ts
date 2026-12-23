@@ -136,7 +136,7 @@ Doctor needs a project that uses a Dolt server. For a project with an embedded d
 Switching something off only hides it. No data is lost, and you can switch it on again at any time.`,
         developer: `Open Settings > Modules & Workspace Mode. **Developer** shows everything, **PM Mode** hides the views about Git and code. The switches turn single modules on or off.
 
-Switching a module off only hides it. Its tool stays installed and its files stay as they are. This help follows the mode: PM Mode uses wording for project managers.`,
+Switching a module off only hides it. Its tool stays installed and its files stay as they are. This help follows the mode you chose last: PM Mode uses wording for project managers, also after you switch single modules.`,
       },
       keywords: ['settings', 'pm mode', 'developer mode', 'preset', 'switch off', 'hide', 'missing view', 'module'],
       related: ['beadspec.tools', 'beadspec.what'],

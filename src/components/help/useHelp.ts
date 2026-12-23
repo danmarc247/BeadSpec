@@ -6,7 +6,7 @@ import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useViews } from '../layout/useViews'
 
 export function useHelpAudience(): HelpAudience {
-  return useModuleSettingsStore(state => state.preset) === 'pm' ? 'manager' : 'developer'
+  return useModuleSettingsStore(state => state.role)
 }
 
 /** The topic for what is on screen now. */

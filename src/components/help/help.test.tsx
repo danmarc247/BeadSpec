@@ -186,6 +186,17 @@ describe('who reads', () => {
     expect(sheet()!.textContent).not.toContain('GitNexus')
   })
 
+  it('keeps the manager wording after a single module was switched', async () => {
+    await renderApp({ hash: { view: 'ready' }, modules: { preset: 'pm', enableGitCodeViews: false, enableGasCity: false } })
+    await press(F1)
+    await type(searchField(), 'convoy')
+    await click(find('button', /^What is a convoy\?/, sheet()!))
+    await click(find('button', 'Switch on Gas City', sheet()!))
+    expect(sheet()!.textContent).not.toContain('gc convoy')
+    await click(find('button', 'All topics', sheet()!))
+    expect(sheet()!.textContent).not.toContain('GitNexus')
+  })
+
   it('shows developers the commands and whether they change something', async () => {
     await renderApp({ hash: { view: 'ready' } })
     await press(F1)
