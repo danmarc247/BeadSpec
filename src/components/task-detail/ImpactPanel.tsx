@@ -92,7 +92,7 @@ function ImpactSearch({ task, project, status }: { task: TaskDetail; project: st
         </div>
 
         {suggestions.length > 0 && (
-          <div data-tour="gitnexus-impact-names" className="flex flex-wrap items-center gap-1.5">
+          <div data-tour="gitnexus-impact-names" className="-mx-2 -my-1.5 px-2 py-1.5 flex flex-wrap items-center gap-1.5">
             <span className="text-xs text-(--color-fg-muted)">Changed in this issue:</span>
             {suggestions.map(name => (
               <Button key={name} variant="secondary" size="xs" onClick={() => run(name)} className="font-mono">
