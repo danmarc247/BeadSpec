@@ -3,6 +3,8 @@ use std::process::Stdio;
 use std::time::Duration;
 use tokio::process::Command;
 
+use crate::process::HideConsole;
+
 #[derive(Debug, thiserror::Error)]
 pub enum BdError {
     #[error("bd CLI not found on PATH — install it to enable editing")]
@@ -71,6 +73,7 @@ impl BdRunner {
             .stdout(SStdio::piped())
             .stderr(SStdio::piped())
             .kill_on_drop(true)
+            .hide_console()
             .spawn()
             .map_err(BdError::Io)?;
 
@@ -292,7 +295,8 @@ pub(crate) async fn spawn_managed_with_limit(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .kill_on_drop(true);
+        .kill_on_drop(true)
+        .hide_console();
     for (k, v) in env {
         builder.env(k, v);
     }
