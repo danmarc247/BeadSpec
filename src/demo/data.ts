@@ -1,5 +1,5 @@
 import type {
-  ActivityEvent, HistoryEntry, MemoryEntry, ProcessDetail, ProcessSummary, ProjectMeta, ReviewEntry,
+  ActivityEvent, HistoryEntry, MemoryEntry, ProjectMeta, ReviewEntry,
 } from '../bindings'
 
 // Data that exists only in the demo: other projects, GitNexus, Ruflo and activity. The
@@ -36,7 +36,7 @@ const EVENT_KINDS = [
   ['bd', 'issue.updated', 'harbor-9k2.2 status changed to in_progress'],
   ['hook', 'post-commit', 'Commit 4c1f0aa mentions harbor-9k2.2'],
   ['bd', 'comment.added', 'maya commented on harbor-9k2.2'],
-  ['gitnexus', 'analyze.finished', 'Indexed 1,204 symbols'],
+  ['gitnexus', 'gitnexus.index_refreshed', 'GitNexus index refreshed'],
   ['beads', 'issue.created', 'harbor-h1w Outdated image decoder has a known vulnerability'],
 ]
 export const EVENTS: ActivityEvent[] = Array.from({ length: 34 }, (_, i) => {
@@ -45,27 +45,6 @@ export const EVENTS: ActivityEvent[] = Array.from({ length: 34 }, (_, i) => {
     id: `ev-${i}`, ts: hoursAgo((34 - i) * 0.17), source, kind, summary,
     detail: JSON.stringify({ issue: 'harbor-9k2.2', actor: 'maya' }), correlation_id: null,
   }
-})
-
-export const PROCESSES: ProcessSummary[] = [
-  { name: 'CreateReservation → InsertReservation', cluster: 'Reservations', step_count: 7 },
-  { name: 'CancelReservation → SendEmail', cluster: 'Reservations', step_count: 5 },
-  { name: 'ImportTides → ParseRow', cluster: 'Importer', step_count: 6 },
-  { name: 'Login → RefreshSession', cluster: 'Auth', step_count: 4 },
-  { name: 'ArrivalsFeed → Reconnect', cluster: 'Realtime', step_count: 5 },
-  { name: 'VerifyWebhook → LoadKey', cluster: 'Security', step_count: 3 },
-]
-// [symbol, file]
-const STEPS = [
-  ['createReservation', 'reservations'], ['validateRange', 'validate'], ['withTransaction', 'db'],
-  ['insertReservation', 'db'], ['mapConstraintError', 'errors'], ['publishEvent', 'events'], ['sendResponse', 'http'],
-]
-export const processDetail = ({ name, cluster, step_count }: ProcessSummary): ProcessDetail => ({
-  name,
-  cluster,
-  steps: STEPS.slice(0, step_count).map(([symbol, file], i) => ({
-    symbol, file: `src/api/${file}.ts`, line: 12 + i * 31, snippet: `export async function ${symbol}(input: ReservationInput) {`,
-  })),
 })
 
 export const MEMORY: MemoryEntry[] = Array.from({ length: 14 }, (_, i) => {

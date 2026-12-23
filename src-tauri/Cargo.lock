@@ -289,6 +289,7 @@ name = "beadspec"
 version = "0.2.0"
 dependencies = [
  "async-trait",
+ "libc",
  "notify",
  "reqwest",
  "serde",

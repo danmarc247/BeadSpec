@@ -1,0 +1,36 @@
+[
+  {
+    "name": "BeadSpec",
+    "path": "/work/repo",
+    "storagePath": "/work/repo/.gitnexus",
+    "indexedAt": "2026-12-23T06:58:07.123Z",
+    "lastCommit": "6c3d51cd44cd198f4fca73706e2ae6c85f7b6afb",
+    "remoteUrl": "/work/origin/BeadSpec",
+    "stats": {
+      "files": 601,
+      "nodes": 8636,
+      "edges": 14957,
+      "communities": 157,
+      "processes": 422,
+      "embeddings": 0
+    },
+    "branch": "main"
+  },
+  {
+    "name": "repo",
+    "path": "/work/repo2",
+    "storagePath": "/work/repo2/.gitnexus",
+    "indexedAt": "2026-12-23T06:54:41.944Z",
+    "lastCommit": "f64a1e6e9071f2605aea972b3cb113965334eac5",
+    "remoteUrl": "/work/repo",
+    "stats": {
+      "files": 601,
+      "nodes": 8628,
+      "edges": 14887,
+      "communities": 157,
+      "processes": 414,
+      "embeddings": 0
+    },
+    "branch": "main"
+  }
+]

@@ -1,58 +1,97 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useActiveProject } from '../../hooks/useProject'
-import { getGitnexusStatus, runGitnexusAnalyze } from '../../ipc'
+import type { GitnexusStatus } from '../../bindings'
+import { formatRelative } from '../../lib/format/date'
+import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
+import { Popover } from '../ui/Popover'
+import { AnalyzeButton, AnalyzeFailure, describeStaleness } from './GitnexusSetup'
+import { useGitnexusStatus, useGitnexusSync } from './useGitnexus'
+
+interface Summary {
+  short: string
+  long: string
+  dot: string
+  action: string
+}
+
+function summarize(status: GitnexusStatus): Summary | null {
+  switch (status.state) {
+    case 'fresh':
+      return {
+        short: 'up to date',
+        long: 'The code index matches the current commit.',
+        dot: 'bg-(--color-success)',
+        action: 'Update index',
+      }
+    case 'stale':
+      return {
+        short: status.commits_behind ? `${status.commits_behind} behind` : 'out of date',
+        long: describeStaleness(status),
+        dot: 'bg-(--color-warning)',
+        action: 'Update index',
+      }
+    case 'unreadable':
+      return {
+        short: 'needs rebuild',
+        long: 'The code index cannot be read.',
+        dot: 'bg-(--color-danger)',
+        action: 'Rebuild index',
+      }
+    case 'not_indexed':
+      return {
+        short: 'not indexed',
+        long: status.worktree
+          ? 'This git worktree has no code index of its own.'
+          : 'This project has no code index.',
+        dot: 'bg-(--color-fg-subtle)',
+        action: 'Index this project',
+      }
+    default:
+      // Not installed or not usable here: nothing to act on in the top bar.
+      return null
+  }
+}
 
 export function GitnexusBadge() {
   const project = useActiveProject()
-  const [open, setOpen] = useState(false)
-  const [running, setRunning] = useState(false)
-  const status = useQuery({
-    queryKey: ['gitnexus-status', project],
-    queryFn: () => getGitnexusStatus(project!),
-    enabled: !!project,
-    refetchInterval: 60_000,
-  })
-  if (!project || !status.data) return null
-  const data = status.data
-  const cls = !data.available
-    ? 'border-(--color-border) bg-(--color-surface) text-(--color-fg-subtle)'
-    : data.stale
-      ? 'border-amber-800/50 bg-amber-950/30 text-amber-300'
-      : data.age_seconds > 3600
-        ? 'border-blue-800/50 bg-blue-950/30 text-blue-300'
-        : 'border-green-800/50 bg-green-950/30 text-green-300'
+  const status = useGitnexusStatus(project).data
+  useGitnexusSync(project)
+
+  const summary = status && summarize(status)
+  if (!project || !status || !summary) return null
   return (
-    <div className="relative">
-      <Button
-        variant="secondary"
-        size="xs"
-        onClick={() => setOpen(v => !v)}
-        className={`h-auto px-2 py-1 ${cls}`}
-      >
-        GitNexus {data.available ? (data.stale ? 'stale' : 'fresh') : 'off'}
-      </Button>
-      {open && (
-        <div className="absolute right-0 z-30 mt-2 w-72 rounded border border-(--color-border-strong) bg-(--color-bg) p-3 shadow-xl">
-          <div className="text-sm text-(--color-fg)">{data.message}</div>
-          <div className="mt-1 text-xs text-(--color-fg-subtle)">
-            {data.last_indexed_at ? `Indexed ${data.last_indexed_at}` : 'No index timestamp available'}
-          </div>
-          <Button
-            variant="primary"
-            size="xs"
-            disabled={running}
-            onClick={async () => {
-              setRunning(true)
-              try { await runGitnexusAnalyze(project) } finally { setRunning(false) }
-            }}
-            className="mt-3 bg-blue-600 text-white disabled:opacity-40"
-          >
-            {running ? 'Analyzing…' : 'Re-analyze'}
-          </Button>
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <Button variant="secondary" size="xs">
+          <span
+            aria-hidden
+            className={cn('h-2 w-2 rounded-full', summary.dot, status.analyzing && 'animate-pulse motion-reduce:animate-none')}
+          />
+          GitNexus {status.analyzing ? 'indexing…' : summary.short}
+        </Button>
+      </Popover.Trigger>
+      <Popover.Content align="end" className="w-72 space-y-3 p-4">
+        <div className="space-y-1">
+          <p className="text-sm">{summary.long}</p>
+          {status.indexed_at && (
+            <p className="text-xs text-(--color-fg-muted)">
+              Indexed {formatRelative(status.indexed_at)}
+              {status.symbols != null && status.flows != null &&
+                ` · ${status.symbols.toLocaleString()} symbols, ${status.flows.toLocaleString()} flows`}
+            </p>
+          )}
+          {status.indexed_at && (
+            <p className="text-xs text-(--color-fg-subtle)">Uncommitted edits are not counted.</p>
+          )}
         </div>
-      )}
-    </div>
+        <AnalyzeButton
+          project={project}
+          label={summary.action}
+          analyzing={status.analyzing}
+          rebuild={status.state === 'unreadable'}
+        />
+        <AnalyzeFailure error={status.analyze_error} />
+      </Popover.Content>
+    </Popover.Root>
   )
 }

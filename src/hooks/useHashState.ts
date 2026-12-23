@@ -4,6 +4,7 @@ export interface AppHashState {
   view?: 'all' | 'focus' | 'ready' | 'health' | 'changes' | 'activity' | 'processes' | 'memory'
   taskId?: string
   processId?: string
+  symbolId?: string   // GitNexus symbol shown in the code flows view
   activityKinds?: string
   activityRange?: 'hour' | 'today' | 'week'
   memoryNamespace?: string
