@@ -77,17 +77,38 @@ export async function renderApp(options: AppOptions = {}) {
     connect_project: () => meta,
     get_workspace_context: () => options.workspace ?? null,
     list_projects: () => [meta],
-    list_tasks: () => ({ tasks, total_count: tasks.length }),
+    list_tasks: () => ({ tasks, total_count: tasks.length, revision: 1 }),
     list_ready_issues: () => HARBOR.ready,
     get_task: ({ issueId }) => {
       const task = tasks.find(t => t.id === issueId)
       if (!task) throw 'not found'
       return detailOf(task)
     },
+    get_task_summaries: ({ ids }) => {
+      const wanted = Array.isArray(ids) ? ids.map(String) : []
+      const found = []
+      const missing = []
+      for (const id of wanted) {
+        const task = tasks.find(t => t.id === id)
+        if (!task) { missing.push(id); continue }
+        found.push({
+          id: task.id,
+          title: task.title,
+          status: task.status,
+          priority: task.priority,
+          task_type: task.task_type,
+          dependencies: [],
+          dependents: [],
+        })
+      }
+      return { revision: 1, tasks: found, missing }
+    },
+    get_issue_revision: () => 1,
     search_tasks: ({ query }) => tasks.filter(t => t.title.toLowerCase().includes(String(query).toLowerCase())),
     get_git_refs_for_issue: () => ({ commits: [], branches: [], diff: '' }),
     get_task_history: () => [],
     list_changes: () => [],
+    list_change_summaries: () => ({ revision: 1, beads_error: null, changes: [] }),
     bd_human_list: () => 'null',
     get_shortcut_status: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: true }),
     'plugin:store|load': () => 1,

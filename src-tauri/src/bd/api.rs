@@ -1,10 +1,15 @@
 //! Workspace-owned Beads transport. Never retries a dispatched mutation.
+#[path = "api/journal.rs"]
+mod journal;
 #[path = "api/policy.rs"]
 mod policy;
+#[path = "api/store.rs"]
+mod store;
 
 use super::runner::{apply_no_window, find_bd};
 use crate::ssh::SshWorkspace;
 use crate::wsl::{normalize_linux_path, WslWorkspace};
+pub(crate) use journal::JournalCursor;
 use policy::{commit_policy_requires_cli, supported_version};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -15,6 +20,7 @@ use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
+use store::{effect_of, Effect, SnapshotStore};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, RwLock};
@@ -134,6 +140,7 @@ struct Inner {
     http_fallback: AtomicBool,
     closed: AtomicBool,
     status: RwLock<ProjectBackendStatus>,
+    store: Arc<SnapshotStore>,
 }
 #[derive(Clone)]
 pub struct BeadsDataSource {
@@ -321,6 +328,7 @@ impl BeadsDataSource {
         }
         let is_ssh = target.is_ssh();
         let is_wsl = target.is_wsl();
+        let store = SnapshotStore::for_workspace(gate_key.clone(), field(&context, "database"));
         let client = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
@@ -376,6 +384,7 @@ impl BeadsDataSource {
                         Some("Embedded projects use native Beads commands".into())
                     },
                 }),
+                store,
             }),
         };
         if wants_http {
@@ -425,6 +434,9 @@ impl BeadsDataSource {
     pub(crate) fn database_name(&self) -> &str {
         field(&self.inner.context, "database")
     }
+    pub(crate) fn beads_dir(&self) -> &Path {
+        &self.inner.beads_dir
+    }
     pub fn actor(&self) -> &str {
         &self.inner.actor
     }
@@ -469,6 +481,7 @@ impl BeadsDataSource {
         if self.inner.closed.load(Ordering::Acquire) {
             return Err("Project is disconnected".into());
         }
+        let _write = self.inner.store.writing(effect_of(args));
         let _guard = if self.is_http() {
             None
         } else {
@@ -660,81 +673,22 @@ impl BeadsDataSource {
             .await
             .map_err(|e| format!("Beads request failed; mutation outcome may be uncertain: {e}"))
     }
-    async fn json_response(response: reqwest::Response) -> Result<Value, String> {
+    async fn success_text(response: reqwest::Response) -> Result<String, String> {
         let status = response.status();
         let text = response.text().await.map_err(|e| e.to_string())?;
-        let value = parse_json(&text)?;
         if status.is_success() {
-            Ok(value)
+            Ok(text)
         } else {
-            Err(problem_message(status.as_u16(), &value))
+            Err(problem_message(status.as_u16(), &parse_json(&text)?))
         }
+    }
+    async fn json_response(response: reqwest::Response) -> Result<Value, String> {
+        parse_json(&Self::success_text(response).await?)
     }
     async fn get_json(&self, path: &str, query: &[(&str, String)]) -> Result<Value, String> {
         Self::json_response(self.request("GET", path, query, None).await?).await
     }
 
-    async fn list_cli_issues(&self, label: Option<&str>) -> Result<Vec<Value>, String> {
-        let mut args = vec![
-            "list",
-            "--json",
-            "--all",
-            "--limit",
-            "0",
-            "--include-templates",
-            "--include-gates",
-            "--include-infra",
-        ];
-        if let Some(label) = label {
-            args.extend(["--label", label]);
-        }
-        rows(parse_json(&self.run_cli(&args).await?)?)
-    }
-
-    pub(crate) async fn issues_for_change(&self, slug: &str) -> Result<Vec<Value>, String> {
-        // Keep per-card OpenSpec lookups from repeatedly transferring the entire remote ledger.
-        if !self.is_http() && self.inner.target.is_linux_remote() {
-            return self
-                .list_cli_issues(Some(&format!("openspec:{slug}")))
-                .await;
-        }
-        self.list_issues().await
-    }
-
-    pub async fn list_issues(&self) -> Result<Vec<Value>, String> {
-        if !self.is_http() || !self.has_capability("issues.list").await {
-            return self.list_cli_issues(None).await;
-        }
-        let mut result = Vec::new();
-        let mut cursor = String::new();
-        loop {
-            let mut query = vec![
-                ("all", "true".into()),
-                ("include_templates", "true".into()),
-                ("include_gates", "true".into()),
-                ("include_infra", "true".into()),
-                ("include_ephemeral", "true".into()),
-                ("limit", "0".into()),
-            ];
-            if !cursor.is_empty() {
-                query.push(("cursor", cursor.clone()));
-            }
-            let page = self.get_json("/issues", &query).await?;
-            result.extend(rows(page.clone())?);
-            if !page
-                .get("has_more")
-                .and_then(Value::as_bool)
-                .unwrap_or(false)
-            {
-                return Ok(result);
-            }
-            let next = field(&page, "next_cursor");
-            if next.is_empty() || next == cursor {
-                return Err("Beads returned an invalid paging cursor".into());
-            }
-            cursor = next.into();
-        }
-    }
     pub async fn get_issue(&self, id: &str) -> Result<Value, String> {
         if !self.is_http() || !self.has_capability("issues.get").await {
             let value = parse_json(
@@ -875,6 +829,7 @@ impl BeadsDataSource {
                 object.entry("actor").or_insert(json!(self.actor()));
             }
         }
+        let _write = self.inner.store.writing(Effect::Journaled);
         // No retry/fallback past this dispatch boundary: a lost response may have committed.
         let response = self.request(method, path, &[], Some(&body)).await?;
         let status = response.status();
@@ -1114,7 +1069,9 @@ impl BeadsDataSource {
         }
     }
     pub async fn stop(&self) {
-        self.inner.closed.store(true, Ordering::Release);
+        if !self.inner.closed.swap(true, Ordering::AcqRel) {
+            self.inner.store.close();
+        }
         let _lifecycle = self.inner.lifecycle.lock().await;
         self.stop_server_locked().await;
     }
@@ -1308,6 +1265,7 @@ esac
                     historical_coverage: HISTORY_COVERAGE.into(),
                     reason: None,
                 }),
+                store: Default::default(),
             }),
         };
         let detail = crate::commands::read::load_task_detail(&source, "B-task")

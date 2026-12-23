@@ -135,18 +135,11 @@ pub async fn find_issues_touching_process(
         .get(&project_path)
         .await
         .map_err(GitnexusError::other)?;
-    let issues: Vec<(String, String)> = source
-        .list_issues()
-        .await
-        .map_err(GitnexusError::other)?
-        .iter()
-        .filter(|issue| issue["status"] != "deleted")
-        .map(|issue| {
-            (
-                crate::commands::read::string_field(issue, "id"),
-                crate::commands::read::string_field(issue, "title"),
-            )
-        })
+    let snapshot = source.snapshot().await.map_err(GitnexusError::other)?;
+    let issues: Vec<(String, String)> = snapshot
+        .rows()
+        .filter(|row| !row.is_deleted())
+        .map(|row| (row.task.id.clone(), row.task.title.clone()))
         .collect();
     gitnexus.issues_touching(&process_id, &issues).await
 }

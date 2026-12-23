@@ -20,8 +20,14 @@ pub struct ActivityEvent {
 }
 
 #[derive(Default)]
+struct RingState {
+    events: VecDeque<(Option<i64>, ActivityEvent)>,
+    ids: HashSet<String>,
+}
+
+#[derive(Default)]
 pub struct ActivityRingBuffer {
-    events: Mutex<VecDeque<ActivityEvent>>,
+    state: Mutex<RingState>,
 }
 
 impl ActivityRingBuffer {
@@ -30,40 +36,47 @@ impl ActivityRingBuffer {
     }
 
     pub fn push(&self, event: ActivityEvent) {
-        let mut guard = self.events.lock().unwrap();
-        if guard.iter().any(|existing| existing.id == event.id) {
+        let horizon_epoch = Utc::now().timestamp() - 7 * 24 * 60 * 60;
+        let ts = parse_ts(&event.ts).map(|dt| dt.timestamp());
+        if ts.is_some_and(|epoch| epoch < horizon_epoch) {
             return;
         }
-        guard.push_back(event);
-        let horizon_epoch = Utc::now().timestamp() - 7 * 24 * 60 * 60;
-        while guard.len() > 5000 {
-            guard.pop_front();
+        let mut guard = self.state.lock().unwrap();
+        if !guard.ids.insert(event.id.clone()) {
+            return;
         }
-        guard.retain(|event| {
-            parse_ts(&event.ts)
-                .map(|ts| ts.timestamp() >= horizon_epoch)
-                .unwrap_or(true)
-        });
+        guard.events.push_back((ts, event));
+        while guard.events.len() > 5000 {
+            if let Some((_, dropped)) = guard.events.pop_front() {
+                guard.ids.remove(&dropped.id);
+            }
+        }
+        while let Some((front_ts, _)) = guard.events.front() {
+            if front_ts.is_some_and(|epoch| epoch < horizon_epoch) {
+                if let Some((_, dropped)) = guard.events.pop_front() {
+                    guard.ids.remove(&dropped.id);
+                }
+            } else {
+                break;
+            }
+        }
     }
 
     pub fn since(&self, since_ts: Option<DateTime<Utc>>, limit: usize) -> Vec<ActivityEvent> {
         let horizon = Utc::now().timestamp() - 7 * 24 * 60 * 60;
+        let since_epoch = since_ts.map(|dt| dt.timestamp());
         let mut items: Vec<ActivityEvent> = self
-            .events
+            .state
             .lock()
             .unwrap()
+            .events
             .iter()
-            .filter(|event| {
-                parse_ts(&event.ts)
-                    .map(|ts| ts.timestamp() >= horizon)
-                    .unwrap_or(true)
+            .filter(|(epoch, _)| epoch.map(|e| e >= horizon).unwrap_or(true))
+            .filter(|(epoch, event)| match (since_ts, since_epoch, epoch) {
+                (Some(since), _, _) => parse_ts(&event.ts).map(|ts| ts > since).unwrap_or(false),
+                (None, _, _) => true,
             })
-            .filter(|event| {
-                since_ts
-                    .map(|since| parse_ts(&event.ts).map(|ts| ts > since).unwrap_or(false))
-                    .unwrap_or(true)
-            })
-            .cloned()
+            .map(|(_, event)| event.clone())
             .collect();
         items.sort_by(|a, b| b.ts.cmp(&a.ts));
         items.truncate(limit);
@@ -357,11 +370,12 @@ mod tests {
     #[test]
     fn quiet_buffer_expires_events_on_reads() {
         let buffer = ActivityRingBuffer::new();
-        buffer
-            .events
-            .lock()
-            .unwrap()
-            .push_back(event(1, Utc::now() - Duration::from_secs(8 * 24 * 60 * 60)));
+        let old = event(1, Utc::now() - Duration::from_secs(8 * 24 * 60 * 60));
+        let ts = parse_ts(&old.ts).map(|dt| dt.timestamp());
+        let mut guard = buffer.state.lock().unwrap();
+        guard.ids.insert(old.id.clone());
+        guard.events.push_back((ts, old));
+        drop(guard);
         assert!(buffer.since(None, 10).is_empty());
     }
     #[test]

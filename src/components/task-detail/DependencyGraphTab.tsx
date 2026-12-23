@@ -17,8 +17,8 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { commands, unwrap } from '../../ipc'
-import type { TaskDetail } from '../../bindings'
+import { getTaskSummaries } from '../../ipc'
+import type { TaskDetail, TaskSummary } from '../../bindings'
 import { listen } from '@tauri-apps/api/event'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { findPriority } from '../../lib/priority'
@@ -152,18 +152,24 @@ function TaskNodeComponent({ data }: { data: TaskNode }) {
 
 const nodeTypes: NodeTypes = { task: TaskNodeComponent }
 
-// Fetch TaskDetail for ids not yet in the map, writing results in-place.
-async function fetchInto(map: Map<string, TaskDetail>, ids: string[], project: string) {
-  const missing = ids.filter(id => !map.has(id))
+type GraphNodeInfo = Pick<TaskSummary, 'id' | 'title' | 'status' | 'priority' | 'dependencies' | 'dependents'>
+
+// Fetch summaries for ids not yet in the map in one batched snapshot call.
+async function fetchInto(map: Map<string, GraphNodeInfo>, ids: string[], project: string) {
+  const missing = [...new Set(ids.filter(id => !map.has(id)))]
   if (!missing.length) return
-  const results = await Promise.all(
-    missing.map(id => unwrap(commands.getTask(project, id)).catch(() => null))
-  )
-  results.forEach(t => { if (t) map.set(t.id, t) })
+  try {
+    const response = await getTaskSummaries(project, missing)
+    for (const summary of response.tasks) {
+      map.set(summary.id, summary)
+    }
+  } catch {
+    // Missing or failed summaries fall back to placeholder nodes in buildGraph.
+  }
 }
 
 interface VisibleNode {
-  detail: TaskDetail
+  detail: GraphNodeInfo
   depth: number
   branch: 'dependency' | 'dependent' | null
   parentId: string | null
@@ -177,7 +183,7 @@ interface GraphResult {
 
 function buildGraph(
   task: TaskDetail,
-  taskMap: Map<string, TaskDetail>,
+  taskMap: Map<string, GraphNodeInfo>,
   expandedDeps: Set<string>,
   expandedDependents: Set<string>,
 ): GraphResult {
@@ -193,7 +199,7 @@ function buildGraph(
     const detail = taskMap.get(id)
     if (!detail) {
       // Insert a placeholder so we can still render it
-      visible.set(id, { detail: { id, title: id, status: 'open', priority: 2, dependencies: [], dependents: [] } as unknown as TaskDetail, depth, branch: 'dependency', parentId })
+      visible.set(id, { detail: { id, title: id, status: 'open', priority: 2, dependencies: [], dependents: [] }, depth, branch: 'dependency', parentId })
       continue
     }
     visible.set(id, { detail, depth, branch: 'dependency', parentId })
@@ -212,7 +218,7 @@ function buildGraph(
     if (visible.has(id)) continue
     const detail = taskMap.get(id)
     if (!detail) {
-      visible.set(id, { detail: { id, title: id, status: 'open', priority: 2, dependencies: [], dependents: [] } as unknown as TaskDetail, depth, branch: 'dependent', parentId })
+      visible.set(id, { detail: { id, title: id, status: 'open', priority: 2, dependencies: [], dependents: [] }, depth, branch: 'dependent', parentId })
       continue
     }
     visible.set(id, { detail, depth, branch: 'dependent', parentId })
@@ -344,9 +350,10 @@ export function DependencyGraphTab({ task, project }: Props) {
   // Track all visible ids for realtime invalidation (updated when query resolves)
   const visibleIdsRef = useRef<Set<string>>(new Set([task.id]))
 
-  // Listen for tasks_changed events and invalidate when a visible id is affected
+  // Listen for tasks_changed events for this project and invalidate when a visible id is affected
   useEffect(() => {
-    const unlisten = listen<{ task_ids: string[] }>('tasks_changed', (e) => {
+    const unlisten = listen<{ project?: string; task_ids: string[] }>('tasks_changed', (e) => {
+      if (e.payload.project && e.payload.project !== project) return
       if (e.payload.task_ids.some(id => visibleIdsRef.current.has(id))) {
         queryClient.invalidateQueries({ queryKey: ['dep-graph', project, task.id] })
       }
@@ -358,10 +365,10 @@ export function DependencyGraphTab({ task, project }: Props) {
   const expandedDepsSorted = useMemo(() => [...expandedDeps].sort(), [expandedDeps])
   const expandedDependentsSorted = useMemo(() => [...expandedDependents].sort(), [expandedDependents])
 
-  const { data: taskMap = new Map<string, TaskDetail>() } = useQuery({
+  const { data: taskMap = new Map<string, GraphNodeInfo>() } = useQuery({
     queryKey: ['dep-graph', project, task.id, expandedDepsSorted, expandedDependentsSorted],
     queryFn: async () => {
-      const map = new Map<string, TaskDetail>([[task.id, task]])
+      const map = new Map<string, GraphNodeInfo>([[task.id, task]])
 
       // Layer 0: 1-hop
       await fetchInto(map, [...task.dependencies, ...task.dependents], project)

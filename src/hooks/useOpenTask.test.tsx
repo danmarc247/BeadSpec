@@ -28,6 +28,22 @@ const change: ChangeInfo = {
 }
 const changeHandlers = {
   list_changes: () => [change],
+  list_change_summaries: () => ({
+    revision: 1,
+    beads_error: null,
+    changes: [{
+      info: change,
+      tasks: { state: 'counted', done: 1, total: 3 },
+      beads: {
+        state: 'imported',
+        done: 1,
+        total: 3,
+        epic_id: EPIC,
+        upstream: [{ slug: 'tides', epic_id: IMPORTER }],
+        downstream: [],
+      },
+    }],
+  }),
   get_change_progress: () => ({ done: 1, total: 3 }),
   get_change_beads_progress: () => ({ done: 1, total: 3, epic_id: EPIC }),
   get_change_dependencies: () => ({ upstream: [{ slug: 'tides', epic_id: IMPORTER }], downstream: [] }),

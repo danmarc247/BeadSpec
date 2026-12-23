@@ -74,6 +74,7 @@ esac
                 historical_coverage: HISTORY_COVERAGE.into(),
                 reason: None,
             }),
+            store: Default::default(),
         }),
     };
     (source, dir, task)

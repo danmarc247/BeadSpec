@@ -33,6 +33,7 @@ function fuzzyMatch(str: string, query: string): boolean {
 export function CommandPalette() {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
   const [selected, setSelected] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const { setState } = useAppState()
@@ -40,12 +41,21 @@ export function CommandPalette() {
   const project = useActiveProject()
   const queryClient = useQueryClient()
 
-  useShortcut('palette', () => { setOpen(true); setQuery(''); setSelected(0) })
+  useShortcut('palette', () => { setOpen(true); setQuery(''); setDebouncedQuery(''); setSelected(0) })
+
+  useEffect(() => {
+    if (!query.trim()) {
+      setDebouncedQuery('')
+      return
+    }
+    const timer = setTimeout(() => setDebouncedQuery(query), 150)
+    return () => clearTimeout(timer)
+  }, [query])
 
   const { data: taskResults = [] } = useQuery({
-    queryKey: ['search', project, query],
-    queryFn: () => unwrap(commands.searchTasks(project!, query)),
-    enabled: !!project && query.length > 0,
+    queryKey: ['search', project, debouncedQuery],
+    queryFn: () => unwrap(commands.searchTasks(project!, debouncedQuery)),
+    enabled: !!project && debouncedQuery.length > 0,
     staleTime: 5_000,
   })
 

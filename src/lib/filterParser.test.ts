@@ -63,6 +63,13 @@ describe('groupTasks — field: status', () => {
     expect(result.find(s => s.key === 'in_progress')!.tasks).toEqual([IN_PROGRESS_TASK])
     expect(result.find(s => s.key === 'blocked')!.tasks).toEqual([BLOCKED_TASK])
   })
+
+  it('preserves extra statuses such as deferred instead of dropping them', () => {
+    const deferred = makeTask({ id: 't5', title: 'Deferred', status: 'deferred', priority: 2 })
+    const result = groupTasks([OPEN_TASK, deferred], { type: 'field', field: 'status' })
+    expect(result.map(s => s.key)).toEqual(['open', 'in_progress', 'blocked', 'deferred', 'closed'])
+    expect(result.find(s => s.key === 'deferred')!.tasks).toEqual([deferred])
+  })
 })
 
 describe('groupTasks — nothing is dropped', () => {
@@ -109,6 +116,14 @@ describe('groupTasks — field: priority', () => {
     expect(result).toHaveLength(5)
     const p1 = result.find(s => s.key === '1')!
     expect(p1.tasks).toHaveLength(0)
+  })
+
+  it('includes P0 section when P0 tasks are present so they never disappear', () => {
+    const p0 = makeTask({ id: 'p0', title: 'P0 urgent', status: 'open', priority: 0 })
+    const result = groupTasks([p0, OPEN_TASK], { type: 'field', field: 'priority' })
+    expect(result.map(s => s.key)).toEqual(['0', '1', '2', '3', '4'])
+    expect(result[0].label).toBe('P0 Critical')
+    expect(result[0].tasks).toEqual([p0])
   })
 })
 

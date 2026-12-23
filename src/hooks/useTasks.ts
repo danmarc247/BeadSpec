@@ -19,7 +19,16 @@ export function useTasks() {
     enabled: !!project,
     staleTime: 30_000,
   })
-  return { allTasks: data?.tasks ?? NO_TASKS, hasData: data !== undefined, isLoading, error, refetch }
+  const allTasks = data?.tasks ?? NO_TASKS
+  return {
+    allTasks,
+    totalCount: data?.total_count ?? allTasks.length,
+    revision: data?.revision ?? 0,
+    hasData: data !== undefined,
+    isLoading,
+    error,
+    refetch,
+  }
 }
 
 /** The issues Beads itself reports as ready. */

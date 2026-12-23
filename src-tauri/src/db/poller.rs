@@ -1,7 +1,11 @@
 //! Journal-driven Beads refresh, with periodic reconciliation for unjournaled changes.
 use super::sse::SseParser;
-use crate::bd::api::{BeadsDataSource, EventsPage, FeedError, JournalRecord, LiveUpdateMode};
+use crate::bd::api::{
+    BeadsDataSource, EventsPage, FeedError, JournalCursor, JournalRecord, LiveUpdateMode,
+};
+use crate::bd::snapshot::IssueSnapshot;
 use crate::events::activity::{emit_project_event, retain_project_event, ActivityEvent};
+use std::collections::HashSet;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,
@@ -52,6 +56,7 @@ impl BeadsSync {
             let mut checkpoint = 0;
             let mut anchor = None;
             let mut baseline = false;
+            let mut last_revision: Option<u32> = None;
             let mut next_reconcile = tokio::time::Instant::now();
             while running.load(Ordering::SeqCst) {
                 if paused.load(Ordering::SeqCst) {
@@ -60,17 +65,19 @@ impl BeadsSync {
                 }
                 let enabled = self.source.status().await.journal_enabled;
                 if !enabled {
+                    self.source.stop_following_journal();
                     self.mode(LiveUpdateMode::Disabled, None).await;
                     if tokio::time::Instant::now() >= next_reconcile {
                         let _ = self.source.refresh_journal_status().await;
-                        self.reconcile().await;
+                        self.reconcile(&mut last_revision).await;
                         next_reconcile = tokio::time::Instant::now() + Duration::from_secs(30);
                     }
                     tokio::time::sleep(Duration::from_secs(1)).await;
                     continue;
                 }
                 if !baseline {
-                    match self.bootstrap().await {
+                    self.source.stop_following_journal();
+                    match self.bootstrap(&mut last_revision).await {
                         Ok((head, last)) => {
                             checkpoint = head;
                             anchor = last;
@@ -79,7 +86,7 @@ impl BeadsSync {
                         }
                         Err(error) => {
                             self.mode(LiveUpdateMode::Reconnecting, Some(error)).await;
-                            self.reconcile().await;
+                            self.reconcile(&mut last_revision).await;
                             tokio::time::sleep(Duration::from_secs(2)).await;
                             continue;
                         }
@@ -87,9 +94,10 @@ impl BeadsSync {
                 }
                 if tokio::time::Instant::now() >= next_reconcile {
                     let _ = self.source.refresh_journal_status().await;
-                    self.reconcile().await;
+                    self.reconcile(&mut last_revision).await;
                     next_reconcile = tokio::time::Instant::now() + Duration::from_secs(30);
                     if !self.source.status().await.journal_enabled {
+                        self.source.stop_following_journal();
                         baseline = false;
                         continue;
                     }
@@ -98,8 +106,16 @@ impl BeadsSync {
                             .http_checkpoint_valid(checkpoint, anchor.as_ref())
                             .await
                     {
+                        self.source.stop_following_journal();
                         baseline = false;
                         continue;
+                    }
+                    if !self.source.follows_journal() {
+                        let cursor = JournalCursor {
+                            seq: checkpoint,
+                            last: anchor.clone(),
+                        };
+                        self.source.follow_journal(&cursor).await;
                     }
                 }
                 if self.source.is_http() {
@@ -115,9 +131,13 @@ impl BeadsSync {
                                 let chunk = tokio::select! {
                                     chunk=response.chunk()=>chunk,
                                     _=tokio::time::sleep_until(next_reconcile)=>{
-                                        self.reconcile().await;
+                                        self.reconcile(&mut last_revision).await;
                                         next_reconcile=tokio::time::Instant::now()+Duration::from_secs(30);
-                                        if !self.http_checkpoint_valid(checkpoint,anchor.as_ref()).await {baseline=false;break;}
+                                        if !self.http_checkpoint_valid(checkpoint,anchor.as_ref()).await {
+                                            self.source.stop_following_journal();
+                                            baseline=false;
+                                            break;
+                                        }
                                         continue;
                                     },
                                     _=tokio::time::sleep(Duration::from_millis(250))=>{continue;}
@@ -131,30 +151,43 @@ impl BeadsSync {
                                     Ok(frames) => frames,
                                     Err(error) => {
                                         self.mode(LiveUpdateMode::Reconnecting, Some(error)).await;
+                                        self.source.stop_following_journal();
                                         baseline = false;
                                         break;
                                     }
                                 };
                                 let mut malformed = false;
+                                let mut batch = Vec::new();
                                 for frame in frames {
                                     if frame.event.as_deref() == Some("truncated") {
+                                        self.source.stop_following_journal();
                                         baseline = false;
                                         malformed = true;
                                         break;
                                     }
                                     match serde_json::from_str::<JournalRecord>(&frame.data) {
                                         Ok(record) if record.seq > checkpoint => {
-                                            self.process(&record, true).await;
                                             checkpoint = record.seq;
-                                            anchor = Some(record);
+                                            anchor = Some(record.clone());
+                                            batch.push(record);
                                         }
                                         Ok(_) => {}
                                         Err(_) => {
+                                            self.source.stop_following_journal();
                                             baseline = false;
                                             malformed = true;
                                             break;
                                         }
                                     }
+                                }
+                                if !batch.is_empty() {
+                                    self.process_live_batch(&batch, &mut last_revision).await;
+                                } else if !malformed {
+                                    let cursor = JournalCursor {
+                                        seq: checkpoint,
+                                        last: anchor.clone(),
+                                    };
+                                    self.source.journal_is_quiet(&cursor);
                                 }
                                 if malformed {
                                     break;
@@ -162,24 +195,41 @@ impl BeadsSync {
                             }
                         }
                         Err(FeedError::Truncated { .. }) => {
+                            self.source.stop_following_journal();
                             baseline = false;
                         }
                         Err(FeedError::Disabled) => {
+                            self.source.stop_following_journal();
                             self.source.set_journal_enabled(false).await;
                             baseline = false;
                         }
                         Err(error) => {
                             self.mode(LiveUpdateMode::Polling, Some(error.to_string()))
                                 .await;
-                            match self.http_drain(checkpoint, true).await {
-                                Ok(head) => checkpoint = head,
-                                Err(FeedError::Truncated { .. }) => baseline = false,
+                            match self.http_drain(checkpoint, true, &mut last_revision).await {
+                                Ok((head, last)) => {
+                                    checkpoint = head;
+                                    if last.is_some() {
+                                        anchor = last;
+                                    } else {
+                                        let cursor = JournalCursor {
+                                            seq: checkpoint,
+                                            last: anchor.clone(),
+                                        };
+                                        self.source.journal_is_quiet(&cursor);
+                                    }
+                                }
+                                Err(FeedError::Truncated { .. }) => {
+                                    self.source.stop_following_journal();
+                                    baseline = false;
+                                }
                                 Err(FeedError::Disabled) => {
+                                    self.source.stop_following_journal();
                                     self.source.set_journal_enabled(false).await;
                                     baseline = false;
                                 }
                                 Err(_) => {
-                                    self.reconcile().await;
+                                    self.reconcile(&mut last_revision).await;
                                 }
                             }
                         }
@@ -196,27 +246,36 @@ impl BeadsSync {
                                     .map(|record| serde_json::to_value(record).ok())
                                     == Some(serde_json::to_value(last).ok()) => {}
                             _ => {
+                                self.source.stop_following_journal();
                                 baseline = false;
                                 continue;
                             }
                         }
                     }
-                    match self.cli_drain(checkpoint, true).await {
+                    match self.cli_drain(checkpoint, true, &mut last_revision).await {
                         Ok((head, last)) => {
                             checkpoint = head;
                             if last.is_some() {
                                 anchor = last;
+                            } else {
+                                let cursor = JournalCursor {
+                                    seq: checkpoint,
+                                    last: anchor.clone(),
+                                };
+                                self.source.journal_is_quiet(&cursor);
                             }
                         }
                         Err(error) => {
                             self.mode(LiveUpdateMode::Reconnecting, Some(error)).await;
+                            self.source.stop_following_journal();
                             baseline = false;
-                            self.reconcile().await;
+                            self.reconcile(&mut last_revision).await;
                         }
                     }
                     tokio::time::sleep(Duration::from_secs(2)).await;
                 }
             }
+            self.source.stop_following_journal();
         });
         handle
     }
@@ -236,36 +295,58 @@ impl BeadsSync {
             )
             .ok();
     }
-    async fn reconcile(&self) {
+    async fn reconcile(&self, last_revision: &mut Option<u32>) {
         self.app
             .emit("project_backend_status_changed", self.source.status().await)
             .ok();
-        if self.source.list_issues().await.is_ok() {
-            let _ = crate::commands::openspec::reconcile_tasks_checkboxes(
+        let Ok(snapshot) = self.source.check_for_changes().await else {
+            return;
+        };
+        let changed = last_revision.is_some_and(|prev| prev != snapshot.revision);
+        let initial_changed = last_revision.is_none()
+            && self
+                .source
+                .first_revision()
+                .is_some_and(|first| first != snapshot.revision);
+        if last_revision.is_none() || changed {
+            let _ = crate::commands::openspec::reconcile_tasks_checkboxes_from_snapshot(
                 &self.source.project_path,
-                &self.source,
+                &snapshot,
+                None,
             )
             .await;
+        }
+        *last_revision = Some(snapshot.revision);
+        if changed || initial_changed {
             self.emit_list_changed();
         }
     }
-    async fn bootstrap(&self) -> Result<(i64, Option<JournalRecord>), String> {
-        if self.source.is_http() {
+    async fn bootstrap(
+        &self,
+        last_revision: &mut Option<u32>,
+    ) -> Result<(i64, Option<JournalRecord>), String> {
+        let (head, anchor) = if self.source.is_http() {
             let (head, records) =
                 load_http_history(|since, limit| self.source.events_page(since, limit)).await?;
             for record in &records {
-                self.process(record, false).await;
+                self.retain_record(record);
             }
-            self.source.list_issues().await?;
-            self.emit_list_changed();
-            let anchor = records.last().cloned();
-            Ok((head, anchor))
+            (head, records.last().cloned())
         } else {
-            let (head, last) = self.cli_drain(0, false).await?;
-            self.source.list_issues().await?;
+            self.cli_drain(0, false, last_revision).await?
+        };
+        let snapshot = self.source.snapshot().await?;
+        let cursor = JournalCursor {
+            seq: head,
+            last: anchor.clone(),
+        };
+        self.source.follow_journal(&cursor).await;
+        let changed = last_revision.is_some_and(|prev| prev != snapshot.revision);
+        *last_revision = Some(snapshot.revision);
+        if changed {
             self.emit_list_changed();
-            Ok((head, last))
         }
+        Ok((head, anchor))
     }
     async fn http_checkpoint_valid(&self, checkpoint: i64, anchor: Option<&JournalRecord>) -> bool {
         if let Ok(page) = self.source.events_page(i64::MAX, 1).await {
@@ -286,7 +367,14 @@ impl BeadsSync {
         }
         true
     }
-    async fn http_drain(&self, mut since: i64, live: bool) -> Result<i64, FeedError> {
+    async fn http_drain(
+        &self,
+        mut since: i64,
+        live: bool,
+        last_revision: &mut Option<u32>,
+    ) -> Result<(i64, Option<JournalRecord>), FeedError> {
+        let mut last = None;
+        let mut live_batch = Vec::new();
         for _ in 0..100 {
             let page = self.source.events_page(since, 1000).await?;
             if page.head < since {
@@ -296,16 +384,24 @@ impl BeadsSync {
                 });
             }
             if page.records.is_empty() {
-                return Ok(since);
+                break;
             }
             for record in page.records {
                 if record.seq > since {
-                    self.process(&record, live).await;
                     since = record.seq;
+                    last = Some(record.clone());
+                    if live {
+                        live_batch.push(record);
+                    } else {
+                        self.retain_record(&record);
+                    }
                 }
             }
         }
-        Ok(since)
+        if !live_batch.is_empty() {
+            self.process_live_batch(&live_batch, last_revision).await;
+        }
+        Ok((since, last))
     }
     async fn cli_records(&self, since: i64, limit: u32) -> Result<Vec<JournalRecord>, String> {
         let since = since.to_string();
@@ -328,8 +424,10 @@ impl BeadsSync {
         &self,
         mut since: i64,
         live: bool,
+        last_revision: &mut Option<u32>,
     ) -> Result<(i64, Option<JournalRecord>), String> {
         let mut last = None;
+        let mut live_batch = Vec::new();
         for _ in 0..100 {
             let records = match self.cli_records(since, 1000).await {
                 Ok(records) => records,
@@ -343,20 +441,27 @@ impl BeadsSync {
                 Err(error) => return Err(error),
             };
             if records.is_empty() {
-                return Ok((since, last));
+                break;
             }
             for record in records {
                 if record.seq > since {
-                    self.process(&record, live).await;
                     since = record.seq;
-                    last = Some(record);
+                    last = Some(record.clone());
+                    if live {
+                        live_batch.push(record);
+                    } else {
+                        self.retain_record(&record);
+                    }
                 }
             }
         }
+        if !live_batch.is_empty() {
+            self.process_live_batch(&live_batch, last_revision).await;
+        }
         Ok((since, last))
     }
-    async fn process(&self, record: &JournalRecord, live: bool) {
-        let event = ActivityEvent {
+    fn activity_event(record: &JournalRecord) -> ActivityEvent {
+        ActivityEvent {
             id: format!("bd:journal:{}:{}:{}", record.seq, record.ts, record.op),
             ts: record.ts.clone(),
             kind: format!("bd.{}", record.op),
@@ -364,27 +469,74 @@ impl BeadsSync {
             summary: format!("Issue {}: {}", record.issue_id, record.op),
             detail: serde_json::to_string(record).unwrap_or_default(),
             correlation_id: Some(record.issue_id.clone()),
-        };
-        if live {
-            emit_project_event(&self.app, &self.source.project_path, event);
-            let _ = crate::commands::openspec::reconcile_tasks_checkboxes(
+        }
+    }
+    fn retain_record(&self, record: &JournalRecord) {
+        retain_project_event(&self.source.project_path, Self::activity_event(record));
+    }
+    async fn process_live_batch(&self, records: &[JournalRecord], last_revision: &mut Option<u32>) {
+        let mut task_ids = Vec::new();
+        let mut seen = HashSet::new();
+        for record in records {
+            emit_project_event(
+                &self.app,
                 &self.source.project_path,
-                &self.source,
-            )
-            .await;
+                Self::activity_event(record),
+            );
+            if !record.issue_id.is_empty() && seen.insert(record.issue_id.clone()) {
+                task_ids.push(record.issue_id.clone());
+            }
+        }
+        if let Ok(snapshot) = self.source.absorb_journal(records).await {
+            *last_revision = Some(snapshot.revision);
+            let affected_changes = affected_changes_for_batch(&snapshot, records);
+            if !affected_changes.is_empty() {
+                let _ = crate::commands::openspec::reconcile_tasks_checkboxes_from_snapshot(
+                    &self.source.project_path,
+                    &snapshot,
+                    Some(&affected_changes),
+                )
+                .await;
+            }
+        }
+        if !task_ids.is_empty() {
             self.app
                 .emit(
                     "tasks_changed",
                     TasksChangedPayload {
                         project: self.source.project_path.clone(),
-                        task_ids: vec![record.issue_id.clone()],
+                        task_ids,
                     },
                 )
                 .ok();
-        } else {
-            retain_project_event(&self.source.project_path, event);
         }
     }
+}
+
+fn affected_changes_for_batch(
+    snapshot: &IssueSnapshot,
+    records: &[JournalRecord],
+) -> HashSet<String> {
+    let mut changes = HashSet::new();
+    for record in records {
+        if let Some(row) = snapshot.get(&record.issue_id) {
+            for slug in row.change_slugs() {
+                changes.insert(slug.to_owned());
+            }
+            if let Some(change) = &row.openspec_change {
+                changes.insert(change.clone());
+            }
+            if let Some(spec_id) = &row.spec_id {
+                if let Some((slug, _)) = spec_id
+                    .strip_prefix("openspec/changes/")
+                    .and_then(|rest| rest.split_once("/tasks.md#"))
+                {
+                    changes.insert(slug.to_owned());
+                }
+            }
+        }
+    }
+    changes
 }
 
 async fn load_http_history<F, Fut>(mut events_page: F) -> Result<(i64, Vec<JournalRecord>), String>

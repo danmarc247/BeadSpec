@@ -683,3 +683,30 @@ fn replace_if_unchanged_refuses_symlinks_escaping_project_root() {
     );
     assert_eq!(std::fs::read(&real_inside).unwrap(), b"- [x] 1.1 Inside\n");
 }
+
+#[test]
+fn beads_by_change_from_snapshot_matches_raw_json_beads_by_change() {
+    let issues = linked_issues(&["p-b"]);
+    let raw_map = beads_by_change(&issues);
+    let snap = crate::bd::snapshot::IssueSnapshot::from_values(&issues);
+    let snap_map = beads_by_change_from_snapshot(&snap);
+
+    assert_eq!(raw_map.len(), snap_map.len());
+    for (change, mut raw_beads) in raw_map {
+        let mut snap_beads = snap_map.get(&change).cloned().unwrap_or_default();
+        raw_beads.sort_by(|a, b| a.id.cmp(&b.id));
+        snap_beads.sort_by(|a, b| a.id.cmp(&b.id));
+        let project = |b: &Bead| {
+            (
+                b.id.clone(),
+                b.closed,
+                b.number.clone(),
+                b.hash.clone(),
+                b.texts.clone(),
+            )
+        };
+        let raw_proj: Vec<_> = raw_beads.iter().map(project).collect();
+        let snap_proj: Vec<_> = snap_beads.iter().map(project).collect();
+        assert_eq!(raw_proj, snap_proj, "mismatch for change {change}");
+    }
+}

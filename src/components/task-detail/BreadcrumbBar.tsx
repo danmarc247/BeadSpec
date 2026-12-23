@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigationHistory } from '../../hooks/useNavigationHistory'
 import { useOpenTask } from '../../hooks/useOpenTask'
-import { commands, unwrap } from '../../ipc'
+import { getTaskSummaries } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
 import { shortcutLabel } from '../../lib/shortcuts'
 import { Button } from '../ui/Button'
@@ -15,18 +15,15 @@ export function BreadcrumbBar({ taskId }: { taskId: string }) {
   const { goBack } = useOpenTask()
   const visible = trail.length > 1 && trail[trail.length - 1] === taskId
 
+  // Fetch titles for all trail items in a single batched snapshot read
   const { data: titles = {} } = useQuery<Record<string, string>>({
     queryKey: ['breadcrumb-titles', project, trail.join(',')],
     queryFn: async () => {
+      if (!project || !trail.length) return {}
       const ids = [...new Set(trail)]
-      const results = await Promise.all(
-        ids.map(id =>
-          unwrap(commands.getTask(project!, id))
-            .then(t => [id, t.title] as [string, string])
-            .catch(() => [id, id] as [string, string])
-        )
-      )
-      return Object.fromEntries(results)
+      const response = await getTaskSummaries(project, ids)
+      const entries: Array<[string, string]> = response.tasks.map(t => [t.id, t.title])
+      return Object.fromEntries(entries)
     },
     enabled: !!project && visible,
     staleTime: 60_000,

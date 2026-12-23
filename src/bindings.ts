@@ -43,7 +43,16 @@ export const commands = {
 } | null, statusFilter: string[] | null, labelFilter: string[] | null, sortCol: string | null, sortDir: string | null) => typedError<TasksResponse, string>(__TAURI_INVOKE("list_tasks", { projectPath, filters, statusFilter, labelFilter, sortCol, sortDir })),
 	/**  Issues Beads itself considers ready to start. */
 	listReadyIssues: (projectPath: string) => typedError<ReadyIssue[], string>(__TAURI_INVOKE("list_ready_issues", { projectPath })),
+	listTasksPage: (projectPath: string, filters: {
+	status: string[],
+	priority: number[],
+	labels: string[],
+	search: string | null,
+} | null, statusFilter: string[] | null, labelFilter: string[] | null, sortCol: string | null, sortDir: string | null, offset: number, limit: number) => typedError<TasksPageResponse, string>(__TAURI_INVOKE("list_tasks_page", { projectPath, filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit })),
 	getTask: (projectPath: string, issueId: string) => typedError<TaskDetail, string>(__TAURI_INVOKE("get_task", { projectPath, issueId })),
+	getTaskSummaries: (projectPath: string, ids: string[]) => typedError<TaskSummariesResponse, string>(__TAURI_INVOKE("get_task_summaries", { projectPath, ids })),
+	getTaskCounts: (projectPath: string, labels: string[] | null) => typedError<TaskCounts, string>(__TAURI_INVOKE("get_task_counts", { projectPath, labels })),
+	getIssueRevision: (projectPath: string) => typedError<number, string>(__TAURI_INVOKE("get_issue_revision", { projectPath })),
 	getTaskHistory: (projectPath: string, issueId: string) => typedError<HistoryEntry[], string>(__TAURI_INVOKE("get_task_history", { projectPath, issueId })),
 	searchTasks: (projectPath: string, query: string) => typedError<SearchResult[], string>(__TAURI_INVOKE("search_tasks", { projectPath, query })),
 	listWorkerFindings: (projectPath: string) => typedError<WorkerFinding[], string>(__TAURI_INVOKE("list_worker_findings", { projectPath })),
@@ -86,6 +95,7 @@ export const commands = {
 	 *  On success, the caller should call `connect_project` again.
 	 */
 	attemptDoltRecovery: (projectPath: string, force: boolean) => typedError<RecoveryResult, string>(__TAURI_INVOKE("attempt_dolt_recovery", { projectPath, force })),
+	getStoreHealth: (projectPath: string) => typedError<StoreHealth, string>(__TAURI_INVOKE("get_store_health", { projectPath })),
 	/**  Run `bd preflight` in the given project. Read op — 10s timeout. */
 	bdPreflight: (projectId: string) => typedError<string, string>(__TAURI_INVOKE("bd_preflight", { projectId })),
 	/**  Run `bd doctor --json` in the given project. Read op — 10s timeout. */
@@ -169,6 +179,11 @@ export const commands = {
 	listCityRuns: (cityPath: string) => typedError<CityRuns, string>(__TAURI_INVOKE("list_city_runs", { cityPath })),
 	/**  List all OpenSpec changes (active and archived) for the given project. */
 	listChanges: (projectPath: string) => typedError<ChangeInfo[], string>(__TAURI_INVOKE("list_changes", { projectPath })),
+	/**
+	 *  List every OpenSpec change with its `tasks.md` progress, Beads progress,
+	 *  and inter-change links in one backend pass using the shared snapshot.
+	 */
+	listChangeSummaries: (projectPath: string) => typedError<ChangeSummariesResponse, string>(__TAURI_INVOKE("list_change_summaries", { projectPath })),
 	/**
 	 *  Read the raw content of a specific artifact file within a change directory.
 	 * 
@@ -318,6 +333,12 @@ export type BeadLink = {
 	rig: string | null,
 };
 
+/**
+ *  Beads import state for a single change. A failed Beads read is always
+ *  reported as `Unknown`, never as `NotImported`.
+ */
+export type BeadsChangeState = { state: "not_imported" } | { state: "imported"; done: number; total: number; epic_id: string | null; upstream: ChangeDepLink[]; downstream: ChangeDepLink[] } | { state: "unknown"; error: string };
+
 export type BlockerLink = {
 	blocker_id: string,
 	blocker_title: string,
@@ -404,6 +425,20 @@ export type ChangeSource = {
 	capabilities: CapabilitySource[],
 	/**  The change's other Markdown files. Which ones exist depends on its schema. */
 	documents: SpecFile[],
+};
+
+/**  Batched response for `list_change_summaries`. */
+export type ChangeSummariesResponse = {
+	revision: number,
+	beads_error: string | null,
+	changes: ChangeSummary[],
+};
+
+/**  Combined summary for one OpenSpec change, computed in one backend pass. */
+export type ChangeSummary = {
+	info: ChangeInfo,
+	tasks: TaskProgressState,
+	beads: BeadsChangeState,
 };
 
 export type CityActivity = {
@@ -1048,6 +1083,20 @@ export type SpecReview = {
 	comments?: ReviewComment[],
 };
 
+/**  Size and garbage-collection guidance for the local Beads store. */
+export type StoreHealth = {
+	supported: boolean,
+	store_size_kb: number,
+	issue_count: number,
+	needs_gc: boolean,
+	/**
+	 *  Always `Some("bd gc --skip-decay")` when `needs_gc` is true; plain `bd gc`
+	 *  deletes issues closed more than 90 days ago and must never be suggested.
+	 */
+	recommended_command: string | null,
+	reason: string | null,
+};
+
 /**  A review, and what went wrong reading it. */
 export type StoredReview = {
 	review: SpecReview,
@@ -1127,6 +1176,13 @@ export type Task = {
 	updated_at: string,
 };
 
+export type TaskCounts = {
+	revision: number,
+	total: number,
+	by_status: { [key in string]: number },
+	by_priority: { [key in number]: number },
+};
+
 export type TaskDetail = {
 	id: string,
 	title: string,
@@ -1160,9 +1216,38 @@ export type TaskFilters = {
 	search: string | null,
 };
 
+/**  Progress of `tasks.md` for a single change. */
+export type TaskProgressState = { state: "missing" } | { state: "counted"; done: number; total: number } | { state: "unreadable"; error: string };
+
+export type TaskSummariesResponse = {
+	revision: number,
+	tasks: TaskSummary[],
+	missing: string[],
+};
+
+export type TaskSummary = {
+	id: string,
+	title: string,
+	status: string,
+	priority: number,
+	task_type: string,
+	dependencies: string[],
+	dependents: string[],
+};
+
+export type TasksPageResponse = {
+	tasks: Task[],
+	total_count: number,
+	offset: number,
+	limit: number,
+	has_more: boolean,
+	revision: number,
+};
+
 export type TasksResponse = {
 	tasks: Task[],
 	total_count: number,
+	revision: number,
 };
 
 export type Transport = "http" | "cli";

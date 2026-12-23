@@ -5,13 +5,14 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use crate::bd::api::BeadsDataSource;
+use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::commands::external::CommandOutput;
-use crate::commands::read::{issue_labels, string_field};
+use crate::commands::read::string_field;
 use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::pool::ProjectRegistry;
 use crate::openspec_tasks::{
-    beads_by_change, parse_tasks, plan_import, plan_sync, replace_if_unchanged,
-    resolve_inside_project, tick, TaskDifference, WriteOutcome,
+    beads_by_change_from_snapshot, parse_tasks, plan_import, plan_sync, replace_if_unchanged,
+    resolve_inside_project, tick, Bead, TaskDifference, WriteOutcome,
 };
 use crate::settings::AppSettings;
 use crate::ssh::SshWorkspace;
@@ -56,16 +57,59 @@ pub struct ChangeBeadsProgress {
 
 /// One end of an inter-change dependency edge, identified by the related
 /// change's slug and the Beads epic ID that backs it.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct ChangeDepLink {
     pub slug: String,
     pub epic_id: String,
 }
 
+/// Progress of `tasks.md` for a single change.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum TaskProgressState {
+    Missing,
+    Counted { done: u32, total: u32 },
+    Unreadable { error: String },
+}
+
+/// Beads import state for a single change. A failed Beads read is always
+/// reported as `Unknown`, never as `NotImported`.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum BeadsChangeState {
+    NotImported,
+    Imported {
+        done: u32,
+        total: u32,
+        epic_id: Option<String>,
+        upstream: Vec<ChangeDepLink>,
+        downstream: Vec<ChangeDepLink>,
+    },
+    Unknown {
+        error: String,
+    },
+}
+
+/// Combined summary for one OpenSpec change, computed in one backend pass.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct ChangeSummary {
+    pub info: ChangeInfo,
+    pub tasks: TaskProgressState,
+    pub beads: BeadsChangeState,
+}
+
+/// Batched response for `list_change_summaries`.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct ChangeSummariesResponse {
+    pub revision: u32,
+    pub beads_error: Option<String>,
+    pub changes: Vec<ChangeSummary>,
+}
+
 /// Upstream and downstream inter-change dependency lists for a single change.
 /// `upstream` = changes this one is blocked by; `downstream` = changes that
 /// depend on this one.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct ChangeDependencies {
     pub upstream: Vec<ChangeDepLink>,
     pub downstream: Vec<ChangeDepLink>,
@@ -506,82 +550,168 @@ pub async fn get_change_beads_progress(
         format!("Project not connected — call connect_project first for '{project_path}'")
     })?;
     Ok(change_beads_progress(
-        &source.issues_for_change(&change_slug).await?,
+        &*source.snapshot().await?,
         &change_slug,
     ))
 }
 
-fn change_beads_progress(issues: &[Value], change_slug: &str) -> ChangeBeadsProgress {
-    let label = format!("openspec:{change_slug}");
+fn change_beads_progress(snapshot: &IssueSnapshot, change_slug: &str) -> ChangeBeadsProgress {
     let mut progress = ChangeBeadsProgress {
         done: 0,
         total: 0,
         epic_id: None,
     };
-    for issue in issues
-        .iter()
-        .filter(|v| v["status"] != "deleted" && issue_labels(v).contains(&label))
-    {
-        if issue["issue_type"] == "epic" || issue["issue_type"] == "feature" {
-            if progress.epic_id.is_none() {
-                progress.epic_id = Some(string_field(issue, "id"));
-            }
+    for row in snapshot.change_issues(change_slug) {
+        if row.is_epic() {
+            progress.epic_id.get_or_insert_with(|| row.task.id.clone());
         } else {
-            progress.total = progress.total.saturating_add(1);
-            if issue["status"] == "closed" {
-                progress.done = progress.done.saturating_add(1);
-            }
+            progress.total += 1;
+            progress.done += u32::from(row.task.status == "closed");
         }
     }
     progress
 }
 
-fn change_dependency_links(issues: &[Value], edges: &[Value], epic_id: &str) -> ChangeDependencies {
-    let links = |upstream: bool| {
-        let mut seen = std::collections::HashSet::new();
-        let mut links = Vec::new();
-        for edge in edges {
-            let (anchor, other) = if upstream {
-                ("issue_id", "depends_on_id")
-            } else {
-                ("depends_on_id", "issue_id")
-            };
-            if edge[anchor] != epic_id {
-                continue;
-            }
-            let Some(id) = edge[other].as_str() else {
-                continue;
-            };
-            if id == epic_id || seen.contains(id) {
-                continue;
-            }
-            let Some(issue) = issues.iter().find(|v| {
-                v["id"] == id
-                    && v["status"] != "deleted"
-                    && (v["issue_type"] == "epic" || v["issue_type"] == "feature")
-            }) else {
-                continue;
-            };
-            let slug = issue_labels(issue).into_iter().find_map(|label| {
-                label
-                    .strip_prefix("openspec:")
-                    .filter(|slug| !slug.is_empty())
-                    .map(ToOwned::to_owned)
-            });
-            if let Some(slug) = slug {
-                seen.insert(id.to_string());
-                links.push(ChangeDepLink {
-                    slug,
-                    epic_id: id.to_string(),
-                });
-            }
-        }
-        links
+/// The changes linked to an epic, through edges between epics in either direction.
+fn change_dependency_links(snapshot: &IssueSnapshot, epic_id: &str) -> ChangeDependencies {
+    let link = |row: &IssueRow| {
+        let other_change = row.task.id != epic_id && row.is_epic() && !row.is_deleted();
+        let slug = row.change_slugs().next().filter(|_| other_change)?;
+        Some(ChangeDepLink {
+            slug: slug.to_owned(),
+            epic_id: row.task.id.clone(),
+        })
     };
     ChangeDependencies {
-        upstream: links(true),
-        downstream: links(false),
+        upstream: snapshot
+            .get(epic_id)
+            .into_iter()
+            .flat_map(|epic| &epic.links)
+            .filter_map(|edge| link(snapshot.get(&edge.target)?))
+            .collect(),
+        downstream: snapshot
+            .dependents(epic_id)
+            .filter_map(|(row, _)| link(row))
+            .collect(),
     }
+}
+
+/// List every OpenSpec change with its `tasks.md` progress, Beads progress,
+/// and inter-change links in one backend pass using the shared snapshot.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_change_summaries(
+    project_path: String,
+    registry: tauri::State<'_, Arc<ProjectRegistry>>,
+) -> Result<ChangeSummariesResponse, String> {
+    let source = registry.get(&project_path).await.map_err(|_| {
+        format!("Project not connected — call connect_project first for '{project_path}'")
+    })?;
+    load_change_summaries(&project_path, &source).await
+}
+
+async fn load_change_summaries(
+    project_path: &str,
+    source: &BeadsDataSource,
+) -> Result<ChangeSummariesResponse, String> {
+    let changes = list_changes(project_path.to_owned()).await?;
+    let snapshot_result = source.snapshot().await;
+    let (revision, beads_error, snapshot) = match snapshot_result {
+        Ok(snapshot) => (snapshot.revision, None, Some(snapshot)),
+        Err(error) => (0, Some(error), None),
+    };
+
+    let is_remote = SshWorkspace::parse(project_path)?.is_some()
+        || WslWorkspace::parse(project_path)?.is_some();
+    let project_root = Path::new(project_path);
+    let active_base = changes_dir(project_path);
+    let archive_base = archive_dir(project_path);
+
+    let mut summaries = Vec::with_capacity(changes.len());
+    for info in changes {
+        let tasks = if !info.has_tasks {
+            TaskProgressState::Missing
+        } else if is_remote {
+            match read_change_artifact(
+                project_path.to_owned(),
+                info.name.clone(),
+                "tasks.md".into(),
+            )
+            .await
+            {
+                Ok(content) => {
+                    let progress = parse_progress(&content);
+                    TaskProgressState::Counted {
+                        done: progress.done,
+                        total: progress.total,
+                    }
+                }
+                Err(error) => TaskProgressState::Unreadable { error },
+            }
+        } else {
+            let dir = if info.is_archived {
+                archive_base.join(&info.name)
+            } else {
+                active_base.join(&info.name)
+            };
+            let tasks_path = dir.join("tasks.md");
+            match resolve_inside_project(project_root, &tasks_path) {
+                Ok(Some(resolved)) => match std::fs::read_to_string(&resolved) {
+                    Ok(content) => {
+                        let progress = parse_progress(&content);
+                        TaskProgressState::Counted {
+                            done: progress.done,
+                            total: progress.total,
+                        }
+                    }
+                    Err(error) => TaskProgressState::Unreadable {
+                        error: format!("Failed to read tasks.md: {error}"),
+                    },
+                },
+                Ok(None) => TaskProgressState::Missing,
+                Err(error) => TaskProgressState::Unreadable { error },
+            }
+        };
+
+        let beads = match (&snapshot, &beads_error) {
+            (Some(snapshot), _) => {
+                let progress = change_beads_progress(snapshot, &info.slug);
+                if progress.epic_id.is_some() || progress.total > 0 {
+                    let links = progress
+                        .epic_id
+                        .as_deref()
+                        .map(|epic_id| change_dependency_links(snapshot, epic_id))
+                        .unwrap_or(ChangeDependencies {
+                            upstream: Vec::new(),
+                            downstream: Vec::new(),
+                        });
+                    BeadsChangeState::Imported {
+                        done: progress.done,
+                        total: progress.total,
+                        epic_id: progress.epic_id,
+                        upstream: links.upstream,
+                        downstream: links.downstream,
+                    }
+                } else {
+                    BeadsChangeState::NotImported
+                }
+            }
+            (None, Some(error)) => BeadsChangeState::Unknown {
+                error: error.clone(),
+            },
+            (None, None) => BeadsChangeState::Unknown {
+                error: "Beads snapshot unavailable".into(),
+            },
+        };
+
+        summaries.push(ChangeSummary { info, tasks, beads });
+    }
+
+    Ok(ChangeSummariesResponse {
+        revision,
+        beads_error,
+        changes: summaries,
+    })
 }
 
 /// Resolve direct upstream and downstream OpenSpec epics from raw Beads edges.
@@ -595,22 +725,21 @@ pub async fn get_change_dependencies(
     let source = registry.get(&project_path).await.map_err(|_| {
         format!("Project not connected — call connect_project first for '{project_path}'")
     })?;
-    let issues = source.list_issues().await?;
-    let Some(epic_id) = change_beads_progress(&issues, &change_slug).epic_id else {
+    load_change_dependencies(&source, &change_slug).await
+}
+
+async fn load_change_dependencies(
+    source: &BeadsDataSource,
+    change_slug: &str,
+) -> Result<ChangeDependencies, String> {
+    let snapshot = source.snapshot().await?;
+    let Some(epic_id) = change_beads_progress(&snapshot, change_slug).epic_id else {
         return Ok(ChangeDependencies {
             upstream: vec![],
             downstream: vec![],
         });
     };
-    let ids = issues
-        .iter()
-        .filter_map(|v| v["id"].as_str().map(ToOwned::to_owned))
-        .collect::<Vec<_>>();
-    Ok(change_dependency_links(
-        &issues,
-        &source.dependencies(&ids).await?,
-        &epic_id,
-    ))
+    Ok(change_dependency_links(&snapshot, &epic_id))
 }
 
 fn validate_change_id(change: &str) -> Result<(), String> {
@@ -875,65 +1004,107 @@ pub async fn reconcile_tasks_checkboxes(
         return empty_sync_report();
     }
     let wsl = WslWorkspace::parse(project_path).ok().flatten();
-    let mut change_slugs: Vec<String> = if let Some(wsl) = wsl.as_ref() {
-        let Ok(manifest) = wsl.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await else {
-            return empty_sync_report();
-        };
-        let Ok(changes) = parse_ssh_change_manifest(&manifest) else {
-            return empty_sync_report();
-        };
-        changes
-            .into_iter()
-            .filter(|c| !c.is_archived && c.has_tasks)
-            .map(|c| c.name)
-            .collect()
+    let change_slugs = if let Some(wsl) = wsl.as_ref() {
+        wsl_active_change_slugs(wsl).await
     } else {
-        let base = changes_dir(project_path);
-        match std::fs::read_dir(&base) {
-            Err(_) => return empty_sync_report(),
-            Ok(entries) => entries
-                .flatten()
-                .filter_map(|e| {
-                    let path = e.path();
-                    if !path.is_dir() {
-                        return None;
-                    }
-                    let name = path.file_name()?.to_str()?.to_string();
-                    if name == "archive" {
-                        None
-                    } else {
-                        Some(name)
-                    }
-                })
-                .collect(),
-        }
+        active_change_slugs(project_path)
     };
-    change_slugs.sort();
     if change_slugs.is_empty() {
         return empty_sync_report();
     }
-
-    let all_issues = source.list_issues().await;
-    if let Some(wsl) = wsl.as_ref() {
-        return reconcile_wsl_tasks_with_issues(wsl, &change_slugs, all_issues).await;
+    match source.snapshot().await {
+        Ok(snapshot) => {
+            let by_change = beads_by_change_from_snapshot(&snapshot);
+            if let Some(wsl) = wsl.as_ref() {
+                reconcile_wsl_changes_with_beads(wsl, &change_slugs, &by_change).await
+            } else {
+                reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
+            }
+        }
+        Err(error) => {
+            let mut report = empty_sync_report();
+            report.errors.push(format!("bd list failed: {error}"));
+            report
+        }
     }
-    reconcile_tasks_with_issues(project_path, &change_slugs, all_issues)
 }
 
-async fn reconcile_wsl_tasks_with_issues(
+/// Reconcile checkboxes using an already-loaded snapshot, optionally limiting the
+/// scan to a specific set of affected change slugs.
+pub(crate) async fn reconcile_tasks_checkboxes_from_snapshot(
+    project_path: &str,
+    snapshot: &IssueSnapshot,
+    only_changes: Option<&std::collections::HashSet<String>>,
+) -> SyncReport {
+    if project_path.starts_with("ssh://") {
+        return empty_sync_report();
+    }
+    let wsl = WslWorkspace::parse(project_path).ok().flatten();
+    let mut change_slugs = if let Some(wsl) = wsl.as_ref() {
+        wsl_active_change_slugs(wsl).await
+    } else {
+        active_change_slugs(project_path)
+    };
+    if let Some(only) = only_changes {
+        change_slugs.retain(|slug| only.contains(slug));
+    }
+    if change_slugs.is_empty() {
+        return empty_sync_report();
+    }
+    let by_change = beads_by_change_from_snapshot(snapshot);
+    if let Some(wsl) = wsl.as_ref() {
+        reconcile_wsl_changes_with_beads(wsl, &change_slugs, &by_change).await
+    } else {
+        reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
+    }
+}
+
+async fn wsl_active_change_slugs(wsl: &WslWorkspace) -> Vec<String> {
+    let Ok(manifest) = wsl.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await else {
+        return Vec::new();
+    };
+    let Ok(changes) = parse_ssh_change_manifest(&manifest) else {
+        return Vec::new();
+    };
+    let mut change_slugs: Vec<String> = changes
+        .into_iter()
+        .filter(|c| !c.is_archived && c.has_tasks)
+        .map(|c| c.name)
+        .collect();
+    change_slugs.sort();
+    change_slugs
+}
+
+fn active_change_slugs(project_path: &str) -> Vec<String> {
+    let base = changes_dir(project_path);
+    let mut change_slugs: Vec<String> = match std::fs::read_dir(&base) {
+        Err(_) => return Vec::new(),
+        Ok(entries) => entries
+            .flatten()
+            .filter_map(|e| {
+                let path = e.path();
+                if !path.is_dir() {
+                    return None;
+                }
+                let name = path.file_name()?.to_str()?.to_string();
+                if name == "archive" {
+                    None
+                } else {
+                    Some(name)
+                }
+            })
+            .collect(),
+    };
+    change_slugs.sort();
+    change_slugs
+}
+
+async fn reconcile_wsl_changes_with_beads(
     wsl: &WslWorkspace,
     change_slugs: &[String],
-    all_issues: Result<Vec<Value>, String>,
+    by_change: &std::collections::HashMap<String, Vec<Bead>>,
 ) -> SyncReport {
     let mut report = empty_sync_report();
-    let all_issues = match all_issues {
-        Ok(issues) => issues,
-        Err(error) => {
-            report.errors.push(format!("bd list failed: {error}"));
-            return report;
-        }
-    };
-    let by_change = beads_by_change(&all_issues);
     for change_id in change_slugs {
         report.changes_scanned = report.changes_scanned.saturating_add(1);
         if validate_change_id(change_id).is_err() {
@@ -1007,23 +1178,32 @@ fn empty_sync_report() -> SyncReport {
     }
 }
 
+#[cfg(test)]
 fn reconcile_tasks_with_issues(
     project_path: &str,
     change_slugs: &[String],
     all_issues: Result<Vec<Value>, String>,
 ) -> SyncReport {
-    let mut report = empty_sync_report();
     let all_issues = match all_issues {
         Ok(issues) => issues,
         Err(error) => {
+            let mut report = empty_sync_report();
             report.errors.push(format!("bd list failed: {error}"));
             return report;
         }
     };
+    let by_change = crate::openspec_tasks::beads_by_change(&all_issues);
+    reconcile_changes_with_beads(project_path, change_slugs, &by_change)
+}
 
+fn reconcile_changes_with_beads(
+    project_path: &str,
+    change_slugs: &[String],
+    by_change: &std::collections::HashMap<String, Vec<Bead>>,
+) -> SyncReport {
+    let mut report = empty_sync_report();
     let project_root = Path::new(project_path);
     let base = changes_dir(project_path);
-    let by_change = beads_by_change(&all_issues);
 
     for change_id in change_slugs {
         report.changes_scanned = report.changes_scanned.saturating_add(1);
@@ -1164,7 +1344,7 @@ mod tests {
         assert_eq!(
             issues
                 .iter()
-                .filter(|issue| issue_labels(issue)
+                .filter(|issue| crate::commands::read::issue_labels(issue)
                     .iter()
                     .any(|label| label == "openspec:native-ssh-workspaces"))
                 .count(),
@@ -1262,7 +1442,10 @@ mod tests {
             {"id":"B-deleted","issue_type":"task","status":"deleted","labels":["openspec:change"]},
             {"id":"B-other","issue_type":"task","status":"closed","labels":["openspec:other"]}
         ]);
-        let progress = change_beads_progress(issues.as_array().unwrap(), "change");
+        let progress = change_beads_progress(
+            &IssueSnapshot::from_values(issues.as_array().unwrap()),
+            "change",
+        );
         assert_eq!(progress.done, 1);
         assert_eq!(progress.total, 2);
         assert_eq!(progress.epic_id.as_deref(), Some("B-epic"));
@@ -1271,24 +1454,16 @@ mod tests {
     #[test]
     fn change_links_preserve_direction_dedup_and_skip_missing_nonchange_or_self_targets() {
         let issues = serde_json::json!([
-            {"id":"B-center","issue_type":"epic","status":"open","labels":["openspec:center"]},
+            {"id":"B-center","issue_type":"epic","status":"open","labels":["openspec:center"],"dependencies":[
+                {"depends_on_id":"B-up"}, {"depends_on_id":"B-up"}, {"depends_on_id":"external:missing"},
+                {"depends_on_id":"B-center"}, {"depends_on_id":"B-task"}]},
             {"id":"B-up","issue_type":"feature","status":"closed","labels":["openspec:up"]},
-            {"id":"B-down","issue_type":"epic","status":"open","labels":["openspec:down"]},
+            {"id":"B-down","issue_type":"epic","status":"open","labels":["openspec:down"],
+                "dependencies":[{"depends_on_id":"B-center"}]},
             {"id":"B-task","issue_type":"task","status":"open","labels":["openspec:task"]}
         ]);
-        let edges = serde_json::json!([
-            {"issue_id":"B-center","depends_on_id":"B-up"},
-            {"issue_id":"B-center","depends_on_id":"B-up"},
-            {"issue_id":"B-down","depends_on_id":"B-center"},
-            {"issue_id":"B-center","depends_on_id":"external:missing"},
-            {"issue_id":"B-center","depends_on_id":"B-center"},
-            {"issue_id":"B-center","depends_on_id":"B-task"}
-        ]);
-        let links = change_dependency_links(
-            issues.as_array().unwrap(),
-            edges.as_array().unwrap(),
-            "B-center",
-        );
+        let snapshot = IssueSnapshot::from_values(issues.as_array().unwrap());
+        let links = change_dependency_links(&snapshot, "B-center");
         assert_eq!(links.upstream.len(), 1);
         assert_eq!(links.upstream[0].slug, "up");
         assert_eq!(links.downstream.len(), 1);
@@ -1599,3 +1774,7 @@ mod tests {
         assert!(err.contains("outside project directory"), "{err}");
     }
 }
+
+#[cfg(all(test, unix))]
+#[path = "openspec/fake_bd_tests.rs"]
+mod fake_bd_tests;

@@ -143,4 +143,30 @@ describe('writes', () => {
     await close(true)
     expect((await handlers.getTask(PATH, 'harbor-j7n')).status).toBe('closed')
   })
+
+  it('pages, summarizes, counts, and tracks issue revisions', async () => {
+    const { handlers } = setup('issues=20&changes=5')
+    const rev1 = await handlers.getIssueRevision(PATH)
+    const page1 = await handlers.listTasksPage(PATH, null, ['open'], null, 'priority', 'asc', 0, 5)
+    expect(page1.tasks.length).toBe(5)
+    expect(page1.total_count).toBeGreaterThan(5)
+    expect(page1.has_more).toBe(true)
+    expect(page1.revision).toBe(rev1)
+
+    const counts = await handlers.getTaskCounts(PATH, null)
+    expect(counts.total).toBeGreaterThanOrEqual(page1.total_count)
+    expect(counts.by_status.open).toBe(page1.total_count)
+
+    const summary = await handlers.getTaskSummaries(PATH, ['harbor-9k2.1', 'harbor-9k2.1', 'nonexistent'])
+    expect(summary.tasks.map(t => t.id)).toEqual(['harbor-9k2.1'])
+    expect(summary.missing).toEqual(['nonexistent'])
+
+    const changeSummaries = await handlers.listChangeSummaries(PATH)
+    expect(changeSummaries.beads_error).toBeNull()
+    expect(changeSummaries.changes.length).toBeGreaterThan(5)
+
+    await handlers.createTask(PATH, 'Bump revision', null, 2, null)
+    const rev2 = await handlers.getIssueRevision(PATH)
+    expect(rev2).toBeGreaterThan(rev1)
+  })
 })
