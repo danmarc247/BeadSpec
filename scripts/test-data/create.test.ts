@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createTestData, isProjectBeadsDir, isolatedEnv, removeTestData, stopServer, writeDoltConfig } from './create.ts'
+import { createTestData, isProjectBeadsDir, isolatedEnv, leftoverProcesses, removeTestData, stopServer, writeDoltConfig } from './create.ts'
 import { findProgram } from './tools.ts'
 
 let folder: string
@@ -128,4 +128,19 @@ describe('isProjectBeadsDir', () => {
       expect(isProjectBeadsDir(link, beads)).toBe(true)
     }
   })
+})
+
+describe('leftoverProcesses', () => {
+  it('names a program that still works on the project', async () => {
+    writeFileSync(join(folder, '.beadspec-test-data.json'), '{"backend":"embedded"}')
+    expect(await leftoverProcesses(folder, 0)).toEqual([])
+    const program = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', join(folder, 'home')], { stdio: 'ignore' })
+    try {
+      const left = await leftoverProcesses(folder, 0)
+      expect(left).toHaveLength(1)
+      expect(left[0]).toMatch(new RegExp(`^${program.pid} `))
+    } finally {
+      program.kill()
+    }
+  }, 60_000)
 })

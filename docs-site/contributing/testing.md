@@ -57,6 +57,8 @@ Place unit tests in the same file as the code under test (in a `#[cfg(test)] mod
 
 Use `tempfile` (already a dev dependency) for filesystem fixtures.
 
+The tests in `src-tauri/tests/mcp/` start the real `beadspec-mcp` program and talk to it over stdin and stdout. `cargo test --test mcp` runs those that need no other tools; `bun run test:integration` also runs those in `real.rs`.
+
 ### Frontend
 
 Tests use [Vitest](https://vitest.dev/) and live in `src/**/__tests__/` or alongside their component as `*.test.ts` / `*.test.tsx`.
@@ -187,7 +189,7 @@ The script refuses to overwrite or delete any folder that it did not create or t
 
 ### Backend integration tests
 
-`bun run test:integration` builds and runs `src-tauri/tests/integration.rs` against real disposable projects in both **embedded** and **server** (Dolt) modes, then removes every temporary folder and stops any server or proxy processes.
+`bun run test:integration` builds and runs `src-tauri/tests/integration.rs` and the ignored tests of `src-tauri/tests/mcp/` against real disposable projects in both **embedded** and **server** (Dolt) modes, then removes every temporary folder and stops any server or proxy processes.
 
 Requires `bd`, `dolt`, and `openspec` on `PATH` (when any are missing locally, the script prints a notice and skips; in `CI`, missing tools fail the run). Extra arguments are forwarded to the Rust test binary, for example:
 
