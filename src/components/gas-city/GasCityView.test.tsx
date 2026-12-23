@@ -64,7 +64,7 @@ afterEach(async () => {
 describe('a running city', () => {
   it('says what needs you, what is stuck and who works on what', async () => {
     const calls = await show(running)
-    expect(text()).toContain('2 things need you, 1 agent is working on a bead')
+    expect(text()).toContain('2 things need you, 1 agent is stuck')
     expect(text()).toContain('of 10, with built-in helpers')
     expect(text()).toContain('Need a decision')
     expect(text()).toContain('Rig beta is missing')
@@ -89,7 +89,7 @@ describe('a running city', () => {
   })
 
   it.each([
-    ['Agents', ['worker-1', 'Working', 'Up to 2 sessions at once', 'built-in helpers']],
+    ['Agents', ['worker-1', 'Stuck', 'Up to 2 sessions at once', 'built-in helpers']],
     ['Rigs', ['3 of 3', 'The folder is missing', 'Open now']],
     ['Convoys', ['Login sprint', 'Work on al-ss7']],
     ['Orders', ['Say hello every minute', 'Every minute', 'orders from packs']],

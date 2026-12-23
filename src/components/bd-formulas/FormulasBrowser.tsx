@@ -217,8 +217,8 @@ function ProjectFormulas({ project }: { project: string }) {
           </div>
         ) : bdNotFound ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
-            <div className="w-12 h-12 rounded-full bg-amber-900/30 border border-amber-800/40 flex items-center justify-center">
-              <Icon name="TriangleAlert" size="lg" className="text-amber-400" />
+            <div className="w-12 h-12 rounded-full bg-(--color-warning-subtle) border border-(--color-warning)/40 flex items-center justify-center">
+              <Icon name="TriangleAlert" size="lg" className="text-(--color-warning)" />
             </div>
             <div className="text-center">
               <p className="text-sm font-medium text-(--color-fg)">bd CLI not configured</p>

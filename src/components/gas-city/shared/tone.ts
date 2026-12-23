@@ -1,4 +1,4 @@
-import type { AgentState, CityState } from '../../../bindings'
+import type { AgentRow, AgentState, AttentionItem, CityState } from '../../../bindings'
 import type { IconName } from '../../ui/Icon'
 
 /** Tints that keep readable text in both themes. The meaning is always also in words. */
@@ -30,11 +30,25 @@ export const CITY_STATE: Record<CityState, { label: string; tone: Tone }> = {
   missing: { label: 'Folder missing', tone: 'danger' },
 }
 
-export const AGENT_STATE: Record<AgentState, { label: string; tone: Tone; icon: IconName; help: string }> = {
-  working: { label: 'Working', tone: 'info', icon: 'Zap', help: 'Running, with a bead in progress' },
-  idle: { label: 'Idle', tone: 'success', icon: 'Coffee', help: 'Running, but not working on a bead' },
+/** Gas City calls an agent that claimed a bead and then did nothing "working". */
+export type ShownAgentState = AgentState | 'stuck'
+
+/** The beads that agents hold without getting anywhere. */
+export function stuckBeads(problems: AttentionItem[]): ReadonlySet<string> {
+  return new Set(problems.flatMap(problem => problem.kind === 'claim' && problem.bead ? [problem.bead.id] : []))
+}
+
+export function shownState(agent: Pick<AgentRow, 'state' | 'session'>, stuck: ReadonlySet<string>): ShownAgentState {
+  const bead = agent.session?.active_bead
+  return agent.state === 'working' && bead && stuck.has(bead.id) ? 'stuck' : agent.state
+}
+
+export const AGENT_STATE: Record<ShownAgentState, { label: string; tone: Tone; icon: IconName; help: string }> = {
+  working: { label: 'Working', tone: 'info', icon: 'CirclePlay', help: 'Running, with a bead in progress' },
+  stuck: { label: 'Stuck', tone: 'warning', icon: 'CircleAlert', help: 'It claimed a bead, then did nothing' },
+  idle: { label: 'Idle', tone: 'neutral', icon: 'Circle', help: 'Running, but not working on a bead' },
   stopped: { label: 'Not running', tone: 'neutral', icon: 'CircleDashed', help: 'Gas City starts it when there is work, or it is off' },
-  suspended: { label: 'Paused', tone: 'warning', icon: 'Pause', help: 'Somebody suspended this agent' },
-  quarantined: { label: 'Failing', tone: 'danger', icon: 'TriangleAlert', help: 'It kept failing, so Gas City stopped restarting it' },
+  suspended: { label: 'Paused', tone: 'neutral', icon: 'CirclePause', help: 'Somebody suspended this agent' },
+  quarantined: { label: 'Failing', tone: 'danger', icon: 'CircleX', help: 'It kept failing, so Gas City stopped restarting it' },
   unknown: { label: 'Unknown', tone: 'neutral', icon: 'CircleHelp', help: 'BeadSpec could not read its state' },
 }

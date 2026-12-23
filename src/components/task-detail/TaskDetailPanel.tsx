@@ -219,7 +219,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
 
         <Tabs.Content value="dependencies" className="flex-1 min-h-0 overflow-hidden">
           <ErrorBoundary key="dependencies">
-            <DependenciesTab
+            <DependencyGraphTab
               key={task.id}
               task={task}
               project={project ?? ""}
@@ -412,31 +412,6 @@ function DetailsTab({
       </div>
     </div>
   );
-}
-
-function DependenciesTab({
-  task,
-  project,
-}: {
-  task: TaskDetail;
-  project: string;
-}) {
-  const preview = task.description
-    ? task.description.replace(/[#*_`>[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 150)
-    : null
-
-  return (
-    <div className="flex flex-col h-full">
-      {preview && (
-        <div className="px-5 py-3 border-b border-(--color-border) flex-shrink-0">
-          <p className="text-xs text-(--color-fg-muted) line-clamp-2">{preview}</p>
-        </div>
-      )}
-      <div className="relative flex-1 min-h-0">
-        <DependencyGraphTab task={task} project={project} />
-      </div>
-    </div>
-  )
 }
 
 function formatDate(iso: string): string {

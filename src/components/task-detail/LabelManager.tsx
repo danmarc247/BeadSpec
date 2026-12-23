@@ -3,6 +3,7 @@ import { commands, unwrap } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
 import { useTaskEdit } from '../../hooks/useTaskEdit'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
+import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 
@@ -13,6 +14,8 @@ interface Props {
 
 export function LabelManager({ task, project }: Props) {
   const [adding, setAdding] = useState(false)
+  /** Touch screens have no hover, so there the remove buttons are switched on. */
+  const [editing, setEditing] = useState(false)
   const [newLabel, setNewLabel] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const editTask = useTaskEdit(project, task.id)
@@ -58,23 +61,7 @@ export function LabelManager({ task, project }: Props) {
   return (
     <div className="flex flex-wrap gap-1.5 mt-2 items-center">
       {displayedLabels.map(l => (
-        <span
-          key={l}
-          className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded
-                     bg-(--color-surface-hi) text-(--color-fg-muted) font-mono group"
-        >
-          {l}
-          <Button
-            variant="ghost"
-            size="xs"
-            aria-label={`Remove ${l}`}
-            onClick={() => removeLabel(l)}
-            className="text-(--color-fg-subtle) hover:text-(--color-fg-muted) transition-colors
-                       h-auto border-0 px-0 py-0 leading-none -mr-0.5 opacity-0 group-hover:opacity-100"
-          >
-            <Icon name="X" size="sm" />
-          </Button>
-        </span>
+        <LabelChip key={l} label={l} editing={editing} onRemove={() => void removeLabel(l)} />
       ))}
 
       {adding ? (
@@ -88,8 +75,8 @@ export function LabelManager({ task, project }: Props) {
             if (e.key === 'Escape') { e.preventDefault(); cancelAdd() }
           }}
           placeholder="label…"
-          className="text-xs bg-(--color-surface-hi) text-(--color-fg-muted) px-2 py-0.5 rounded
-                     border border-blue-500 outline-none font-mono w-24"
+          aria-label="New label"
+          className="h-6 w-32 rounded-sm border border-(--color-border-control) bg-transparent px-2 text-xs text-(--color-fg)"
         />
       ) : (
         <Button
@@ -101,6 +88,40 @@ export function LabelManager({ task, project }: Props) {
           + Add label
         </Button>
       )}
+      {displayedLabels.length > 0 && (
+        <Button
+          variant="ghost"
+          size="xs"
+          aria-pressed={editing}
+          onClick={() => setEditing(on => !on)}
+          className="hidden text-xs font-normal pointer-coarse:inline-flex"
+        >
+          {editing ? 'Done' : 'Edit labels'}
+        </Button>
+      )}
     </div>
+  )
+}
+
+/** The remove button lies over the end of the label, so a chip has the same width at rest, on hover and on focus. */
+function LabelChip({ label, editing, onRemove }: { label: string; editing: boolean; onRemove: () => void }) {
+  return (
+    <span className="group relative inline-flex h-6 max-w-full items-center rounded-sm bg-(--color-surface-hi) px-2 text-xs text-(--color-fg-muted)">
+      <span className="truncate" title={label}>{label}</span>
+      <Button
+        variant="ghost"
+        size="xs"
+        aria-label={`Remove ${label}`}
+        onClick={onRemove}
+        className={cn(
+          'h-6 w-6 border-0 bg-(--color-surface-hi) p-0 hover:bg-(--color-surface-active)',
+          editing
+            ? '-mr-2 ml-1'
+            : 'absolute inset-y-0 right-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden',
+        )}
+      >
+        <Icon name="X" size="sm" />
+      </Button>
+    </span>
   )
 }

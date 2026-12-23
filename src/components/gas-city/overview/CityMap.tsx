@@ -6,11 +6,18 @@ import { Skeleton } from '../../ui/Skeleton'
 import { BeadButton } from '../shared/BeadButton'
 import { useCity } from '../shared/cityContext'
 import { useCityNavigation } from '../shared/useCityNavigation'
-import { AGENT_STATE, TONE_TEXT } from '../shared/tone'
+import { AGENT_STATE, TONE_BOX, TONE_TEXT, shownState, type ShownAgentState } from '../shared/tone'
 import { shortName, type District } from './cityMapModel'
 
 /** Who works on what: one block per rig, with its agents inside. */
-export function CityMap({ places, loading, known }: { places: District[]; loading: boolean; known: boolean }) {
+interface CityMapProps {
+  places: District[]
+  stuck: ReadonlySet<string>
+  loading: boolean
+  known: boolean
+}
+
+export function CityMap({ places, stuck, loading, known }: CityMapProps) {
   const title = known ? 'Who is working on what' : 'The agents of this city'
   return (
     <section aria-label={title}>
@@ -19,14 +26,14 @@ export function CityMap({ places, loading, known }: { places: District[]; loadin
         ? <Skeleton className="h-32 w-full" />
         : (
           <div className="grid gap-3 @md:grid-cols-2 @xl:grid-cols-3">
-            {places.map(place => <DistrictCard key={place.rig ?? ''} place={place} known={known} />)}
+            {places.map(place => <DistrictCard key={place.rig ?? ''} place={place} stuck={stuck} known={known} />)}
           </div>
         )}
     </section>
   )
 }
 
-function DistrictCard({ place, known }: { place: District; known: boolean }) {
+function DistrictCard({ place, stuck, known }: { place: District; stuck: ReadonlySet<string>; known: boolean }) {
   const { city } = useCity()
   const { isOpen, openProject } = useCityNavigation()
   const path = place.rig === null ? city.path : place.path
@@ -46,18 +53,18 @@ function DistrictCard({ place, known }: { place: District; known: boolean }) {
       <div className="flex-1 space-y-1.5 px-3 pb-3">
         {!place.exists && <p className="px-1 text-sm text-(--color-fg-muted)">The folder is missing.</p>}
         {place.exists && place.agents.length === 0 && <p className="px-1 text-sm text-(--color-fg-muted)">No agents of its own.</p>}
-        {place.agents.map(agent => <AgentTile key={agent.name} agent={agent} known={known} />)}
+        {place.agents.map(agent => <AgentTile key={agent.name} agent={agent} state={shownState(agent, stuck)} known={known} />)}
         {place.helpers > 0 && <p className="px-1 pt-0.5 text-xs text-(--color-fg-muted)">and {place.helpers} built-in {place.helpers === 1 ? 'helper' : 'helpers'}</p>}
       </div>
     </article>
   )
 }
 
-function AgentTile({ agent, known }: { agent: AgentRow; known: boolean }) {
-  const state = AGENT_STATE[agent.state]
+function AgentTile({ agent, state: shown, known }: { agent: AgentRow; state: ShownAgentState; known: boolean }) {
+  const state = AGENT_STATE[shown]
   const bead = agent.session?.active_bead
   return (
-    <div className={cn('flex items-start gap-2 rounded-md border px-2.5 py-2', bead ? 'border-(--color-info)/40 bg-(--color-info)/10' : 'border-(--color-border) bg-(--color-bg)')}>
+    <div className={cn('flex items-start gap-2 rounded-md border px-2.5 py-2', shown === 'stuck' ? TONE_BOX.warning : bead ? TONE_BOX.info : 'border-(--color-border) bg-(--color-bg)')}>
       <Icon name={state.icon} size="sm" className={cn('mt-0.5 shrink-0', TONE_TEXT[state.tone])} />
       <div className="min-w-0 flex-1 text-sm">
         <div className="flex items-baseline justify-between gap-2">

@@ -10,7 +10,7 @@ import { useRuns } from '../useGasCity'
 const STATUS: Record<string, { label: string; tone: Tone }> = {
   pending: { label: 'Not started', tone: 'neutral' },
   active: { label: 'Running', tone: 'info' },
-  waiting: { label: 'Waiting', tone: 'warning' },
+  waiting: { label: 'Waiting', tone: 'neutral' },
   canceling: { label: 'Stopping', tone: 'neutral' },
   completed: { label: 'Done', tone: 'success' },
   failed: { label: 'Failed', tone: 'danger' },

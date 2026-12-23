@@ -18,7 +18,7 @@ BeadSpec is a Tauri 2.0 desktop application (Rust + React/TypeScript) for managi
 | Backend | Rust (`reqwest`, `specta`, `tauri-specta`, `tokio`) |
 | Frontend | React 19, TypeScript, Vite |
 | State | TanStack Query (server) + Zustand (UI) |
-| UI | Tailwind CSS, TipTap, React Flow / Cytoscape.js |
+| UI | Tailwind CSS, TipTap, React Flow |
 | Shortcuts | `react-hotkeys-hook` (platform-aware Cmd/Ctrl) |
 | IPC | `specta` + `tauri-specta` — auto-generated TS bindings |
 

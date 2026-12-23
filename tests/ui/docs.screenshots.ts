@@ -25,6 +25,12 @@ const openIssue = async (page: Page) => {
 
 const SHOTS: Shot[] = [
   { name: 'task-list', prepare: page => expect(issueRow(page, ISSUE.title)).toBeVisible() },
+  {
+    name: 'start-here',
+    prepare: async page => {
+      await expect(page.getByRole('list', { name: 'Suggestions' }).getByRole('button')).toHaveCount(3)
+    },
+  },
   { name: 'task-detail', prepare: openIssue },
   {
     name: 'task-activity',
@@ -57,7 +63,7 @@ const SHOTS: Shot[] = [
       await openIssue(page)
       await workspaceTabs(page).click({ button: 'right' })
       await page.getByRole('button', { name: 'Split Right' }).click()
-      await page.getByText('Select a task to open').click()
+      await page.getByText('Where do you want to start?').click()
       await issueRow(page, 'Berth reservations v2').click()
       await expect(page.getByRole('tab', { name: 'Dependencies' })).toHaveCount(2)
     },
@@ -151,7 +157,7 @@ const SHOTS: Shot[] = [
     name: 'gas-city',
     prepare: async page => {
       await openView(page, 'Gas City')
-      await expect(page.getByText('2 agents are working on a bead')).toBeVisible()
+      await expect(page.getByText(/1 agent is working on a bead, 1 is stuck$/)).toBeVisible()
       await expect(page.getByText('Order refresh-tide-tables did not succeed')).toBeVisible()
     },
   },
@@ -174,7 +180,7 @@ const SHOTS: Shot[] = [
   {
     name: 'human-queue',
     prepare: async page => {
-      await page.getByRole('button', { name: /decision/ }).click()
+      await page.getByRole('button', { name: /decisions$/ }).click()
       await expect(page.getByText('Options: 30 days, 90 days, or 13 months')).toBeVisible()
     },
   },

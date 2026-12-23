@@ -43,8 +43,8 @@ export function AboutTab() {
           </p>
         </div>
         <figure>
-          <CitySkyline buildings={SAMPLE} height={112} label="Example drawing: four buildings with lit and dark windows" />
-          <figcaption className="mt-1 text-xs text-(--color-fg-muted)">A building is a project. A bright window is an agent at work.</figcaption>
+          <CitySkyline buildings={SAMPLE} height={112} label="Example drawing: four buildings whose windows show what each agent does" />
+          <figcaption className="mt-1 text-xs text-(--color-fg-muted)">A building is a project. A blue window is an agent at work.</figcaption>
         </figure>
       </section>
 
