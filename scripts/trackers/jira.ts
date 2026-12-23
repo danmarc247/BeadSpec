@@ -3,6 +3,8 @@ import type { MockIssue } from './store.ts'
 
 const PRIORITIES = ['Highest', 'High', 'Medium', 'Low', 'Lowest']
 const TYPES: Record<string, string> = { Bug: 'bug', Story: 'feature', Epic: 'epic', Task: 'task', 'Sub-task': 'task' }
+/** Jira sorts the states of every workflow into these three. */
+const CATEGORIES: Record<string, string> = { open: 'new', closed: 'done' }
 const typeName = (type: string) => Object.keys(TYPES).find(name => TYPES[name] === type) ?? 'Task'
 
 const text = (value: string) => ({ type: 'paragraph', content: value ? [{ type: 'text', text: value }] : [] })
@@ -37,7 +39,9 @@ export function jiraApi({ store, origin, pageSize }: ApiContext): TrackerApi {
   const key = (issue: MockIssue) => `${project.key}-${issue.number}`
   const time = (iso: string) => new Date(iso).toISOString().replace('Z', '+0000')
   const error = (status: number, message: string): Reply => ({ status, body: { errorMessages: [message], errors: {} } })
-  const transitions = states.map(({ name }, i) => ({ id: String(10 * (i + 1) + 1), name, to: { id: String(i + 1), name } }))
+  const transitions = states.map(({ name, status }, i) => ({
+    id: String(10 * (i + 1) + 1), name, to: { id: String(i + 1), name, statusCategory: { key: CATEGORIES[status] ?? 'indeterminate' } },
+  }))
 
   function node(issue: MockIssue, version: string) {
     const person = issue.assignee ? store.people[issue.assignee] : null

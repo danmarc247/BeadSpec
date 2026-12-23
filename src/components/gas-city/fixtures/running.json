@@ -56,6 +56,65 @@
     "total": 3,
     "truncated": false
   },
+  "get_city_needs": {
+    "failed": [],
+    "info": {
+      "city_name": "demo-city",
+      "city_path": "/work/demo-city",
+      "needs_details": false,
+      "partial": true,
+      "problems": [
+        "rig beta work ready: reading complete ready projection from cache: bead cache unavailable"
+      ],
+      "source": "api",
+      "state": "running"
+    },
+    "mail": [
+      {
+        "at": "2026-12-23T06:50:03Z",
+        "body": "Another",
+        "from": "mayor",
+        "id": "dc-wisp-cbr",
+        "rig": "demo-city",
+        "subject": "Second"
+      },
+      {
+        "at": "2026-12-23T06:50:01Z",
+        "body": "Approve the login redirect plan?",
+        "from": "mayor",
+        "id": "dc-wisp-14z",
+        "rig": "demo-city",
+        "subject": "Need a decision"
+      }
+    ],
+    "questions": [],
+    "stuck": [
+      {
+        "at": null,
+        "bead": {
+          "id": "al-di9",
+          "issue_type": "feature",
+          "project_path": "/work/alpha",
+          "rig": "alpha",
+          "status": "in_progress",
+          "title": "Refactor session store"
+        },
+        "detail": "It claimed this bead, then did nothing. Gas City restarts it.",
+        "kind": "claim",
+        "target": null,
+        "title": "alpha/worker-1 is not getting started"
+      },
+      {
+        "at": null,
+        "bead": null,
+        "detail": "Folder not found: /work/beta",
+        "kind": "rig",
+        "target": "beta",
+        "title": "Rig beta is missing"
+      }
+    ],
+    "truncated": false
+  },
   "get_city_overview": {
     "agents": {
       "quarantined": 0,

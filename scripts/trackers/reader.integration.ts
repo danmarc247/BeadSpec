@@ -1,0 +1,30 @@
+// Runs src-tauri/tests/trackers.rs, BeadSpec's own reader, against the mock servers.
+import { spawn } from 'node:child_process'
+import { resolve } from 'node:path'
+import { afterAll, beforeAll, expect, it } from 'vitest'
+import { findProgram } from '../test-data/tools.ts'
+import { MOCK_TOKEN, TRACKER_IDS, startMock, type TrackerMock } from './mock.ts'
+
+const cargo = findProgram('cargo')
+if (!cargo && process.env.CI) throw new Error('cargo is not on the PATH')
+
+let mocks: TrackerMock[] = []
+// Small pages: every list of issues needs more than one request.
+beforeAll(async () => { mocks = await Promise.all(TRACKER_IDS.map(id => startMock(id, { pageSize: 4 }))) })
+afterAll(() => Promise.all(mocks.map(mock => mock.close())))
+
+// The first run compiles the app.
+it.skipIf(!cargo)('reads every tracker', { timeout: 1_200_000 }, async () => {
+  const settings = { token: MOCK_TOKEN, ...Object.fromEntries(mocks.map(mock => [mock.id, mock.origin])) }
+  const code = await new Promise<number | null>((done, failed) => {
+    // Without blocking, because the mocks are in this process.
+    const child = spawn(cargo!, ['test', '--test', 'trackers', '--', '--ignored', '--test-threads=1'], {
+      cwd: resolve(import.meta.dirname, '../../src-tauri'),
+      env: { ...process.env, BEADSPEC_TEST_TRACKERS: JSON.stringify(settings) },
+      stdio: ['ignore', 'inherit', 'inherit'],
+    })
+    child.on('error', failed)
+    child.on('close', done)
+  })
+  expect(code).toBe(0)
+})

@@ -97,6 +97,12 @@ pub(crate) async fn known_project_path(path: &str, data_dir: &std::path::Path) -
     project.map(|project| project.path)
 }
 
+/// Lets the tests of the skill check the tools it names.
+#[cfg(test)]
+pub(crate) fn has_tool(name: &str) -> bool {
+    tools::find(name).is_some()
+}
+
 /// Everything the tools share.
 struct Server {
     read_only: bool,

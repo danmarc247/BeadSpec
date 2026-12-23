@@ -16,6 +16,8 @@ case "$1 $2" in
 esac
 
 if [ -f "$data/$kind.delay" ]; then sleep "$(cat "$data/$kind.delay")"; fi
+# What `show` answers after a command that failed half-way.
+if [ -f "$data/$kind.failed-show" ]; then mv "$data/$kind.failed-show" "$data/show"; fi
 if [ -f "$data/$kind.error" ]; then cat "$data/$kind.error" >&2; exit 1; fi
 
 if [ "$kind" = events ]; then
@@ -23,5 +25,7 @@ if [ "$kind" = events ]; then
     tail -n "+$(($4 + 1))" "$data/events" | head -n "$6"
     exit 0
 fi
+# What `show` answers once this command has been carried out.
+if [ -f "$data/$kind.then-show" ]; then mv "$data/$kind.then-show" "$data/show"; fi
 if [ ! -f "$data/$kind" ]; then echo "fake bd has no answer for: $*" >&2; exit 1; fi
 cat "$data/$kind"

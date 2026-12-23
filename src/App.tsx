@@ -4,6 +4,7 @@ import { HashStateProvider } from './contexts/HashStateContext'
 import { AppLayout } from './components/layout'
 import { DensityProvider } from './contexts/DensityContext'
 import { ToastContainer } from './components/ui/Toast'
+import { FinishedWorkNotifier } from './components/notifications/FinishedWorkNotifier'
 import { TauriSyncProvider } from './components/TauriSyncProvider'
 import { ActionKeys } from './components/actions/ActionKeys'
 import { ChangeDialog } from './components/actions/ChangeDialog'
@@ -16,6 +17,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { RecoveryDialog } from './components/recovery/RecoveryDialog'
 import { ConnectingOverlay } from './components/ConnectingOverlay'
 import { SettingsProvider } from './contexts/SettingsContext'
+import { TrackerSetup } from './components/trackers/TrackerSetup'
 import { SettingsDialog } from './components/settings/SettingsDialog'
 import { TestDataBadge } from './components/TestDataBadge'
 import { AppTooltipProvider } from './components/ui/Tooltip'
@@ -43,6 +45,7 @@ export default function App() {
                 <AppLayout />
               </ErrorBoundary>
             </HelpDock>
+            <FinishedWorkNotifier />
             <ToastContainer />
             <TrayPopover />
             <CommandPalette />
@@ -53,6 +56,7 @@ export default function App() {
             <RecoveryDialog />
             <SettingsDialog />
             <LearnDialog />
+            <TrackerSetup />
             <TestDataBadge />
           </DensityProvider>
         </HashStateProvider>

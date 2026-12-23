@@ -73,7 +73,7 @@ describe('openPreview', () => {
       .filter(({ text }) => /\bopen(Preview|Pinned)\b/.test(text))
       .map(({ path }) => path)
       .sort()
-    expect(direct).toEqual(['hooks/useOpenTask.ts', 'stores/workspace.ts', 'stores/workspacePersist.ts'])
+    expect(direct).toEqual(['hooks/useOpenTask.ts', 'sample/handle.ts', 'stores/workspace.ts', 'stores/workspacePersist.ts'])
   })
 })
 

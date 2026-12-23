@@ -7,6 +7,10 @@ import type { Action, Audience, SimpleAction } from './types'
 
 const VIEW_ACTIONS: Record<TopLevelView, { label: string | Record<Audience, string>; icon: IconName; keywords: string }> = {
   all: { label: 'All issues', icon: 'List', keywords: 'tasks list everything documents' },
+  'needs-you': {
+    label: { manager: 'Needs you: decisions, questions and stuck work', developer: 'Needs you: questions, stuck and unfinished work' },
+    icon: 'Inbox', keywords: 'decisions human answer waiting put off replies',
+  },
   focus: { label: 'Focus view: issues assigned to me', icon: 'User', keywords: 'mine my tasks urgent' },
   ready: { label: 'Ready to start: issues nothing blocks', icon: 'CirclePlay', keywords: 'next unblocked' },
   progress: { label: 'Progress: plans, finished work and active work', icon: 'ChartNoAxesColumn', keywords: 'burndown status report' },
@@ -16,6 +20,7 @@ const VIEW_ACTIONS: Record<TopLevelView, { label: string | Record<Audience, stri
   memory: { label: 'Memory: what agents noted', icon: 'Brain', keywords: 'ruflo' },
   changes: { label: { manager: 'Plans in OpenSpec', developer: 'OpenSpec: changes and specs' }, icon: 'FileText', keywords: 'openspec proposal spec' },
   gascity: { label: 'Gas City: teams of agents', icon: 'Building2', keywords: 'rigs agents' },
+  tracker: { label: 'Issue tracker: which outside issue belongs to which bead', icon: 'Link', keywords: 'linear jira github gitlab mapping' },
 }
 
 const VIEWS: SimpleAction[] = ALL_VIEWS.map(({ id, feature }) => ({
@@ -89,5 +94,6 @@ export const APP_ACTIONS: readonly Action[] = [
   ...(isSample() ? [] : [{ id: 'app.learn', group: 'app', label: 'Learn', icon: 'GraduationCap', level: 'A', undo: 'nothing', keywords: 'introduction tutorial tools explain how beads openspec gas city work together', run: ({ services }) => services.openLearn() } satisfies Action]),
   { id: 'app.shortcuts', group: 'app', label: 'Keyboard shortcuts', icon: 'Keyboard', level: 'A', undo: 'nothing', keywords: 'keys help', run: ({ services }) => services.openShortcuts() },
   { id: 'app.settings', group: 'app', label: 'Settings', icon: 'Settings', shortcut: 'settings', level: 'A', undo: 'nothing', keywords: 'preferences options', run: ({ services }) => services.openSettings() },
+  { id: 'app.codingAgents', group: 'app', label: 'Set up coding agents', icon: 'Bot', level: 'A', undo: 'nothing', keywords: 'claude codex opencode antigravity pi mcp skill', run: ({ services }) => services.openSettingsPage('agents') },
   ...SETTINGS,
 ]

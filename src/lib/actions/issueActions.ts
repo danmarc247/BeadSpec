@@ -1,5 +1,5 @@
 import type { IssueChange } from '../../bindings'
-import { dayAfter, willChange, type IssueInfo } from '../issueChanges'
+import { dayAfter, putOffDays, willChange, type IssueInfo } from '../issueChanges'
 import { formatDay } from '../format/date'
 import { PRIORITIES, priorityLabel } from '../priority'
 import { isGitContextLabel } from '../../stores/moduleSettings'
@@ -95,14 +95,8 @@ const putOff: ChoiceAction = {
   keywords: 'defer snooze later postpone date put off',
   applies: some,
   unavailable: whileOpen,
-  options: ({ today }) => {
-    // Sunday is 0, so this is the Monday after today, never today itself.
-    const toMonday = ((8 - today.getDay()) % 7) || 7
-    return ([['Tomorrow', 1], ['Next Monday', toMonday], ['In two weeks', 14], ['In a month', 30]] as const).map(([name, days]) => {
-      const until = dayAfter(today, days)
-      return { id: name, label: `${name}, ${formatDay(until)}`, change: { kind: 'put_off', until } }
-    })
-  },
+  options: ({ today }) => putOffDays(today).map(({ name, until }) =>
+    ({ id: name, label: `${name}, ${formatDay(until)}`, change: { kind: 'put_off', until } })),
   typed: {
     placeholder: 'Another date, as 2027-01-31',
     parse: (text, { today }) => {

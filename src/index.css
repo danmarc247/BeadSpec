@@ -95,6 +95,28 @@
   color-scheme: dark;
 }
 
+/* OLED black: the dark theme on pure black. Only what differs is named here. */
+[data-theme="oled"] {
+  --color-bg: #000000;
+  --color-surface: #08090b;
+  --color-surface-hi: #14161a;
+  --color-surface-active: #1f2227;
+  --color-surface-raised: #0f1114;
+  --color-border: #1b1e23;
+  --color-border-strong: #30353d;
+  --color-accent-subtle: #141d2c;
+  --color-info-subtle: #0f1826;
+  --color-success-subtle: #0c1a12;
+  --color-warning-subtle: #1f180c;
+  --color-danger-subtle: #231313;
+  --color-scrim: rgb(0 0 0 / 0.74);
+  --color-chart-rest: #1f2227;
+  /* A shadow does not show on black, so the edge has to. */
+  --shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-popover: 0 0 0 1px rgb(255 255 255 / 0.13), 0 12px 32px rgb(0 0 0 / 0.8);
+  --shadow-dialog: 0 0 0 1px rgb(255 255 255 / 0.13), 0 24px 72px rgb(0 0 0 / 0.9);
+}
+
 [data-theme="light"] {
   --color-bg: #f2f4f7;
   --color-surface: #ffffff;
@@ -137,6 +159,52 @@
   --shadow-panel: 0 1px 2px rgb(26 29 34 / 0.05), 0 0 0 1px rgb(26 29 34 / 0.04);
   --shadow-popover: 0 0 0 1px rgb(26 29 34 / 0.07), 0 12px 32px rgb(26 29 34 / 0.14);
   --shadow-dialog: 0 0 0 1px rgb(26 29 34 / 0.06), 0 24px 72px rgb(26 29 34 / 0.22);
+  color-scheme: light;
+}
+
+/* Cream: a light theme on warm paper, softer than white */
+[data-theme="cream"] {
+  --color-bg: #f3ecdf;
+  --color-surface: #fcf8ef;
+  --color-surface-hi: #ebe2d1;
+  --color-surface-active: #e0d5c0;
+  --color-surface-raised: #fffcf5;
+  --color-surface-overlay: var(--color-surface-raised);
+  --color-border: #e5dbc8;
+  --color-border-strong: #cdc1ab;
+  --color-border-control: #7a705d;
+  --color-fg: #29241b;
+  --color-fg-muted: #4d4537;
+  --color-fg-subtle: #5c5344;
+  --color-fg-faint: #8a7f6b;
+  --color-accent: #3a5a84;
+  --color-accent-hover: #2d4a70;
+  --color-accent-fg: #ffffff;
+  --color-accent-text: #2f527f;
+  --color-accent-subtle: #dfe4e6;
+  --color-accent-border: #a9b8c6;
+  --color-info: #3c659f;
+  --color-info-fg: #274b80;
+  --color-info-subtle: #e3e8ea;
+  --color-success: #2f754a;
+  --color-success-fg: #205636;
+  --color-success-subtle: #e2ecd9;
+  --color-warning: #97600f;
+  --color-warning-fg: #6e450b;
+  --color-warning-subtle: #f8e6c4;
+  --color-danger: #b83a33;
+  --color-danger-fg: #8f2722;
+  --color-danger-subtle: #f8e2d9;
+  --color-danger-solid: #ab312b;
+  --color-danger-solid-fg: #ffffff;
+  --color-scrim: rgb(41 36 27 / 0.38);
+  --color-chart-done: #468459;
+  --color-chart-active: #4a74b0;
+  --color-chart-stuck: #ab6f1b;
+  --color-chart-rest: #e0d5c0;
+  --shadow-panel: 0 1px 2px rgb(68 54 27 / 0.06), 0 0 0 1px rgb(68 54 27 / 0.05);
+  --shadow-popover: 0 0 0 1px rgb(68 54 27 / 0.09), 0 12px 32px rgb(68 54 27 / 0.16);
+  --shadow-dialog: 0 0 0 1px rgb(68 54 27 / 0.08), 0 24px 72px rgb(68 54 27 / 0.24);
   color-scheme: light;
 }
 
@@ -272,7 +340,8 @@
   --color-accent-border: #2e4b83;
 }
 
-[data-theme="light"] .progress-now {
+[data-theme="light"] .progress-now,
+[data-theme="cream"] .progress-now {
   --color-accent: #285cc2;
   --color-accent-hover: #1649ae;
   --color-accent-fg: #ffffff;

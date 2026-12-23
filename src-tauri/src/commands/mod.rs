@@ -1,9 +1,11 @@
+pub mod agents;
 pub mod app;
 pub mod bd_mol;
 pub mod external;
 pub mod gascity;
 pub mod gitnexus;
 pub mod issue_changes;
+pub mod needs_you;
 pub mod openspec;
 pub mod openspec_validate_history;
 pub mod progress;
@@ -16,5 +18,6 @@ pub mod ruflo_sessions;
 pub mod spec_review;
 pub mod tools;
 pub mod traceability;
+pub mod trackers;
 pub mod workers;
 pub mod write;

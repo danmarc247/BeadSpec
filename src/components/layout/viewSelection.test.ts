@@ -57,7 +57,7 @@ describe('getVisibleViews & resolveBestView', () => {
     expect(ids).not.toContain('changes')
     expect(ids).not.toContain('gascity')
     expect(ids).not.toContain('processes')
-    expect(ids).toEqual(['all', 'focus', 'ready', 'progress', 'health', 'activity'])
+    expect(ids).toEqual(['needs-you', 'all', 'focus', 'ready', 'progress', 'health', 'activity'])
   })
 
   it('hides Beads-only views in OpenSpec-only workspaces and lands on OpenSpec', () => {
@@ -70,7 +70,7 @@ describe('getVisibleViews & resolveBestView', () => {
       capabilities: OPENSPEC_ONLY,
     })
     const ids = views.map(v => v.id)
-    expect(ids).toEqual(['progress', 'activity', 'changes'])
+    expect(ids).toEqual(['needs-you', 'progress', 'activity', 'changes'])
     expect(resolveBestView(views, { capabilities: OPENSPEC_ONLY, role: 'developer' })).toBe('changes')
   })
 
@@ -84,7 +84,7 @@ describe('getVisibleViews & resolveBestView', () => {
       capabilities: GASCITY_ONLY,
     })
     const ids = views.map(v => v.id)
-    expect(ids).toEqual(['activity', 'gascity'])
+    expect(ids).toEqual(['needs-you', 'activity', 'gascity'])
     expect(resolveBestView(views, { capabilities: GASCITY_ONLY, role: 'developer' })).toBe('gascity')
   })
 

@@ -150,11 +150,13 @@ describe('semantic palettes and tone mapping', () => {
     }
   })
 
-  it('achieves WCAG AA >= 4.5:1 text contrast for EVERY status, label, priority, risk, outcome, and filter palette in BOTH light and dark themes', () => {
+  it('achieves WCAG AA >= 4.5:1 text contrast for EVERY status, label, priority, risk, outcome, and filter palette in every theme', () => {
     const css = readFileSync(join(process.cwd(), 'src/index.css'), 'utf8')
     const themes = {
       dark: parseThemeTokens(css, '@theme'),
+      oled: { ...parseThemeTokens(css, '@theme'), ...parseThemeTokens(css, '[data-theme="oled"]') },
       light: parseThemeTokens(css, '[data-theme="light"]'),
+      cream: parseThemeTokens(css, '[data-theme="cream"]'),
     } as const
 
     const namedPalettes: Array<[string, Record<string, PaletteClassSet>]> = [
@@ -167,7 +169,7 @@ describe('semantic palettes and tone mapping', () => {
     ]
 
     const failures: string[] = []
-    for (const themeName of ['light', 'dark'] as const) {
+    for (const themeName of ['dark', 'oled', 'light', 'cream'] as const) {
       const tokens = themes[themeName]
       for (const [group, entries] of namedPalettes) {
         for (const [key, set] of Object.entries(entries)) {

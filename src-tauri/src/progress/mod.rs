@@ -33,7 +33,7 @@ const MAX_QUIET_PER_PIECE: usize = 5;
 const MAX_ACTIVE_PER_PIECE: usize = 10;
 const MAX_ACTIVE_GLOBAL: usize = 40;
 const MAX_DROPPED_NOTES: usize = 100;
-const QUIET_THRESHOLD_DAYS: u32 = 7;
+pub(crate) const QUIET_THRESHOLD_DAYS: u32 = 7;
 const LATE_ADD_DAYS_MS: f64 = 7.0 * 86_400_000.0;
 const MS_PER_DAY: f64 = 86_400_000.0;
 
@@ -260,7 +260,7 @@ pub fn humanize_slug(slug: &str) -> String {
 }
 
 /// Parse an RFC 3339 timestamp into epoch milliseconds.
-fn parse_ts_ms(ts: &str) -> Option<f64> {
+pub(crate) fn parse_ts_ms(ts: &str) -> Option<f64> {
     DateTime::parse_from_rfc3339(ts)
         .ok()
         .map(|dt| dt.timestamp_millis() as f64)
