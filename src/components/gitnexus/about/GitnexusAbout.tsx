@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { GITNEXUS_HELP, GITNEXUS_LICENCE } from '../../../lib/help/content/gitnexus'
+import { Flow } from '../../explainer/Flow'
 import { DiagramArrow, FactList } from '../../explainer/parts'
 import { HelpLink } from '../../help/HelpLink'
 import { Button } from '../../ui/Button'
@@ -97,15 +98,15 @@ function Example() {
       <p className="mb-3 max-w-2xl text-sm text-(--color-fg-muted)">
         Harbor is a small invented app for a marina. This function saves a reservation for a berth.
       </p>
-      <div className="grid items-center gap-3 @sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
+      <Flow className="grid items-center gap-3 @sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
         <Column title="You change" functions={[EXAMPLE.target]} changed />
         {EXAMPLE.callers.map((functions, step) => (
           <Fragment key={DISTANCE[step]}>
-            <DiagramArrow>used by</DiagramArrow>
+            <DiagramArrow step={step}>used by</DiagramArrow>
             <Column title={DISTANCE[step]} functions={functions} />
           </Fragment>
         ))}
-      </div>
+      </Flow>
       <div className="mt-3 max-w-2xl space-y-2 text-sm leading-6">
         <p>
           <strong className="font-semibold">{count} functions, low risk.</strong>{' '}

@@ -2,8 +2,8 @@
 import type { Gap, Picture, Setup, StoryStep } from './togetherTypes'
 
 export const INTRO = {
-  manager: 'BeadSpec shows the data of separate tools in one window. Each tool keeps its own data and knows little about the others. You don’t need everything: Beads alone is enough to track work. Add OpenSpec for written plans, and Gas City to have several agents running at once.',
-  developer: 'BeadSpec shows the data of separate tools in one window and runs their commands for you. Each tool keeps its own data and works without BeadSpec. You don’t need everything: Beads alone is enough to track work. Add OpenSpec for written plans, and Gas City to have several agents running at once.',
+  manager: 'BeadSpec shows the data of separate tools in one window. Each tool keeps its own data and knows little about the others. You don’t need everything: Beads, the list of work, is enough to start. Add OpenSpec for written plans, and Gas City to have several coding agents running at once.',
+  developer: 'BeadSpec shows the data of separate tools in one window and runs their commands for you. Each tool keeps its own data and works without BeadSpec. You don’t need everything: Beads, the list of work, is enough to start. Add OpenSpec for written plans, and Gas City to have several coding agents running at once.',
 } as const
 
 export const SETUPS: readonly Setup[] = [
@@ -84,7 +84,7 @@ export const STEPS: readonly StoryStep[] = [
     title: 'Turn tasks into issues',
     text: {
       manager: 'With “Import to Beads”, BeadSpec creates one issue for each open task of the plan. Ours is {issue}. Then somebody adds which issue waits for which, because the import does not do that.',
-      developer: 'With **Import to Beads**, BeadSpec creates an epic for the change and one issue for each open numbered task. Task 1.2 becomes `{issue}`. The import does not know which task waits for which. You add that yourself, for example with `bd dep add`.',
+      developer: 'With **Import to Beads**, BeadSpec creates an epic (one issue that holds the whole change together) and one issue for each open numbered task. Task 1.2 becomes `{issue}`. The import does not know which task waits for which. You add that yourself, for example with `bd dep add`.',
     },
     truth: { keeper: 'beads', text: 'From here on Beads, for who does it and how far it is. OpenSpec still holds what was agreed.' },
     passed: {
@@ -118,7 +118,7 @@ export const STEPS: readonly StoryStep[] = [
     title: 'Hand it to an agent',
     text: {
       manager: 'A developer hands {issue} to an agent in Gas City. The agent becomes its owner and starts. If it has a question, it sends a message and may wait for the answer.',
-      developer: 'You run `gc sling <agent> {issue}`. Gas City starts a session if none is free, and the agent claims the issue. If it has a question, it sends mail to `human` and may wait for the answer.',
+      developer: 'You run `gc sling <agent> {issue}`. Gas City starts a session if none is free, and the agent claims the issue. If it has a question, it sends mail to `human`, which means you, and may wait for the answer.',
     },
     truth: { keeper: 'beads', text: 'Beads, for who has the issue. If the agent stops, the issue is still there for another one.' },
     passed: {
@@ -176,7 +176,7 @@ export const STEPS: readonly StoryStep[] = [
       how: 'copied',
       text: {
         manager: 'BeadSpec ticks the matching task in the plan while the project is open. This works in one direction only.',
-        developer: 'BeadSpec ticks task 1.2 in `tasks.md` while the project is open in it. This works in one direction only, and not for SSH projects.',
+        developer: 'BeadSpec ticks task 1.2 in `tasks.md` while the project is open in it. This works in one direction only, and not for projects that you open over SSH.',
       },
     },
   },
@@ -275,13 +275,22 @@ export const PICTURE = {
   openspec: { name: 'OpenSpec', question: 'What should the software do?' },
   beads: { name: 'Beads', question: 'What is to do, who has it, and is it finished?' },
   code: { name: { manager: 'The software', developer: 'The code, in Git' }, question: 'What does the software really do?' },
-  import: { manager: 'Task titles, copied once', developer: 'Task titles, copied once by **Import to Beads**' },
-  tick: { manager: 'A tick when the issue is closed', developer: 'A tick in `tasks.md` when the issue is closed' },
-  link: { manager: 'Linked by the ID of the issue', developer: 'Linked by the issue ID in the commit message' },
+  import: {
+    manager: '**By hand, once:** task 1.2 becomes the issue harbor-9k2.2',
+    developer: '**By hand, once:** **Import to Beads** makes task 1.2 the issue `harbor-9k2.2`',
+  },
+  tick: {
+    manager: '**By itself:** BeadSpec ticks task 1.2 when harbor-9k2.2 is closed',
+    developer: '**By itself:** BeadSpec ticks task 1.2 in `tasks.md` when `harbor-9k2.2` is closed',
+  },
+  link: {
+    manager: '**By hand:** whoever saves the work names the issue. **By itself:** BeadSpec shows the work next to it',
+    developer: '**By hand:** the commit message names the issue. **By itself:** BeadSpec lists the commit there',
+  },
   workers: {
     beads: 'People and coding agents take issues, do the work and close the issues.',
     openspec: 'People and coding agents read the plan, take issues, do the work and close the issues.',
-    'gas-city': 'Gas City hands issues to its agents. They do the work and close the issues. People check the result.',
+    'gas-city': 'Somebody hands an issue to Gas City. It starts an agent, which does the work and closes the issue. People check the result.',
   },
   beadspec: 'BeadSpec shows all of this in one window',
 } as const satisfies Picture

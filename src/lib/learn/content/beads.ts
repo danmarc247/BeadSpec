@@ -18,8 +18,8 @@ export const beads: Introduction = {
       id: 'issue',
       title: 'An issue is one piece of work',
       text: {
-        manager: 'Beads calls it a **bead**. Read the line under the title. This issue is **in progress**. Its priority is **P0**, the highest of P0 to P4. Maya has it.',
-        developer: 'An issue, or **bead**, is one record in the Beads database. The line under the title holds its status, its priority from P0 (highest) to P4, who has it, and its type. In the ID `harbor-9k2.2`, `harbor-9k2` is the epic it belongs to.',
+        manager: 'Beads is the list of work. It calls an issue a **bead**. Read the line under the title. This issue is **in progress**. Its priority is **P0**, the highest of P0 to P4. Maya has it.',
+        developer: 'An issue, or **bead**, is one record in the Beads database. The line under the title holds its status, its priority from P0 (highest) to P4, who has it, and its type. It is part of `harbor-9k2`, an **epic**: a larger issue that holds others together.',
       },
       task: 'In the list on the left, open **Tide table import drops the last row of each file**.',
       done: 'This one is P0 as well, but there is no name in the line under the title. Nobody has taken it yet.',

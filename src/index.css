@@ -412,6 +412,100 @@
   }
 }
 
+/* An arrow between two parts of a picture (components/explainer/Flow.tsx). The rail, the heads and the
+   dot take their place from these variables, so one line can point down or to the right. */
+@utility flow-down {
+  --flow-x: 0%;
+  --flow-y: 100%;
+  --flow-turn: 135deg;
+  --flow-rail: 0 calc(50% - 0.5px);
+  --flow-at-end: auto auto 0 50%;
+  --flow-at-start: 0 auto auto 50%;
+  position: relative;
+  display: block;
+  flex: none;
+  width: 0.75rem;
+  height: auto;
+  min-height: 2rem;
+}
+
+@utility flow-right {
+  --flow-x: 100%;
+  --flow-y: 0%;
+  --flow-turn: 45deg;
+  --flow-rail: calc(50% - 0.5px) 0;
+  --flow-at-end: 50% 0 auto auto;
+  --flow-at-start: 50% auto auto 0;
+  position: relative;
+  display: block;
+  width: auto;
+  height: 0.75rem;
+  min-height: 0;
+}
+
+.flow-rail {
+  position: absolute;
+  inset: var(--flow-rail);
+  background: var(--color-accent-border);
+}
+
+.flow-head {
+  position: absolute;
+  inset: var(--flow-at-end);
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin: -0.21875rem;
+  border: solid var(--color-accent-text);
+  border-width: 1.5px 1.5px 0 0;
+  rotate: var(--flow-turn);
+}
+
+.flow-head[data-way='back'] {
+  inset: var(--flow-at-start);
+  rotate: calc(var(--flow-turn) + 180deg);
+}
+
+/* As long as the line, with the dot at its far end. Only transform and opacity change. */
+.flow-dot {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.flow-dot::after {
+  content: '';
+  position: absolute;
+  inset: var(--flow-at-end);
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin: -0.21875rem;
+  border-radius: 50%;
+  background: var(--color-accent-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flow-dot {
+    display: block;
+    animation: flow-along 1s calc(0.25s + var(--flow-step) * 1.2s) cubic-bezier(0.45, 0, 0.55, 1) both;
+  }
+  .flow-dot[data-way='back'] {
+    animation-name: flow-back;
+  }
+}
+
+@keyframes flow-along {
+  0% { opacity: 0; transform: translate(calc(var(--flow-x) * -1), calc(var(--flow-y) * -1)); }
+  15%, 85% { opacity: 1; }
+  100% { opacity: 0; transform: none; }
+}
+
+@keyframes flow-back {
+  0% { opacity: 0; transform: none; }
+  15%, 85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--flow-x) * -1), calc(var(--flow-y) * -1)); }
+}
+
 @media print {
   :root,
   [data-theme] {

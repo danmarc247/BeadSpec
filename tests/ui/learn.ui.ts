@@ -175,6 +175,55 @@ test('each tool view opens its introduction', async ({ page, openDemo }) => {
   }
 })
 
+/** Opens the picture of how the tools work together and gives its lines and moving dots. */
+async function openPicture(page: Page) {
+  await page.getByRole('button', { name: 'Learn what each tool does' }).click()
+  await learn(page).getByRole('button', { name: 'Developer' }).click()
+  await learn(page).getByRole('button', { name: 'How they work together' }).click()
+  await expect(learn(page).locator('[data-flow]')).toHaveCount(3)
+  return learn(page).locator('.flow-dot')
+}
+
+test('the arrows of the picture move once, in the direction of the work, and again when asked', async ({ page, openDemo }) => {
+  await openDemo()
+  const dots = await openPicture(page)
+  await expect(dots).not.toHaveCount(0)
+  // Where each dot is a little after its start and before its end, and when the last one ends.
+  const moves = await dots.evaluateAll(elements => elements.map(element => {
+    const [animation] = element.getAnimations()
+    const { delay = 0, duration = 0 } = animation.effect!.getTiming()
+    const at = (share: number) => {
+      animation.pause()
+      animation.currentTime = Number(delay) + Number(duration) * share
+      return element.getBoundingClientRect().right
+    }
+    const move = { way: element.getAttribute('data-way'), right: at(0.8) > at(0.2), end: Number(delay) + Number(duration) }
+    animation.play()
+    return move
+  }))
+  expect(moves.length).toBeGreaterThan(0)
+  for (const { way, right, end } of moves) {
+    expect(right).toBe(way === 'forward')
+    expect(end).toBeLessThan(5000)
+  }
+  await expect(dots).toHaveCount(0)
+
+  await learn(page).getByRole('button', { name: 'With Gas City' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(dots).toHaveCount(4)
+  await learn(page).getByRole('button', { name: 'What does not happen by itself' }).click()
+  await expect(dots).toHaveCount(0)
+})
+
+test('nothing moves when the system asks for less motion', async ({ page, openDemo }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openDemo()
+  const dots = await openPicture(page)
+  await expect(dots).toHaveCount(4)
+  for (const dot of await dots.all()) await expect(dot).toBeHidden()
+  await expect(learn(page).locator('.flow-head').first()).toBeVisible()
+})
+
 for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
   test(`the Learn page is readable in ${theme} and fits 720 px`, async ({ page, openDemo }) => {
     await page.setViewportSize({ width: 720, height: 900 })

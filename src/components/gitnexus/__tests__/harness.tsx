@@ -53,6 +53,7 @@ export async function renderApp(ui: ReactNode, handlers: Record<string, Handler>
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(800)
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width)
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
   mockWindows('main')
   mockIPC((command, payload) => {
     const args = (payload ?? {}) as Args

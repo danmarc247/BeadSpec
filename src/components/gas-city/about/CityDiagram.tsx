@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Flow } from '../../explainer/Flow'
 import { DiagramArrow, DiagramBox, DiagramCaption, DiagramPart, DiagramStep } from '../../explainer/parts'
 import type { IconName } from '../../ui/Icon'
 import { findTerm, type TermId } from './glossary'
@@ -22,7 +23,7 @@ export function CityDiagram() {
   const { term, meaning } = findTerm(selected)
   return (
     <figure className="rounded-lg border border-(--color-border) bg-(--color-surface) p-4">
-      <div className="flex flex-col gap-2">
+      <Flow className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2 text-xs text-(--color-fg-muted)">
           {part('supervisor')} keeps all your cities running
         </div>
@@ -38,9 +39,9 @@ export function CityDiagram() {
                 <DiagramStep part={part('bead')} active={selected === 'bead'}>
                   <span className="font-mono text-2xs text-(--color-fg-muted)">shop-12</span> Fix the login page
                 </DiagramStep>
-                <DiagramArrow>claimed by</DiagramArrow>
+                <DiagramArrow step={0}>claimed by</DiagramArrow>
                 <DiagramStep part={part('agent')} active={selected === 'agent'}>worker, uses a coding tool such as Claude Code</DiagramStep>
-                <DiagramArrow>runs as</DiagramArrow>
+                <DiagramArrow step={1}>runs as</DiagramArrow>
                 <DiagramStep part={part('session')} active={selected === 'session'}>a terminal that edits the code</DiagramStep>
               </div>
             </DiagramBox>
@@ -50,7 +51,7 @@ export function CityDiagram() {
             </DiagramBox>
           </div>
         </DiagramBox>
-      </div>
+      </Flow>
       <DiagramCaption icon={PARTS[selected]!} name={term}>{meaning}</DiagramCaption>
     </figure>
   )

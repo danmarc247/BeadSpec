@@ -2,7 +2,7 @@
 
 # What each tool does and how they work together
 
-BeadSpec shows the data of separate tools in one window and runs their commands for you. Each tool keeps its own data and works without BeadSpec. You don’t need everything: Beads alone is enough to track work. Add OpenSpec for written plans, and Gas City to have several agents running at once.
+BeadSpec shows the data of separate tools in one window and runs their commands for you. Each tool keeps its own data and works without BeadSpec. You don’t need everything: Beads, the list of work, is enough to start. Add OpenSpec for written plans, and Gas City to have several coding agents running at once.
 
 The same page is in BeadSpec under **Learn**, where project managers get their own wording.
 
@@ -10,11 +10,11 @@ The same page is in BeadSpec under **Learn**, where project managers get their o
 
 | Tool | What it does | What it stores, and where |
 |---|---|---|
-| Beads | Tracks issues, also called beads: what needs doing, who has it, and what blocks it. | A Dolt database, normally in the project’s `.beads` folder. It is the truth about the state of the work. Git ignores the database; `bd dolt push` sends it to others, once a Dolt remote is set up. |
-| OpenSpec | Holds written plans, called changes: why something changes, what the result must do, and a task list. | Markdown files in the project’s `openspec` folder, which you commit. Plans are in `openspec/changes/`, and what holds today is in `openspec/specs/`. They are the truth about what should be built. |
+| Beads | Tracks issues, also called beads. Each is one piece of work: what to do, who has it, what blocks it. | A Dolt database (Dolt keeps versions of data, as Git does of files), normally in the project’s `.beads` folder. It is the truth about the state of the work. Git ignores the database; `bd dolt push` sends it to others, once a Dolt remote is set up. |
+| OpenSpec | Holds written plans, called changes: why something changes, what the result must do, and a task list. | Markdown files in the project’s `openspec` folder, which you commit. Plans are in `openspec/changes/`. The specs in `openspec/specs/` say what the software must do today. They are the truth about what should be built. |
 | Coding agents (Claude Code, Codex and others) | Write the code. An AI model reads and edits your files and runs commands. | Code in your repository, plus their own settings and session history, usually in your home folder, such as `~/.claude` or `~/.codex`. |
 | Gas City | Starts several coding agents, gives them beads, and starts them again when they fail. | Its configuration, in a folder of its own called a city. Messages, sessions and groups of issues (convoys) are entries in Beads. Each project in the city, called a rig, keeps its own list of issues. |
-| GitNexus | Reads the code and maps what calls what, so that you can see what a change may affect. | A local index in the project’s `.gitnexus` folder, with copies of your source text. Git ignores it. The index describes one commit and is out of date after new ones, until you update it. |
+| GitNexus | Reads the code and maps what calls what, so that you can see what a change may affect. | An index, the map of your code, in the project’s `.gitnexus` folder. It also holds copies of your source text, and Git ignores it. It describes one commit and is out of date after new ones, until you update it. |
 | Ruflo | Keeps notes that agents save for later sessions. | A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec’s Memory view shows the notes of the open project. |
 | Linear, Jira, GitHub and GitLab | Hold issues that the team tracks elsewhere. | Their own servers. `bd` can copy issues in both directions. Each copy in Beads names its original in the field `external_ref`. |
 | T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber | A place to run and watch coding agents. | Their own sessions. Issues and plans stay in the project. |
@@ -52,7 +52,7 @@ You start one in the project folder and give it an issue, for example “Do harb
 
 You hand an issue to an agent with `gc sling`, watch the agents in the Gas City view, and answer their mail.
 
-- **Example:** In the sample, `harbor/coder-1` has `harbor-t1a`, and `mayor` has sent mail: “Email or text message for skippers?”. `gc mail inbox` lists that mail.
+- **Example:** In the sample, the agent `harbor/coder-1` has the issue `harbor-t1a`. Another agent, `mayor`, has sent you mail: “Email or text message for skippers?”. `gc mail inbox` lists that mail.
 - **What it does not do:** It does not know OpenSpec. It reviews work only if you choose a workflow (formula) with a review step. We found no spending limit in it, so set one with your model provider.
 - **Do you need it?** No. It is not needed for one agent that you start yourself. It needs Beads.
 - **If it is missing:** Install it in Settings > Tools & Updates. Then follow the steps in the Gas City view: `gc init <folder>` makes a city, and `gc rig add <folder>` adds your project.
@@ -104,7 +104,7 @@ You find work in **Ready**, read the issue next to its plan and its commits, and
 
 ### BeadSpec’s MCP server
 
-You add it once to the settings of your agent. The agent starts it when needed; the BeadSpec window does not have to be open.
+You add it once to the settings of your agent. MCP is a common way for agents to use other programs. The agent starts the server when needed; the BeadSpec window does not have to be open.
 
 - **Example:** You ask “What can I start on?”. The agent calls `issue_ready` and names `harbor-9k2.3`, with the reason: its blocker is closed.
 - **What it does not do:** It has no tool that deletes something, edits OpenSpec files or starts agents. With `--read-only` it changes nothing at all.
@@ -134,24 +134,24 @@ When people have to agree on what the software should do before the work starts.
 |---|---|---|---|
 | 1. Write the plan | You write an OpenSpec change. It has the requirement “The system SHALL reject a reservation that overlaps another reservation for the same berth”, and task 1.2 in `tasks.md`. | OpenSpec, for what the software should do. | Nothing. Beads does not know the plan yet. |
 | 2. Agree on it | Somebody reviews the change, for example in a pull request. In BeadSpec you can mark each requirement as accepted, to keep track of your own review. | None of these tools records an approval. A merged pull request can serve as one. | Nothing. Accepted marks stay in BeadSpec’s data folder on your computer. OpenSpec and your colleagues do not see them. |
-| 3. Turn tasks into issues | With **Import to Beads**, BeadSpec creates an epic for the change and one issue for each open numbered task. Task 1.2 becomes `harbor-9k2.2`. The import does not know which task waits for which. You add that yourself, for example with `bd dep add`. | From here on Beads, for who does it and how far it is. OpenSpec still holds what was agreed. | The task text is copied once, as the title. The label `openspec:<change>` links the issue to its change. |
+| 3. Turn tasks into issues | With **Import to Beads**, BeadSpec creates an epic (one issue that holds the whole change together) and one issue for each open numbered task. Task 1.2 becomes `harbor-9k2.2`. The import does not know which task waits for which. You add that yourself, for example with `bd dep add`. | From here on Beads, for who does it and how far it is. OpenSpec still holds what was agreed. | The task text is copied once, as the title. The label `openspec:<change>` links the issue to its change. |
 | 4. Take the issue | Maya claims `harbor-9k2.2` in BeadSpec or with `bd update harbor-9k2.2 --claim`. That sets the assignee and the status in one step. She writes the code herself or tells a coding agent to. | Beads, for who has the issue. | Nothing. People and agents read the same database, with `bd` or BeadSpec’s MCP server. |
 | 5. Write the code | The check goes into `createReservation`. If the project has a GitNexus index, the **Impact** tab first shows what calls that function. The commit message names the issue: `Refuse double bookings (harbor-9k2.2)`. | The code in Git, for what the software really does. The GitNexus index is made from it and can be out of date. | BeadSpec finds the commit by the ID in its message and lists it under **Code changes**. The issue itself does not change. |
-| 6. Check and close | Somebody compares the result with the requirement, reviews the diff and runs the tests. Then `harbor-9k2.2` is closed. An agent may close its own issue before anyone has looked. | Beads, for the state of the work. | BeadSpec ticks task 1.2 in `tasks.md` while the project is open in it. This works in one direction only, and not for SSH projects. |
+| 6. Check and close | Somebody compares the result with the requirement, reviews the diff and runs the tests. Then `harbor-9k2.2` is closed. An agent may close its own issue before anyone has looked. | Beads, for the state of the work. | BeadSpec ticks task 1.2 in `tasks.md` while the project is open in it. This works in one direction only, and not for projects that you open over SSH. |
 | 7. Archive the change | When all tasks are done, you choose **Preview archive** and then archive, or run `openspec archive <change>`. You commit the changed files. | OpenSpec, for what the software should do from now on. The closed issues stay in Beads. | OpenSpec merges the requirements into `openspec/specs/` and moves the change to `openspec/changes/archive/`. |
 
 ### With Gas City
 
-When several agents should take issues without a person starting each one. Gas City hands issues to its agents. They do the work and close the issues. People check the result.
+When several agents should take issues without a person starting each one. Somebody hands an issue to Gas City. It starts an agent, which does the work and closes the issue. People check the result.
 
 | Step | What happens | Where to look for the truth | What is copied or linked |
 |---|---|---|---|
 | 1. Write the plan | You write an OpenSpec change. It has the requirement “The system SHALL reject a reservation that overlaps another reservation for the same berth”, and task 1.2 in `tasks.md`. | OpenSpec, for what the software should do. | Nothing. Beads does not know the plan yet. |
 | 2. Agree on it | Somebody reviews the change, for example in a pull request. In BeadSpec you can mark each requirement as accepted, to keep track of your own review. | None of these tools records an approval. A merged pull request can serve as one. | Nothing. Accepted marks stay in BeadSpec’s data folder on your computer. OpenSpec and your colleagues do not see them. |
-| 3. Turn tasks into issues | With **Import to Beads**, BeadSpec creates an epic for the change and one issue for each open numbered task. Task 1.2 becomes `harbor-9k2.2`. The import does not know which task waits for which. You add that yourself, for example with `bd dep add`. | From here on Beads, for who does it and how far it is. OpenSpec still holds what was agreed. | The task text is copied once, as the title. The label `openspec:<change>` links the issue to its change. |
-| 4. Hand it to an agent | You run `gc sling <agent> harbor-9k2.2`. Gas City starts a session if none is free, and the agent claims the issue. If it has a question, it sends mail to `human` and may wait for the answer. | Beads, for who has the issue. If the agent stops, the issue is still there for another one. | The issue is not copied. Gas City adds a convoy, an entry in Beads that points to the issue and counts what is closed. |
+| 3. Turn tasks into issues | With **Import to Beads**, BeadSpec creates an epic (one issue that holds the whole change together) and one issue for each open numbered task. Task 1.2 becomes `harbor-9k2.2`. The import does not know which task waits for which. You add that yourself, for example with `bd dep add`. | From here on Beads, for who does it and how far it is. OpenSpec still holds what was agreed. | The task text is copied once, as the title. The label `openspec:<change>` links the issue to its change. |
+| 4. Hand it to an agent | You run `gc sling <agent> harbor-9k2.2`. Gas City starts a session if none is free, and the agent claims the issue. If it has a question, it sends mail to `human`, which means you, and may wait for the answer. | Beads, for who has the issue. If the agent stops, the issue is still there for another one. | The issue is not copied. Gas City adds a convoy, an entry in Beads that points to the issue and counts what is closed. |
 | 5. Write the code | The check goes into `createReservation`. If the project has a GitNexus index, the **Impact** tab first shows what calls that function. The commit message names the issue: `Refuse double bookings (harbor-9k2.2)`. | The code in Git, for what the software really does. The GitNexus index is made from it and can be out of date. | BeadSpec finds the commit by the ID in its message and lists it under **Code changes**. The issue itself does not change. |
-| 6. Check and close | Somebody compares the result with the requirement, reviews the diff and runs the tests. Then `harbor-9k2.2` is closed. An agent may close its own issue before anyone has looked. | Beads, for the state of the work. | BeadSpec ticks task 1.2 in `tasks.md` while the project is open in it. This works in one direction only, and not for SSH projects. |
+| 6. Check and close | Somebody compares the result with the requirement, reviews the diff and runs the tests. Then `harbor-9k2.2` is closed. An agent may close its own issue before anyone has looked. | Beads, for the state of the work. | BeadSpec ticks task 1.2 in `tasks.md` while the project is open in it. This works in one direction only, and not for projects that you open over SSH. |
 | 7. Archive the change | When all tasks are done, you choose **Preview archive** and then archive, or run `openspec archive <change>`. You commit the changed files. | OpenSpec, for what the software should do from now on. The closed issues stay in Beads. | OpenSpec merges the requirements into `openspec/specs/` and moves the change to `openspec/changes/archive/`. |
 
 ## What does not happen by itself

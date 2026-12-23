@@ -52,6 +52,7 @@ const gasCalls = (calls: IpcCall[]) => calls.filter(call => /city|cities/.test(c
 beforeEach(() => {
   // jsdom has no layout; Radix popovers observe sizes.
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
+  globalThis.IntersectionObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof IntersectionObserver
   useProjectStore.setState({ activeProject: '/work/alpha', activeProjectId: 'alpha', connecting: null })
   useWorkspaceStore.getState().resetAll()
 })

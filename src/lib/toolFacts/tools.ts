@@ -13,10 +13,10 @@ export const TOOLS = [
     id: 'beads',
     name: 'Beads',
     needed: true,
-    summary: 'Tracks issues, also called beads: what needs doing, who has it, and what blocks it.',
+    summary: 'Tracks issues, also called beads. Each is one piece of work: what to do, who has it, what blocks it.',
     stores: {
       manager: 'A database in the project folder. It is the truth about the state of the work.',
-      developer: 'A Dolt database, normally in the project’s `.beads` folder. It is the truth about the state of the work. Git ignores the database; `bd dolt push` sends it to others, once a Dolt remote is set up.',
+      developer: 'A Dolt database (Dolt keeps versions of data, as Git does of files), normally in the project’s `.beads` folder. It is the truth about the state of the work. Git ignores the database; `bd dolt push` sends it to others, once a Dolt remote is set up.',
     },
     details: {
       use: {
@@ -48,7 +48,7 @@ export const TOOLS = [
     },
     stores: {
       manager: 'Text files in the project folder. They are the truth about what should be built.',
-      developer: 'Markdown files in the project’s `openspec` folder, which you commit. Plans are in `openspec/changes/`, and what holds today is in `openspec/specs/`. They are the truth about what should be built.',
+      developer: 'Markdown files in the project’s `openspec` folder, which you commit. Plans are in `openspec/changes/`. The specs in `openspec/specs/` say what the software must do today. They are the truth about what should be built.',
     },
     details: {
       use: {
@@ -124,7 +124,7 @@ export const TOOLS = [
       },
       example: {
         manager: 'In the sample, the agent coder-1 works on “Show the berth number in the reservation email”. The agent called mayor has sent you a question: email or text message for skippers?',
-        developer: 'In the sample, `harbor/coder-1` has `harbor-t1a`, and `mayor` has sent mail: “Email or text message for skippers?”. `gc mail inbox` lists that mail.',
+        developer: 'In the sample, the agent `harbor/coder-1` has the issue `harbor-t1a`. Another agent, `mayor`, has sent you mail: “Email or text message for skippers?”. `gc mail inbox` lists that mail.',
       },
       limits: {
         manager: 'It does not check the result unless your team sets up a review step. We found no spending limit in it, so set one with the provider of the AI model.',
@@ -146,7 +146,7 @@ export const TOOLS = [
     developerOnly: true,
     needed: false,
     summary: 'Reads the code and maps what calls what, so that you can see what a change may affect.',
-    stores: 'A local index in the project’s `.gitnexus` folder, with copies of your source text. Git ignores it. The index describes one commit and is out of date after new ones, until you update it.',
+    stores: 'An index, the map of your code, in the project’s `.gitnexus` folder. It also holds copies of your source text, and Git ignores it. It describes one commit and is out of date after new ones, until you update it.',
     details: {
       use: 'Before you change a function, you look at the **Impact** tab of the issue to see what calls it. In **Code flows** you follow a path through code that you do not know.',
       example: 'For `createReservation`, Impact lists `handlePost` and `importSpreadsheet` as direct callers. The import is easy to forget, so you test it as well.',
@@ -283,7 +283,7 @@ export const TOOLS = [
     details: {
       use: {
         manager: 'A developer sets it up once for each agent. After that, the agent can look up issues and plans, and write comments that you see.',
-        developer: 'You add it once to the settings of your agent. The agent starts it when needed; the BeadSpec window does not have to be open.',
+        developer: 'You add it once to the settings of your agent. MCP is a common way for agents to use other programs. The agent starts the server when needed; the BeadSpec window does not have to be open.',
       },
       example: {
         manager: 'You ask an agent “What can start now in Harbor?”. It looks at the same list as you and names the reservation search.',

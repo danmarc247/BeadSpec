@@ -1,5 +1,6 @@
 import type { WorkspaceRole } from '../../../stores/moduleSettings'
 import { cn } from '../../../lib/cn'
+import { Flow, FlowLine } from '../../explainer/Flow'
 import { HelpLink } from '../../help/HelpLink'
 import { Icon, type IconName } from '../../ui/Icon'
 import { StepPage } from '../StepPage'
@@ -37,20 +38,22 @@ export function TogetherStep() {
         ? 'BeadSpec shows one piece of work all the way from the plan to the result. You need only the work list; the rest is optional.'
         : 'Each tool does one part and keeps its own data. Beads alone is enough to track work; add the others when you want them.'}
     >
-      <ol className="grid grid-cols-3 gap-y-6 rounded-xl bg-(--color-surface) p-5">
-        {STAGES[role].map(({ icon, title, tool, text }, index) => (
-          <li key={title} className="relative pr-5">
-            {/* The line to the next stage. The last one of a row has none: the next row starts at the left, as in a text. */}
-            {index % 3 < 2 && <span aria-hidden className="absolute top-[1.125rem] right-2 left-11 h-px bg-(--color-border-strong)" />}
-            <span className={cn('relative flex size-9 items-center justify-center rounded-lg', index === 5 ? 'bg-(--color-accent) text-(--color-accent-fg)' : 'bg-(--color-surface-hi) text-(--color-fg)')}>
-              <Icon name={icon} size="md" />
-            </span>
-            <p className="mt-2.5 text-sm font-medium"><span className="mr-1.5 text-(--color-fg-subtle) tabular-nums">{index + 1}</span>{title}</p>
-            <p className="text-xs text-(--color-fg-subtle)">{tool}</p>
-            <p className="mt-1 text-sm text-pretty text-(--color-fg-muted)">{text}</p>
-          </li>
-        ))}
-      </ol>
+      <Flow>
+        <ol className="grid grid-cols-3 gap-y-6 rounded-xl bg-(--color-surface) p-5">
+          {STAGES[role].map(({ icon, title, tool, text }, index) => (
+            <li key={title} className="relative pr-5">
+              {/* The line to the next stage. The last one of a row has none: the next row starts at the left, as in a text. */}
+              {index % 3 < 2 && <span className="absolute top-3 right-2 left-11"><FlowLine step={index - Math.floor(index / 3)} beside /></span>}
+              <span className={cn('relative flex size-9 items-center justify-center rounded-lg', index === 5 ? 'bg-(--color-accent) text-(--color-accent-fg)' : 'bg-(--color-surface-hi) text-(--color-fg)')}>
+                <Icon name={icon} size="md" />
+              </span>
+              <p className="mt-2.5 text-sm font-medium"><span className="mr-1.5 text-(--color-fg-subtle) tabular-nums">{index + 1}</span>{title}</p>
+              <p className="text-xs text-(--color-fg-subtle)">{tool}</p>
+              <p className="mt-1 text-sm text-pretty text-(--color-fg-muted)">{text}</p>
+            </li>
+          ))}
+        </ol>
+      </Flow>
       <p className="mt-3 px-1"><HelpLink topic="beadspec.together" text="What does not happen by itself?" /></p>
     </StepPage>
   )

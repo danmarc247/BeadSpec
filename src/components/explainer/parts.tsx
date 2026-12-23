@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 import { PlainButton } from '../gas-city/shared/PlainButton'
 import { Icon, type IconName } from '../ui/Icon'
+import { FlowLine } from './Flow'
 
 // Building blocks of the pages that explain a tool, such as "What is Gas City?".
 
@@ -57,13 +58,19 @@ export function DiagramStep({ part, active, children }: { part: ReactNode; activ
   )
 }
 
-export function DiagramArrow({ children }: { children?: ReactNode }) {
+/** An arrow with its meaning, inside a Flow. Points right from the width at which its parts are next to each other, else down. */
+export function DiagramArrow({ step, from = 'sm', children }: { step: number; from?: 'sm' | 'lg'; children: string }) {
   return (
-    <div className="flex items-center gap-1 text-2xs text-(--color-fg-muted) @sm:flex-col @sm:gap-0">
+    <div className={cn('flex items-center gap-2 pl-3 text-2xs text-(--color-fg-muted)', BESIDE[from].text)}>
+      <FlowLine step={step} className={BESIDE[from].line} />
       {children}
-      <Icon name="ArrowRight" size="sm" className="rotate-90 @sm:rotate-0" />
     </div>
   )
+}
+
+const BESIDE = {
+  sm: { text: '@sm:flex-col @sm:items-stretch @sm:gap-0 @sm:pl-0 @sm:text-center', line: '@sm:flow-right' },
+  lg: { text: '@lg:flex-col @lg:items-stretch @lg:gap-0 @lg:pl-0 @lg:text-center', line: '@lg:flow-right' },
 }
 
 /** What happens, in order. */

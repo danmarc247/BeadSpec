@@ -19,7 +19,7 @@ export const gasCity: Introduction = {
         developer: 'Gas City starts coding agents, gives them issues, and starts them again when they fail. A **city** is a folder with the setup for one team. A **rig** is a project that the team works on; this city has two. For one agent that you start yourself, you do not need it.',
       },
       task: 'Select the tab **Agents**.',
-      done: 'An **agent** is a setup: a name, a job, and the tool it uses. While it works, it has a **session**. Here, coder-1 has a session, and coder-3 is set up but not running.',
+      done: 'An **agent** is a setup: a name, a job, and the tool it uses. Each time it runs, that is a **session**. Here, coder-1 has a session, and coder-3 is set up but not running.',
       place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-tab', item: 'agents' } },
       goal: { type: 'view', state: { view: 'gascity', gasCityTab: 'agents' } },
       commands: [

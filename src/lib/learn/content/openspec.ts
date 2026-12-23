@@ -17,7 +17,7 @@ export const openspec: Introduction = {
       id: 'change',
       title: { manager: 'A plan comes before the work', developer: 'A change is a folder with a plan' },
       text: {
-        manager: 'OpenSpec calls a plan a **change**. This one is meant to end double bookings of berths. The card counts two things: **spec** is the task list of the plan, **beads** are its issues.',
+        manager: 'OpenSpec calls a written plan a **change**. This one is meant to end double bookings of berths. The card counts two things: **spec** is the task list of the plan, **beads** are its issues.',
         developer: 'This card is the folder `openspec/changes/add-berth-reservations/`. It counts two things: **spec** are the ticked lines in `tasks.md`, **beads** are the closed issues in Beads.',
       },
       task: 'Select **proposal** on this card.',
@@ -68,7 +68,7 @@ export const openspec: Introduction = {
       title: 'From the plan to issues',
       text: {
         manager: 'The tasks of this plan were copied to Beads, where they are issues with a name and a status. BeadSpec ticks a task in the plan when its issues are closed. If the plan changes later, the issues stay as they are, and somebody has to adjust them.',
-        developer: '**Import to Beads** creates an epic and one issue per task. BeadSpec ticks the task in `tasks.md` when all its issues are closed. The other way round, nothing happens: if you edit the plan, the issues stay as they are.',
+        developer: '**Import to Beads** creates one issue per task, and an **epic** that holds them together. BeadSpec ticks the task in `tasks.md` when all its issues are closed. The other way round, nothing happens: if you edit the plan, the issues stay as they are.',
       },
       task: 'Under **Linked issues**, select **Open harbor-9k2**.',
       done: 'This page belongs to the epic, the issue that holds the work of this plan together. It shows which of its issues are closed, under way, or have to wait.',

@@ -118,17 +118,18 @@ function Fact({ name, children }: { name: string; children: string }) {
 }
 
 function Story({ audience }: { audience: HelpAudience }) {
-  const [setup, setSetup] = useState<Setup>(SETUPS[1])
+  const [{ setup, plays }, choose] = useState<{ setup: Setup; plays: number }>({ setup: SETUPS[1], plays: 0 })
   const steps = STEPS.filter(step => step.setups.includes(setup.id))
   return (
     <>
       <div role="group" aria-label="Tools in use" className="mt-4 flex flex-wrap gap-2">
         {SETUPS.map(choice => (
-          <Button key={choice.id} aria-pressed={choice.id === setup.id} onClick={() => setSetup(choice)}>{choice.name}</Button>
+          <Button key={choice.id} aria-pressed={choice.id === setup.id} onClick={() => choose({ setup: choice, plays: plays + 1 })}>{choice.name}</Button>
         ))}
       </div>
       <Text className="mt-3">{wordingFor(setup.fits, audience)}</Text>
-      <ToolsPicture setup={setup.id} audience={audience} />
+      {/* A new picture for each press, so that its arrows move again. Pressing the current choice repeats them. */}
+      <ToolsPicture key={plays} setup={setup.id} audience={audience} />
       <ol aria-label={`Steps: ${setup.name}`} className="mt-6 divide-y divide-(--color-border) border-y border-(--color-border)">
         {steps.map((step, index) => <StepRow key={step.id} step={step} number={index + 1} setup={setup} audience={audience} />)}
       </ol>

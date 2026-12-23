@@ -128,5 +128,5 @@ test('a symbol in a description has a hover card that leads to its impact', asyn
   await page.locator('.symbol-mention', { hasText: 'createReservation' }).first().hover()
   await expect(page.getByText('2 callers')).toBeVisible()
   await page.getByRole('button', { name: 'See what a change affects' }).click()
-  await expect(page.getByRole('region', { name: 'Used by' })).toContainText('submitReservation')
+  await expect(page.getByRole('region', { name: 'Used by' })).toContainText('handlePost')
 })

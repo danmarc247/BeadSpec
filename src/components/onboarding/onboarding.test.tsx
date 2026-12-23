@@ -254,8 +254,8 @@ describe('tools', () => {
   it('says what each tool stores, and opens the details in the help next to the page', async () => {
     await toTools('developer', without('gitnexus'))
     expect(setup()!.textContent).toContain('Noncommercial use only')
-    expect(setup()!.textContent).toContain('Tracks issues, also called beads')
-    expect(setup()!.textContent).toContain('A Dolt database, normally in the project’s .beads folder.')
+    expect(setup()!.textContent).toContain('Tracks issues, also called beads.')
+    expect(setup()!.textContent).toContain('A Dolt database (Dolt keeps versions of data, as Git does of files), normally in the project’s .beads folder.')
     const more = find('button', 'More about Beads', setup()!)
     more.focus()
     await click(more)

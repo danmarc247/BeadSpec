@@ -15,7 +15,7 @@ export const gitnexus: Introduction = {
     {
       id: 'flow',
       title: 'A flow is one path through the code',
-      text: 'GitNexus reads your code and stores which function calls which. From that it derives flows: a chain of calls, from a first function to a last one. This list is for Harbor.',
+      text: 'GitNexus reads your code and stores which function calls which. This store is the **index**. From it come the **flows**: chains of calls, from a first function to a last one. This list is for Harbor.',
       task: 'Open **CreateReservation → FormatRange**.',
       done: 'Seven functions, in the order in which they call each other, each with file and line. When you do not know this code yet, you now know which files to read first.',
       place: { state: { view: 'processes' }, mark: { tour: 'gitnexus-flow', item: FLOW } },
@@ -27,7 +27,7 @@ export const gitnexus: Introduction = {
       title: 'Who calls this function?',
       text: 'Each step of a flow is a function. You can open it and see its callers, what it calls itself, and all flows it is part of.',
       task: 'Select **createReservation**, the first step.',
-      done: 'It has two callers: a web form and an import job. If you change what `createReservation` returns, look at both.',
+      done: 'It has two callers: a web request and an import job. If you change what `createReservation` returns, look at both.',
       place: { state: { view: 'processes', processId: 'proc_0_createreservation' }, mark: { tour: 'gitnexus-flow-steps' } },
       goal: { type: 'visible', mark: { tour: 'gitnexus-symbol', item: 'createReservation' } },
       commands: [{ command: 'gitnexus context createReservation', does: 'Prints callers and calls.', changes: null }],

@@ -72,6 +72,12 @@ describe('the facts about the tools', () => {
     }
   })
 
+  it('say at each arrow whether somebody has to do it', () => {
+    for (const arrow of [PICTURE.import, PICTURE.tick, PICTURE.link]) for (const audience of AUDIENCES) {
+      expect(wordingFor(arrow, audience)).toMatch(/^\*\*By (hand|itself)/)
+    }
+  })
+
   it('make one answer for the help', () => {
     const about = aboutTool('beads')
     for (const audience of AUDIENCES) for (const part of [toolFacts('beads').summary, toolFacts('beads').stores]) {

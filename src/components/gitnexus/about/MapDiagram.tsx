@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Flow } from '../../explainer/Flow'
 import { DiagramArrow, DiagramBox, DiagramCaption, DiagramPart, DiagramStep } from '../../explainer/parts'
 import type { IconName } from '../../ui/Icon'
 
@@ -19,24 +20,24 @@ export function MapDiagram() {
   )
   return (
     <figure className="rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel) p-4">
-      <div className="grid items-center gap-3 @lg:grid-cols-[minmax(0,3fr)_auto_minmax(0,1fr)]">
+      <Flow className="grid items-center gap-3 @lg:grid-cols-[minmax(0,3fr)_auto_minmax(0,1fr)]">
         <DiagramBox active={selected === 'code' || selected === 'map'}>
           <p className="mb-3 text-xs text-(--color-fg-muted)">On your computer, in your project</p>
           <div className="grid items-center gap-2 @sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)]">
             <DiagramStep part={part('code')} active={selected === 'code'}>
               <code className="block font-mono text-2xs leading-4 whitespace-pre-wrap">{'function handlePost() {\n  createReservation()\n}'}</code>
             </DiagramStep>
-            <DiagramArrow>read by</DiagramArrow>
+            <DiagramArrow step={0}>read by</DiagramArrow>
             <div>{part('parser')}</div>
-            <DiagramArrow>becomes</DiagramArrow>
+            <DiagramArrow step={1}>becomes</DiagramArrow>
             <DiagramStep part={part('map')} active={selected === 'map'}>
               <span className="font-mono text-2xs">handlePost</span> calls <span className="font-mono text-2xs">createReservation</span>
             </DiagramStep>
           </div>
         </DiagramBox>
-        <DiagramArrow>shown by</DiagramArrow>
+        <DiagramArrow step={2} from="lg">shown by</DiagramArrow>
         <DiagramStep part={part('views')} active={selected === 'views'}>Code flows, and the Impact tab of an issue</DiagramStep>
-      </div>
+      </Flow>
       <DiagramCaption icon={PARTS[selected].icon} name={PARTS[selected].name}>{PARTS[selected].text}</DiagramCaption>
     </figure>
   )

@@ -12,8 +12,8 @@ type SymbolRow = [name: string, file: string, line: number, cluster: string]
 const SYMBOLS: SymbolRow[] = [
   ['createReservation', 'src/api/reservations.ts', 41, 'Reservations'],
   ['cancelReservation', 'src/api/reservations.ts', 96, 'Reservations'],
-  ['importReservations', 'src/jobs/importReservations.ts', 12, 'Reservations'],
-  ['submitReservation', 'src/web/reservationForm.ts', 58, 'Web'],
+  ['importSpreadsheet', 'src/jobs/importSpreadsheet.ts', 12, 'Reservations'],
+  ['handlePost', 'src/api/routes.ts', 58, 'Web'],
   ['reserveBerth', 'src/reservations/reserve.ts', 19, 'Reservations'],
   ['releaseBerth', 'src/reservations/release.ts', 9, 'Reservations'],
   ['withTransaction', 'src/db/transaction.ts', 8, 'Database'],
@@ -67,7 +67,7 @@ const crossesClusters = (steps: SymbolRow[]) => steps.some(step => step[3] !== s
 
 const CALLS = new Set(FLOWS.flatMap(({ steps }) => steps.slice(1).map((step, i) => `${idOf(steps[i])} ${idOf(step)}`)))
 for (const pair of [
-  'importReservations createReservation', 'submitReservation createReservation', 'verifyWebhook loadKey',
+  'importSpreadsheet createReservation', 'handlePost createReservation', 'verifyWebhook loadKey',
 ]) {
   CALLS.add(pair.split(' ').map(key => idOf(find(key))).join(' '))
 }
