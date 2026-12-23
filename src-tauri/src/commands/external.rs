@@ -119,6 +119,16 @@ pub async fn run_ruflo_inner(
     args: Vec<String>,
     settings_path: &str,
 ) -> Result<CommandOutput, String> {
+    if let Some(wsl) = crate::wsl::WslWorkspace::parse(&project_path)? {
+        let mut command = vec!["ruflo"];
+        command.extend(args.iter().map(String::as_str));
+        let out = wsl.run(&command).await?;
+        return Ok(CommandOutput {
+            stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+            exit_code: out.exit_code.unwrap_or(-1),
+        });
+    }
     let ruflo = find_ruflo_with_override(settings_path).ok_or("ruflo CLI not found")?;
     Ok(run_subprocess(&ruflo, &args, &project_path).await)
 }
@@ -418,13 +428,12 @@ pub(crate) async fn derive_workspace_context(
     project_path: &str,
 ) -> Result<WorkspaceContext, String> {
     let remote = crate::ssh::SshWorkspace::parse(project_path)?;
-    let local_root = remote
-        .as_ref()
-        .map(|remote| remote.path.as_str())
-        .unwrap_or(project_path);
+    let wsl = crate::wsl::WslWorkspace::parse(project_path)?;
     let git_args = ["git", "rev-parse", "--abbrev-ref", "HEAD"];
     let result = if let Some(remote) = remote.as_ref() {
         remote.text(&git_args).await.ok()
+    } else if let Some(wsl) = wsl.as_ref() {
+        wsl.text(&git_args).await.ok()
     } else {
         let output = spawn_managed(
             "git",
@@ -444,11 +453,21 @@ pub(crate) async fn derive_workspace_context(
         .unwrap_or_else(|| "unknown".into());
 
     // Derive worktree label from the last path segment of project_path
-    let worktree = std::path::Path::new(local_root)
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("unknown")
-        .to_string();
+    let worktree = if let Some(remote) = remote.as_ref() {
+        std::path::Path::new(&remote.path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("unknown")
+            .to_string()
+    } else if let Some(wsl) = wsl.as_ref() {
+        wsl.file_name().unwrap_or("unknown").to_string()
+    } else {
+        std::path::Path::new(project_path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("unknown")
+            .to_string()
+    };
 
     // Repo name is the directory name of the project root
     let repo = worktree.clone();
@@ -459,6 +478,27 @@ pub(crate) async fn derive_workspace_context(
         label_repo: format!("repo:{repo}"),
         branch,
     })
+}
+
+async fn run_git_in_workspace(project_path: &str, args: &[&str]) -> Option<String> {
+    if let Ok(Some(remote)) = crate::ssh::SshWorkspace::parse(project_path) {
+        let mut command = vec!["git"];
+        command.extend_from_slice(args);
+        return remote.text(&command).await.ok();
+    }
+    if let Ok(Some(wsl)) = crate::wsl::WslWorkspace::parse(project_path) {
+        let mut command = vec!["git"];
+        command.extend_from_slice(args);
+        return wsl.text(&command).await.ok();
+    }
+    let cwd = std::path::Path::new(project_path);
+    let mut full_args = vec!["-C", project_path];
+    full_args.extend_from_slice(args);
+    spawn_managed("git", &full_args, cwd, Duration::from_secs(10), &[])
+        .await
+        .ok()
+        .filter(|o| o.exit_code == Some(0))
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
 }
 
 #[tauri::command]
@@ -474,56 +514,45 @@ pub async fn get_git_refs_for_issue(
     project_path: String,
     issue_id: String,
 ) -> Result<GitRefs, String> {
-    let cwd = std::path::Path::new(&project_path);
     let grep_arg = format!("--grep={issue_id}");
 
     // git log --oneline --all --grep=<id> with date
     let log_args = [
-        "-C",
-        &project_path,
         "log",
         "--oneline",
         "--all",
         "--format=%H\x1f%s\x1f%ci",
         &grep_arg,
     ];
-    let log_out = spawn_managed("git", &log_args, cwd, Duration::from_secs(10), &[]).await;
-
-    let commits = match log_out {
-        Ok(o) if o.exit_code == Some(0) => {
-            let raw = String::from_utf8_lossy(&o.stdout);
-            raw.lines()
-                .filter_map(|line| {
-                    let parts: Vec<&str> = line.splitn(3, '\x1f').collect();
-                    if parts.len() == 3 {
-                        Some(CommitRef {
-                            hash: parts[0].to_string(),
-                            subject: parts[1].to_string(),
-                            date: parts[2].to_string(),
-                        })
-                    } else {
-                        None
-                    }
-                })
-                .collect()
-        }
-        _ => vec![],
+    let commits = match run_git_in_workspace(&project_path, &log_args).await {
+        Some(raw) => raw
+            .lines()
+            .filter_map(|line| {
+                let parts: Vec<&str> = line.splitn(3, '\x1f').collect();
+                if parts.len() == 3 {
+                    Some(CommitRef {
+                        hash: parts[0].to_string(),
+                        subject: parts[1].to_string(),
+                        date: parts[2].to_string(),
+                    })
+                } else {
+                    None
+                }
+            })
+            .collect(),
+        None => vec![],
     };
 
     // git branch --list "*<id>*"
     let branch_pattern = format!("*{issue_id}*");
-    let branch_args = ["-C", &project_path, "branch", "--list", &branch_pattern];
-    let branch_out = spawn_managed("git", &branch_args, cwd, Duration::from_secs(10), &[]).await;
-
-    let branches = match branch_out {
-        Ok(o) if o.exit_code == Some(0) => {
-            let raw = String::from_utf8_lossy(&o.stdout);
-            raw.lines()
-                .map(|l| l.trim_start_matches(['*', ' ']).to_string())
-                .filter(|s| !s.is_empty())
-                .collect()
-        }
-        _ => vec![],
+    let branch_args = ["branch", "--list", &branch_pattern];
+    let branches = match run_git_in_workspace(&project_path, &branch_args).await {
+        Some(raw) => raw
+            .lines()
+            .map(|l| l.trim_start_matches(['*', ' ']).to_string())
+            .filter(|s| !s.is_empty())
+            .collect(),
+        None => vec![],
     };
 
     let diff = if commits.is_empty() {
@@ -531,20 +560,10 @@ pub async fn get_git_refs_for_issue(
     } else {
         let mut collected = String::new();
         for commit in commits.iter().take(20) {
-            let show_args = [
-                "-C",
-                &project_path,
-                "show",
-                "--format=",
-                "--unified=0",
-                &commit.hash,
-            ];
-            if let Ok(o) = spawn_managed("git", &show_args, cwd, Duration::from_secs(10), &[]).await
-            {
-                if o.exit_code == Some(0) {
-                    collected.push_str(&String::from_utf8_lossy(&o.stdout));
-                    collected.push('\n');
-                }
+            let show_args = ["show", "--format=", "--unified=0", &commit.hash];
+            if let Some(out) = run_git_in_workspace(&project_path, &show_args).await {
+                collected.push_str(&out);
+                collected.push('\n');
             }
         }
         collected

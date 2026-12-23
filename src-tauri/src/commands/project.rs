@@ -24,7 +24,7 @@ pub struct ProjectMeta {
 
 /// Derive an opaque, stable project identifier from the canonical project path.
 /// Returns the hex-encoded first 8 bytes of SHA-256(path).
-fn project_id_from_path(canonical_path: &str) -> String {
+pub(crate) fn project_id_from_path(canonical_path: &str) -> String {
     let hash = Sha256::digest(canonical_path.as_bytes());
     hash[..8].iter().map(|b| format!("{b:02x}")).collect()
 }
@@ -133,18 +133,27 @@ pub async fn connect_project(
     // storage independently via bd context, including from linked worktrees.
     let canonical_project_path = crate::db::pool::canonical_path(&project_path)?;
     let remote = crate::ssh::SshWorkspace::parse(&canonical_project_path)?;
+    let wsl = crate::wsl::WslWorkspace::parse(&canonical_project_path)?;
 
     let gate = watcher_registry.lifecycle_gate(&canonical_project_path);
     let _lifecycle = gate.lock().await;
-    let name_path = remote
-        .as_ref()
-        .map(|remote| remote.path.as_str())
-        .unwrap_or(&canonical_project_path);
-    let project_name = Path::new(name_path)
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or(&canonical_project_path)
-        .to_string();
+    let project_name = if let Some(remote) = remote.as_ref() {
+        Path::new(&remote.path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(&canonical_project_path)
+            .to_string()
+    } else if let Some(wsl) = wsl.as_ref() {
+        wsl.file_name()
+            .unwrap_or(&canonical_project_path)
+            .to_string()
+    } else {
+        Path::new(&canonical_project_path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(&canonical_project_path)
+            .to_string()
+    };
     let (bd_path, actor) = {
         let settings = settings.lock().map_err(|_| "Settings unavailable")?;
         (settings.binary_paths.bd.clone(), settings.actor.clone())
@@ -152,7 +161,7 @@ pub async fn connect_project(
     let source = registry
         .get_or_connect(&canonical_project_path, &bd_path, &actor)
         .await?;
-    let prefix = if remote.is_some() {
+    let prefix = if remote.is_some() || wsl.is_some() {
         source.database_name().to_owned()
     } else {
         resolve_db_name(&canonical_project_path).unwrap_or_default()
@@ -234,10 +243,26 @@ pub async fn list_ssh_city_rigs(city_address: String) -> Result<Vec<ProjectMeta>
     parse_ssh_city_rigs(&city, &result)
 }
 
-fn parse_ssh_city_rigs(
-    city: &crate::ssh::SshWorkspace,
+/// Discover a WSL Gas City's Beads workspaces using `gc` inside that WSL distro.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_wsl_city_rigs(city_address: String) -> Result<Vec<ProjectMeta>, String> {
+    let city = crate::wsl::WslWorkspace::parse(&city_address)?
+        .ok_or(r"Enter a WSL path for the Gas City directory, such as \\wsl.localhost\Ubuntu\home\user\city")?;
+    let result = city
+        .text(&["gc", "--city", &city.linux_path, "rig", "list", "--json"])
+        .await?;
+    parse_wsl_city_rigs(&city, &result)
+}
+
+fn parse_city_rigs<F>(
     result: &str,
-) -> Result<Vec<ProjectMeta>, String> {
+    schema_message: &str,
+    resolve_path: F,
+) -> Result<Vec<ProjectMeta>, String>
+where
+    F: Fn(&str) -> Result<String, String>,
+{
     #[derive(serde::Deserialize)]
     struct Rig {
         name: String,
@@ -259,17 +284,37 @@ fn parse_ssh_city_rigs(
         .into_iter()
         .filter(|rig| rig.beads == "initialized")
         .map(|rig| {
-            let project_path = city.with_path(&rig.path)?.to_string();
+            let project_path = resolve_path(&rig.path)?;
             Ok(ProjectMeta {
                 project_id: project_id_from_path(&project_path),
                 project_path,
                 name: rig.name,
                 prefix: rig.prefix,
                 compatible: false,
-                schema_message: "SSH rig discovered".into(),
+                schema_message: schema_message.into(),
             })
         })
         .collect()
+}
+
+fn parse_ssh_city_rigs(
+    city: &crate::ssh::SshWorkspace,
+    result: &str,
+) -> Result<Vec<ProjectMeta>, String> {
+    parse_city_rigs(result, "SSH rig discovered", |path| {
+        Ok(city.with_path(path)?.to_string())
+    })
+}
+
+fn parse_wsl_city_rigs(
+    city: &crate::wsl::WslWorkspace,
+    result: &str,
+) -> Result<Vec<ProjectMeta>, String> {
+    parse_city_rigs(
+        result,
+        &format!("WSL ({}) rig discovered", city.distro),
+        |path| Ok(city.with_path(path)?.to_string()),
+    )
 }
 
 pub(crate) fn discover_projects_in_home(home: &Path) -> Vec<ProjectMeta> {
@@ -352,7 +397,18 @@ where
 #[tauri::command]
 #[specta::specta]
 pub async fn list_projects() -> Result<Vec<ProjectMeta>, String> {
-    Ok(discover_projects_from_env(|name| std::env::var_os(name)))
+    let mut projects = discover_projects_from_env(|name| std::env::var_os(name));
+    let wsl_projects = crate::wsl::discover_wsl_projects().await;
+    let mut seen_paths: std::collections::HashSet<String> = projects
+        .iter()
+        .map(|project| project.project_path.clone())
+        .collect();
+    for project in wsl_projects {
+        if seen_paths.insert(project.project_path.clone()) {
+            projects.push(project);
+        }
+    }
+    Ok(projects)
 }
 
 #[tauri::command]
@@ -408,6 +464,23 @@ mod ssh_tests {
         assert_eq!(rigs[0].project_path, "ssh://dev@host:2222/srv/web checkout");
         assert_eq!(rigs[0].prefix, "web");
         assert!(parse_ssh_city_rigs(&city, r#"{"ok":false}"#).is_err());
+    }
+
+    #[test]
+    fn wsl_rig_list_maps_linux_paths_to_canonical_unc_and_filters_uninitialized() {
+        let city = crate::wsl::WslWorkspace::parse(r"\\wsl$\Ubuntu\home\alice\city")
+            .unwrap()
+            .unwrap();
+        let data = r#"{"ok":true,"rigs":[{"name":"harbor","path":"/home/alice/work/harbor","prefix":"hb","beads":"initialized"},
+            {"name":"queued","path":"/home/alice/work/queued","beads":"missing"}]}"#;
+        let rigs = parse_wsl_city_rigs(&city, data).unwrap();
+        assert_eq!(rigs.len(), 1);
+        assert_eq!(
+            rigs[0].project_path,
+            r"\\wsl.localhost\Ubuntu\home\alice\work\harbor"
+        );
+        assert_eq!(rigs[0].prefix, "hb");
+        assert!(rigs[0].schema_message.contains("Ubuntu"));
     }
 
     #[test]

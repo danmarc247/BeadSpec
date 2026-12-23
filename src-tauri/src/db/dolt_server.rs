@@ -157,7 +157,9 @@ impl DoltServerRegistry {
                 }
             };
 
-            let child_result = Command::new(&dolt_bin)
+            let mut cmd = Command::new(&dolt_bin);
+            crate::bd::runner::apply_no_window(&mut cmd);
+            let child_result = cmd
                 .args([
                     "sql-server",
                     "-H",

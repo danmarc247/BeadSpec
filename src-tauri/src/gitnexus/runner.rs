@@ -38,6 +38,92 @@ pub(super) fn find_binary(settings_path: &str, path: Option<&OsStr>) -> Option<P
         .find(|candidate| candidate.is_file())
 }
 
+/// Locate `gitnexus` inside a WSL distribution, honoring a Linux override path first.
+pub(super) async fn find_binary_in_wsl(
+    wsl: &crate::wsl::WslWorkspace,
+    settings_path: &str,
+) -> Option<PathBuf> {
+    if settings_path.starts_with('/') && !settings_path.chars().any(char::is_control) {
+        if let Ok(out) = wsl
+            .run_with_options(
+                &[
+                    "/bin/sh",
+                    "-c",
+                    "[ -x \"$1\" ]",
+                    "gitnexus-check",
+                    settings_path,
+                ],
+                &[],
+                Duration::from_secs(5),
+                4096,
+            )
+            .await
+        {
+            if out.exit_code == Some(0) {
+                return Some(PathBuf::from(settings_path));
+            }
+        }
+    }
+    let out = wsl
+        .run_with_options(
+            &["/bin/sh", "-c", "command -v gitnexus"],
+            &[],
+            Duration::from_secs(5),
+            4096,
+        )
+        .await
+        .ok()?;
+    if out.exit_code != Some(0) {
+        return None;
+    }
+    let found = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+    (!found.is_empty()).then(|| PathBuf::from(found))
+}
+
+pub(super) async fn run_for_repo(
+    binary: &Path,
+    args: &[&str],
+    repo: &super::index::Repo,
+    limit: Duration,
+) -> Result<Output, GitnexusError> {
+    if let Some(wsl) = repo.wsl.as_ref() {
+        let bin_str = binary.to_string_lossy();
+        let mut command = Vec::with_capacity(args.len() + 1);
+        command.push(bin_str.as_ref());
+        command.extend_from_slice(args);
+        let out = wsl
+            .run_with_options(
+                &command,
+                &[("GITNEXUS_NO_UPDATE_NOTIFIER", "1")],
+                limit,
+                MAX_OUTPUT_BYTES as usize,
+            )
+            .await
+            .map_err(|error| {
+                if error.contains("timed out") {
+                    GitnexusError::new(
+                        GitnexusErrorKind::Timeout,
+                        format!(
+                            "GitNexus did not finish within {}.",
+                            describe_duration(limit)
+                        ),
+                    )
+                } else {
+                    GitnexusError::other(format!("Could not run GitNexus in WSL: {error}"))
+                }
+            })?;
+        if out.exit_code == Some(127) {
+            return Err(GitnexusError::not_installed());
+        }
+        return Ok(Output {
+            stdout: out.stdout,
+            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+            success: out.exit_code == Some(0),
+        });
+    }
+    run(binary, args, &repo.root, limit).await
+}
+
 pub(super) async fn run(
     binary: &Path,
     args: &[&str],

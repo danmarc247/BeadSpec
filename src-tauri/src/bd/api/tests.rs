@@ -36,7 +36,7 @@ esac
     let source = BeadsDataSource {
         project_path: project_path.clone(),
         inner: Arc::new(Inner {
-            remote: None,
+            target: WorkspaceTarget::Local,
             binary,
             beads_dir: dir.path().to_owned(),
             context: json!({"dolt_mode":"server","project_id":"upstream-uuid"}),
@@ -55,6 +55,7 @@ esac
                     .kill_on_drop(true)
                     .spawn()
                     .unwrap(),
+                _tether: None,
                 capabilities: ["issues.create", "issues.list"]
                     .into_iter()
                     .map(str::to_owned)
@@ -62,6 +63,7 @@ esac
             })),
             lifecycle: Mutex::new(()),
             enable_gate: Mutex::new(()),
+            http_fallback: AtomicBool::new(false),
             closed: AtomicBool::new(false),
             status: RwLock::new(ProjectBackendStatus {
                 project_path,

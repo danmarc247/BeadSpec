@@ -2,8 +2,9 @@
 #[path = "api/policy.rs"]
 mod policy;
 
-use super::runner::find_bd;
+use super::runner::{apply_no_window, find_bd};
 use crate::ssh::SshWorkspace;
+use crate::wsl::{normalize_linux_path, WslWorkspace};
 use policy::{commit_policy_requires_cli, supported_version};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -77,13 +78,47 @@ pub enum FeedError {
     Other(String),
 }
 
+#[derive(Clone, Debug)]
+enum WorkspaceTarget {
+    Local,
+    Ssh(SshWorkspace),
+    Wsl(WslWorkspace),
+}
+
+impl WorkspaceTarget {
+    fn parse(project_path: &str) -> Result<Self, String> {
+        if let Some(ssh) = SshWorkspace::parse(project_path)? {
+            return Ok(Self::Ssh(ssh));
+        }
+        if let Some(wsl) = WslWorkspace::parse(project_path)? {
+            return Ok(Self::Wsl(wsl));
+        }
+        Ok(Self::Local)
+    }
+
+    fn is_ssh(&self) -> bool {
+        matches!(self, Self::Ssh(_))
+    }
+
+    fn is_wsl(&self) -> bool {
+        matches!(self, Self::Wsl(_))
+    }
+
+    fn is_linux_remote(&self) -> bool {
+        matches!(self, Self::Ssh(_) | Self::Wsl(_))
+    }
+}
+
 struct HttpSession {
     base: String,
     child: Child,
+    /// Keeping stdin open tethers a WSL `bd serve` child so dropping or closing
+    /// the session signals a graceful Linux shutdown even if the app crashes.
+    _tether: Option<tokio::process::ChildStdin>,
     capabilities: HashSet<String>,
 }
 struct Inner {
-    remote: Option<SshWorkspace>,
+    target: WorkspaceTarget,
     binary: PathBuf,
     beads_dir: PathBuf,
     context: Value,
@@ -94,6 +129,7 @@ struct Inner {
     session: Mutex<Option<HttpSession>>,
     lifecycle: Mutex<()>,
     enable_gate: Mutex<()>,
+    http_fallback: AtomicBool,
     closed: AtomicBool,
     status: RwLock<ProjectBackendStatus>,
 }
@@ -124,6 +160,7 @@ async fn native(
     attached: bool,
 ) -> Result<String, String> {
     let mut command = Command::new(binary);
+    apply_no_window(&mut command);
     if attached {
         // Beads 1.4 refuses to open an HTTP client with its local journal enabled.
         command.env("BD_EVENTS_JOURNAL", "false");
@@ -153,22 +190,33 @@ async fn native(
     String::from_utf8(output.stdout).map_err(|e| format!("bd returned invalid UTF-8: {e}"))
 }
 async fn run_bd(
-    remote: Option<&SshWorkspace>,
+    target: &WorkspaceTarget,
     binary: &Path,
     project: &str,
     args: &[&str],
     attached: bool,
 ) -> Result<String, String> {
-    if let Some(remote) = remote {
-        let mut command = vec!["env", "BD_NON_INTERACTIVE=1"];
-        if attached {
-            command.push("BD_EVENTS_JOURNAL=false");
+    match target {
+        WorkspaceTarget::Ssh(remote) => {
+            let mut command = vec!["env", "BD_NON_INTERACTIVE=1"];
+            if attached {
+                command.push("BD_EVENTS_JOURNAL=false");
+            }
+            command.push("bd");
+            command.extend_from_slice(args);
+            remote.text(&command).await
         }
-        command.push("bd");
-        command.extend_from_slice(args);
-        return remote.text(&command).await;
+        WorkspaceTarget::Wsl(wsl) => {
+            let mut env = vec![("BD_NON_INTERACTIVE", "1")];
+            if attached {
+                env.push(("BD_EVENTS_JOURNAL", "false"));
+            }
+            let mut command = vec!["bd"];
+            command.extend_from_slice(args);
+            wsl.text_with_env(&command, &env).await
+        }
+        WorkspaceTarget::Local => native(binary, project, args, attached).await,
     }
-    native(binary, project, args, attached).await
 }
 
 fn parse_json(text: &str) -> Result<Value, String> {
@@ -211,17 +259,19 @@ impl BeadsDataSource {
         bd_override: &str,
         actor: &str,
     ) -> Result<Self, String> {
-        let remote = SshWorkspace::parse(project_path)?;
-        let (project_path, binary) = if let Some(remote) = &remote {
-            (remote.to_string(), PathBuf::from("bd"))
-        } else {
-            let path = std::fs::canonicalize(project_path)
-                .map_err(|e| format!("Invalid project directory: {e}"))?;
-            let binary =
-                find_bd(bd_override).ok_or("bd CLI not found — install Beads 1.3 or newer")?;
-            (path.to_string_lossy().into_owned(), binary)
+        let target = WorkspaceTarget::parse(project_path)?;
+        let (project_path, binary) = match &target {
+            WorkspaceTarget::Ssh(remote) => (remote.to_string(), PathBuf::from("bd")),
+            WorkspaceTarget::Wsl(wsl) => (wsl.to_string(), PathBuf::from("bd")),
+            WorkspaceTarget::Local => {
+                let path = std::fs::canonicalize(project_path)
+                    .map_err(|e| format!("Invalid project directory: {e}"))?;
+                let binary =
+                    find_bd(bd_override).ok_or("bd CLI not found — install Beads 1.3 or newer")?;
+                (path.to_string_lossy().into_owned(), binary)
+            }
         };
-        let version = run_bd(remote.as_ref(), &binary, &project_path, &["version"], false).await?;
+        let version = run_bd(&target, &binary, &project_path, &["version"], false).await?;
         if !supported_version(&version) {
             return Err(format!(
                 "BeadSpec requires Beads 1.3 or newer; found {}",
@@ -230,7 +280,7 @@ impl BeadsDataSource {
         }
         let context = parse_json(
             &run_bd(
-                remote.as_ref(),
+                &target,
                 &binary,
                 &project_path,
                 &["context", "--json"],
@@ -239,21 +289,26 @@ impl BeadsDataSource {
             .await?,
         )?;
         let beads_path = field(&context, "beads_dir");
-        let (beads_dir, gate_key) = if let Some(remote) = &remote {
-            (
+        let (beads_dir, gate_key) = match &target {
+            WorkspaceTarget::Ssh(remote) => (
                 PathBuf::from(beads_path),
                 PathBuf::from(remote.with_path(beads_path)?.to_string()),
-            )
-        } else {
-            let path = std::fs::canonicalize(beads_path)
-                .map_err(|e| format!("Cannot resolve Beads workspace: {e}"))?;
-            (path.clone(), path)
+            ),
+            WorkspaceTarget::Wsl(wsl) => (
+                PathBuf::from(beads_path),
+                PathBuf::from(wsl.with_path(beads_path)?.to_string()),
+            ),
+            WorkspaceTarget::Local => {
+                let path = std::fs::canonicalize(beads_path)
+                    .map_err(|e| format!("Cannot resolve Beads workspace: {e}"))?;
+                (path.clone(), path)
+            }
         };
         let attached = field(&context, "backend") == "http";
-        let http = remote.is_none() && uses_owned_server(&context);
-        if attached || remote.is_some() {
+        let wants_http = !target.is_ssh() && uses_owned_server(&context);
+        if attached || target.is_ssh() {
             run_bd(
-                remote.as_ref(),
+                &target,
                 &binary,
                 &project_path,
                 &["ready", "--limit", "1", "--json"],
@@ -261,26 +316,28 @@ impl BeadsDataSource {
             )
             .await?;
         }
-        let is_remote = remote.is_some();
+        let is_ssh = target.is_ssh();
+        let is_wsl = target.is_wsl();
         let client = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
             .connect_timeout(Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let token = match std::env::var_os("BEADS_SERVE_TOKEN_FILE").filter(|_| http) {
-            Some(path) => Some(
-                std::fs::read_to_string(path)
-                    .map_err(|_| "Cannot read Beads authentication token file")?
-                    .trim()
-                    .to_owned(),
-            ),
-            None => None,
-        };
+        let token =
+            match std::env::var_os("BEADS_SERVE_TOKEN_FILE").filter(|_| wants_http && !is_wsl) {
+                Some(path) => Some(
+                    std::fs::read_to_string(path)
+                        .map_err(|_| "Cannot read Beads authentication token file")?
+                        .trim()
+                        .to_owned(),
+                ),
+                None => None,
+            };
         let source = Self {
             project_path: project_path.clone(),
             inner: Arc::new(Inner {
-                remote,
+                target,
                 binary,
                 beads_dir: beads_dir.clone(),
                 context,
@@ -291,10 +348,11 @@ impl BeadsDataSource {
                 session: Mutex::new(None),
                 lifecycle: Mutex::new(()),
                 enable_gate: Mutex::new(()),
+                http_fallback: AtomicBool::new(false),
                 closed: AtomicBool::new(false),
                 status: RwLock::new(ProjectBackendStatus {
                     project_path,
-                    read_transport: if http {
+                    read_transport: if wants_http {
                         Transport::Http
                     } else {
                         Transport::Cli
@@ -303,21 +361,36 @@ impl BeadsDataSource {
                     live_update_mode: LiveUpdateMode::Disabled,
                     journal_enabled: false,
                     historical_coverage: HISTORY_COVERAGE.into(),
-                    reason: if http {
+                    reason: if wants_http {
                         None
                     } else if attached {
                         Some("Attached projects use the native Beads HTTP client; journal streaming is unavailable".into())
-                    } else if is_remote {
+                    } else if is_ssh {
                         Some("Beads commands run in the project over SSH".into())
+                    } else if is_wsl {
+                        Some("Beads commands run inside WSL".into())
                     } else {
                         Some("Embedded projects use native Beads commands".into())
                     },
                 }),
             }),
         };
-        if http {
-            source.start_server().await?;
+        if wants_http {
+            if let Err(error) = source.start_server().await {
+                if is_wsl {
+                    // WSL localhost forwarding may be disabled (.wslconfig); fall back cleanly to WSL CLI mode.
+                    source.inner.http_fallback.store(true, Ordering::Release);
+                    let mut status = source.inner.status.write().await;
+                    status.read_transport = Transport::Cli;
+                    status.reason = Some(format!(
+                        "Beads commands run inside WSL (HTTP loopback unavailable: {error})"
+                    ));
+                } else {
+                    return Err(error);
+                }
+            }
         }
+        let http = source.is_http();
         source.refresh_policy().await;
         let journal = source.config_value("events-journal", None).await;
         // Journal configuration is YAML-owned; probe events for HTTP rather than infer capability.
@@ -342,7 +415,9 @@ impl BeadsDataSource {
     }
 
     pub fn is_http(&self) -> bool {
-        self.inner.remote.is_none() && uses_owned_server(&self.inner.context)
+        !self.inner.target.is_ssh()
+            && !self.inner.http_fallback.load(Ordering::Acquire)
+            && uses_owned_server(&self.inner.context)
     }
     pub(crate) fn database_name(&self) -> &str {
         field(&self.inner.context, "database")
@@ -399,7 +474,7 @@ impl BeadsDataSource {
         let mut actor_args = vec!["--actor", self.actor()];
         actor_args.extend_from_slice(args);
         run_bd(
-            self.inner.remote.as_ref(),
+            &self.inner.target,
             &self.inner.binary,
             &self.project_path,
             &actor_args,
@@ -471,6 +546,11 @@ impl BeadsDataSource {
         policy
     }
     async fn relevant_hook(&self, args: &[&str]) -> bool {
+        if self.inner.target.is_wsl() {
+            // Linux executable bits are not reliably reflected over 9P on Windows;
+            // route WSL writes through `bd` inside WSL so workspace hooks execute properly.
+            return true;
+        }
         let hook = match args.first().copied().unwrap_or("") {
             "create" => "on_create",
             "close" => "on_close",
@@ -610,7 +690,7 @@ impl BeadsDataSource {
 
     pub(crate) async fn issues_for_change(&self, slug: &str) -> Result<Vec<Value>, String> {
         // Keep per-card OpenSpec lookups from repeatedly transferring the entire remote ledger.
-        if self.inner.remote.is_some() {
+        if !self.is_http() && self.inner.target.is_linux_remote() {
             return self
                 .list_cli_issues(Some(&format!("openspec:{slug}")))
                 .await;
@@ -867,16 +947,27 @@ impl BeadsDataSource {
             return Ok(());
         }
         tokio::time::timeout(Duration::from_secs(30), async {
-            let mut child = Command::new(&self.inner.binary)
-                .current_dir(&self.project_path)
-                .args(["-C", &self.project_path, "serve", "--addr", "127.0.0.1:0"])
-                .env("BD_NON_INTERACTIVE", "1")
-                .stdin(Stdio::null())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .kill_on_drop(true)
-                .spawn()
-                .map_err(|e| format!("Cannot start Beads HTTP server: {e}"))?;
+            let (mut child, tether) = match &self.inner.target {
+                WorkspaceTarget::Wsl(wsl) => {
+                    let (child, tether) = wsl.spawn_tethered_bd_serve().await?;
+                    (child, Some(tether))
+                }
+                _ => {
+                    let mut command = Command::new(&self.inner.binary);
+                    apply_no_window(&mut command);
+                    let child = command
+                        .current_dir(&self.project_path)
+                        .args(["-C", &self.project_path, "serve", "--addr", "127.0.0.1:0"])
+                        .env("BD_NON_INTERACTIVE", "1")
+                        .stdin(Stdio::null())
+                        .stdout(Stdio::piped())
+                        .stderr(Stdio::piped())
+                        .kill_on_drop(true)
+                        .spawn()
+                        .map_err(|e| format!("Cannot start Beads HTTP server: {e}"))?;
+                    (child, None)
+                }
+            };
             let stderr = child.stderr.take().expect("stderr piped");
             let diagnostics = Arc::new(Mutex::new(String::new()));
             let diagnostic_copy = diagnostics.clone();
@@ -929,7 +1020,11 @@ impl BeadsDataSource {
                 let last_error = match request.send().await {
                     Ok(response) => match Self::json_response(response).await {
                         Ok(context) => {
-                            verify_context(&self.inner.context, &context)?;
+                            verify_context(
+                                &self.inner.context,
+                                &context,
+                                self.inner.target.is_linux_remote(),
+                            )?;
                             let readiness = self
                                 .stamped(
                                     self.inner
@@ -955,6 +1050,7 @@ impl BeadsDataSource {
                                 *self.inner.session.lock().await = Some(HttpSession {
                                     base,
                                     child,
+                                    _tether: tether,
                                     capabilities,
                                 });
                                 return Ok(());
@@ -981,6 +1077,8 @@ impl BeadsDataSource {
     }
     async fn stop_server_locked(&self) {
         if let Some(mut session) = self.inner.session.lock().await.take() {
+            // Drop stdin tether first so WSL `bd serve` receives EOF and shuts down gracefully.
+            drop(session._tether.take());
             let _ = session.child.kill().await;
             let _ = session.child.wait().await;
         }
@@ -1028,7 +1126,7 @@ pub(crate) fn encode_segment(segment: &str) -> String {
         .push(segment);
     url.path().trim_start_matches('/').to_string()
 }
-fn verify_context(expected: &Value, received: &Value) -> Result<(), String> {
+fn verify_context(expected: &Value, received: &Value, is_linux_remote: bool) -> Result<(), String> {
     if field(received, "api_version") != "v0" || !supported_version(field(received, "bd_version")) {
         return Err("Unsupported Beads HTTP API version".into());
     }
@@ -1038,9 +1136,14 @@ fn verify_context(expected: &Value, received: &Value) -> Result<(), String> {
         }
     }
     if let Some(path) = received.get("beads_dir").and_then(Value::as_str) {
-        if std::fs::canonicalize(path).ok()
-            != std::fs::canonicalize(field(expected, "beads_dir")).ok()
-        {
+        let same = if is_linux_remote {
+            normalize_linux_path(path).ok()
+                == normalize_linux_path(field(expected, "beads_dir")).ok()
+        } else {
+            std::fs::canonicalize(path).ok()
+                == std::fs::canonicalize(field(expected, "beads_dir")).ok()
+        };
+        if !same {
             return Err("Beads server workspace directory mismatch".into());
         }
     }
@@ -1125,7 +1228,7 @@ esac
         let source = BeadsDataSource {
             project_path: project_path.clone(),
             inner: Arc::new(Inner {
-                remote: None,
+                target: WorkspaceTarget::Local,
                 binary,
                 beads_dir: directory.path().to_owned(),
                 context: json!({"dolt_mode":"embedded"}),
@@ -1136,6 +1239,7 @@ esac
                 session: Mutex::new(None),
                 lifecycle: Mutex::new(()),
                 enable_gate: Mutex::new(()),
+                http_fallback: AtomicBool::new(false),
                 closed: AtomicBool::new(false),
                 status: RwLock::new(ProjectBackendStatus {
                     project_path,
@@ -1175,7 +1279,7 @@ esac
         let expected =
             json!({"project_id":"one","database":"db","backend":"dolt","dolt_mode":"server"});
         let received = json!({"api_version":"v0","bd_version":"1.3.0","project_id":"two","database":"db","backend":"dolt","dolt_mode":"server"});
-        assert!(verify_context(&expected, &received)
+        assert!(verify_context(&expected, &received, false)
             .unwrap_err()
             .contains("project_id"));
     }
@@ -1184,7 +1288,15 @@ esac
         let expected =
             json!({"project_id":"uuid","database":"db","backend":"dolt","dolt_mode":"server"});
         let received = json!({"api_version":"v0","bd_version":"1.3.0","project_id":"uuid","database":"db","backend":"dolt","dolt_mode":"server"});
-        assert!(verify_context(&expected, &received).is_ok());
+        assert!(verify_context(&expected, &received, false).is_ok());
+    }
+    #[test]
+    fn verifies_wsl_linux_beads_dir_without_local_canonicalize() {
+        let expected = json!({"project_id":"uuid","database":"db","backend":"dolt","dolt_mode":"server","beads_dir":"/home/alice/proj/.beads/"});
+        let matching = json!({"api_version":"v0","bd_version":"1.4.1","project_id":"uuid","database":"db","backend":"dolt","dolt_mode":"server","beads_dir":"/home/alice//proj/.beads"});
+        let different = json!({"api_version":"v0","bd_version":"1.4.1","project_id":"uuid","database":"db","backend":"dolt","dolt_mode":"server","beads_dir":"/home/alice/other/.beads"});
+        assert!(verify_context(&expected, &matching, true).is_ok());
+        assert!(verify_context(&expected, &different, true).is_err());
     }
     #[test]
     fn recognizes_feed_recovery_errors() {

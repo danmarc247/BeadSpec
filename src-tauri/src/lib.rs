@@ -10,6 +10,7 @@ pub mod recovery_log;
 pub mod settings;
 mod ssh;
 pub mod tray;
+pub(crate) mod wsl;
 
 use std::sync::{Arc, Mutex};
 use tauri::{Emitter, Listener, Manager};
@@ -61,6 +62,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::project::disconnect_project,
         commands::project::list_projects,
         commands::project::list_ssh_city_rigs,
+        commands::project::list_wsl_city_rigs,
         commands::read::list_tasks,
         commands::read::get_task,
         commands::read::get_task_history,

@@ -11,6 +11,7 @@ use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::pool::ProjectRegistry;
 use crate::settings::AppSettings;
 use crate::ssh::SshWorkspace;
+use crate::wsl::WslWorkspace;
 use serde_json::Value;
 
 // ── Data types ────────────────────────────────────────────────────────────────
@@ -358,6 +359,10 @@ pub async fn list_changes(project_path: String) -> Result<Vec<ChangeInfo>, Strin
         let manifest = remote.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await?;
         return parse_ssh_change_manifest(&manifest);
     }
+    if let Some(wsl) = WslWorkspace::parse(&project_path)? {
+        let manifest = wsl.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await?;
+        return parse_ssh_change_manifest(&manifest);
+    }
     let base = changes_dir(&project_path);
     let arch = archive_dir(&project_path);
 
@@ -414,6 +419,19 @@ pub async fn read_change_artifact(
     if let Some(remote) = SshWorkspace::parse(&project_path)? {
         check_remote_artifact(&change, &artifact)?;
         return remote
+            .text(&[
+                "sh",
+                "-c",
+                SSH_READ_ARTIFACT,
+                "openspec-artifact",
+                &change,
+                &artifact,
+            ])
+            .await;
+    }
+    if let Some(wsl) = WslWorkspace::parse(&project_path)? {
+        check_remote_artifact(&change, &artifact)?;
+        return wsl
             .text(&[
                 "sh",
                 "-c",
@@ -631,6 +649,15 @@ async fn validate_open_spec(project_path: &str, change: &str) -> Result<Validati
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
             exit_code: output.exit_code.unwrap_or(-1),
         }
+    } else if let Some(wsl) = WslWorkspace::parse(project_path)? {
+        let mut command = vec!["openspec"];
+        command.extend_from_slice(&args);
+        let output = wsl.run(&command).await?;
+        CommandOutput {
+            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+            exit_code: output.exit_code.unwrap_or(-1),
+        }
     } else {
         crate::commands::external::run_subprocess(
             Path::new("openspec"),
@@ -693,6 +720,17 @@ async fn import_open_spec_tasks(
                 "active-only",
             ])
             .await?
+    } else if let Some(wsl) = WslWorkspace::parse(project_path)? {
+        wsl.text(&[
+            "sh",
+            "-c",
+            SSH_READ_ARTIFACT,
+            "openspec-artifact",
+            change,
+            "tasks.md",
+            "active-only",
+        ])
+        .await?
     } else {
         std::fs::read_to_string(changes_dir(project_path).join(change).join("tasks.md"))
             .map_err(|error| format!("Cannot read this change's tasks.md: {error}"))?
@@ -809,6 +847,49 @@ async fn import_open_spec_tasks(
 /// `closed → [x]`, anything else → `[ ]`.
 /// Lines that have no backing bd issue are left unchanged.
 /// This function never returns an error — failures are collected in `SyncReport::errors`.
+fn reconcile_tasks_content(
+    content: &str,
+    status_map: &std::collections::HashMap<String, bool>,
+    report: &mut SyncReport,
+) -> Option<String> {
+    let mut new_lines: Vec<String> = Vec::with_capacity(content.lines().count() + 1);
+    let mut changed = false;
+
+    for line in content.lines() {
+        if let Some((is_checked, num)) = parse_task_line(line) {
+            if let Some(&is_closed) = status_map.get(&num) {
+                if is_checked == is_closed {
+                    report.lines_already_correct = report.lines_already_correct.saturating_add(1);
+                    new_lines.push(line.to_string());
+                } else {
+                    // Splice the new marker in place.
+                    let leading = line.len() - line.trim_start().len();
+                    let marker_byte_pos = leading + 3;
+                    let mut bytes = line.as_bytes().to_vec();
+                    bytes[marker_byte_pos] = if is_closed { b'x' } else { b' ' };
+                    new_lines.push(String::from_utf8(bytes).unwrap_or_else(|_| line.to_string()));
+                    report.lines_flipped = report.lines_flipped.saturating_add(1);
+                    changed = true;
+                }
+            } else {
+                // No bd issue for this row — leave unchanged.
+                new_lines.push(line.to_string());
+            }
+        } else {
+            new_lines.push(line.to_string());
+        }
+    }
+
+    if !changed {
+        return None;
+    }
+    let mut new_content = new_lines.join("\n");
+    if content.ends_with('\n') {
+        new_content.push('\n');
+    }
+    Some(new_content)
+}
+
 pub async fn reconcile_tasks_checkboxes(
     project_path: &str,
     source: &BeadsDataSource,
@@ -824,24 +905,40 @@ pub async fn reconcile_tasks_checkboxes(
     if project_path.starts_with("ssh://") {
         return report;
     }
-    let base = changes_dir(project_path);
-    let change_slugs: Vec<String> = match std::fs::read_dir(&base) {
-        Err(_) => return report,
-        Ok(entries) => entries
-            .flatten()
-            .filter_map(|e| {
-                let path = e.path();
-                if !path.is_dir() {
-                    return None;
-                }
-                let name = path.file_name()?.to_str()?.to_string();
-                if name == "archive" {
-                    None
-                } else {
-                    Some(name)
-                }
-            })
-            .collect(),
+
+    let wsl = WslWorkspace::parse(project_path).ok().flatten();
+    let change_slugs: Vec<String> = if let Some(wsl) = wsl.as_ref() {
+        let Ok(manifest) = wsl.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await else {
+            return report;
+        };
+        let Ok(changes) = parse_ssh_change_manifest(&manifest) else {
+            return report;
+        };
+        changes
+            .into_iter()
+            .filter(|c| !c.is_archived && c.has_tasks)
+            .map(|c| c.name)
+            .collect()
+    } else {
+        let base = changes_dir(project_path);
+        match std::fs::read_dir(&base) {
+            Err(_) => return report,
+            Ok(entries) => entries
+                .flatten()
+                .filter_map(|e| {
+                    let path = e.path();
+                    if !path.is_dir() {
+                        return None;
+                    }
+                    let name = path.file_name()?.to_str()?.to_string();
+                    if name == "archive" {
+                        None
+                    } else {
+                        Some(name)
+                    }
+                })
+                .collect(),
+        }
     };
 
     let all_issues = match source.list_issues().await {
@@ -851,6 +948,7 @@ pub async fn reconcile_tasks_checkboxes(
             return report;
         }
     };
+    let base = changes_dir(project_path);
     for change_id in &change_slugs {
         report.changes_scanned = report.changes_scanned.saturating_add(1);
         let label = format!("openspec:{change_id}");
@@ -872,6 +970,36 @@ pub async fn reconcile_tasks_checkboxes(
             }
         }
 
+        if let Some(wsl) = wsl.as_ref() {
+            if validate_change_id(change_id).is_err() {
+                continue;
+            }
+            let content = match wsl
+                .text(&[
+                    "sh",
+                    "-c",
+                    SSH_READ_ARTIFACT,
+                    "openspec-artifact",
+                    change_id,
+                    "tasks.md",
+                    "active-only",
+                ])
+                .await
+            {
+                Ok(c) => c,
+                Err(_) => continue,
+            };
+            if let Some(new_content) = reconcile_tasks_content(&content, &status_map, &mut report) {
+                let rel = format!("openspec/changes/{change_id}/tasks.md");
+                if let Err(e) = wsl.write_relative_file_atomic(&rel, &new_content).await {
+                    report
+                        .errors
+                        .push(format!("{change_id}/tasks.md: write failed: {e}"));
+                }
+            }
+            continue;
+        }
+
         // Read tasks.md; skip if missing (e.g. change was archived mid-session).
         let tasks_path = base.join(change_id).join("tasks.md");
         if !tasks_path.exists() {
@@ -887,42 +1015,7 @@ pub async fn reconcile_tasks_checkboxes(
             }
         };
 
-        // Walk lines; flip checkboxes where bd status disagrees.
-        let mut new_lines: Vec<String> = Vec::with_capacity(content.lines().count() + 1);
-        let mut changed = false;
-
-        for line in content.lines() {
-            if let Some((is_checked, num)) = parse_task_line(line) {
-                if let Some(&is_closed) = status_map.get(&num) {
-                    if is_checked == is_closed {
-                        report.lines_already_correct =
-                            report.lines_already_correct.saturating_add(1);
-                        new_lines.push(line.to_string());
-                    } else {
-                        // Splice the new marker in place.
-                        let leading = line.len() - line.trim_start().len();
-                        let marker_byte_pos = leading + 3;
-                        let mut bytes = line.as_bytes().to_vec();
-                        bytes[marker_byte_pos] = if is_closed { b'x' } else { b' ' };
-                        new_lines
-                            .push(String::from_utf8(bytes).unwrap_or_else(|_| line.to_string()));
-                        report.lines_flipped = report.lines_flipped.saturating_add(1);
-                        changed = true;
-                    }
-                } else {
-                    // No bd issue for this row — leave unchanged.
-                    new_lines.push(line.to_string());
-                }
-            } else {
-                new_lines.push(line.to_string());
-            }
-        }
-
-        if changed {
-            let mut new_content = new_lines.join("\n");
-            if content.ends_with('\n') {
-                new_content.push('\n');
-            }
+        if let Some(new_content) = reconcile_tasks_content(&content, &status_map, &mut report) {
             // Atomic-ish write: temp file + rename avoids writing a partial file into the watcher path.
             let tmp_path = base.join(change_id).join("tasks.md.tmp");
             if let Err(e) = std::fs::write(&tmp_path, &new_content) {
