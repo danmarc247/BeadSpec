@@ -4,8 +4,6 @@ export interface AppHashState {
   view?: 'all' | 'focus' | 'ready' | 'health' | 'changes' | 'activity' | 'processes' | 'memory'
   taskId?: string
   processId?: string
-  activityKinds?: string
-  activityRange?: 'hour' | 'today' | 'week'
   memoryNamespace?: string
   impactSymbol?: string
   filters?: Record<string, string[] | string>  // e.g. { branch: ['main', 'fix'], search: 'foo' }

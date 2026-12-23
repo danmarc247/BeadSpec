@@ -44,6 +44,12 @@ describe('activity filters', () => {
     expect(ids(withSearch(DEFAULT_STATE, '1204'))).toEqual(['3'])
   })
 
+  it('searches the words of the rows, and not the "null" of events without details', () => {
+    expect(ids(withSearch(DEFAULT_STATE, 'hooks'))).toEqual(['4'])
+    expect(ids(withSearch(DEFAULT_STATE, 'post commit'))).toEqual(['4'])
+    expect(ids(withSearch(DEFAULT_STATE, 'null'))).toEqual([])
+  })
+
   it('limits the period', () => {
     expect(ids(withDateRange(DEFAULT_STATE, 'when', { preset: 'hour' }))).toEqual(['2', '5', '4'])
     expect(ids(withDateRange(DEFAULT_STATE, 'when', { preset: 'today' }))).toEqual(['2', '5', '4', '1'])

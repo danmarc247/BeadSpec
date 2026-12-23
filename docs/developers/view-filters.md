@@ -56,11 +56,12 @@ export function SessionList({ sessions }: { sessions: Session[] }) {
 - **Name the rows** in `noun`. The bar, the count and the no matches state use it.
 - **Pass all rows.** Filter before paging or virtualising. If the backend returns only a part, say so in the view.
 - **Create the definition once**, outside the component, and pass the same array between renders. A new definition or array is indexed again.
-- **Offer only what the data has.** Leave a filter out if nobody would use it. The bar already hides a menu that cannot narrow the list.
+- **Offer only what the data has.** Leave a filter out if nobody would use it. The bar already hides a menu in which each option keeps every row, or none.
 - **Keep three states apart:** no data yet (`total === 0`), nothing matches (`rows.length === 0`), and an error.
 - **Use the words of the rows.** A filter must not say "Beads" where the row says "bd".
 - **Do not rename ids** of views, filters, sort options or values without a reason: saved filters refer to them. Unknown ones are dropped without an error.
 - **Rows without a value:** return `''` and name it with `optionLabel`, as "No agent" above.
+- **Dates** are ISO text or milliseconds. A date without a time (`2026-11-05`) is that day in the user's own time zone.
 - **Numbers as dates** are milliseconds. Memory entries, reviews and OpenSpec changes have seconds, so multiply by 1000.
 - **Filters that are on from the start** go in `start`, for example to hide archived changes. They appear as a chip, and "Clear all" switches them off for good.
 
@@ -71,7 +72,7 @@ Search ignores case and needs every word, in any order and in any of the texts. 
 | View | Status | Search | Filters | Sort | Why |
 |---|---|---|---|---|---|
 | Health: Formulas | done | name, description | type, location, needs input | name, most steps | Few fields, all reported by `bd formula list` |
-| Activity | done | summary, issue, kind, details | source, event, when | none | A live feed has one order. History is kept for seven days, so longer periods are pointless |
+| Activity | done | summary, issue, source, event, details | source, event, when | none | A live feed has one order. History is kept for seven days, so longer periods are pointless |
 | All | to do | id, title | status, priority, type, assignee, labels by prefix, updated | priority, updated, created, title | The largest list, and labels carry branch, area and change. Starts with open and in progress |
 | Focus | to do | id, title | status, priority, type, labels | as All | The assignee is fixed by the view |
 | Ready | to do | id, title | priority, type, assignee, labels | priority, created | Every issue is open, so a status filter does nothing |

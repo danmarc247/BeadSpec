@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { act } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ActivityEvent } from '../../bindings'
 import { useProjectStore } from '../../hooks/useProject'
 import { useViewFilterStore } from '../../stores/viewFilterStore'
@@ -50,9 +51,25 @@ describe('ActivityFeed', () => {
     await open(events(1200))
     expect(asked).toEqual([1000])
     expect(text()).toContain('the newest 1,000 events')
+    await type(find<HTMLInputElement>('input', 'Search events'), 'harbor-7')
+    expect(text()).toContain('the newest 1,000 events')
     await cleanUp()
     await open(events(3))
     expect(text()).not.toContain('1,000')
+  })
+
+  it('shows the first matches after a search from further down the list', async () => {
+    await open(events(600))
+    const scrollTo = vi.spyOn(HTMLElement.prototype, 'scrollTo')
+    const list = document.querySelector('[data-index]')!.parentElement!.parentElement!
+    await act(async () => {
+      list.scrollTop = 900
+      list.dispatchEvent(new Event('scroll', { bubbles: true }))
+    })
+    find('button', 'Jump to latest')
+    scrollTo.mockClear()
+    await type(find<HTMLInputElement>('input', 'Search events'), 'harbor')
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 })
   })
 
   it('tells hidden events from a project without events', async () => {

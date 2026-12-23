@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useActiveProject } from '../../hooks/useProject'
 import { useViewFilters } from '../../hooks/useViewFilters'
@@ -37,6 +37,8 @@ export function ActivityFeed() {
     getItemKey: index => filtered[index].id,
   })
   const { onScroll, scrollToBottom } = useAutoFollow(scrollRef, autoFollow, filtered.length, () => setAutoFollow(false))
+  // The first match is what someone looks for after changing the filters.
+  useEffect(() => { scrollToBottom() }, [view.state, scrollToBottom])
 
   if (!project) return (
     <div className="h-full flex flex-col overflow-hidden">

@@ -19,7 +19,10 @@ export function sourceLabel(event: ActivityEvent): string {
 
 export const activityFilters = defineFilters<ActivityEvent>({
   noun: ['event', 'events'],
-  text: event => [event.summary, event.kind, event.correlation_id, event.detail],
+  // Events without details have the JSON text "null".
+  text: event => [
+    event.summary, sourceLabel(event), kindLabel(kindOf(event)), event.correlation_id, event.detail === 'null' ? '' : event.detail,
+  ],
   filters: [
     { kind: 'choice', id: 'source', label: 'Source', options: SOURCES, value: sourceOf },
     { kind: 'choice', id: 'kind', label: 'Event', value: kindOf, optionLabel: kindLabel },
