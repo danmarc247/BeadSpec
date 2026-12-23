@@ -13,6 +13,11 @@ export function docTabId(change: string, artifact: string): string {
   return `doc:${change}:${artifact}`
 }
 
+export function parseDocTabId(id: string): { change: string; artifact: string } | null {
+  const match = /^doc:([^:]*):(.*)$/s.exec(id)
+  return match ? { change: match[1], artifact: match[2] } : null
+}
+
 export function epicTabId(change: string): string {
   return `epic:${change}`
 }

@@ -2,6 +2,7 @@ import { useQueryClient, useIsFetching } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { IconButton } from '../ui/IconButton'
 import { Icon } from '../ui/Icon'
+import { shortcutLabel } from '../../lib/shortcuts'
 
 export function RefreshButton() {
   const queryClient = useQueryClient()
@@ -10,7 +11,7 @@ export function RefreshButton() {
   return (
     <IconButton
       label="Refresh"
-      shortcut="⌘R"
+      shortcut={shortcutLabel('refresh')}
       onClick={() => queryClient.invalidateQueries()}
       className={clsx(
         'flex items-center px-2.5 py-1 rounded-md text-sm transition-colors',

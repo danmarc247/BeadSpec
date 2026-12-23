@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
-import { useShortcut } from './shortcuts/ShortcutProvider'
+import { openShortcutModal } from './shortcuts/ShortcutModal'
+import { useShortcut } from './shortcuts/useShortcut'
 import { useAppState } from '../contexts/HashStateContext'
 import { useActiveProject } from '../hooks/useProject'
+import { useOpenTask } from '../hooks/useOpenTask'
 import { Dialog } from './ui/Dialog'
 import { Button } from './ui/Button'
 import { Icon } from './ui/Icon'
@@ -34,10 +36,11 @@ export function CommandPalette() {
   const [selected, setSelected] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const { setState } = useAppState()
+  const { openTask } = useOpenTask()
   const project = useActiveProject()
   const queryClient = useQueryClient()
 
-  useShortcut('k', () => { setOpen(true); setQuery(''); setSelected(0) })
+  useShortcut('palette', () => { setOpen(true); setQuery(''); setSelected(0) })
 
   const { data: taskResults = [] } = useQuery({
     queryKey: ['search', project, query],
@@ -62,6 +65,10 @@ export function CommandPalette() {
       action: () => { close(); /* TODO: open new task form */ }
     },
     {
+      type: 'action', id: 'shortcuts', label: 'Keyboard shortcuts',
+      action: () => { close(); openShortcutModal() }
+    },
+    {
       type: 'view', id: 'view-all', label: 'All tasks',
       action: () => { close(); setState({ view: 'all' }) }
     },
@@ -84,7 +91,7 @@ export function CommandPalette() {
     sub: t.id,
     action: () => {
       close()
-      setState({ taskId: t.id })
+      openTask(t.id)
     },
   }))
 

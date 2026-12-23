@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import type { HistoryEntry } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
+import { formatCombo, isMac } from '../../lib/shortcuts'
 import { useToast } from '../ui/useToast'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -99,7 +100,7 @@ export function CommentsSection({ taskId, project }: Props) {
           <EditorContent editor={editor} />
           {editor?.isEmpty && (
             <div className="text-(--color-fg-subtle) pointer-events-none absolute top-2 left-3">
-              Add a comment… (⌘Enter to submit)
+              Add a comment… ({formatCombo('mod+enter', isMac())} to submit)
             </div>
           )}
         </div>

@@ -197,7 +197,7 @@ const STATUSES = ['open', 'in_progress', 'blocked', 'closed']
 
 export function TaskList({ tasks, isLoading, selectedIds = [], onSelectionChange, showLineage = false }: TaskListProps) {
   const { openPreview, openPinned } = useWorkspaceStore()
-  const { clearHistory } = useNavigationHistory()
+  const { clear: clearHistory } = useNavigationHistory()
   const project = useActiveProject()
   const queryClient = useQueryClient()
   const { state, setState } = useAppState()

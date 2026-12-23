@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback, KeyboardEvent } from 'react'
 import { useHumanQueue, HumanQueueItem } from '../../hooks/useHumanQueue'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 
@@ -43,7 +43,7 @@ interface PopoverProps {
 
 function BdHumanQueuePopover({ items, onClose }: PopoverProps) {
   const { respond, dismiss } = useHumanQueue()
-  const { setState } = useAppState()
+  const { openTask } = useOpenTask()
   const popoverRef = useRef<HTMLDivElement>(null)
 
   // Keyed by item.id — holds the current text of an open respond input
@@ -89,9 +89,9 @@ function BdHumanQueuePopover({ items, onClose }: PopoverProps) {
   }, [handleRespondSubmit, handleRespondCancel])
 
   const handleViewIssue = useCallback((id: string) => {
-    setState({ taskId: id.toLowerCase() })
+    openTask(id)
     onClose()
-  }, [setState, onClose])
+  }, [openTask, onClose])
 
   return (
     <div

@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 import { useActiveProject } from '../../hooks/useProject'
 import { useWorkerFindings } from '../../hooks/useWorkerFindings'
 import { formatAbsolute } from '../../lib/format/date'
-import { PRIORITY_PALETTE } from '../../lib/palettes'
+import { findPriority } from '../../lib/priority'
 import { formatSeverityBreakdown } from '../../lib/worker-findings'
-import { useWorkspaceStore } from '../../stores/workspace'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { groupFindings } from './groupFindings'
 import { formatLabel, labelChipClass } from '../task-list/TaskListItem'
 import { PanelHeader } from '../shared/PanelHeader'
@@ -21,8 +21,8 @@ function errorMessage(error: unknown): string {
 }
 
 function priorityClass(priority: number) {
-  const palette = PRIORITY_PALETTE[String(priority)] ?? PRIORITY_PALETTE.low
-  return `${palette.text} ${priority <= 2 ? 'font-semibold' : ''}`
+  const textClass = findPriority(priority)?.textClass ?? 'text-(--color-fg-subtle)'
+  return `${textClass} ${priority <= 1 ? 'font-semibold' : ''}`
 }
 
 function WorkerFindingsFrame({ children }: { children: ReactNode }) {
@@ -38,7 +38,7 @@ function WorkerFindingsFrame({ children }: { children: ReactNode }) {
 
 export function WorkerFindingsPanel() {
   const project = useActiveProject()
-  const openPinned = useWorkspaceStore(state => state.openPinned)
+  const { openTask } = useOpenTask()
   const { data: findings = [], isLoading, error } = useWorkerFindings(project)
   const groups = groupFindings(findings)
 
@@ -109,7 +109,7 @@ export function WorkerFindingsPanel() {
                   variant="ghost"
                   size="sm"
                   key={finding.issue_id}
-                  onClick={() => openPinned(finding.issue_id)}
+                  onClick={() => openTask(finding.issue_id, { pin: true })}
                   className="h-auto w-full justify-start gap-2 rounded-none border-0 border-b border-(--color-border)/70 bg-(--color-bg) px-3 py-2 text-left hover:bg-(--color-surface) last:border-b-0"
                 >
                   <span className="w-24 text-[10px] font-mono text-(--color-fg-subtle) truncate">

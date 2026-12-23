@@ -1,4 +1,4 @@
-import { useWorkspaceStore } from '../../stores/workspace'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { Button } from '../ui/Button'
 
 const ISSUE_ID_RE = /\b([A-Z]+-[a-z0-9]+)\b/g
@@ -7,8 +7,7 @@ const ISSUE_ID_RE = /\b([A-Z]+-[a-z0-9]+)\b/g
  * Splits `text` on issue ID tokens (e.g. BEADSPEC-abc1) and returns a React node
  * array mixing plain text spans with clickable chip buttons.
  *
- * Clicking a chip calls `openPinned` on the workspace store, which opens the
- * task in a pinned detail tab — the same navigation path used by the task list.
+ * Clicking a chip opens the issue in its own tab.
  */
 export function renderWithChips(text: string): React.ReactNode[] {
   const parts: React.ReactNode[] = []
@@ -31,7 +30,7 @@ export function renderWithChips(text: string): React.ReactNode[] {
 }
 
 function IssueChip({ id }: { id: string }) {
-  const { openPinned } = useWorkspaceStore()
+  const { openTask } = useOpenTask()
 
   return (
     <Button
@@ -39,7 +38,7 @@ function IssueChip({ id }: { id: string }) {
       size="xs"
       onClick={(e) => {
         e.stopPropagation()
-        openPinned(id)
+        openTask(id, { pin: true })
       }}
       title={`Open ${id}`}
       className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono

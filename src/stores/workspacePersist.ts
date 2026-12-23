@@ -3,7 +3,9 @@
 import { load } from '@tauri-apps/plugin-store'
 import { useWorkspaceStore } from './workspace'
 import type { WorkspaceState } from './workspace'
+import { parseDocTabId } from '../utils/paneTree'
 import type { PaneNode, TabId } from '../utils/paneTree'
+import { decodeHash } from '../lib/hashState'
 
 const STORE_FILE = 'layout.json'
 const WORKSPACE_KEY = 'workspace'
@@ -76,29 +78,30 @@ export async function loadWorkspace(): Promise<void> {
 
 // ── Task 3.5 — boot-seed from URL hash ────────────────────────────────────────
 
-export function seedFromHash(): void {
-  try {
-    const hash = window.location.hash.slice(1)
-    if (!hash) return
-    const params = new URLSearchParams(hash)
-    const taskId = params.get('taskId')
-    if (!taskId) return
-
-    const { root } = useWorkspaceStore.getState()
-    // Only seed if the root leaf is genuinely empty.
-    if (root.kind === 'leaf' && root.tabs.length === 0) {
-      useWorkspaceStore.getState().openPreview(taskId)
-    }
-  } catch {
-    // Hash parsing failures are non-fatal.
-  }
+/** The hash names the tab that was active; show it on top of the restored workspace. */
+export function seedFromHash(taskId: string | null): void {
+  if (!taskId) return
+  const { openDocTab, openPreview } = useWorkspaceStore.getState()
+  const doc = parseDocTabId(taskId)
+  if (doc) openDocTab(doc.change, doc.artifact)
+  else openPreview(taskId)
 }
 
 // ── Wire store subscriptions on init ─────────────────────────────────────────
 
-export async function initWorkspacePersistence(): Promise<void> {
+let started: Promise<void> | null = null
+
+/** Runs once per window, however often the layout mounts. */
+export function initWorkspacePersistence(): Promise<void> {
+  started ??= restoreWorkspace(window.location.hash)
+  return started
+}
+
+export async function restoreWorkspace(hash: string): Promise<void> {
+  // Read the hash first: loading the workspace makes the hash follow the restored tab.
+  const { taskId } = decodeHash(hash)
   await loadWorkspace()
-  seedFromHash()
+  seedFromHash(taskId)
 
   // Subscribe to state changes — schedule a debounced write on each mutation.
   useWorkspaceStore.subscribe(() => schedulePersist())

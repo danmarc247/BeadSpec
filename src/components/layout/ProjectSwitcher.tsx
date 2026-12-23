@@ -5,6 +5,8 @@ import type { ProjectMeta } from '../../bindings'
 import { useProjectStore, connectProjectWithContext } from '../../hooks/useProject'
 import { usePendingEdits } from '../../hooks/usePendingEdits'
 import { useAppState } from '../../contexts/HashStateContext'
+import { useNavigationHistory } from '../../hooks/useNavigationHistory'
+import { DEFAULT_FILTERS } from '../../lib/hashState'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { writeGroupBy } from '../../stores/layoutStore'
 import { Button } from '../ui/Button'
@@ -14,11 +16,11 @@ function parseConnectError(e: unknown): string {
   const raw = typeof e === 'string' ? e : null
   if (raw) {
     if (raw.startsWith('port_not_configured')) {
-      return 'No Dolt port configured — start the server with `bd dolt-start`'
+      return 'No Dolt port configured — start the server with `bd dolt start`'
     }
     if (raw.startsWith('server_not_running:')) {
       const port = raw.slice('server_not_running:'.length)
-      return `Dolt server not running on port ${port} — run \`bd dolt-start\``
+      return `Dolt server not running on port ${port} — run \`bd dolt start\``
     }
     if (raw.startsWith('connection_failed:')) {
       const reason = raw.slice('connection_failed:'.length)
@@ -30,9 +32,8 @@ function parseConnectError(e: unknown): string {
 }
 
 export function ProjectSwitcher() {
-  const { activeProject, activeProjectId, setActiveProject } = useProjectStore()
+  const { activeProject, activeProjectId, setActiveProject, switcherOpen: open, setSwitcherOpen: setOpen } = useProjectStore()
   const { setState: setHashState } = useAppState()
-  const [open, setOpen] = useState(false)
   const [projects, setProjects] = useState<ProjectMeta[]>([])
   const [connecting, setConnecting] = useState(false)
   const [connectError, setConnectError] = useState<string | null>(null)
@@ -60,7 +61,7 @@ export function ProjectSwitcher() {
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
-  }, [])
+  }, [setOpen])
 
   const switchProject = async (path: string, adding = false) => {
     if (hasPendingEdits) {
@@ -99,13 +100,14 @@ export function ProjectSwitcher() {
       // Reset all project-scoped UI state
       setHashState({
         view: undefined,
-        taskId: undefined,
-        filters: { status: ['open', 'in_progress'] },
+        filters: DEFAULT_FILTERS,
         groupBy: null,
         healthTab: undefined,
         workspaceScope: undefined,
+        systemItems: undefined,
       })
       useWorkspaceStore.getState().resetAll()
+      useNavigationHistory.getState().clear()
       writeGroupBy(null)
       // Release the previous project's pool; fire-and-forget
       if (previous && previous !== meta.project_path) {
@@ -143,7 +145,7 @@ export function ProjectSwitcher() {
       <Button
         variant="ghost"
         size="sm"
-        onClick={() => setOpen(o => !o)}
+        onClick={() => setOpen(!open)}
         className="h-auto px-2.5 py-1 text-(--color-fg)"
         disabled={connecting}
       >

@@ -5,6 +5,7 @@ import { listen } from '@tauri-apps/api/event'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useActiveProject } from '../../hooks/useProject'
 import { useAppState } from '../../contexts/HashStateContext'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { findIssuesTouchingProcess, getGitnexusIndexStatus, getGitnexusProcess, listGitnexusClusters, listGitnexusProcesses, triggerGitnexusReanalyze } from '../../ipc'
 import type { IssueMatch, ProcessDetail as ProcessDetailType, ProcessSummary } from '../../bindings'
 import { PanelHeader } from '../shared/PanelHeader'
@@ -325,7 +326,7 @@ function ProcessDetailBody({
 
 function IssueMatchesPopover({ project, processName }: { project: string; processName: string }) {
   const [open, setOpen] = useState(false)
-  const { setState } = useAppState()
+  const { openTask } = useOpenTask()
   const query = useQuery<IssueMatch[]>({
     queryKey: ['gitnexus-process-issues', project, processName],
     queryFn: () => findIssuesTouchingProcess(project, processName),
@@ -355,7 +356,7 @@ function IssueMatchesPopover({ project, processName }: { project: string; proces
             key={match.id}
             variant="ghost"
             size="xs"
-            onClick={() => { setState({ view: 'all', taskId: match.id }); setOpen(false) }}
+            onClick={() => { openTask(match.id); setOpen(false) }}
             className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left hover:bg-(--color-surface)"
           >
             <span className="truncate text-(--color-fg-muted)">{match.title}</span>
