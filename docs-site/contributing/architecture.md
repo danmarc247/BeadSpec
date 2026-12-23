@@ -10,6 +10,7 @@ beadspec/
 │   ├── components/       # React components
 │   ├── contexts/         # React context providers (Settings, HashState, Density)
 │   ├── hooks/            # Custom React hooks (TanStack Query wrappers)
+│   ├── demo/             # Fake backend for the browser demo and UI tests (never released)
 │   ├── stores/           # Zustand UI state stores
 │   │   ├── workspace.ts      # Multi-tab/pane workspace state
 │   │   ├── settingsStore.ts  # App settings (persisted via @tauri-apps/plugin-store)
@@ -35,6 +36,8 @@ beadspec/
 │   │   ├── settings.rs   # App settings persistence
 │   │   └── lib.rs        # Tauri setup, plugin registration, command registration
 │   └── tauri.conf.json   # Tauri configuration
+│
+├── tests/ui/             # Playwright tests and docs screenshots, run against the demo
 │
 ├── openspec/             # OpenSpec feature specs and in-flight changes
 │   ├── specs/            # One directory per feature area

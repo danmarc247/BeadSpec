@@ -25,6 +25,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo": "vite --config vite.demo.config.ts",
     "build": "bun run gen-bindings && tsc && vite build",
     "build:no-bindings": "tsc && vite build",
     "preview": "vite preview",
@@ -32,6 +33,8 @@
     "gen-bindings": "cd src-tauri && cargo test --test bindings",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
+    "test:ui": "playwright test",
+    "screenshots": "playwright test --config playwright.screenshots.config.ts",
     "lint": "eslint src/"
   },
   "dependencies": {
@@ -71,6 +74,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4.3.0",
     "@tauri-apps/cli": "^2",
     "@types/cytoscape": "^3.31.0",
