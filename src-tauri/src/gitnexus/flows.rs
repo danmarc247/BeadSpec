@@ -187,16 +187,29 @@ impl Gitnexus {
             "--",
         ];
         args.extend(&files);
-        let output = spawn_managed_with_limit(
-            "git",
-            &args,
-            &self.repo.root,
-            Duration::from_secs(20),
-            &[("GIT_LITERAL_PATHSPECS", "1")],
-            GIT_LOG_LIMIT,
-        )
-        .await
-        .map_err(|error| GitnexusError::other(format!("git log failed: {error}")))?;
+        let output = if let Some(wsl) = self.repo.wsl.as_ref() {
+            let mut command = vec!["git"];
+            command.extend_from_slice(&args);
+            wsl.run_with_options(
+                &command,
+                &[("GIT_LITERAL_PATHSPECS", "1")],
+                Duration::from_secs(20),
+                GIT_LOG_LIMIT,
+            )
+            .await
+            .map_err(|error| GitnexusError::other(format!("git log in WSL failed: {error}")))?
+        } else {
+            spawn_managed_with_limit(
+                "git",
+                &args,
+                &self.repo.root,
+                Duration::from_secs(20),
+                &[("GIT_LITERAL_PATHSPECS", "1")],
+                GIT_LOG_LIMIT,
+            )
+            .await
+            .map_err(|error| GitnexusError::other(format!("git log failed: {error}")))?
+        };
         if output.exit_code != Some(0) {
             return Err(GitnexusError::other(format!(
                 "git log failed: {}",

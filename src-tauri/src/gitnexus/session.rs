@@ -1,6 +1,6 @@
 //! One project's index, opened for reading through the CLI.
 use super::error::{GitnexusError, GitnexusErrorKind};
-use super::index::{read_meta, Repo};
+use super::index::{read_meta_for_repo, Repo};
 use super::runner;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -28,7 +28,7 @@ impl Gitnexus {
     /// Check everything a read needs before starting a process.
     pub async fn open(project_path: &str, settings_path: &str) -> Result<Self, GitnexusError> {
         let (binary, repo) = locate(project_path, settings_path).await?;
-        let meta = read_meta(&repo.index_dir())?;
+        let (meta, _, _) = read_meta_for_repo(&repo).await?;
         Ok(Self {
             binary,
             repo,
@@ -38,11 +38,11 @@ impl Gitnexus {
 
     /// Run a command that prints JSON.
     pub(super) async fn json(&self, args: &[&str]) -> Result<Value, GitnexusError> {
-        let key = (self.repo.root.clone(), args.join("\0"));
+        let key = (self.repo.cache_key(), args.join("\0"));
         if let Some(value) = cached(&key, &self.build) {
             return Ok(value);
         }
-        let value = read_json(&self.binary, &self.repo.root, args).await?;
+        let value = read_json(&self.binary, &self.repo, args).await?;
         store(key, &self.build, &value);
         Ok(value)
     }
@@ -63,6 +63,14 @@ pub(super) async fn locate(
     settings_path: &str,
 ) -> Result<(PathBuf, Repo), GitnexusError> {
     super::index::reject_remote(project_path)?;
+    if let Some(wsl) =
+        crate::wsl::WslWorkspace::parse(project_path).map_err(GitnexusError::other)?
+    {
+        let binary = runner::find_binary_in_wsl(&wsl, settings_path)
+            .await
+            .ok_or_else(GitnexusError::not_installed)?;
+        return Ok((binary, Repo::resolve(project_path).await?));
+    }
     let path = std::env::var_os("PATH");
     let binary = runner::find_binary(settings_path, path.as_deref())
         .ok_or_else(GitnexusError::not_installed)?;
@@ -73,16 +81,16 @@ pub(super) async fn locate(
 pub(super) async fn probe(binary: &Path, repo: &Repo) -> Result<(), GitnexusError> {
     let query = "MATCH (p:Process) RETURN {id: p.id} AS row LIMIT 1";
     let root = repo.root_arg();
-    read_json(binary, &repo.root, &["cypher", "-r", &root, "--", query]).await?;
+    read_json(binary, repo, &["cypher", "-r", &root, "--", query]).await?;
     Ok(())
 }
 
-async fn read_json(binary: &Path, root: &Path, args: &[&str]) -> Result<Value, GitnexusError> {
+async fn read_json(binary: &Path, repo: &Repo, args: &[&str]) -> Result<Value, GitnexusError> {
     let _slot = READS
         .acquire()
         .await
         .map_err(|_| GitnexusError::other("BeadSpec is closing."))?;
-    let output = runner::run(binary, args, root, READ_TIMEOUT).await?;
+    let output = runner::run_for_repo(binary, args, repo, READ_TIMEOUT).await?;
     parse_output(&output)
 }
 

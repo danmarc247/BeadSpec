@@ -1,7 +1,7 @@
 import { emit } from '@tauri-apps/api/event'
 import type { HealthReport, ProjectBackendStatus, WriteResult } from '../bindings'
 import {
-  DOCS, EVENTS, FORMULAS, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, hoursAgo,
+  DOCS, EVENTS, FORMULAS, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, hoursAgo,
 } from './data'
 import { createGitnexusHandlers } from './gitnexus'
 import { fail, type CommandHandlers } from './ipc'
@@ -46,11 +46,12 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       if (scenario === 'connecting') return never
       if (scenario === 'connect-error') return fail('server_not_running:3307')
       if (scenario === 'recovery') await emit('dolt-recovery-required', unhealthy)
-      return [...PROJECTS, REMOTE_PROJECT].find(p => p.project_path === path) ?? fail(`No Beads workspace found at ${path}`)
+      return [...PROJECTS, REMOTE_PROJECT, WSL_PROJECT].find(p => p.project_path === path) ?? fail(`No Beads workspace found at ${path}`)
     },
     retryConnectProject: () => PROJECTS[0],
     disconnectProject: () => null,
     listSshCityRigs: () => [REMOTE_PROJECT],
+    listWslCityRigs: () => [WSL_PROJECT],
     getWorkspaceContext: () => ({
       branch: 'main', label_branch: 'branch:main', label_worktree: 'worktree:harbor', label_repo: 'repo:harbor',
     }),
