@@ -145,17 +145,17 @@ pub async fn get_session_question(
     gas.session_question(&city_path, &session_id).await
 }
 
-/// Allows or refuses the one request with this ID, once.
+/// Allows or refuses the request that was shown, once.
 #[tauri::command]
 #[specta::specta]
 pub async fn answer_city_session(
     city_path: String,
     session_id: String,
-    request_id: String,
+    shown: SessionQuestion,
     allow: bool,
     gas: Gas<'_>,
 ) -> Result<SessionAnswer, String> {
-    gas.answer_session(&city_path, &session_id, &request_id, allow)
+    gas.answer_session(&city_path, &session_id, &shown, allow)
         .await
 }
 

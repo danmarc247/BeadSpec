@@ -30,13 +30,15 @@ For a question you can choose:
 - **Put off until…**: uses `bd defer`. Nobody picks the issue up before that day. Find it under **Put off**, where you can bring it back at any time.
 - **Close without an answer**: closes the issue after you confirm (`bd human dismiss`).
 
+If somebody changed the issue in the meantime, nothing is overwritten and the view says so. **Open it for others** also takes the name of the last holder off the issue, because `bd` keeps it from everybody else otherwise.
+
 If the question has a line that says only "Options" with a list below it, the entries become choices. **Other** takes your own text.
 
 If something cannot be saved, you see the error and your text stays. **Undo** is only offered where the change can be taken back. An answer stays in the issue, so a closed question offers **Reopen** instead.
 
 ## Agents in Gas City
 
-For a permission request you see the exact command, and allow or refuse that one request. This cannot be taken back. Other questions can only be answered in the session, and the view shows the command that opens it. Gas City cannot see every question that an agent asks in its own terminal.
+For a permission request you see the command as Gas City reads it in the agent's terminal, and allow or refuse that one request. This cannot be taken back. Hidden characters are shown as codes. If the agent asks for something else in the meantime, nothing is sent. If Gas City can read only a part of the request, it can only be allowed in the session. Other questions can only be answered in the session, and the view shows the command that opens it. Gas City cannot see every question that an agent asks in its own terminal.
 
 ## Asking a person
 

@@ -462,6 +462,8 @@ pub struct SessionQuestion {
     pub tool: Option<String>,
     pub command: Option<String>,
     pub description: Option<String>,
+    /// `false` when gc knows only a part of the request, so nobody should allow it from here.
+    pub is_complete: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]

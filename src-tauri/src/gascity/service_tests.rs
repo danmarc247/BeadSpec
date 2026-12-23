@@ -808,7 +808,19 @@ async fn nothing_waits_in_a_city_that_is_not_running() {
     let (gas, city) = (machine.gas_city(), machine.city());
     let needs = gas.needs_you(&city).await.unwrap();
     assert!(needs.questions.is_empty() && needs.mail.is_empty() && needs.failed.is_empty());
-    assert!(gas.answer_session(&city, "s-1", "r", true).await.is_err());
+    let question = SessionQuestion {
+        request_id: "r".into(),
+        kind: "approval".into(),
+        prompt: "Edit: a.txt".into(),
+        tool: Some("Edit".into()),
+        command: None,
+        description: None,
+        is_complete: true,
+    };
+    assert!(gas
+        .answer_session(&city, "s-1", &question, true)
+        .await
+        .is_err());
     assert!(gas
         .reply_to_mail(&city, "m-1", None, "a", "b")
         .await
@@ -821,29 +833,124 @@ async fn an_answer_goes_to_the_request_that_was_shown() {
     let (gas, city) = (machine.gas_city(), machine.city());
     let question = gas.session_question(&city, "s-1").await.unwrap().unwrap();
     assert_eq!(question.command.as_deref(), Some("git push origin main"));
+    assert!(question.is_complete);
     assert!(gas.session_question(&city, "s-2").await.unwrap().is_none());
 
-    let id = &question.request_id;
-    let sent = gas.answer_session(&city, "s-1", id, true).await;
+    let sent = gas.answer_session(&city, "s-1", &question, true).await;
     assert_eq!(sent, Ok(SessionAnswer::Sent));
-    let gone = gas.answer_session(&city, "s-2", id, false).await;
+    let gone = gas.answer_session(&city, "s-2", &question, false).await;
     assert_eq!(gone, Ok(SessionAnswer::NotWaiting));
-    assert!(gas.answer_session(&city, "s-1", "", true).await.is_err());
-    assert!(gas.answer_session(&city, "..", id, true).await.is_err());
+    assert!(gas
+        .answer_session(&city, "..", &question, true)
+        .await
+        .is_err());
+    let unnamed = SessionQuestion {
+        request_id: String::new(),
+        ..question.clone()
+    };
+    assert!(gas
+        .answer_session(&city, "s-1", &unnamed, true)
+        .await
+        .is_err());
     let changes = server.changes.lock().unwrap();
     assert_eq!(
         *changes,
-        [
-            (
-                "/v0/city/demo-city/session/s-1/respond".to_owned(),
-                serde_json::json!({"action": "approve", "request_id": id})
-            ),
-            (
-                "/v0/city/demo-city/session/s-2/respond".to_owned(),
-                serde_json::json!({"action": "deny", "request_id": id})
-            ),
-        ]
+        [(
+            "/v0/city/demo-city/session/s-1/respond".to_owned(),
+            serde_json::json!({"action": "approve", "request_id": question.request_id})
+        )]
     );
+}
+
+/// gc makes the ID from the first 500 bytes only, so it can stay the same for another command.
+#[tokio::test]
+async fn another_command_with_the_same_id_is_not_answered() {
+    let (machine, server) = live_machine(needy_city()).await;
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let now = gas.session_question(&city, "s-1").await.unwrap().unwrap();
+    let shown = SessionQuestion {
+        command: Some("git push origin feature".into()),
+        ..now
+    };
+    for allow in [true, false] {
+        let answer = gas.answer_session(&city, "s-1", &shown, allow).await;
+        assert_eq!(answer, Ok(SessionAnswer::NotWaiting));
+    }
+    assert!(server.changes.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_request_that_is_known_only_in_part_cannot_be_allowed() {
+    let long = "x".repeat(500);
+    let bash = |metadata: Value, prompt: &str| {
+        let mut metadata = metadata;
+        metadata["tool_name"] = "Bash".into();
+        (metadata, prompt.to_owned())
+    };
+    for (metadata, prompt) in [
+        // The start of the dialog has scrolled out of the 40 lines that gc reads.
+        (serde_json::json!({}), "Do you want to proceed?".to_owned()),
+        bash(serde_json::json!({}), "Bash: make"),
+        bash(
+            serde_json::json!({"command": format!("{long}…")}),
+            &format!("Bash: {long}…"),
+        ),
+        bash(
+            serde_json::json!({"command": "set -e", "description": format!("{long}…")}),
+            &format!("Bash: set -e\n{long}…"),
+        ),
+        (
+            serde_json::json!({"tool_name": "Edit"}),
+            "Allow Edit?".to_owned(),
+        ),
+    ] {
+        let mut routes = needy_city();
+        routes.retain(|(path, ..)| !path.ends_with("s-1/pending"));
+        let pending = serde_json::json!({"supported": true, "pending": {
+            "request_id": "tmux-1", "kind": "approval", "prompt": prompt, "metadata": metadata}});
+        routes.push((
+            "/v0/city/demo-city/session/s-1/pending",
+            200,
+            pending.to_string(),
+        ));
+        let (machine, server) = live_machine(routes).await;
+        let (gas, city) = (machine.gas_city(), machine.city());
+        let shown = gas.session_question(&city, "s-1").await.unwrap().unwrap();
+        assert!(!shown.is_complete, "{prompt}");
+        let allowed = gas.answer_session(&city, "s-1", &shown, true).await;
+        assert!(allowed.is_err(), "{prompt}");
+        assert!(server.changes.lock().unwrap().is_empty());
+        let refused = gas.answer_session(&city, "s-1", &shown, false).await;
+        assert_eq!(refused, Ok(SessionAnswer::Sent));
+    }
+}
+
+#[tokio::test]
+async fn many_active_runs_do_not_hide_a_failed_one() {
+    let mut routes = needy_city();
+    routes.retain(|(path, ..)| !path.ends_with("/runs"));
+    let scope = serde_json::json!({"kind": "city", "ref": "demo-city"});
+    let mut runs: Vec<_> = (0..12)
+        .map(|n| serde_json::json!({"run_id": format!("r{n}"), "title": "Active", "status": "active", "scope": scope}))
+        .collect();
+    runs.push(
+        serde_json::json!({"run_id": "bad", "title": "Broken", "status": "failed", "scope": scope}),
+    );
+    let runs = serde_json::json!({ "runs": runs }).to_string();
+    routes.push(("/v0/city/demo-city/runs", 200, runs));
+    let (machine, _server) = live_machine(routes).await;
+    let needs = machine.gas_city().needs_you(&machine.city()).await.unwrap();
+    assert!(needs.failed.iter().any(|step| step.title == "Broken"));
+}
+
+/// Unread mail between agents can be more than one answer of gc holds.
+#[tokio::test]
+async fn only_mail_to_a_person_is_asked_for() {
+    let (machine, server) = live_machine(needy_city()).await;
+    machine.gas_city().needs_you(&machine.city()).await.unwrap();
+    let requests = server.requests.lock().unwrap();
+    let mail = requests.iter().find(|r| r.contains("/mail")).unwrap();
+    assert!(mail.contains("agent=human"), "{mail}");
 }
 
 #[tokio::test]

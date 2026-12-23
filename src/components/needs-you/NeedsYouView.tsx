@@ -71,13 +71,18 @@ function ProjectNeeds({ needs, project }: { needs: NeedsYouList; project: string
   if (selected === null && isWide && first) select(first)
 
   // After an action the next item moves up, so that work goes on without searching for it.
+  const latest = useRef({ selected, visible })
+  useEffect(() => { latest.current = { selected, visible } })
   const onDone = (item: NeedItem) => {
+    // A write can take seconds. Leave somebody alone who has gone on to another item.
+    const { selected: open, visible } = latest.current
+    if (open?.key !== item.key) return
     const index = visible.findIndex(row => row.item.key === item.key)
     const next = index === -1 ? visible[0]?.item : (visible[index + 1] ?? visible[index - 1])?.item
     select(next && next.key !== item.key ? next : null)
     setFocusTurn(turn => turn + 1)
   }
-  const actions = useNeedActions(project, onDone)
+  const actions = useNeedActions(project, all, { onDone, onRowGone: () => listRef.current?.focus() })
 
   useEffect(() => {
     if (focusTurn === 0) return
@@ -201,10 +206,10 @@ function useRememberVisit(project: string, needs: NeedsYouList) {
   useEffect(() => { latest.current = needs })
   useEffect(() => {
     const leave = () => {
-      const { all, isReady, isComplete } = latest.current
+      const { items, all, isReady, isComplete } = latest.current
       if (!isReady) return
       const memory = useNeedsYouMemory.getState()
-      memory.markSeen(project, all)
+      memory.markSeen(project, items)
       if (isComplete) memory.prune(project, all)
     }
     window.addEventListener('pagehide', leave)

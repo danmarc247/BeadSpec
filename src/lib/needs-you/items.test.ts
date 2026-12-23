@@ -35,6 +35,13 @@ describe('order', () => {
     const items = mergeNeeds([fromIssue(issue('a', 'quiet')), fromReply(reply('a')), ...fromMentioned([{ issue_id: 'a', title: 'a', status: 'open' }])])
     expect(items.map(item => item.kind)).toEqual(['reply'])
   })
+
+  it('never hides a question behind a reply to it, because only the question can be settled', () => {
+    for (const issue_type of ['task', 'decision']) {
+      const question = fromIssue(issue('a', 'question', { issue_type, since: '2026-02-01T00:00:00Z' }))
+      expect(mergeNeeds([fromReply(reply('a')), question]).map(item => item.kind)).toEqual(['question'])
+    }
+  })
 })
 
 describe('a question', () => {

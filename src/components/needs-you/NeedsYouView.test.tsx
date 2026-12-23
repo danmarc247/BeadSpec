@@ -23,7 +23,7 @@ function backend(items: NeedsYouItem[], more: Handlers = {}): Handlers {
   return {
     get_needs_you: () => needs([...open.values()]),
     answer_question: ({ issueId }) => { open.delete(String(issueId)); return { kind: 'done' } },
-    change_task_status: () => null,
+    move_seen_issue: () => ({ kind: 'done', previous_assignee: null }),
     ...more,
   }
 }
@@ -134,7 +134,7 @@ describe('answering a question', () => {
     expect(asked(app, 'answer_question')[0]).toMatchObject({ text: 'Free berths\n\nClerks asked for it.', then: 'close' })
     expect(text()).not.toContain('Undo')
     await click(find('button', 'Reopen'))
-    expect(asked(app, 'change_task_status')[0]).toMatchObject({ issueId: 'h-1', status: 'open' })
+    expect(asked(app, 'move_seen_issue')[0]).toMatchObject({ issueId: 'h-1', seen: { status: 'closed' }, to: 'open' })
   })
 
   it('takes an own answer under Other, and plain text has no options', async () => {
@@ -193,12 +193,92 @@ describe('answering a question', () => {
   })
 
   it('asks before it closes without an answer', async () => {
-    const app = await renderApp({ hash: VIEW, handlers: backend([issue('h-1')], { bd_human_dismiss: () => '' }) })
+    const app = await renderApp({ hash: VIEW, handlers: backend([issue('h-1')], { close_question: () => ({ kind: 'done', previous_assignee: null }) }) })
     await click(find('button', 'Close without an answer'))
-    expect(asked(app, 'bd_human_dismiss')).toEqual([])
+    expect(asked(app, 'close_question')).toEqual([])
     expect(document.activeElement?.textContent).toBe('Keep it open')
+    await click(find('button', 'Keep it open'))
+    expect(document.activeElement?.textContent).toBe('Close without an answer')
+    await click(find('button', 'Close without an answer'))
     await click(find('button', 'Close issue'))
-    expect(asked(app, 'bd_human_dismiss').length).toBe(1)
+    expect(asked(app, 'close_question').length).toBe(1)
+  })
+})
+
+describe('while an answer is on its way', () => {
+  function slowBackend() {
+    let finish = () => {}
+    const handlers = backend([issue('h-1'), issue('h-2'), issue('h-3')], {
+      answer_question: () => new Promise(resolve => { finish = () => resolve({ kind: 'done' }) }),
+    })
+    return { handlers, finish: async () => { finish(); await settle(10) } }
+  }
+
+  it('leaves somebody alone who has gone on to another item', async () => {
+    const { handlers, finish } = slowBackend()
+    await renderApp({ hash: VIEW, handlers })
+    await typeText(box(), 'Yes')
+    await click(find('button', 'Answer and hand back'))
+    await click(find('[data-need]', /h-3/))
+    await focus(find('[data-need]', /h-3/))
+    await finish()
+    expect(heading()).toBe('Title of h-3')
+    expect(document.activeElement?.getAttribute('data-need')).toBe('issue:h-3')
+  })
+
+  it('does not send it again after the view was left and opened again', async () => {
+    const { handlers, finish } = slowBackend()
+    const app = await renderApp({ hash: VIEW, handlers })
+    await typeText(box(), 'Yes')
+    await click(find('button', 'Answer and hand back'))
+    await click(find('nav[aria-label="Main views"] button', 'Activity'))
+    await click(navEntry())
+    expect(heading()).toBe('Title of h-1')
+    expect(find('button', 'Answer and hand back').hasAttribute('disabled')).toBe(true)
+    await press({ key: 'Enter', code: 'Enter', ctrlKey: true }, box())
+    await finish()
+    expect(asked(app, 'answer_question').length).toBe(1)
+  })
+
+  it('gives the focus back when it fails', async () => {
+    await renderApp({
+      hash: VIEW,
+      handlers: backend([issue('h-1')], {
+        // Browsers take the focus from a button that is disabled; jsdom does not.
+        answer_question: () => { (document.activeElement as HTMLElement).blur(); throw 'locked' },
+      }),
+    })
+    await typeText(box(), 'Yes')
+    await focus(find('button', 'Answer and hand back'))
+    await click(find('button', 'Answer and hand back'))
+    expect(document.activeElement?.textContent).toBe('Answer and hand back')
+  })
+})
+
+describe('stuck work', () => {
+  it('is opened for others only as it was shown, and keeps typed text', async () => {
+    const app = await renderApp({
+      hash: VIEW,
+      handlers: backend([issue('h-1', { kind: 'quiet', status: 'in_progress', assignee: 'agent' })], {
+        move_seen_issue: () => ({ kind: 'done', previous_assignee: 'agent' }),
+      }),
+    })
+    await typeText(box(), 'Half a thought')
+    await click(find('button', 'Open it for others'))
+    const seen = { status: 'in_progress', is_question: false, updated_at: '2026-12-01T00:00:00Z' }
+    expect(asked(app, 'move_seen_issue')[0]).toMatchObject({ seen, to: 'open', assignee: '' })
+    await click(find('button', 'Undo'))
+    expect(asked(app, 'move_seen_issue')[1]).toMatchObject({ seen: { status: 'open' }, to: 'in_progress', assignee: 'agent' })
+    expect(document.body.textContent).toContain('Half a thought')
+  })
+
+  it('says so when somebody else was faster', async () => {
+    await renderApp({
+      hash: VIEW,
+      handlers: backend([issue('h-1', { kind: 'blocked', status: 'blocked' })], { move_seen_issue: () => ({ kind: 'changed', status: 'closed' }) }),
+    })
+    await click(find('button', 'Let work go on'))
+    expect(text()).toContain('Somebody closed h-1 in the meantime, so nothing was changed.')
   })
 })
 
@@ -229,6 +309,8 @@ describe('putting off', () => {
     await click(find('button', /^In a week/))
     await click(find('button', 'Bring back now: Title of h-1'))
     expect(asked(app, 'bring_back_issue').length).toBe(2)
+    // The button is gone with its row.
+    expect(document.activeElement).toBe(list())
     expect(listed()).toEqual(['Title of h-1'])
   })
 })
@@ -245,14 +327,44 @@ describe('replies', () => {
     expect(listed()).toEqual([])
     await click(find('button', 'Undo'))
     expect(listed()).toEqual([REPLY.title])
-    expect(app.calls.some(call => /add_comment|change_task/.test(call.command))).toBe(false)
+    expect(app.calls.some(call => /send_comment|move_seen/.test(call.command))).toBe(false)
+  })
+})
+
+describe('an issue with several reasons', () => {
+  const REPLY: ReplyItem = {
+    id: 'h-1', title: 'Title of h-1', issue_type: 'task', status: 'open', priority: 2,
+    author: 'Mira', text: 'It works now.', at: '2026-12-02T00:00:00Z', your_text: 'Does it work?',
+  }
+  const replies = { list_replies: () => ({ items: [REPLY], unchecked: 0 }) }
+
+  it('is still listed as stuck after its reply was read', async () => {
+    await renderApp({ hash: VIEW, handlers: backend([issue('h-1', { kind: 'blocked', status: 'blocked' })], replies) })
+    expect(list().textContent).toContain('Mira replied to you')
+    await click(find('button', 'Mark as read'))
+    expect(list().textContent).toContain('Marked as blocked')
+  })
+
+  it('does not come back for an old reply after it was put off', async () => {
+    let isPutOff = false
+    await renderApp({
+      hash: VIEW,
+      handlers: {
+        ...backend([issue('h-1')], replies),
+        put_off_issue: () => { isPutOff = true; return { kind: 'done', previous_status: 'open', previous_until: null } },
+        get_needs_you: () => needs(isPutOff ? [] : [issue('h-1')]),
+      },
+    })
+    await click(find('button', 'Put off until…'))
+    await click(find('button', /^Tomorrow/))
+    expect(listed()).toEqual([])
   })
 })
 
 describe('Gas City', () => {
   const CITY = cityFixture.get_city_overview.info.city_path
   const session = cityFixture.list_city_agents.agents.flatMap(agent => agent.session ? [agent.session] : [])[0]
-  const QUESTION: SessionQuestion = { request_id: 'r-1', kind: 'approval', tool: 'Bash', command: 'make plan', description: null, prompt: 'Bash: make plan' }
+  const QUESTION: SessionQuestion = { request_id: 'r-1', kind: 'approval', tool: 'Bash', command: 'make plan', description: null, prompt: 'Bash: make plan', is_complete: true }
   const cityNeeds: CityNeeds = {
     info: { ...cityFixture.get_city_overview.info, state: 'running', partial: false, problems: [] } as CityNeeds['info'],
     questions: [{ ...session, id: 's-1', title: 'Reviewer', rig: 'harbor', waiting_for: 'approval' } as CityNeeds['questions'][number]],
@@ -269,9 +381,49 @@ describe('Gas City', () => {
     const app = await renderApp({ hash: VIEW, handlers: handlers({ answer_city_session: () => 'sent' }) })
     expect(document.querySelector('article pre')?.textContent).toBe('make plan')
     await click(find('button', 'Allow once'))
-    expect(asked(app, 'answer_city_session')).toEqual([{ cityPath: CITY, sessionId: 's-1', requestId: 'r-1', allow: true }])
+    expect(asked(app, 'answer_city_session')).toEqual([{ cityPath: CITY, sessionId: 's-1', shown: QUESTION, allow: true }])
     expect(listed()).toEqual([])
     expect(text()).not.toContain('Undo')
+  })
+
+  it('never swaps the command under the pointer', async () => {
+    let now = QUESTION
+    const app = await renderApp({ hash: VIEW, handlers: handlers({ get_session_question: () => now, answer_city_session: () => 'not_waiting' }) })
+    // The same ID, as gc gives it to two long commands with the same start.
+    now = { ...QUESTION, command: 'make plan && rm -r plans' }
+    await click(find('button', 'Do not allow'))
+    expect(document.querySelector('article pre')).toBeNull()
+    expect(() => find('button', 'Allow once')).toThrow()
+    await click(find('button', 'Show the new request'))
+    expect(document.querySelector('article pre')?.textContent).toBe('make plan && rm -r plans')
+    await click(find('button', 'Allow once'))
+    expect(asked(app, 'answer_city_session')[1]).toMatchObject({ shown: now, allow: true })
+  })
+
+  it('offers no answer while the request cannot be read again', async () => {
+    let fails = false
+    await renderApp({
+      hash: VIEW,
+      handlers: handlers({ get_session_question: () => { if (fails) throw 'no answer'; return QUESTION }, answer_city_session: () => 'not_waiting' }),
+    })
+    fails = true
+    await click(find('button', 'Do not allow'))
+    expect(text()).toContain('The question could not be read')
+    expect(() => find('button', 'Allow once')).toThrow()
+  })
+
+  it('shows characters that hide or reorder a part of the command', async () => {
+    const command = 'echo safe\u202e\u200d\u00a0\u{e0041} # ok'
+    await renderApp({ hash: VIEW, handlers: handlers({ get_session_question: () => ({ ...QUESTION, command, description: 'a\u2066b' }) }) })
+    expect(document.querySelector('article pre')?.textContent).toBe('echo safe⟨U+202E⟩⟨U+200D⟩⟨U+00A0⟩⟨U+E0041⟩ # ok')
+    expect(document.querySelector('article')?.textContent).toContain('a⟨U+2066⟩b')
+  })
+
+  it('lets nobody allow a request that is known only in part', async () => {
+    await renderApp({ hash: VIEW, handlers: handlers({ get_session_question: () => ({ ...QUESTION, is_complete: false }) }) })
+    expect(() => find('button', 'Allow once')).toThrow()
+    expect(find('button', 'Do not allow')).toBeTruthy()
+    expect(text()).toContain('can read only a part of this request')
   })
 
   it('sends nothing when the agent already went on', async () => {

@@ -4,7 +4,8 @@
 //! BEADSPEC_TEST_BD=/path/to/bd cargo test --test needs_you_writes -- --ignored
 use beadspec_lib::bd::api::BeadsDataSource;
 use beadspec_lib::commands::needs_you::{
-    answer, bring_back, load_replies, put_off, AnswerOutcome, AnswerThen, PutOffOutcome,
+    answer, bring_back, close_unanswered, load_replies, move_issue, put_off, AnswerOutcome,
+    AnswerThen, MoveOutcome, PutOffOutcome, SeenAs,
 };
 use beadspec_lib::commands::write::set_issue_status;
 use serde_json::Value;
@@ -23,6 +24,13 @@ fn bd(dir: &Path, actor: &str, args: &[&str]) -> String {
         .unwrap();
     assert!(output.status.success(), "{args:?}: {output:?}");
     String::from_utf8(output.stdout).unwrap()
+}
+fn seen(status: &str) -> SeenAs {
+    SeenAs {
+        status: status.into(),
+        is_question: true,
+        updated_at: None,
+    }
 }
 fn create(dir: &Path, status: &str) -> String {
     let id = bd(
@@ -117,10 +125,29 @@ async fn answers_and_dates_do_what_the_view_says() {
         ("closed".into(), true, vec![], false)
     );
 
+    // Somebody answered it. bd itself would close it all the same.
+    let dismissed = close_unanswered(&source, &back).await;
+    assert!(matches!(dismissed, Ok(MoveOutcome::Changed { .. })));
+    assert_eq!(state(&source, &back).await.0, "in_progress");
+
+    let held = create(dir, "open");
+    bd(dir, "agent", &["update", &held, "--claim"]);
+    let moved = move_issue(&source, &held, &seen("in_progress"), "open", Some("")).await;
+    let previous_assignee = Some("agent".to_owned());
+    assert_eq!(moved, Ok(MoveOutcome::Done { previous_assignee }));
+    bd(dir, "somebody", &["update", &held, "--claim"]);
+    let late_undo = move_issue(&source, &held, &seen("open"), "in_progress", Some("agent")).await;
+    assert!(matches!(late_undo, Ok(MoveOutcome::Changed { .. })));
+    let dismissed = close_unanswered(&source, &held).await;
+    assert!(matches!(dismissed, Ok(MoveOutcome::Done { .. })));
+    assert_eq!(state(&source, &held).await.0, "closed");
+
     let today = Local::now().date_naive();
     for status in ["open", "in_progress", "blocked"] {
         let id = create(dir, status);
-        let done = put_off(&source, &id, "2099-01-04", today).await.unwrap();
+        let done = put_off(&source, &id, "2099-01-04", today, &seen(status))
+            .await
+            .unwrap();
         let PutOffOutcome::Done {
             previous_status,
             previous_until,
@@ -149,7 +176,9 @@ async fn answers_and_dates_do_what_the_view_says() {
     let PutOffOutcome::Done {
         previous_until: Some(before),
         ..
-    } = put_off(&source, &late, "2099-01-04", today).await.unwrap()
+    } = put_off(&source, &late, "2099-01-04", today, &seen("deferred"))
+        .await
+        .unwrap()
     else {
         panic!("no date")
     };

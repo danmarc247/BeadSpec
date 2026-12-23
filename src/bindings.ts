@@ -193,9 +193,11 @@ export const commands = {
 	tool: string | null,
 	command: string | null,
 	description: string | null,
+	/**  `false` when gc knows only a part of the request, so nobody should allow it from here. */
+	is_complete: boolean,
 } | null, string>(__TAURI_INVOKE("get_session_question", { cityPath, sessionId })),
-	/**  Allows or refuses the one request with this ID, once. */
-	answerCitySession: (cityPath: string, sessionId: string, requestId: string, allow: boolean) => typedError<SessionAnswer, string>(__TAURI_INVOKE("answer_city_session", { cityPath, sessionId, requestId, allow })),
+	/**  Allows or refuses the request that was shown, once. */
+	answerCitySession: (cityPath: string, sessionId: string, shown: SessionQuestion, allow: boolean) => typedError<SessionAnswer, string>(__TAURI_INVOKE("answer_city_session", { cityPath, sessionId, shown, allow })),
 	/**  `false` when the reply was sent, but the message is still marked as unread. */
 	replyToCityMail: (cityPath: string, mailId: string, rig: string | null, subject: string, body: string) => typedError<boolean, string>(__TAURI_INVOKE("reply_to_city_mail", { cityPath, mailId, rig, subject, body })),
 	markCityMail: (cityPath: string, mailId: string, rig: string | null, read: boolean) => typedError<null, string>(__TAURI_INVOKE("mark_city_mail", { cityPath, mailId, rig, read })),
@@ -204,8 +206,11 @@ export const commands = {
 	/**  Comments by others after your own last one, on open issues. */
 	listReplies: (projectPath: string) => typedError<Replies, string>(__TAURI_INVOKE("list_replies", { projectPath })),
 	answerQuestion: (projectPath: string, issueId: string, text: string, then: AnswerThen, commentAdded: boolean) => typedError<AnswerOutcome, string>(__TAURI_INVOKE("answer_question", { projectPath, issueId, text, then, commentAdded })),
-	putOffIssue: (projectPath: string, issueId: string, until: string) => typedError<PutOffOutcome, string>(__TAURI_INVOKE("put_off_issue", { projectPath, issueId, until })),
+	putOffIssue: (projectPath: string, issueId: string, until: string, seen: SeenAs) => typedError<PutOffOutcome, string>(__TAURI_INVOKE("put_off_issue", { projectPath, issueId, until, seen })),
 	bringBackIssue: (projectPath: string, issueId: string, status: string, until: string | null) => typedError<PutOffOutcome, string>(__TAURI_INVOKE("bring_back_issue", { projectPath, issueId, status, until })),
+	closeQuestion: (projectPath: string, issueId: string) => typedError<MoveOutcome, string>(__TAURI_INVOKE("close_question", { projectPath, issueId })),
+	moveSeenIssue: (projectPath: string, issueId: string, seen: SeenAs, to: string, assignee: string | null) => typedError<MoveOutcome, string>(__TAURI_INVOKE("move_seen_issue", { projectPath, issueId, seen, to, assignee })),
+	sendComment: (projectPath: string, issueId: string, text: string) => typedError<null, string>(__TAURI_INVOKE("send_comment", { projectPath, issueId, text })),
 	/**  List all OpenSpec changes (active and archived) for the given project. */
 	listChanges: (projectPath: string) => typedError<ChangeInfo[], string>(__TAURI_INVOKE("list_changes", { projectPath })),
 	/**
@@ -1074,6 +1079,12 @@ export type MemoryListResponse = {
 /**  Where a name was found. */
 export type MentionPlace = "message" | "title" | "description" | "branch_name";
 
+export type MoveOutcome = 
+/**  Holds whose it was, for an undo. */
+{ kind: "done"; previous_assignee: string | null } | 
+/**  Somebody else changed it first. Nothing was written. */
+{ kind: "changed"; status: string };
+
 export type NeedKind = 
 /**  Carries the `human` label. */
 "question" | 
@@ -1454,6 +1465,18 @@ export type SectionInfo = {
 	needs_details: boolean,
 };
 
+/**
+ *  The state an issue was shown in. A change only goes ahead while this still holds, so that
+ *  an old list never undoes what somebody else did since.
+ */
+export type SeenAs = {
+	status: string,
+	/**  It was shown because it waits for an answer. */
+	is_question: boolean,
+	/**  Its last change, where any change makes a difference. */
+	updated_at: string | null,
+};
+
 export type SessionAnswer = 
 /**  gc took it. Whether the agent acted on it shows only later. */
 "sent" | 
@@ -1467,6 +1490,8 @@ export type SessionQuestion = {
 	tool: string | null,
 	command: string | null,
 	description: string | null,
+	/**  `false` when gc knows only a part of the request, so nobody should allow it from here. */
+	is_complete: boolean,
 };
 
 export type SessionRow = {

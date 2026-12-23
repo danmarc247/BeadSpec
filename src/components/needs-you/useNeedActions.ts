@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { AnswerThen, PutOffItem } from '../../bindings'
+import type { AnswerThen, MoveOutcome, PutOffItem, PutOffOutcome, SeenAs, SessionQuestion } from '../../bindings'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
-import { dropIssue, dropSession, useRefreshCity } from '../../hooks/useNeedsYou'
+import { dropIssue, dropSession, refreshMentioned, useRefreshCity } from '../../hooks/useNeedsYou'
 import { commands, unwrap } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
 import { formatAbsolute } from '../../lib/format/date'
 import type { NeedItem } from '../../lib/needs-you/items'
+import { setRunningWrite, useNeedWrites, type RunningWrite } from '../../stores/needWrites'
 import { useNeedsYouMemory } from '../../stores/needsYouMemory'
 import { useTextDrafts } from '../../stores/textDrafts'
 import { useToast } from '../ui/useToast'
@@ -29,17 +30,16 @@ export function dayOf(date: Date): string {
 }
 
 export interface NeedActions {
-  /** The key of the item whose write is running, and the name of that write. */
-  running: { key: string; name: string } | null
+  running: RunningWrite | null
   errorOf: (key: string) => string | null
   answer: (item: NeedItem, id: string, text: string, then: AnswerThen) => Promise<void>
   closeUnanswered: (item: NeedItem, id: string) => Promise<void>
   comment: (item: NeedItem, id: string, text: string) => Promise<void>
-  setStatus: (item: NeedItem, id: string, from: string, to: 'open' | 'closed', message: string) => Promise<void>
-  putOff: (item: NeedItem, id: string, until: string) => Promise<void>
+  setStatus: (item: NeedItem, id: string, seen: SeenAs, to: 'open' | 'closed', message: string) => Promise<void>
+  putOff: (item: NeedItem, id: string, until: string, seen: SeenAs) => Promise<void>
   bringBack: (item: PutOffItem) => Promise<void>
   takeUp: (item: NeedItem, id: string) => Promise<void>
-  answerSession: (item: NeedItem & { kind: 'session' }, requestId: string, allow: boolean) => Promise<void>
+  answerSession: (item: NeedItem & { kind: 'session' }, shown: SessionQuestion, allow: boolean) => Promise<void>
   replyToMail: (item: NeedItem & { kind: 'mail' }, text: string) => Promise<void>
   markMailRead: (item: NeedItem & { kind: 'mail' }) => Promise<void>
   hide: (item: NeedItem, message: string) => void
@@ -47,33 +47,45 @@ export interface NeedActions {
 
 /**
  * Everything a person can do about an item. A write that fails keeps the typed text and shows
- * its error at the item. `onDone` runs once the item needs nothing more.
+ * its error at the item.
  */
-export function useNeedActions(project: string, onDone: (item: NeedItem) => void): NeedActions {
+export function useNeedActions(project: string, all: readonly NeedItem[], { onDone, onRowGone }: {
+  /** The item needs nothing more. */
+  onDone: (item: NeedItem) => void
+  /** A row below the items went away, together with the button that was used. */
+  onRowGone: () => void
+}): NeedActions {
   const client = useQueryClient()
   const refreshCity = useRefreshCity()
   const { toast } = useToast()
   const { hide: hideItem, unhide } = useNeedsYouMemory.getState()
   const { setDraft } = useTextDrafts.getState()
-  const [running, setRunning] = useState<NeedActions['running']>(null)
+  const running = useNeedWrites(s => s.running[project]) ?? null
   const [errors, setErrors] = useState<Record<string, string | undefined>>({})
-  const busy = useRef(false)
   const onScreen = useRef(true)
   useEffect(() => {
     onScreen.current = true
     return () => { onScreen.current = false }
   }, [])
 
-  const refresh = () => invalidateProjectData(client, project)
+  const refresh = () => {
+    void refreshMentioned(client, project)
+    return invalidateProjectData(client, project)
+  }
   const forget = (id: string) => {
     for (const key of [draftKey, choiceKey, savedKey]) setDraft(key(project, id), '')
   }
 
+  /** Hides the other reasons why this issue is listed, until there is something new. */
+  const hideOthers = (id: string, isOther: (item: NeedItem) => boolean) => {
+    for (const item of all) if (item.issueId === id && isOther(item)) hideItem(project, item)
+  }
+
   /** One write at a time, so that a double click never sends anything twice. */
   const run = async (key: string, name: string, write: () => Promise<Report>, done: () => void) => {
-    if (busy.current) return
-    busy.current = true
-    setRunning({ key, name })
+    if (useNeedWrites.getState().running[project]) return
+    const focused = document.activeElement
+    setRunningWrite(project, { key, name })
     setErrors(all => ({ ...all, [key]: undefined }))
     try {
       const { message, ...options } = await write()
@@ -85,9 +97,12 @@ export function useNeedActions(project: string, onDone: (item: NeedItem) => void
       if (!onScreen.current) toast(`That did not work: ${message} Text you typed is kept.`, { duration: 10_000 })
       // It may have failed because the list is out of date.
       if (error instanceof TooLate) void refresh()
+      // A button loses the focus while it is disabled.
+      setTimeout(() => {
+        if (document.activeElement === document.body && focused instanceof HTMLElement) focused.focus()
+      })
     } finally {
-      busy.current = false
-      setRunning(null)
+      setRunningWrite(project, undefined)
     }
   }
 
@@ -96,24 +111,37 @@ export function useNeedActions(project: string, onDone: (item: NeedItem) => void
     void write().then(refresh, error => toast(`Could not undo: ${errorMessage(error)}`, { duration: 10_000 }))
   }
 
-  const settled = (item: NeedItem, id: string) => () => {
-    forget(id)
+  /** Text that was typed but not sent stays, and is listed as unsent if its item is gone. */
+  const moved = (item: NeedItem, id: string) => () => {
     dropIssue(client, project, id)
     void refresh()
     onDone(item)
   }
+  const settled = (item: NeedItem, id: string) => () => {
+    forget(id)
+    moved(item, id)()
+  }
+  const seenAs = (status: string): SeenAs => ({ status, is_question: false, updated_at: null })
+  const isUnchanged = <T extends { kind: string }>(outcome: T | { kind: 'changed'; status: string }, id: string): Exclude<T, { kind: 'changed' }> => {
+    if (outcome.kind === 'changed') {
+      const { status } = outcome as { status: string }
+      throw new TooLate(status === 'closed'
+        ? `Somebody closed ${id} in the meantime, so nothing was changed.`
+        : `Somebody changed ${id} in the meantime, so nothing was changed.`)
+    }
+    return outcome as Exclude<T, { kind: 'changed' }>
+  }
+  const moveTo = async (id: string, seen: SeenAs, to: string, assignee: string | null = null) =>
+    isUnchanged<MoveOutcome>(await unwrap(commands.moveSeenIssue(project, id, seen, to, assignee)), id)
   const reopen = (id: string) => ({
     label: 'Reopen',
     run: () => {
-      void unwrap(commands.changeTaskStatus(project, id, 'open', false))
+      void moveTo(id, seenAs('closed'), 'open')
         .then(refresh, error => toast(`${id} was not opened again: ${errorMessage(error)}`, { duration: 10_000 }))
     },
   })
-  const putOffTo = async (id: string, until: string) => {
-    const outcome = await unwrap(commands.putOffIssue(project, id, until))
-    if (outcome.kind === 'changed') throw new TooLate(`${id} is already closed, so it was not put off.`)
-    return outcome
-  }
+  const putOffTo = async (id: string, until: string, seen: SeenAs) =>
+    isUnchanged<PutOffOutcome>(await unwrap(commands.putOffIssue(project, id, until, seen)), id)
   const bringBackTo = async (id: string, status: string, until: string | null) => {
     const outcome = await unwrap(commands.bringBackIssue(project, id, status, until))
     if (outcome.kind === 'changed') throw new TooLate(`${id} is not put off any more.`)
@@ -143,53 +171,55 @@ export function useNeedActions(project: string, onDone: (item: NeedItem) => void
     }, settled(item, id)),
 
     closeUnanswered: (item, id) => run(item.key, 'dismiss', async () => {
-      await unwrap(commands.bdHumanDismiss(project, id))
+      isUnchanged<MoveOutcome>(await unwrap(commands.closeQuestion(project, id)), id)
       return { message: `Closed ${id} without an answer.`, action: reopen(id) }
     }, settled(item, id)),
 
     comment: (item, id, text) => run(item.key, 'comment', async () => {
-      await unwrap(commands.addComment(project, id, text))
+      await unwrap(commands.sendComment(project, id, text))
       return { message: `Comment added to ${id}.` }
     }, () => {
       // The question went out. The item comes back when something changes.
-      hideItem(project, item)
+      hideOthers(id, () => true)
       settled(item, id)()
     }),
 
-    setStatus: (item, id, from, to, message) => run(item.key, to, async () => {
-      await unwrap(commands.changeTaskStatus(project, id, to, false))
-      return to === 'closed'
-        ? { message, action: reopen(id) }
-        : { message, undoFn: undo(() => unwrap(commands.changeTaskStatus(project, id, from, false))) }
-    }, settled(item, id)),
+    setStatus: (item, id, seen, to, message) => run(item.key, to, async () => {
+      if (to === 'closed') {
+        await moveTo(id, seen, to)
+        return { message, action: reopen(id) }
+      }
+      // With a name on it, bd would refuse it to everybody else.
+      const { previous_assignee: holder } = await moveTo(id, seen, to, item.kind === 'quiet' ? '' : null)
+      return { message, undoFn: undo(() => moveTo(id, seenAs(to), seen.status, item.kind === 'quiet' ? holder ?? '' : null)) }
+    }, moved(item, id)),
 
-    putOff: (item, id, until) => run(item.key, 'put-off', async () => {
-      const before = await putOffTo(id, until)
+    putOff: (item, id, until, seen) => run(item.key, 'put-off', async () => {
+      const before = await putOffTo(id, until, seen)
       return {
         message: `Put off until ${formatAbsolute(`${until}T00:00`)}.`,
         undoFn: undo(() => bringBackTo(id, before.previous_status, before.previous_until)),
       }
     }, () => {
-      // The typed answer stays for the day it comes back.
-      dropIssue(client, project, id)
-      void refresh()
-      onDone(item)
+      // An old reply must not bring it back before its day. The typed answer stays, too.
+      hideOthers(id, other => other.kind === 'reply')
+      moved(item, id)()
     }),
 
     bringBack: ({ id, until }) => run(`put-off:${id}`, 'bring-back', async () => {
       await bringBackTo(id, 'open', null)
       const day = until === null ? null : dayOf(new Date(until))
       const canUndo = day !== null && day > dayOf(new Date())
-      return { message: `${id} is back.`, undoFn: canUndo ? undo(() => putOffTo(id, day)) : undefined }
-    }, () => { void refresh() }),
+      return { message: `${id} is back.`, undoFn: canUndo ? undo(() => putOffTo(id, day, seenAs('open'))) : undefined }
+    }, () => { void refresh(); onRowGone() }),
 
     takeUp: (item, id) => run(item.key, 'take-up', async () => {
       await bringBackTo(id, 'open', null)
       return { message: `${id} is open for work again.` }
-    }, settled(item, id)),
+    }, moved(item, id)),
 
-    answerSession: (item, requestId, allow) => run(item.key, allow ? 'allow' : 'refuse', async () => {
-      const outcome = await unwrap(commands.answerCitySession(item.city.path, item.session.id, requestId, allow))
+    answerSession: (item, shown, allow) => run(item.key, allow ? 'allow' : 'refuse', async () => {
+      const outcome = await unwrap(commands.answerCitySession(item.city.path, item.session.id, shown, allow))
       if (outcome === 'not_waiting') {
         void refreshCity()
         throw new TooLate('The agent does not wait for this any more, so nothing was sent.')

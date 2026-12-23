@@ -141,7 +141,7 @@ function ListRow({ row, isOpen, onToggle, ...props }: Props & { row: Row; isOpen
     )
     case 'waiting': return <WaitingRow item={row.item} onSelectIssue={props.onSelectIssue} />
     case 'put-off': return <PutOffRow item={row.item} actions={props.actions} />
-    case 'unsent': return <UnsentRow item={row.item} />
+    case 'unsent': return <UnsentRow item={row.item} listRef={props.listRef} />
     case 'note': return (
       <p role="status" className="flex flex-wrap items-center gap-2 px-5 py-2 text-xs text-(--color-fg-muted)">
         {row.text}
@@ -224,14 +224,14 @@ function PutOffRow({ item, actions }: { item: PutOffItem; actions: NeedActions }
   )
 }
 
-function UnsentRow({ item }: { item: UnsentText }) {
+function UnsentRow({ item, listRef }: { item: UnsentText; listRef: Props['listRef'] }) {
   const { openTask } = useOpenTask()
   const setDraft = useTextDrafts(s => s.setDraft)
   return (
     <div className="space-y-1.5 px-5 py-2">
       <p className="line-clamp-4 select-text whitespace-pre-wrap text-sm text-(--color-fg)">{item.text}</p>
       <div className="flex items-center gap-2">
-        <Button size="xs" aria-label={`Discard the unsent answer to ${item.id}`} onClick={() => setDraft(item.key, '')}>Discard</Button>
+        <Button size="xs" aria-label={`Discard the unsent answer to ${item.id}`} onClick={() => { setDraft(item.key, ''); listRef.current?.focus() }}>Discard</Button>
         <Button size="xs" variant="ghost" onClick={() => openTask(item.id)}>Open {item.id}</Button>
       </div>
     </div>

@@ -1,9 +1,12 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import type { SessionQuestion } from '../../bindings'
 import { useAppState } from '../../contexts/HashStateContext'
 import { commands, unwrap } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
 import type { NeedItem } from '../../lib/needs-you/items'
 import { useTextDraft } from '../../stores/textDrafts'
+import { visibleCommand } from '../code-changes/visibleText'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
 import { gcCommand } from '../gas-city/shared/commands'
 import { GAS_CITY_KEY } from '../gas-city/useGasCity'
@@ -24,11 +27,17 @@ function OpenCityButton({ path, tab, children }: { path: string; tab: string; ch
   )
 }
 
+const isSame = (a: SessionQuestion, b: SessionQuestion) =>
+  a.request_id === b.request_id && a.prompt === b.prompt && a.command === b.command && a.description === b.description
+
+/** The new request appears where the button to show it was. */
+const focusOnMount = (element: HTMLElement | null) => element?.focus()
+
 export function SessionDetail({ item, actions }: DetailProps<NeedItem & { kind: 'session' }>) {
   const { session, city } = item
   const isBusy = actions.running !== null
   const name = actions.running?.key === item.key ? actions.running.name : null
-  const { data: question, isLoading, error, refetch } = useQuery({
+  const { data: latest, isLoading, error, refetch } = useQuery({
     queryKey: [GAS_CITY_KEY, 'session-question', city.path, session.id],
     queryFn: () => unwrap(commands.getSessionQuestion(city.path, session.id)),
     // Never answer from an old copy: the agent may ask something else by now.
@@ -36,8 +45,13 @@ export function SessionDetail({ item, actions }: DetailProps<NeedItem & { kind: 
     gcTime: 0,
     retry: false,
   })
-  const canAnswer = question?.kind === 'approval' || question?.kind === 'tool-approval'
-  const answer = (allow: boolean) => { if (question) void actions.answerSession(item, question.request_id, allow) }
+  // A refresh never swaps the command under the pointer. A later request is shown when asked for.
+  const [shown, setShown] = useState<{ question: SessionQuestion; isLater: boolean } | null>(null)
+  if (latest && !shown) setShown({ question: latest, isLater: false })
+  const question = latest && shown ? shown.question : null
+  const hasChanged = latest && question ? !isSame(latest, question) : false
+  const canAnswer = !error && !hasChanged && (question?.kind === 'approval' || question?.kind === 'tool-approval')
+  const answer = (allow: boolean) => { if (question) void actions.answerSession(item, question, allow) }
 
   return (
     <DetailLayout footer={
@@ -46,7 +60,7 @@ export function SessionDetail({ item, actions }: DetailProps<NeedItem & { kind: 
         <div className="flex flex-wrap items-center gap-2">
           {canAnswer && (
             <>
-              <Button variant="primary" disabled={isBusy} loading={name === 'allow'} onClick={() => answer(true)}>Allow once</Button>
+              {question?.is_complete && <Button variant="primary" disabled={isBusy} loading={name === 'allow'} onClick={() => answer(true)}>Allow once</Button>}
               <Button disabled={isBusy} loading={name === 'refuse'} onClick={() => answer(false)}>Do not allow</Button>
             </>
           )}
@@ -58,18 +72,30 @@ export function SessionDetail({ item, actions }: DetailProps<NeedItem & { kind: 
       {isLoading ? <p role="status" className="text-(--color-fg-muted)">Reading the question…</p>
         : error ? <ErrorState title="The question could not be read" description={errorMessage(error)} retry={() => void refetch()} />
         : !question ? <p>Gas City cannot show this question any more. It may be answered already, or it can only be seen in the session itself.</p>
-        : (
-          <>
-            <p>{session.title ?? session.id} wants to {question.tool ? <>use <span className="font-medium">{question.tool}</span></> : 'go on'} and asks for permission.</p>
-            {question.description && <p>{question.description}</p>}
+        : hasChanged && latest ? (
+          <div role="alert" className="space-y-3">
+            <p>The agent asks for something else now. The earlier request can no longer be answered.</p>
+            <Button onClick={() => setShown({ question: latest, isLater: true })}>Show the new request</Button>
+          </div>
+        ) : (
+          <div key={question.request_id} ref={shown?.isLater ? focusOnMount : undefined} tabIndex={-1} className="space-y-5 outline-none">
+            <p>{session.title ?? session.id} wants to {question.tool ? <>use <span className="font-medium">{visibleCommand(question.tool)}</span></> : 'go on'} and asks for permission.</p>
             {question.command ? (
               <div>
-                <p className="mb-1 text-xs font-medium text-(--color-fg-muted)">Exactly this would run</p>
-                <pre className="select-text whitespace-pre-wrap rounded-md border border-(--color-border-strong) bg-(--color-bg) px-3 py-2 font-mono text-xs [overflow-wrap:anywhere]">{question.command}</pre>
+                <p className="mb-1 text-xs font-medium text-(--color-fg-muted)">This would run, as Gas City reads it in the terminal</p>
+                <pre className="select-text whitespace-pre-wrap rounded-md border border-(--color-border-strong) bg-(--color-bg) px-3 py-2 font-mono text-xs [overflow-wrap:anywhere]">{visibleCommand(question.command)}</pre>
+                {question.description && (
+                  <>
+                    <p className="mb-1 mt-3 text-xs font-medium text-(--color-fg-muted)">Shown with the command: a note, or the rest of a long command</p>
+                    <p className="select-text whitespace-pre-wrap font-mono text-xs [overflow-wrap:anywhere]">{visibleCommand(question.description)}</p>
+                  </>
+                )}
+                <p className="mt-3 text-xs text-(--color-fg-muted)">Line breaks and indentation can differ. If they matter, look at it in the session.</p>
               </div>
-            ) : <p className="select-text whitespace-pre-wrap">{question.prompt}</p>}
+            ) : <p className="select-text whitespace-pre-wrap [overflow-wrap:anywhere]">{visibleCommand(question.prompt)}</p>}
+            {canAnswer && !question.is_complete && <p className="font-medium">Gas City can read only a part of this request, so it cannot be allowed from here. Open the session to see all of it.</p>}
             {!canAnswer && <p>This kind of question can only be answered in the session itself.</p>}
-          </>
+          </div>
         )}
       <details className="text-xs text-(--color-fg-muted)">
         <summary className="cursor-pointer">Answer in the session instead</summary>

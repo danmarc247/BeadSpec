@@ -7,7 +7,7 @@ use crate::db::pool::ProjectRegistry;
 use crate::needs_you::{
     latest_reply, needs_you, reply_candidates, waiting_work, NeedsYou, Reply, WaitingItem,
 };
-use crate::progress::clean_item_title;
+use crate::progress::{clean_item_title, parse_ts_ms};
 use serde_json::Value;
 use sqlx::types::chrono::{Local, NaiveDate, Utc};
 use std::collections::HashMap;
@@ -72,6 +72,38 @@ pub enum PutOffOutcome {
         previous_until: Option<String>,
     },
     /// The issue is not in a state for this any more. Nothing was written.
+    Changed { status: String },
+}
+
+/// The state an issue was shown in. A change only goes ahead while this still holds, so that
+/// an old list never undoes what somebody else did since.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct SeenAs {
+    pub status: String,
+    /// It was shown because it waits for an answer.
+    pub is_question: bool,
+    /// Its last change, where any change makes a difference.
+    pub updated_at: Option<String>,
+}
+
+impl SeenAs {
+    fn still_holds(&self, issue: &Value) -> bool {
+        // The sources differ in how many decimals they write.
+        let second = |time: &str| parse_ts_ms(time).map(|ms| (ms / 1000.0).floor());
+        text(issue, "status") == self.status
+            && (!self.is_question || is_waiting(issue))
+            && self.updated_at.as_deref().is_none_or(|at| {
+                second(at).is_some() && second(at) == second(text(issue, "updated_at"))
+            })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum MoveOutcome {
+    /// Holds whose it was, for an undo.
+    Done { previous_assignee: Option<String> },
+    /// Somebody else changed it first. Nothing was written.
     Changed { status: String },
 }
 
@@ -174,7 +206,7 @@ pub async fn answer(
     }
     if then == AnswerThen::HandBack {
         if !comment_added {
-            write_issue(source, &["comment", id, "--", answer]).await?;
+            comment_once(source, id, answer).await?;
         }
         return Ok(match hand_back(source, id, &issue).await {
             Ok(()) => AnswerOutcome::Done,
@@ -199,21 +231,105 @@ pub async fn answer(
         return Err(error);
     };
     let response = format!("Response: {answer}");
-    let count = |issue: &Value| {
-        issue["comments"].as_array().map_or(0, |comments| {
-            comments
-                .iter()
-                .filter(|comment| text(comment, "text").trim_end() == response.trim_end())
-                .count()
-        })
-    };
-    if count(&now) <= count(&issue) {
+    if count_comments(&now, &response) <= count_comments(&issue, &response) {
         Err(error)
     } else if text(&now, "status") == "closed" {
         Ok(AnswerOutcome::Done)
     } else {
         Ok(AnswerOutcome::CommentOnly { error })
     }
+}
+
+fn count_comments(issue: &Value, wanted: &str) -> usize {
+    issue["comments"].as_array().map_or(0, |comments| {
+        comments
+            .iter()
+            .filter(|comment| text(comment, "text").trim_end() == wanted.trim_end())
+            .count()
+    })
+}
+
+/// Adds a comment. When bd reports a failure, such as a timeout, the comment can be there all
+/// the same. That counts as success, because trying again would write it twice.
+pub async fn comment_once(source: &BeadsDataSource, id: &str, body: &str) -> Result<(), String> {
+    if body.trim().is_empty() {
+        return Err("The comment is empty".into());
+    }
+    let before = source.get_issue(id).await?;
+    let Err(error) = write_issue(source, &["comment", id, "--", body]).await else {
+        return Ok(());
+    };
+    match source.get_issue(id).await {
+        Ok(now) if count_comments(&now, body) > count_comments(&before, body) => Ok(()),
+        _ => Err(error),
+    }
+}
+
+/// `bd human dismiss` closes any issue, also one that somebody answered in the meantime.
+pub async fn close_unanswered(source: &BeadsDataSource, id: &str) -> Result<MoveOutcome, String> {
+    let issue = source.get_issue(id).await?;
+    if !is_waiting(&issue) {
+        return Ok(changed(&issue));
+    }
+    source.run_cli(&["human", "dismiss", id]).await?;
+    confirm(source, id, "closed").await?;
+    Ok(MoveOutcome::Done {
+        previous_assignee: assignee(&issue),
+    })
+}
+
+fn assignee(issue: &Value) -> Option<String> {
+    Some(text(issue, "assignee").to_owned()).filter(|name| !name.is_empty())
+}
+
+fn changed(issue: &Value) -> MoveOutcome {
+    MoveOutcome::Changed {
+        status: text(issue, "status").to_owned(),
+    }
+}
+
+async fn confirm(source: &BeadsDataSource, id: &str, status: &str) -> Result<(), String> {
+    let now = source.get_issue(id).await?;
+    match text(&now, "status") {
+        now if now == status => Ok(()),
+        now => Err(format!(
+            "bd accepted the change, but {id} is {now} instead of {status}"
+        )),
+    }
+}
+
+/// Changes the status of an issue that is still as it was shown. `assignee` also changes whose
+/// it is: "" for nobody. bd keeps an issue from everybody else as long as it has a name on it.
+pub async fn move_issue(
+    source: &BeadsDataSource,
+    id: &str,
+    seen: &SeenAs,
+    to: &str,
+    new_assignee: Option<&str>,
+) -> Result<MoveOutcome, String> {
+    if !matches!(to, "open" | "in_progress" | "blocked" | "hooked" | "closed") {
+        return Err(format!("An issue cannot be moved to '{to}' from here"));
+    }
+    let issue = source.get_issue(id).await?;
+    if !seen.still_holds(&issue) {
+        return Ok(changed(&issue));
+    }
+    match new_assignee {
+        Some(name) => {
+            // In one command, so that never only half of it happens. Without --force, bd leaves
+            // work in progress to its holder. That it was given up is what the person says here.
+            let status = format!("--status={to}");
+            let name = format!("--assignee={name}");
+            write_issue(source, &["update", id, &status, &name, "--force"]).await?;
+            confirm(source, id, to).await?;
+        }
+        None => {
+            set_issue_status(source, id, to, false).await?;
+        }
+    }
+    Ok(MoveOutcome::Done {
+        previous_assignee: assignee(&issue),
+    })
 }
 
 async fn hand_back(source: &BeadsDataSource, id: &str, issue: &Value) -> Result<(), String> {
@@ -237,6 +353,7 @@ pub async fn put_off(
     id: &str,
     until: &str,
     today: NaiveDate,
+    seen: &SeenAs,
 ) -> Result<PutOffOutcome, String> {
     let day = NaiveDate::parse_from_str(until, "%Y-%m-%d")
         .map_err(|_| format!("'{until}' is not a date"))?;
@@ -245,7 +362,7 @@ pub async fn put_off(
     }
     let issue = source.get_issue(id).await?;
     let previous_status = text(&issue, "status").to_owned();
-    if previous_status == "closed" {
+    if previous_status == "closed" || !seen.still_holds(&issue) {
         return Ok(PutOffOutcome::Changed {
             status: previous_status,
         });
@@ -403,10 +520,49 @@ pub async fn put_off_issue(
     project_path: String,
     issue_id: String,
     until: String,
+    seen: SeenAs,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<PutOffOutcome, String> {
     let source = writable(&project_path, &issue_id, &registry).await?;
-    put_off(&source, &issue_id, &until, Local::now().date_naive()).await
+    let today = Local::now().date_naive();
+    put_off(&source, &issue_id, &until, today, &seen).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn close_question(
+    project_path: String,
+    issue_id: String,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<MoveOutcome, String> {
+    let source = writable(&project_path, &issue_id, &registry).await?;
+    close_unanswered(&source, &issue_id).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn move_seen_issue(
+    project_path: String,
+    issue_id: String,
+    seen: SeenAs,
+    to: String,
+    assignee: Option<String>,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<MoveOutcome, String> {
+    let source = writable(&project_path, &issue_id, &registry).await?;
+    move_issue(&source, &issue_id, &seen, &to, assignee.as_deref()).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn send_comment(
+    project_path: String,
+    issue_id: String,
+    text: String,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<(), String> {
+    let source = writable(&project_path, &issue_id, &registry).await?;
+    comment_once(&source, &issue_id, &text).await
 }
 
 #[tauri::command]

@@ -11,7 +11,7 @@ describe('project reconciliation', () => {
       'ready-issues', 'progress-dashboard', 'reviews',
       'openspec-change-summaries', 'openspec-beads-progress', 'openspec-dependencies', 'openspec-progress',
       'openspec-changes', 'openspec-artifact', 'openspec-doc', 'openspec-specs',
-      'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'search', 'breadcrumb-titles', 'needs-you', 'needs-you-replies', 'needs-you-waiting', 'needs-you-mentioned',
+      'worker-findings', 'activity-feed', 'gitnexus-process-issues', 'search', 'breadcrumb-titles', 'needs-you', 'needs-you-replies', 'needs-you-waiting',
     ]
     for (const family of families) {
       client.setQueryData([family, '/one', 'issue'], 'cached')
@@ -43,6 +43,14 @@ describe('project reconciliation', () => {
     expect(client.getQueryState(['task-history', '/one', 'B-2'])?.isInvalidated).toBe(false)
     expect(client.getQueryState(['tasks', '/one'])?.isInvalidated).toBe(true)
     expect(client.getQueryState(['openspec-change-summaries', '/one'])?.isInvalidated).toBe(true)
+  })
+
+  it('does not search the git history again with every change of an issue', async () => {
+    const client = new QueryClient()
+    client.setQueryData(['needs-you-mentioned', '/one'], [])
+    await invalidateProjectData(client, '/one')
+    await invalidateChangedTasks(client, '/one', ['B-1'])
+    expect(client.getQueryState(['needs-you-mentioned', '/one'])?.isInvalidated).toBe(false)
   })
 
   it('looks for linked code again when the issue changed, but not on every refresh', async () => {

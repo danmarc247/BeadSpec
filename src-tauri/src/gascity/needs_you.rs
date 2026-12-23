@@ -77,6 +77,20 @@ fn check(id: &str) -> Result<(), String> {
     }
 }
 
+/// Whether the question says everything about what would be allowed. gc reads it from the
+/// terminal: it cuts long texts with "…", and names no tool when the start has scrolled away.
+fn is_complete(question: &SessionQuestion) -> bool {
+    let is_cut = |text: &str| text.trim_end().ends_with('…');
+    let Some(tool) = &question.tool else {
+        return false;
+    };
+    match &question.command {
+        Some(command) => !is_cut(question.description.as_ref().unwrap_or(command)),
+        // Without its command, nobody can know what a shell would run.
+        None => tool != "Bash" && question.prompt.contains(": ") && !is_cut(&question.prompt),
+    }
+}
+
 fn rig_query(rig: Option<&str>) -> Vec<(&str, &str)> {
     rig.map(|rig| ("rig", rig)).into_iter().collect()
 }
@@ -98,7 +112,8 @@ impl GasCity {
         }
         let (status, mail, sessions, beads, pending, runs, stalled) = tokio::join!(
             city.api(&["status"], &[]),
-            city.api(&["mail"], &[("limit", "200")]),
+            // Unread only. Without the name, mail between agents would fill the whole answer.
+            city.api(&["mail"], &[("agent", "human"), ("limit", "200")]),
             city.api(&["sessions"], &[("limit", "500")]),
             city.api(&["beads"], &[("status", "in_progress"), ("limit", "200")]),
             city.api(&["pending"], &[]),
@@ -224,10 +239,8 @@ impl GasCity {
             }
             looked_at += 1;
             if looked_at > MAX_RUNS {
-                gather.fail(format!(
-                    "Only the steps of {MAX_RUNS} active runs were checked"
-                ));
-                break;
+                // Runs that failed as a whole can still follow.
+                continue;
             }
             let query = [("scope_kind", kind.as_str()), ("scope_ref", name.as_str())];
             let answer = city.api(&["workflow", &run.bead.id], &query).await;
@@ -238,6 +251,11 @@ impl GasCity {
             let mut cache = self.steps.lock().await;
             cache.insert(key, (run.updated_at.clone(), steps.clone()));
             failed.extend(steps);
+        }
+        if looked_at > MAX_RUNS {
+            gather.fail(format!(
+                "Only the steps of {MAX_RUNS} active runs were checked"
+            ));
         }
         let mut cache = self.steps.lock().await;
         cache
@@ -266,35 +284,49 @@ impl GasCity {
             let text = value.get(key)?.as_str()?;
             (!text.trim().is_empty()).then(|| text.to_owned())
         };
-        Ok(
-            text(pending, "request_id").map(|request_id| SessionQuestion {
-                request_id,
-                kind: text(pending, "kind").unwrap_or_else(|| "question".into()),
-                prompt: whole(pending, "prompt").unwrap_or_default(),
-                tool: text(metadata, "tool_name"),
-                command: whole(metadata, "command"),
-                description: whole(metadata, "description"),
-            }),
-        )
+        let Some(request_id) = text(pending, "request_id") else {
+            return Ok(None);
+        };
+        let mut question = SessionQuestion {
+            request_id,
+            kind: text(pending, "kind").unwrap_or_else(|| "question".into()),
+            prompt: whole(pending, "prompt").unwrap_or_default(),
+            tool: text(metadata, "tool_name"),
+            command: whole(metadata, "command"),
+            description: whole(metadata, "description"),
+            is_complete: false,
+        };
+        question.is_complete = is_complete(&question);
+        Ok(Some(question))
     }
 
-    /// `request_id` names the question that was on screen, so that an answer can never
-    /// reach a later one.
+    /// Answers `shown`, the question that was on screen, and nothing else. gc makes its
+    /// request IDs from the first 500 bytes, so two long commands can have the same one:
+    /// the whole question is compared, too.
     pub async fn answer_session(
         &self,
         city_path: &str,
         session_id: &str,
-        request_id: &str,
+        shown: &SessionQuestion,
         allow: bool,
     ) -> Result<SessionAnswer, String> {
         check(session_id)?;
-        if request_id.is_empty() {
+        if shown.request_id.is_empty() {
             return Err("The question has no ID, so it cannot be answered from here".into());
+        }
+        if allow && !is_complete(shown) {
+            return Err(
+                "Only a part of this request is known, so it can only be allowed in the session"
+                    .into(),
+            );
+        }
+        if self.session_question(city_path, session_id).await?.as_ref() != Some(shown) {
+            return Ok(SessionAnswer::NotWaiting);
         }
         let city = self.open(city_path).await?;
         let (api, name) = city.writable()?;
         let action = if allow { "approve" } else { "deny" };
-        let body = json!({ "action": action, "request_id": request_id });
+        let body = json!({ "action": action, "request_id": shown.request_id });
         let path = ["session", session_id, "respond"];
         match api.post(name, &path, &[], Some(&body)).await {
             Ok(_) => Ok(SessionAnswer::Sent),

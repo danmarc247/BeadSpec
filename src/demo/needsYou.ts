@@ -1,5 +1,5 @@
 import type {
-  AnswerOutcome, CityNeeds, NeedKind, NeedsYouItem, PutOffOutcome, SectionInfo, SessionQuestion,
+  AnswerOutcome, CityNeeds, MoveOutcome, NeedKind, NeedsYouItem, PutOffOutcome, SectionInfo, SessionQuestion,
 } from '../bindings'
 import { hoursAgo } from './data'
 import { CITY_PATH, type createGasCityHandlers } from './gascity'
@@ -21,6 +21,7 @@ const CIRCLE = ['harbor-e8m', 'harbor-w8e']
 
 type NeedsYouHandlers = Pick<CommandHandlers,
   | 'getNeedsYou' | 'listReplies' | 'listWaitingWork' | 'answerQuestion' | 'putOffIssue' | 'bringBackIssue'
+  | 'closeQuestion' | 'moveSeenIssue' | 'sendComment'
   | 'getCityNeeds' | 'getSessionQuestion' | 'answerCitySession' | 'replyToCityMail' | 'markCityMail'>
 
 const SESSION = 'pc-harbor-reviewer'
@@ -28,6 +29,7 @@ const QUESTION: SessionQuestion = {
   request_id: 'tmux-7efa884fd5ae7282', kind: 'approval', tool: 'Bash', command: 'git push origin reservations',
   description: 'Share the reviewed reservation changes',
   prompt: 'Bash: git push origin reservations\nShare the reviewed reservation changes',
+  is_complete: true,
 }
 
 /** The commands behind "Needs you". Answers change the project, so they stay after a refresh. */
@@ -122,6 +124,21 @@ export function createNeedsYouHandlers(
       }
       return { kind: 'done' }
     },
+    closeQuestion: (_path, id): MoveOutcome => {
+      const { status, assignee } = project.get(id)
+      if (status === 'closed' || !isQuestion(project.get(id))) return { kind: 'changed', status }
+      project.setField(id, 'status', 'closed')
+      return { kind: 'done', previous_assignee: assignee }
+    },
+    moveSeenIssue: (_path, id, seen, to, assignee): MoveOutcome => {
+      const { status, assignee: previous } = project.get(id)
+      if (status !== seen.status) return { kind: 'changed', status }
+      settle(id)
+      project.setField(id, 'status', to)
+      if (assignee !== null) project.setField(id, 'assignee', assignee)
+      return { kind: 'done', previous_assignee: previous }
+    },
+    sendComment: (_path, id, text) => { project.comment(id, text); return null },
     putOffIssue: (_path, id, until): PutOffOutcome => {
       const task = project.get(id)
       if (task.status === 'closed') return { kind: 'changed', status: 'closed' }
@@ -166,8 +183,8 @@ export function createNeedsYouHandlers(
       if (path !== CITY_PATH) return fail(`No city at ${path}`)
       return id === SESSION && !answeredSessions.has(id) ? QUESTION : null
     },
-    answerCitySession: (_path, id, requestId) => {
-      if (answeredSessions.has(id) || requestId !== QUESTION.request_id) return 'not_waiting'
+    answerCitySession: (_path, id, shown) => {
+      if (answeredSessions.has(id) || shown.request_id !== QUESTION.request_id) return 'not_waiting'
       answeredSessions.add(id)
       return 'sent'
     },

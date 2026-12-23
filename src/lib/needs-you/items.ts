@@ -110,7 +110,7 @@ export function fromCity(needs: CityNeeds, rig: string | null): { items: NeedIte
         item: {
           ...base, key: `stuck:${city.path}:${attention.kind}:${attention.bead?.id ?? attention.target ?? attention.title}`,
           kind: 'stuck' as const, action: 'repair' as const, title: attention.title, since: attention.at,
-          issueId: isOwn ? attention.bead?.id ?? null : null, stamp: '', attention, city,
+          issueId: isOwn ? attention.bead?.id ?? null : null, stamp: attention.at ?? '', attention, city,
         },
       }
     }),
@@ -176,11 +176,17 @@ export function compareNeeds(a: NeedItem, b: NeedItem): number {
   return first === second ? a.key.localeCompare(b.key) : first < second ? -1 : 1
 }
 
-/** Everything in working order, with each issue only once: under the action that comes first. */
+/**
+ * Everything in working order, with each issue only once: under the action that comes first.
+ * A question comes before a reply to the same issue. It shows the reply too, and only there can
+ * it be settled.
+ */
 export function mergeNeeds(items: readonly NeedItem[]): NeedItem[] {
   const seen = new Set<string>()
+  const questions = new Set(items.flatMap(item => item.kind === 'question' ? [item.issueId] : []))
   return [...items].sort(compareNeeds).filter(item => {
     if (item.issueId === null) return true
+    if (item.kind !== 'question' && questions.has(item.issueId)) return false
     if (seen.has(item.issueId)) return false
     seen.add(item.issueId)
     return true

@@ -98,7 +98,7 @@ function Gone({ item, project }: { item: NeedItem; project: string }) {
   return (
     <DetailLayout footer={
       <div className="flex flex-wrap items-center gap-2">
-        {draft && <Button onClick={() => setDraft('')}>Discard my text</Button>}
+        {draft && <Button onClick={() => { setDraft(''); document.getElementById('needs-you-title')?.focus() }}>Discard my text</Button>}
         {item.issueId && <OpenIssueButton id={item.issueId} />}
       </div>
     }>

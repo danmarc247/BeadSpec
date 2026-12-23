@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import type { CityNeeds, NeedsYou, PutOffItem } from '../bindings'
+import type { CityNeeds, NeedsYou, PutOffItem, Replies } from '../bindings'
 import { GAS_CITY_KEY, useProjectCity } from '../components/gas-city/useGasCity'
 import { useFeatureFlag } from '../contexts/SettingsContext'
 import { commands, unwrap } from '../ipc'
 import { errorMessage } from '../lib/errorMessage'
 import {
-  fromCity, fromIssue, fromMentioned, fromPlans, fromReply, mergeNeeds, parseMentioned, type NeedItem,
+  fromCity, fromIssue, fromMentioned, fromPlans, fromReply, mergeNeeds, parseMentioned, type MentionedIssue, type NeedItem,
 } from '../lib/needs-you/items'
 import { useModuleSettingsStore } from '../stores/moduleSettings'
 import { isHidden, useNeedsYouMemory } from '../stores/needsYouMemory'
@@ -29,7 +29,7 @@ export interface NeedsSource {
 export interface NeedsYouList {
   project: string | null
   items: NeedItem[]
-  /** Also those the user has hidden. */
+  /** Also those the user has hidden, and every other reason to list the same issue. */
   all: NeedItem[]
   sources: NeedsSource[]
   /** At least one source has answered. */
@@ -92,7 +92,9 @@ export function useNeedsYou(): NeedsYouList {
     queryKey: ['needs-you-mentioned', project],
     queryFn: async () => parseMentioned(await unwrap(commands.bdOrphans(project!))),
     enabled: hasCommits,
+    // Searches the whole git history, so it is not read again with every change of an issue.
     staleTime: 5 * MINUTE,
+    refetchInterval: query => query.state.error ? false : 5 * MINUTE,
     retry: false,
   })
   const context = useProjectCity(mayHaveCity ? project : null)
@@ -110,16 +112,17 @@ export function useNeedsYou(): NeedsYouList {
   const rig = match?.rig_name ?? null
   const found = useMemo(() => {
     const cityItems = city.data && match ? fromCity(city.data, rig) : { items: [], elsewhere: 0 }
-    const all = mergeNeeds([
+    const all = [
       ...(hasBeads ? issues.data?.items ?? [] : []).map(fromIssue),
       ...(hasBeads ? replies.data?.items ?? [] : []).map(fromReply),
       ...(hasPlans ? fromPlans(plans.data?.changes ?? []) : []),
       ...(hasCommits ? fromMentioned(commits.data ?? []) : []),
       ...cityItems.items,
-    ])
+    ]
     return { all, elsewhere: cityItems.elsewhere }
   }, [hasBeads, hasPlans, hasCommits, issues.data, replies.data, plans.data, commits.data, city.data, match, rig])
-  const items = useMemo(() => found.all.filter(item => !isHidden(memory, item)), [found, memory])
+  // First without what is hidden: behind a reply that was read, the same issue can be stuck.
+  const items = useMemo(() => mergeNeeds(found.all.filter(item => !isHidden(memory, item))), [found, memory])
 
   const source = (id: NeedsSource['id'], label: string, query: SourceQuery, problems: string[] = []): NeedsSource => ({
     id, label, problems, isLoading: query.isLoading,
@@ -173,7 +176,15 @@ export function dropIssue(client: QueryClient, project: string, id: string) {
   client.setQueryData<NeedsYou>(['needs-you', project], needs => needs && {
     ...needs, items: needs.items.filter(item => item.id !== id),
   })
+  client.setQueryData<Replies>(['needs-you-replies', project], replies => replies && {
+    ...replies, items: replies.items.filter(item => item.id !== id),
+  })
+  client.setQueryData<MentionedIssue[]>(['needs-you-mentioned', project], issues => issues?.filter(issue => issue.issue_id !== id))
 }
+
+/** Only after something was done here. See the query for why. */
+export const refreshMentioned = (client: QueryClient, project: string) =>
+  client.invalidateQueries({ queryKey: ['needs-you-mentioned', project] })
 
 /** The same for a session. Not hidden for good: its next question has the same key. */
 export function dropSession(client: QueryClient, cityPath: string, id: string) {

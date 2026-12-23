@@ -13,7 +13,7 @@ import { TextBox } from './TextBox'
 import { choiceKey, draftKey } from './useNeedActions'
 
 const OTHER = 'other'
-/** The safe button of a confirmation gets the focus, because the button that opened it is gone. */
+/** The button that was used is gone: the safe one of the confirmation takes over, and back. */
 const focusOnMount = (button: HTMLButtonElement | null) => button?.focus()
 const optionValue = (label: string) => `option ${label}`
 
@@ -22,6 +22,7 @@ export function QuestionDetail({ item, project, actions }: DetailProps<NeedItem 
   const [text, setText] = useTextDraft(draftKey(project, issue.id))
   const [stored, setChoice] = useTextDraft(choiceKey(project, issue.id))
   const [isClosing, setClosing] = useState(false)
+  const [hasReturned, setReturned] = useState(false)
   const name = actions.running?.key === item.key ? actions.running.name : null
   const isBusy = actions.running !== null
 
@@ -58,7 +59,7 @@ export function QuestionDetail({ item, project, actions }: DetailProps<NeedItem 
         <ActionError actions={actions} itemKey={item.key} />
         <div className="flex flex-wrap gap-2">
           <Button variant="danger" loading={name === 'dismiss'} disabled={isBusy} onClick={() => void actions.closeUnanswered(item, issue.id)}>Close issue</Button>
-          <Button variant="ghost" ref={focusOnMount} onClick={() => setClosing(false)}>Keep it open</Button>
+          <Button variant="ghost" ref={focusOnMount} onClick={() => { setClosing(false); setReturned(true) }}>Keep it open</Button>
         </div>
       </div>
     ) : (
@@ -68,8 +69,8 @@ export function QuestionDetail({ item, project, actions }: DetailProps<NeedItem 
         <div className="flex flex-wrap items-center gap-2">
           {button('close', 'Answer and close')}
           {button('hand_back', 'Answer and hand back')}
-          <PutOffMenu disabled={isBusy} loading={name === 'put-off'} onChoose={day => void actions.putOff(item, issue.id, day)} />
-          <Button variant="ghost" disabled={isBusy} onClick={() => setClosing(true)}>Close without an answer</Button>
+          <PutOffMenu disabled={isBusy} loading={name === 'put-off'} onChoose={day => void actions.putOff(item, issue.id, day, { status: issue.status, is_question: true, updated_at: null })} />
+          <Button variant="ghost" ref={hasReturned ? focusOnMount : undefined} disabled={isBusy} onClick={() => setClosing(true)}>Close without an answer</Button>
         </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs text-(--color-fg-muted)">
           <dt className="font-medium">Close</dt>

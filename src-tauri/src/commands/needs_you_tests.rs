@@ -120,6 +120,100 @@ async fn a_question_that_somebody_else_settled_is_left_alone() {
     assert_eq!(writes(&fake), [""; 0]);
 }
 
+fn seen(status: &str) -> SeenAs {
+    SeenAs {
+        status: status.into(),
+        is_question: false,
+        updated_at: None,
+    }
+}
+
+/// bd can time out after it has written. Trying again would write the comment twice.
+#[tokio::test]
+async fn a_comment_that_arrived_in_spite_of_an_error_is_not_written_again() {
+    let fake = FakeBd::new();
+    fake.answer("show", &issue("open", &["human"], &[]));
+    fake.fail("comment", "timed out");
+    let arrived = issue("open", &["human"], &[("tester", "Yellow")]);
+    fake.answer("comment.failed-show", &arrived);
+    fake.write("update", "ok");
+    fake.answer("update.then-show", &issue("open", &[], &[]));
+    let source = fake.connect().await;
+    let outcome = answer(&source, "B-1", "Yellow", AnswerThen::HandBack, false).await;
+    assert_eq!(outcome, Ok(AnswerOutcome::Done));
+
+    fake.answer("comment.failed-show", &arrived);
+    assert_eq!(comment_once(&source, "B-1", "Yellow").await, Ok(()));
+    let failed = comment_once(&source, "B-1", "Green").await;
+    assert!(failed.unwrap_err().contains("timed out"));
+}
+
+#[tokio::test]
+async fn closing_without_an_answer_leaves_an_answered_question_alone() {
+    let fake = FakeBd::new();
+    fake.answer("show", &issue("in_progress", &[], &[]));
+    fake.write("human", "ok");
+    let source = fake.connect().await;
+    let changed = MoveOutcome::Changed {
+        status: "in_progress".into(),
+    };
+    assert_eq!(close_unanswered(&source, "B-1").await, Ok(changed));
+    assert_eq!(writes(&fake), [""; 0]);
+
+    fake.answer("show", &issue("open", &["human"], &[]));
+    fake.answer("human.then-show", &issue("closed", &["human"], &[]));
+    assert!(matches!(
+        close_unanswered(&source, "B-1").await,
+        Ok(MoveOutcome::Done { .. })
+    ));
+    assert_eq!(writes(&fake), ["human dismiss B-1"]);
+}
+
+#[tokio::test]
+async fn an_old_list_never_undoes_a_newer_change() {
+    let fake = FakeBd::new();
+    let mut now = issue("in_progress", &[], &[]);
+    now[0]["updated_at"] = "2026-01-05T10:00:00.5Z".into();
+    now[0]["assignee"] = "agent".into();
+    fake.answer("show", &now);
+    fake.write("update", "ok");
+    fake.write("defer", "ok");
+    let source = fake.connect().await;
+    let at = |time: &str| SeenAs {
+        updated_at: Some(time.into()),
+        ..seen("in_progress")
+    };
+    let question = SeenAs {
+        is_question: true,
+        ..seen("in_progress")
+    };
+    for seen in [seen("open"), at("2026-01-01T00:00:00Z"), question] {
+        let moved = move_issue(&source, "B-1", &seen, "open", None).await;
+        assert!(matches!(moved, Ok(MoveOutcome::Changed { .. })), "{seen:?}");
+        let put_off = put_off(&source, "B-1", "2026-01-06", today(), &seen).await;
+        assert!(
+            matches!(put_off, Ok(PutOffOutcome::Changed { .. })),
+            "{seen:?}"
+        );
+    }
+    assert_eq!(writes(&fake), [""; 0]);
+
+    // Nobody else could claim it while a name is on it.
+    fake.answer("update.then-show", &issue("open", &[], &[]));
+    let seen = at("2026-01-05T10:00:00Z");
+    let moved = move_issue(&source, "B-1", &seen, "open", Some("")).await;
+    assert_eq!(
+        moved,
+        Ok(MoveOutcome::Done {
+            previous_assignee: Some("agent".into())
+        })
+    );
+    assert_eq!(
+        writes(&fake),
+        ["update B-1 --status=open --assignee= --force"]
+    );
+}
+
 fn today() -> NaiveDate {
     NaiveDate::from_ymd_opt(2026, 1, 5).unwrap()
 }
@@ -131,7 +225,7 @@ async fn putting_off_remembers_what_to_go_back_to() {
     fake.write("defer", "ok");
     fake.answer("defer.then-show", &issue("deferred", &[], &[]));
     let source = fake.connect().await;
-    let outcome = put_off(&source, "B-1", "2026-01-06", today()).await;
+    let outcome = put_off(&source, "B-1", "2026-01-06", today(), &seen("in_progress")).await;
     assert_eq!(
         outcome,
         Ok(PutOffOutcome::Done {
@@ -158,7 +252,7 @@ async fn putting_off_never_opens_a_closed_issue() {
         status: "closed".into(),
     });
     assert_eq!(
-        put_off(&source, "B-1", "2026-01-06", today()).await,
+        put_off(&source, "B-1", "2026-01-06", today(), &seen("closed")).await,
         changed
     );
     assert_eq!(bring_back(&source, "B-1", "open", None).await, changed);
@@ -179,7 +273,9 @@ async fn only_a_later_day_is_accepted() {
         "",
     ] {
         assert!(
-            put_off(&source, "B-1", until, today()).await.is_err(),
+            put_off(&source, "B-1", until, today(), &seen("open"))
+                .await
+                .is_err(),
             "{until}"
         );
     }
