@@ -4,6 +4,9 @@ use rmcp::model::{CallToolResult, ContentBlock};
 use serde_json::{json, Map, Value};
 use std::sync::LazyLock;
 
+/// Bytes. Every field has a limit of its own; this holds for whatever a tool adds.
+const LONGEST_ANSWER: usize = 400_000;
+
 /// A successful answer.
 #[derive(Debug, Default)]
 pub struct Reply {
@@ -31,7 +34,13 @@ impl Reply {
         if !self.data.is_null() {
             answer.insert("untrusted_data".into(), clean(self.data));
         }
-        CallToolResult::success(vec![ContentBlock::text(Value::Object(answer).to_string())])
+        let text = Value::Object(answer).to_string();
+        if text.len() > LONGEST_ANSWER {
+            return Problem::new("too_large", "The answer is too long to be useful.")
+                .hint("Ask for less, for example with a smaller `limit`.")
+                .into_result();
+        }
+        CallToolResult::success(vec![ContentBlock::text(text)])
     }
 }
 
@@ -113,13 +122,18 @@ impl Problem {
             error["hint"] = hint.into();
         }
         if !self.detail.is_null() {
-            error["untrusted_detail"] = match clean(self.detail) {
-                Value::String(text) => clip(&redact(&text), 1500).into(),
-                detail => detail,
-            };
+            error["untrusted_detail"] = short_detail(clean(self.detail));
         }
         let text = json!({"error": error}).to_string();
         CallToolResult::error(vec![ContentBlock::text(text)])
+    }
+}
+
+fn short_detail(detail: Value) -> Value {
+    match detail {
+        Value::String(text) => clip(&crate::tools::exec::clean_output(&redact(&text)), 1500).into(),
+        Value::Array(items) => items.into_iter().take(50).map(short_detail).collect(),
+        other => other,
     }
 }
 
@@ -131,7 +145,9 @@ pub fn clean_text(text: &str) -> String {
             !matches!(c,
                 '\0'..='\u{8}' | '\u{b}'..='\u{1f}' | '\u{7f}'..='\u{9f}'
                 | '\u{200b}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{2069}'
-                | '\u{feff}' | '\u{e0000}'..='\u{e007f}')
+                | '\u{feff}' | '\u{ad}' | '\u{180e}' | '\u{e0000}'..='\u{e007f}'
+                // Variation selectors can spell out bytes. U+FE0F stays, emoji need it.
+                | '\u{fe00}'..='\u{fe0e}' | '\u{e0100}'..='\u{e01ef}')
         })
         .collect()
 }
@@ -167,7 +183,10 @@ fn redact(text: &str) -> String {
         };
     }
     result.push_str(rest);
-    result
+    // `user:password@tcp(host)`, the form that Go programs use.
+    static DRIVER: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"[^\s/:]+:\S*@(tcp|unix)\(").expect("fixed pattern"));
+    DRIVER.replace_all(&result, "***@$1(").into_owned()
 }
 
 /// The start of a text, with a mark when something is missing.
@@ -216,7 +235,8 @@ mod tests {
     fn hidden_characters_are_removed_and_visible_text_stays() {
         let hidden = "a\u{202e}b\u{e0041}c\u{200b}d\u{1b}[31m";
         assert_eq!(clean_text(hidden), "abcd[31m");
-        let visible = "Größe\n\t日本語 👩\u{200d}💻 می\u{200c}خواهم";
+        assert_eq!(clean_text("a\u{e0101}b\u{fe01}c\u{ad}d"), "abcd");
+        let visible = "❤\u{fe0f} Größe\n\t日本語 👩\u{200d}💻 می\u{200c}خواهم";
         assert_eq!(clean_text(visible), visible);
         let nested = clean(json!({"a\u{202e}": ["x\u{feff}"]}));
         assert_eq!(nested, json!({"a": ["x"]}));
@@ -228,6 +248,14 @@ mod tests {
             redact("dial mysql://root:p@ss@127.0.0.1:3306/db and https://example.com/a@b"),
             "dial mysql://***@127.0.0.1:3306/db and https://example.com/a@b"
         );
+    }
+
+    #[test]
+    fn an_answer_has_a_limit() {
+        let reply = Reply::data("x".repeat(LONGEST_ANSWER).into()).into_result();
+        assert_eq!(reply.is_error, Some(true));
+        let text = serde_json::to_string(&reply.content).unwrap();
+        assert!(text.contains("too_large") && text.len() < 1000, "{text}");
     }
 
     #[test]
