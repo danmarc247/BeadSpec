@@ -128,8 +128,21 @@ const previewCommand = async (page: Page, action: string, tool: string) => {
   await command.scrollIntoViewIfNeeded()
 }
 
+/** Each guide, high enough to show what works and what does not. */
+const ENVIRONMENTS = ['Herdr', 'OpenChamber', 'T3 Code', 'Paseo', 'Rex', 'Paradev'].map((name): Stop => ({
+  name: `environment-${name.toLowerCase().replace(' ', '-')}`,
+  query: { environments: 'on' },
+  viewport: { width: 1440, height: 2700 },
+  prepare: async page => {
+    await openSettings(page)
+    await dialog(page).getByRole('button', { name: 'Guides: Agent environments' }).click()
+    await dialog(page).getByRole('button', { name: `Guide for ${name}` }).click()
+    await expect(dialog(page).getByRole('button', { name: 'Look again' })).toBeAttached()
+  },
+}))
+
 const SETTINGS = [
-  'Modules & Workspace Mode', 'Integrations', 'Binary Paths', 'Identity', 'Quick Capture',
+  'Modules & Workspace Mode', 'Integrations', 'Agents & Environments', 'Binary Paths', 'Identity', 'Quick Capture',
   'Appearance', 'Tooltips', 'Tools & Updates', 'Notifications',
 ]
 
@@ -627,6 +640,16 @@ const DIALOGS: Stop[] = [
     name: `settings-${section.toLowerCase().replace(/[^a-z]+/g, '-')}`,
     prepare: page => openSettings(page, section),
   })),
+  ...ENVIRONMENTS,
+  {
+    name: 'open-in',
+    query: { environments: 'on' },
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('button', { name: 'Open in' }).click()
+      await expect(page.getByTestId('prompt-preview')).toBeVisible()
+    },
+  },
   {
     name: 'gas-city-setup-install',
     query: { gascity: 'not-installed' },

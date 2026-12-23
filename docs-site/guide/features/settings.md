@@ -31,6 +31,8 @@ Both are enabled by default. If the corresponding binary is not found, BeadSpec 
 
 **Coding agents** sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with your issues and plans. See [Coding agents](/guide/coding-agents).
 
+**Agent environments** has a guide for Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev. **I use this** is off for each at first. See [Agent environments](/guide/agent-environments).
+
 ## Binary Paths
 
 Override the path BeadSpec uses to find each CLI tool. Leave blank to use auto-detection from `PATH`.

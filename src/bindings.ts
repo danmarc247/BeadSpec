@@ -351,6 +351,12 @@ export const commands = {
 	runToolAction: (targetPath: string | null, toolId: string, action: ToolActionKind, confirmedCommand: string) => typedError<ToolActionResult, string>(__TAURI_INVOKE("run_tool_action", { targetPath, toolId, action, confirmedCommand })),
 	/**  Stop the running install, update or removal. Returns false when none is running. */
 	cancelToolAction: () => __TAURI_INVOKE<boolean>("cancel_tool_action"),
+	/**  Which of `apps` are on this computer and where the project lives. Starts none of them. */
+	findAgentApps: (targetPath: string | null, apps: AgentApp[]) => typedError<AgentAppsReport, string>(__TAURI_INVOKE("find_agent_apps", { targetPath, apps })),
+	/**  `owner/name` of the project on GitHub, or null. */
+	getGithubRepository: (projectPath: string) => __TAURI_INVOKE<string | null>("get_github_repository", { projectPath }),
+	/**  Opens a draft, a folder or a session in an agent environment. Only on a click. */
+	openInAgentApp: (agentApp: AgentApp, request: AgentAppRequest) => typedError<null, string>(__TAURI_INVOKE("open_in_agent_app", { agentApp, request })),
 };
 
 /* Types */
@@ -397,6 +403,45 @@ export type AgentActionResult = {
 	action: AgentActionKind,
 	outcome: AgentActionOutcome,
 	message: string,
+};
+
+/**
+ *  One program. Herdr is three: its terminal app and its desktop app do not share
+ *  agents, and the core only serves the desktop app.
+ */
+export type AgentApp = "t3code" | "paseo" | "herdr_terminal" | "herdr_desktop" | "herdr_core" | "rex" | "paradev" | "openchamber";
+
+export type AgentAppFinding = {
+	app: AgentApp,
+	state: FindingState,
+	path: string,
+	version: string | null,
+};
+
+export type AgentAppRequest = 
+/**  An unsent draft in T3 Code. `prompt` is the text that the user has seen. */
+{ kind: "draft"; prompt: string; repository: string | null } | 
+/**  The folder of a project on this computer. */
+{ kind: "folder"; path: string } | 
+/**  An OpenCode session in OpenChamber. */
+{ kind: "session"; id: string };
+
+/**  What was found on one computer. */
+export type AgentAppsPlace = {
+	kind: EnvironmentKind,
+	label: string,
+	/**  `windows`, `macos` or `linux`. */
+	os: string,
+	/**  Set when the look did not finish. `apps` then says nothing. */
+	error: string | null,
+	apps: AgentAppFinding[],
+};
+
+export type AgentAppsReport = {
+	/**  This computer, and the WSL distribution or SSH host of the open project. */
+	places: AgentAppsPlace[],
+	/**  BeadSpec's MCP server, if it is installed next to the app. */
+	mcp_program: string | null,
 };
 
 export type AgentChange = {
@@ -1042,6 +1087,14 @@ export type FilePatch = {
 };
 
 export type FileStatus = "added" | "modified" | "deleted" | "renamed" | "copied" | "type_changed";
+
+export type FindingState = 
+/**  The program is there. */
+"found" | 
+/**  Only a folder with its settings is there. */
+"used_before" | 
+/**  Another program has this name, or a version that BeadSpec cannot recognise. */
+"not_recognised";
 
 /**  What the window should show. Also the payload of [`FOCUS_EVENT`]. */
 export type FocusRequest = {

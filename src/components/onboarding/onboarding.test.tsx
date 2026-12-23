@@ -163,6 +163,10 @@ describe('the way through the setup', () => {
     expect(find('[role=dialog]', /Coding agents/)).toBeTruthy()
     await click(find('button', 'Close settings'))
     expect(heading()).toBe('What do you want to use?')
+    await click(find('button', 'Look at the agent environments', setup()!))
+    expect(find('[role=dialog]', /These programs run your coding agents/)).toBeTruthy()
+    await click(find('button', 'Close settings'))
+    expect(heading()).toBe('What do you want to use?')
   })
 })
 

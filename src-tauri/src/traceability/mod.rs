@@ -13,7 +13,7 @@ mod workspace;
 
 pub(crate) use commits::{linked_commits, refs_for_issue};
 pub(crate) use diff::{commit_file_patch, commit_files};
-pub(crate) use pulls::{linked_pull_requests, pull_request_diff};
+pub(crate) use pulls::{github_repository, linked_pull_requests, pull_request_diff};
 pub(crate) use workspace::Workspace;
 
 use serde::Serialize;

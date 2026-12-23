@@ -59,6 +59,10 @@ BeadSpec can show the Linear, Jira, GitHub or GitLab issues that belong to your 
 
 BeadSpec comes with an MCP server, so that coding agents can work with the same issues and changes. See [MCP server](/guide/mcp-server). BeadSpec can set up Claude Code, Codex, OpenCode, Antigravity and Pi for you: see [Coding agents](/guide/coding-agents).
 
+## Agent environments
+
+Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev run coding agents. BeadSpec explains what works with each, and can open your work in them. All of this is off by default. See [Agent environments](/guide/agent-environments).
+
 ## Feature degradation summary
 
 | Scenario | Behavior |

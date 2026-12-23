@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { AgentEnvironmentsPage } from '../agent-environments/AgentEnvironmentsPage'
 import { AgentsPage } from '../agents/AgentsPage'
 
 export interface SettingsPage {
@@ -17,6 +18,12 @@ export const SETTINGS_PAGES = {
     summary: 'Let Claude Code, Codex, OpenCode, Antigravity and Pi work with your issues and plans',
     open: 'Set up',
     Page: AgentsPage,
+  },
+  environments: {
+    title: 'Agent environments',
+    summary: 'What works with Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev, and how to set it up. Optional',
+    open: 'Guides',
+    Page: AgentEnvironmentsPage,
   },
 } satisfies Record<string, SettingsPage>
 
