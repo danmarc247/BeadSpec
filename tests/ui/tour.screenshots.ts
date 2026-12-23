@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { ISSUE, expect, issueRow, mainNav, openTab, openView, test, workspaceTabs, type DemoQuery } from './demo'
 
 // A tour of the app: every view with an entry opened, and every dialog. The pictures are
@@ -23,15 +23,6 @@ const loaded = (page: Page) => expect(issueRow(page, ISSUE.title)).toBeVisible()
 const openIssue = async (page: Page) => {
   await issueRow(page, ISSUE.title).click()
   await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
-}
-
-/** Leaves out a picture of something this version of the app does not have. */
-const needs = async (page: Page, part: Locator, name: string) => {
-  // An open dialog hides the page behind it from roles, but not from labels.
-  await expect(page.getByLabel('Main views')).toBeAttached()
-  // The top bar can fill in after the navigation shows.
-  const exists = await part.first().waitFor({ timeout: 3000 }).then(() => true, () => false)
-  test.skip(!exists, `${name} is not part of this version yet`)
 }
 
 const dialog = (page: Page) => page.getByRole('dialog')
@@ -191,8 +182,7 @@ const VIEWS: Stop[] = [
   {
     name: 'needs-you',
     prepare: async page => {
-      await needs(page, mainNav(page).getByRole('button', { name: /^Needs you/ }), 'The Needs you view')
-      await mainNav(page).getByRole('button', { name: /^Needs you/ }).click()
+      await openView(page, 'Needs you')
       await page.getByRole('button', { name: /Decide the retention period/ }).click()
       await expect(page.getByRole('group', { name: 'Your choice' })).toBeVisible()
     },
@@ -735,14 +725,6 @@ const DIALOGS: Stop[] = [
       await help.getByRole('button', { name: 'All topics' }).click()
       await help.getByRole('button', { name: 'Keyboard shortcuts' }).click()
       await expect(help.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeVisible()
-    },
-  },
-  {
-    name: 'decisions',
-    prepare: async page => {
-      await needs(page, page.getByRole('button', { name: /decisions$/ }), 'The list of decisions')
-      await page.getByRole('button', { name: /decisions$/ }).click()
-      await expect(page.getByText('Options: 30 days, 90 days, or 13 months')).toBeVisible()
     },
   },
   {

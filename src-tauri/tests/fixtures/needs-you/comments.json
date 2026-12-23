@@ -1,0 +1,176 @@
+[
+ {
+  "id": "harbor-7qa",
+  "title": "Login redirect loops when the session cookie is expired",
+  "status": "in_progress",
+  "priority": 0,
+  "issue_type": "bug",
+  "assignee": "priya",
+  "created_at": "2026-12-01T19:22:46Z",
+  "created_by": "maya",
+  "updated_at": "2026-12-22T10:22:46Z",
+  "labels": [
+   "area:auth",
+   "branch:main",
+   "repo:harbor",
+   "worktree:harbor"
+  ],
+  "comments": [
+   {
+    "id": "c9dd5b4d-a83c-5aeb-b404-c277f26a0b62",
+    "issue_id": "harbor-7qa",
+    "author": "me",
+    "text": "Is this only on Safari?",
+    "created_at": "2026-12-23T11:22:55Z"
+   },
+   {
+    "id": "9dee8cc2-cfb3-5783-af6a-a15cea758306",
+    "issue_id": "harbor-7qa",
+    "author": "harbor/coder-1",
+    "text": "No, also on Firefox. Should I block old sessions?",
+    "created_at": "2026-12-23T11:22:57Z"
+   }
+  ],
+  "dependent_count": 1,
+  "dependency_count": 0,
+  "comment_count": 2
+ },
+ {
+  "id": "harbor-t1a",
+  "title": "Show the berth number in the reservation email",
+  "status": "in_progress",
+  "priority": 2,
+  "issue_type": "task",
+  "assignee": "harbor/coder-1",
+  "created_at": "2026-11-27T15:22:46Z",
+  "created_by": "maya",
+  "updated_at": "2026-12-19T22:22:46Z",
+  "labels": [
+   "area:notifications",
+   "branch:main",
+   "repo:harbor",
+   "worktree:harbor"
+  ],
+  "comments": [
+   {
+    "id": "5ab4b000-44f8-5593-b96b-1b79b50b9257",
+    "issue_id": "harbor-t1a",
+    "author": "me",
+    "text": "Please use the short form.",
+    "created_at": "2026-12-23T11:22:57Z"
+   }
+  ],
+  "dependent_count": 0,
+  "dependency_count": 0,
+  "comment_count": 1
+ },
+ {
+  "id": "harbor-4fd",
+  "title": "Tide table import drops the last row of each file",
+  "description": "The importer stops one row early when the file has no trailing newline.",
+  "status": "open",
+  "priority": 0,
+  "issue_type": "bug",
+  "created_at": "2026-12-02T00:22:46Z",
+  "created_by": "maya",
+  "updated_at": "2026-12-22T13:22:46Z",
+  "labels": [
+   "area:importer",
+   "branch:main",
+   "human",
+   "repo:harbor",
+   "worktree:harbor"
+  ],
+  "comments": [
+   {
+    "id": "37351328-50e2-50c9-aaaf-24cb74ffdbaa",
+    "issue_id": "harbor-4fd",
+    "author": "jonas",
+    "text": "Same result with the file of 3 March. The last row is 23:40.",
+    "created_at": "2026-12-22T05:22:46Z"
+   }
+  ],
+  "dependent_count": 0,
+  "dependency_count": 0,
+  "comment_count": 1
+ },
+ {
+  "id": "harbor-9k2.2",
+  "title": "Reject overlapping reservations at write time",
+  "description": "## Problem\n\nTwo clerks can reserve the same berth for overlapping times. The check runs in the browser only.\n\n## Approach\n\nAdd an exclusion constraint on `berth_id` and the time range, and map the database error to a `409` in `createReservation`.\n\n- [x] Constraint added in the migration\n- [ ] Handler returns `409` with the conflicting reservation\n- [ ] Regression test for touching ranges\n\n```sql\nALTER TABLE reservation ADD CONSTRAINT no_overlap\n  EXCLUDE USING gist (berth_id WITH =, during WITH &&);\n```\n\n> Touching ranges are allowed: 10:00-12:00 and 12:00-14:00 do not conflict.",
+  "status": "in_progress",
+  "priority": 0,
+  "issue_type": "task",
+  "assignee": "maya",
+  "created_at": "2026-12-03T01:22:46Z",
+  "created_by": "maya",
+  "updated_at": "2026-12-23T04:22:46Z",
+  "labels": [
+   "area:api",
+   "branch:main",
+   "openspec:add-berth-reservations",
+   "repo:harbor",
+   "worktree:harbor"
+  ],
+  "dependencies": [
+   {
+    "id": "harbor-9k2",
+    "title": "Berth reservations v2",
+    "status": "in_progress",
+    "priority": 1,
+    "issue_type": "epic",
+    "assignee": "maya",
+    "created_at": "2026-12-03T11:22:46Z",
+    "created_by": "maya",
+    "updated_at": "2026-12-23T10:22:46Z",
+    "labels": [
+     "branch:main",
+     "openspec:add-berth-reservations",
+     "repo:harbor",
+     "worktree:harbor"
+    ],
+    "dependency_type": "parent-child"
+   },
+   {
+    "id": "harbor-9k2.1",
+    "title": "Add reservation table and migration",
+    "status": "closed",
+    "priority": 1,
+    "issue_type": "task",
+    "assignee": "maya",
+    "created_at": "2026-12-03T06:22:46Z",
+    "created_by": "maya",
+    "updated_at": "2026-12-23T07:22:46Z",
+    "closed_at": "2026-12-23T07:22:46Z",
+    "labels": [
+     "area:database",
+     "branch:main",
+     "openspec:add-berth-reservations",
+     "repo:harbor",
+     "worktree:harbor"
+    ],
+    "dependency_type": "blocks"
+   }
+  ],
+  "comments": [
+   {
+    "id": "b4f4c8c4-ee6e-5075-ac94-a6ec90f8f288",
+    "issue_id": "harbor-9k2.2",
+    "author": "priya",
+    "text": "I reproduced this with two browsers. The second request returns 200.",
+    "created_at": "2026-12-20T23:22:46Z"
+   },
+   {
+    "id": "c15a581b-da9c-577a-8458-133da57383e8",
+    "issue_id": "harbor-9k2.2",
+    "author": "maya",
+    "text": "Constraint is in. Next: map the error to a 409.",
+    "created_at": "2026-12-23T06:22:46Z"
+   }
+  ],
+  "parent": "harbor-9k2",
+  "dependent_count": 2,
+  "dependency_count": 2,
+  "comment_count": 2
+ }
+]

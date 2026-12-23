@@ -197,6 +197,30 @@ export const commands = {
 	listCityActivity: (cityPath: string, routine: boolean) => typedError<CityActivity, string>(__TAURI_INVOKE("list_city_activity", { cityPath, routine })),
 	getCityUsage: (cityPath: string) => typedError<CityUsage, string>(__TAURI_INVOKE("get_city_usage", { cityPath })),
 	listCityRuns: (cityPath: string) => typedError<CityRuns, string>(__TAURI_INVOKE("list_city_runs", { cityPath })),
+	/**  What waits for a person. Empty for a city that is not running. */
+	getCityNeeds: (cityPath: string) => typedError<CityNeeds, string>(__TAURI_INVOKE("get_city_needs", { cityPath })),
+	getSessionQuestion: (cityPath: string, sessionId: string) => typedError<{
+	request_id: string,
+	kind: string,
+	prompt: string,
+	tool: string | null,
+	command: string | null,
+	description: string | null,
+	/**  `false` when gc knows only a part of the request, so nobody should allow it from here. */
+	is_complete: boolean,
+} | null, string>(__TAURI_INVOKE("get_session_question", { cityPath, sessionId })),
+	/**  Allows or refuses the request that was shown, once. */
+	answerCitySession: (cityPath: string, sessionId: string, shown: SessionQuestion, allow: boolean) => typedError<SessionAnswer, string>(__TAURI_INVOKE("answer_city_session", { cityPath, sessionId, shown, allow })),
+	/**  `false` when the reply was sent, but the message is still marked as unread. */
+	replyToCityMail: (cityPath: string, mailId: string, rig: string | null, subject: string, body: string) => typedError<boolean, string>(__TAURI_INVOKE("reply_to_city_mail", { cityPath, mailId, rig, subject, body })),
+	markCityMail: (cityPath: string, mailId: string, rig: string | null, read: boolean) => typedError<null, string>(__TAURI_INVOKE("mark_city_mail", { cityPath, mailId, rig, read })),
+	getNeedsYou: (projectPath: string) => typedError<NeedsYou, string>(__TAURI_INVOKE("get_needs_you", { projectPath })),
+	listWaitingWork: (projectPath: string) => typedError<WaitingItem[], string>(__TAURI_INVOKE("list_waiting_work", { projectPath })),
+	/**  Comments by others after your own last one, on open issues. */
+	listReplies: (projectPath: string) => typedError<Replies, string>(__TAURI_INVOKE("list_replies", { projectPath })),
+	answerQuestion: (projectPath: string, issueId: string, text: string, then: AnswerThen, commentAdded: boolean) => typedError<AnswerOutcome, string>(__TAURI_INVOKE("answer_question", { projectPath, issueId, text, then, commentAdded })),
+	closeQuestion: (projectPath: string, issueId: string) => typedError<AnswerOutcome, string>(__TAURI_INVOKE("close_question", { projectPath, issueId })),
+	sendComment: (projectPath: string, issueId: string, text: string) => typedError<null, string>(__TAURI_INVOKE("send_comment", { projectPath, issueId, text })),
 	/**  List all OpenSpec changes (active and archived) for the given project. */
 	listChanges: (projectPath: string) => typedError<ChangeInfo[], string>(__TAURI_INVOKE("list_changes", { projectPath })),
 	/**
@@ -439,6 +463,21 @@ export type AgentServerProgram = {
 
 export type AgentState = "working" | "idle" | "stopped" | "suspended" | "quarantined" | "unknown";
 
+export type AnswerOutcome = { kind: "done" } | 
+/**
+ *  The answer is saved as a comment, but the issue still waits. Trying again must not
+ *  write the comment a second time.
+ */
+{ kind: "comment_only"; error: string } | 
+/**  Somebody else answered or closed it first. Nothing was written. */
+{ kind: "not_waiting"; status: string };
+
+export type AnswerThen = 
+/**  The question is settled: `bd human respond`, which always closes the issue. */
+"close" | 
+/**  Work goes on: a comment, then the `human` label goes away. */
+"hand_back";
+
 /**  What archiving would do, found out by archiving a copy. */
 export type ArchivePreview = {
 	/**  New folder below `openspec/changes/archive/`. `None` when OpenSpec refuses. */
@@ -660,6 +699,25 @@ export type CityMatch = {
 	rig_name: string | null,
 	/**  Listed in the machine's city registry. `gc stop` removes a city from it. */
 	registered: boolean,
+};
+
+export type CityMessage = {
+	id: string,
+	rig: string | null,
+	from: string,
+	subject: string,
+	body: string,
+	at: string | null,
+};
+
+export type CityNeeds = {
+	info: SectionInfo,
+	/**  Sessions with a question that gc can see. Others may wait without gc knowing. */
+	questions: SessionRow[],
+	mail: CityMessage[],
+	failed: FailedStep[],
+	stuck: AttentionItem[],
+	truncated: boolean,
 };
 
 export type CityOrders = {
@@ -910,6 +968,18 @@ export type EpicReadySnapshot = {
 	source: SnapshotSource,
 };
 
+/**  A step of a run that gc will not try again, or a whole run that failed. */
+export type FailedStep = {
+	id: string,
+	title: string,
+	run_id: string,
+	/**  Missing when the run itself failed. */
+	run_title: string | null,
+	rig: string | null,
+	reason: string | null,
+	at: string | null,
+};
+
 export type FilePatch = {
 	hunks: DiffHunk[],
 	shown_lines: number,
@@ -1086,6 +1156,11 @@ export type InstallMethod = "homebrew" | "npm" | "winget" | "scoop" | "go" | "bi
 export type IssueChange = { kind: "status"; status: string } | { kind: "priority"; priority: number } | 
 /**  `None` takes the assignee away. */
 { kind: "assignee"; assignee: string | null } | { kind: "add_label"; label: string } | { kind: "remove_label"; label: string } | 
+/**
+ *  Gives up work that somebody started: open again, with no name on it. bd keeps an issue
+ *  from everybody else for as long as it has a name.
+ */
+{ kind: "release" } | 
 /**  `until` is a day in local time, as YYYY-MM-DD. */
 { kind: "put_off"; until: string } | 
 /**  `force` also closes an issue that is blocked, has open children or is held by somebody else. */
@@ -1207,6 +1282,47 @@ export type MemoryListResponse = {
 
 /**  Where a name was found. */
 export type MentionPlace = "message" | "title" | "description" | "branch_name";
+
+export type NeedKind = 
+/**  Carries the `human` label. */
+"question" | 
+/**  Started, and unchanged for a week. */
+"quiet" | 
+/**  Marked as blocked, but nothing says by what. */
+"blocked" | 
+/**  Issues that wait for each other. */
+"circle" | 
+/**  Everything inside is done, the group itself is still open. */
+"finished" | 
+/**  Was put off until a date that has passed. */
+"due";
+
+export type NeedsYou = {
+	items: NeedsYouItem[],
+	put_off: PutOffItem[],
+	waiting_total: number,
+	revision: number,
+};
+
+export type NeedsYouItem = {
+	kind: NeedKind,
+	id: string,
+	title: string,
+	issue_type: string,
+	status: string,
+	assignee: string | null,
+	priority: number,
+	/**  When it last changed, or when the last part of a finished group was closed. */
+	since: string,
+	/**  How many other open issues cannot go on before this one. */
+	holds: number,
+	/**  The full question. Only for questions; the rest is read when it is opened. */
+	text: string | null,
+	/**  Why somebody paused it, from its notes. */
+	reason: string | null,
+	circle: ItemRef[],
+	finished_children: number,
+};
 
 export type NewIssue = {
 	title: string,
@@ -1438,6 +1554,13 @@ export type PullRequestDiff = {
 
 export type PullRequestState = "open" | "draft" | "merged" | "closed";
 
+export type PutOffItem = {
+	id: string,
+	title: string,
+	until: string | null,
+	is_question: boolean,
+};
+
 export type QuietItem = {
 	id: string,
 	title: string,
@@ -1456,6 +1579,24 @@ export type ReadyIssue = {
 
 /**  Result of an attempted recovery operation. */
 export type RecoveryResult = { outcome: "success"; port: number } | { outcome: "still_unsafe"; reason: string } | { outcome: "error"; message: string };
+
+export type Replies = {
+	items: ReplyItem[],
+	/**  Commented issues that were not looked at, because there are too many. */
+	unchecked: number,
+};
+
+export type ReplyItem = {
+	id: string,
+	title: string,
+	issue_type: string,
+	status: string,
+	priority: number,
+	author: string,
+	text: string,
+	at: string,
+	your_text: string,
+};
 
 /**  New text for the lines `start..end` of a delta spec. */
 export type RequirementEdit = {
@@ -1559,6 +1700,25 @@ export type SeenIssue = {
 	status: string,
 	priority: number,
 	assignee: string | null,
+	/**  What else the choice was based on, if anything. */
+	shown?: Shown | null,
+};
+
+export type SessionAnswer = 
+/**  gc took it. Whether the agent acted on it shows only later. */
+"sent" | 
+/**  The question is gone, or another one took its place. Nothing was sent. */
+"not_waiting";
+
+export type SessionQuestion = {
+	request_id: string,
+	kind: string,
+	prompt: string,
+	tool: string | null,
+	command: string | null,
+	description: string | null,
+	/**  `false` when gc knows only a part of the request, so nobody should allow it from here. */
+	is_complete: boolean,
 };
 
 export type SessionRow = {
@@ -1599,6 +1759,14 @@ export type SharedItem = {
 export type ShortcutStatus = {
 	shortcut: string,
 	available: boolean,
+};
+
+/**  Why the issue was shown to the person. A change only goes ahead while this still holds. */
+export type Shown = {
+	/**  It waits for an answer. */
+	is_question: boolean,
+	/**  Its last change, where any change makes a difference. */
+	updated_at: string | null,
 };
 
 export type SnapshotSource = "BdCli" | "Dolt" | "Http";
@@ -2045,6 +2213,16 @@ export type ValidationReport = {
 export type ValidationResult = {
 	valid: boolean,
 	errors: string[],
+};
+
+export type WaitingItem = {
+	id: string,
+	title: string,
+	priority: number,
+	waits_for: ItemRef[],
+	waits_for_total: number,
+	/**  The issue behind it all that a person has to act on, if there is one. */
+	needs_you: string | null,
 };
 
 export type WorkCounts = {

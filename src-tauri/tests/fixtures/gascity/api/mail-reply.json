@@ -1,0 +1,12 @@
+{
+ "id": "ha-wisp-pjzb",
+ "from": "human",
+ "to": "harbor-api/builder",
+ "subject": "Re: Blocked: need the tide table",
+ "body": "Use the harbor office feed.",
+ "created_at": "2026-12-23T07:37:51Z",
+ "read": false,
+ "thread_id": "thread-a318d7738934",
+ "reply_to": "ha-wisp-2akd",
+ "rig": "harborline"
+}

@@ -53,6 +53,29 @@ At first the list shows the statuses open and in progress. If an issue seems to 
       source: { label: 'Task list', url: `${GUIDE}/features/task-list` },
     },
     {
+      id: 'beadspec.needs-you',
+      kind: 'explain',
+      title: 'Needs you: what waits for a person',
+      text: {
+        manager: `**Needs you** lists what cannot go on, or cannot be finished, without a person. The number next to its name says how many items there are.
+
+- **Answer** and **Decide**: somebody asked something. Work goes on after your answer.
+- **Repair**: something is stuck or failed.
+- **Close**: the work looks finished, but is still open.
+
+What holds up the most other work comes first. **Put off until** hides an issue until a day you choose, for everybody.`,
+        developer: `**Needs you** collects questions (label \`human\`), replies to your comments, stuck and finished issues, finished plans, and what waits in Gas City. Only the modules that are switched on are asked.
+
+It is sorted by what to do, then by how many issues wait for it. **Put off until** defers an issue with \`bd\`, so nobody gets it as ready work before that day.
+
+Closing, reopening and putting off can be undone like every other change. A sent answer, comment or permission cannot be taken back.`,
+      },
+      keywords: ['inbox', 'waiting', 'stuck', 'decisions', 'questions', 'put off', 'defer', 'later', 'replies', 'permission'],
+      related: ['beadspec.answer-decision', 'beads.decision', 'beads.blocked', 'gas-city.mail'],
+      shortcuts: ['previewNext', 'previewPrevious'],
+      source: { label: 'Needs you', url: `${GUIDE}/features/needs-you` },
+    },
+    {
       id: 'beadspec.focus',
       kind: 'explain',
       title: 'Focus: your own issues',
@@ -194,14 +217,14 @@ Switching a module off only hides it. Its tool stays installed and its files sta
       id: 'beadspec.answer-decision',
       kind: 'task',
       title: 'Answer a decision',
-      text: `1. Choose **decisions** at the top of the window. It is there only when something waits for you.
-2. Read the question. **View issue** shows all the details.
-3. Write your answer and send it.
+      text: `1. Open **Needs you**. The number next to its name says how many items wait.
+2. Read the question and choose an option, or write your own answer.
+3. **Answer and close** settles the question. **Answer and hand back** keeps the issue open, so that work on it goes on.
 
-Sending an answer closes the issue. To ask something back, comment on the issue instead.`,
+To decide later, choose **Put off until**. To ask something back, open the issue and write a comment.`,
       keywords: ['human', 'question', 'respond', 'approve', 'reply'],
-      related: ['beads.decision', 'gas-city.mail'],
-      source: { label: 'Human decisions', url: `${GUIDE}/features/human-queue` },
+      related: ['beadspec.needs-you', 'beads.decision', 'gas-city.mail'],
+      source: { label: 'Needs you', url: `${GUIDE}/features/needs-you` },
     },
     {
       id: 'beadspec.find-ready',

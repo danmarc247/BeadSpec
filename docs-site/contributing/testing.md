@@ -94,6 +94,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `commits` | Number of extra generated commits that name `harbor-9k2.2`, such as `60` |
 | `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
+| `needs` | `default`, `none`, `failing`: what waits in **Needs you** |
 | `ruflo` | `on`, `off` |
 | `agents` | `mixed`, `no-server` (Settings > Coding agents without BeadSpec's MCP server) |
 | `tracker` | `off`, `none` (switched on without a tracker), `unfinished` (no address yet), `linear`, `jira`, `github`, `gitlab` |

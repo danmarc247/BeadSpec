@@ -9,6 +9,7 @@
     "rotate-webhook-keys": "2025-12-31T04:00:00Z",
     "upgrade-postgres": "2025-12-29T02:00:00Z",
     "wind-warnings": "2025-12-28T01:00:00Z",
+    "board-update-time": "2025-12-27T09:00:00Z",
     "offline-tablets": "2025-12-23T16:00:00Z",
     "2025-10-14-vessel-history-pages": "2025-10-14T08:00:00Z",
     "2025-09-23-remove-soap-endpoint": "2025-09-23T14:00:00Z"

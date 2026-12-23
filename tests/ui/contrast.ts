@@ -16,6 +16,8 @@ interface AuditSummary {
 
 /** Text below the WCAG AA contrast, in the element with this selector or in the parts of the page every view has. */
 export async function auditRegionContrast(page: Page, rootSelector?: string): Promise<AuditSummary> {
+  // After a change of theme the colours are still on their way for a moment.
+  await page.waitForFunction(() => document.getAnimations().every(a => !(a instanceof CSSTransition) || a.playState !== 'running'))
   return page.evaluate((selectorArg): AuditSummary => {
     type RGBA = [number, number, number, number]
 
@@ -102,7 +104,7 @@ export async function auditRegionContrast(page: Page, rootSelector?: string): Pr
           ),
           ...[...root.querySelectorAll('button')]
             .filter((btn) =>
-              /^(Workspace scope|Status|Priority|Filters|Group|GitNexus|\d+ decisions?|Clear)/.test(
+              /^(Workspace scope|Status|Priority|Filters|Group|GitNexus|Needs you|Clear)/.test(
                 btn.textContent?.trim() ?? '',
               ),
             )

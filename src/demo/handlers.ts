@@ -9,6 +9,7 @@ import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
 import { createAgentsHandlers } from './agents'
 import { createIssueChangeHandlers } from './issueChanges'
+import { createNeedsYouHandlers } from './needsYou'
 import { createToolsHandlers } from './tools'
 import { buildDemoProgressOverview } from './progress'
 import { fail, type CommandHandlers } from './ipc'
@@ -23,7 +24,7 @@ import { createTrackerHandlers } from './trackers'
  * a command that returns nothing.
  */
 export function createHandlers(options: DemoOptions, project: DemoProject): CommandHandlers {
-  const { scenario, gascity, gitnexus, openspec, ruflo } = options
+  const { scenario, gascity, gitnexus, openspec, ruflo, needs } = options
   const never = new Promise<never>(() => {})
   const written = (output = ''): WriteResult => ({ optimistic_id: 'demo', output })
   const needsBd = () => { if (scenario === 'bd-missing') fail('bd CLI not found') }
@@ -92,6 +93,11 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       detected_trackers: ['beads'],
     }
   }
+
+  const cityHandlers = createGasCityHandlers(
+    scenario === 'openspec-only' || scenario === 'beads-only' ? 'none' : gascity,
+    project,
+  )
 
   return {
     // Projects
@@ -187,7 +193,13 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     },
     bdLint: () => { needsBd(); return fail('2 issues have no acceptance criteria: harbor-4fd, harbor-e8m') },
     bdStale: () => { needsBd(); return '[]' },
-    bdOrphans: () => { needsBd(); return '[]' },
+    bdOrphans: () => {
+      needsBd()
+      const mentioned = [...project.tasks.values()].filter(task => needs !== 'none' && task.id === 'harbor-k4p' && task.status === 'open')
+      return JSON.stringify(mentioned.map(({ id, title, status }) => ({
+        issue_id: id, title, status, latest_commit: '4c1f0aa', latest_commit_message: `Read wind data from the harbor office (${id})`,
+      })))
+    },
     bdFormulaList: () => {
       needsBd()
       return JSON.stringify(scenario === 'empty' ? [] : FORMULAS)
@@ -233,10 +245,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ...createGitnexusHandlers(
       scenario === 'openspec-only' || scenario === 'gascity-only' || scenario === 'beads-only' ? 'off' : gitnexus,
     ),
-    ...createGasCityHandlers(
-      scenario === 'openspec-only' || scenario === 'beads-only' ? 'none' : gascity,
-      project,
-    ),
+    ...cityHandlers,
+    ...createNeedsYouHandlers(options, project, cityHandlers),
     ...createToolsHandlers(options.tools, options.gitnexus),
     ...createAgentsHandlers(options.agents),
 
@@ -254,7 +264,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       return {
         revision: project.revision,
         beads_error: null,
-        changes: project.changes.map(info => {
+        changes: project.changes.filter(info => needs !== 'none' || info.name !== 'board-update-time').map(info => {
           const tasks = info.has_tasks
             ? { state: 'counted' as const, ...project.changeProgress(info.name) }
             : { state: 'missing' as const }

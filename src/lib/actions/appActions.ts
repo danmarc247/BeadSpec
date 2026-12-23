@@ -6,6 +6,10 @@ import type { Action, Audience, SimpleAction } from './types'
 
 const VIEW_ACTIONS: Record<TopLevelView, { label: string | Record<Audience, string>; icon: IconName; keywords: string }> = {
   all: { label: 'All issues', icon: 'List', keywords: 'tasks list everything documents' },
+  'needs-you': {
+    label: { manager: 'Needs you: decisions, questions and stuck work', developer: 'Needs you: questions, stuck and unfinished work' },
+    icon: 'Inbox', keywords: 'decisions human answer waiting put off replies',
+  },
   focus: { label: 'Focus view: issues assigned to me', icon: 'User', keywords: 'mine my tasks urgent' },
   ready: { label: 'Ready to start: issues nothing blocks', icon: 'CirclePlay', keywords: 'next unblocked' },
   progress: { label: 'Progress: plans, finished work and active work', icon: 'ChartNoAxesColumn', keywords: 'burndown status report' },

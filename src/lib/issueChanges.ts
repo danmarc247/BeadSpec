@@ -1,13 +1,16 @@
-import type { CloseRefusal, IssueChange, SeenIssue, Task } from '../bindings'
+import type { CloseRefusal, IssueChange, SeenIssue, Shown, Task } from '../bindings'
 import { formatDay } from './format/date'
 import { priorityLabel } from './priority'
 import { statusLabel } from './status'
 
 /** What an action needs to know about an issue. */
-export type IssueInfo = Pick<Task, 'id' | 'title' | 'status' | 'priority' | 'assignee' | 'labels' | 'task_type'>
+export type IssueInfo = Pick<Task, 'id' | 'title' | 'status' | 'priority' | 'assignee' | 'labels' | 'task_type'> & {
+  /** Why the issue is shown, where the change must not go ahead once that is no longer so. */
+  shown?: Shown
+}
 
-export const seenIssue = ({ id, status, priority, assignee }: IssueInfo): SeenIssue =>
-  ({ id, status, priority, assignee: assignee || null })
+export const seenIssue = ({ id, status, priority, assignee, shown }: IssueInfo): SeenIssue =>
+  ({ id, status, priority, assignee: assignee || null, ...(shown && { shown }) })
 
 /** Whether the change does anything to this issue. bd has the last word. */
 export function willChange(issue: IssueInfo, change: IssueChange): boolean {
@@ -17,6 +20,7 @@ export function willChange(issue: IssueInfo, change: IssueChange): boolean {
     case 'assignee': return (issue.assignee || null) !== change.assignee
     case 'add_label': return !issue.labels.includes(change.label)
     case 'remove_label': return issue.labels.includes(change.label)
+    case 'release': return issue.status !== 'open' || Boolean(issue.assignee)
     case 'put_off': return true
     case 'close': return issue.status !== 'closed'
   }
@@ -30,6 +34,7 @@ export function withChange(issue: IssueInfo, change: IssueChange): IssueInfo {
     case 'assignee': return { ...issue, assignee: change.assignee }
     case 'add_label': return { ...issue, labels: [...issue.labels, change.label] }
     case 'remove_label': return { ...issue, labels: issue.labels.filter(label => label !== change.label) }
+    case 'release': return { ...issue, status: 'open', assignee: null }
     case 'put_off': return { ...issue, status: 'deferred' }
     case 'close': return { ...issue, status: 'closed' }
   }
@@ -45,6 +50,7 @@ export function describeChange(change: IssueChange): string {
     case 'assignee': return change.assignee === null ? 'Remove the assignee' : `Assign to ${change.assignee}`
     case 'add_label': return `Add label ${change.label}`
     case 'remove_label': return `Remove label ${change.label}`
+    case 'release': return 'Open it for others'
     case 'put_off': return `Put off until ${formatDay(change.until)}`
     case 'close': return change.force ? 'Close anyway' : 'Close'
   }
@@ -58,6 +64,7 @@ export function changedText(change: IssueChange, what: string): string {
     case 'assignee': return change.assignee === null ? `${what}: no longer assigned` : `${what}: assigned to ${change.assignee}`
     case 'add_label': return `${what}: label ${change.label} added`
     case 'remove_label': return `${what}: label ${change.label} removed`
+    case 'release': return `${what}: open for others again`
     case 'put_off': return `${what}: put off until ${formatDay(change.until)}`
     case 'close': return `${what}: closed`
   }
@@ -85,4 +92,12 @@ export function dayAfter(from: Date, days: number): string {
   const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + days)
   const pad = (value: number) => String(value).padStart(2, '0')
   return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+}
+
+/** The days that putting off offers by name. */
+export function putOffDays(today: Date): Array<{ name: string; until: string }> {
+  // Sunday is 0, so this is the Monday after today, never today itself.
+  const toMonday = ((8 - today.getDay()) % 7) || 7
+  return ([['Tomorrow', 1], ['Next Monday', toMonday], ['In two weeks', 14], ['In a month', 30]] as const)
+    .map(([name, days]) => ({ name, until: dayAfter(today, days) }))
 }

@@ -54,7 +54,9 @@ export const THEMES = ['dark', 'light'] as const
 export const ISSUE = { id: 'harbor-9k2.2', title: 'Reject overlapping reservations at write time' }
 
 export const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main views' })
-export const openView = (page: Page, name: string) => mainNav(page).getByRole('button', { name, exact: true }).click()
+export const openView = (page: Page, name: string) => mainNav(page)
+  // Its name also holds the count.
+  .getByRole('button', name.startsWith('Needs you') ? { name: /^Needs you/ } : { name, exact: true }).click()
 
 /** Row of the issue list. Its accessible name also holds the status, id, labels and priority. */
 export const issueRow = (page: Page, title: string) => page.getByLabel('Issues').getByRole('button', { name: title })

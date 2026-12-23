@@ -373,6 +373,7 @@ async fn lists_and_reads_openspec_changes() {
         names,
         [
             ("add-berth-reservations", false),
+            ("board-update-time", false),
             ("offline-tablets", false),
             ("rotate-webhook-keys", false),
             ("upgrade-postgres", false),
@@ -384,7 +385,7 @@ async fn lists_and_reads_openspec_changes() {
     let berths = &changes[0];
     assert!(berths.has_proposal && berths.has_design && berths.has_tasks);
     assert_eq!(berths.specs, ["berth-reservations", "notifications"]);
-    assert!(!changes[1].has_tasks && !changes[1].has_design);
+    assert!(!changes[2].has_tasks && !changes[2].has_design);
 
     let progress = get_change_progress(project.path.clone(), "add-berth-reservations".into())
         .await

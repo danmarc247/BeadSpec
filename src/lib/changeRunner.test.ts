@@ -86,6 +86,17 @@ describe('changing many issues', () => {
     expect(client.getQueryData(['task', PROJECT.path, 'H-0'])).toMatchObject({ priority: 0, description: 'kept' })
   })
 
+  it('reads again which open issues commits mention only when an issue may have opened or closed', async () => {
+    setup(1)
+    const key = ['needs-you-mentioned', PROJECT.path]
+    const isStale = () => client.getQueryState(key)?.isInvalidated
+    client.setQueryData(key, [])
+    await runChange(client, { project: PROJECT, issues: issues(1), change: CHANGE })
+    expect(isStale()).toBe(false)
+    await runChange(client, { project: PROJECT, issues: issues(1), change: { kind: 'close', reason: null, force: false } })
+    expect(isStale()).toBe(true)
+  })
+
   it('stops between groups and says what was not started', async () => {
     const { calls } = setup(20)
     const abort = new AbortController()
