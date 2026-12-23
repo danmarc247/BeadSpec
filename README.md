@@ -129,7 +129,7 @@ The short version of this list is in the [changelog](CHANGELOG.md).
 
 - **See the whole picture** — dependency graphs, workspace tabs, and views that would take dozens of `bd` commands to reconstruct mentally.
 - **Stay in flow** — a global quick-capture shortcut and system tray let you log issues without switching apps.
-- **Spec-first** — BeadSpec is the only Beads GUI that surfaces [OpenSpec](https://github.com/gastownhall/openspec) change proposals alongside your task list. Browse in-flight specs, see which Beads issues were imported from a change, and validate implementation status — without leaving the app. If you use OpenSpec to drive development, BeadSpec closes the loop between "what we agreed to build" and "what's been built."
+- **Spec-first** — BeadSpec is the only Beads GUI that surfaces [OpenSpec](https://github.com/Fission-AI/OpenSpec) change proposals alongside your task list. Browse in-flight specs, see which Beads issues were imported from a change, and validate implementation status — without leaving the app. If you use OpenSpec to drive development, BeadSpec closes the loop between "what we agreed to build" and "what's been built."
 
 BeadSpec is a frontend. The `bd` CLI remains the source of truth — BeadSpec uses the local Beads HTTP API for supported reads and writes, with native `bd` commands for embedded projects and operations that need hooks or command-side maintenance. Beads 1.3 or newer is required. For Gas City 1.5.3 rigs and Beads HTTP attachments, use Beads 1.4.1. OpenSpec validation uses the installed OpenSpec CLI and was verified with 2.4.2. See the [tool setup and rig workflow](docs/developers/openspec-beads-runbook.md#2-installation).
 
@@ -146,6 +146,7 @@ BeadSpec is a frontend. The `bd` CLI remains the source of truth — BeadSpec us
 | Workspace tabs | IDE-style multi-tab split-pane layout |
 | Command palette | `⌘K` / `Ctrl+K` — fuzzy search across tasks, views, and actions |
 | Health & formulas | Run `bd` diagnostics and pour workflow formulas from the UI |
+| Learn | What each tool does, how they work together, and step-by-step introductions to Beads, OpenSpec, Gas City and GitNexus on a made-up project. In two wordings, for project managers and for developers |
 | Needs you | One list of everything that waits for a person: questions, decisions, stuck work, and finished work that is still open |
 | Quick capture | Global shortcut opens a floating issue-creation window |
 | System tray | Create issues from the menu bar without opening the app |
@@ -342,9 +343,9 @@ BeadSpec is built with a layered set of tools, each with a distinct responsibili
 
 | Tool | Responsibility |
 |---|---|
-| **[OpenSpec](https://github.com/gastownhall/openspec)** | Agrees on behavior before code is written — owns requirements, acceptance criteria, and "done" definitions. Every non-trivial change starts here. |
+| **[OpenSpec](https://github.com/Fission-AI/OpenSpec)** | Agrees on behavior before code is written — owns requirements, acceptance criteria, and "done" definitions. Every non-trivial change starts here. |
 | **[Beads (`bd`)](https://github.com/gastownhall/beads)** | Tracks implementation work — owns tasks, dependencies, status, and history. Issues are imported from OpenSpec changes; completion closes the loop back to the spec. |
-| **[Ruflo](https://github.com/gastownhall/ruflo)** | Owns cross-session AI memory and background workers — persists context between sessions, routes tasks to the right agents, and runs recurring checks. |
+| **[Ruflo](https://github.com/ruvnet/ruflo)** | Owns cross-session AI memory and background workers — persists context between sessions, routes tasks to the right agents, and runs recurring checks. |
 | **[Claude Code](https://claude.ai/claude-code)** | AI coding assistant operating inside this tool chain — uses OpenSpec for spec context, and tracks work in Beads. |
 
 ### How a change flows

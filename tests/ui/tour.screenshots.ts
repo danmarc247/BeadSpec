@@ -68,6 +68,20 @@ const openChange = async (page: Page, change: string, tab?: string) => {
   if (tab) await openTab(page, tab)
 }
 
+const openLearn = async (page: Page, reader: 'Project manager' | 'Developer') => {
+  await page.getByRole('button', { name: 'Learn what each tool does' }).click()
+  await dialog(page).getByRole('button', { name: reader }).click()
+}
+
+/** A step of an introduction, with the sample project next to it. */
+const openStep = async (page: Page, reader: 'Project manager' | 'Developer', title: string, step: number) => {
+  await openLearn(page, reader)
+  await openTab(page, 'Introductions')
+  await dialog(page).getByRole('button', { name: `Start: ${title}` }).click()
+  await dialog(page).getByRole('button', { name: new RegExp(`^Step ${step}`) }).click()
+  await expect(dialog(page).getByRole('button', { name: 'Show me where' })).toBeEnabled({ timeout: 45_000 })
+}
+
 const typeAddress = async (page: Page, address: string) => {
   await page.getByRole('button', { name: 'Project: harbor' }).click()
   await page.getByRole('button', { name: '+ Add project…' }).click()
@@ -745,6 +759,35 @@ const DIALOGS: Stop[] = [
       await expect(page.getByRole('complementary', { name: 'Help' })).toBeVisible()
     },
   },
+  {
+    name: 'learn-tools',
+    prepare: async page => {
+      await openLearn(page, 'Developer')
+      await dialog(page).locator('summary').first().click()
+    },
+  },
+  {
+    name: 'learn-tools-manager',
+    prepare: page => openLearn(page, 'Project manager'),
+  },
+  {
+    name: 'learn-together',
+    prepare: async page => {
+      await openLearn(page, 'Developer')
+      await dialog(page).getByRole('button', { name: 'How they work together' }).click()
+    },
+  },
+  {
+    name: 'learn-introductions',
+    prepare: async page => {
+      await openLearn(page, 'Developer')
+      await openTab(page, 'Introductions')
+    },
+  },
+  { name: 'learn-step-beads', prepare: page => openStep(page, 'Developer', 'Beads: the list of work', 2) },
+  { name: 'learn-step-openspec', prepare: page => openStep(page, 'Project manager', 'OpenSpec: the written plan', 3) },
+  { name: 'learn-step-gas-city', prepare: page => openStep(page, 'Project manager', 'Gas City: several agents at once', 6) },
+  { name: 'learn-step-gitnexus', prepare: page => openStep(page, 'Developer', 'GitNexus: the map of the code', 3) },
 ]
 
 const STOPS = [...VIEWS, ...DIALOGS]

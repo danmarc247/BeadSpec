@@ -5,6 +5,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- **Learn:** a page that says what each tool does, how they work together and what does not happen by itself, plus step-by-step introductions to Beads, OpenSpec, Gas City and GitNexus. You try each step in BeadSpec itself, on a made-up project that is separate from yours. In two wordings, for project managers and for developers, and offline
 - **Two more themes:** OLED black (the dark theme on pure black) and Cream (light, on a warm background)
 - **New issue form** in the main window, with description, type, priority, assignee, labels, parent and OpenSpec change. Drafts are kept, and issues with a similar title are shown
 - **Command palette:** reaches every view, setting and issue action, shows what you used last, and says why something is unavailable

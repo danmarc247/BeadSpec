@@ -38,7 +38,7 @@ OpenSpec is a structured specification workflow. When enabled, BeadSpec adds:
 
 If the `openspec` binary is not found, these surfaces are hidden and the rest of the app continues normally.
 
-To install OpenSpec, see the [OpenSpec project](https://github.com/gastownhall/openspec).
+To install OpenSpec, see the [OpenSpec project](https://github.com/Fission-AI/OpenSpec).
 
 ## Ruflo
 
@@ -49,7 +49,7 @@ Ruflo is a cross-session memory and agent-tooling CLI. When enabled, BeadSpec ad
 
 If the `ruflo` binary is not found, the panel hides silently. No error is shown — Ruflo is entirely optional.
 
-To install Ruflo, see the [Ruflo project](https://github.com/gastownhall/ruflo).
+To install Ruflo, see the [Ruflo project](https://github.com/ruvnet/ruflo).
 
 ## Issue trackers
 

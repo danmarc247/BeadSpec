@@ -8,6 +8,8 @@ Open it with the **?** button in the top bar, with `F1`, or with `?` when no inp
 - **All topics** lists explanations, how-tos and common problems per tool, the words you will see, and every keyboard shortcut.
 - A small **?** next to a difficult term opens its explanation.
 
+To try the tools instead of reading about them, open [Learn](/guide/features/learn).
+
 Each topic links to the official page and names the tool version it was checked with.
 
 ## Who reads it

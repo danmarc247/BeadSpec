@@ -26,6 +26,7 @@ export default defineConfig({
         items: [
           { text: 'Installation', link: '/guide/installation' },
           { text: 'Quick Start', link: '/guide/quick-start' },
+          { text: 'What Each Tool Does', link: '/guide/how-the-tools-fit' },
           { text: 'Relationship with bd', link: '/guide/relationship-with-bd' },
         ],
       },
@@ -46,6 +47,7 @@ export default defineConfig({
           { text: 'Notifications', link: '/guide/features/notifications' },
           { text: 'Recovery', link: '/guide/features/recovery' },
           { text: 'Settings', link: '/guide/features/settings' },
+          { text: 'Learn', link: '/guide/features/learn' },
           { text: 'Help', link: '/guide/features/help' },
         ],
       },
@@ -74,6 +76,7 @@ export default defineConfig({
           { text: 'Architecture', link: '/contributing/architecture' },
           { text: 'OpenSpec Workflow', link: '/contributing/openspec-workflow' },
           { text: 'Testing', link: '/contributing/testing' },
+          { text: 'Introductions', link: '/contributing/introductions' },
           { text: 'Release Process', link: '/contributing/release-process' },
         ],
       },

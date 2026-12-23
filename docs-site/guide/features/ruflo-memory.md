@@ -22,4 +22,4 @@ Toggle Ruflo in **Settings → Features → Ruflo integration**. The panel hides
 
 ## For more on Ruflo
 
-Ruflo is a separate CLI tool for cross-session agent memory. See the [Ruflo project](https://github.com/gastownhall/ruflo) for installation and usage.
+Ruflo is a separate CLI tool for cross-session agent memory. See the [Ruflo project](https://github.com/ruvnet/ruflo) for installation and usage.
