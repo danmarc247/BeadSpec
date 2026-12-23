@@ -1,6 +1,12 @@
 //! Opt-in checks against disposable Beads workspaces, never the user's projects.
 use beadspec_lib::bd::api::{BeadsDataSource, Transport};
 use serde_json::json;
+async fn context_supports_explain(source: &BeadsDataSource) -> bool {
+    source
+        .run_cli(&["ready", "--explain", "--json", "--limit", "1"])
+        .await
+        .is_ok()
+}
 #[tokio::test]
 #[ignore = "requires BEADSPEC_TEST_BD and disposable BEADSPEC_TEST_PROJECT"]
 async fn real_beads_transport_round_trip() {
@@ -84,6 +90,17 @@ async fn real_beads_transport_round_trip() {
         .unwrap()
         .iter()
         .any(|edge| edge["depends_on_id"] == blocker));
+    let (ready, blocked) = source.ready_explained().await.unwrap();
+    assert!(
+        !ready.iter().any(|row| row["id"] == id),
+        "blocked is not ready"
+    );
+    if context_supports_explain(&source).await {
+        assert!(ready
+            .iter()
+            .any(|row| row["id"] == blocker && row["reason"].is_string()));
+        assert!(blocked.iter().any(|row| row["id"] == id));
+    }
     let error = source
         .write(
             &["close", id],

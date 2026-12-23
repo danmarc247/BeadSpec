@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Icon } from './Icon'
 import { Button } from './Button'
 
@@ -6,9 +7,11 @@ export interface ErrorStateProps {
   description?: string
   details?: string
   retry?: () => void
+  /** Another way forward, shown next to Try again. */
+  action?: ReactNode
 }
 
-export function ErrorState({ title, description, details, retry }: ErrorStateProps) {
+export function ErrorState({ title, description, details, retry, action }: ErrorStateProps) {
   return (
     <div role="alert" className="flex max-w-lg flex-col items-start gap-2 px-(--gutter) py-6 text-left">
       <div className="flex items-start gap-2">
@@ -18,11 +21,14 @@ export function ErrorState({ title, description, details, retry }: ErrorStatePro
           {description && <p className="text-sm text-(--color-fg-muted)">{description}</p>}
         </div>
       </div>
-      {retry && (
-        <div className="mt-1">
-          <Button variant="secondary" size="sm" onClick={retry}>
-            Try again
-          </Button>
+      {(retry || action) && (
+        <div className="mt-1 flex items-center gap-2">
+          {retry && (
+            <Button variant="secondary" size="sm" onClick={retry}>
+              Try again
+            </Button>
+          )}
+          {action}
         </div>
       )}
       {details && (

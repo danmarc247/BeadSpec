@@ -5,7 +5,7 @@ const PER_TASK_FAMILIES = new Set([
 ])
 
 const ISSUE_QUERY_FAMILIES = new Set([
-  'tasks', 'task', 'task-history', 'doltHistory', 'task-summaries', 'task-counts', 'store-health',
+  'tasks', 'ready', 'task', 'task-history', 'doltHistory', 'task-summaries', 'task-counts', 'store-health',
   'search', 'breadcrumb-titles', 'lineage-deps', 'lineage-dependents', 'dep-graph',
   'epicSnapshot', 'epicChildren',
   'ready-issues', 'progress-dashboard', 'reviews',

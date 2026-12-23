@@ -5,10 +5,9 @@ import Markdown, { defaultUrlTransform, type Components, type ExtraProps, type O
 import remarkGfm from 'remark-gfm'
 import type { Processor } from 'unified'
 import type { SymbolHit, Task } from '../../bindings'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { commands, unwrap } from '../../ipc'
 import { cn } from '../../lib/cn'
-import { useWorkspaceStore } from '../../stores/workspace'
 import { Icon } from '../ui/Icon'
 import { useToast } from '../ui/useToast'
 import { InlineAction } from './InlineAction'
@@ -162,15 +161,10 @@ function Reference({ node, children, ...props }: ComponentProps<'span'> & ExtraP
 }
 
 function IssueReference({ id, title }: { id: string; title: React.ReactNode }) {
-  const { setState } = useAppState()
-  const openPreview = useWorkspaceStore(s => s.openPreview)
+  const { openTask } = useOpenTask()
   const task = useContext(MarkdownContext).issues.get(id)
-  const open = () => {
-    openPreview(id)
-    setState({ view: 'all' })
-  }
   return (
-    <InlineAction role="link" className="markdown-issue" title={task ? `${task.title} (${task.status.replace(/_/g, ' ')})` : `Open ${id}`} onClick={open}>
+    <InlineAction role="link" className="markdown-issue" title={task ? `${task.title} (${task.status.replace(/_/g, ' ')})` : `Open ${id}`} onClick={() => openTask(id)}>
       <span className="markdown-issue-id">{id}</span>
       {title && <> {title}</>}
     </InlineAction>

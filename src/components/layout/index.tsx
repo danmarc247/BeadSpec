@@ -1,17 +1,14 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { load } from '@tauri-apps/plugin-store'
-import { useHotkeys } from 'react-hotkeys-hook'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { ViewSwitcher } from './ViewSwitcher'
 import { WorkspaceRoot } from '../workspace/WorkspacePane'
 import { useWorkspaceShortcuts } from '../../hooks/useWorkspaceShortcuts'
 import { initWorkspacePersistence } from '../../stores/workspacePersist'
-import { FilterBar } from '../filters/FilterBar'
 import { KpiBar } from '../filters/KpiBar'
-import { useTasks } from '../../hooks/useTasks'
+import { usePersistedGroupBy } from '../../hooks/usePersistedGroupBy'
 import { useAppState } from '../../contexts/HashStateContext'
-import { TaskList } from '../task-list/TaskList'
-import { BulkActionToolbar } from '../task-list/BulkActionToolbar'
+import { TaskListPanel } from '../task-list/TaskListPanel'
 import { BdHealthPanel } from '../health/BdHealthPanel'
 import { FormulasBrowser } from '../bd-formulas/FormulasBrowser'
 import { BdHumanQueueChip } from '../notifications/BdHumanQueue'
@@ -31,7 +28,6 @@ import { HelpButton } from './HelpButton'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject } from '../../hooks/useProject'
 import { useThemeEffect } from '../../lib/theme'
-import type { Task } from '../../bindings'
 import { Icon } from '../ui/Icon'
 import { Tabs } from '../ui/Tabs'
 
@@ -46,6 +42,7 @@ export function AppLayout() {
 
   // Task 9.2 — mount workspace shortcuts once at the layout root.
   useWorkspaceShortcuts()
+  usePersistedGroupBy()
 
   useEffect(() => {
     // Task 8.1 — init workspace persistence on mount (loads from layout.json + seeds from hash).
@@ -183,53 +180,6 @@ function TopBar() {
         <ViewSwitcher />
       </div>
     </div>
-  )
-}
-
-function TaskListPanel() {
-  const { allTasks, filteredTasks, isLoading } = useTasks()
-  const { state } = useAppState()
-  const { settings } = useSettings()
-
-  // Focus view: additionally filter to actor's assigned tasks on top of hash filters
-  const displayTasks = useMemo(() => {
-    if (state.view !== 'focus') return filteredTasks
-    const actor = settings.actor?.toLowerCase() ?? ''
-    if (!actor) return filteredTasks
-    return filteredTasks.filter(t =>
-      t.assignee?.toLowerCase() === actor ||
-      t.labels.some(l => l === `assignee:${actor}`)
-    )
-  }, [state.view, filteredTasks, settings.actor])
-
-  return (
-    <div className="h-full flex flex-col overflow-hidden">
-      <FilterBar allTasks={allTasks} visibleTasks={displayTasks} />
-      <TaskListItems
-        tasks={displayTasks}
-        isLoading={isLoading}
-        showLineage={state.view === 'ready'}
-      />
-    </div>
-  )
-}
-
-function TaskListItems({ tasks, isLoading, showLineage = false }: { tasks: Task[]; isLoading: boolean; showLineage?: boolean }) {
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
-
-  useHotkeys('escape', () => setSelectedIds([]), { enabled: selectedIds.length > 0 })
-
-  return (
-    <>
-      <BulkActionToolbar selectedIds={selectedIds} onClear={() => setSelectedIds([])} />
-      <TaskList
-        tasks={tasks}
-        isLoading={isLoading}
-        selectedIds={selectedIds}
-        onSelectionChange={setSelectedIds}
-        showLineage={showLineage}
-      />
-    </>
   )
 }
 

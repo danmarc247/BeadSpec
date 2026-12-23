@@ -7,6 +7,7 @@ import { snapToStep } from '../../stores/zoomStore'
 import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { useShortcut } from '../shortcuts/useShortcut'
 
 // Global open-state managed via a module-level setter so SettingsButton can open it
 // without prop drilling.
@@ -20,6 +21,8 @@ export function SettingsDialog() {
     _setOpen = setOpen
     return () => { _setOpen = null }
   }, [])
+
+  useShortcut('settings', () => setOpen(true))
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>

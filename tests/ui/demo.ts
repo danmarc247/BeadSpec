@@ -10,8 +10,6 @@ export type DemoQuery = Record<string, string | number>
 const KNOWN_ERRORS = [
   // CommandPalette has an aria-label but no Dialog title.
   /^`DialogContent` requires a `DialogTitle`/,
-  // Arrow keys in TaskList open the preview from inside a state updater.
-  /^Cannot update a component .* TaskList/s,
   // SplitContainer renders its panes in fragments without a key.
   /^Each child in a list should have a unique "key" prop.*SplitContainer/s,
 ]
@@ -64,7 +62,7 @@ export const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Mai
 export const openView = (page: Page, name: string) => mainNav(page).getByRole('button', { name, exact: true }).click()
 
 /** Row of the issue list. Its accessible name also holds the status, id, labels and priority. */
-export const issueRow = (page: Page, title: string) => page.getByRole('button', { name: title })
+export const issueRow = (page: Page, title: string) => page.getByLabel('Issues').getByRole('button', { name: title })
 export const openTab = (page: Page, name: string) => page.getByRole('tab', { name }).click()
 /** Tabs of the workspace, as opposed to the tabs inside an open issue. */
 export const workspaceTabs = (page: Page) =>

@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { useLiveModeStore } from '../../stores/liveModeStore'
 import { IconButton } from '../ui/IconButton'
 import { Icon } from '../ui/Icon'
+import { shortcutLabel } from '../../lib/shortcuts'
 
 export function RefreshButton() {
   const queryClient = useQueryClient()
@@ -18,7 +19,7 @@ export function RefreshButton() {
   return (
     <IconButton
       label="Refresh"
-      shortcut="⌘R"
+      shortcut={shortcutLabel('refresh')}
       onClick={handleRefresh}
       className={clsx(
         'flex items-center px-2.5 py-1 rounded-md text-sm transition-colors',

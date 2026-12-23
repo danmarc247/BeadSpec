@@ -1,46 +1,34 @@
 import { useEffect, useState } from 'react'
-import { useHotkeys } from 'react-hotkeys-hook'
-import { useModifierLabel } from './ShortcutProvider'
+import { create } from 'zustand'
 import { commands } from '../../bindings'
 import type { ShortcutStatus } from '../../bindings'
+import { SHORTCUTS, formatCombo, isMac, shortcutLabel, type ShortcutId } from '../../lib/shortcuts'
+import { DEFAULT_SETTINGS } from '../../stores/settingsStore'
 import { Dialog } from '../ui/Dialog'
+import { useShortcut } from './useShortcut'
 
-interface ShortcutEntry {
-  keys: string     // e.g. "⌘K" or "Ctrl+K" — use {mod} as placeholder
-  description: string
-  group: string
+const useShortcutModal = create<{ open: boolean }>(() => ({ open: false }))
+
+export function openShortcutModal() {
+  useShortcutModal.setState({ open: true })
 }
 
-const SHORTCUTS: ShortcutEntry[] = [
-  { group: 'Navigation', keys: '{mod}+K', description: 'Open command palette' },
-  { group: 'Navigation', keys: 'J', description: 'Move selection down (focus only)' },
-  { group: 'Navigation', keys: 'K', description: 'Move selection up (focus only)' },
-  { group: 'Navigation', keys: 'Down / Up', description: 'Navigate list (opens preview tab)' },
-  { group: 'Navigation', keys: 'Enter', description: 'Pin focused task as a tab' },
-  { group: 'Navigation', keys: 'Backspace', description: 'Navigate back (dep graph)' },
-  { group: 'Task Actions', keys: 'Space', description: 'Quick status change' },
-  { group: 'Task Actions', keys: '/', description: 'Focus filter input' },
-  { group: 'App', keys: '?', description: 'Show keyboard shortcuts' },
-  { group: 'App', keys: '{mod}+=', description: 'Zoom in' },
-  { group: 'App', keys: '{mod}+-', description: 'Zoom out' },
-  { group: 'App', keys: '{mod}+0', description: 'Reset zoom' },
-  // Workspace shortcuts (task 9.3)
-  { group: 'Workspace', keys: '{mod}+W', description: 'Close active tab' },
-  { group: 'Workspace', keys: '{mod}+Shift+T', description: 'Reopen last closed tab' },
-  { group: 'Workspace', keys: '{mod}+\\', description: 'Split pane right' },
-  { group: 'Workspace', keys: '{mod}+Shift+\\', description: 'Split pane down' },
-  { group: 'Workspace', keys: 'Ctrl+Tab', description: 'Next tab in pane' },
-  { group: 'Workspace', keys: 'Ctrl+Shift+Tab', description: 'Previous tab in pane' },
-  { group: 'Workspace', keys: '{mod}+1–9', description: 'Jump to tab N' },
-]
+const IDS = Object.keys(SHORTCUTS) as ShortcutId[]
+const GROUPS = Array.from(new Set(IDS.map(id => SHORTCUTS[id].group)))
+
+function Keys({ children }: { children: string }) {
+  return (
+    <kbd className="flex-shrink-0 bg-(--color-surface-hi) border border-(--color-border-strong) text-(--color-fg-muted) text-xs px-2 py-0.5 rounded font-mono">
+      {children}
+    </kbd>
+  )
+}
 
 export function ShortcutModal() {
-  const [open, setOpen] = useState(false)
-  const mod = useModifierLabel()
+  const { open } = useShortcutModal()
   const [quickCaptureStatus, setQuickCaptureStatus] = useState<ShortcutStatus | null>(null)
 
-  useHotkeys('?', () => setOpen(o => !o), { preventDefault: true })
-  useHotkeys('escape', () => setOpen(false))
+  useShortcut('help', () => useShortcutModal.setState({ open: !open }))
 
   // Load quick-capture shortcut status when modal opens
   useEffect(() => {
@@ -50,25 +38,17 @@ export function ShortcutModal() {
     }).catch(() => { /* intentionally silent: shortcut status is supplemental */ })
   }, [open])
 
-  const groups = Array.from(new Set(SHORTCUTS.map(s => s.group)))
-
-  // Format CmdOrCtrl+Shift+N → {mod}+Shift+N for display
-  const formatShortcut = (s: string) =>
-    s.replace(/CmdOrCtrl/g, mod).replace(/CommandOrControl/g, mod)
-
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root open={open} onOpenChange={next => useShortcutModal.setState({ open: next })}>
       <Dialog.Content className="w-96 max-h-[80vh] overflow-y-auto p-6">
         <Dialog.Header className="border-0 px-0 py-0 mb-4 text-sm">Keyboard Shortcuts</Dialog.Header>
-        {groups.map(group => (
+        {GROUPS.map(group => (
           <div key={group} className="mb-4">
             <div className="text-(--color-fg-subtle) text-xs uppercase tracking-wider mb-2">{group}</div>
-            {SHORTCUTS.filter(s => s.group === group).map(s => (
-              <div key={s.keys} className="flex justify-between items-center py-1">
-                <span className="text-(--color-fg-muted) text-sm">{s.description}</span>
-                <kbd className="bg-(--color-surface-hi) border border-(--color-border-strong) text-(--color-fg-muted) text-xs px-2 py-0.5 rounded font-mono">
-                  {s.keys.replace('{mod}', mod)}
-                </kbd>
+            {IDS.filter(id => SHORTCUTS[id].group === group).map(id => (
+              <div key={id} className="flex justify-between items-center gap-2 py-1">
+                <span className="text-(--color-fg-muted) text-sm">{SHORTCUTS[id].description}</span>
+                <Keys>{shortcutLabel(id)}</Keys>
               </div>
             ))}
           </div>
@@ -81,15 +61,11 @@ export function ShortcutModal() {
             <span className="text-(--color-fg-muted) text-sm">Quick Capture</span>
             <div className="flex items-center gap-2">
               {quickCaptureStatus && !quickCaptureStatus.available && (
-                <span className="bg-yellow-900/60 border border-yellow-700 text-yellow-400 text-xs px-1.5 py-0.5 rounded">
+                <span className="border border-(--color-warning) text-(--color-warning) text-xs px-1.5 py-0.5 rounded">
                   Unavailable — conflict with another app
                 </span>
               )}
-              <kbd className="bg-(--color-surface-hi) border border-(--color-border-strong) text-(--color-fg-muted) text-xs px-2 py-0.5 rounded font-mono">
-                {quickCaptureStatus
-                  ? formatShortcut(quickCaptureStatus.shortcut)
-                  : `${mod}+Shift+N`}
-              </kbd>
+              <Keys>{formatCombo(quickCaptureStatus?.shortcut ?? DEFAULT_SETTINGS.quickCaptureShortcut, isMac())}</Keys>
             </div>
           </div>
         </div>

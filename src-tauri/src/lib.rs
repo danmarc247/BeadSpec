@@ -78,6 +78,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::project::list_ssh_city_rigs,
         commands::project::list_wsl_city_rigs,
         commands::read::list_tasks,
+        commands::read::list_ready_issues,
         commands::read::list_tasks_page,
         commands::read::get_task,
         commands::read::get_task_summaries,

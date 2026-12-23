@@ -94,7 +94,7 @@ describe('MarkdownView safety', () => {
 describe('MarkdownView references', () => {
   const task = (id: string, title: string): Task => ({
     id, title, status: 'open', priority: 2, task_type: 'task', assignee: null, labels: [],
-    worker_provenance: null, created_at: '', updated_at: '',
+    worker_provenance: null, is_system: false, created_at: '', updated_at: '',
   })
 
   it('opens a referenced issue', async () => {

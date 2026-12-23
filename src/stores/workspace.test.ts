@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { useWorkspaceStore } from './workspace'
 import type { LeafPane, PaneNode } from './workspace'
 import { findLeaf } from '../utils/paneTree'
+import { appSources } from '../test/sources'
 
 function getStore() {
   return useWorkspaceStore.getState()
@@ -55,6 +56,24 @@ describe('openPreview', () => {
     expect(leaf.tabs.map((t) => t.id).includes('task-b')).toBe(true)
     expect(leaf.pinned['task-a']).toBe(true)
     expect(leaf.pinned['task-b']).toBeFalsy()
+  })
+
+  it('shows a tab that is already open where it is, still pinned', () => {
+    getStore().openPinned('task-a')
+    getStore().openPinned('task-b')
+    getStore().openPreview('task-a')
+    const leaf = activeLeaf()
+    expect(leaf.tabs.map((t) => t.id)).toEqual(['task-a', 'task-b'])
+    expect(leaf.pinned['task-a']).toBe(true)
+    expect(leaf.activeTabId).toBe('task-a')
+  })
+
+  it('is reached from components through useOpenTask only, so links always leave the current view', () => {
+    const direct = appSources()
+      .filter(({ text }) => /\bopen(Preview|Pinned)\b/.test(text))
+      .map(({ path }) => path)
+      .sort()
+    expect(direct).toEqual(['hooks/useOpenTask.ts', 'stores/workspace.ts', 'stores/workspacePersist.ts'])
   })
 })
 

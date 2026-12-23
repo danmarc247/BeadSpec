@@ -313,3 +313,66 @@ fi
     source.stop().await;
     request.abort();
 }
+
+#[cfg(unix)]
+async fn embedded_source_with_script(
+    script: &str,
+) -> (
+    BeadsDataSource,
+    tempfile::TempDir,
+    tokio::task::JoinHandle<String>,
+) {
+    let (mut source, dir, request) = mock_source(json!({}), 200).await;
+    Arc::get_mut(&mut source.inner).unwrap().context["dolt_mode"] = json!("embedded");
+    std::fs::write(dir.path().join("bd"), script).unwrap();
+    (source, dir, request)
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn ready_uses_beads_explanations() {
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/beads/ready-explain.json"
+    );
+    let (source, _dir, request) = embedded_source_with_script(&format!(
+        "#!/bin/sh\ncase \"$*\" in *'ready --explain --json --limit 0') cat '{fixture}' ;; *) exit 1 ;; esac\n"
+    ))
+    .await;
+    let (ready, blocked) = source.ready_explained().await.unwrap();
+    assert_eq!(ready.len(), 5);
+    assert_eq!(field(&ready[0], "reason"), "no blocking dependencies");
+    assert_eq!(blocked.len(), 4);
+    source.stop().await;
+    request.abort();
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn ready_falls_back_to_the_plain_list_without_explain() {
+    let (source, _dir, request) = embedded_source_with_script(
+        r#"#!/bin/sh
+case "$*" in
+*--explain*) echo 'Error: unknown flag: --explain' >&2; exit 1 ;;
+*) echo '[{"id":"T-1","title":"Plain","status":"open"}]' ;;
+esac
+"#,
+    )
+    .await;
+    let (ready, blocked) = source.ready_explained().await.unwrap();
+    assert_eq!(field(&ready[0], "id"), "T-1");
+    assert!(blocked.is_empty());
+    source.stop().await;
+    request.abort();
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn ready_reports_the_failure_when_beads_cannot_answer() {
+    let (source, _dir, request) =
+        embedded_source_with_script("#!/bin/sh\necho 'database is locked' >&2; exit 1\n").await;
+    let error = source.ready_explained().await.unwrap_err();
+    assert!(error.contains("database is locked"), "{error}");
+    source.stop().await;
+    request.abort();
+}

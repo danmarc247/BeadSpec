@@ -4,8 +4,8 @@ import {
   draftKey, editDraft, getDraft, isDirty, restoreDraft, saveDraft, setDraft, startDraft, useDescriptionDrafts,
   type DescriptionDraft,
 } from '../../stores/descriptionDrafts'
+import { formatCombo, isMac } from '../../lib/shortcuts'
 import { MarkdownView } from '../markdown/MarkdownView'
-import { useModifierLabel } from '../shortcuts/ShortcutProvider'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
@@ -158,7 +158,6 @@ function DraftEditor({ draft, latest, project, focusOnOpen, onChange, onSave, on
   const [pickedIssue, setPickedIssue] = useState<string | null>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const previewButton = useRef<HTMLButtonElement>(null)
-  const modifier = useModifierLabel()
 
   const saving = draft.status === 'saving'
   const conflict = !saving && isDirty(draft) && latest !== draft.base
@@ -268,7 +267,7 @@ function DraftEditor({ draft, latest, project, focusOnOpen, onChange, onSave, on
         />
       )}
 
-      <p className="mt-1.5 text-xs text-(--color-fg-muted)">Markdown. {modifier}+Enter saves, Esc cancels.</p>
+      <p className="mt-1.5 text-xs text-(--color-fg-muted)">Markdown. {formatCombo('mod+enter', isMac())} saves, Esc cancels.</p>
 
       {pickingIssue && (
         <TaskPickerModal

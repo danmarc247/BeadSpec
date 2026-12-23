@@ -85,6 +85,11 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
         sortDir,
       })
     },
+    listReadyIssues: () => {
+      if (scenario === 'loading') return never
+      if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
+      return project.ready()
+    },
     listTasksPage: (_path, filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit) => {
       if (scenario === 'loading') return never
       if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')

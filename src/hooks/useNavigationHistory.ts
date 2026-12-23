@@ -1,26 +1,29 @@
 import { create } from 'zustand'
 
+const LIMIT = 20
+
 interface NavigationHistoryStore {
-  history: string[]       // stack of task IDs navigated through
-  pushTask: (id: string) => void
-  popTask: () => string | null
-  clearHistory: () => void
-  canGoBack: boolean
+  /** Issues followed one from another; the last one is the issue on screen. */
+  trail: string[]
+  /** Record a move to `id`. Without `from`, a new trail starts there. */
+  visit: (id: string, from?: string) => void
+  /** Drop everything after `index` and return the issue there. */
+  returnTo: (index: number) => string | null
+  clear: () => void
 }
 
 export const useNavigationHistory = create<NavigationHistoryStore>((set, get) => ({
-  history: [],
-  canGoBack: false,
-  pushTask: (id) => set(s => {
-    const history = [...s.history, id].slice(-20) // cap at 20
-    return { history, canGoBack: history.length > 1 }
+  trail: [],
+  visit: (id, from) => set(({ trail }) => {
+    if (!from || from === id) return { trail: [id] }
+    const base = trail[trail.length - 1] === from ? trail : [from]
+    return { trail: [...base, id].slice(-LIMIT) }
   }),
-  popTask: () => {
-    const { history } = get()
-    if (history.length <= 1) return null
-    const newHistory = history.slice(0, -1)
-    set({ history: newHistory, canGoBack: newHistory.length > 1 })
-    return newHistory[newHistory.length - 1]
+  returnTo: (index) => {
+    const { trail } = get()
+    if (index < 0 || index >= trail.length) return null
+    set({ trail: trail.slice(0, index + 1) })
+    return trail[index]
   },
-  clearHistory: () => set({ history: [], canGoBack: false }),
+  clear: () => set({ trail: [] }),
 }))

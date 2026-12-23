@@ -3,7 +3,7 @@ use crate::bd::snapshot::IssueSnapshot;
 use crate::commands::workers::{parse_worker_provenance, WorkerProvenance};
 use crate::db::pool::ProjectRegistry;
 use serde_json::Value;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 use tauri::State;
 
@@ -19,8 +19,21 @@ pub struct Task {
     pub assignee: Option<String>,
     pub labels: Vec<String>,
     pub worker_provenance: Option<WorkerProvenance>,
+    /// True for records Beads and Gas City keep for themselves, not work items.
+    pub is_system: bool,
     pub created_at: String,
     pub updated_at: String,
+}
+
+/// One row of `bd ready`, with the reason Beads gives when it gives one.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct ReadyIssue {
+    pub task: Task,
+    pub reason: Option<String>,
+    /// Closed blockers that used to hold this issue back.
+    pub unblocked_by: Vec<String>,
+    /// Blocked issues that are waiting for this one.
+    pub unblocks: Vec<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -138,6 +151,20 @@ pub(crate) fn issue_labels(value: &Value) -> Vec<String> {
     labels
 }
 
+/// Issue types used for coordination between agents rather than for work.
+const SYSTEM_TYPES: [&str; 9] = [
+    "gate", "molecule", "event", "message", "session", "convoy", "agent", "role", "rig",
+];
+
+fn is_system_issue(value: &Value) -> bool {
+    // Wisps are the ephemeral rows; templates are never worked on directly.
+    value["ephemeral"].as_bool() == Some(true)
+        || value["is_template"].as_bool() == Some(true)
+        || value["issue_type"]
+            .as_str()
+            .is_some_and(|kind| SYSTEM_TYPES.contains(&kind))
+}
+
 pub(crate) fn task_from_issue(value: &Value) -> Task {
     Task {
         id: string_field(value, "id"),
@@ -148,6 +175,7 @@ pub(crate) fn task_from_issue(value: &Value) -> Task {
         assignee: value["assignee"].as_str().map(ToOwned::to_owned),
         labels: issue_labels(value),
         worker_provenance: value["notes"].as_str().and_then(parse_worker_provenance),
+        is_system: is_system_issue(value),
         created_at: string_field(value, "created_at"),
         updated_at: string_field(value, "updated_at"),
     }
@@ -374,6 +402,53 @@ pub async fn list_tasks_page(
         limit,
         snapshot.revision,
     ))
+}
+
+fn ready_issues(ready: &[Value], blocked: &[Value]) -> Vec<ReadyIssue> {
+    let mut unblocks: HashMap<&str, Vec<String>> = HashMap::new();
+    for issue in blocked {
+        for blocker in issue["blocked_by"].as_array().into_iter().flatten() {
+            if let Some(id) = blocker["id"].as_str() {
+                unblocks
+                    .entry(id)
+                    .or_default()
+                    .push(string_field(issue, "id"));
+            }
+        }
+    }
+    ready
+        .iter()
+        .map(|issue| {
+            let task = task_from_issue(issue);
+            ReadyIssue {
+                reason: issue["reason"].as_str().map(ToOwned::to_owned),
+                unblocked_by: issue["resolved_blockers"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .map(ToOwned::to_owned)
+                    .collect(),
+                unblocks: unblocks.remove(task.id.as_str()).unwrap_or_default(),
+                task,
+            }
+        })
+        .collect()
+}
+
+/// Issues Beads itself considers ready to start.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_ready_issues(
+    project_path: String,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<Vec<ReadyIssue>, String> {
+    let source = registry
+        .get(&project_path)
+        .await
+        .map_err(|_| not_connected(&project_path))?;
+    let (ready, blocked) = source.ready_explained().await?;
+    Ok(ready_issues(&ready, &blocked))
 }
 
 #[tauri::command]
@@ -766,6 +841,95 @@ mod tests {
             task.worker_provenance.unwrap().notes_first_line,
             "Auto-filed by ruflo-alpha worker on 2026-05-17"
         );
+    }
+
+    /// The frontend tests run on what these commands really return for the recorded
+    /// issues. Set UPDATE_FIXTURES=1 to write the file again after a change here.
+    #[test]
+    fn frontend_fixture_is_what_the_commands_return() {
+        let list = fixture(include_str!("../../tests/fixtures/beads/list-all.json"));
+        let explain = fixture(include_str!(
+            "../../tests/fixtures/beads/ready-explain.json"
+        ));
+        let tasks: Vec<_> = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(task_from_issue)
+            .collect();
+        let expected = json!({
+            "tasks": tasks,
+            "ready": ready_issues(
+                explain["ready"].as_array().unwrap(),
+                explain["blocked"].as_array().unwrap(),
+            ),
+        });
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../src/test/fixtures/harbor.json");
+        if std::env::var_os("UPDATE_FIXTURES").is_some() {
+            let text = serde_json::to_string_pretty(&expected).unwrap() + "\n";
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, text).unwrap();
+        }
+        assert_eq!(fixture(&std::fs::read_to_string(&path).unwrap()), expected);
+    }
+
+    fn fixture(text: &str) -> Value {
+        serde_json::from_str(text).unwrap()
+    }
+
+    #[test]
+    fn system_records_are_marked_in_a_real_ledger() {
+        let list = fixture(include_str!("../../tests/fixtures/beads/list-all.json"));
+        let (system, work): (Vec<_>, Vec<_>) = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(task_from_issue)
+            .partition(|task| task.is_system);
+        assert_eq!(system.len(), 9);
+        assert!(work.iter().all(|task| !task.id.contains("wisp")));
+        // The steps of a poured molecule are real work; only its bookkeeping is hidden.
+        assert!(work.iter().any(|task| task.title == "Design dock"));
+        assert_eq!(work.len(), 12);
+    }
+
+    #[test]
+    fn templates_and_agent_records_are_system_items() {
+        for issue in [
+            json!({"id":"a","issue_type":"epic","is_template":true}),
+            json!({"id":"b","issue_type":"session"}),
+            json!({"id":"c","issue_type":"convoy"}),
+            json!({"id":"d","issue_type":"agent"}),
+        ] {
+            assert!(task_from_issue(&issue).is_system, "{issue}");
+        }
+        assert!(!task_from_issue(&json!({"id":"e","issue_type":"decision"})).is_system);
+        assert!(!task_from_issue(&json!({"id":"f"})).is_system);
+    }
+
+    #[test]
+    fn ready_rows_carry_reasons_resolved_blockers_and_waiting_issues() {
+        let explain = fixture(include_str!(
+            "../../tests/fixtures/beads/ready-explain.json"
+        ));
+        let rows = ready_issues(
+            explain["ready"].as_array().unwrap(),
+            explain["blocked"].as_array().unwrap(),
+        );
+        let by_title = |title: &str| rows.iter().find(|row| row.task.title == title).unwrap();
+        let scheduler = by_title("Dock scheduler accepts overlapping berths");
+        assert_eq!(
+            scheduler.reason.as_deref(),
+            Some("no blocking dependencies")
+        );
+        assert_eq!(scheduler.unblocks, ["harbor-yrh", "harbor-hpn"]);
+        let plan = by_title("Print berth plan");
+        assert_eq!(plan.unblocked_by, ["harbor-bdz"]);
+        assert!(plan.unblocks.is_empty());
+        assert!(!rows
+            .iter()
+            .any(|row| row.task.title == "Berth conflict report"));
     }
 
     #[test]

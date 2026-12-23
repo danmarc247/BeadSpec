@@ -1,9 +1,8 @@
 import { useCallback } from 'react'
 import type { BeadLink } from '../../../bindings'
-import { useAppState } from '../../../contexts/HashStateContext'
+import { useOpenTask } from '../../../hooks/useOpenTask'
 import { useActiveProject } from '../../../hooks/useProject'
 import { useSwitchProject } from '../../../hooks/useSwitchProject'
-import { useWorkspaceStore } from '../../../stores/workspace'
 import { useToast } from '../../ui/useToast'
 import { useCity } from './cityContext'
 
@@ -11,7 +10,7 @@ import { useCity } from './cityContext'
 export function useCityNavigation() {
   const activeProject = useActiveProject()
   const { city, project } = useCity()
-  const { setState } = useAppState()
+  const { openTask } = useOpenTask()
   const switchProject = useSwitchProject()
   const { toast } = useToast()
 
@@ -34,9 +33,8 @@ export function useCityNavigation() {
   const openBead = useCallback(async (bead: BeadLink) => {
     if (!bead.project_path) return
     if (!isOpen(bead.project_path, bead.rig) && !(await openProject(bead.project_path))) return
-    useWorkspaceStore.getState().openPreview(bead.id)
-    setState({ view: 'all' })
-  }, [isOpen, openProject, setState])
+    openTask(bead.id)
+  }, [isOpen, openProject, openTask])
 
   return { isOpen, openProject, openBead }
 }

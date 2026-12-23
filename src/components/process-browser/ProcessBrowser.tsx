@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useActiveProject } from '../../hooks/useProject'
 import { useAppState } from '../../contexts/HashStateContext'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { findIssuesTouchingProcess, getGitnexusProcess, listGitnexusProcesses } from '../../ipc'
 import type { GitnexusStatus, IssueMatch, ProcessDetail, ProcessStep, ProcessSummary } from '../../bindings'
 import { GitnexusGate, GitnexusProblem, StaleIndexBanner } from '../gitnexus/GitnexusSetup'
@@ -238,7 +239,7 @@ function FlowStep({ root, step }: { root: string | null; step: ProcessStep }) {
 
 function IssueMatchesPopover({ project, processId }: { project: string; processId: string }) {
   const [open, setOpen] = useState(false)
-  const { setState } = useAppState()
+  const { openTask } = useOpenTask()
   const query = useQuery<IssueMatch[]>({
     queryKey: ['gitnexus-process-issues', project, processId],
     queryFn: () => findIssuesTouchingProcess(project, processId),
@@ -272,7 +273,7 @@ function IssueMatchesPopover({ project, processId }: { project: string; processI
             key={match.id}
             variant="ghost"
             size="xs"
-            onClick={() => { setState({ view: 'all', taskId: match.id }); setOpen(false) }}
+            onClick={() => { openTask(match.id); setOpen(false) }}
             className="h-auto w-full justify-between gap-2 rounded px-2 py-1.5 text-left hover:bg-(--color-surface)"
           >
             <span className="truncate text-(--color-fg-muted)">{match.title}</span>

@@ -41,6 +41,8 @@ export const commands = {
 	labels: string[],
 	search: string | null,
 } | null, statusFilter: string[] | null, labelFilter: string[] | null, sortCol: string | null, sortDir: string | null) => typedError<TasksResponse, string>(__TAURI_INVOKE("list_tasks", { projectPath, filters, statusFilter, labelFilter, sortCol, sortDir })),
+	/**  Issues Beads itself considers ready to start. */
+	listReadyIssues: (projectPath: string) => typedError<ReadyIssue[], string>(__TAURI_INVOKE("list_ready_issues", { projectPath })),
 	listTasksPage: (projectPath: string, filters: {
 	status: string[],
 	priority: number[],
@@ -908,6 +910,16 @@ export type ProjectRole = "city" |
 /**  A folder inside a city that is not one of its rigs. */
 "inside_city" | "rig" | "none";
 
+/**  One row of `bd ready`, with the reason Beads gives when it gives one. */
+export type ReadyIssue = {
+	task: Task,
+	reason: string | null,
+	/**  Closed blockers that used to hold this issue back. */
+	unblocked_by: string[],
+	/**  Blocked issues that are waiting for this one. */
+	unblocks: string[],
+};
+
 /**  Result of an attempted recovery operation. */
 export type RecoveryResult = { outcome: "success"; port: number } | { outcome: "still_unsafe"; reason: string } | { outcome: "error"; message: string };
 
@@ -1158,6 +1170,8 @@ export type Task = {
 	assignee: string | null,
 	labels: string[],
 	worker_provenance: WorkerProvenance | null,
+	/**  True for records Beads and Gas City keep for themselves, not work items. */
+	is_system: boolean,
 	created_at: string,
 	updated_at: string,
 };

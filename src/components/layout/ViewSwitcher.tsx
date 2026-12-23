@@ -34,10 +34,10 @@ export function ViewSwitcher() {
   })
 
   useEffect(() => {
-    if ((activeView === 'changes' && !openspecEnabled) || (activeView === 'memory' && !ruflo.available)) {
+    if ((activeView === 'changes' && !openspecEnabled) || (activeView === 'memory' && !ruflo.loading && !ruflo.available)) {
       setState({ view: 'all' })
     }
-  }, [openspecEnabled, ruflo.available, activeView, setState])
+  }, [openspecEnabled, ruflo.loading, ruflo.available, activeView, setState])
 
   return (
     <nav aria-label="Main views" className="min-w-0 overflow-x-auto">

@@ -20,9 +20,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getTaskSummaries } from '../../ipc'
 import type { TaskDetail, TaskSummary } from '../../bindings'
 import { listen } from '@tauri-apps/api/event'
-import { useAppState } from '../../contexts/HashStateContext'
-import { useNavigationHistory } from '../../hooks/useNavigationHistory'
-import { useWorkspaceStore } from '../../stores/workspace'
+import { useOpenTask } from '../../hooks/useOpenTask'
+import { findPriority } from '../../lib/priority'
 
 interface TaskNode {
   id: string
@@ -42,13 +41,6 @@ const STATUS_BORDER: Record<string, string> = {
   closed:      '#22c55e',
 }
 
-const PRIORITY_LABEL: Record<number, { label: string; color: string }> = {
-  1: { label: 'P1', color: '#ef4444' },
-  2: { label: 'P2', color: '#f97316' },
-  3: { label: 'P3', color: '#eab308' },
-  4: { label: 'P4', color: '#737373' },
-}
-
 interface ExpandCtx { toggle: (id: string, branch: 'dependency' | 'dependent') => void }
 const ExpandContext = createContext<ExpandCtx>({ toggle: () => {} })
 
@@ -57,8 +49,8 @@ function TaskNodeComponent({ data }: { data: TaskNode }) {
   const isSelf = data.relation === 'self'
   const isClosed = data.status === 'closed'
   const shortId = data.id.split('-').pop() ?? data.id
-  const priority = PRIORITY_LABEL[data.priority]
-  const openPinned = useWorkspaceStore(s => s.openPinned)
+  const priority = findPriority(data.priority)
+  const { openTask } = useOpenTask()
   const { toggle } = useContext(ExpandContext)
 
   return (
@@ -93,7 +85,7 @@ function TaskNodeComponent({ data }: { data: TaskNode }) {
         <div className="flex items-center gap-1.5">
           {priority && (
             <span className="text-[10px] font-semibold" style={{ color: priority.color }}>
-              {priority.label}
+              P{priority.value}
             </span>
           )}
           {/* Expand/collapse control — always visible on non-self nodes; active when hiddenCount > 0 */}
@@ -128,7 +120,7 @@ function TaskNodeComponent({ data }: { data: TaskNode }) {
               variant="ghost"
               size="xs"
               aria-label="Open in new tab"
-              onClick={(e) => { e.stopPropagation(); openPinned(data.id) }}
+              onClick={(e) => { e.stopPropagation(); openTask(data.id, { pin: true }) }}
               className="w-4 h-4 flex items-center justify-center rounded text-(--color-fg-subtle) opacity-0 group-hover:opacity-100 hover:text-(--color-fg) hover:bg-(--color-surface-hi) transition-all"
             >
               <Icon name="ExternalLink" size="sm" className="h-2.5 w-2.5" strokeWidth={1.5} />
@@ -334,8 +326,7 @@ interface EnrichedNode {
 interface Props { task: TaskDetail; project: string }
 
 export function DependencyGraphTab({ task, project }: Props) {
-  const { setState } = useAppState()
-  const { pushTask } = useNavigationHistory()
+  const { openTask } = useOpenTask()
   const queryClient = useQueryClient()
 
   const [expandedDeps, setExpandedDeps] = useState<Set<string>>(new Set())
@@ -413,11 +404,9 @@ export function DependencyGraphTab({ task, project }: Props) {
   // Keep the visible-ids ref current for the realtime listener
   useEffect(() => { visibleIdsRef.current = visibleIds }, [visibleIds])
 
-  const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
-    if (node.id === task.id) return
-    pushTask(task.id)
-    setState({ taskId: node.id })
-  }, [task.id, pushTask, setState])
+  const onNodeClick = useCallback((id: string) => {
+    if (id !== task.id) openTask(id, { from: task.id })
+  }, [task.id, openTask])
 
   if (!task.dependencies?.length && !task.dependents?.length) {
     return (
@@ -440,17 +429,13 @@ export function DependencyGraphTab({ task, project }: Props) {
     blocked: (e.style as React.CSSProperties | undefined)?.stroke === '#f59e0b',
   }))
 
-  const onCyNodeClick = useCallback((id: string) => {
-    if (id !== task.id) { pushTask(task.id); setState({ taskId: id }) }
-  }, [task.id, pushTask, setState])
-
   if (nodes.length > 50) {
     return (
       <ExpandContext.Provider value={{ toggle: toggleExpand }}>
         <CytoscapeGraph
           nodes={enrichedNodes}
           edges={enrichedEdges}
-          onNodeClick={onCyNodeClick}
+          onNodeClick={onNodeClick}
           onToggle={toggleExpand}
         />
       </ExpandContext.Provider>
@@ -463,7 +448,7 @@ export function DependencyGraphTab({ task, project }: Props) {
         <ReactFlow
           nodes={nodes}
           edges={edges}
-          onNodeClick={onNodeClick}
+          onNodeClick={(_, node) => onNodeClick(node.id)}
           nodeTypes={nodeTypes}
           nodesDraggable={false}
           nodesConnectable={false}

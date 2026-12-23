@@ -51,6 +51,10 @@ const rows: Row[] = [
   ['harbor-q8c', 'Backlog: offline mode for harbour staff tablets', 'open', 4, 'feature', null, ['area:web']],
   ['harbor-r2k', 'Typo in the Dutch translation of "berth"', 'open', 4, 'bug', null, ['i18n']],
   ['harbor-s6j', 'Investigate slow startup on cold cache', 'in_progress', 2, 'task', 'me', ['area:performance', 'branch:perf/cold-start']],
+  // Records Beads keeps for itself, hidden until "Show system items" is on.
+  ['harbor-mol-t5z', 'Release checklist', 'open', 2, 'molecule', null, []],
+  ['harbor-gt-2wq', 'Wait for the storage review', 'open', 2, 'gate', null, []],
+  ['harbor-msg-8dn', 'Handover note from the night shift', 'open', 3, 'message', null, []],
   // Held by the agents of the invented city in gascity.ts
   ['harbor-t1a', 'Show the berth number in the reservation email', 'in_progress', 2, 'task', 'harbor/coder-1', ['area:notifications']],
   ['harbor-t2b', 'Report files the tide importer could not read', 'in_progress', 2, 'task', 'harbor/coder-2', ['area:importer']],

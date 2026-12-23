@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback, type KeyboardEvent } from 'react'
 import { useHumanQueue, type HumanQueue, type HumanQueueItem, type HumanQueueOutcome } from '../../hooks/useHumanQueue'
+import { useOpenTask } from '../../hooks/useOpenTask'
 import { useActiveProject } from '../../hooks/useProject'
-import { useAppState } from '../../contexts/HashStateContext'
 import { MarkdownView } from '../markdown/MarkdownView'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -44,12 +44,12 @@ interface PopoverProps {
 }
 
 function BdHumanQueuePopover({ queue, onClose }: PopoverProps) {
-  const { setState } = useAppState()
+  const { openTask } = useOpenTask()
 
   const handleViewIssue = useCallback((id: string) => {
-    setState({ taskId: id.toLowerCase() })
+    openTask(id)
     onClose()
-  }, [setState, onClose])
+  }, [openTask, onClose])
 
   return (
     <Popover.Content align="end" aria-label="Decisions waiting for you" className="max-h-[min(36rem,80vh)] w-[26rem] max-w-[calc(100vw-2rem)] overflow-y-auto">
