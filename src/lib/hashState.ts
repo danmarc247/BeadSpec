@@ -1,6 +1,6 @@
 import type { ActiveFilters } from './filterParser'
 
-export type AppView = 'all' | 'focus' | 'ready' | 'progress' | 'health' | 'changes' | 'activity' | 'processes' | 'memory' | 'gascity'
+export type AppView = 'all' | 'focus' | 'ready' | 'progress' | 'health' | 'changes' | 'activity' | 'processes' | 'memory' | 'gascity' | 'tracker'
 
 /** What the OpenSpec view shows. */
 export interface OpenSpecState {
@@ -31,6 +31,7 @@ export interface AppHashState {
   openspec?: OpenSpecState
   gasCity?: string    // folder of the selected Gas City
   gasCityTab?: string // tab id from gas-city/tabs.ts
+  trackerRow?: string // selected entry of the issue tracker view: `bead:<id>` or `issue:<key>`
   workspaceScope?: 'off'  // omit from hash when 'on' (default); include as 'off' when disabled
   systemItems?: 'on'      // omit from hash when hidden (default)
 }

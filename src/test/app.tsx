@@ -25,6 +25,8 @@ export interface AppOptions {
   settings?: Record<string, unknown>
   /** Module switches as saved by an earlier session. */
   modules?: Partial<PersistedModuleSettings>
+  /** Other contents of localStorage at start. */
+  local?: Record<string, string>
 }
 
 // The first test of a file loads the whole app, which takes seconds on a busy machine.
@@ -74,6 +76,7 @@ export async function renderApp(options: AppOptions = {}) {
   const stored: Record<string, unknown> = { 'last-active-project': project, ...options.stored }
   if (options.settings) stored.settings = options.settings
   if (options.modules) window.localStorage.setItem('beadspec:module-settings', JSON.stringify(options.modules))
+  for (const [key, value] of Object.entries(options.local ?? {})) window.localStorage.setItem(key, value)
   const calls: Array<{ command: string; args: Record<string, unknown> }> = []
   const meta = { project_path: PROJECT, project_id: 'p1', name: 'harbor', prefix: 'harbor', compatible: true, schema_message: '' }
 

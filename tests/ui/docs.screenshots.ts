@@ -23,6 +23,13 @@ const openIssue = async (page: Page) => {
   await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
 }
 
+const openMapping = async (page: Page) => {
+  await openView(page, 'Linear')
+  await page.getByRole('button', { name: 'Read from Linear' }).click()
+  await page.getByRole('list', { name: 'Issues and beads' }).getByRole('button', { name: /HAR-42/ }).click()
+  await expect(page.getByRole('complementary', { name: 'Details' }).getByRole('button', { name: 'Open bead' })).toBeVisible()
+}
+
 const SHOTS: Shot[] = [
   { name: 'task-list', prepare: page => expect(issueRow(page, ISSUE.title)).toBeVisible() },
   { name: 'task-detail', prepare: openIssue },
@@ -129,6 +136,11 @@ const SHOTS: Shot[] = [
       await page.getByRole('button', { name: /^createReservation/ }).click()
       await expect(page.getByRole('heading', { name: 'Callers (2)' })).toBeVisible()
     },
+  },
+  {
+    name: 'tracker-mapping',
+    query: { tracker: 'linear' },
+    prepare: openMapping,
   },
   {
     name: 'gitnexus-setup',

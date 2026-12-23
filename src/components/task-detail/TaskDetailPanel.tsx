@@ -24,6 +24,7 @@ import { HumanQueueToggle } from "./HumanQueueToggle";
 import { ImpactPanel } from "./ImpactPanel";
 import { CodeChanges } from "../code-changes/CodeChanges";
 import { MismatchChips } from "./MismatchChips";
+import { OutsideIssueCard } from "../trackers/OutsideIssueCard";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { useFeatureFlag } from "../../contexts/SettingsContext";
 import { useAppState } from "../../contexts/HashStateContext";
@@ -362,6 +363,8 @@ function DetailsTab({
 
   return (
     <div className="flex flex-col divide-y divide-(--color-border)">
+      <OutsideIssueCard taskId={task.id} />
+
       {/* Description section */}
       <div className="p-5">
         <DescriptionEditor
