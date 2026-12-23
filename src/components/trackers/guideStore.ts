@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { TrackerConnection, TrackerKind } from '../../bindings'
-import { variantOf, webAddress, type GuidePlace, type VariantId } from '../../lib/trackers/guide'
+import { variantOf, webAddress, type GuidePlace, type VariantId } from '../../lib/trackers/guide/address'
 
 export interface GuideStart {
   kind: TrackerKind

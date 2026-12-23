@@ -6,7 +6,7 @@ import { PROJECT, HARBOR, click, closeApp, find, renderApp, settle, text, type, 
 afterEach(closeApp)
 
 const note = (key: string, more: Partial<MemoryEntry> = {}): MemoryEntry =>
-  ({ key, namespace: 'default', updated_at: Date.UTC(2026, 11, 23, 9, 30), ...more })
+  ({ key, namespace: 'default', updated_at: Date.UTC(2026, 2, 5, 9, 30), ...more })
 
 /** A Ruflo with these notes per place. */
 const ruflo = (notes: { project?: MemoryEntry[]; home?: MemoryEntry[] }, handlers: Handlers = {}): Handlers => ({
@@ -53,7 +53,7 @@ describe('Memory', () => {
     await settle()
     expect(noteButtons().map(button => button.textContent)).toEqual([
       expect.stringMatching(/^DecisionKeep berths for 30 minutes/),
-      expect.stringMatching(/^DecisionDec/),
+      expect.stringMatching(/^DecisionMar/),
       expect.stringMatching(/^Work logTraced the login loop/),
     ])
     expect(argsOf(app, 'ruflo_memory_first_lines')).toEqual([{ projectPath: PROJECT, place: 'project' }])

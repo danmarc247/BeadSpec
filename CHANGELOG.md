@@ -30,7 +30,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ### Changed
 - New README, project description and screenshots
-- **Less work for the interface:** the code loaded at the start is 0.9 MB instead of 2.6 MB, and views and dialogs are loaded after it. In the large sample project, typing ten letters in the search renders 2,800 components instead of 10,900, and scrolling through the list renders 400 instead of 4,900
+- **Less work for the interface:** the code loaded at the start is 1.0 MB instead of 2.6 MB, and views and dialogs are loaded after it. In the large sample project, typing ten letters in the search renders 2,800 components instead of 10,900, and scrolling through the list renders 400 instead of 4,900
 - **Settings** has a page for each topic, a list of them and a search, in place of one long list. The roles are now called "For project managers" and "For developers"
 - **Progress** works in hours: periods of 1 hour, 6 hours, 24 hours, 7 days and 30 days, the pace per active hour, the median time from start to close, and an estimate in active hours in place of a date. Work in progress is marked after 4 hours without a recorded change instead of 7 days, also in Needs you
 - **Put off until** also offers 1 hour and 4 hours
