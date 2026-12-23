@@ -49,9 +49,11 @@ function installBrowser() {
     setItem: (key: string, value: string) => { items.set(key, value) },
     removeItem: (key: string) => { items.delete(key) },
   })
-  // The list is virtual: without a size it would show no rows.
-  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 900 })
-  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 600 })
+  // The list is virtual: without a size it would show no rows. It reads the client size of the
+  // scrolling element and the offset size of the rows.
+  for (const [name, size] of [['clientHeight', 900], ['clientWidth', 600], ['offsetHeight', 900], ['offsetWidth', 600]] as const) {
+    Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => size })
+  }
   // The graph library reads the window from the events it gets.
   Object.defineProperty(UIEvent.prototype, 'view', { configurable: true, get: () => window })
   HTMLElement.prototype.scrollIntoView = () => {}

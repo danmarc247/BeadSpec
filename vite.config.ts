@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { serveSample } from "./vite.sample.serve";
+import { serveSample } from "./vite.sample.serve.ts";
 import { resolve } from "path";
 
 // @ts-expect-error process is a nodejs global
@@ -14,8 +14,8 @@ export default defineConfig(async () => ({
   build: {
     rollupOptions: {
       input: {
-        main: resolve(__dirname, "index.html"),
-        "quick-capture": resolve(__dirname, "quick-capture.html"),
+        main: resolve(import.meta.dirname, "index.html"),
+        "quick-capture": resolve(import.meta.dirname, "quick-capture.html"),
       },
     },
   },

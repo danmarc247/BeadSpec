@@ -18,9 +18,11 @@ let root: Root | undefined
 export function mockBackend({ stored = {}, handlers = {} }: { stored?: Record<string, unknown>; handlers?: Handlers } = {}) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
-  // Virtual lists render nothing without a size.
-  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 900 })
-  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 600 })
+  // Virtual lists render nothing without a size. They read the client size of the
+  // scrolling element and the offset size of the rows.
+  for (const [name, size] of [['clientHeight', 900], ['clientWidth', 600], ['offsetHeight', 900], ['offsetWidth', 600]] as const) {
+    Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => size })
+  }
   HTMLElement.prototype.scrollTo = () => {}
   HTMLElement.prototype.scrollIntoView = () => {}
 

@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { serveSample } from "./vite.sample.serve";
+import { serveSample } from "./vite.sample.serve.ts";
 
 const port = Number(process.env.DEMO_PORT ?? 5199);
 
