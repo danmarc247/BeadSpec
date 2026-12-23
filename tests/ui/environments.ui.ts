@@ -34,6 +34,7 @@ test('an issue gets "Open in" only after an environment is switched on', async (
   await expect(page.getByRole('button', { name: 'Open in' })).toHaveCount(0)
 
   const dialog = await openGuides(page)
+  await dialog.getByRole('button', { name: 'Guide for T3 Code' }).click()
   await dialog.getByRole('switch', { name: 'Use T3 Code with BeadSpec' }).press('Space')
   await expect(dialog.getByText('T3 Code 0.1.17').first()).toBeVisible()
   await dialog.getByRole('button', { name: 'Close settings' }).click()

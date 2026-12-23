@@ -4,12 +4,29 @@ T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber are programs that run coding
 
 Open **Settings → Agent environments** and choose a program. Its page says:
 
-- what it is, and how it works together with BeadSpec
-- how to set it up, with the exact commands
-- what works, what works with limits, what does not work, and what nobody checked: for Beads, OpenSpec, GitNexus, Gas City, BeadSpec's MCP server and projects inside WSL
-- which add-ons by other people exist
+1. what it does
+2. what it stores, and where
+3. how it works together with your tools
+4. what works, or works with limits: Beads, OpenSpec, GitNexus, Gas City, BeadSpec's MCP server and projects inside WSL
+5. what does not work
+6. what nobody has tested
+7. how to set it up, with the exact commands, and which add-ons by other people exist
 
 The page shows which version was checked, and when. The statements come from the documentation and source code of each program, with links. **They were not tried in a running copy**, and newer versions can differ.
+
+## What each one stores
+
+Issues and plans always stay in your project. The programs keep their own data:
+
+| Program | What it stores, and where |
+|---|---|
+| Herdr in the terminal | Its layout, in `~/.config/herdr/session.json` |
+| Herdr desktop app | Its settings, in `~/.config/herdr-app`. Its core keeps the terminals, in `~/.local/state/herdr-core` on Linux and macOS |
+| OpenChamber | Settings, sign-ins, project settings and its own plans, in `~/.config/openchamber`. Its docs do not say where conversations are kept |
+| T3 Code | Threads and settings, in `~/.t3/userdata` |
+| Paseo | Agents and conversations, in `~/.paseo/paseo.db` |
+| Rex | Sessions with their history, in `~/.local/state/rex` (Linux), `~/Library/Application Support/rex` (macOS) or `%LocalAppData%\rex` (Windows) |
+| Paradev | Projects and workspaces, in `host.db` below `~/.paradev/host`, and worktrees in `~/.paradev/worktrees` |
 
 ## One setup in the coding agent
 
@@ -24,7 +41,7 @@ MCP servers and skills belong to the coding agent inside the program, for exampl
 
 ## Gas City: two different questions
 
-The table keeps them apart. **Gas City runs its agents in this tool** means that the agents of a city work inside the program. **This tool shows and controls Gas City** means that you can look at a city from there.
+The page keeps them apart. **Gas City runs its agents in this tool** means that the agents of a city work inside the program. **This tool shows and controls Gas City** means that you can look at a city from there.
 
 ## Herdr is two programs
 
