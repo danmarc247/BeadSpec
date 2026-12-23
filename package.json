@@ -1,6 +1,6 @@
 {
   "name": "beadspec",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A native desktop GUI for the Beads issue tracker — visualize dependencies, track velocity, and browse OpenSpec changes without leaving your workflow.",
   "author": "Dean Hart",
   "license": "MIT OR Apache-2.0",
@@ -35,6 +35,9 @@
     "test:unit": "vitest run",
     "test:ui": "playwright test",
     "screenshots": "playwright test --config playwright.screenshots.config.ts",
+    "test:integration": "node scripts/test-data/integration.ts",
+    "dev:test-data": "node scripts/test-data/dev.ts",
+    "test-data": "node scripts/test-data/cli.ts",
     "visual:windows": "node scripts/visual-windows/cli.mjs",
     "lint": "eslint src/",
     "version:check": "node scripts/version.mjs check",

@@ -42,6 +42,7 @@ export class DemoSpecs {
     private readonly changes: ChangeInfo[],
     private readonly progress: (change: string) => { done: number; total: number },
     requirements: number,
+    fallbackFiles: ReadonlyMap<string, Record<string, string>> = new Map(),
   ) {
     for (const [path, text] of Object.entries(FILES)) this.write(path.slice(2), text)
     if (requirements > 0) {
@@ -52,8 +53,12 @@ export class DemoSpecs {
       this.write(`${CHANGES}/${LARGE_CHANGE}/specs/exceptions/spec.md`, `## ADDED Requirements\n\n${rules.slice(half).join('\n')}`)
     }
     for (const change of changes) {
+      const folder = this.folder(change.name)
+      for (const [file, text] of Object.entries(fallbackFiles.get(change.name) ?? {})) {
+        if (file.endsWith('.md') && !this.files.has(`${folder}/${file}`)) this.write(`${folder}/${file}`, text)
+      }
       for (const id of change.specs) {
-        const path = `${this.folder(change.name)}/specs/${id}/spec.md`
+        const path = `${folder}/specs/${id}/spec.md`
         if (!this.files.has(path)) this.write(path, `## ADDED Requirements\n\n${generatedRequirement(0)}`)
       }
     }

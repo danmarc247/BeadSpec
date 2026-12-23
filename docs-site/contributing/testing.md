@@ -24,6 +24,9 @@ bun run test:unit
 # UI tests in a browser (Playwright, see below)
 bun run test:ui
 
+# Rust integration tests against real bd, dolt, and openspec projects
+bun run test:integration
+
 # Full frontend build smoke test
 bun run build
 ```
@@ -40,6 +43,8 @@ Every PR must pass the CI workflow (`.github/workflows/ci.yml`) which runs:
 - Cargo test
 
 across macOS, Windows, and Ubuntu.
+
+The integration workflow (`.github/workflows/integration.yml`) also installs pinned releases of `bd`, `dolt`, and `openspec` and runs `bun run test:integration` on Linux and Windows (plus `bun run screenshots` on Windows).
 
 ## Writing tests
 
@@ -88,10 +93,12 @@ The code is in `src/demo/`:
 | File | Content |
 |---|---|
 | `handlers.ts` | One handler per backend command |
-| `data.ts` | The invented project. Never put real names, paths or issues here |
-| `openspec/` | The specs and changes of the invented project, as ordinary OpenSpec files |
+| `data.ts` | Demo-only data (other projects, Ruflo, activity). The shared sample project lives in `test-data/harbor/` |
+| `sample.ts` | Loads issues and OpenSpec changes from `test-data/harbor/` |
+| `openspec/` | Demo OpenSpec specs and delta changes for the review workspace |
 | `specs.ts` | Specs, changes and reviews in memory |
-| `project.ts` | Issue data in memory, and the filter rules of `list_tasks` |
+| `project.ts` | Issue and OpenSpec data in memory, loaded from `test-data/harbor/` |
+| `filterTasks.ts` | Filter rules of `list_tasks`, checked against Rust with `test-data/list-tasks-cases.json` |
 | `gascity.ts`, `gitnexus.ts`, `traceability.ts` | The invented Gas City, code index, and commits with their pull requests |
 | `plugins.ts` | Tauri plugin calls (settings store, window, opener) |
 | `options.ts` | The URL options |
@@ -141,6 +148,41 @@ To test two worktrees at the same time, give one another port: `DEMO_PORT=5300 b
 | `SCREENSHOT_WIDTH` | Another maximum width; `0` keeps the full size |
 
 To take only some, add a filter: `bun run screenshots -g "task-list|settings"`. The list of screenshots is in `tests/ui/docs.screenshots.ts`.
+
+## Test data and integration tests
+
+The browser demo, docs screenshots, disposable test projects, and backend integration tests all share one fictional sample project in `test-data/harbor/` (see `test-data/harbor/README.md`). All scripts run on Node only so they work on Linux, macOS, and Windows.
+
+### Create a disposable test project
+
+`bun run test-data [folder] [options]` turns `test-data/harbor/` into a real Git, Beads, and OpenSpec project in an isolated home folder, leaving your own Beads, Git, and OpenSpec configuration untouched. Without a folder it creates a new temporary directory.
+
+| Option | Effect |
+|---|---|
+| `--issues <n>` | Add `n` generated issues (up to 999999) |
+| `--changes <n>` | Add `n` generated OpenSpec changes (up to 999999) |
+| `--server` | Initialize Beads with a Dolt server instead of the embedded database (requires `dolt`) |
+| `--force` | Replace a folder that this script created earlier (marked by `.beadspec-test-data.json`) |
+
+The script refuses to overwrite or delete any folder that it did not create or that has extra files in it.
+
+### Run the desktop app on test data
+
+`bun run dev:test-data [folder] [options]` creates a test project (accepting the same options as `bun run test-data`) and launches the desktop app in development mode against it.
+
+- Uses a separate app identifier (`com.beadsspec.app.testdata`) and isolated home directory so your own settings, window state, and project list stay untouched.
+- Shows a **Test data** badge in the window and sets the title to `BeadSpec (test data)`.
+- Stops the dev server, desktop app, and any spawned Dolt/proxy processes cleanly when the window closes or on Ctrl+C / `SIGTERM`. When no folder is given, the temporary test project is deleted on exit.
+
+### Backend integration tests
+
+`bun run test:integration` builds and runs `src-tauri/tests/integration.rs` against real disposable projects in both **embedded** and **server** (Dolt) modes, then removes every temporary folder and stops any server or proxy processes.
+
+Requires `bd`, `dolt`, and `openspec` on `PATH` (when any are missing locally, the script prints a notice and skips; in `CI`, missing tools fail the run). Extra arguments are forwarded to the Rust test binary, for example:
+
+```bash
+bun run test:integration openspec
+```
 
 ## Windows screenshots
 

@@ -217,7 +217,6 @@ pub async fn set_issue_status(
         )),
     }
 }
-
 #[tauri::command]
 #[specta::specta]
 pub async fn create_task(
