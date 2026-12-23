@@ -1,0 +1,15 @@
+{
+  "archive": null,
+  "root": {
+    "path": "/work/harbor",
+    "source": "nearest"
+  },
+  "status": [
+    {
+      "severity": "error",
+      "code": "archive_tasks_incomplete",
+      "message": "3 incomplete task(s) found for change 'worker-findings-dashboard'.",
+      "fix": "Complete the tasks or rerun with --yes."
+    }
+  ]
+}

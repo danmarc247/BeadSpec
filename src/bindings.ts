@@ -161,6 +161,28 @@ export const commands = {
 	reconcileOpenspecCheckboxes: (projectPath: string) => typedError<SyncReport, string>(__TAURI_INVOKE("reconcile_openspec_checkboxes", { projectPath })),
 	recordOpenspecValidation: (projectPath: string, changeSlug: string, resultJson: string) => typedError<null, string>(__TAURI_INVOKE("record_openspec_validation", { projectPath, changeSlug, resultJson })),
 	listOpenspecValidations: (projectPath: string, changeSlug: string) => typedError<ValidationHistoryEntry[], string>(__TAURI_INVOKE("list_openspec_validations", { projectPath, changeSlug })),
+	/**  Read the requirements and documents of a change, with the main specs it changes. */
+	readChangeSource: (projectPath: string, change: string) => typedError<ChangeSource, string>(__TAURI_INVOKE("read_change_source", { projectPath, change })),
+	/**  Read all main specs and which active changes touch them. */
+	readMainSpecs: (projectPath: string) => typedError<SpecEntry[], string>(__TAURI_INVOKE("read_main_specs", { projectPath })),
+	/**  Write one requirement, unless the file changed since it was read. */
+	saveRequirement: (projectPath: string, change: string, edit: RequirementEdit) => typedError<SaveOutcome, string>(__TAURI_INVOKE("save_requirement", { projectPath, change, edit })),
+	/**  Read the stored review of a change. A change without one has an empty review. */
+	getSpecReview: (projectPath: string, change: string) => typedError<StoredReview, string>(__TAURI_INVOKE("get_spec_review", { projectPath, change })),
+	/**  Apply one update to a review and return the result. */
+	updateSpecReview: (projectPath: string, change: string, update: ReviewUpdate) => typedError<StoredReview, string>(__TAURI_INVOKE("update_spec_review", { projectPath, change, update })),
+	/**  Ask OpenSpec which documents of a change exist and how many tasks are done. */
+	getChangePlan: (projectPath: string, change: string) => typedError<ChangePlan, string>(__TAURI_INVOKE("get_change_plan", { projectPath, change })),
+	/**  Validate one change, or all changes and specs. */
+	validateSpecs: (projectPath: string, change: string | null) => typedError<ValidationReport, string>(__TAURI_INVOKE("validate_specs", { projectPath, change })),
+	/**  The workflows a new change can follow. */
+	listWorkflowSchemas: (projectPath: string) => typedError<WorkflowSchema[], string>(__TAURI_INVOKE("list_workflow_schemas", { projectPath })),
+	/**  Create an empty change. */
+	createChange: (projectPath: string, name: string, description: string, schema: string | null) => typedError<null, string>(__TAURI_INVOKE("create_change", { projectPath, name, description, schema })),
+	/**  Archive a copy of the change and report the result. The project stays as it is. */
+	previewArchive: (projectPath: string, change: string) => typedError<ArchivePreview, string>(__TAURI_INVOKE("preview_archive", { projectPath, change })),
+	/**  Archive a change as previewed. Returns its new folder name. */
+	archiveChange: (projectPath: string, change: string, fingerprint: string, allowUnfinished: boolean) => typedError<string, string>(__TAURI_INVOKE("archive_change", { projectPath, change, fingerprint, allowUnfinished })),
 	listReviews: (projectPath: string, scope: ReviewScope) => typedError<ReviewEntry[], string>(__TAURI_INVOKE("list_reviews", { projectPath, scope })),
 	getReview: (key: string) => typedError<ReviewEntry, string>(__TAURI_INVOKE("get_review", { key })),
 	getEpicReadySnapshot: (projectPath: string, epicId: string) => typedError<EpicReadySnapshot, string>(__TAURI_INVOKE("get_epic_ready_snapshot", { projectPath, epicId })),
@@ -185,6 +207,15 @@ export const commands = {
 };
 
 /* Types */
+/**  The text of a requirement at the moment someone accepted it. */
+export type Acceptance = {
+	/**  Hash of the reviewed text, computed by the frontend. */
+	hash: string,
+	text: string,
+	/**  Seconds since 1970. */
+	at: number,
+};
+
 export type ActivityEvent = {
 	id: string,
 	ts: string,
@@ -193,6 +224,19 @@ export type ActivityEvent = {
 	summary: string,
 	detail: string,
 	correlation_id: string | null,
+};
+
+/**  What archiving would do, found out by archiving a copy. */
+export type ArchivePreview = {
+	/**  New folder below `openspec/changes/archive/`. `None` when OpenSpec refuses. */
+	archived_as: string | null,
+	/**  Why OpenSpec refuses. */
+	refusal: string | null,
+	unfinished_tasks: boolean,
+	merges: SpecMerge[],
+	warnings: string[],
+	/**  Identifies the files this preview is about. */
+	fingerprint: string,
 };
 
 export type BlockerLink = {
@@ -204,6 +248,15 @@ export type BlockerLink = {
 export type CallerRef = {
 	name: string,
 	qualified_path: string,
+};
+
+/**  One capability a change touches. */
+export type CapabilitySource = {
+	/**  Folder below `specs/`, such as `auth` or `identity/auth`. */
+	id: string,
+	delta: SpecFile,
+	/**  The main spec. `None` for a new capability. */
+	main: SpecFile | null,
 };
 
 /**
@@ -254,10 +307,29 @@ export type ChangeInfo = {
 	specs: string[],
 };
 
+/**  Where a change stands. */
+export type ChangePlan = {
+	schema: string,
+	artifacts: PlanArtifact[],
+	/**  All documents that building needs exist. */
+	planned: boolean,
+	tasks_done: number,
+	tasks_total: number,
+};
+
 /**  Task-completion progress derived from a `tasks.md` file. */
 export type ChangeProgress = {
 	done: number,
 	total: number,
+};
+
+/**  Everything needed to review a change. */
+export type ChangeSource = {
+	change: string,
+	is_archived: boolean,
+	capabilities: CapabilitySource[],
+	/**  The change's other Markdown files. Which ones exist depends on its schema. */
+	documents: SpecFile[],
 };
 
 export type Cluster = {
@@ -399,6 +471,18 @@ export type OrphanInfo = {
 	safety: SafetyDecision,
 };
 
+/**  One document of the change's workflow, as its schema defines it. */
+export type PlanArtifact = {
+	id: string,
+	/**  Path or pattern inside the change folder, such as `specs/**\/*.md`. */
+	output: string,
+	/**  `done`, `skipped`, `ready` or `blocked`. A newer CLI may add others. */
+	status: string,
+	requires: string[],
+	/**  Existing files, from the change folder. */
+	files: string[],
+};
+
 export type ProcessDetail = {
 	name: string,
 	cluster: string,
@@ -449,6 +533,26 @@ export type ReanalyzeHandle = {
 /**  Result of an attempted recovery operation. */
 export type RecoveryResult = { outcome: "success"; port: number } | { outcome: "still_unsafe"; reason: string } | { outcome: "error"; message: string };
 
+/**  New text for the lines `start..end` of a delta spec. */
+export type RequirementEdit = {
+	path: string,
+	expected_hash: string,
+	start: number,
+	end: number,
+	text: string,
+};
+
+export type ReviewComment = {
+	id: string,
+	/**  Key of the requirement, chosen by the frontend. */
+	requirement: string,
+	/**  Name of the example the comment is about. `None` for the whole requirement. */
+	scenario: string | null,
+	body: string,
+	created_at: number,
+	resolved: boolean,
+};
+
 export type ReviewEntry = {
 	key: string,
 	kind: ReviewKind,
@@ -465,10 +569,22 @@ export type ReviewKind = "PrReview" | "CodeReview" | "SecurityReview" | "Unknown
 
 export type ReviewScope = { scope: "Branch"; value: string } | { scope: "Pr"; value: string } | { scope: "TaskId"; value: string } | { scope: "All" };
 
+/**  One change to a review. */
+export type ReviewUpdate = 
+/**  Accept a requirement, restore an earlier acceptance, or withdraw it with `None`. */
+{ action: "set_acceptance"; requirement: string; acceptance: Acceptance | null } | { action: "add_comment"; requirement: string; scenario: string | null; body: string } | { action: "edit_comment"; id: string; body: string } | { action: "resolve_comment"; id: string; resolved: boolean } | { action: "delete_comment"; id: string } | 
+/**  A requirement got a new name in the app. Its review moves along. */
+{ action: "rename_requirement"; from: string; to: string };
+
 export type RiskLevel = "Low" | "Medium" | "High" | "Critical" | "Unknown";
 
 /**  Whether it is safe to automatically kill an orphan. */
 export type SafetyDecision = { decision: "allowed" } | { decision: "escalate"; reason: string };
+
+/**  What happened to an edit, with the file as it is now. */
+export type SaveOutcome = { outcome: "saved"; file: SpecFile } | 
+/**  Someone else changed the file. Nothing was written. */
+{ outcome: "conflict"; file: SpecFile };
 
 export type SearchResult = {
 	id: string,
@@ -492,6 +608,43 @@ export type ShortcutStatus = {
 };
 
 export type SnapshotSource = "BdCli" | "Dolt" | "Http";
+
+/**  A main spec, or one that an active change is about to add. */
+export type SpecEntry = {
+	id: string,
+	file: SpecFile | null,
+	/**  Active changes with a delta for this spec. */
+	changes: string[],
+};
+
+/**  A Markdown file below `openspec/`. */
+export type SpecFile = {
+	/**  Path from the project folder, with forward slashes. */
+	path: string,
+	text: string,
+	/**  SHA-256 of the bytes on disk. Needed to save an edit. */
+	hash: string,
+};
+
+/**  A main spec before and after archiving. `None` means there is no such file. */
+export type SpecMerge = {
+	id: string,
+	before: string | null,
+	after: string | null,
+};
+
+export type SpecReview = {
+	/**  Accepted requirements by key. */
+	accepted?: { [key in string]: Acceptance },
+	comments?: ReviewComment[],
+};
+
+/**  A review, and what went wrong reading it. */
+export type StoredReview = {
+	review: SpecReview,
+	/**  Set when the stored file was damaged. It names the copy that was kept. */
+	damaged_copy: string | null,
+};
 
 export type SymbolHit = {
 	name: string,
@@ -561,6 +714,31 @@ export type ValidationHistoryEntry = {
 	ts_iso: string,
 };
 
+export type ValidationIssue = {
+	/**  `ERROR`, `WARNING` or `INFO`. */
+	level: string,
+	/**  File below the change's or project's `specs/`, or a part of a spec. */
+	path: string,
+	/**  One-based. */
+	line: number | null,
+	message: string,
+};
+
+export type ValidationItem = {
+	id: string,
+	/**  `change` or `spec`. */
+	kind: string,
+	valid: boolean,
+	issues: ValidationIssue[],
+};
+
+/**  Validation of one change, or of everything. Lists only items with something to say. */
+export type ValidationReport = {
+	total: number,
+	passed: number,
+	items: ValidationItem[],
+};
+
 /**  Result from running `openspec validate` against a change. */
 export type ValidationResult = {
 	valid: boolean,
@@ -580,6 +758,12 @@ export type WorkerFinding = {
 export type WorkerProvenance = {
 	worker: string,
 	notes_first_line: string,
+};
+
+export type WorkflowSchema = {
+	name: string,
+	description: string,
+	artifacts: string[],
 };
 
 /**  Workspace context derived from git for the connected project. */
