@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useProjectStore } from '../hooks/useProject'
+import { projectBaseName } from '../lib/projectPath'
 import { Icon } from './ui/Icon'
 
 export function ConnectingOverlay() {
@@ -19,7 +20,7 @@ export function ConnectingOverlay() {
 
   if (!connecting) return null
 
-  const projectName = connecting.path.split('/').filter(Boolean).pop() ?? connecting.path
+  const projectName = projectBaseName(connecting.path)
   // Healthy dolt cold-starts in 1–3 s. Anything past ~5 s means we're likely
   // retrying or hitting a locked database; surface that to the user.
   const detail =

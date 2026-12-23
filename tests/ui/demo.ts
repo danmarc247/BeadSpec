@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { expect, test as base, type Page } from '@playwright/test'
 
 export type DemoQuery = Record<string, string | number>
@@ -35,6 +36,13 @@ export const test = base.extend<DemoFixtures>({
       const url = request.url()
       if (/^(https?|wss?):/.test(url) && new URL(url).host !== new URL(baseURL!).host) problems.push(`outside request: ${url}`)
     })
+
+    // A built demo is handed to the page directly. Over HTTP, filter software on the
+    // machine can add its own scripts to the page.
+    const files = process.env.DEMO_FILES
+    if (files) {
+      await page.route(`${baseURL}/**`, route => route.fulfill({ path: join(files, new URL(route.request().url()).pathname) }))
+    }
 
     await use(async (query = {}) => {
       const params = new URLSearchParams(Object.entries(query).map(([key, value]) => [key, String(value)]))

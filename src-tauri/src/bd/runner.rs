@@ -3,6 +3,12 @@ use std::process::Stdio;
 use std::time::Duration;
 use tokio::process::Command;
 
+use crate::process::HideConsole;
+
+pub(crate) fn apply_no_window(command: &mut Command) {
+    command.hide_console();
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum BdError {
     #[error("bd CLI not found on PATH — install it to enable editing")]
@@ -63,7 +69,9 @@ impl BdRunner {
         // directly, so we shell out via the path but set the env on the Command inside
         // spawn_managed by building the child ourselves here.
         use std::process::Stdio as SStdio;
-        let mut child = Command::new(bd_str.as_ref())
+        let mut command = Command::new(bd_str.as_ref());
+        apply_no_window(&mut command);
+        let mut child = command
             .args(args)
             .env("BD_NON_INTERACTIVE", "1")
             .current_dir(cwd)
@@ -71,6 +79,7 @@ impl BdRunner {
             .stdout(SStdio::piped())
             .stderr(SStdio::piped())
             .kill_on_drop(true)
+            .hide_console()
             .spawn()
             .map_err(BdError::Io)?;
 
@@ -218,9 +227,7 @@ pub fn find_bd(settings_path: &str) -> Option<PathBuf> {
 }
 
 fn dirs_home() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
+    crate::paths::home_dir()
 }
 
 /// Check if bd is locatable (override-aware via empty settings path → fallback + PATH).
@@ -283,16 +290,34 @@ pub(crate) async fn spawn_managed_with_limit(
     env: &[(&str, &str)],
     limit: usize,
 ) -> Result<ManagedOutput, SpawnError> {
-    use tokio::io::AsyncReadExt;
+    spawn_managed_full(cmd, args, cwd, timeout, env, limit, None).await
+}
+
+pub(crate) async fn spawn_managed_full(
+    cmd: &str,
+    args: &[&str],
+    cwd: &std::path::Path,
+    timeout: std::time::Duration,
+    env: &[(&str, &str)],
+    limit: usize,
+    stdin_data: Option<&[u8]>,
+) -> Result<ManagedOutput, SpawnError> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     let mut builder = Command::new(cmd);
+    apply_no_window(&mut builder);
     builder
         .args(args)
         .current_dir(cwd)
-        .stdin(Stdio::null())
+        .stdin(if stdin_data.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .kill_on_drop(true);
+        .kill_on_drop(true)
+        .hide_console();
     for (k, v) in env {
         builder.env(k, v);
     }
@@ -301,10 +326,11 @@ pub(crate) async fn spawn_managed_with_limit(
     let timeout_ms = timeout.as_millis() as u64;
 
     // Extract pipes before waiting so we retain a handle to the child for killing.
+    let mut stdin_pipe = child.stdin.take();
     let mut stdout_pipe = child.stdout.take().expect("stdout is piped");
     let mut stderr_pipe = child.stderr.take().expect("stderr is piped");
 
-    // Read stdout and stderr concurrently while also waiting for the process.
+    // Read stdout and stderr concurrently while writing stdin (if any) and waiting.
     async fn collect(
         mut pipe: impl tokio::io::AsyncRead + Unpin,
         limit: usize,
@@ -317,8 +343,17 @@ pub(crate) async fn spawn_managed_with_limit(
         tokio::io::copy(&mut pipe, &mut tokio::io::sink()).await?;
         Ok(result)
     }
+    let write_stdin = async move {
+        if let (Some(mut pipe), Some(bytes)) = (stdin_pipe.take(), stdin_data) {
+            // Ignore BrokenPipe: the child may exit early before reading all of stdin.
+            let _ = pipe.write_all(bytes).await;
+            let _ = pipe.shutdown().await;
+            drop(pipe);
+        }
+    };
     let collect_output = async {
-        let (stdout, stderr) = tokio::join!(
+        let ((), stdout, stderr) = tokio::join!(
+            write_stdin,
             collect(&mut stdout_pipe, limit),
             collect(&mut stderr_pipe, limit),
         );
@@ -403,6 +438,26 @@ mod tests {
         assert_eq!(output.stderr, b"a");
         assert!(output.truncated);
         assert_eq!(output.exit_code, Some(0));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn spawn_managed_full_delivers_stdin_without_deadlock() {
+        let payload = "hello from stdin\n".repeat(4096);
+        let output = spawn_managed_full(
+            "cat",
+            &[],
+            &std::env::temp_dir(),
+            Duration::from_secs(5),
+            &[],
+            1_048_576,
+            Some(payload.as_bytes()),
+        )
+        .await
+        .unwrap();
+        assert_eq!(output.exit_code, Some(0));
+        assert_eq!(output.stdout, payload.as_bytes());
+        assert!(!output.truncated);
     }
 
     #[cfg(not(target_os = "windows"))]

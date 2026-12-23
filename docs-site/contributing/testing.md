@@ -131,8 +131,27 @@ To test two worktrees at the same time, give one another port: `DEMO_PORT=5300 b
 |---|---|
 | `SCREENSHOT_DIR` | Another output folder |
 | `SCREENSHOT_FORMAT=png` | PNG instead of WebP |
+| `SCREENSHOT_WIDTH` | Another maximum width; `0` keeps the full size |
 
 To take only some, add a filter: `bun run screenshots -g "task-list|settings"`. The list of screenshots is in `tests/ui/docs.screenshots.ts`.
+
+## Windows screenshots
+
+`bun run visual:windows` photographs BeadSpec on Windows, in both themes and at two window sizes. Run it on Windows, or in WSL on a Windows machine. It uses the debugging port of the app's web view: it never moves the mouse, types, or captures the screen, and the window stays hidden.
+
+```bash
+# The real app. Get beadspec.exe from the workflow "Windows visual test build".
+bun run visual:windows -- --exe path/to/beadspec.exe
+
+# The browser demo in Edge, with full data in every view
+bun run visual:windows -- --demo --scale 1,1.25,1.5
+```
+
+The images and an `index.md` with problems and console errors go to `build/visual-windows/<time>/`. `--help` lists all options, for example a project to open.
+
+- The test build has its own identifier (`src-tauri/tauri.visual-test.conf.json`), so it never touches the data of an installed BeadSpec. It adds no tray icon and no global shortcut.
+- Everything on the Windows side is in `%LOCALAPPDATA%\BeadSpecVisualTest`. You can delete that folder. From WSL, the first run downloads Node.js for Windows into it.
+- To photograph a new view of the app, add one entry to `scripts/visual-windows/views.mjs`. The demo run uses the list in `tests/ui/docs.screenshots.ts`.
 
 ## What to test
 

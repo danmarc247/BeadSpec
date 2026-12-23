@@ -33,6 +33,8 @@ export const commands = {
 	 *  Refuses a folder without `city.toml`.
 	 */
 	listSshCityRigs: (cityAddress: string) => typedError<ProjectMeta[], string>(__TAURI_INVOKE("list_ssh_city_rigs", { cityAddress })),
+	/**  Discover a WSL Gas City's Beads workspaces using `gc` inside that WSL distro. */
+	listWslCityRigs: (cityAddress: string) => typedError<ProjectMeta[], string>(__TAURI_INVOKE("list_wsl_city_rigs", { cityAddress })),
 	listTasks: (projectPath: string, filters: {
 	status: string[],
 	priority: number[],
