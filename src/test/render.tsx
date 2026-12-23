@@ -2,6 +2,7 @@ import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { vi } from 'vitest'
+import { TooltipConfigContext } from '../components/ui/tooltipConfig'
 
 // Helpers for component tests. Use them with `// @vitest-environment jsdom`.
 
@@ -42,7 +43,9 @@ export async function render(ui: ReactNode) {
     document.body.innerHTML = '<div id="root"></div>'
     root = createRoot(document.getElementById('root')!)
   }
-  await act(async () => { root!.render(ui) })
+  await act(async () => {
+    root!.render(<TooltipConfigContext.Provider value={{ enabled: false, delayMs: 0 }}>{ui}</TooltipConfigContext.Provider>)
+  })
 }
 
 export async function unmount() {
