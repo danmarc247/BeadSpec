@@ -303,7 +303,7 @@ describe('tools', () => {
 
   it('stays open while the summary of a symbol has the focus', async () => {
     mockCommands({ lookup_symbols: ({ names }) => (names as string[]).map(name => ({
-      name, qualified_path: name, kind: 'Function', one_line_description: 'Finds symbols', risk_level: 'Low', top_upstream_callers: [],
+      symbol: { id: name, name, kind: 'Function', file: 'src/ipc.ts' }, callers: 1, same_name_count: 1,
     })) })
     useDescriptionDrafts.setState({ drafts: {
       [draftKey(PROJECT, ID)]: { text: 'Call lookupSymbols', base: 'before', status: 'editing' },
@@ -313,7 +313,7 @@ describe('tools', () => {
     const mention = button('lookupSymbols')
     await act(async () => mention.focus())
     await press(mention, 'Enter')
-    expect(document.activeElement).toBe(button('Open full impact'))
+    expect(document.activeElement).toBe(button('See what a change affects'))
     expect(findButton('Preview')).toBeDefined()
     expect(getDraft(draftKey(PROJECT, ID))?.status).toBe('editing')
   })

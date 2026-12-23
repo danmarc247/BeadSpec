@@ -6,12 +6,9 @@ import { button, cleanupApps, click, findButton, mockCommands, renderApp, settle
 import { MarkdownView } from './MarkdownView'
 
 const HIT: SymbolHit = {
-  name: 'lookupSymbols',
-  qualified_path: 'src/ipc.ts:lookupSymbols',
-  kind: 'Function',
-  one_line_description: 'Finds symbols in the index',
-  risk_level: 'High',
-  top_upstream_callers: [],
+  symbol: { id: 'Function:src/ipc.ts:lookupSymbols', name: 'lookupSymbols', kind: 'Function', file: 'src/ipc.ts' },
+  callers: 3,
+  same_name_count: 1,
 }
 
 async function view(source: string, handlers: Parameters<typeof mockCommands>[0] = {}) {
@@ -136,12 +133,12 @@ describe('MarkdownView references', () => {
 
   it('marks symbols GitNexus knows and opens their summary', async () => {
     const { host, calls } = await view('Call lookupSymbols, not RandomNonExistentSymbol.', {
-      lookup_symbols: ({ names }) => (names as string[]).map(name => name === HIT.name ? HIT : null),
+      lookup_symbols: ({ names }) => (names as string[]).map(name => name === HIT.symbol.name ? HIT : null),
     })
     expect(calls.filter(call => call.command === 'lookup_symbols').map(call => call.args.names)).toEqual([['lookupSymbols', 'RandomNonExistentSymbol']])
     expect([...host.querySelectorAll('.symbol-mention')].map(mention => mention.textContent)).toEqual(['lookupSymbols'])
     await click(host.querySelector('.symbol-mention')!)
-    expect(document.body.textContent).toContain('Finds symbols in the index')
+    expect(document.body.textContent).toContain('3 callers')
   })
 
   it('shows plain text when GitNexus is not available', async () => {
