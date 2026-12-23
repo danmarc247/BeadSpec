@@ -11,10 +11,9 @@ export const SYMBOL_STOPLIST = new Set([
 
 const CANDIDATE_RE = /`([A-Za-z_][\w]*)`|\b([A-Za-z][A-Za-z0-9]*[a-z][A-Za-z0-9]*[A-Z][A-Za-z0-9]*)\b|\b([A-Za-z]+_[A-Za-z0-9_]+)\b/g
 
-const CACHE_TTL_MS = 5 * 60 * 1000
 const CACHE_LIMIT = 200
 
-type CacheEntry = { hit: boolean; expiresAt: number }
+type CacheEntry = { hit: SymbolHit | null }
 type SymbolMentionState = { decorations: DecorationSet; hitKey: string; hits: Set<string> }
 
 interface SymbolMentionOptions {
@@ -31,23 +30,32 @@ function cacheKey(projectPath: string, name: string) {
 function readCache(projectPath: string, name: string) {
   const key = cacheKey(projectPath, name)
   const entry = symbolCache.get(key)
-  if (!entry || entry.expiresAt < Date.now()) {
-    symbolCache.delete(key)
-    return null
-  }
+  if (!entry) return null
   symbolCache.delete(key)
   symbolCache.set(key, entry)
   return entry
 }
 
-function writeCache(projectPath: string, name: string, hit: boolean) {
+function writeCache(projectPath: string, name: string, hit: SymbolHit | null) {
   const key = cacheKey(projectPath, name)
   symbolCache.delete(key)
-  symbolCache.set(key, { hit, expiresAt: Date.now() + CACHE_TTL_MS })
+  symbolCache.set(key, { hit })
   while (symbolCache.size > CACHE_LIMIT) {
     const oldest = symbolCache.keys().next().value
     if (!oldest) break
     symbolCache.delete(oldest)
+  }
+}
+
+/** What the index knows about a name that is marked in the text. */
+export function cachedSymbolHit(projectPath: string, name: string): SymbolHit | null {
+  return readCache(projectPath, name)?.hit ?? null
+}
+
+/** Forget a project's lookups, misses included, after its index changed. */
+export function clearSymbolCache(projectPath: string) {
+  for (const key of symbolCache.keys()) {
+    if (key.startsWith(cacheKey(projectPath, ''))) symbolCache.delete(key)
   }
 }
 
@@ -136,10 +144,13 @@ export const SymbolMentionMark = Extension.create<SymbolMentionOptions>({
           const resolved = await lookupSymbols(unresolved)
           resolved.forEach((hit, index) => {
             const name = unresolved[index]
-            writeCache(projectPath, name, Boolean(hit))
+            writeCache(projectPath, name, hit)
             if (hit) hits.add(name)
           })
-          dispatchHits(key, view, hits)
+          if (!view.isDestroyed) dispatchHits(key, view, hits)
+        } catch {
+          // Without GitNexus or an index, names stay plain text. The code flows
+          // and impact views explain what is missing.
         } finally {
           unresolved.forEach(name => pending.delete(name))
         }

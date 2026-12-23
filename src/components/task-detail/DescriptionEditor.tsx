@@ -13,7 +13,7 @@ import { usePendingEdits } from '../../hooks/usePendingEdits'
 import { SlashMenu } from './SlashMenu'
 import { TaskPickerModal } from './TaskPickerModal'
 import { EDITOR_CLASSES } from '../shared/proseMirrorClasses'
-import { SymbolMentionMark } from './SymbolMentionMark'
+import { SymbolMentionMark, cachedSymbolHit } from './SymbolMentionMark'
 import { SymbolMentionPopover } from './SymbolMentionPopover'
 import type { SymbolHit } from '../../bindings'
 
@@ -178,14 +178,11 @@ export function DescriptionEditor({ taskId, project, initialContent, onOpenImpac
     const mention = target.closest<HTMLElement>('.symbol-mention')
     const symbol = mention?.dataset.symbol
     if (!symbol) return
-    try {
-      const [hit] = await unwrap(commands.lookupSymbols(project, [symbol]))
-      if (!hit) return
-      const rect = mention.getBoundingClientRect()
-      setSymbolPopover({ hit, x: rect.left, y: rect.bottom + 6 })
-    } catch {
-      setSymbolPopover(null)
-    }
+    const hit = cachedSymbolHit(project, symbol)
+      ?? await unwrap(commands.lookupSymbols(project, [symbol])).then(([found]) => found, () => null)
+    if (!hit) return
+    const rect = mention.getBoundingClientRect()
+    setSymbolPopover({ hit, x: rect.left, y: rect.bottom + 6 })
   }, [project])
 
   const ringClass = editing && isDirty

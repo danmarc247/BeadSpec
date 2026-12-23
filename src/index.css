@@ -56,7 +56,7 @@
 }
 
 .symbol-mention {
-  border-bottom: 1px dotted rgb(96 165 250 / 0.9);
-  color: rgb(147 197 253);
+  border-bottom: 1px dotted var(--color-info);
+  color: var(--color-info);
   cursor: help;
 }
