@@ -1,4 +1,4 @@
-import { useAppState } from '../../../contexts/HashStateContext'
+import { useSetAppState } from '../../../contexts/HashStateContext'
 import { useModules } from '../../../hooks/useModules'
 import { useActiveProject } from '../../../hooks/useProject'
 import { projectBaseName, projectOriginTag } from '../../../lib/projectPath'
@@ -19,7 +19,7 @@ const FIRST: Record<'manager' | 'developer', { view: TopLevelView; label: string
 
 export function FinishStep() {
   const { role, goTo, finish } = useSetup()
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const project = useActiveProject()
   const { views, activeView } = useViews()
   const { openspec } = useModules()

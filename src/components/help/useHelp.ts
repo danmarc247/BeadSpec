@@ -1,4 +1,4 @@
-import { useAppState } from '../../contexts/HashStateContext'
+import { useAppStateValue } from '../../contexts/HashStateContext'
 import { useModules } from '../../hooks/useModules'
 import type { HelpAudience, HelpModule, TopicId } from '../../lib/help'
 import { topicForView } from '../../lib/help/context'
@@ -11,9 +11,9 @@ export function useHelpAudience(): HelpAudience {
 
 /** The topic for what is on screen now. */
 export function useViewTopic(): TopicId {
-  const { state } = useAppState()
   const { activeView } = useViews()
-  return topicForView(activeView, state, useHelpAudience())
+  const audience = useHelpAudience()
+  return useAppStateValue(state => topicForView(activeView, state, audience))
 }
 
 /** Names as in Settings. */

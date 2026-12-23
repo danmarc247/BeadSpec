@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
 import { Tooltip } from '../ui/Tooltip'
 import { useNeedsYou } from '../../hooks/useNeedsYou'
 import { Button } from '../ui/Button'
@@ -7,9 +7,9 @@ import { useViews } from './useViews'
 import { viewSelectionState } from './viewSelection'
 
 export function ViewSwitcher() {
-  const { state, setState } = useAppState()
+  const setState = useSetAppState()
   const { views, activeView } = useViews()
-  const requested = state.view ?? 'all'
+  const requested = useAppStateValue(state => state.view) ?? 'all'
   const { items } = useNeedsYou()
   const waiting = items.length
 

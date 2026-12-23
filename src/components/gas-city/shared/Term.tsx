@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useAppState } from '../../../contexts/HashStateContext'
+import { useSetAppState } from '../../../contexts/HashStateContext'
 import { Button } from '../../ui/Button'
 import { Popover } from '../../ui/Popover'
 import { findTerm, type TermId } from '../about/glossary'
@@ -7,7 +7,7 @@ import { PlainButton } from './PlainButton'
 
 /** A Gas City word that explains itself when clicked. */
 export function Term({ id, children }: { id: TermId; children?: ReactNode }) {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const { term, meaning } = findTerm(id)
   return (
     <Popover.Root>

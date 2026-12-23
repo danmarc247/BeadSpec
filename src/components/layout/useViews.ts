@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useAppStateValue } from '../../contexts/HashStateContext'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { useActiveProject, useProjectCapabilities } from '../../hooks/useProject'
 import { useTracker } from '../../hooks/useTracker'
@@ -10,7 +10,7 @@ import { getVisibleViews, resolveBestView, type TopLevelView, type ViewItem } fr
 
 /** The views on offer, and the one to show: never one whose module is off or absent. */
 export function useViews(): { views: ViewItem[]; activeView: TopLevelView } {
-  const { state } = useAppState()
+  const requested = useAppStateValue(state => state.view) ?? 'all'
   const project = useActiveProject()
   const capabilities = useProjectCapabilities()
   const openspecEnabled = useFeatureFlag('openspec')
@@ -20,7 +20,6 @@ export function useViews(): { views: ViewItem[]; activeView: TopLevelView } {
   const hasOpenDocuments = useWorkspaceStore(hasDocumentTab)
   const ruflo = useRufloAvailable()
   const trackerName = useTracker().facts?.name ?? null
-  const requested = state.view ?? 'all'
 
   return useMemo(() => {
     const context = {

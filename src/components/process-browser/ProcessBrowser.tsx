@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useActiveProject } from '../../hooks/useProject'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useAppState, useSetAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { findIssuesTouchingProcess, getGitnexusProcess, listGitnexusProcesses } from '../../ipc'
 import type { GitnexusStatus, IssueMatch, ProcessDetail, ProcessStep, ProcessSummary } from '../../bindings'
@@ -195,7 +195,7 @@ function FlowList({ flows, selected, onSelect, loading }: {
 
 /** Shown until a flow is chosen: what the map holds, and good things to try. */
 function FirstSteps({ status, first, justIndexed }: { status: GitnexusStatus; first: ProcessSummary | undefined; justIndexed: boolean }) {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const count = (value: number | null) => value?.toLocaleString('en') ?? 'some'
   return (
     <section data-tour="gitnexus-first-steps" className="@container overflow-y-auto p-6">
@@ -267,7 +267,7 @@ function FlowSteps({ project, root, detail }: { project: string; root: string | 
 }
 
 function FlowStep({ root, step }: { root: string | null; step: ProcessStep }) {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   return (
     <li className="flex items-center gap-3 px-5 py-1">
       <span className="w-6 shrink-0 text-right text-xs tabular-nums text-(--color-fg-subtle)">{step.step}</span>

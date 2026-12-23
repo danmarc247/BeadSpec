@@ -1,26 +1,49 @@
-import { createContext, useContext, ReactNode } from 'react'
-import { AppHashState, useHashState } from '../hooks/useHashState'
+import { createContext, useContext, useState, ReactNode } from 'react'
+import { useStore } from 'zustand'
+import { createHashStore, useHashSync, type AppHashState, type HashStore } from '../hooks/useHashState'
 
 interface HashStateContextValue {
-  state: AppHashState
+  store: HashStore
   setState: (patch: Partial<AppHashState>) => void
 }
 
 const HashStateContext = createContext<HashStateContextValue>({
-  state: {},
+  store: createHashStore({}),
   setState: () => {},
 })
 
+/** The value of the context never changes: a component follows only the part of the state that it reads. */
 export function HashStateProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useHashState()
+  const [value] = useState<HashStateContextValue>(() => {
+    const store = createHashStore()
+    return { store, setState: patch => store.setState(patch) }
+  })
 
   return (
-    <HashStateContext.Provider value={{ state, setState }}>
+    <HashStateContext.Provider value={value}>
       {children}
+      <HashSync store={value.store} />
     </HashStateContext.Provider>
   )
 }
 
+function HashSync({ store }: { store: HashStore }) {
+  useHashSync(store)
+  return null
+}
+
+/** Changes the view state, without following it. */
+export function useSetAppState() {
+  return useContext(HashStateContext).setState
+}
+
+/** One part of the view state. The component renders again only when that part changes. */
+export function useAppStateValue<T>(select: (state: AppHashState) => T): T {
+  return useStore(useContext(HashStateContext).store, select)
+}
+
+/** The whole view state. Every letter in the search changes it, so prefer the two above. */
 export function useAppState() {
-  return useContext(HashStateContext)
+  const { store, setState } = useContext(HashStateContext)
+  return { state: useStore(store), setState }
 }

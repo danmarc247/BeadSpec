@@ -3,7 +3,7 @@ import { listSessionSnapshots } from '../../ipc'
 import type { SessionSnapshot } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
 import { sessionFacts } from '../../lib/health/session'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { PanelHeader } from '../shared/PanelHeader'
 import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
@@ -22,7 +22,7 @@ export function SessionsTab({ project }: { project: string }) {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<SessionSnapshot | null>(null)
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const { toast } = useToast()
 
   async function load() {

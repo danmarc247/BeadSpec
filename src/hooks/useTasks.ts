@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
 import type { ReadyIssue, Task } from '../bindings'
-import { useAppState } from '../contexts/HashStateContext'
+import { useAppStateValue } from '../contexts/HashStateContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { buildTaskView, listState } from '../lib/taskView'
 import { isGitContextKey, useGitViews } from '../stores/moduleSettings'
@@ -51,10 +51,13 @@ export function useTaskView() {
   const project = useActiveProject()
   const connecting = useProjectStore(s => s.connecting !== null)
   const workspace = useWorkspaceContext()
-  const { state } = useAppState()
+  const requested = useAppStateValue(state => state.view)
+  const storedFilters = useAppStateValue(state => state.filters)
+  const scopeOff = useAppStateValue(state => state.workspaceScope === 'off')
+  const showSystem = useAppStateValue(state => state.systemItems === 'on')
   const { settings } = useSettings()
   const gitViews = useGitViews()
-  const mode = state.view === 'ready' || state.view === 'focus' ? state.view : 'all'
+  const mode = requested === 'ready' || requested === 'focus' ? requested : 'all'
   const isReady = mode === 'ready'
 
   const all = useTasks()
@@ -65,8 +68,8 @@ export function useTaskView() {
 
   // Filters on branch, worktree and repo wait, unseen, until Git details are shown again.
   const filters = useMemo(
-    () => gitViews ? state.filters ?? {} : Object.fromEntries(Object.entries(state.filters ?? {}).filter(([key]) => !isGitContextKey(key))),
-    [gitViews, state.filters],
+    () => gitViews ? storedFilters ?? {} : Object.fromEntries(Object.entries(storedFilters ?? {}).filter(([key]) => !isGitContextKey(key))),
+    [gitViews, storedFilters],
   )
 
   const view = useMemo(() => buildTaskView({
@@ -75,9 +78,9 @@ export function useTaskView() {
     actor,
     filters,
     scopeLabels: workspace ? [workspace.label_worktree, workspace.label_repo] : [],
-    scopeOn: gitViews && state.workspaceScope !== 'off',
-    showSystem: state.systemItems === 'on',
-  }), [allTasks, readyIssues, isReady, actor, workspace, gitViews, filters, state.workspaceScope, state.systemItems])
+    scopeOn: gitViews && !scopeOff,
+    showSystem,
+  }), [allTasks, readyIssues, isReady, actor, workspace, gitViews, filters, scopeOff, showSystem])
 
   const hasData = all.hasData && (!isReady || ready.hasData)
   const error = all.error ?? (isReady ? ready.error : null)

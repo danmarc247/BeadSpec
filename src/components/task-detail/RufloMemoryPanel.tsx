@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useActiveProject } from '../../hooks/useProject'
 import { NoteText } from '../memory-browser/NoteText'
 import { noteLabel } from '../memory-browser/notes'
@@ -27,7 +27,7 @@ export function RufloMemoryPanel({ taskId, title, labels }: Props) {
   const [open, setOpen] = useState(false)
   const [subTab, setSubTab] = useState<'search' | 'trajectory'>('search')
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const query = buildSearchQuery(title, labels)
   const search = useQuery({
     queryKey: ['ruflo-memory', 'search', project, query],

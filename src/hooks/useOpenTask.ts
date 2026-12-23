@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { useAppState } from '../contexts/HashStateContext'
+import { useAppStateValue, useSetAppState } from '../contexts/HashStateContext'
 import type { AppView } from '../lib/hashState'
 import { activeTabId, useWorkspaceStore } from '../stores/workspace'
 import { useNavigationHistory } from './useNavigationHistory'
@@ -16,8 +16,8 @@ export interface OpenTaskOptions {
 
 /** How components open an issue, epic dashboard or document, from whichever view they are in. */
 export function useOpenTask() {
-  const { state, setState } = useAppState()
-  const isWorkView = WORK_VIEWS.has(state.view)
+  const setState = useSetAppState()
+  const isWorkView = useAppStateValue(state => WORK_VIEWS.has(state.view))
 
   const showWorkspace = useCallback(() => {
     if (!isWorkView) setState({ view: 'all' })

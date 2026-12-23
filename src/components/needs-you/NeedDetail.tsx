@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import type { NeedItem } from '../../lib/needs-you/items'
 import { ACTION_LABELS, holdsText, reasonOf, sinceText } from '../../lib/needs-you/words'
@@ -116,7 +116,7 @@ function Gone({ item, project }: { item: NeedItem; project: string }) {
 }
 
 function PlanDetail({ item, actions }: DetailProps<NeedItem & { kind: 'plan' }>) {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const isManager = useModuleSettingsStore(s => s.role === 'manager')
   return (
     <DetailLayout footer={

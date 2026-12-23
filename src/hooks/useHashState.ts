@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { useStore } from 'zustand'
+import { createStore, type StoreApi } from 'zustand/vanilla'
 import { DEFAULT_FILTERS, decodeHash, encodeHash, type AppHashState } from '../lib/hashState'
 import { activeTabForHash, useWorkspaceStore } from '../stores/workspace'
 
@@ -11,12 +13,19 @@ function replaceHash(state: AppHashState, taskId: string | null) {
   window.history.replaceState(null, '', '#' + encodeHash(state, taskId))
 }
 
-export function useHashState(): [AppHashState, (patch: Partial<AppHashState>) => void] {
-  const [state, setState] = useState<AppHashState>(() => {
-    const hash = window.location.hash
-    if (!hash || hash === '#') return { filters: DEFAULT_FILTERS }
-    return decodeHash(hash).state
-  })
+export type HashStore = StoreApi<AppHashState>
+
+function readHash(): AppHashState {
+  const hash = window.location.hash
+  if (!hash || hash === '#') return { filters: DEFAULT_FILTERS }
+  return decodeHash(hash).state
+}
+
+export const createHashStore = (initial: AppHashState = readHash()): HashStore => createStore(() => initial)
+
+/** Keeps the address and the view state in step. */
+export function useHashSync(store: HashStore) {
+  const state = useStore(store)
 
   // View state → URL. Each change is one step for the browser's back and forward.
   useEffect(() => {
@@ -43,14 +52,8 @@ export function useHashState(): [AppHashState, (patch: Partial<AppHashState>) =>
 
   // Browser back/forward
   useEffect(() => {
-    const handler = () => setState(decodeHash(window.location.hash).state)
+    const handler = () => store.setState(decodeHash(window.location.hash).state, true)
     window.addEventListener('popstate', handler)
     return () => window.removeEventListener('popstate', handler)
-  }, [])
-
-  const setHashState = useCallback((patch: Partial<AppHashState>) => {
-    setState(prev => ({ ...prev, ...patch }))
-  }, [])
-
-  return [state, setHashState]
+  }, [store])
 }

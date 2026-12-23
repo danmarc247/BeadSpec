@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { CityMessage, SessionQuestion } from '../../bindings'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { commands, unwrap } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
 import { formatAbsolute } from '../../lib/format/date'
@@ -23,7 +23,7 @@ import { TextBox } from './TextBox'
 import { draftKey } from './useNeedActions'
 
 function OpenCityButton({ path, tab, children }: { path: string; tab: string; children: string }) {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   return (
     <Button variant="ghost" trailingIcon={<Icon name="ArrowRight" size="sm" />} onClick={() => setState({ view: 'gascity', gasCity: path, gasCityTab: tab })}>
       {children}

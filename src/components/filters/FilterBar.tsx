@@ -15,7 +15,7 @@ import {
   type GroupConfig,
   type FilterDimension,
 } from '../../lib/filterParser'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useAppState, useSetAppState } from '../../contexts/HashStateContext'
 import { useGroupConfig } from '../../hooks/useGroupConfig'
 import { useActiveProject, useWorkspaceContext } from '../../hooks/useProject'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
@@ -76,7 +76,7 @@ interface GroupByDropdownProps {
 }
 
 function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const [open, setOpen] = useState(false)
 
   const config = useGroupConfig()

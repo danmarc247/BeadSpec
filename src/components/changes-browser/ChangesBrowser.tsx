@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { listen } from '@tauri-apps/api/event'
 import { listChangeSummaries } from '../../ipc'
@@ -116,6 +116,17 @@ function StatusFilterPill({
   )
 }
 
+/** On its own, so that a refresh in the background does not render the whole list again. */
+function RefreshState({ project, refetch }: { project: string; refetch: () => void }) {
+  const isFetching = useIsFetching({ queryKey: ['openspec-change-summaries', project] }) > 0
+  if (isSshProject(project) || isWslProject(project)) {
+    return <Button size="xs" variant="secondary" disabled={isFetching} onClick={refetch}>Refresh changes</Button>
+  }
+  return isFetching && (
+    <span className="w-4 h-4 rounded-full border-2 border-(--color-accent) border-t-transparent motion-safe:animate-spin block" />
+  )
+}
+
 // ── ChangesBrowser ────────────────────────────────────────────────────────────
 
 export function ChangesBrowser() {
@@ -131,7 +142,6 @@ export function ChangesBrowser() {
   const {
     data,
     isLoading,
-    isFetching,
     error,
     refetch,
   } = useQuery({
@@ -291,13 +301,7 @@ export function ChangesBrowser() {
             {archivedAll.length > 0 && ` · ${archivedAll.length} archived`}
           </p>
         </div>
-        {(isSshProject(project) || isWslProject(project)) ? (
-          <Button size="xs" variant="secondary" disabled={isFetching} onClick={() => void refetch()}>
-            Refresh changes
-          </Button>
-        ) : isFetching && (
-          <span className="w-4 h-4 rounded-full border-2 border-(--color-accent) border-t-transparent motion-safe:animate-spin block" />
-        )}
+        <RefreshState project={project} refetch={() => void refetch()} />
       </div>
 
       {loadError && (

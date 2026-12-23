@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject, useProjectStore } from '../../hooks/useProject'
 import { useTaskView } from '../../hooks/useTasks'
@@ -72,7 +72,7 @@ function ClearSelectionOnEscape({ enabled, onClear }: { enabled: boolean; onClea
 }
 
 function ListPlaceholder({ state, view }: { state: Exclude<ListState, 'list'>; view: View }) {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const { settings } = useSettings()
   const setSwitcherOpen = useProjectStore(s => s.setSwitcherOpen)
   const project = useActiveProject()

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { formatAbsolute } from '../../lib/format/date'
@@ -27,7 +27,7 @@ function explain(state: MappingState, tracker: string): string {
 
 export function MappingDetails({ row, facts }: { row: MappingRow | null; facts: TrackerFacts }) {
   const { openTask } = useOpenTask()
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const openspec = useFeatureFlag('openspec')
   const frame = 'min-h-0 overflow-y-auto border-t border-(--color-border) @regular:border-t-0 @regular:border-l'
   if (!row) {

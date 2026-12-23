@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useProgress } from '../../hooks/useProgress'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
@@ -95,7 +95,7 @@ function formatClosedDate(iso: string | null): string {
 
 export function ProgressView() {
   const projectPath = useActiveProject()
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const { openTask, openEpic, openDoc } = useOpenTask()
   const hasBeads = useHasBeads()
   const openspecEnabled = useFeatureFlag('openspec')

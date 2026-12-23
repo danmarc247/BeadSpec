@@ -3,7 +3,7 @@ import { listen } from '@tauri-apps/api/event'
 import type { FocusRequest, FocusTarget, FocusView } from '../bindings'
 import { useToast } from '../components/ui/useToast'
 import { useSettings } from '../contexts/SettingsContext'
-import { useAppState } from '../contexts/HashStateContext'
+import { useSetAppState } from '../contexts/HashStateContext'
 import { errorMessage } from '../lib/errorMessage'
 import type { AppView } from '../lib/hashState'
 import { hasUnsavedDescriptions } from '../stores/descriptionDrafts'
@@ -48,7 +48,7 @@ function projectSettled(): Promise<void> {
  * only while "Follow MCP context" is on, and only for projects the user knows.
  */
 export function useFollowMcp() {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const { openTask } = useOpenTask()
   const switchProject = useSwitchProject()
   const { toast } = useToast()

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { ChangedFile, FilePatch, SymbolRef, TraceSubject } from '../../bindings'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { commands, unwrap } from '../../ipc'
 import { hasReadableIndex, useGitnexusStatus } from '../gitnexus/useGitnexus'
@@ -32,7 +32,7 @@ export function SymbolLinks({ project, subject, target, file, patch }: {
   file: ChangedFile
   patch: FilePatch
 }) {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const { openTask } = useOpenTask()
   const status = useGitnexusStatus(project).data
   const names = useMemo(() => changedNames(patch), [patch])

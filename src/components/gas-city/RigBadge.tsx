@@ -1,4 +1,4 @@
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useActiveProject } from '../../hooks/useProject'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -7,7 +7,7 @@ import { useProjectCity } from './useGasCity'
 /** Says that the open project belongs to a Gas City, and opens it. */
 export function RigBadge() {
   const { data } = useProjectCity(useActiveProject())
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const city = data?.matches[0]
   if (!city) return null
   const more = data!.matches.length - 1

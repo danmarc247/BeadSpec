@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { commands } from '../ipc'
 import type { ProjectMeta } from '../bindings'
-import { useAppState } from '../contexts/HashStateContext'
+import { useSetAppState } from '../contexts/HashStateContext'
 import { whenProjectIsIdle } from '../lib/changeRunner'
 import { DEFAULT_FILTERS } from '../lib/hashState'
 import { hasUnsavedDescriptions } from '../stores/descriptionDrafts'
@@ -40,7 +40,7 @@ async function releaseProject(project: string) {
  * stay, and rejects with a readable Error when connecting fails.
  */
 export function useSwitchProject() {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
 
   return useCallback(async (path: string): Promise<ProjectMeta | null> => {
     const {

@@ -31,7 +31,7 @@ import { OpenInMenu } from "../agent-environments/OpenInMenu";
 import { OutsideIssueCard } from "../trackers/OutsideIssueCard";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { useFeatureFlag } from "../../contexts/SettingsContext";
-import { useAppState } from "../../contexts/HashStateContext";
+import { useAppStateValue, useSetAppState } from "../../contexts/HashStateContext";
 import { useModuleSettingsStore } from "../../stores/moduleSettings";
 import { useTasks } from "../../hooks/useTasks";
 import { findScopeChangeChild } from "../../lib/findScopeChangeChild";
@@ -51,7 +51,7 @@ interface TaskDetailPanelProps {
 export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   const project = useActiveProject();
   const { innerSubTab, setInnerSubTab } = useWorkspaceStore();
-  const { state } = useAppState();
+  const impactSymbol = useAppStateValue(state => state.impactSymbol);
   const { allTasks } = useTasks();
   const enableGitCodeViews = useModuleSettingsStore((s) => s.enableGitCodeViews);
 
@@ -66,10 +66,10 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   useEffect(() => {
     if (!enableGitCodeViews && storedTab === "impact") {
       setInnerSubTab(paneId, taskId, "details");
-    } else if (enableGitCodeViews && state.impactSymbol && activeTab !== "impact") {
+    } else if (enableGitCodeViews && impactSymbol && activeTab !== "impact") {
       setInnerSubTab(paneId, taskId, "impact");
     }
-  }, [activeTab, enableGitCodeViews, paneId, setInnerSubTab, state.impactSymbol, storedTab, taskId]);
+  }, [activeTab, enableGitCodeViews, paneId, setInnerSubTab, impactSymbol, storedTab, taskId]);
 
   const {
     data: task,
@@ -347,7 +347,7 @@ function DetailsTab({
   const openspecEnabled = useFeatureFlag("openspec");
   const enableGitCodeViews = useModuleSettingsStore((s) => s.enableGitCodeViews);
   const setInnerSubTab = useWorkspaceStore(s => s.setInnerSubTab);
-  const { setState } = useAppState();
+  const setState = useSetAppState();
 
   // Extract openspec:<change-name> label (case-insensitive prefix check)
   const openspecChangeName: string | null = (() => {

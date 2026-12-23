@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useTracker, useTrackerInfo } from '../../hooks/useTracker'
 import { TRACKERS } from '../../lib/trackers/trackers'
 import { useOnboarding } from '../../stores/onboarding'
@@ -29,7 +29,7 @@ export function TrackerSetup() {
 function Steps({ close }: { close: () => void }) {
   const { project, settings, connection } = useTracker()
   const update = useTrackerSettingsStore(state => state.update)
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   // Opened from the first setup, it leads back there.
   const inSetup = useOnboarding(state => state.open)
   const [choice, setChoice] = useState<TrackerChoice>(settings.tracker)

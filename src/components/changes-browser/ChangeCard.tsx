@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useHasBeads } from '../../hooks/useProject'
 import { formatRelative } from '../../lib/format/date'
@@ -113,7 +113,7 @@ function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
 }
 
 export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlug }: ChangeCardProps) {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const { openTask, openEpic, openDoc } = useOpenTask()
   const hasBeads = useHasBeads()
   const [showImportModal, setShowImportModal] = useState(false)

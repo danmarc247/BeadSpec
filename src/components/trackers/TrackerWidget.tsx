@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { TrackerConnection } from '../../bindings'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useMapping, useTracker } from '../../hooks/useTracker'
 import { countOpen } from '../../lib/trackers/mapping'
 import type { TrackerFacts } from '../../lib/trackers/trackers'
@@ -45,7 +45,7 @@ function Frame({ title, actions, children }: { title: string; actions: ReactNode
 }
 
 function Coverage({ facts, connection }: { facts: TrackerFacts; connection: TrackerConnection }) {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const { beads, rows } = useMapping()
   const { reading } = useReading(connection)
   const counts = countOpen(rows)

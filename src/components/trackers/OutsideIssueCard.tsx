@@ -1,4 +1,4 @@
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useOutsideIssue } from '../../hooks/useTracker'
 import { formatAbsolute } from '../../lib/format/date'
 import { visibleText } from '../../lib/visibleText'
@@ -10,7 +10,7 @@ import { ReadButton, ReadingProblem } from './ReadingStatus'
 /** The outside issue of a bead. Shows nothing for a bead without one, or while the module is off. */
 export function OutsideIssueCard({ taskId }: { taskId: string }) {
   const outside = useOutsideIssue(taskId)
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   if (!outside) return null
   const { facts, connection, bead, issue, isPullRequest, reading, differences } = outside
   const { link } = bead

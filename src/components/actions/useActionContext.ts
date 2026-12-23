@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { Task, TaskDetail } from '../../bindings'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useFeatureFlag, useSettings } from '../../contexts/SettingsContext'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { projectRef, useIssueChanges } from '../../hooks/useIssueChanges'
@@ -62,7 +62,7 @@ function focusWhenShown(selector: string, tries = 60) {
 export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionContext {
   const client = useQueryClient()
   const { toast } = useToast()
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const { settings } = useSettings()
   const { views, activeView } = useViews()
   const { openTask } = useOpenTask()

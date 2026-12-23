@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { GitnexusStatus, SymbolRef } from '../../bindings'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { getGitnexusSymbol } from '../../ipc'
 import { GitnexusProblem } from '../gitnexus/GitnexusSetup'
 import { PathActions, sourceLocation } from '../gitnexus/PathActions'
@@ -18,7 +18,7 @@ export function SymbolPage({ project, status, symbolId }: {
   status: GitnexusStatus
   symbolId: string
 }) {
-  const { setState } = useAppState()
+  const setState = useSetAppState()
   const query = useQuery({
     queryKey: ['gitnexus-symbol', project, status.indexed_at, symbolId],
     queryFn: () => getGitnexusSymbol(project, symbolId),

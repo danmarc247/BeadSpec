@@ -8,7 +8,7 @@ import { useWorkspaceShortcuts } from '../../hooks/useWorkspaceShortcuts'
 import { initWorkspacePersistence } from '../../stores/workspacePersist'
 import { KpiBar } from '../filters/KpiBar'
 import { usePersistedGroupBy } from '../../hooks/usePersistedGroupBy'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
 import { TaskListPanel } from '../task-list/TaskListPanel'
 import { ChecksTab } from '../health/ChecksTab'
 import { WorkerFindingsPanel } from '../health/WorkerFindingsPanel'
@@ -222,9 +222,9 @@ const HEALTH_TABS: { id: HealthTab; label: string }[] = [
 ]
 
 function HealthPanel() {
-  const { state, setState } = useAppState()
+  const setState = useSetAppState()
   const project = useActiveProject()
-  const activeTab = (state.healthTab ?? 'checks') as HealthTab
+  const activeTab = (useAppStateValue(state => state.healthTab) ?? 'checks') as HealthTab
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
