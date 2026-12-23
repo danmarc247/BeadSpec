@@ -6,6 +6,7 @@ import { ISSUE, expect, issueRow, mainNav, openTab, openView, test, workspaceTab
 // for looking at the app as a whole, not for the docs (see docs.screenshots.ts for those).
 // The number in a file name is the position in the list below.
 const OUTPUT_DIR = process.env.SCREENSHOT_DIR ?? 'build/tour'
+const THEME = (process.env.SCREENSHOT_THEME ?? 'oled') as DemoQuery['theme']
 
 interface Stop {
   name: string
@@ -783,7 +784,8 @@ STOPS.forEach(({ name, query, viewport, preset, prepare }, index) => {
     if (preset === 'pm') {
       await page.addInitScript(() => localStorage.setItem('beadspec:module-settings', JSON.stringify({ preset: 'pm', enableGitCodeViews: false })))
     }
-    await openDemo({ theme: 'dark', ...query })
+    await openDemo({ theme: THEME, ...query })
+    if (THEME !== 'system') await expect(page.locator('html')).toHaveAttribute('data-theme', THEME!)
     await prepare(page)
     await page.mouse.move(0, 0)
     // Popovers and the panels below them move into place for a moment.
