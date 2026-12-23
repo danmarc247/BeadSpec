@@ -161,6 +161,8 @@ function ArchivedSection({
 
 // ── ChangesBrowser ────────────────────────────────────────────────────────────
 
+const EMPTY_CHANGES: ChangeInfo[] = []
+
 export function ChangesBrowser() {
   const project = useActiveProject()
   const queryClient = useQueryClient()
@@ -169,7 +171,7 @@ export function ChangesBrowser() {
   const [statusFilter, setStatusFilter] = useState<ChangeStatus[]>([])
 
   const {
-    data: changes = [],
+    data: changes = EMPTY_CHANGES,
     isLoading,
     isFetching,
     error,
@@ -182,7 +184,11 @@ export function ChangesBrowser() {
   })
   const loadError = error ? String(error) : null
   const fetchChanges = () => {
-    void refetch()
+    if (!project) return
+    void Promise.all([
+      refetch(),
+      queryClient.invalidateQueries({ queryKey: ['openspec-progress', project] }),
+    ])
   }
 
   const progressTargets = useMemo(
@@ -210,14 +216,21 @@ export function ChangesBrowser() {
   // Listen for filesystem events from OpenSpecWatcher
   useEffect(() => {
     if (!project) return
+    let active = true
     let unlisten: (() => void) | undefined
-    listen<ChangesListChangedPayload>('changes_list_changed', event => {
+    void listen<ChangesListChangedPayload>('changes_list_changed', event => {
       if (event.payload.project === project) {
         void queryClient.invalidateQueries({ queryKey: ['openspec-changes', project] })
         void queryClient.invalidateQueries({ queryKey: ['openspec-progress', project] })
       }
-    }).then(fn => { unlisten = fn })
-    return () => { unlisten?.() }
+    }).then(fn => {
+      if (active) unlisten = fn
+      else fn()
+    })
+    return () => {
+      active = false
+      unlisten?.()
+    }
   }, [project, queryClient])
 
   const toggleStatus = (v: ChangeStatus) => {
