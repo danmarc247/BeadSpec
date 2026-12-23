@@ -844,7 +844,11 @@ export type GitnexusErrorKind = "not_installed" | "not_a_repository" | "not_inde
 /**  The symbol or flow is not in the index. */
 "not_found" | 
 /**  This project is already being indexed. */
-"busy" | "timeout" | "other";
+"busy" | "timeout" | 
+/**  This GitNexus lacks a command or option BeadSpec uses. */
+"unsupported" | 
+/**  Indexing needed more memory than there is. */
+"out_of_memory" | "other";
 
 export type GitnexusImpact = { status: "found"; symbol: SymbolRef; upstream: ImpactDirection; downstream: ImpactDirection } | 
 /**  Several symbols share the name; ask again with one id. */
@@ -866,7 +870,11 @@ export type GitnexusStatus = {
 	commits_behind: number | null,
 	symbols: number | null,
 	flows: number | null,
+	/**  Files that git does not ignore. Only counted while there is no index yet. */
+	files: number | null,
 	analyzing: boolean,
+	/**  How long the active indexing run has taken so far. */
+	analyzing_seconds: number | null,
 	/**  Why the last indexing run in this session failed. */
 	analyze_error: GitnexusError | null,
 };
@@ -1562,6 +1570,14 @@ export type TaskFilters = {
 	search: string | null,
 };
 
+export type TaskLink = {
+	id: string,
+	/**  The edge type of Beads, such as "blocks", "parent-child" or "related". */
+	kind: string,
+	/**  True when this issue points at `id`, false when `id` points at this issue. */
+	outgoing: boolean,
+};
+
 /**  Progress of `tasks.md` for a single change. */
 export type TaskProgressState = { state: "missing" } | { state: "counted"; done: number; total: number } | { state: "unreadable"; error: string };
 
@@ -1579,6 +1595,11 @@ export type TaskSummary = {
 	task_type: string,
 	dependencies: string[],
 	dependents: string[],
+	/**
+	 *  The same neighbours with the kind of each edge. Only some kinds mean "has to be
+	 *  finished first"; a parent or a related issue does not hold anything up.
+	 */
+	links: TaskLink[],
 };
 
 export type TasksPageResponse = {

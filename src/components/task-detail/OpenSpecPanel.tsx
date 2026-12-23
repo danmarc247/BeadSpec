@@ -342,7 +342,7 @@ function DriftWarning({ drift }: { drift: DriftType }) {
       : 'Issue is open but the matching tasks.md checkbox is already checked.'
 
   return (
-    <div className="flex items-start gap-2 text-xs rounded px-2 py-1.5 bg-yellow-950/40 border border-yellow-800/40 text-yellow-300">
+    <div className="flex items-start gap-2 text-xs rounded px-2 py-1.5 bg-(--color-warning-subtle) border border-(--color-warning)/40 text-(--color-warning-fg)">
       <Icon name="AlertTriangle" size="sm" className="flex-shrink-0" />
       <span>Drift detected: {msg}</span>
     </div>

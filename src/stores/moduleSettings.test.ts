@@ -82,6 +82,33 @@ describe('useModuleSettingsStore', () => {
     expect(store.getState().enableGitCodeViews).toBe(false)
   })
 
+  it('remembers the chosen role when single modules are switched, also after a restart', () => {
+    const storage = memoryStorage()
+    const store = createModuleSettingsStore(storage)
+    expect(store.getState().role).toBe('developer')
+    store.getState().applyPreset('pm')
+    store.getState().setEnableGasCity(false)
+    store.getState().setEnableOpenSpec(false)
+    store.getState().setEnableGitCodeViews(true)
+    expect(store.getState()).toMatchObject({ preset: 'custom', role: 'manager' })
+    expect(createModuleSettingsStore(storage).getState()).toMatchObject({ preset: 'custom', role: 'manager' })
+    store.getState().applyPreset('developer')
+    expect(store.getState().role).toBe('developer')
+  })
+
+  it.each([
+    [{ preset: 'pm' }, 'manager'],
+    [{ preset: 'developer' }, 'developer'],
+    [{ preset: 'custom', enableGitCodeViews: false }, 'developer'],
+    [{ preset: 'custom', role: 'manager' }, 'manager'],
+    [{ preset: 'custom', role: 'pirate' }, 'developer'],
+    [{ preset: 'pm', role: 'developer' }, 'manager'],
+    [{}, 'developer'],
+  ])('reads the role from stored settings %o', (stored, role) => {
+    const storage = memoryStorage({ [MODULE_SETTINGS_STORAGE_KEY]: JSON.stringify(stored) })
+    expect(readPersistedModuleSettings(storage).role).toBe(role)
+  })
+
   it('supports None upstream tracker with zero config and switches cleanly between trackers', () => {
     const store = createModuleSettingsStore(memoryStorage())
     expect(store.getState().upstreamTracker).toBe('none')

@@ -1,26 +1,27 @@
-import type { ReactNode } from 'react'
-import { openUrl } from '@tauri-apps/plugin-opener'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { GitnexusError, GitnexusState, GitnexusStatus } from '../../bindings'
+import { useToolsReport } from '../../hooks/useTools'
+import { HelpLink } from '../help/HelpLink'
 import { openSettingsDialog } from '../settings/SettingsDialog'
+import { ToolManager } from '../tools/ToolManager'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { EmptyState } from '../ui/EmptyState'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { TaskRowSkeleton } from '../ui/Skeleton'
-import { useToast } from '../ui/useToast'
 import { asGitnexusError } from './errors'
 import { hasReadableIndex, useGitnexusAnalyze, useGitnexusStatus } from './useGitnexus'
-
-const INSTALL_COMMAND = 'npm install -g gitnexus'
-const GITNEXUS_URL = 'https://github.com/abhigyanpatwari/GitNexus'
 
 /** Shows its children once the project has an index that can be read. */
 export function GitnexusGate({ project, children }: {
   project: string
-  children: (status: GitnexusStatus) => ReactNode
+  /** `justIndexed` when the first index was made while the reader watched. */
+  children: (status: GitnexusStatus, justIndexed: boolean) => ReactNode
 }) {
   const status = useGitnexusStatus(project)
+  const [setUpHere, setSetUpHere] = useState<string | null>(null)
+  if (status.data?.state === 'not_indexed' && setUpHere !== project) setSetUpHere(project)
   if (status.isPending) {
     return (
       <div aria-label="Checking the code index" role="status">
@@ -35,7 +36,7 @@ export function GitnexusGate({ project, children }: {
   if (!hasReadableIndex(status.data)) {
     return <GitnexusSetup project={project} state={status.data.state} />
   }
-  return <>{children(status.data)}</>
+  return <>{children(status.data, setUpHere === project)}</>
 }
 
 /** The right way out for each way a GitNexus call can fail. */
@@ -51,6 +52,7 @@ export function GitnexusProblem({ project, error, retry }: {
     case 'not_indexed':
     case 'unreadable':
     case 'remote':
+    case 'unsupported':
       return <GitnexusSetup project={project} state={problem.kind} />
     case 'not_found':
       return (
@@ -67,7 +69,7 @@ export function GitnexusProblem({ project, error, retry }: {
   }
 }
 
-function GitnexusSetup({ project, state }: { project: string; state: GitnexusState }) {
+function GitnexusSetup({ project, state }: { project: string; state: GitnexusState | 'unsupported' }) {
   switch (state) {
     case 'remote':
       return (
@@ -75,6 +77,7 @@ function GitnexusSetup({ project, state }: { project: string; state: GitnexusSta
           icon={<Icon name="ServerOff" size="lg" />}
           title="Not available for SSH projects"
           description="GitNexus reads an index on this computer. Open a local checkout to see code flows and impact."
+          action={<HelpLink topic="gitnexus.remote" text="More about WSL and SSH projects" />}
         />
       )
     case 'not_a_repository':
@@ -88,7 +91,7 @@ function GitnexusSetup({ project, state }: { project: string; state: GitnexusSta
     case 'unreadable':
       return <RebuildCard project={project} />
     default:
-      return <SetupCard project={project} installed={state !== 'not_installed'} />
+      return <SetupCard project={project} installed={state !== 'not_installed'} unsupported={state === 'unsupported'} />
   }
 }
 
@@ -109,83 +112,87 @@ function RebuildCard({ project }: { project: string }) {
   )
 }
 
-function SetupCard({ project, installed }: { project: string; installed: boolean }) {
-  const { toast } = useToast()
+function SetupCard({ project, installed, unsupported }: { project: string; installed: boolean; unsupported: boolean }) {
   const status = useGitnexusStatus(project)
+  const tools = useToolsReport(project)
+  const tool = tools.data?.tools.find(({ id }) => id === 'gitnexus')
+  const tooOld = unsupported || tool?.status === 'outdated_unsupported' || status.data?.analyze_error?.kind === 'unsupported'
+  const ready = installed && !tooOld
   const analyzing = !!status.data?.analyzing
 
-  async function copyCommand() {
-    try {
-      await navigator.clipboard.writeText(INSTALL_COMMAND)
-      toast('Command copied')
-    } catch {
-      toast('Could not copy the command')
-    }
-  }
-
   return (
-    <div className="flex justify-center p-6">
-      <Card className="w-full max-w-xl space-y-5 p-6 text-sm">
+    <div className="flex justify-center p-5" data-tour="gitnexus-setup">
+      <Card className="w-full max-w-2xl space-y-5 p-6 text-sm">
         <div className="space-y-2">
-          <h3 className="text-base font-semibold text-(--color-fg)">See how your code fits together</h3>
+          <div className="flex items-center gap-1">
+            <h3 className="text-base font-semibold text-(--color-fg)">See how your code fits together</h3>
+            <HelpLink topic="gitnexus.what" />
+          </div>
           <p className="text-(--color-fg-muted)">
-            GitNexus is a separate command-line tool that maps which functions call which. With it, BeadSpec
+            GitNexus is a separate program that maps which functions call which. With it, BeadSpec
             shows how your code runs step by step, and what a change can affect.
           </p>
-          <p className="flex gap-2 rounded-md border border-(--color-warning)/40 bg-(--color-warning)/10 px-3 py-2 text-xs text-(--color-fg)">
-            <Icon name="Scale" size="sm" className="mt-0.5 shrink-0" />
-            <span>
-              Free for noncommercial use only (PolyForm Noncommercial license). Commercial use needs a license
-              from its authors.{' '}
-              <Button
-                variant="link"
-                size="xs"
-                className="inline h-auto p-0"
-                onClick={() => { openUrl(GITNEXUS_URL).catch(() => toast('Could not open the browser')) }}
-              >
-                About GitNexus
-              </Button>
-            </span>
+          <p className="text-(--color-fg-muted)">
+            <strong className="font-semibold text-(--color-fg)">Free for noncommercial use only.</strong> Commercial use needs a licence from its authors.{' '}
+            <HelpLink topic="gitnexus.licence" text="May I use it at work?" />
           </p>
         </div>
 
         <ol className="space-y-5">
-          <SetupStep number={1} title="Install GitNexus" done={installed}>
-            {!installed && (
+          <SetupStep number={1} title="Install GitNexus" done={ready}>
+            {ready ? tool?.installed_version && <p>Version {tool.installed_version}</p> : (
               <>
-                <p>Uses about 1.9 GB of disk space and needs Node.js 22.18 or 24.11 and newer. Run this in a terminal:</p>
-                <div className="flex items-center gap-2 rounded-md border border-(--color-border) bg-(--color-bg) py-1 pl-3 pr-1">
-                  <code className="min-w-0 flex-1 select-all truncate font-mono text-xs text-(--color-fg)">{INSTALL_COMMAND}</code>
-                  <Button variant="ghost" size="xs" onClick={copyCommand} leadingIcon={<Icon name="Copy" size="sm" />}>
-                    Copy
-                  </Button>
-                </div>
+                {tooOld && <p>BeadSpec needs GitNexus 1.6.5 or newer. Older versions lack the option that leaves your own files unchanged.</p>}
+                <ToolManager targetPath={project} only="gitnexus" />
                 <div className="flex flex-wrap items-center gap-3">
-                  <Button variant="secondary" size="sm" loading={status.isFetching} onClick={() => void status.refetch()}>
-                    Check again
+                  <Button
+                    size="sm"
+                    loading={status.isFetching || tools.isFetching}
+                    onClick={() => { void status.refetch(); void tools.refetch() }}
+                  >
+                    Look again
                   </Button>
-                  <Button variant="link" size="xs" onClick={openSettingsDialog}>Set its path in Settings</Button>
+                  <Button variant="link" className="text-xs" onClick={openSettingsDialog}>Set its path in Settings</Button>
                 </div>
               </>
             )}
           </SetupStep>
           <SetupStep number={2} title="Index this project" done={false}>
             <p>
-              {status.data?.worktree && 'This is a git worktree, so it needs its own index. '}
-              Saves the map in a <code className="font-mono text-xs">.gitnexus</code> folder that git ignores. Your
-              files are not changed. Large projects can take a few minutes.
+              GitNexus reads your source code and saves the map in a <code className="font-mono text-xs">.gitnexus</code> folder
+              that git ignores. Your files are not changed.
+              {status.data?.worktree && ' This is a git worktree, so it needs its own index.'}
             </p>
-            <AnalyzeButton
-              project={project}
-              label="Index this project"
-              analyzing={analyzing}
-              disabled={!installed}
-            />
+            <p>{sizeText(status.data?.files ?? null)}</p>
+            <AnalyzeButton project={project} label="Index this project" analyzing={analyzing} disabled={!ready} />
+            {analyzing && <AnalyzeTime key={status.dataUpdatedAt} seconds={status.data?.analyzing_seconds ?? 0} />}
             <AnalyzeFailure error={status.data?.analyze_error} />
           </SetupStep>
         </ol>
       </Card>
     </div>
+  )
+}
+
+/** Measured with GitNexus 1.6.12: 12 files and 601 files. Say nothing about sizes we did not try. */
+function sizeText(files: number | null): string {
+  const project = files === null ? '' : `This project has ${files.toLocaleString('en')} ${files === 1 ? 'file' : 'files'}. `
+  const measured = 'In our tests, 600 files took up to 30 seconds, 61 MB of disk space and 1.8 GB of memory.'
+  return project + measured + (files !== null && files > 1_000 ? ' Yours is larger, so expect more of each.' : '')
+}
+
+/** GitNexus does not say how far it is, so show what we do know. */
+function AnalyzeTime({ seconds }: { seconds: number }) {
+  const [shown, setShown] = useState(seconds)
+  useEffect(() => {
+    const timer = setInterval(() => setShown(value => value + 1), 1_000)
+    return () => clearInterval(timer)
+  }, [])
+  return (
+    <p className="text-xs">
+      Running for <span className="tabular-nums">{Math.floor(shown / 60)}:{String(shown % 60).padStart(2, '0')}</span>. You can keep
+      working. A message appears when the map is ready.
+    </p>
   )
 }
 
@@ -230,12 +237,18 @@ export function AnalyzeButton({ project, label, analyzing, rebuild = false, disa
   )
 }
 
+const ADVICE: Partial<Record<GitnexusError['kind'], string>> = {
+  out_of_memory: 'Close other programs and try again. In a large project, list folders that do not matter, such as generated code, in a file .gitnexusignore.',
+  timeout: 'BeadSpec stops it after 30 minutes. List folders that do not matter, such as generated code, in a file .gitnexusignore and try again.',
+}
+
 export function AnalyzeFailure({ error }: { error: GitnexusError | null | undefined }) {
   if (!error) return null
   return (
-    <p role="alert" className="text-xs text-(--color-danger)">
-      Indexing failed: {error.message}
-    </p>
+    <div className="space-y-1 text-xs">
+      <p role="alert" className="text-(--color-danger)">Indexing failed: {error.message} {ADVICE[error.kind]}</p>
+      <HelpLink topic="gitnexus.failed" text="What to do when indexing fails" />
+    </div>
   )
 }
 

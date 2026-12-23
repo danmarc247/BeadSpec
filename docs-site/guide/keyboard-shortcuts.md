@@ -2,7 +2,7 @@
 
 On macOS, `⌘` is the Command key. On Windows/Linux, `Ctrl` is used instead of `⌘`.
 
-Press `?` anywhere in the app (when no input is focused) to show the in-app shortcuts reference.
+Press `F1` anywhere, or `?` when no input is focused, to open the [help](/guide/features/help). Its **Keyboard shortcuts** page lists every key for your system. The command palette opens that page too.
 
 ## Navigation
 
@@ -21,13 +21,12 @@ Press `?` anywhere in the app (when no input is focused) to show the in-app shor
 |---|---|
 | `Space` | Quick status change on selected task |
 | `/` | Focus filter input |
-| `N` | New issue (when no input is focused) |
 
 ## App
 
 | Shortcut | Action |
 |---|---|
-| `?` | Show keyboard shortcuts reference |
+| `?` / `F1` | Open help |
 | `⌘=` / `Ctrl+=` | Zoom in |
 | `⌘-` / `Ctrl+-` | Zoom out |
 | `⌘0` / `Ctrl+0` | Reset zoom to 100% |

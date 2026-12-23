@@ -180,7 +180,7 @@ describe('ToolManager', () => {
       await click(button('Update OpenSpec'))
       await click(button('Run this command'))
       expect(argsOf('cancel_tool_action')).toHaveLength(0)
-      expect(host.textContent).toContain('Closing Settings stops the command')
+      expect(host.textContent).toContain('Leaving this page stops the command')
 
       if (how === 'stop') {
         await click(button('Stop'))

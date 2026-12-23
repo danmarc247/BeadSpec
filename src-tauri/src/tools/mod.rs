@@ -85,7 +85,7 @@ impl ToolId {
                 binary: "gitnexus",
                 description: "Maps your code, to show what a change can affect. Optional.",
                 homepage: "https://github.com/abhigyanpatwari/GitNexus",
-                min_supported_version: None,
+                min_supported_version: Some(crate::gitnexus::error::MIN_VERSION),
             },
         }
     }
