@@ -34,7 +34,7 @@ export function SampleFrame({ frame, frameKey, address, status, note, onRestart 
       <div className="flex shrink-0 items-start gap-x-3 border-b border-(--color-border) px-4 py-2 text-xs text-(--color-fg-muted)">
         <Icon name="FlaskConical" size="sm" className="mt-1 shrink-0" />
         <p className="min-w-0 flex-1 py-0.5">
-          <span className="font-medium text-(--color-fg)">Sample project Harbor.</span> Nothing you do here changes your own projects.{note && ` ${note}`}
+          <span className="font-medium text-(--color-fg)">Sample project Harbor.</span> Changes here do not affect your own projects.{note && ` ${note}`}
         </p>
         <Button size="xs" variant="ghost" className="-my-0.5 shrink-0" disabled={status === 'starting' || status === 'moving'} onClick={onRestart}>Start step again</Button>
       </div>

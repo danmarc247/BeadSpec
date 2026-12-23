@@ -74,7 +74,7 @@ describe('the facts about the tools', () => {
 
   it('say at each arrow whether somebody has to do it', () => {
     for (const arrow of [PICTURE.import, PICTURE.tick, PICTURE.link]) for (const audience of AUDIENCES) {
-      expect(wordingFor(arrow, audience)).toMatch(/^\*\*By (hand|itself)/)
+      expect(wordingFor(arrow, audience)).toMatch(/^\*\*(By hand|Automatic)/)
     }
   })
 

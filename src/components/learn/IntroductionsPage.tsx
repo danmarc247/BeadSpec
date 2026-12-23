@@ -8,10 +8,10 @@ import { TOOL_ICONS } from './toolIcons'
 export function IntroductionsPage({ audience }: { audience: HelpAudience }) {
   return (
     <div className="@container mx-auto w-full max-w-5xl px-5 py-6">
-      <h2 className="text-xl font-semibold text-balance">Learn the tools by using them</h2>
+      <h2 className="text-xl font-semibold text-balance">Introductions to the tools</h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-(--color-fg-muted)">
-        Each introduction opens BeadSpec with Harbor, a made-up project, and gives you one thing to try per step.
-        Your own projects are not touched, and none of the tools has to be installed. You can stop at any time and go on later.
+        Each introduction opens BeadSpec with Harbor, a made-up project, and has one task per step.
+        Your own projects are not changed, and none of the tools has to be installed. You can stop at any time and continue later.
       </p>
       <ul className="mt-6 divide-y divide-(--color-border) border-y border-(--color-border)">
         {introductionsFor(audience).map(intro => <Row key={intro.id} intro={intro} audience={audience} />)}

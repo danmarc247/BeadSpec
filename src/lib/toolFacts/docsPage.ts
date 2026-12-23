@@ -23,13 +23,13 @@ export function docsPage(): string {
     '', '## How they work together', '', text(STORY),
     ...SETUPS.flatMap(setup => [
       '', `### ${setup.name}`, '', `${text(setup.fits)} ${text(PICTURE.workers[setup.id])}`, '',
-      '| Step | What happens | Where to look for the truth | What is copied or linked |', '|---|---|---|---|',
+      '| Step | What happens | Where to check | What is copied or linked |', '|---|---|---|---|',
       ...STEPS.filter(step => step.setups.includes(setup.id)).map((step, index) => {
         const cells = [step.title, step.text, step.truth.text, step.passed.text].map(cell => storyText(cell, 'developer', setup))
         return `| ${index + 1}. ${cells.join(' | ')} |`
       }),
     ]),
-    '', '## What does not happen by itself',
+    '', '## What does not happen automatically',
     ...GAPS.flatMap(gap => ['', `**${text(gap.title)}.** ${text(gap.text)}`]),
     '', text(TOOLS_CHECKED), '',
   ].join('\n')

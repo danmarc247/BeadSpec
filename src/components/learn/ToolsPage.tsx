@@ -16,7 +16,7 @@ import { ToolsPicture } from './ToolsPicture'
 const SECTIONS = [
   { id: 'learn-tools', title: 'What each tool does' },
   { id: 'learn-story', title: 'How they work together' },
-  { id: 'learn-gaps', title: 'What does not happen by itself' },
+  { id: 'learn-gaps', title: 'What does not happen automatically' },
 ] as const
 
 /** What each tool does, how they work together on one piece of work, and where that breaks. */
@@ -152,7 +152,7 @@ function StepRow({ step, number, setup, audience }: { step: StoryStep; number: n
         </div>
       </div>
       <dl className="grid content-start gap-3 @max-regular:pl-8">
-        <StepFact icon={KEEPER_ICONS[step.truth.keeper]} name="Where to look for the truth">{read(step.truth.text)}</StepFact>
+        <StepFact icon={KEEPER_ICONS[step.truth.keeper]} name="Where to check">{read(step.truth.text)}</StepFact>
         <StepFact icon={PASSED_ICONS[step.passed.how]} name="Copied or linked">{read(step.passed.text)}</StepFact>
       </dl>
     </li>

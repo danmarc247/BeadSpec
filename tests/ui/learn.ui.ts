@@ -230,7 +230,7 @@ test('the arrows of the picture move once, in the direction of the work, and aga
   await learn(page).getByRole('button', { name: 'With Gas City' }).focus()
   await page.keyboard.press('Enter')
   await expect(dots).toHaveCount(4)
-  await learn(page).getByRole('button', { name: 'What does not happen by itself' }).click()
+  await learn(page).getByRole('button', { name: 'What does not happen automatically' }).click()
   await expect(dots).toHaveCount(0)
 })
 
