@@ -165,6 +165,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::openspec::run_openspec_validate,
         commands::openspec::import_change_to_beads,
         commands::openspec::reconcile_openspec_checkboxes,
+        commands::openspec::list_plan_differences,
         commands::openspec_validate_history::record_openspec_validation,
         commands::openspec_validate_history::list_openspec_validations,
         commands::progress::get_progress_overview,

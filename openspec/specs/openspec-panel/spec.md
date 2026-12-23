@@ -53,13 +53,24 @@ The OpenSpec panel SHALL show the last-known `openspec validate` result for the 
 - **WHEN** the user navigates away from the task and back
 - **THEN** the last validate result and timestamp are shown without re-running the command
 
-### Requirement: Drift detection between issue status and tasks.md checkbox
-The OpenSpec panel SHALL detect and surface mismatches between an issue's beads status and its corresponding checkbox state in `tasks.md`. A mismatch is: issue is `closed` but the matching checkbox is unchecked, or the issue is `open` / `in_progress` but the matching checkbox is checked. The match is by issue title against checkbox text (case-insensitive, trimmed).
+### Requirement: Differences between issue status and tasks.md ticks
+The OpenSpec panel SHALL show when the task of the issue is ticked in `tasks.md` while the issue is not closed. Task and issue SHALL be linked by the `spec_id` or the task number, with the same rules as the sync that ticks tasks. The panel SHALL state both facts, link to `tasks.md`, and offer to close the issue. BeadSpec SHALL NOT remove a tick by itself. The overview of the change SHALL list the same differences for all its issues.
 
-#### Scenario: Issue closed but checkbox unchecked — drift warning shown
-- **WHEN** the open task has status `closed` and the panel finds its title in `tasks.md` as an unchecked checkbox
-- **THEN** the panel shows a yellow "Drift detected: issue closed but task unchecked" warning with a "Fix in tasks.md" link
+#### Scenario: Task ticked but issue open
+- **WHEN** the open issue is not closed and its task is ticked in `tasks.md`
+- **THEN** the panel shows the task with its line in `tasks.md`, the status of the issue, and a "Close issue" button, without a warning colour
 
-#### Scenario: No drift — no warning shown
-- **WHEN** the open task status and its tasks.md checkbox state are in sync
-- **THEN** no drift warning is displayed
+#### Scenario: Difference settled by closing the issue
+- **WHEN** the user chooses "Close issue" and Beads closes it
+- **THEN** the difference disappears, the user can undo the change, and `tasks.md` is not changed
+
+#### Scenario: No difference
+- **WHEN** the status of the issue and its checkbox agree
+- **THEN** the panel shows nothing about differences
+
+### Requirement: Warning for a closed issue without a tick
+The OpenSpec panel SHALL warn when the issue is closed but the checkbox with its title in `tasks.md` is not ticked. The titles SHALL be compared without regard to case.
+
+#### Scenario: Issue closed but checkbox not ticked
+- **WHEN** the open issue is closed and the panel finds its title in `tasks.md` as an unticked checkbox
+- **THEN** the panel shows a warning that the checkbox is still unticked

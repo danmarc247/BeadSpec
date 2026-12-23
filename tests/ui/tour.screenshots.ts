@@ -356,6 +356,19 @@ const VIEWS: Stop[] = [
     },
   },
   {
+    name: 'openspec-differences',
+    prepare: async page => {
+      await openChange(page, 'add-berth-reservations', 'Overview')
+      const differences = page.locator('[data-tour="openspec-differences"]')
+      await differences.getByRole('button', { name: 'harbor-9k2.3', exact: true }).click()
+      const panel = page.locator('details').filter({ has: page.getByText('add-berth-reservations', { exact: true }) })
+      await panel.locator('summary').first().click()
+      const close = panel.getByRole('button', { name: 'Close issue harbor-9k2.3' })
+      await expect(close).toBeVisible()
+      await close.scrollIntoViewIfNeeded()
+    },
+  },
+  {
     name: 'openspec-code-changes',
     prepare: async page => {
       await openChange(page, 'add-berth-reservations', 'Code changes')

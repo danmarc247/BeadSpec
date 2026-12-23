@@ -5,4 +5,4 @@
 
 ## 2. API
 
-- [ ] 2.1 Expose reservation search endpoint
+- [x] 2.1 Expose reservation search endpoint

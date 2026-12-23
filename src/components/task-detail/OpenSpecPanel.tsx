@@ -17,6 +17,7 @@ import { commands, unwrap } from '../../ipc'
 import type { ChangeInfo, ValidationHistoryEntry, ValidationResult } from '../../bindings'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { PlanDifferences } from '../openspec/PlanDifferences'
 
 type ContainerMode = 'section' | 'tab'
 
@@ -36,13 +37,12 @@ interface OpenSpecPanelProps {
 // ---------------------------------------------------------------------------
 // Drift detection helpers
 // ---------------------------------------------------------------------------
-type DriftType = 'CLOSED_BUT_UNCHECKED' | 'OPEN_BUT_CHECKED' | null
-
-function detectDrift(
+/** The other way round, a tick on an open issue, is what PlanDifferences shows. */
+function isClosedButUnticked(
   tasksContent: string,
   taskTitle: string,
   taskStatus: string,
-): DriftType {
+): boolean {
   const titleLower = taskTitle.trim().toLowerCase()
   // Parse checkbox lines: - [ ] text  or  - [x] text
   const checkboxRe = /^\s*-\s+\[([ xX])\]\s+(.+)$/
@@ -53,13 +53,10 @@ function detectDrift(
     const text = m[2].trim().toLowerCase()
     // Fuzzy match: either substring of the other
     if (titleLower.includes(text) || text.includes(titleLower)) {
-      const isClosed = taskStatus === 'closed'
-      if (isClosed && !checked) return 'CLOSED_BUT_UNCHECKED'
-      if (!isClosed && checked) return 'OPEN_BUT_CHECKED'
-      return null
+      return taskStatus === 'closed' && !checked
     }
   }
-  return null
+  return false
 }
 
 // ---------------------------------------------------------------------------
@@ -333,18 +330,11 @@ function PausedBanner({ taskId, labels, notes, scopeChangeChild }: { taskId?: st
 // ---------------------------------------------------------------------------
 // Drift warning
 // ---------------------------------------------------------------------------
-function DriftWarning({ drift }: { drift: DriftType }) {
-  if (!drift) return null
-
-  const msg =
-    drift === 'CLOSED_BUT_UNCHECKED'
-      ? 'Issue is closed but the matching tasks.md checkbox is still unchecked.'
-      : 'Issue is open but the matching tasks.md checkbox is already checked.'
-
+function DriftWarning() {
   return (
     <div className="flex items-start gap-2 text-xs rounded px-2 py-1.5 bg-(--color-warning-subtle) border border-(--color-warning)/40 text-(--color-warning-fg)">
       <Icon name="AlertTriangle" size="sm" className="flex-shrink-0" />
-      <span>Drift detected: {msg}</span>
+      <span>Drift detected: Issue is closed but the matching tasks.md checkbox is still unchecked.</span>
     </div>
   )
 }
@@ -397,11 +387,6 @@ function OpenSpecPanelBody({
     staleTime: 60_000,
   })
 
-  const drift: DriftType =
-    tasksContent != null
-      ? detectDrift(tasksContent, taskTitle, taskStatus)
-      : null
-
   return (
     <div className="flex flex-col gap-3 text-sm">
       {/* Change name / archived badge */}
@@ -416,7 +401,8 @@ function OpenSpecPanelBody({
 
       {/* Drift warning */}
       <PausedBanner taskId={taskId} labels={taskLabels} notes={taskNotes} scopeChangeChild={scopeChangeChild} />
-      <DriftWarning drift={drift} />
+      {tasksContent != null && isClosedButUnticked(tasksContent, taskTitle, taskStatus) && <DriftWarning />}
+      {taskId && changeInfo?.has_tasks && !archived && <PlanDifferences project={projectRoot} change={changeName} issueId={taskId} />}
 
       {/* Progress */}
       {progress && (

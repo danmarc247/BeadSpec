@@ -229,6 +229,8 @@ export const commands = {
 	importChangeToBeads: (projectPath: string, change: string) => typedError<CommandOutput, string>(__TAURI_INVOKE("import_change_to_beads", { projectPath, change })),
 	/**  Manually trigger `tasks.md` checkbox reconciliation for all active OpenSpec changes. */
 	reconcileOpenspecCheckboxes: (projectPath: string) => typedError<SyncReport, string>(__TAURI_INVOKE("reconcile_openspec_checkboxes", { projectPath })),
+	/**  The tasks of a change that Beads sees differently, for a person to settle. */
+	listPlanDifferences: (projectPath: string, change: string) => typedError<TaskDifference[], string>(__TAURI_INVOKE("list_plan_differences", { projectPath, change })),
 	recordOpenspecValidation: (projectPath: string, changeSlug: string, resultJson: string) => typedError<null, string>(__TAURI_INVOKE("record_openspec_validation", { projectPath, changeSlug, resultJson })),
 	listOpenspecValidations: (projectPath: string, changeSlug: string) => typedError<ValidationHistoryEntry[], string>(__TAURI_INVOKE("list_openspec_validations", { projectPath, changeSlug })),
 	/**

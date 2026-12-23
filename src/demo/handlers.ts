@@ -320,6 +320,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       changes_scanned: project.changes.filter(c => !c.is_archived).length,
       lines_flipped: 0, lines_already_correct: 14, issues_unmatched: 0, errors: [], differences: [],
     }),
+    listPlanDifferences: (_path, change) => (scenario === 'loading' ? never : project.planDifferences(change)),
 
     ...createTrackerHandlers(options, project),
 
