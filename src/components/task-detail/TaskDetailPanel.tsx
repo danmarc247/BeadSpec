@@ -200,13 +200,16 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         onValueChange={(value) => setActiveTab(value as TabId)}
         className="flex flex-1 min-h-0 flex-col"
       >
-        <Tabs.List className="flex-shrink-0 px-6">
-          {tabs.map((tab) => (
-            <Tabs.Trigger key={tab.id} value={tab.id} className="px-4 py-3 text-sm font-medium">
-              {tab.label}
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
+        {/* Half a window has room for all tabs only when they stand close together. */}
+        <div className="@container flex-shrink-0">
+          <Tabs.List className="flex-wrap gap-x-2 gap-y-0 px-5 @regular:gap-x-7">
+            {tabs.map((tab) => (
+              <Tabs.Trigger key={tab.id} value={tab.id} className="px-1 py-3">
+                {tab.label}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+        </div>
 
         {/* Tab content */}
         <Tabs.Content value="details" className="flex-1 min-h-0 overflow-y-auto">
