@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { act } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HARBOR, click, closeApp, detailOf, doubleClick, find, press, renderApp, row, settle, text, type } from '../test/app'
 import type { ChangeInfo } from '../bindings'
 
@@ -233,7 +234,27 @@ describe('the address bar', () => {
   it('opens its issue again at start', async () => {
     const app = await renderApp({ hash: { taskId: REPORT, filters: {} } })
     expectOpen(app, REPORT)
+    await settle(30)
     expect(currentHash().taskId).toBe(REPORT)
+  })
+
+  it('follows the open issue without a write per key press', async () => {
+    const app = await renderApp()
+    // WebKit throws once a page writes its address 100 times in a few seconds, which
+    // holding an arrow key does.
+    const write = vi.spyOn(window.history, 'replaceState')
+    const target = document.body
+    await act(async () => {
+      for (let i = 0; i < 40; i++) {
+        const key = i % 2 ? 'ArrowUp' : 'ArrowDown'
+        target.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true, repeat: true }))
+        await new Promise(resolve => setTimeout(resolve, 1))
+      }
+    })
+    await settle(40)
+    expect(write.mock.calls.length).toBeLessThan(5)
+    expect(currentHash().taskId).toBe(app.activeTab())
+    write.mockRestore()
   })
 
   it('goes back and forward between views', async () => {

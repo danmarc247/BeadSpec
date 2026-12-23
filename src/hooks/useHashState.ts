@@ -4,6 +4,9 @@ import { activeTabForHash, useWorkspaceStore } from '../stores/workspace'
 
 export type { AppHashState } from '../lib/hashState'
 
+/** WebKit refuses more than 100 address changes in a few seconds, as when an arrow key is held. */
+const FOLLOW_TAB_MS = 150
+
 function replaceHash(state: AppHashState, taskId: string | null) {
   window.history.replaceState(null, '', '#' + encodeHash(state, taskId))
 }
@@ -26,11 +29,17 @@ export function useHashState(): [AppHashState, (patch: Partial<AppHashState>) =>
   }, [state])
 
   // Active tab → URL, one way and without adding history entries.
-  useEffect(() => useWorkspaceStore.subscribe(workspace => {
-    const taskId = activeTabForHash(workspace)
-    const current = decodeHash(window.location.hash)
-    if (current.taskId !== taskId) replaceHash(current.state, taskId)
-  }), [])
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const follow = () => {
+      timer = undefined
+      const taskId = activeTabForHash(useWorkspaceStore.getState())
+      const current = decodeHash(window.location.hash)
+      if (current.taskId !== taskId) replaceHash(current.state, taskId)
+    }
+    const unsubscribe = useWorkspaceStore.subscribe(() => { timer ??= setTimeout(follow, FOLLOW_TAB_MS) })
+    return () => { unsubscribe(); clearTimeout(timer) }
+  }, [])
 
   // Browser back/forward
   useEffect(() => {
