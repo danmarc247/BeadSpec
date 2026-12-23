@@ -12,8 +12,6 @@ export interface PriorityInfo extends PrioritySpec {
   /** Severity word used for worker findings. */
   severity: 'critical' | 'high' | 'medium' | 'low' | 'backlog'
   dotClass: string
-  /** For places that need a plain colour, such as graph nodes. */
-  color: string
 }
 
 export const PRIORITIES: readonly PriorityInfo[] = [
@@ -26,7 +24,6 @@ export const PRIORITIES: readonly PriorityInfo[] = [
     ariaLabel: 'Priority 0, critical',
     dotClass: 'bg-(--color-danger)',
     textClass: 'text-(--color-danger-fg) font-semibold',
-    color: '#ef4444',
   },
   {
     value: 1,
@@ -37,7 +34,6 @@ export const PRIORITIES: readonly PriorityInfo[] = [
     ariaLabel: 'Priority 1, high',
     dotClass: 'bg-(--color-fg)',
     textClass: 'text-(--color-fg) font-semibold',
-    color: '#f97316',
   },
   {
     value: 2,
@@ -48,7 +44,6 @@ export const PRIORITIES: readonly PriorityInfo[] = [
     ariaLabel: 'Priority 2, medium',
     dotClass: 'bg-(--color-fg-muted)',
     textClass: 'text-(--color-fg-muted)',
-    color: '#f59e0b',
   },
   {
     value: 3,
@@ -59,7 +54,6 @@ export const PRIORITIES: readonly PriorityInfo[] = [
     ariaLabel: 'Priority 3, low',
     dotClass: 'bg-(--color-fg-subtle)',
     textClass: 'text-(--color-fg-subtle)',
-    color: '#a3a3a3',
   },
   {
     value: 4,
@@ -70,7 +64,6 @@ export const PRIORITIES: readonly PriorityInfo[] = [
     ariaLabel: 'Priority 4, backlog',
     dotClass: 'bg-(--color-border-strong)',
     textClass: 'text-(--color-fg-subtle)',
-    color: '#737373',
   },
 ]
 
