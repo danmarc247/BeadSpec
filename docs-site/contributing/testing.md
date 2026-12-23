@@ -57,6 +57,8 @@ Place unit tests in the same file as the code under test (in a `#[cfg(test)] mod
 
 Use `tempfile` (already a dev dependency) for filesystem fixtures.
 
+The tests of the coding agent setup (`cargo test --lib agents::`) use a temporary home folder and stand-ins that only print a version. They never start a real agent. `src/demo/agents.json` is what the Rust code returns in one of them; `UPDATE_DEMO=1` writes it again.
+
 The tests in `src-tauri/tests/mcp/` start the real `beadspec-mcp` program and talk to it over stdin and stdout. `cargo test --test mcp` runs those that need no other tools; `bun run test:integration` also runs those in `real.rs`.
 
 ### Frontend
@@ -93,6 +95,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `ruflo` | `on`, `off` |
+| `agents` | `mixed`, `no-server` (Settings > Coding agents without BeadSpec's MCP server) |
 | `tools` | `preview`, `failing` (Settings > Tools & Updates pretends to run a command that fails) |
 | `actor` | Name used by the Focus view (`me`) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |

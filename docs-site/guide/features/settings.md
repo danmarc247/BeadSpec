@@ -21,6 +21,10 @@ Both are enabled by default. If the corresponding binary is not found, BeadSpec 
 |---|---|
 | Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off by default. See [MCP server](/guide/mcp-server) |
 
+## Agents & Environments
+
+**Coding agents** sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with your issues and plans. See [Coding agents](/guide/coding-agents).
+
 ## Binary Paths
 
 Override the path BeadSpec uses to find each CLI tool. Leave blank to use auto-detection from `PATH`.
