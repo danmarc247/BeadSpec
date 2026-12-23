@@ -17,12 +17,14 @@ import {
 } from '../../lib/filterParser'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useGroupConfig } from '../../hooks/useGroupConfig'
-import { useWorkspaceContext } from '../../hooks/useProject'
+import { useActiveProject, useWorkspaceContext } from '../../hooks/useProject'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import type { Task } from '../../bindings'
 import { PRIORITIES, priorityLabel } from '../../lib/priority'
 import { statusLabel, statusesInUse } from '../../lib/status'
+import { shortcutLabel } from '../../lib/shortcuts'
+import { openNewIssue } from '../../stores/newIssue'
 import type { TaskView } from '../../lib/taskView'
 
 // ─── Structural label prefixes excluded from grouping sub-menu ────────────────
@@ -279,6 +281,7 @@ interface FilterBarProps {
 }
 
 export function FilterBar({ view }: FilterBarProps) {
+  const project = useActiveProject()
   const { state, setState } = useAppState()
   const { filters: activeFilters, candidates, projectTasks, visible } = view
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -398,6 +401,9 @@ export function FilterBar({ view }: FilterBarProps) {
             className="min-w-0 flex-1 bg-transparent text-xs text-(--color-fg) placeholder:text-(--color-fg-subtle) outline-none"
           />
         </div>
+        <IconButton label="New issue" shortcut={shortcutLabel('newIssue')} data-tour="new-issue-button" onClick={() => openNewIssue(project)}>
+          <Icon name="Plus" size="sm" />
+        </IconButton>
       </div>
 
       {/* Row B: Dropdowns + Clear */}

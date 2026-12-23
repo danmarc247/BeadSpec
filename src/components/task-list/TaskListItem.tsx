@@ -65,7 +65,7 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
       data-issue-row={task.id}
       aria-current={isActive || undefined}
       className={[
-        'relative flex w-full h-full justify-start rounded-none border-0 border-b border-(--color-border) pl-4 pr-3 text-left font-normal transition-colors overflow-hidden',
+        'relative flex w-full h-full justify-start rounded-none border-0 border-b border-(--color-border) pl-8 pr-3 text-left font-normal transition-colors overflow-hidden',
         isActive
           ? 'bg-(--color-accent-subtle) text-(--color-fg) hover:bg-(--color-accent-subtle)'
           : isSelected

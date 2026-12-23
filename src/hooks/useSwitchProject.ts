@@ -2,8 +2,10 @@ import { useCallback } from 'react'
 import { commands } from '../ipc'
 import type { ProjectMeta } from '../bindings'
 import { useAppState } from '../contexts/HashStateContext'
+import { whenProjectIsIdle } from '../lib/changeRunner'
 import { DEFAULT_FILTERS } from '../lib/hashState'
 import { hasUnsavedDescriptions } from '../stores/descriptionDrafts'
+import { useSelection } from '../stores/selection'
 import { useWorkspaceStore } from '../stores/workspace'
 import { writeGroupBy } from '../stores/layoutStore'
 import { useNavigationHistory } from './useNavigationHistory'
@@ -23,6 +25,13 @@ export function connectError(e: unknown): Error {
     return new Error(`Cannot connect to Dolt: ${e.slice('connection_failed:'.length)}`)
   }
   return new Error(e)
+}
+
+/** Close the connection of a project that was left, once its running changes are done. */
+async function releaseProject(project: string) {
+  await whenProjectIsIdle(project)
+  // The user may have come back in the meantime.
+  if (useProjectStore.getState().activeProject !== project) await commands.disconnectProject(project)
 }
 
 /**
@@ -68,8 +77,8 @@ export function useSwitchProject() {
       useWorkspaceStore.getState().resetAll()
       useNavigationHistory.getState().clear()
       writeGroupBy(null)
-      // Release the previous project's pool; fire-and-forget
-      if (previous && previous !== meta.project_path) void commands.disconnectProject(previous)
+      useSelection.getState().clear()
+      if (previous && previous !== meta.project_path) void releaseProject(previous)
       return meta
     } catch (e) {
       console.error('Failed to connect:', e)

@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
-import { commands, unwrap } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
-import { useTaskEdit } from '../../hooks/useTaskEdit'
+import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { Tooltip } from '../ui/Tooltip'
 import { Button } from '../ui/Button'
 
@@ -14,7 +13,7 @@ export function AssigneePicker({ task, project }: Props) {
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(task.assignee ?? '')
   const inputRef = useRef<HTMLInputElement>(null)
-  const editTask = useTaskEdit(project, task.id)
+  const { apply } = useIssueChanges()
 
   useEffect(() => {
     setValue(task.assignee ?? '')
@@ -28,16 +27,10 @@ export function AssigneePicker({ task, project }: Props) {
   }, [editing])
 
   const save = async () => {
-    const trimmed = value.trim()
-    const newAssignee = trimmed || null
-    if (newAssignee === task.assignee) {
-      setEditing(false)
-      return
-    }
-
+    const assignee = value.trim() || null
     setEditing(false)
-    const saved = await editTask('assignee', () => ({ assignee: newAssignee }), () =>
-      unwrap(commands.updateTaskField(project, task.id, 'assignee', trimmed)))
+    if (assignee === (task.assignee || null)) return
+    const saved = await apply(project, [task], { kind: 'assignee', assignee })
     if (!saved) setValue(task.assignee ?? '')
   }
 

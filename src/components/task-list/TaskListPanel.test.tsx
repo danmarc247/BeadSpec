@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { HARBOR, click, closeApp, detailOf, find, focus, press, renderApp, row, rowIds, settle, text, type } from '../../test/app'
-import type { Task } from '../../bindings'
+import { HARBOR, click, closeApp, find, focus, press, renderApp, row, rowIds, settle, text, type } from '../../test/app'
+import { changeableIssues } from '../../test/issues'
 
 afterEach(closeApp)
 
@@ -64,7 +64,7 @@ describe('states', () => {
     await renderApp({ tasks: [] })
     expect(panel().textContent).toContain('No issues yet')
     expect(panel().textContent).toContain('Ctrl+Shift+N')
-    expect(panel().textContent).toContain('bd create')
+    expect(panel().textContent).toContain('New issue')
   })
 
   it('offers to clear filters that match nothing', async () => {
@@ -209,15 +209,9 @@ describe('rows', () => {
   })
 
   it('and tabs show a new title, label or priority at once', async () => {
-    let tasks: Task[] = HARBOR.tasks
-    const change = (patch: Partial<Task>) => { tasks = tasks.map(t => t.id === 'harbor-yrh' ? { ...t, ...patch } : t) }
+    const issues = changeableIssues()
     await renderApp({
-      handlers: {
-        list_tasks: () => ({ tasks, total_count: tasks.length }),
-        get_task: ({ issueId }) => detailOf(tasks.find(t => t.id === issueId)!),
-        update_task_field: ({ field, value }) => change({ [String(field)]: field === 'priority' ? Number(value) : value }),
-        add_label: ({ label }) => change({ labels: [String(label)] }),
-      },
+      handlers: { ...issues.handlers, update_task_field: ({ issueId, field, value }) => issues.set(String(issueId), { [String(field)]: value }) },
     })
     await click(row('harbor-yrh'))
     const tab = () => document.querySelector('[role=tab][aria-selected=true]')!

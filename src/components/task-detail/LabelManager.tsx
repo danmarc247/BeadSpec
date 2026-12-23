@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
-import { commands, unwrap } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
-import { useTaskEdit } from '../../hooks/useTaskEdit'
+import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
@@ -18,7 +17,7 @@ export function LabelManager({ task, project }: Props) {
   const [editing, setEditing] = useState(false)
   const [newLabel, setNewLabel] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const editTask = useTaskEdit(project, task.id)
+  const { apply } = useIssueChanges()
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
   const displayedLabels = enableGitCodeViews
     ? (task.labels ?? [])
@@ -30,9 +29,7 @@ export function LabelManager({ task, project }: Props) {
     }
   }, [adding])
 
-  const removeLabel = (label: string) =>
-    editTask('labels', old => ({ labels: old.labels.filter(l => l !== label) }), () =>
-      unwrap(commands.removeLabel(project, task.id, label)))
+  const removeLabel = (label: string) => apply(project, [task], { kind: 'remove_label', label })
 
   const addLabel = async () => {
     const trimmed = newLabel.trim()
@@ -49,8 +46,7 @@ export function LabelManager({ task, project }: Props) {
 
     setAdding(false)
     setNewLabel('')
-    await editTask('labels', old => ({ labels: [...old.labels, trimmed] }), () =>
-      unwrap(commands.addLabel(project, task.id, trimmed)))
+    await apply(project, [task], { kind: 'add_label', label: trimmed })
   }
 
   const cancelAdd = () => {

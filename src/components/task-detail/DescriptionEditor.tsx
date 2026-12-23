@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   draftKey, editDraft, getDraft, isDirty, restoreDraft, saveDraft, setDraft, startDraft, useDescriptionDrafts,
@@ -7,11 +7,9 @@ import {
 import { formatCombo, isMac } from '../../lib/shortcuts'
 import { MarkdownView } from '../markdown/MarkdownView'
 import { Button } from '../ui/Button'
-import { Icon, type IconName } from '../ui/Icon'
-import { IconButton } from '../ui/IconButton'
+import { Icon } from '../ui/Icon'
 import { useToast } from '../ui/useToast'
-import { applyTextareaValue, formatSelection, toTextareaValue, type MarkdownFormat, type TextEdit } from './markdownEdits'
-import { TaskPickerModal } from './TaskPickerModal'
+import { keepFocus, MarkdownField } from './MarkdownField'
 
 interface Props {
   taskId: string
@@ -126,18 +124,8 @@ function statusText(draft: DescriptionDraft | undefined, justSaved: boolean) {
   return justSaved ? 'Saved' : ''
 }
 
-const FORMATS: Array<{ format: MarkdownFormat; label: string; icon: IconName }> = [
-  { format: 'heading', label: 'Heading', icon: 'Heading' },
-  { format: 'checklist', label: 'Checklist', icon: 'ListChecks' },
-  { format: 'quote', label: 'Quote', icon: 'Quote' },
-  { format: 'code', label: 'Code block', icon: 'Code' },
-]
-
 /** The summary of a symbol belongs to the preview, although it is rendered outside of it. */
 const isMentionPopover = (target: EventTarget | null) => target instanceof Element && target.closest('[data-mention-popover]') !== null
-
-/** Keeps the caret in the text area when a button is clicked. Some webviews would otherwise report a blur and save. */
-const keepFocus = (event: MouseEvent) => event.preventDefault()
 
 interface DraftEditorProps {
   draft: DescriptionDraft
@@ -153,35 +141,8 @@ interface DraftEditorProps {
 }
 
 function DraftEditor({ draft, latest, project, focusOnOpen, onChange, onSave, onDiscard, onOverwrite, onOpenImpact }: DraftEditorProps) {
-  const [preview, setPreview] = useState(false)
-  const [pickingIssue, setPickingIssue] = useState(false)
-  const [pickedIssue, setPickedIssue] = useState<string | null>(null)
-  const field = useRef<HTMLTextAreaElement>(null)
-  const previewButton = useRef<HTMLButtonElement>(null)
-
   const saving = draft.status === 'saving'
   const conflict = !saving && isDirty(draft) && latest !== draft.base
-
-  useEffect(() => {
-    if (focusOnOpen) field.current?.focus()
-  }, [focusOnOpen])
-
-  useLayoutEffect(() => {
-    const el = field.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight + 2}px`
-  }, [draft.text, preview])
-
-  // The picker traps focus while it is open, so its result is inserted after it has closed.
-  // An empty result means that it was cancelled: only return to the text.
-  useEffect(() => {
-    if (pickingIssue || pickedIssue === null || !field.current) return
-    const { selectionStart, selectionEnd } = field.current
-    if (pickedIssue) replaceRange(field.current, { start: selectionStart, end: selectionEnd, text: pickedIssue })
-    else field.current.focus()
-    setPickedIssue(null)
-  }, [pickingIssue, pickedIssue])
 
   const handleKeys = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return
@@ -197,23 +158,11 @@ function DraftEditor({ draft, latest, project, focusOnOpen, onChange, onSave, on
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     const next = event.relatedTarget
-    if (pickingIssue || event.currentTarget.contains(next) || isMentionPopover(next)) return
+    if (event.currentTarget.contains(next) || isMentionPopover(next)) return
     // A failed save or a conflict needs a decision from the user.
     if (draft.status === 'failed' || conflict) return
     // When only the window lost focus, the field is still the active element: save, and keep editing.
     onSave(document.activeElement !== event.target)
-  }
-
-  const togglePreview = () => {
-    // Move focus first: the text area is about to be removed.
-    previewButton.current?.focus()
-    setPreview(!preview)
-    if (preview) requestAnimationFrame(() => field.current?.focus())
-  }
-
-  const applyFormat = (format: MarkdownFormat) => {
-    const el = field.current
-    if (el) replaceRange(el, formatSelection(el.value, el.selectionStart, el.selectionEnd, format))
   }
 
   return (
@@ -235,57 +184,24 @@ function DraftEditor({ draft, latest, project, focusOnOpen, onChange, onSave, on
           </details>
         </Notice>
       )}
-      <div className="flex flex-wrap items-center gap-1 rounded-t-lg border border-(--color-border-strong) bg-(--color-surface) px-1.5 py-1">
-        {FORMATS.map(({ format, label, icon }) => (
-          <IconButton key={format} type="button" label={label} disabled={preview} onMouseDown={keepFocus} onClick={() => applyFormat(format)} className={TOOL_CLASS}>
-            <Icon name={icon} size="sm" />
-          </IconButton>
-        ))}
-        <IconButton type="button" label="Link an issue" disabled={preview} onMouseDown={keepFocus} onClick={() => setPickingIssue(true)} className={TOOL_CLASS}>
-          <Icon name="Link" size="sm" />
-        </IconButton>
-        <Button ref={previewButton} variant="ghost" size="xs" aria-pressed={preview} onMouseDown={keepFocus} onClick={togglePreview} onKeyDown={handleKeys} className="ml-auto">
-          Preview
-        </Button>
+      <MarkdownField
+        label="Description, markdown source"
+        value={draft.text}
+        onChange={onChange}
+        project={project}
+        placeholder="Describe the issue in markdown"
+        focusOnOpen={focusOnOpen}
+        onKeyDown={handleKeys}
+        onOpenImpact={onOpenImpact}
+      >
         <Button variant="ghost" size="xs" onMouseDown={keepFocus} onClick={onDiscard} disabled={saving}>Cancel</Button>
         <Button variant="primary" size="xs" onMouseDown={keepFocus} onClick={() => onSave(true)} disabled={conflict} loading={saving}>Save</Button>
-      </div>
-
-      {preview ? (
-        <div tabIndex={-1} className="min-h-24 rounded-b-lg border border-t-0 border-(--color-border-strong) p-3 outline-none">
-          {draft.text.trim() ? <MarkdownView source={draft.text} project={project} onOpenImpact={onOpenImpact} /> : <p className="text-sm text-(--color-fg-muted)">Nothing to preview</p>}
-        </div>
-      ) : (
-        <textarea
-          ref={field}
-          aria-label="Description, markdown source"
-          value={toTextareaValue(draft.text)}
-          onChange={event => onChange(applyTextareaValue(draft.text, event.target.value))}
-          onKeyDown={handleKeys}
-          placeholder="Describe the issue in markdown"
-          className="block max-h-[60vh] min-h-24 w-full resize-none overflow-y-auto rounded-b-lg border border-t-0 border-(--color-border-control) bg-(--color-bg) p-3 font-mono text-xs leading-relaxed text-(--color-fg) placeholder:text-(--color-fg-subtle)"
-        />
-      )}
+      </MarkdownField>
 
       <p className="mt-1.5 text-xs text-(--color-fg-muted)">Markdown. {formatCombo('mod+enter', isMac())} saves, Esc cancels.</p>
-
-      {pickingIssue && (
-        <TaskPickerModal
-          onClose={() => {
-            setPickedIssue('')
-            setPickingIssue(false)
-          }}
-          onSelect={issue => {
-            setPickedIssue(`[${issue.id}: ${issue.title}]`)
-            setPickingIssue(false)
-          }}
-        />
-      )}
     </div>
   )
 }
-
-const TOOL_CLASS = 'inline-flex h-7 w-7 items-center justify-center rounded-md text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg) disabled:opacity-40'
 
 function Notice({ message, children }: { message: string; children: React.ReactNode }) {
   return (
@@ -295,13 +211,4 @@ function Notice({ message, children }: { message: string; children: React.ReactN
       {children}
     </div>
   )
-}
-
-/** Replaces text as if it had been typed, so that the browser's undo keeps working. */
-function replaceRange(field: HTMLTextAreaElement, { start, end, text }: TextEdit) {
-  field.focus()
-  field.setSelectionRange(start, end)
-  if (document.execCommand?.('insertText', false, text)) return
-  field.setRangeText(text, start, end, 'end')
-  field.dispatchEvent(new Event('input', { bubbles: true }))
 }
