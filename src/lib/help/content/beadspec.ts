@@ -107,6 +107,17 @@ Doctor needs a project that uses a Dolt server. For a project with an embedded d
       related: ['beadspec.live', 'beadspec.not-updating'],
     },
     {
+      id: 'beadspec.tracker',
+      kind: 'explain',
+      title: 'Issues in Linear, Jira, GitHub or GitLab',
+      text: `Shows which bead belongs to which issue in the tracker of your team, what is missing on either side, and what differs. It is optional: switch it on with **Issue tracker** in Settings. **None** is a full choice.
+
+BeadSpec only reads. It asks the tracker when you select **Read**, never by itself, and it changes neither beads nor issues.
+
+It needs a token that may read issues. BeadSpec keeps the token in memory until you close the app and never saves it.`,
+      keywords: ['linear', 'jira', 'github', 'gitlab', 'mapping', 'external', 'token', 'sync'],
+    },
+    {
       id: 'beadspec.memory',
       kind: 'explain',
       title: 'Memory: notes that agents keep',

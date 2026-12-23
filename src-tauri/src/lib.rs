@@ -18,6 +18,7 @@ pub mod settings;
 mod ssh;
 pub mod tools;
 pub mod traceability;
+pub mod trackers;
 pub mod tray;
 pub(crate) mod wsl;
 
@@ -129,6 +130,12 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::traceability::get_commit_files,
         commands::traceability::get_commit_file_patch,
         commands::traceability::get_pull_request_diff,
+        commands::trackers::inspect_tracker_connection,
+        commands::trackers::save_tracker_token,
+        commands::trackers::forget_tracker_token,
+        commands::trackers::list_tracker_beads,
+        commands::trackers::read_tracker_issues,
+        commands::trackers::stop_tracker_reading,
         commands::gitnexus::get_gitnexus_status,
         commands::gitnexus::run_gitnexus_analyze,
         commands::gitnexus::list_gitnexus_processes,
@@ -218,6 +225,7 @@ pub fn run() {
         .manage(app_state.clone())
         .manage(settings_state.clone())
         .manage(Arc::new(gascity::GasCity::default()))
+        .manage(trackers::TrackerCredentials::default())
         .manage(follow::window::Follow::default())
         .setup(move |app| {
             builder.mount_events(app);

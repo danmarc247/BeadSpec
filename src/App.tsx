@@ -15,6 +15,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { RecoveryDialog } from './components/recovery/RecoveryDialog'
 import { ConnectingOverlay } from './components/ConnectingOverlay'
 import { SettingsProvider } from './contexts/SettingsContext'
+import { TrackerSetup } from './components/trackers/TrackerSetup'
 import { SettingsDialog } from './components/settings/SettingsDialog'
 import { TestDataBadge } from './components/TestDataBadge'
 import { AppTooltipProvider } from './components/ui/Tooltip'
@@ -51,6 +52,7 @@ export default function App() {
             <ConnectingOverlay />
             <RecoveryDialog />
             <SettingsDialog />
+            <TrackerSetup />
             <TestDataBadge />
           </DensityProvider>
         </HashStateProvider>

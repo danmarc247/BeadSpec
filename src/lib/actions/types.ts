@@ -7,7 +7,7 @@ import type { SettingsPageId } from '../../components/settings/pages'
 import type { IssueChange } from '../../bindings'
 import type { ProjectRef } from '../../stores/changeHistory'
 
-export type ModuleId = 'openspec' | 'gascity' | 'git' | 'ruflo'
+export type ModuleId = 'openspec' | 'gascity' | 'git' | 'ruflo' | 'tracker'
 export type Audience = 'manager' | 'developer'
 
 /**

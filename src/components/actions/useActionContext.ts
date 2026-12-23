@@ -154,7 +154,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
     return {
       project: project ? projectRef(project) : null,
       hasBeads,
-      modules: { openspec, gascity, git, ruflo: views.some(view => view.id === 'memory') },
+      modules: { openspec, gascity, git, ruflo: views.some(view => view.id === 'memory'), tracker: views.some(view => view.id === 'tracker') },
       audience: role,
       actor,
       views,

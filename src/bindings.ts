@@ -148,6 +148,16 @@ export const commands = {
 	getCommitFiles: (projectPath: string, commit: string) => typedError<CommitFiles, TraceError>(__TAURI_INVOKE("get_commit_files", { projectPath, commit })),
 	getCommitFilePatch: (projectPath: string, commit: string, path: string, oldPath: string | null) => typedError<FilePatch, TraceError>(__TAURI_INVOKE("get_commit_file_patch", { projectPath, commit, path, oldPath })),
 	getPullRequestDiff: (projectPath: string, number: number) => typedError<PullRequestDiff, TraceError>(__TAURI_INVOKE("get_pull_request_diff", { projectPath, number })),
+	inspectTrackerConnection: (connection: TrackerConnection) => typedError<TrackerConnectionInfo, TrackerError>(__TAURI_INVOKE("inspect_tracker_connection", { connection })),
+	/**  Keeps the token in memory until the app closes. */
+	saveTrackerToken: (connection: TrackerConnection, token: string) => typedError<TrackerConnectionInfo, TrackerError>(__TAURI_INVOKE("save_tracker_token", { connection, token })),
+	forgetTrackerToken: (connection: TrackerConnection) => typedError<TrackerConnectionInfo, TrackerError>(__TAURI_INVOKE("forget_tracker_token", { connection })),
+	/**  The beads of a project and the outside issues they name. Does not contact the tracker. */
+	listTrackerBeads: (projectPath: string, connection: TrackerConnection) => typedError<TrackerBead[], string>(__TAURI_INVOKE("list_tracker_beads", { projectPath, connection })),
+	/**  Asks the tracker for its issues, once. */
+	readTrackerIssues: (connection: TrackerConnection) => typedError<TrackerReading, TrackerError>(__TAURI_INVOKE("read_tracker_issues", { connection })),
+	/**  Ends a reading of these issues, if there is one. */
+	stopTrackerReading: (connection: TrackerConnection) => typedError<null, TrackerError>(__TAURI_INVOKE("stop_tracker_reading", { connection })),
 	getGitnexusStatus: (projectPath: string) => typedError<GitnexusStatus, GitnexusError>(__TAURI_INVOKE("get_gitnexus_status", { projectPath })),
 	/**
 	 *  Start indexing in the background. `gitnexus_analyze_progress` events report
@@ -826,6 +836,10 @@ export type ConvoyRow = {
 	updated_at: string | null,
 };
 
+export type CredentialSource = 
+/**  Entered in the app, and forgotten when it closes. */
+"session" | "environment";
+
 export type DayCount = {
 	day: number,
 	added: number,
@@ -1237,6 +1251,33 @@ export type OrphanInfo = {
 	data_dir: string,
 	safety: SafetyDecision,
 };
+
+/**  An issue as the tracker shows it. All texts come from outside and are not trusted. */
+export type OutsideIssue = {
+	/**  `HAR-42` in Linear and Jira, `#112` in GitHub and GitLab. */
+	key: string,
+	title: string,
+	state: OutsideState,
+	/**  The name of the state in the tracker, such as "In Review". */
+	state_name: string,
+	/**  On the scale of Beads, 0 to 4. None if the tracker has none for this issue. */
+	priority: number | null,
+	assignee: string | null,
+	labels: string[],
+	/**  RFC 3339, or empty. */
+	updated_at: string,
+	/**  Web page of the issue. None unless it is on the host of the tracker. */
+	url: string | null,
+};
+
+export type OutsideLink = { kind: "none" } | 
+/**  An issue of the connected project, with the key it has in `OutsideIssue`. */
+{ kind: "issue"; key: string } | 
+/**  Something that is not an issue of the connected project. */
+{ kind: "elsewhere" };
+
+/**  What all trackers can say about progress. */
+export type OutsideState = "open" | "in_progress" | "closed";
 
 export type PieceKind = "plan" | "group";
 
@@ -1876,6 +1917,79 @@ export type TraceErrorKind = "not_a_repository" | "git_missing" |
 export type TraceSubject = { kind: "issue"; id: string } | 
 /**  `name` is the folder; an archived one starts with a date that `slug` does not have. */
 { kind: "change"; name: string; slug: string };
+
+/**  A bead with what it says about an outside issue. */
+export type TrackerBead = {
+	id: string,
+	title: string,
+	status: string,
+	priority: number,
+	task_type: string,
+	updated_at: string,
+	/**  The OpenSpec changes it belongs to. */
+	changes: string[],
+	external_ref: string | null,
+	link: OutsideLink,
+};
+
+/**  The settings of one project. A token is never part of them. */
+export type TrackerConnection = {
+	kind: TrackerKind,
+	/**  Empty for the usual address of the service. */
+	address: string,
+	/**  The key of a Linear team or Jira project, or the path of a GitHub or GitLab project. */
+	project: string,
+	/**  Jira Cloud only: the email address of the account. Empty for Jira Data Center. */
+	account: string,
+};
+
+/**  What the settings mean, without contacting the tracker. */
+export type TrackerConnectionInfo = {
+	/**  The settings as they are used, with the usual address filled in. */
+	connection: TrackerConnection,
+	/**  The only host that gets the token. */
+	host: string,
+	/**  Where the token comes from. None if there is none. */
+	credential: CredentialSource | null,
+	/**  The environment variable that can hold the token. */
+	token_variable: string,
+};
+
+/**
+ *  `message` is a sentence for the user. Neither field ever holds text from the tracker,
+ *  because an answer can repeat the credential that was sent.
+ */
+export type TrackerError = {
+	kind: TrackerErrorKind,
+	message: string,
+	detail: string | null,
+	/**  When the tracker allows requests again, if it said so. */
+	retry_after_seconds: number | null,
+};
+
+export type TrackerErrorKind = 
+/**  Something in the settings cannot be right. No request was sent. */
+"invalid" | "no_token" | "wrong_token" | "no_access" | "not_found" | "offline" | "timed_out" | "rate_limited" | 
+/**  The tracker has a problem of its own. */
+"unavailable" | "too_large" | 
+/**  The answer is not what this tracker sends. */
+"unexpected" | 
+/**  Nobody wants the answer any more. */
+"stopped";
+
+export type TrackerKind = "linear" | "jira" | "github" | "gitlab";
+
+export type TrackerReading = {
+	issues: OutsideIssue[],
+	/**  Keys of pull requests. GitHub counts them together with the issues, so a bead can name one. */
+	pull_requests: string[],
+	/**  When the reading ended, RFC 3339. */
+	read_at: string,
+	/**  The tracker has more issues than were read. The least recently changed are missing. */
+	capped: boolean,
+	/**  Number of requests, all of which only read. */
+	requests: number,
+};
 
 export type Transport = "http" | "cli";
 
