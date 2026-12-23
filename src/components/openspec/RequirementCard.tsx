@@ -54,11 +54,11 @@ export const RequirementCard = memo(function RequirementCard({
       aria-current={isSelected || undefined}
       onClick={() => onSelect(item.key)}
       className={cn(
-        'rounded-xl border bg-(--color-surface) transition-shadow',
-        isSelected ? 'border-(--color-accent) shadow-[0_0_0_1px_var(--color-accent)]' : 'border-(--color-border)',
+        '@container rounded-xl border bg-(--color-surface) transition-shadow',
+        isSelected ? 'border-(--color-accent) ring-1 ring-(--color-accent)' : 'border-(--color-border)',
       )}
     >
-      <header className="flex flex-wrap items-start gap-3 px-4 pt-4 sm:px-5">
+      <header className="flex flex-wrap items-start gap-3 px-4 pt-4 @sm:px-5">
         <StateIcon state={state} className="mt-1.5" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs text-(--color-fg-subtle)">
@@ -82,7 +82,7 @@ export const RequirementCard = memo(function RequirementCard({
         )}
       </header>
 
-      <div className="space-y-3 px-4 pb-4 pt-3 sm:px-5 sm:pl-12">
+      <div className="space-y-3 px-4 pb-4 pt-3 @sm:px-5 @sm:pl-12">
         {state === 'changed' && acceptance && (
           <Notice tone="warning">The text changed since you accepted it {formatRelative(acceptance.at * 1000)}.</Notice>
         )}

@@ -19,7 +19,7 @@ export const isRemote = (project: string) => project.startsWith('ssh://')
 /** Reload everything that comes from the project's openspec folder. */
 export const invalidateSpecs = (client: QueryClient, project: string) => client.invalidateQueries({
   predicate: ({ queryKey: [family, owner] }) =>
-    owner === project && ['spec-change', 'spec-plan', 'spec-list', 'openspec-progress'].includes(String(family)),
+    owner === project && ['spec-change', 'spec-plan', 'spec-list', 'openspec-changes', 'openspec-progress'].includes(String(family)),
 })
 
 /** Follows edits by agents, editors and other windows. */

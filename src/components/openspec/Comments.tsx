@@ -41,7 +41,7 @@ export function DraftForm({ id, label, placeholder, saveLabel, onSave, className
   }
 
   return (
-    <div className="space-y-2">
+    <div className="@container space-y-2">
       <textarea
         ref={field}
         aria-label={label}
@@ -71,7 +71,7 @@ export function DraftForm({ id, label, placeholder, saveLabel, onSave, className
       <div className="flex items-center gap-2">
         <Button variant="primary" size="xs" loading={saving} disabled={!canSave} onClick={() => void save()}>{saveLabel}</Button>
         <Button variant="ghost" size="xs" disabled={saving} onClick={() => removeDraft(id)}>Cancel</Button>
-        <span className="ml-auto hidden items-center gap-1 text-xs text-(--color-fg-subtle) sm:flex"><Key>Ctrl</Key><Key>Enter</Key> saves</span>
+        <span className="ml-auto hidden items-center gap-1 text-xs text-(--color-fg-subtle) @sm:flex"><Key>Ctrl</Key><Key>Enter</Key> saves</span>
       </div>
     </div>
   )

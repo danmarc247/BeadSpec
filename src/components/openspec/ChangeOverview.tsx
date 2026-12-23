@@ -62,8 +62,8 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
   const documents = source!.documents.map(({ path }) => path.slice(folder.length))
 
   return (
-    <div data-tour="openspec-change-overview" className="h-full overflow-y-auto">
-      <div className="mx-auto grid max-w-5xl gap-x-10 gap-y-8 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
+    <div data-tour="openspec-change-overview" className="@container h-full overflow-y-auto">
+      <div className="mx-auto grid max-w-5xl gap-x-10 gap-y-8 px-4 py-5 @sm:px-6 @sm:py-6 @4xl:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0 space-y-8">
           {plan.isPending && <Skeleton className="h-24 w-full rounded-xl" />}
           {plan.error && (

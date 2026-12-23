@@ -24,7 +24,7 @@ const TONE_TEXT: Record<Tone, string> = {
 
 export function Chip({ tone = 'neutral', className, children }: { tone?: Tone; className?: string; children: ReactNode }) {
   return (
-    <span className={cn('inline-flex flex-shrink-0 items-center gap-1 rounded border px-1.5 py-px text-[11px] font-medium leading-4 text-(--color-fg)', TONES[tone], className)}>
+    <span className={cn('inline-flex flex-shrink-0 items-center gap-1 rounded border px-1.5 py-px text-2xs font-medium leading-4 text-(--color-fg)', TONES[tone], className)}>
       {children}
     </span>
   )
@@ -98,7 +98,7 @@ export function ProgressBar({ value, max, label, className }: { value: number; m
 }
 
 export const Key = ({ children }: { children: ReactNode }) => (
-  <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-(--color-border-strong) bg-(--color-surface-hi) px-1 font-mono text-[11px] leading-none text-(--color-fg)">
+  <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-(--color-border-strong) bg-(--color-surface-hi) px-1 font-mono text-2xs leading-none text-(--color-fg)">
     {children}
   </kbd>
 )

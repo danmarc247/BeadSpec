@@ -43,7 +43,7 @@ function Steps({ lines }: { lines: DiffLine[] }) {
     <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-3 gap-y-1">
       {lines.map(({ line, runs }, i) => (
         <div key={i} className="contents">
-          <span className="pt-[3px] text-right text-[11px] font-semibold uppercase leading-4 tracking-wide text-(--color-fg-subtle)">
+          <span className="pt-[3px] text-right text-2xs font-semibold uppercase leading-4 tracking-wide text-(--color-fg-subtle)">
             {line.keyword}
           </span>
           <span className="min-w-0 break-words">{runs.map((run, j) => <Run key={j} run={run} />)}</span>

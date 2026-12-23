@@ -169,10 +169,10 @@ export function RequirementReview({ project, review, validation, actions, canEdi
   }
 
   return (
-    <div data-tour="openspec-requirement-review" className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-(--color-border) px-4 py-2.5 sm:px-5">
+    <div data-tour="openspec-requirement-review" className="@container flex h-full min-h-0 flex-col">
+      <div className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-(--color-border) px-4 py-2.5 @sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <ProgressBar value={progress.accepted} max={progress.total} label="Accepted requirements" className="w-24 sm:w-28" />
+          <ProgressBar value={progress.accepted} max={progress.total} label="Accepted requirements" className="w-24 @sm:w-28" />
           <span role="status" className="text-sm text-(--color-fg)">{progress.accepted} of {progress.total} accepted</span>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -194,7 +194,7 @@ export function RequirementReview({ project, review, validation, actions, canEdi
       <ViewFilterBar view={filterView} />
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Outline" className="hidden w-72 flex-shrink-0 border-r border-(--color-border) lg:block">
+        <nav aria-label="Outline" className="hidden w-72 flex-shrink-0 border-r border-(--color-border) @3xl:block">
           <VirtualList
             ref={outline}
             label="Outline"
@@ -242,7 +242,7 @@ export function RequirementReview({ project, review, validation, actions, canEdi
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {(otherIssues.length > 0 || orphans.length > 0 || change.capabilities.some(c => c.problems.length > 0)) && (
-            <details className="flex-shrink-0 border-b border-(--color-border) px-4 py-2 text-sm sm:px-5">
+            <details className="flex-shrink-0 border-b border-(--color-border) px-4 py-2 text-sm @sm:px-5">
               <summary className="cursor-pointer text-(--color-fg-muted)">Notes on the whole change</summary>
               <div className="max-h-64 space-y-2 overflow-y-auto py-2">
                 {otherIssues.map((issue, i) => <IssueNotice key={i} issue={issue} />)}
@@ -261,7 +261,7 @@ export function RequirementReview({ project, review, validation, actions, canEdi
               initialIndex={selectedIndex}
               label="Requirements"
               className="min-h-0 flex-1"
-              itemClassName="px-4 sm:px-5"
+              itemClassName="px-4 @sm:px-5"
               gap={16}
               count={shown.length}
               estimate={index => estimateCard(shown[index])}
@@ -283,7 +283,7 @@ export function RequirementReview({ project, review, validation, actions, canEdi
         </div>
       </div>
 
-      <div role="note" aria-label="Keyboard shortcuts" className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-(--color-border) px-4 py-2 text-xs text-(--color-fg-muted) sm:px-5">
+      <div role="note" aria-label="Keyboard shortcuts" className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-(--color-border) px-4 py-2 text-xs text-(--color-fg-muted) @sm:px-5">
         {REVIEW_SHORTCUTS.filter(({ id }) => id !== 'edit' || canEdit).map(({ id, keys, label }) => (
           <span key={id} className="flex items-center gap-1.5">{keys.map(key => <Key key={key}>{key}</Key>)} {label}</span>
         ))}

@@ -50,15 +50,15 @@ export function SpecsBrowser({ project, selected, onNavigate }: {
   }
 
   return (
-    <div data-tour="openspec-specs-browser" className="flex h-full min-h-0 flex-col">
+    <div data-tour="openspec-specs-browser" className="@container flex h-full min-h-0 flex-col">
       <ViewFilterBar view={view} />
       {found.length === 0 ? (
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           <NoMatches view={view} />
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <div className="flex max-h-48 flex-shrink-0 flex-col border-b border-(--color-border) md:max-h-none md:w-72 md:border-b-0 md:border-r lg:w-80">
+        <div className="flex min-h-0 flex-1 flex-col @2xl:flex-row">
+          <div className="flex max-h-48 flex-shrink-0 flex-col border-b border-(--color-border) @2xl:max-h-none @2xl:w-72 @2xl:border-b-0 @2xl:border-r @5xl:w-80">
             <VirtualList
               ref={list} label="Specs" className="min-h-0 flex-1" itemClassName="px-2" count={found.length} estimate={() => 48} itemKey={i => found[i].id}
               render={i => {
@@ -120,13 +120,13 @@ function SpecDetail({ summary, query, onNavigate }: { summary: SpecSummary; quer
   )
   return (
     <VirtualList
-      label={`Requirements of ${id}`} className="min-h-0 min-w-0 flex-1" itemClassName="px-4 sm:px-6" gap={12}
+      label={`Requirements of ${id}`} className="min-h-0 min-w-0 flex-1" itemClassName="px-4 @sm:px-6" gap={12}
       count={requirements.length + 1} estimate={index => (index === 0 ? 160 : 180)} itemKey={index => (index === 0 ? 'header' : `${index} ${requirements[index - 1].name}`)}
       render={index => {
         if (index === 0) return <div className="mx-auto max-w-3xl">{header}</div>
         const requirement = requirements[index - 1]
         return (
-          <article className="mx-auto max-w-3xl rounded-xl border border-(--color-border) bg-(--color-surface) px-4 py-4 sm:px-5">
+          <article className="mx-auto max-w-3xl rounded-xl border border-(--color-border) bg-(--color-surface) px-4 py-4 @sm:px-5">
             <h3 className="mb-2 flex flex-wrap items-center gap-2 text-base font-semibold text-(--color-fg)">
               {requirement.name}
               {!requirement.recognised && <Chip tone="warning">Ignored by OpenSpec</Chip>}
