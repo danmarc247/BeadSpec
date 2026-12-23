@@ -75,13 +75,17 @@ describe('LiveModeToggle', () => {
     expect(fifteen.getAttribute('aria-checked')).toBe('false')
     expect(thirty.getAttribute('aria-checked')).toBe('false')
 
-    // ArrowDown moves focus from 5s -> 15s -> 30s.
+    // ArrowDown/ArrowRight move forward, ArrowUp/ArrowLeft move backward.
     await act(async () => { five.focus() })
     await press('ArrowDown')
     expect(document.activeElement).toBe(fifteen)
-    await press('ArrowDown')
+    await press('ArrowRight')
     expect(document.activeElement).toBe(thirty)
     await press('ArrowUp')
+    expect(document.activeElement).toBe(fifteen)
+    await press('ArrowLeft')
+    expect(document.activeElement).toBe(five)
+    await press('ArrowDown')
     expect(document.activeElement).toBe(fifteen)
 
     // Clicking selects 15s and closes the popover.

@@ -92,7 +92,9 @@ export function LiveModeToggle() {
     const index = items.indexOf(event.target as HTMLElement)
     const targetIndex = {
       ArrowDown: index + 1,
+      ArrowRight: index + 1,
       ArrowUp: index === -1 ? items.length - 1 : index - 1,
+      ArrowLeft: index === -1 ? items.length - 1 : index - 1,
       Home: 0,
       End: items.length - 1,
     }[event.key]

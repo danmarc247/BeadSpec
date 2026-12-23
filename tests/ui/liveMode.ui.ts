@@ -95,6 +95,7 @@ for (const theme of THEMES) {
       await page.keyboard.press('Enter')
       await expect(menu).toBeHidden()
       await expect(cadenceTrigger(page)).toHaveText('15s')
+      await expect(cadenceTrigger(page)).toBeFocused()
 
       // Persists ON state and 15s cadence across reload.
       await openDemo({ theme })
