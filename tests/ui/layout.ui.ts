@@ -113,3 +113,45 @@ test('an issue filed by a worker names the worker once', async ({ page, openDemo
   await page.getByRole('dialog').getByRole('button', { name: 'Close settings' }).click()
   await expect(row.getByText('audit', { exact: true })).toHaveCount(1)
 })
+
+for (const width of [1024, 1280, 1440]) {
+  test(`the counts in the top bar stay clear of their neighbours at ${width} px`, async ({ page, openDemo }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await openDemo({ issues: 3000, gitnexus: 'stale' })
+    const total = page.getByRole('button', { name: /Clear all filters$/ })
+    await expect(total).toContainText('30')
+    const decisions = page.getByRole('button', { name: '2 decisions' })
+    await expect(decisions).toBeVisible()
+    const counts = page.locator('[data-tour="issue-counts"]').getByRole('button')
+    const other = await box(decisions)
+    const overlapping = (await counts.all()).map(async count => {
+      const { x, y, width: size, height } = await box(count)
+      return x < other.x + other.width && other.x < x + size && y < other.y + other.height && other.y < y + height
+    })
+    expect(await Promise.all(overlapping)).not.toContain(true)
+  })
+}
+
+test('all tabs of an issue are in reach in a split pane', async ({ page, openDemo }) => {
+  await openDemo()
+  await issueRow(page, ISSUE.title).click()
+  await workspaceTabs(page).click({ button: 'right' })
+  await page.getByRole('button', { name: 'Split Right' }).click()
+  await page.getByText('Where do you want to start?').click()
+  await issueRow(page, 'Berth reservations v2').click()
+  const lists = page.getByRole('tablist').filter({ has: page.getByRole('tab', { name: 'Dependencies' }) })
+  await expect(lists).toHaveCount(2)
+  const hidden = await lists.evaluateAll(all => all.flatMap(list => {
+    const { left, right } = list.getBoundingClientRect()
+    return [...list.querySelectorAll('[role="tab"]')]
+      .filter(tab => { const at = tab.getBoundingClientRect(); return at.left < left || at.right > right })
+      .map(tab => tab.textContent)
+  }))
+  expect(hidden).toEqual([])
+})
+
+test('a failed start says in words what is wrong', async ({ page, openDemo }) => {
+  await openDemo({ scenario: 'connect-error' })
+  await expect(page.getByText(/Dolt server is not running on port 3307/).first()).toBeVisible()
+  await expect(page.getByText(/server_not_running/)).toHaveCount(0)
+})

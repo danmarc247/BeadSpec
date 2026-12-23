@@ -39,7 +39,7 @@ export function KpiBar() {
   }
 
   return (
-    <div className="flex items-center gap-2 px-1">
+    <div data-tour="issue-counts" className="flex items-center gap-2 px-1">
       {/* Project total — click to reset all filters */}
       <Button
         variant="ghost"
