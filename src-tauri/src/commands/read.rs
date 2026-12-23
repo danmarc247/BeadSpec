@@ -535,6 +535,10 @@ pub async fn get_task_history(
 }
 
 #[cfg(test)]
+#[path = "read_cases_test.rs"]
+mod cases_test;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
