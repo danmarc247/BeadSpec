@@ -9,7 +9,6 @@ import { TauriSyncProvider } from './components/TauriSyncProvider'
 import { ActionKeys } from './components/actions/ActionKeys'
 import { CommandPalette } from './components/CommandPalette'
 import { AppInit } from './components/AppInit'
-import { TrayPopover } from './components/tray/TrayPopover'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { RecoveryDialog } from './components/recovery/RecoveryDialog'
 import { ConnectingOverlay } from './components/ConnectingOverlay'
@@ -67,7 +66,6 @@ export default function App() {
             </HelpDock>
             <FinishedWorkNotifier />
             <ToastContainer />
-            <TrayPopover />
             <CommandPalette />
             <ActionKeys />
             <ChangeDialog />

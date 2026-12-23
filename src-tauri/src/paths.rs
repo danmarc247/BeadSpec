@@ -63,19 +63,6 @@ where
     Some(base.join(APP_IDENTIFIER))
 }
 
-/// Return the current user's login name (`USER` on Unix, `USERNAME` on Windows).
-pub fn current_username() -> Option<String> {
-    current_username_from(|name| std::env::var(name).ok())
-}
-
-pub(crate) fn current_username_from<F>(get_env: F) -> Option<String>
-where
-    F: Fn(&str) -> Option<String>,
-{
-    let non_empty = |name: &str| get_env(name).filter(|value| !value.is_empty());
-    non_empty("USER").or_else(|| non_empty("USERNAME"))
-}
-
 /// Opaque identity of an existing file or directory on disk.
 ///
 /// Two paths with equal [`FileIdentity`] refer to the same underlying
@@ -186,29 +173,6 @@ mod tests {
         // Partial HOMEDRIVE without HOMEPATH must not produce a bogus path.
         assert_eq!(home_dir_from(lookup(&[("HOMEDRIVE", "C:")])), None);
         assert_eq!(home_dir_from(lookup(&[])), None);
-    }
-
-    #[test]
-    fn current_username_falls_back_to_windows_username() {
-        let map = |pairs: &[(&str, &str)]| {
-            let m: HashMap<String, String> = pairs
-                .iter()
-                .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
-                .collect();
-            move |k: &str| m.get(k).cloned()
-        };
-        assert_eq!(
-            current_username_from(map(&[("USERNAME", "alice")])),
-            Some("alice".into())
-        );
-        assert_eq!(
-            current_username_from(map(&[("USER", ""), ("USERNAME", "bob")])),
-            Some("bob".into())
-        );
-        assert_eq!(
-            current_username_from(map(&[("USER", "carol"), ("USERNAME", "bob")])),
-            Some("carol".into())
-        );
     }
 
     #[test]

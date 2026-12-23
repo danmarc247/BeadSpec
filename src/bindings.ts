@@ -79,32 +79,6 @@ export const commands = {
 	getTaskHistory: (projectPath: string, issueId: string) => typedError<HistoryEntry[], string>(__TAURI_INVOKE("get_task_history", { projectPath, issueId })),
 	searchTasks: (projectPath: string, query: string) => typedError<SearchResult[], string>(__TAURI_INVOKE("search_tasks", { projectPath, query })),
 	listWorkerFindings: (projectPath: string) => typedError<WorkerFinding[], string>(__TAURI_INVOKE("list_worker_findings", { projectPath })),
-	focusMainWindow: () => typedError<null, string>(__TAURI_INVOKE("focus_main_window")),
-	/**
-	 *  BEADSPEC-4g6 (18.2): Update the tray icon badge with the current open-task count.
-	 * 
-	 *  The frontend computes the count after each sync and calls this command.
-	 *  On macOS the count appears as menu-bar text beside the icon; on other
-	 *  platforms it is reflected in the tooltip.
-	 */
-	updateTrayBadge: (count: number) => typedError<null, string>(__TAURI_INVOKE("update_tray_badge", { count })),
-	/**
-	 *  BEADSPEC-ghp (18.5): Enable or disable launch-at-login.
-	 * 
-	 *  Actual OS-level autostart registration requires tauri-plugin-autostart,
-	 *  which is not yet in Cargo.toml. This stub stores the intent so the
-	 *  frontend preference round-trips correctly; wire up the plugin when added.
-	 * 
-	 *  TODO: integrate tauri-plugin-autostart when adding it to Cargo.toml.
-	 */
-	setStartAtLogin: (enabled: boolean) => typedError<null, string>(__TAURI_INVOKE("set_start_at_login", { enabled })),
-	/**
-	 *  BEADSPEC-ghp (18.5): Hide the main window so only the tray icon is visible.
-	 * 
-	 *  Called by the frontend when the user enables tray-only mode, and
-	 *  automatically at startup when `BEADS_TRAY_ONLY` env-var is set.
-	 */
-	launchToTray: () => typedError<null, string>(__TAURI_INVOKE("launch_to_tray")),
 	/**
 	 *  Probe health of the dolt server for a given project without side effects.
 	 *  Used by the frontend "Try again" button in the recovery modal.
@@ -134,9 +108,7 @@ export const commands = {
 	/**
 	 *  Run `bd mol pour <formula_name>` in the given project. Write op — 30s timeout.
 	 * 
-	 *  `formula_name` must be a non-empty string containing only alphanumeric
-	 *  characters, hyphens, underscores, and dots.  Returns an error if the name
-	 *  fails validation so that the backend never constructs a shell-injection path.
+	 *  Returns an error when [`is_valid_formula_name`] refuses the name.
 	 */
 	bdFormulaPour: (projectId: string, formulaName: string) => typedError<string, string>(__TAURI_INVOKE("bd_formula_pour", { projectId, formulaName })),
 	/**  Run `bd human list --json` in the given project. Read op — 10s timeout. */

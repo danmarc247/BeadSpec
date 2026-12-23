@@ -153,15 +153,6 @@ describe('project without Beads', () => {
     expect(text()).toContain('berth-plan')
     expect(text()).not.toMatch(/import|\bbeads\b/i)
   })
-
-  it('explains in the tray why no task can be added', async () => {
-    await open({ handlers })
-    const { emit } = await import('@tauri-apps/api/event')
-    await emit('tray_open_popover')
-    await settle()
-    expect(text()).toContain('This project has no Beads, so tasks cannot be added.')
-    expect(document.querySelector('[placeholder^="Quick create"]')).toBeNull()
-  })
 })
 
 describe('start', () => {

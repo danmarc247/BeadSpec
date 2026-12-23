@@ -62,7 +62,6 @@ const LEGACY_ALLOW_LIST: Record<string, number> = {
   'src/components/layout/ProjectSwitcher.tsx': 1,
   'src/components/layout/index.tsx': 4,
   'src/components/markdown/SymbolMentionPopover.tsx': 1,
-  'src/components/tray/TrayPopover.tsx': 1,
   'src/components/workspace/TabContextMenu.tsx': 1,
 }
 

@@ -413,9 +413,5 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     getShortcutStatus: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: options.shortcut === 'free' }),
     registerQuickCaptureShortcut: () => null,
     validateBinaryPath: () => null,
-    focusMainWindow: () => null,
-    updateTrayBadge: () => null,
-    setStartAtLogin: () => null,
-    launchToTray: () => null,
   }
 }

@@ -6,7 +6,6 @@
   "permissions": [
     "core:default",
     "opener:default",
-    "notification:default",
     "store:default",
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister",

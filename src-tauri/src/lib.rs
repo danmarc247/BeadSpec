@@ -11,7 +11,6 @@ pub mod gitnexus;
 pub mod locations;
 pub mod mcp;
 pub mod needs_you;
-pub mod notifications;
 pub mod openspec_tasks;
 pub mod paths;
 mod process;
@@ -113,10 +112,6 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::read::get_task_history,
         commands::read::search_tasks,
         commands::workers::list_worker_findings,
-        commands::app::focus_main_window,
-        commands::app::update_tray_badge,
-        commands::app::set_start_at_login,
-        commands::app::launch_to_tray,
         commands::recovery::probe_dolt_health,
         commands::recovery::attempt_dolt_recovery,
         commands::recovery::get_store_health,
@@ -243,7 +238,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_shell::init())
-        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(
@@ -287,14 +281,6 @@ pub fn run() {
                         handle.save_window_state(StateFlags::all()).ok();
                     }
                 });
-            }
-
-            // BEADSPEC-ghp (18.5): If launched in tray-only mode (e.g. at-login),
-            // hide the main window immediately so only the tray icon is visible.
-            if std::env::var("BEADS_TRAY_ONLY").is_ok() {
-                if let Some(window) = app.get_webview_window("main") {
-                    window.hide().ok();
-                }
             }
 
             // Section 2.2: Load settings from disk and populate managed state + AppState shortcut.

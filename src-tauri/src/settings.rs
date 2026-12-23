@@ -3,26 +3,6 @@ use std::path::Path;
 use tauri::AppHandle;
 use tauri::Manager;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct NotificationPrefs {
-    pub assignment: bool,
-    pub unblock: bool,
-    pub comment: bool,
-    pub global_mute: bool,
-}
-
-impl Default for NotificationPrefs {
-    fn default() -> Self {
-        Self {
-            assignment: true,
-            unblock: true,
-            comment: true,
-            global_mute: false,
-        }
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct BinaryPaths {
@@ -56,9 +36,6 @@ pub struct AppSettings {
     pub binary_paths: BinaryPaths,
     pub actor: String,
     pub quick_capture_shortcut: String,
-    pub density: String,
-    pub zoom: f64,
-    pub notification_prefs: NotificationPrefs,
     /// Whether an MCP client may choose what the window shows.
     pub follow_mcp: bool,
 }
@@ -70,9 +47,6 @@ impl Default for AppSettings {
             binary_paths: BinaryPaths::default(),
             actor: "me".to_string(),
             quick_capture_shortcut: "CmdOrCtrl+Shift+N".to_string(),
-            density: "default".to_string(),
-            zoom: 1.0,
-            notification_prefs: NotificationPrefs::default(),
             follow_mcp: false,
         }
     }
@@ -154,4 +128,24 @@ pub fn load_settings(app: &AppHandle) -> AppSettings {
         .and_then(|dir| read_settings(&dir))
         .map(|stored| stored.settings)
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_settings_file_of_an_older_version_still_loads() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("settings.json"),
+            r#"{"settings":{"actor":"ana","density":"compact","zoom":1.2,"theme":"oled",
+            "binaryPaths":{"bd":"/opt/bd","dolt":"/opt/dolt"},
+            "notificationPrefs":{"assignment":false,"unblock":true,"comment":true,"globalMute":true}}}"#,
+        )
+        .unwrap();
+        let settings = read_settings(dir.path()).unwrap().settings;
+        assert_eq!(settings.actor, "ana");
+        assert_eq!(settings.binary_paths.bd, "/opt/bd");
+    }
 }

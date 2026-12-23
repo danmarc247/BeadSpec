@@ -53,54 +53,6 @@ pub fn get_shortcut_status(
     }
 }
 
-#[tauri::command]
-#[specta::specta]
-pub async fn focus_main_window(app: tauri::AppHandle) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("main") {
-        window.show().map_err(|e| e.to_string())?;
-        window.set_focus().map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
-/// BEADSPEC-4g6 (18.2): Update the tray icon badge with the current open-task count.
-///
-/// The frontend computes the count after each sync and calls this command.
-/// On macOS the count appears as menu-bar text beside the icon; on other
-/// platforms it is reflected in the tooltip.
-#[tauri::command]
-#[specta::specta]
-pub async fn update_tray_badge(app: tauri::AppHandle, count: u32) -> Result<(), String> {
-    crate::tray::update_badge(&app, count);
-    Ok(())
-}
-
-/// BEADSPEC-ghp (18.5): Enable or disable launch-at-login.
-///
-/// Actual OS-level autostart registration requires tauri-plugin-autostart,
-/// which is not yet in Cargo.toml. This stub stores the intent so the
-/// frontend preference round-trips correctly; wire up the plugin when added.
-///
-/// TODO: integrate tauri-plugin-autostart when adding it to Cargo.toml.
-#[tauri::command]
-#[specta::specta]
-pub async fn set_start_at_login(_enabled: bool) -> Result<(), String> {
-    Ok(())
-}
-
-/// BEADSPEC-ghp (18.5): Hide the main window so only the tray icon is visible.
-///
-/// Called by the frontend when the user enables tray-only mode, and
-/// automatically at startup when `BEADS_TRAY_ONLY` env-var is set.
-#[tauri::command]
-#[specta::specta]
-pub async fn launch_to_tray(app: tauri::AppHandle) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("main") {
-        window.hide().map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
 /// Section 6.1: Unregister the old quick-capture shortcut and register a new one.
 ///
 /// Returns `Err` if the new shortcut string is invalid or conflicts with another app.

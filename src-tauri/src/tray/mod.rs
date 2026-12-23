@@ -4,23 +4,6 @@ use tauri::{
     AppHandle, Manager, Runtime,
 };
 
-/// Update the tray icon badge count.
-///
-/// On macOS the count is shown as text in the menu bar next to the icon.
-/// On other platforms it is reflected in the tooltip only (title is unsupported
-/// on Windows).
-pub fn update_badge<R: Runtime>(app: &AppHandle<R>, count: u32) {
-    if let Some(tray) = app.tray_by_id("main") {
-        let label = if count == 0 {
-            String::new()
-        } else {
-            count.to_string()
-        };
-        tray.set_title(Some(&label)).ok();
-        tray.set_tooltip(Some(&format!("{count} open tasks"))).ok();
-    }
-}
-
 /// Set up the system tray icon with an Open / Quit menu.
 ///
 /// On macOS this appears as a menu-bar extra; on Windows/Linux it is a
