@@ -46,7 +46,7 @@ for (const theme of THEMES) {
     })
 
     test('renders every settings page and its search with accessible contrast', async ({ page, openDemo }) => {
-      await openDemo({ theme })
+      await openDemo({ theme, tracker: 'jira' })
       await page.getByRole('button', { name: 'Settings' }).click()
       const dialog = page.getByRole('dialog')
       const pages = dialog.getByRole('navigation', { name: 'Settings pages' }).getByRole('button')
@@ -222,7 +222,8 @@ for (const [theme, label, scheme] of [['oled', 'OLED black', 'dark'], ['cream', 
     await openDemo({ theme: 'dark' })
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('button', { name: label, exact: true }).click()
+    await dialog.getByRole('button', { name: 'Appearance', exact: true }).click()
+    await dialog.getByRole('radiogroup', { name: 'Theme' }).getByText(label, { exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     await expect(page.locator('html')).toHaveCSS('color-scheme', scheme)
     expect((await auditRegionContrast(page, '[role=dialog]')).failures).toEqual([])

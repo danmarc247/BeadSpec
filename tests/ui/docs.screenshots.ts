@@ -193,7 +193,7 @@ const SHOTS: Shot[] = [
     query: { tracker: 'jira' },
     prepare: async page => {
       await page.getByRole('button', { name: 'Settings' }).click()
-      await page.getByRole('switch', { name: 'Issue tracker' }).evaluate(element => element.scrollIntoView({ block: 'start' }))
+      await page.getByRole('dialog').getByRole('button', { name: 'Task source' }).click()
       await expect(page.getByLabel('Project key')).toBeVisible()
     },
   },
@@ -317,7 +317,7 @@ const SHOTS: Shot[] = [
     viewport: { width: 1280, height: 1000 },
     prepare: async page => {
       await page.getByRole('button', { name: 'Settings' }).click()
-      await page.getByRole('button', { name: 'Set up: Coding agents' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Coding agents', exact: true }).click()
       await page.getByRole('button', { name: 'Update for OpenCode' }).click()
       await expect(page.getByRole('region', { name: 'Update OpenCode?' })).toContainText('beadspec-mcp')
     },

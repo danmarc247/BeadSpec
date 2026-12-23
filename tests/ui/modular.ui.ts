@@ -198,7 +198,7 @@ test.describe('Parts of the app and roles', () => {
 test('every settings page fits its window, also in a small one', async ({ page, openDemo }) => {
   for (const [width, height] of [[1280, 800], [700, 560]]) {
     await page.setViewportSize({ width, height })
-    await openDemo()
+    await openDemo({ tracker: 'jira' })
     await page.getByRole('button', { name: 'Settings' }).click()
     const dialog = page.getByRole('dialog')
     const pages = dialog.getByRole('navigation', { name: 'Settings pages' }).getByRole('button')

@@ -118,6 +118,7 @@ test('has one Notifications section in Settings, and it works', async ({ page, o
   await openDemo({ finished: 'single' })
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   const settings = page.getByRole('dialog')
+  await settings.getByRole('button', { name: 'Notifications', exact: true }).click()
   await expect(settings.getByRole('heading', { name: 'Notifications' })).toHaveCount(1)
   await expect(settings.getByText('Task assigned')).toHaveCount(0)
   await settings.getByRole('switch', { name: 'Tell me when work is finished' }).click()
@@ -165,7 +166,7 @@ test('leaves room for the status counts in the top bar at 1280 pixels', async ({
   await openDemo({ finished: 'history' })
   const lastCount = page.getByRole('button', { name: /^Closed: \d+$/i })
   const counts = (await lastCount.boundingBox())!
-  const next = (await page.getByRole('button', { name: /decisions$/ }).boundingBox())!
+  const next = (await page.getByRole('button', { name: /^GitNexus/ }).boundingBox())!
   expect(counts.x + counts.width).toBeLessThanOrEqual(next.x)
   expect(Math.abs(counts.y + counts.height / 2 - (next.y + next.height / 2))).toBeLessThan(8)
 })

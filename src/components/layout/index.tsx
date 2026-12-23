@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { load } from '@tauri-apps/plugin-store'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { ViewSwitcher } from './ViewSwitcher'
+import { ConnectionFailed } from '../projects/ConnectionFailed'
 import { WorkspaceRoot } from '../workspace/WorkspacePane'
 import { useWorkspaceShortcuts } from '../../hooks/useWorkspaceShortcuts'
 import { initWorkspacePersistence } from '../../stores/workspacePersist'
@@ -31,7 +32,7 @@ import type { TopLevelView } from './viewSelection'
 import { SettingsButton } from './SettingsButton'
 import { HelpButton } from './HelpButton'
 import { useSettings } from '../../contexts/SettingsContext'
-import { useActiveProject, useHasBeads, useProjectCapabilities } from '../../hooks/useProject'
+import { useActiveProject, useHasBeads, useProjectCapabilities, useProjectStore } from '../../hooks/useProject'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useThemeEffect } from '../../lib/theme'
 import { Icon } from '../ui/Icon'
@@ -98,6 +99,7 @@ export function AppLayout() {
   const hasBeads = useHasBeads()
   const { activeView } = useViews()
   const Page = PAGES[activeView]
+  const failure = useProjectStore(s => s.failure)
 
   if (!isLoaded) return <div className="h-full bg-(--color-bg)" />
 
@@ -108,7 +110,11 @@ export function AppLayout() {
       onMouseUp={onMouseUp}
     >
         <TopBar />
-        {Page ? (
+        {failure ? (
+          <div className="flex-1 overflow-hidden">
+            <ConnectionFailed failure={failure} />
+          </div>
+        ) : Page ? (
           <div className="flex-1 overflow-hidden">
             <Page />
           </div>
