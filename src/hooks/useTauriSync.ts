@@ -39,9 +39,11 @@ export function useTauriSync(activeProject?: string) {
     const checkFocusRevision = async (project: string) => {
       try {
         const current = await getIssueRevision(project)
-        const known = lastRevisionRef.current?.project === project
-          ? lastRevisionRef.current.revision
-          : cachedRevision(queryClient, project)
+        const known =
+          cachedRevision(queryClient, project) ??
+          (lastRevisionRef.current?.project === project
+            ? lastRevisionRef.current.revision
+            : null)
         lastRevisionRef.current = { project, revision: current }
         if (known === null || known !== current) {
           void invalidateProjectData(queryClient, project)

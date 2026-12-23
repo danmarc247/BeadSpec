@@ -54,7 +54,7 @@ function relativeTime(lastModified: string | null): string {
 }
 
 function ProgressBar({ done, total, color = 'blue', label }: { done: number; total: number; color?: 'blue' | 'green'; label?: string }) {
-  const barColor = color === 'green' ? 'bg-green-600' : 'bg-blue-500'
+  const barColor = color === 'green' ? 'bg-(--color-success)' : 'bg-(--color-accent)'
   if (total === 0) {
     return <span className="text-xs text-(--color-fg-subtle)">No tasks yet</span>
   }
@@ -62,7 +62,7 @@ function ProgressBar({ done, total, color = 'blue', label }: { done: number; tot
   return (
     <div className="flex items-center gap-2">
       {label && (
-        <span className="text-[10px] text-(--color-fg-subtle) font-medium w-8 flex-shrink-0">{label}</span>
+        <span className="text-2xs text-(--color-fg-subtle) font-medium w-8 flex-shrink-0">{label}</span>
       )}
       <div className="flex-1 h-1.5 bg-(--color-surface-hi) rounded-full overflow-hidden">
         <div
@@ -70,7 +70,7 @@ function ProgressBar({ done, total, color = 'blue', label }: { done: number; tot
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className="text-[10px] text-(--color-fg-subtle) font-mono flex-shrink-0">
+      <span className="text-2xs text-(--color-fg-subtle) font-mono flex-shrink-0">
         {done}/{total}
       </span>
     </div>
@@ -101,7 +101,7 @@ function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
         onClick={handleClick}
         disabled={!present}
         className={[
-          'h-auto px-2 py-0.5 text-[10px] font-mono',
+          'h-auto px-2 py-0.5 text-2xs font-mono',
           present
             ? 'border-(--color-border-strong) text-(--color-fg-muted) hover:text-(--color-fg) hover:border-(--color-fg-subtle) cursor-pointer'
             : 'border-(--color-border) text-(--color-fg-subtle) cursor-not-allowed opacity-40',
@@ -159,7 +159,7 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
           <span className="text-sm font-medium text-(--color-fg) truncate font-mono">
             {change.name}
           </span>
-          <span className={`flex-shrink-0 rounded border px-1.5 py-0.5 text-[10px] ${changeStatusClass(changeStatus)}`}>
+          <span className={`flex-shrink-0 rounded border px-1.5 py-0.5 text-2xs ${changeStatusClass(changeStatus)}`}>
             {CHANGE_STATUS_LABELS[changeStatus]}
           </span>
           {beads.state === 'imported' && importedEpicId ? (
@@ -167,27 +167,27 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
               variant="ghost"
               size="xs"
               onClick={(e) => { e.stopPropagation(); setState({ view: 'all', taskId: importedEpicId }) }}
-              className="h-auto px-1.5 py-0.5 text-[10px] bg-blue-950/40 text-blue-400 border-blue-900/50 flex-shrink-0 hover:bg-blue-950/70"
+              className="h-auto px-1.5 py-0.5 text-2xs bg-(--color-accent-subtle) text-(--color-accent-text) border-(--color-accent-border) flex-shrink-0 hover:bg-(--color-accent-subtle)/80"
             >
               imported → {importedEpicId}
             </Button>
           ) : beads.state === 'imported' ? (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-950/40 text-blue-400 border border-blue-900/50 flex-shrink-0">
+            <span className="text-2xs px-1.5 py-0.5 rounded bg-(--color-accent-subtle) text-(--color-accent-text) border border-(--color-accent-border) flex-shrink-0">
               imported ({beadsTotal})
             </span>
           ) : beads.state === 'unknown' ? (
             <Tooltip label={beads.error}>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/40 text-amber-400 border border-amber-800/50 flex-shrink-0">
+              <span className="text-2xs px-1.5 py-0.5 rounded bg-(--color-warning-subtle) text-(--color-warning-fg) border border-(--color-warning)/40 flex-shrink-0">
                 beads unknown
               </span>
             </Tooltip>
           ) : (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-(--color-surface-hi)/60 text-(--color-fg-subtle) flex-shrink-0">
+            <span className="text-2xs px-1.5 py-0.5 rounded bg-(--color-surface-hi)/60 text-(--color-fg-subtle) flex-shrink-0">
               not imported
             </span>
           )}
         </div>
-        <span className="text-[11px] text-(--color-fg-subtle) flex-shrink-0">
+        <span className="text-2xs text-(--color-fg-subtle) flex-shrink-0">
           {relativeTime(change.last_modified)}
         </span>
       </div>
@@ -197,7 +197,7 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
         {taskState.state === 'counted' ? (
           <ProgressBar done={taskState.done} total={taskState.total} label={beadsTotal > 0 ? 'spec' : undefined} />
         ) : taskState.state === 'unreadable' ? (
-          <span className="text-xs text-amber-400" title={taskState.error}>
+          <span className="text-xs text-(--color-warning-fg)" title={taskState.error}>
             Could not read tasks.md
           </span>
         ) : (
@@ -300,11 +300,11 @@ interface DependencyChipRowProps {
 function DependencyChipRow({ label, links, direction, changesBySlug, onOpenEpic }: DependencyChipRowProps) {
   const chipPalette =
     direction === 'upstream'
-      ? 'bg-rose-950/30 text-rose-300 border border-rose-900/40 hover:bg-rose-950/60'
-      : 'bg-emerald-950/30 text-emerald-300 border border-emerald-900/40 hover:bg-emerald-950/60'
+      ? 'bg-(--color-danger-subtle) text-(--color-danger-fg) border border-(--color-danger)/40 hover:bg-(--color-danger-subtle)/80'
+      : 'bg-(--color-success-subtle) text-(--color-success-fg) border border-(--color-success)/40 hover:bg-(--color-success-subtle)/80'
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-[10px] text-(--color-fg-subtle) font-medium w-14 flex-shrink-0">{label}</span>
+      <span className="text-2xs text-(--color-fg-subtle) font-medium w-14 flex-shrink-0">{label}</span>
       <div className="flex items-center gap-1 flex-wrap">
         {links.map(link => {
           const target = changesBySlug.get(link.slug)
@@ -317,7 +317,7 @@ function DependencyChipRow({ label, links, direction, changesBySlug, onOpenEpic 
               onClick={(e) => { e.stopPropagation(); onOpenEpic(link.epic_id) }}
               aria-label={`${label} ${link.slug} — open epic ${link.epic_id}`}
               className={[
-                'h-auto px-1.5 py-0.5 text-[10px] font-mono',
+                'h-auto px-1.5 py-0.5 text-2xs font-mono',
                 chipPalette,
                 archived ? 'opacity-60' : '',
               ].join(' ')}

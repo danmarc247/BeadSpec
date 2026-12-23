@@ -621,8 +621,8 @@ async fn load_change_summaries(
         Err(error) => (0, Some(error), None),
     };
 
-    let is_remote =
-        SshWorkspace::parse(project_path)?.is_some() || WslWorkspace::parse(project_path)?.is_some();
+    let is_remote = SshWorkspace::parse(project_path)?.is_some()
+        || WslWorkspace::parse(project_path)?.is_some();
     let project_root = Path::new(project_path);
     let active_base = changes_dir(project_path);
     let archive_base = archive_dir(project_path);

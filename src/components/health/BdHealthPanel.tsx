@@ -264,12 +264,12 @@ export function BdHealthPanel() {
 
       <Tabs.Content value="checks" className="flex-1 overflow-y-auto px-5 py-4 space-y-2">
         {storeHealth?.needs_gc && storeHealth.recommended_command && (
-          <div className="flex flex-col gap-2 px-4 py-3 bg-amber-950/30 border border-amber-800/50 rounded-lg">
+          <div className="flex flex-col gap-2 px-4 py-3 bg-(--color-warning-subtle) border border-(--color-warning)/40 rounded-lg">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5 min-w-0">
-                <Icon name="AlertTriangle" size="md" className="h-4 w-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                <Icon name="AlertTriangle" size="md" className="h-4 w-4 text-(--color-warning) flex-shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-amber-300">Large Beads store</p>
+                  <p className="text-sm font-medium text-(--color-warning-fg)">Large Beads store</p>
                   <p className="text-xs text-(--color-fg-muted) mt-0.5">
                     {storeHealth.reason}
                   </p>

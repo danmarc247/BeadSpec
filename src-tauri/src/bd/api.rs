@@ -8,8 +8,8 @@ mod store;
 
 use super::runner::{apply_no_window, find_bd};
 use crate::ssh::SshWorkspace;
-pub(crate) use journal::JournalCursor;
 use crate::wsl::{normalize_linux_path, WslWorkspace};
+pub(crate) use journal::JournalCursor;
 use policy::{commit_policy_requires_cli, supported_version};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};

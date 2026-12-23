@@ -250,7 +250,9 @@ pub async fn get_store_health(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<StoreHealth, String> {
-    if crate::ssh::SshWorkspace::parse(&project_path)?.is_some() {
+    if crate::ssh::SshWorkspace::parse(&project_path)?.is_some()
+        || crate::wsl::WslWorkspace::parse(&project_path)?.is_some()
+    {
         return Ok(StoreHealth {
             supported: false,
             store_size_kb: 0,

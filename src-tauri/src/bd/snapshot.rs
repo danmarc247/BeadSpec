@@ -338,7 +338,9 @@ impl IssueSnapshot {
                 Some(row) => row.as_ref(),
                 None => self.get(id),
             };
-            row.links = before.map(|row| row.links.clone()).unwrap_or_default();
+            if row.links.is_empty() {
+                row.links = before.map(|row| row.links.clone()).unwrap_or_default();
+            }
             row.parent = row
                 .parent
                 .or_else(|| before.and_then(|row| row.parent.clone()));
