@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { findTopic, type TopicId } from '../../lib/help'
 import { searchHelp } from '../../lib/help/search'
-import { closeHelp, goBack, goTo, setHelpQuery, topicPage, useHelpStore, type HelpPage } from '../../stores/help'
+import { closeHelp, goBack, goTo, setHelpQuery, stepOutOfHelp, topicPage, useHelpStore, type HelpPage } from '../../stores/help'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
@@ -12,8 +12,8 @@ import { useHelpAudience } from './useHelp'
 
 export const HELP_SHEET_ID = 'help-sheet'
 
-/** Help next to the work. It is no dialog: the rest of the app stays in reach. */
-export function HelpSheet({ viewTopic }: { viewTopic: TopicId }) {
+/** Help next to the work, with a way to the topic of the view if there is one. It is no dialog: the rest of the app stays in reach. */
+export function HelpSheet({ viewTopic }: { viewTopic?: TopicId }) {
   const { page: requested, query, back, moves } = useHelpStore()
   const audience = useHelpAudience()
   const sheet = useRef<HTMLElement>(null)
@@ -43,15 +43,14 @@ export function HelpSheet({ viewTopic }: { viewTopic: TopicId }) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       event.preventDefault()
-      if (event.target === field.current && useHelpStore.getState().query) setHelpQuery('')
-      else closeHelp()
+      stepOutOfHelp(event.target)
     }
     element?.addEventListener('keydown', onKeyDown)
     return () => element?.removeEventListener('keydown', onKeyDown)
   }, [])
 
   const onView = !searching && page.kind === 'topic' && page.id === viewTopic
-  const viewTitle = findTopic(viewTopic, audience)?.topic.title
+  const viewTitle = viewTopic && findTopic(viewTopic, audience)?.topic.title
 
   return (
     <aside
@@ -105,7 +104,7 @@ export function HelpSheet({ viewTopic }: { viewTopic: TopicId }) {
           : <HomePage audience={audience} viewTopic={viewTopic} />}
       </div>
 
-      {!onView && viewTitle && (
+      {!onView && viewTopic && viewTitle && (
         <div className="shrink-0 border-t border-(--color-border) px-2 py-1.5">
           <Button variant="ghost" className="w-full justify-start" leadingIcon={<Icon name="CircleHelp" size="sm" />} onClick={() => goTo(topicPage(viewTopic))}>
             <span className="truncate">Help for this view: {viewTitle}</span>

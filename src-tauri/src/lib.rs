@@ -7,6 +7,7 @@ pub mod events;
 pub mod follow;
 pub mod gascity;
 pub mod gitnexus;
+pub mod locations;
 pub mod mcp;
 pub mod needs_you;
 pub mod notifications;
@@ -88,6 +89,13 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::project::retry_connect_project,
         commands::project::disconnect_project,
         commands::project::list_projects,
+        commands::locations::pick_folder,
+        commands::locations::check_project_location,
+        commands::locations::look_at_environment,
+        commands::locations::list_ssh_hosts,
+        commands::locations::list_wsl_distributions,
+        commands::locations::preview_beads_setup,
+        commands::locations::run_beads_setup,
         commands::project::list_ssh_city_rigs,
         commands::project::list_wsl_city_rigs,
         commands::read::list_tasks,
@@ -221,6 +229,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_notification::init())

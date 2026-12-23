@@ -41,6 +41,8 @@ export interface ActionServices {
   openLearn: () => void
   openShortcuts: () => void
   switchProject: () => void
+  addProject: () => void
+  openSetup: () => void
   refresh: () => void
 }
 

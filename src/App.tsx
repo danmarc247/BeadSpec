@@ -17,6 +17,8 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { RecoveryDialog } from './components/recovery/RecoveryDialog'
 import { ConnectingOverlay } from './components/ConnectingOverlay'
 import { SettingsProvider } from './contexts/SettingsContext'
+import { AddProjectDialog } from './components/projects/AddProjectDialog'
+import { Onboarding } from './components/onboarding/Onboarding'
 import { TrackerSetup } from './components/trackers/TrackerSetup'
 import { SettingsDialog } from './components/settings/SettingsDialog'
 import { TestDataBadge } from './components/TestDataBadge'
@@ -56,6 +58,8 @@ export default function App() {
             <RecoveryDialog />
             <SettingsDialog />
             <LearnDialog />
+            <Onboarding />
+            <AddProjectDialog />
             <TrackerSetup />
             <TestDataBadge />
           </DensityProvider>

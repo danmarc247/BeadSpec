@@ -6,6 +6,8 @@ import {
 } from '../../lib/help'
 import { SHORTCUTS, shortcutLabel } from '../../lib/shortcuts'
 import { isSample } from '../../lib/learn/sample'
+import { openAddProject } from '../../stores/addProject'
+import { openSetup } from '../../stores/onboarding'
 import { goTo } from '../../stores/help'
 import { openLearn } from '../../stores/learn'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
@@ -23,6 +25,11 @@ const KIND_TITLES: { kind: HelpTopic['kind']; title: string }[] = [
   { kind: 'error', title: 'When something is wrong' },
 ]
 
+const OPENS = {
+  setup: { label: 'Open the setup', run: () => openSetup() },
+  'add-project': { label: 'Add a project', run: () => openAddProject() },
+}
+
 function TopicLink({ id, title }: { id: string; title: string }) {
   return (
     <Button variant="link" className="justify-start border-0 py-1 text-left text-sm font-normal whitespace-normal" onClick={() => goTo({ kind: 'topic', id })}>
@@ -31,9 +38,9 @@ function TopicLink({ id, title }: { id: string; title: string }) {
   )
 }
 
-export function HomePage({ audience, viewTopic }: { audience: HelpAudience; viewTopic: TopicId }) {
+export function HomePage({ audience, viewTopic }: { audience: HelpAudience; viewTopic?: TopicId }) {
   const { isOn } = useHelpModules()
-  const current = findTopic(viewTopic, audience)?.product.id
+  const current = viewTopic && findTopic(viewTopic, audience)?.product.id
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
@@ -77,6 +84,8 @@ export function TopicPage({ entry: { topic, product }, audience }: { entry: Topi
     <div className="space-y-5">
       <SwitchedOff module={product.module} />
       <MarkdownView source={wordingFor(topic.text, audience)} project={null} />
+
+      {topic.opens && <Button variant="primary" onClick={OPENS[topic.opens].run}>{OPENS[topic.opens].label}</Button>}
 
       {topic.shortcuts && topic.shortcuts.length > 0 && (
         <dl className="space-y-1 text-sm">

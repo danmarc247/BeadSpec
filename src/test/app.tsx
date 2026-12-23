@@ -135,7 +135,7 @@ export async function renderApp(options: AppOptions = {}) {
     'plugin:store|load': () => 1,
     'plugin:store|get': ({ key }) => {
       const value = stored[String(key)]
-      return [value ?? null, value !== undefined && value !== null]
+      return [value ?? null, value !== undefined]
     },
     'plugin:store|set': ({ key, value }) => { stored[String(key)] = value },
     'plugin:store|delete': ({ key }) => { delete stored[String(key)] },

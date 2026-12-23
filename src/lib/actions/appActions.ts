@@ -89,6 +89,8 @@ export const APP_ACTIONS: readonly Action[] = [
     run: ({ services }) => services.undo(),
   },
   { id: 'app.project', group: 'app', label: 'Open another project', icon: 'FolderOpen', level: 'A', undo: 'nothing', keywords: 'switch folder', run: ({ services }) => services.switchProject() },
+  { id: 'app.add-project', group: 'app', label: 'Add a project', icon: 'FolderPlus', level: 'A', undo: 'nothing', keywords: 'folder wsl ssh remote gas city connect', run: ({ services }) => services.addProject() },
+  { id: 'app.setup', group: 'app', label: 'Set up BeadSpec', icon: 'WandSparkles', level: 'A', undo: 'nothing', keywords: 'onboarding wizard welcome first start role tools', run: ({ services }) => services.openSetup() },
   { id: 'app.refresh', group: 'app', label: 'Refresh', icon: 'RefreshCw', shortcut: 'refresh', level: 'A', undo: 'nothing', keywords: 'reload', run: ({ services }) => services.refresh() },
   { id: 'app.help', group: 'app', label: 'Help', icon: 'CircleHelp', shortcut: 'help', level: 'A', undo: 'nothing', keywords: 'guide explain glossary words', run: ({ services }) => services.openHelp() },
   ...(isSample() ? [] : [{ id: 'app.learn', group: 'app', label: 'Learn', icon: 'GraduationCap', level: 'A', undo: 'nothing', keywords: 'introduction tutorial tools explain how beads openspec gas city work together', run: ({ services }) => services.openLearn() } satisfies Action]),
