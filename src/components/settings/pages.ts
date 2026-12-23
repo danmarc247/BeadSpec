@@ -25,9 +25,9 @@ export const SETTINGS_PAGES = {
   appearance: { title: 'Appearance', summary: 'Colours and sizes.', icon: 'SunMoon', Page: AppearancePage },
   notifications: { title: 'Notifications', summary: 'When BeadSpec tells you something.', icon: 'Bell', Page: NotificationsPage },
   capture: { title: 'Quick Capture', summary: 'Write down an issue from any program.', icon: 'Keyboard', Page: QuickCapturePage },
-  tools: { title: 'Tools & Updates', summary: 'The programs BeadSpec works with.', icon: 'Package', group: 'Connections', Page: ToolsPage },
+  tools: { title: 'Tools & Updates', summary: 'What is installed, and in which version.', icon: 'Package', group: 'Connections', Page: ToolsPage },
   sources: { title: 'Task source', summary: 'Where else your team keeps track of work.', icon: 'Ticket', group: 'Connections', Page: TaskSourcePage },
-  agents: { title: 'Coding agents', summary: 'Let Claude Code, Codex and others work with your issues and plans.', icon: 'Bot', group: 'Connections', Page: CodingAgentsPage },
+  agents: { title: 'Coding agents', summary: 'Which of your agents know BeadSpec.', icon: 'Bot', group: 'Connections', Page: CodingAgentsPage },
   paths: { title: 'Binary Paths', summary: 'Only needed when BeadSpec does not find a program by itself.', icon: 'Wrench', group: 'Advanced', Page: BinaryPathsPage },
 } satisfies Record<string, SettingsPage>
 
