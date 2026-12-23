@@ -75,7 +75,7 @@ function buildRowStatusParts(
     clauses.push(`${fig.counts.ready} can start`)
   }
   if (fig.counts.waiting > 0) {
-    clauses.push(`${fig.counts.waiting} waiting for its turn`)
+    clauses.push(`${fig.counts.waiting} waiting for ${fig.counts.waiting === 1 ? 'its' : 'their'} turn`)
   }
   if (fig.piece.checklist_error) {
     clauses.push('checklist could not be read')
@@ -191,7 +191,7 @@ export function PieceList({
                 </span>
               </Button>
 
-              {fig.piece.kind === 'plan' && fig.piece.slug && (
+              {fig.piece.kind === 'plan' && fig.piece.slug ? (
                 <Button
                   variant="ghost"
                   size="xs"
@@ -201,6 +201,9 @@ export function PieceList({
                 >
                   <Icon name="FileText" size="sm" />
                 </Button>
+              ) : (
+                // Keeps the percentages of plans and groups in one column.
+                !noOpenSpec && <span aria-hidden className="w-8 shrink-0 progress-print-hide" />
               )}
             </li>
           )

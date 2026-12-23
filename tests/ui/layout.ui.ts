@@ -62,3 +62,22 @@ test('short menus are as wide as their choices need', async ({ page, openDemo })
   await page.getByRole('button', { name: 'Status', exact: true }).click()
   await expect.poll(menuWidth).toBeLessThan(200)
 })
+
+test('the percentages of all plans and groups line up', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'Progress')
+  const values = page.locator('[data-tour="progress-plans"] li').getByText(/^\d+%$/)
+  await expect(values.first()).toBeVisible()
+  const edges = await values.evaluateAll(all => all.map(value => Math.round(value.getBoundingClientRect().right)))
+  expect(edges.length).toBeGreaterThan(5)
+  expect(new Set(edges).size).toBe(1)
+})
+
+test('Progress counts one and several items in proper sentences', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'Progress')
+  await expect(page.locator('[data-tour="progress-next"]')).toContainText('1 item waits for it.')
+  await expect(page.locator('[data-tour="progress-next"]')).toContainText('2 items wait for it.')
+  await expect(page.locator('[data-tour="progress-plans"]')).toContainText('1 waiting for its turn')
+  await expect(page.locator('[data-tour="progress-plans"]')).toContainText('2 waiting for their turn')
+})
