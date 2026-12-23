@@ -229,7 +229,7 @@ const SHOTS: Shot[] = [
     name: 'gas-city',
     prepare: async page => {
       await openView(page, 'Gas City')
-      await expect(page.getByText(/1 agent is working on a bead, 1 is stuck$/)).toBeVisible()
+      await expect(page.getByText(/1 agent is working on a bead, 2 are stuck$/)).toBeVisible()
       await expect(page.getByText('Order refresh-tide-tables did not succeed')).toBeVisible()
     },
   },

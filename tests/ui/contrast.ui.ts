@@ -216,7 +216,7 @@ for (const [theme, label, scheme] of [['oled', 'OLED black', 'dark'], ['cream', 
     for (const [view, content, region] of [
       [null, 'Two clerks can reserve the same berth', undefined],
       ['Progress', '35 of 77 items done', '[data-tour=progress-main]'],
-      ['Gas City', '1 agent is working on a bead, 1 is stuck', '[data-tour=gas-city]'],
+      ['Gas City', '1 agent is working on a bead, 2 are stuck', '[data-tour=gas-city]'],
     ] as const) {
       if (view) await openView(page, view)
       await expect(page.getByText(content)).toBeVisible()

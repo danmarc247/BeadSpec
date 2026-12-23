@@ -17,7 +17,7 @@ const VIEWS: Array<{ name: string; shows: (page: Page) => Promise<void> }> = [
       await expect(page.getByRole('button', { name: /^branch:main,.*type:trajectory/ }).first()).toBeVisible()
     },
   },
-  { name: 'Gas City', shows: page => expect(page.getByText('1 agent is working on a bead, 1 is stuck')).toBeVisible() },
+  { name: 'Gas City', shows: page => expect(page.getByText('1 agent is working on a bead, 2 are stuck')).toBeVisible() },
   { name: 'OpenSpec', shows: page => expect(page.getByText('add-berth-reservations').first()).toBeVisible() },
 ]
 
