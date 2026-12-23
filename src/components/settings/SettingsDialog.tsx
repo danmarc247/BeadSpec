@@ -408,9 +408,11 @@ const DENSITY_OPTIONS: { value: AppSettings['density']; label: string }[] = [
 ]
 
 const THEME_OPTIONS: { value: AppSettings['theme']; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light',  label: 'Light' },
   { value: 'dark',   label: 'Dark' },
+  { value: 'oled',   label: 'OLED black' },
+  { value: 'light',  label: 'Light' },
+  { value: 'cream',  label: 'Cream' },
+  { value: 'system', label: 'System' },
 ]
 
 function AppearanceSection({ settings, updateSettings }: SectionProps) {

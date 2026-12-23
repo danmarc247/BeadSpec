@@ -80,7 +80,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | Option | Values (first is the default) |
 |---|---|
 | `scenario` | `default`, `no-project`, `first-run`, `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `recovery`, `bd-missing` |
-| `theme` | `dark`, `light`, `system` |
+| `theme` | `dark`, `oled`, `light`, `cream`, `system` |
 | `density` | `default`, `compact`, `comfortable` |
 | `issues` | Number of extra generated issues, such as `5000` |
 | `changes` | Number of extra generated OpenSpec changes, such as `300` |
