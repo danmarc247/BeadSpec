@@ -42,9 +42,10 @@ pub(super) fn effect_of(args: &[&str]) -> Effect {
         (
             "list" | "show" | "ready" | "blocked" | "query" | "search" | "count" | "status"
             | "statuses" | "types" | "history" | "diff" | "version" | "context" | "info" | "where"
-            | "preflight" | "lint" | "stale" | "orphans" | "config",
+            | "preflight" | "lint" | "stale" | "orphans",
             _,
         )
+        | ("config", "get" | "show" | "list")
         | ("dep", "list" | "tree" | "cycles")
         | ("events", "tail" | "export")
         | ("human", "list" | "stats")
@@ -112,9 +113,7 @@ impl State {
     }
     fn fresh(&self) -> Option<Arc<IssueSnapshot>> {
         let young = self.fresh_until.is_some_and(|until| Instant::now() < until);
-        self.current
-            .clone()
-            .filter(|_| young && self.is_complete())
+        self.current.clone().filter(|_| young && self.is_complete())
     }
     fn renew(&mut self) {
         let window = if self.cursor.is_some() {
@@ -186,7 +185,7 @@ impl SnapshotStore {
     }
     /// Marks the snapshot stale when dropped, so also when the write failed half way.
     pub fn writing(&self, effect: Effect) -> Option<WriteMark<'_>> {
-        (effect != Effect::None).then_some(WriteMark {
+        (effect != Effect::None).then(|| WriteMark {
             store: self,
             effect,
         })
@@ -311,9 +310,7 @@ impl BeadsDataSource {
         if usable {
             let patched = match &records {
                 // An own write that left no record was not journaled after all.
-                Some(records) => {
-                    !(written && records.is_empty()) && store.state().patch(records)
-                }
+                Some(records) => !(written && records.is_empty()) && store.state().patch(records),
                 None => !written && cursor.is_none(),
             };
             let enough = records.is_some() && !check;
@@ -352,7 +349,10 @@ impl BeadsDataSource {
     async fn listed_rows(&self) -> Result<Vec<ListedRow>, String> {
         let mut rows: Vec<ListedRow> = self.list_rows().await?;
         if links_missing_from_rows(&rows) {
-            let ids: Vec<_> = rows.iter().map(|listed| listed.row.task.id.clone()).collect();
+            let ids: Vec<_> = rows
+                .iter()
+                .map(|listed| listed.row.task.id.clone())
+                .collect();
             attach_links(&mut rows, &self.dependencies(&ids).await?);
         }
         Ok(rows)

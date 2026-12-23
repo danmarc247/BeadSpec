@@ -11,8 +11,8 @@ use crate::commands::read::string_field;
 use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::pool::ProjectRegistry;
 use crate::openspec_tasks::{
-    beads_by_change, parse_tasks, plan_import, plan_sync, replace_if_unchanged,
-    resolve_inside_project, tick, TaskDifference, WriteOutcome,
+    beads_by_change_from_snapshot, parse_tasks, plan_import, plan_sync, replace_if_unchanged,
+    resolve_inside_project, tick, Bead, TaskDifference, WriteOutcome,
 };
 use crate::settings::AppSettings;
 use crate::ssh::SshWorkspace;
@@ -804,9 +804,48 @@ pub async fn reconcile_tasks_checkboxes(
     if project_path.starts_with("ssh://") {
         return empty_sync_report();
     }
+    let change_slugs = active_change_slugs(project_path);
+    if change_slugs.is_empty() {
+        return empty_sync_report();
+    }
+    match source.snapshot().await {
+        Ok(snapshot) => {
+            let by_change = beads_by_change_from_snapshot(&snapshot);
+            reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
+        }
+        Err(error) => {
+            let mut report = empty_sync_report();
+            report.errors.push(format!("bd list failed: {error}"));
+            report
+        }
+    }
+}
+
+/// Reconcile checkboxes using an already-loaded snapshot, optionally limiting the
+/// scan to a specific set of affected change slugs.
+pub(crate) fn reconcile_tasks_checkboxes_from_snapshot(
+    project_path: &str,
+    snapshot: &IssueSnapshot,
+    only_changes: Option<&std::collections::HashSet<String>>,
+) -> SyncReport {
+    if project_path.starts_with("ssh://") {
+        return empty_sync_report();
+    }
+    let mut change_slugs = active_change_slugs(project_path);
+    if let Some(only) = only_changes {
+        change_slugs.retain(|slug| only.contains(slug));
+    }
+    if change_slugs.is_empty() {
+        return empty_sync_report();
+    }
+    let by_change = beads_by_change_from_snapshot(snapshot);
+    reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
+}
+
+fn active_change_slugs(project_path: &str) -> Vec<String> {
     let base = changes_dir(project_path);
     let mut change_slugs: Vec<String> = match std::fs::read_dir(&base) {
-        Err(_) => return empty_sync_report(),
+        Err(_) => return Vec::new(),
         Ok(entries) => entries
             .flatten()
             .filter_map(|e| {
@@ -824,12 +863,7 @@ pub async fn reconcile_tasks_checkboxes(
             .collect(),
     };
     change_slugs.sort();
-    if change_slugs.is_empty() {
-        return empty_sync_report();
-    }
-
-    let all_issues = source.list_issues().await;
-    reconcile_tasks_with_issues(project_path, &change_slugs, all_issues)
+    change_slugs
 }
 
 fn empty_sync_report() -> SyncReport {
@@ -843,23 +877,32 @@ fn empty_sync_report() -> SyncReport {
     }
 }
 
+#[cfg(test)]
 fn reconcile_tasks_with_issues(
     project_path: &str,
     change_slugs: &[String],
     all_issues: Result<Vec<Value>, String>,
 ) -> SyncReport {
-    let mut report = empty_sync_report();
     let all_issues = match all_issues {
         Ok(issues) => issues,
         Err(error) => {
+            let mut report = empty_sync_report();
             report.errors.push(format!("bd list failed: {error}"));
             return report;
         }
     };
+    let by_change = crate::openspec_tasks::beads_by_change(&all_issues);
+    reconcile_changes_with_beads(project_path, change_slugs, &by_change)
+}
 
+fn reconcile_changes_with_beads(
+    project_path: &str,
+    change_slugs: &[String],
+    by_change: &std::collections::HashMap<String, Vec<Bead>>,
+) -> SyncReport {
+    let mut report = empty_sync_report();
     let project_root = Path::new(project_path);
     let base = changes_dir(project_path);
-    let by_change = beads_by_change(&all_issues);
 
     for change_id in change_slugs {
         report.changes_scanned = report.changes_scanned.saturating_add(1);
@@ -1097,7 +1140,10 @@ mod tests {
             {"id":"B-deleted","issue_type":"task","status":"deleted","labels":["openspec:change"]},
             {"id":"B-other","issue_type":"task","status":"closed","labels":["openspec:other"]}
         ]);
-        let progress = change_beads_progress(&IssueSnapshot::from_values(issues.as_array().unwrap()), "change");
+        let progress = change_beads_progress(
+            &IssueSnapshot::from_values(issues.as_array().unwrap()),
+            "change",
+        );
         assert_eq!(progress.done, 1);
         assert_eq!(progress.total, 2);
         assert_eq!(progress.epic_id.as_deref(), Some("B-epic"));

@@ -327,13 +327,72 @@ fn changes_named_by(issue: &Value) -> Vec<String> {
     labels
 }
 
+/// Sort the issues in an [`IssueSnapshot`] by the OpenSpec change they belong to.
+/// Matches [`beads_by_change`] without needing raw JSON rows.
+pub fn beads_by_change_from_snapshot(
+    snapshot: &crate::bd::snapshot::IssueSnapshot,
+) -> HashMap<String, Vec<Bead>> {
+    let mut changes: HashMap<String, Vec<Bead>> = HashMap::new();
+    for row in snapshot.rows().filter(|row| !row.is_deleted()) {
+        let link = row.spec_id.as_deref().and_then(parse_spec_id);
+        let reference = row
+            .task_ref
+            .as_deref()
+            .filter(|reference| is_task_number(reference));
+        let is_parent = row.task.task_type == "epic"
+            || (row.task.task_type == "feature" && link.is_none() && reference.is_none());
+        if is_parent {
+            continue;
+        }
+        let names = match link {
+            Some((change, ..)) => vec![change.to_owned()],
+            None => {
+                let labels: Vec<String> = row.change_slugs().map(str::to_owned).collect();
+                if labels.is_empty() {
+                    row.openspec_change
+                        .as_deref()
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned)
+                        .into_iter()
+                        .collect()
+                } else {
+                    labels
+                }
+            }
+        };
+        let (title_number, title_text) = split_number(&row.task.title);
+        for change in names {
+            let mut texts = quoted_task_line(row.description_first_line.as_deref(), &change);
+            texts.push(collapse(title_text));
+            let bead = Bead {
+                id: row.task.id.clone(),
+                closed: row.task.status == "closed",
+                number: link
+                    .map(|(_, number, _)| number)
+                    .or(reference)
+                    .or(title_number)
+                    .map(str::to_owned),
+                hash: link.and_then(|(.., hash)| hash).map(str::to_owned),
+                texts,
+            };
+            changes.entry(change).or_default().push(bead);
+        }
+    }
+    changes
+}
+
 /// The openspec-beads-import skill shortens titles, but its descriptions start with
 /// `openspec/changes/<change>/tasks.md §1.2. <the whole task>`, often with a full
 /// stop added at the end.
 fn quoted_task(issue: &Value, change: &str) -> Vec<String> {
-    let quoted = issue["description"]
+    let first_line = issue["description"]
         .as_str()
-        .and_then(|description| description.trim_start().lines().next())
+        .and_then(|description| description.trim_start().lines().next());
+    quoted_task_line(first_line, change)
+}
+
+fn quoted_task_line(first_line: Option<&str>, change: &str) -> Vec<String> {
+    let quoted = first_line
         .and_then(|line| line.strip_prefix("openspec/changes/"))
         .and_then(|line| line.strip_prefix(change))
         .and_then(|line| line.strip_prefix("/tasks.md §"))

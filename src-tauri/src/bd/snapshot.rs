@@ -23,8 +23,18 @@ pub struct Link {
 #[derive(Debug, Clone)]
 pub struct IssueRow {
     pub task: Task,
+    /// Direct parent issue ID, if any (kept across journal updates, which omit `parent`).
+    pub parent: Option<String>,
     /// Outbound edges, sorted. bd allows one edge per pair of issues.
     pub links: Vec<Link>,
+    /// `spec_id` link (e.g. `openspec/changes/<slug>/tasks.md#1.2~hash`), if set.
+    pub spec_id: Option<String>,
+    /// `metadata.task_ref`, if set.
+    pub task_ref: Option<String>,
+    /// `metadata.openspec_change`, if set.
+    pub openspec_change: Option<String>,
+    /// First non-empty line of `description`, used by OpenSpec task linking.
+    pub description_first_line: Option<String>,
     /// Whether bd commits this issue to Dolt history. It never does that for ephemeral ones.
     committed: bool,
     /// Text shown only in the issue itself, so that editing it still counts as a change.
@@ -48,6 +58,33 @@ impl IssueRow {
             .collect();
         links.sort();
         links.dedup();
+        let parent = value["parent"]
+            .as_str()
+            .filter(|id| !id.is_empty())
+            .map(str::to_owned)
+            .or_else(|| {
+                links
+                    .iter()
+                    .find(|link| link.kind == "parent-child")
+                    .map(|link| link.target.clone())
+            });
+        let spec_id = value["spec_id"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
+        let task_ref = value["metadata"]["task_ref"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
+        let openspec_change = value["metadata"]["openspec_change"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
+        let description_first_line = value["description"]
+            .as_str()
+            .and_then(|d| d.trim_start().lines().next())
+            .filter(|line| !line.is_empty())
+            .map(str::to_owned);
         let mut hasher = DefaultHasher::new();
         for key in [
             "description",
@@ -58,6 +95,7 @@ impl IssueRow {
             "external_ref",
             "due_at",
             "defer_until",
+            "spec_id",
             "metadata",
         ] {
             value
@@ -68,7 +106,12 @@ impl IssueRow {
         }
         Self {
             task: task_from_issue(value),
+            parent,
             links,
+            spec_id,
+            task_ref,
+            openspec_change,
+            description_first_line,
             committed: value["ephemeral"] != true && value["no_history"] != true,
             text_hash: hasher.finish(),
             comments: value["comment_count"].as_i64(),
@@ -77,7 +120,12 @@ impl IssueRow {
 
     fn same_as(&self, other: &Self) -> bool {
         self.task == other.task
+            && self.parent == other.parent
             && self.links == other.links
+            && self.spec_id == other.spec_id
+            && self.task_ref == other.task_ref
+            && self.openspec_change == other.openspec_change
+            && self.description_first_line == other.description_first_line
             && self.committed == other.committed
             && self.text_hash == other.text_hash
             && (self.comments == other.comments
@@ -149,6 +197,12 @@ pub(super) fn attach_links(rows: &mut [ListedRow], edges: &[Value]) {
         if let Some(mut links) = by_issue.remove(listed.row.task.id.as_str()) {
             links.sort();
             links.dedup();
+            if listed.row.parent.is_none() {
+                listed.row.parent = links
+                    .iter()
+                    .find(|link| link.kind == "parent-child")
+                    .map(|link| link.target.clone());
+            }
             listed.row.links = links;
         }
     }
@@ -214,6 +268,9 @@ impl IssueSnapshot {
     pub fn rows(&self) -> impl Iterator<Item = &IssueRow> {
         self.rows.iter().map(Arc::as_ref)
     }
+    pub fn revision(&self) -> u32 {
+        self.revision
+    }
     pub fn len(&self) -> usize {
         self.rows.len()
     }
@@ -222,6 +279,10 @@ impl IssueSnapshot {
     }
     pub fn get(&self, id: &str) -> Option<&IssueRow> {
         self.by_id.get(id).map(|index| self.rows[*index].as_ref())
+    }
+    /// Outbound edges from `id`, sorted by `(target, kind)`.
+    pub fn edges(&self, id: &str) -> &[Link] {
+        self.get(id).map_or(&[], |row| row.links.as_slice())
     }
     /// The issues that point at `id`, with the kind of each edge.
     pub fn dependents(&self, id: &str) -> impl Iterator<Item = (&IssueRow, &str)> {
@@ -268,7 +329,7 @@ impl IssueSnapshot {
                 changed.insert(id, None);
                 continue;
             }
-            // `issue` is the state after the change, but without its edges.
+            // `issue` is the state after the change, but without its edges, parent, or counts.
             let mut row = IssueRow::from_value(record.issue.as_ref().filter(|v| v.is_object())?);
             if row.task.id != id {
                 return None;
@@ -278,20 +339,35 @@ impl IssueSnapshot {
                 None => self.get(id),
             };
             row.links = before.map(|row| row.links.clone()).unwrap_or_default();
+            row.parent = row
+                .parent
+                .or_else(|| before.and_then(|row| row.parent.clone()));
             row.comments = before.map_or(Some(0), |row| row.comments);
             match record.op.as_str() {
                 "create" | "update" | "close" => {}
                 "comment" => row.comments = None,
                 "dep_add" | "dep_remove" => {
                     let dep = record.dep.as_ref()?;
-                    let target = dep["target"].as_str()?;
+                    let target = dep["target"]
+                        .as_str()
+                        .or_else(|| dep["depends_on_id"].as_str())?;
                     row.links.retain(|link| link.target != target);
                     if record.op == "dep_add" {
+                        let kind = dep["kind"].as_str().or_else(|| dep["type"].as_str())?;
                         row.links.push(Link {
                             target: target.to_owned(),
-                            kind: dep["kind"].as_str()?.to_owned(),
+                            kind: kind.to_owned(),
                         });
                         row.links.sort();
+                        if kind == "parent-child" {
+                            row.parent = Some(target.to_owned());
+                        }
+                    } else if row.parent.as_deref() == Some(target) {
+                        row.parent = row
+                            .links
+                            .iter()
+                            .find(|link| link.kind == "parent-child")
+                            .map(|link| link.target.clone());
                     }
                 }
                 _ => return None,
