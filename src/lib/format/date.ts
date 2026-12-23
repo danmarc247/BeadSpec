@@ -1,4 +1,4 @@
-import { format, formatDistanceToNow, isSameDay } from 'date-fns'
+import { format, formatDistanceToNow, isSameDay, isToday } from 'date-fns'
 
 export type DateInput = Date | string | number
 
@@ -17,6 +17,13 @@ export function formatAbsolute(ts: DateInput, opts: { includeTime?: boolean } = 
   const date = toValidDate(ts)
   if (!date) return ''
   return format(date, opts.includeTime ? 'MMM d, yyyy h:mm a' : 'MMM d, yyyy')
+}
+
+/** The time for today, and the date for other days. */
+export function formatDayOrTime(ts: DateInput): string {
+  const date = toValidDate(ts)
+  if (!date) return ''
+  return format(date, isToday(date) ? 'h:mm a' : 'MMM d, yyyy')
 }
 
 /** A day given as YYYY-MM-DD, which is a local day and not midnight in Greenwich. */

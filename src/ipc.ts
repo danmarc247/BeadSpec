@@ -21,6 +21,7 @@ import type {
   GitnexusStatus,
   IssueMatch,
   MemoryEntry,
+  MemoryLine,
   NotesPlace,
   ProcessDetail,
   ProcessSummary,
@@ -181,6 +182,10 @@ export function runGitnexusImpact(projectPath: string, symbol: string, symbolId:
 
 export function rufloMemoryList(projectPath: string, place: NotesPlace, limit: number): Promise<MemoryEntry[]> {
   return unwrap(commands.rufloMemoryList(projectPath, place, limit))
+}
+
+export function rufloMemoryFirstLines(projectPath: string, place: NotesPlace): Promise<MemoryLine[]> {
+  return unwrap(commands.rufloMemoryFirstLines(projectPath, place))
 }
 
 export function rufloMemoryText(projectPath: string, place: NotesPlace, note: { key: string; namespace: string }): Promise<string> {

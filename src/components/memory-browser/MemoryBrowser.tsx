@@ -5,9 +5,9 @@ import { useAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useTasks } from '../../hooks/useTasks'
 import { useViewFilters } from '../../hooks/useViewFilters'
-import { rufloMemoryDelete, rufloMemoryList, rufloMemoryStore } from '../../ipc'
+import { rufloMemoryDelete, rufloMemoryFirstLines, rufloMemoryList, rufloMemoryStore } from '../../ipc'
 import type { MemoryEntry, NotesPlace } from '../../bindings'
-import { formatAbsolute } from '../../lib/format/date'
+import { formatAbsolute, formatDayOrTime } from '../../lib/format/date'
 import { isSshProject } from '../../lib/projectPath'
 import { cn } from '../../lib/cn'
 import { outcomeChipClass } from '../../lib/palettes'
@@ -16,7 +16,7 @@ import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { RawOutput } from '../health/RawOutput'
 import { VirtualList } from '../openspec/VirtualList'
 import { noteFilters, noteFiltersWithGit } from './noteFilters'
-import { groupNotes, notesIn, readNote, type NoteRow } from './notes'
+import { groupNotes, noteId, notesIn, readNote, type NoteRow } from './notes'
 import { NoteText } from './NoteText'
 import { useGitViews } from '../../stores/moduleSettings'
 import { KEY_SEPARATOR, keyParts, parseMemoryKey } from './parseMemoryKey'
@@ -75,8 +75,16 @@ function Notes({ project }: { project: string }) {
     enabled: !unsupported,
     retry: false,
   })
+  // The list comes first. Reading all texts takes longer, and the list works without them.
+  const lines = useQuery({
+    queryKey: ['ruflo-memory', 'first-lines', project, place],
+    queryFn: () => rufloMemoryFirstLines(project, place),
+    enabled: !!query.data?.length,
+    retry: false,
+  })
+  const lineOf = useMemo(() => new Map(lines.data?.map(item => [noteId(item), item.line])), [lines.data])
   const issueTitles = useMemo(() => new Map(allTasks.map(task => [task.id, task.title])), [allTasks])
-  const all = useMemo(() => (query.data ?? []).map(entry => readNote(entry, issueTitles, gitViews)), [query.data, issueTitles, gitViews])
+  const all = useMemo(() => (query.data ?? []).map(entry => readNote(entry, issueTitles, gitViews, lineOf.get(noteId(entry)))), [query.data, issueTitles, gitViews, lineOf])
   // A link from an issue or a session shows only its notes.
   const linked = useMemo(() => namespace ? notesIn(all, namespace, row => row.key) : all, [all, namespace])
   const view = useViewFilters('memory', gitViews ? noteFiltersWithGit : noteFilters, linked)
@@ -194,7 +202,7 @@ function NoteList({ rows, onSelect }: { rows: NoteRow[]; onSelect: (note: NoteRo
       estimate={index => 'heading' in items[index] ? 52 : 40}
       itemKey={index => {
         const item = items[index]
-        return 'heading' in item ? `about ${item.heading.about}` : `${item.note.entry.namespace} ${item.note.entry.key}`
+        return 'heading' in item ? `about ${item.heading.about}` : noteId(item.note.entry)
       }}
       render={index => {
         const item = items[index]
@@ -221,11 +229,18 @@ function NoteButton({ note, isLast, onSelect }: { note: NoteRow; isLast: boolean
   return (
     <div className={cn('mx-auto max-w-3xl', !isLast && 'border-b border-(--color-border)')}>
       <Button variant="ghost" onClick={() => onSelect(note)} className="h-auto min-h-10 w-full justify-start gap-3 border-0 px-3 py-2 text-left font-normal">
-        <span className="min-w-0 truncate text-sm text-(--color-fg)">{note.title}</span>
+        {note.line === undefined
+          ? <span className="min-w-0 truncate text-sm text-(--color-fg)">{note.title}</span>
+          : (
+            <>
+              <span className="max-w-40 shrink-0 truncate text-xs text-(--color-fg-muted)">{note.title}</span>
+              <span className="min-w-0 truncate text-sm text-(--color-fg)">{note.line}</span>
+            </>
+          )}
         {note.outcome && <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-2xs', outcomeChipClass(note.outcome))}>{note.outcome}</span>}
         <span className="ml-auto flex min-w-0 shrink-0 gap-4 text-xs text-(--color-fg-muted)">
           {where && <span className="max-w-48 truncate">{where}</span>}
-          <span className="tabular-nums">{note.at === null ? 'No date' : formatAbsolute(note.at, { includeTime: true })}</span>
+          <span className="tabular-nums">{note.at === null ? 'No date' : formatDayOrTime(note.at)}</span>
         </span>
       </Button>
     </div>

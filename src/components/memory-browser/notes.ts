@@ -10,6 +10,8 @@ export interface NoteRow {
   kind: string
   /** What kind of note it is, and what tells it apart from others of its kind. */
   title: string
+  /** The first line of the text, once it is known. */
+  line?: string
   /** `issue:<id>`, `openspec:<slug>`, or '' for a note about neither. */
   about: string
   /** The issue or plan by name. */
@@ -37,6 +39,9 @@ function inWords(name: string): string {
 
 export const kindLabel = (kind: string) => KINDS.get(kind) ?? inWords(kind)
 
+/** Identifies a note: the same key can be in several namespaces. */
+export const noteId = ({ namespace, key }: { namespace: string; key: string }) => `${namespace} ${key}`
+
 /** The kind, and every part of the key that has no place of its own. */
 export function noteLabel(key: string): string {
   const { type, rest } = parseMemoryKey(key)
@@ -51,16 +56,16 @@ export function noteLabel(key: string): string {
 /** Keys hold seconds or milliseconds. Seconds stay below this until the year 5138. */
 const FIRST_MILLISECONDS = 100_000_000_000
 
-export function readNote(entry: MemoryEntry, issueTitles: ReadonlyMap<string, string>, gitViews: boolean): NoteRow {
+export function readNote(entry: MemoryEntry, issueTitles: ReadonlyMap<string, string>, gitViews: boolean, line?: string): NoteRow {
   const key = gitViews ? entry.key : keyWithoutGit(entry.key)
   const { type = '', issue, openspec: plan, repo: project, branch, outcome, ts } = parseMemoryKey(key)
   const subject = issue ? issueTitles.get(issue) ?? issue : plan ? inWords(plan) : null
   const title = noteLabel(entry.key)
   return {
-    entry, key, kind: type, title, subject, issue, plan, project, branch, outcome,
+    entry, key, kind: type, title, line, subject, issue, plan, project, branch, outcome,
     about: issue ? `issue:${issue}` : plan ? `openspec:${plan}` : '',
     at: entry.updated_at ?? (ts === undefined ? null : ts < FIRST_MILLISECONDS ? ts * 1000 : ts),
-    search: [title, subject, key].filter(Boolean).join('\n'),
+    search: [title, line, subject, key].filter(Boolean).join('\n'),
   }
 }
 

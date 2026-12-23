@@ -52,6 +52,14 @@ pub struct MemoryEntry {
     pub updated_at: Option<f64>,
 }
 
+/// The first line of a note's text.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct MemoryLine {
+    pub key: String,
+    pub namespace: String,
+    pub line: String,
+}
+
 /// A note that Ruflo found, with the start of its text.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct MemoryHit {
@@ -144,6 +152,27 @@ impl Ruflo {
             ])
             .await?;
         text(&json(&output)?).ok_or_else(|| "Ruflo returned no text for this note".into())
+    }
+
+    /// The first lines of the newest notes, in one call. Notes without a readable line are left
+    /// out, and an older Ruflo that lists no texts gives none.
+    pub(crate) async fn first_lines(&self) -> Result<Vec<MemoryLine>, String> {
+        let limit = format!("--limit={MAX_NOTES_WITH_TEXT}");
+        let output = self
+            .run(&["memory", "list", "--format=json", "--embeddings", &limit])
+            .await?;
+        Ok(items(&output)?
+            .iter()
+            .filter_map(|item| {
+                let MemoryEntry { key, namespace, .. } = entry(item)?;
+                let line = first_line(&text(item)?)?;
+                Some(MemoryLine {
+                    key,
+                    namespace,
+                    line,
+                })
+            })
+            .collect())
     }
 
     /// The newest `limit` notes that `wanted` accepts, with their texts.
@@ -271,6 +300,24 @@ fn entry(item: &Value) -> Option<MemoryEntry> {
             .iter()
             .find_map(|name| item.get(*name).and_then(Value::as_f64)),
     })
+}
+
+/// The first line with words, without the marks of a Markdown heading or list. Some notes are
+/// data for a program, and their first line says nothing.
+fn first_line(text: &str) -> Option<String> {
+    const MAX_CHARS: usize = 200;
+    let is_data = text.trim_start().starts_with(['{', '['])
+        && serde_json::from_str::<serde::de::IgnoredAny>(text).is_ok();
+    if is_data {
+        return None;
+    }
+    text.lines()
+        .map(|line| {
+            line.trim_start_matches(['#', '-', '*', '>', ' ', '\t'])
+                .trim()
+        })
+        .find(|line| line.chars().any(char::is_alphanumeric))
+        .map(|line| line.chars().take(MAX_CHARS).collect())
 }
 
 fn text(item: &Value) -> Option<String> {
@@ -453,6 +500,18 @@ mod tests {
     }
 
     #[test]
+    fn the_first_line_is_the_first_one_with_words() {
+        let line = |text: &str| first_line(text);
+        assert_eq!(line("Fixed it\nMore"), Some("Fixed it".into()));
+        assert_eq!(line("---\n\n## Decision \r\nx"), Some("Decision".into()));
+        assert_eq!(line("- a list\n- b"), Some("a list".into()));
+        assert_eq!(line("[wip] Half done"), Some("[wip] Half done".into()));
+        assert_eq!(line(" \n***\n"), None);
+        assert_eq!(line(r#"{"passed": true}"#), None);
+        assert_eq!(line(&"é".repeat(5000)), Some("é".repeat(200)));
+    }
+
+    #[test]
     fn an_answer_that_is_no_list_is_an_error() {
         assert!(items("[INFO] hello").unwrap_err().contains("not JSON"));
         assert!(items("{}").is_err());
@@ -524,6 +583,25 @@ mod tests {
             let texts: Vec<_> = notes.iter().map(|(_, text)| text.as_str()).collect();
             assert_eq!(texts, ["One", "Three"]);
             assert_eq!(fake.calls().len(), 2);
+        }
+
+        #[tokio::test]
+        async fn first_lines_of_all_notes_take_one_call() {
+            let fake = FakeRuflo::new();
+            fake.notes(&[
+                ("a:1", "One\nmore"),
+                ("b:2", r#"{"ok":true}"#),
+                ("c:3", "Three"),
+            ]);
+            let lines = fake.ruflo.first_lines().await.unwrap();
+            let lines: Vec<_> = lines.iter().map(|l| (&*l.key, &*l.line)).collect();
+            assert_eq!(lines, [("a:1", "One"), ("c:3", "Three")]);
+            assert_eq!(
+                fake.calls(),
+                ["memory|list|--format=json|--embeddings|--limit=500"]
+            );
+            fake.answer("list-texts", r#"[{"key":"a:1"}]"#);
+            assert!(fake.ruflo.first_lines().await.unwrap().is_empty());
         }
 
         #[tokio::test]

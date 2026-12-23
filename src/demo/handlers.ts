@@ -247,6 +247,10 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       needsRufloIn(path, place)
       return scenario === 'empty' ? [] : memory[place].map(({ text: _text, ...entry }) => entry)
     },
+    rufloMemoryFirstLines: (path, place) => {
+      needsRufloIn(path, place)
+      return memory[place].map(({ key, namespace, text }) => ({ key, namespace, line: text.split('\n')[0] }))
+    },
     rufloMemoryText: (path, place, key) => {
       needsRufloIn(path, place)
       return memory[place].find(note => note.key === key)?.text ?? fail(`Ruflo failed: Key not found: ${key}`)

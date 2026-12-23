@@ -1,4 +1,4 @@
-use crate::ruflo::{MemoryEntry, MemoryHit, NotesPlace, Ruflo};
+use crate::ruflo::{MemoryEntry, MemoryHit, MemoryLine, NotesPlace, Ruflo};
 use crate::settings::AppSettings;
 use std::sync::{Arc, Mutex};
 use tauri::State;
@@ -31,6 +31,19 @@ pub async fn ruflo_memory_list(
 ) -> Result<Vec<MemoryEntry>, String> {
     let ruflo = Ruflo::for_place(place, &project_path, &settings)?;
     ruflo.list(limit.min(5000) as usize).await
+}
+
+/// The first lines of the newest notes. Slower than the list, so it is asked for separately.
+#[tauri::command]
+#[specta::specta]
+pub async fn ruflo_memory_first_lines(
+    project_path: String,
+    place: NotesPlace,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
+) -> Result<Vec<MemoryLine>, String> {
+    Ruflo::for_place(place, &project_path, &settings)?
+        .first_lines()
+        .await
 }
 
 /// The text of one note.

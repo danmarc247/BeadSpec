@@ -127,6 +127,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::external::bd_human_dismiss,
         commands::ruflo_memory::ruflo_memory_search,
         commands::ruflo_memory::ruflo_memory_list,
+        commands::ruflo_memory::ruflo_memory_first_lines,
         commands::ruflo_memory::ruflo_memory_text,
         commands::ruflo_memory::ruflo_memory_store,
         commands::ruflo_memory::ruflo_memory_delete,

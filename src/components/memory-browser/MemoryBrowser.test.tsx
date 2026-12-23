@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import type { MemoryEntry } from '../../bindings'
+import type { MemoryEntry, MemoryLine } from '../../bindings'
 import { PROJECT, HARBOR, click, closeApp, find, renderApp, settle, text, type, type Handlers } from '../../test/app'
 
 afterEach(closeApp)
@@ -12,6 +12,7 @@ const note = (key: string, more: Partial<MemoryEntry> = {}): MemoryEntry =>
 const ruflo = (notes: { project?: MemoryEntry[]; home?: MemoryEntry[] }, handlers: Handlers = {}): Handlers => ({
   ruflo_version_probe: () => 'ruflo v3.88.1',
   ruflo_memory_list: ({ place }) => notes[place as 'project' | 'home'] ?? [],
+  ruflo_memory_first_lines: () => [],
   ruflo_memory_text: ({ key }) => `Text of ${String(key)}`,
   ...handlers,
 })
@@ -35,6 +36,35 @@ describe('Memory', () => {
     expect(noteButtons()).toHaveLength(2)
     expect(noteButtons()[0].textContent).toMatch(/^Note.*2026/)
     expect(text()).not.toMatch(/0\.00|no ts|type:note/)
+  })
+
+  it('adds the first line of each text after the list, and finds notes by it', async () => {
+    let answer = (_lines: MemoryLine[]) => {}
+    const app = await open(ruflo(
+      { project: [note('type:decision,ts:1'), note('type:decision,ts:2'), note('type:trajectory')] },
+      { ruflo_memory_first_lines: () => new Promise<MemoryLine[]>(resolve => { answer = resolve }) },
+    ))
+    expect(noteButtons()).toHaveLength(3)
+    answer([
+      { key: 'type:decision,ts:1', namespace: 'default', line: 'Keep berths for 30 minutes' },
+      { key: 'type:decision,ts:2', namespace: 'other', line: 'From another namespace' },
+      { key: 'type:trajectory', namespace: 'default', line: 'Traced the login loop' },
+    ])
+    await settle()
+    expect(noteButtons().map(button => button.textContent)).toEqual([
+      expect.stringMatching(/^DecisionKeep berths for 30 minutes/),
+      expect.stringMatching(/^DecisionDec/),
+      expect.stringMatching(/^Work logTraced the login loop/),
+    ])
+    expect(argsOf(app, 'ruflo_memory_first_lines')).toEqual([{ projectPath: PROJECT, place: 'project' }])
+    await type(document.querySelector<HTMLInputElement>('[aria-label="Search notes"]')!, 'berths for')
+    expect(noteButtons()).toHaveLength(1)
+  })
+
+  it('shows the list also when the first lines cannot be read', async () => {
+    await open(ruflo({ project: [note('type:decision')] }, { ruflo_memory_first_lines: () => { throw 'timed out' } }))
+    expect(noteButtons()[0].textContent).toMatch(/^Decision/)
+    expect(document.querySelector('[role=alert]')).toBeNull()
   })
 
   it('puts the notes of an issue under its title', async () => {

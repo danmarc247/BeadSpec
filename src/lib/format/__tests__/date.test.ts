@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatAbsolute, formatRelative, formatUntil } from '../date'
+import { formatAbsolute, formatDayOrTime, formatRelative, formatUntil } from '../date'
 
 describe('date formatting helpers', () => {
   it('formats relative timestamps with a suffix', () => {
@@ -31,6 +31,14 @@ describe('date formatting helpers', () => {
   it('accepts ISO string input', () => {
     expect(formatAbsolute('2025-01-15T12:00:00.000Z')).not.toHaveLength(0)
     expect(formatRelative(new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())).toMatch(/ago/)
+  })
+
+  it('shows the time for today and the date for other days', () => {
+    const today = new Date()
+    today.setHours(9, 5, 0, 0)
+    expect(formatDayOrTime(today)).toBe('9:05 AM')
+    expect(formatDayOrTime(new Date(2025, 0, 15, 9, 5))).toBe('Jan 15, 2025')
+    expect(formatDayOrTime('no date')).toBe('')
   })
 
   it('accepts numeric timestamp input', () => {

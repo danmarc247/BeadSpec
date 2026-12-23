@@ -121,6 +121,8 @@ export const commands = {
 	rufloMemorySearch: (projectPath: string, query: string) => typedError<MemoryHit[], string>(__TAURI_INVOKE("ruflo_memory_search", { projectPath, query })),
 	/**  The newest `limit` notes, without their texts. */
 	rufloMemoryList: (projectPath: string, place: NotesPlace, limit: number) => typedError<MemoryEntry[], string>(__TAURI_INVOKE("ruflo_memory_list", { projectPath, place, limit })),
+	/**  The first lines of the newest notes. Slower than the list, so it is asked for separately. */
+	rufloMemoryFirstLines: (projectPath: string, place: NotesPlace) => typedError<MemoryLine[], string>(__TAURI_INVOKE("ruflo_memory_first_lines", { projectPath, place })),
 	/**  The text of one note. */
 	rufloMemoryText: (projectPath: string, place: NotesPlace, key: string, namespace: string) => typedError<string, string>(__TAURI_INVOKE("ruflo_memory_text", { projectPath, place, key, namespace })),
 	/**  New notes always belong to the project. */
@@ -1374,6 +1376,13 @@ export type MemoryHit = {
 	key: string,
 	namespace: string,
 	preview: string,
+};
+
+/**  The first line of a note's text. */
+export type MemoryLine = {
+	key: string,
+	namespace: string,
+	line: string,
 };
 
 /**  Where a name was found. */
