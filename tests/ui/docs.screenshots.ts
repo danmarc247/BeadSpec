@@ -40,6 +40,17 @@ const SHOTS: Shot[] = [
   },
   { name: 'task-detail', prepare: openIssue },
   {
+    name: 'learn',
+    prepare: async page => {
+      await page.getByRole('button', { name: 'Learn what each tool does' }).click()
+      const learn = page.getByRole('dialog', { name: 'Learn' })
+      await learn.getByRole('tab', { name: 'Introductions' }).click()
+      await learn.getByRole('button', { name: 'Start: Beads: the list of work' }).click()
+      await learn.getByRole('button', { name: /^Step 2/ }).click()
+      await expect(learn.getByRole('button', { name: 'Show me where' })).toBeEnabled({ timeout: 45_000 })
+    },
+  },
+  {
     name: 'task-activity',
     prepare: async page => {
       await openIssue(page)
