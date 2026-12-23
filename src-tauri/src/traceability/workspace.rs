@@ -83,10 +83,24 @@ impl Output {
     }
 }
 
+/// Like the lossy text, but each byte that is not UTF-8 becomes `\xE9`, so that a file name
+/// with such bytes can be shown and found again.
+pub(super) fn readable(bytes: &[u8]) -> String {
+    let mut text = String::with_capacity(bytes.len());
+    for chunk in bytes.utf8_chunks() {
+        text.push_str(chunk.valid());
+        for byte in chunk.invalid() {
+            text.push_str(&format!("\\x{byte:02X}"));
+        }
+    }
+    text
+}
+
 pub(crate) struct Workspace {
     place: Place,
     git: String,
     gh: String,
+    ssh: String,
 }
 
 impl Workspace {
@@ -111,6 +125,7 @@ impl Workspace {
             place,
             git: "git".into(),
             gh: "gh".into(),
+            ssh: "ssh".into(),
         })
     }
 
@@ -118,6 +133,12 @@ impl Workspace {
     pub fn with_tools(mut self, git: &str, gh: &str) -> Self {
         self.git = git.into();
         self.gh = gh.into();
+        self
+    }
+
+    #[cfg(all(test, unix))]
+    pub fn with_ssh(mut self, ssh: &str) -> Self {
+        self.ssh = ssh.into();
         self
     }
 
@@ -204,6 +225,19 @@ impl Workspace {
             (TraceErrorKind::Failed, "git could not read the history.")
         };
         Err(TraceError::new(kind, message).with_detail(&output.stderr))
+    }
+
+    /// The host that `alias` stands for in the user's SSH configuration, where the project is.
+    /// This only reads the configuration and connects to nothing.
+    pub(super) async fn ssh_host(&self, alias: &str) -> Option<String> {
+        let output = self
+            .run(&self.ssh, &["-G", "--", alias], &[], 256 * 1024)
+            .await
+            .ok()
+            .filter(|output| output.code == Some(0))?;
+        let text = output.text();
+        let host = text.lines().find_map(|line| line.strip_prefix("hostname "));
+        host.map(|host| host.trim().to_owned())
     }
 
     pub(super) async fn gh(&self, args: &[&str], limit: usize) -> Result<Output, ToolError> {

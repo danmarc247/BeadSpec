@@ -182,6 +182,117 @@ async fn a_branch_label_links_what_is_not_on_the_default_branch() {
 }
 
 #[tokio::test]
+async fn an_ssh_alias_leads_to_the_repository_on_github() {
+    let repo = Repo::new();
+    let calls = repo.dir.path().join("ssh-calls");
+    let ssh = repo.script(
+        "ssh",
+        &format!(
+            "echo \"$*\" >> '{}'\n[ \"$3\" = github-work ] || {{ echo \"hostname $3\"; exit; }}\n\
+             printf 'user git\\nhostname ssh.github.com\\nport 443\\n'",
+            calls.display()
+        ),
+    );
+    let workspace = || repo.workspace().with_ssh(&ssh);
+    repo.git(&["remote", "add", "origin", "git@github-work:acme/harbor.git"]);
+    let name = Some("acme/harbor".to_owned());
+    assert_eq!(github_repository(&workspace()).await, name);
+    repo.git(&[
+        "remote",
+        "set-url",
+        "origin",
+        "ssh://github-work/acme/harbor",
+    ]);
+    assert_eq!(github_repository(&workspace()).await, name);
+    let asked = std::fs::read_to_string(&calls).unwrap();
+    assert_eq!(asked, "-G -- github-work\n".repeat(2));
+
+    // Another server stays one, and only SSH addresses can have an alias.
+    for other in [
+        "git@git.example.com:acme/harbor",
+        "https://github-work/acme/harbor",
+    ] {
+        repo.git(&["remote", "set-url", "origin", other]);
+        assert_eq!(github_repository(&workspace()).await, None, "{other}");
+    }
+    let without_ssh = repo.workspace().with_ssh("/nonexistent/ssh");
+    repo.git(&["remote", "set-url", "origin", "git@github-work:acme/harbor"]);
+    assert_eq!(github_repository(&without_ssh).await, None);
+}
+
+#[tokio::test]
+async fn a_merged_fork_with_the_same_branch_name_is_not_linked() {
+    let repo = Repo::new();
+    repo.commit("Start");
+    let origin = "git@github-work:acme/harbor.git";
+    repo.git(&["remote", "add", "origin", origin]);
+    for (number, owner) in [(1, "acme"), (2, "someone"), (3, "harbor-org")] {
+        repo.git(&["checkout", "-q", "-b", "side", "main"]);
+        repo.commit("Work");
+        repo.git(&["checkout", "-q", "main"]);
+        let message = format!("Merge pull request #{number} from {owner}/feat/a");
+        repo.git(&["merge", "-q", "--no-ff", "-m", &message, "side"]);
+        repo.git(&["branch", "-q", "-D", "side"]);
+    }
+    let target = Target {
+        branches: vec!["feat/a".into()],
+        ..issue("x.1")
+    };
+    let own = "Merge pull request #1 from acme/feat/a";
+    assert_eq!(subjects(&repo.linked(&target).await), [own]);
+
+    // The project was forked from here, and has the merges of that time.
+    let upstream = "https://github.com/harbor-org/harbor";
+    repo.git(&["remote", "add", "upstream", upstream]);
+    let linked = repo.linked(&target).await;
+    let before = "Merge pull request #3 from harbor-org/feat/a";
+    assert_eq!(subjects(&linked), [before, own]);
+}
+
+#[tokio::test]
+async fn files_whose_names_are_not_utf_8_can_be_opened() {
+    use std::os::unix::ffi::OsStrExt;
+    let repo = Repo::new();
+    repo.write("content", "one\n");
+    let blob = repo.git(&["hash-object", "-w", "content"]);
+    repo.write("content", "two\n");
+    let other = repo.git(&["hash-object", "-w", "content"]);
+    // Straight into the index, because macOS has no such files.
+    for (name, blob) in [
+        (&b"caf\xE9 [1].txt"[..], &blob),
+        (&b"caf\xE8 [1].txt"[..], &other),
+        ("café.txt".as_bytes(), &blob),
+        (br"plain\xE9.txt", &other),
+    ] {
+        let mut entry = format!("100644,{blob},").into_bytes();
+        entry.extend(name);
+        let status = std::process::Command::new("git")
+            .args(["update-index", "--add", "--cacheinfo"])
+            .arg(std::ffi::OsStr::from_bytes(&entry))
+            .current_dir(repo.root())
+            .status();
+        assert!(status.unwrap().success());
+    }
+    repo.git(&["commit", "-q", "-m", "Names"]);
+    let hash = repo.git(&["rev-parse", "HEAD"]);
+    let files = commit_files(&repo.workspace(), &hash).await.unwrap().files;
+    let mut paths: Vec<_> = files.iter().map(|file| file.path.as_str()).collect();
+    paths.sort_unstable();
+    let texts_by_path = [
+        (r"caf\xE8 [1].txt", "two"),
+        (r"caf\xE9 [1].txt", "one"),
+        ("café.txt", "one"),
+        (r"plain\xE9.txt", "two"),
+    ];
+    assert_eq!(paths, texts_by_path.map(|(path, _)| path));
+    assert!(files.iter().all(|file| file.additions == 1));
+    for (path, text) in texts_by_path {
+        let patch = repo.patch(&hash, path).await;
+        assert_eq!(texts(&patch), [(LineKind::Added, text)], "{path}");
+    }
+}
+
+#[tokio::test]
 async fn the_remote_says_which_branch_is_the_default() {
     let repo = Repo::new();
     repo.commit("Start");

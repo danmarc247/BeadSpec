@@ -1,5 +1,6 @@
 //! Reads what a commit changed, and turns git's patch text into lines with numbers.
 use super::matching::is_commit_hash;
+use super::workspace::readable;
 use super::{ChangedFile, CommitFiles, DiffHunk, DiffLine, FilePatch, FileStatus, LineKind};
 use super::{TraceError, Workspace};
 use std::collections::HashMap;
@@ -40,7 +41,7 @@ pub(crate) async fn commit_files(
     let mut args = SHOW.to_vec();
     args.extend(["--raw", "--numstat", "-z", hash, "--"]);
     let output = workspace.git(&args, LIST_LIMIT).await?;
-    let mut files = parse_file_list(&output.text());
+    let mut files = parse_file_list(&readable(&output.stdout));
     let total = files.len() as u32;
     files.truncate(MAX_FILES);
     Ok(CommitFiles {
@@ -73,7 +74,12 @@ pub(crate) async fn commit_file_patch(
         .flatten()
         .map(literal)
         .collect();
-    let mut args = SHOW.to_vec();
+    let unreadable = [Some(path), old_path].into_iter().flatten();
+    let unreadable = unreadable.filter_map(pattern_of_bytes);
+    let paths: Vec<String> = paths.into_iter().chain(unreadable).collect();
+    // Quoted names keep bytes that are not UTF-8.
+    let mut args = vec!["-c", "core.quotepath=on"];
+    args.extend(SHOW);
     args.extend(["--patch", "--unified=3", "--inter-hunk-context=0"]);
     args.extend([hash, "--"]);
     args.extend(paths.iter().map(String::as_str));
@@ -86,6 +92,32 @@ pub(crate) async fn commit_file_patch(
         .unwrap_or_default();
     patch.incomplete = output.truncated;
     Ok(patch)
+}
+
+/// A pattern for a file whose name `readable` had to change: any byte in place of each `\xE9`.
+/// It can find other files too, so the caller still compares the names.
+fn pattern_of_bytes(path: &str) -> Option<String> {
+    let mut pattern = String::from(":(top,glob)");
+    let mut found = false;
+    let mut rest = path;
+    while let Some(first) = rest.chars().next() {
+        let is_byte = rest.strip_prefix("\\x").is_some_and(|hex| {
+            let digits = hex.as_bytes().get(..2);
+            digits.is_some_and(|digits| digits.iter().all(u8::is_ascii_hexdigit))
+        });
+        if is_byte {
+            pattern.push('?');
+            found = true;
+            rest = &rest[4..];
+            continue;
+        }
+        if matches!(first, '*' | '?' | '[' | ']' | '\\') {
+            pattern.push('\\');
+        }
+        pattern.push(first);
+        rest = &rest[first.len_utf8()..];
+    }
+    found.then_some(pattern)
 }
 
 /// The changed lines of several commits, for finding the symbols in them.
@@ -202,7 +234,7 @@ fn unquote(path: &str) -> String {
             None => {}
         }
     }
-    String::from_utf8_lossy(&bytes).into_owned()
+    readable(&bytes)
 }
 
 /// The path of a `---` or `+++` line. Git ends it with a tab if it has spaces.

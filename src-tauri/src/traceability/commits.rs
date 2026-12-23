@@ -1,6 +1,6 @@
 //! Finds the commits of an issue or change in the local history.
 use super::matching::{branch_mentions, external_ref, is_branch_name, mentions, ExternalRef};
-use super::pulls::own_repository;
+use super::pulls::{own_owners, own_repository};
 use super::{ChangeTarget, LinkReason, LinkedCommit, LinkedCommits, MentionPlace};
 use super::{Target, TraceError, Workspace};
 use std::cmp::Reverse;
@@ -267,12 +267,15 @@ async fn branches(workspace: &Workspace, labels: &[String]) -> Result<Branches, 
     })
 }
 
-/// The branch that a merge commit names in the message git or GitHub gave it.
-fn merged_branch<'a>(message: &'a str, remote: Option<&str>) -> Option<&'a str> {
+/// The branch that a merge commit names in the message git or GitHub gave it. A pull request
+/// from a fork names a branch of the fork, which only happens to have the same name.
+fn merged_branch<'a>(message: &'a str, remote: Option<&str>, owners: &[String]) -> Option<&'a str> {
     let subject = message.lines().next()?;
     if let Some(rest) = subject.strip_prefix("Merge pull request #") {
         let (_, source) = rest.split_once(" from ")?;
-        return Some(source.split_once('/')?.1.trim());
+        let (owner, branch) = source.split_once('/')?;
+        let is_own = owners.iter().any(|own| own.eq_ignore_ascii_case(owner));
+        return is_own.then(|| branch.trim());
     }
     if let Some(rest) = subject.strip_prefix("Merge branch '") {
         return Some(rest.split_once('\'')?.0);
@@ -354,6 +357,10 @@ async fn add_branches(
     found: &mut Found,
 ) -> Result<(), TraceError> {
     let branches = branches(workspace, labels).await?;
+    if branches.labelled.is_empty() {
+        return Ok(());
+    }
+    let owners = own_owners(workspace, branches.remote.as_deref()).await;
     for (branch, refs) in &branches.labelled {
         // Without a default branch to compare to, this would be the whole history.
         if !refs.is_empty() && !branches.default_refs.is_empty() {
@@ -371,7 +378,7 @@ async fn add_branches(
         let mut args = ALL_HISTORY.to_vec();
         args.extend(["--merges", "--fixed-strings", &grep, "--"]);
         found.add(log(workspace, &args).await?, |commit| {
-            let merged = merged_branch(&commit.message, branches.remote.as_deref());
+            let merged = merged_branch(&commit.message, branches.remote.as_deref(), &owners);
             if merged != Some(branch) {
                 return Vec::new();
             }
@@ -540,14 +547,21 @@ mod tests {
 
     #[test]
     fn merge_messages_name_their_branch() {
+        let owners = ["Acme".to_owned()];
+        let merged_branch = |message, remote| merged_branch(message, remote, &owners);
         for (message, branch) in [
             ("Merge pull request #7 from acme/feat/x\n\nTitle", "feat/x"),
             ("Merge branch 'feat/x' into main", "feat/x"),
             ("Merge remote-tracking branch 'origin/feat/x'", "feat/x"),
         ] {
-            assert_eq!(merged_branch(message, Some("origin")), Some(branch));
+            assert_eq!(
+                merged_branch(message, Some("origin")),
+                Some(branch),
+                "{message}"
+            );
         }
         for message in [
+            "Merge pull request #8 from someone/feat/x",
             "Merge remote-tracking branch 'upstream/feat/x'",
             "Fix feat/x",
             "",

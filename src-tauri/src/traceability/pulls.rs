@@ -28,31 +28,32 @@ pub(super) struct Repository {
     host: String,
     owner: String,
     name: String,
+    over_ssh: bool,
 }
 
 impl Repository {
     /// From a remote address. Credentials in it are dropped here and never shown.
     fn parse(address: &str) -> Result<Self, String> {
         let address = address.trim();
-        let (authority, path) = if let Some((scheme, rest)) = address.split_once("://") {
+        let (over_ssh, (authority, path)) = if let Some((scheme, rest)) = address.split_once("://")
+        {
             if !matches!(scheme, "https" | "http" | "ssh" | "git" | "git+ssh") {
                 return Err(scheme.to_owned());
             }
-            rest.split_once('/').unwrap_or((rest, ""))
+            let parts = rest.split_once('/').unwrap_or((rest, ""));
+            (scheme.ends_with("ssh"), parts)
         } else {
             match address.split_once(':') {
                 // One letter is a Windows drive.
-                Some((host, path)) if host.len() > 1 && !host.contains(['/', '\\']) => (host, path),
+                Some((host, path)) if host.len() > 1 && !host.contains(['/', '\\']) => {
+                    (true, (host, path))
+                }
                 _ => return Err("a folder".to_owned()),
             }
         };
         let host = authority.rsplit('@').next().unwrap_or_default();
         let host = host.split(':').next().unwrap_or_default();
-        let host = match host.to_ascii_lowercase().as_str() {
-            // GitHub's address for SSH through a firewall.
-            "ssh.github.com" | "www.github.com" => "github.com".to_owned(),
-            host => host.to_owned(),
-        };
+        let host = usual_host(host);
         let path = path.trim_matches('/');
         let path = path.strip_suffix(".git").unwrap_or(path);
         match path.split_once('/') {
@@ -65,6 +66,7 @@ impl Repository {
                     owner: owner.to_owned(),
                     name: name.to_owned(),
                     host,
+                    over_ssh,
                 })
             }
             _ => Err(host),
@@ -82,6 +84,42 @@ impl Repository {
     }
 }
 
+fn usual_host(host: &str) -> String {
+    match host.to_ascii_lowercase().as_str() {
+        // GitHub's address for SSH through a firewall.
+        "ssh.github.com" | "www.github.com" => "github.com".to_owned(),
+        host => host.to_owned(),
+    }
+}
+
+/// The repository of one remote, with an SSH alias such as `github-work` replaced by its host.
+async fn repository_of(workspace: &Workspace, remote: &str) -> Result<Repository, TraceError> {
+    let output = workspace
+        .git(&["remote", "get-url", remote], 64 * 1024)
+        .await?;
+    let text = output.text();
+    let mut repository = Repository::parse(text.lines().next().unwrap_or_default())
+        .map_err(|place| not_github(&place))?;
+    if repository.over_ssh && repository.host != "github.com" {
+        let host = workspace.ssh_host(&repository.host).await;
+        if let Some(host) = host.filter(|host| is_repository_part(host)) {
+            repository.host = usual_host(&host);
+        }
+    }
+    Ok(repository)
+}
+
+/// Who owns this repository, and the one it is a fork of when it has the usual remote for that.
+pub(super) async fn own_owners(workspace: &Workspace, remote: Option<&str>) -> Vec<String> {
+    let mut owners = Vec::new();
+    for remote in remote.into_iter().chain(["upstream"]) {
+        if let Ok(repository) = repository_of(workspace, remote).await {
+            owners.push(repository.owner);
+        }
+    }
+    owners
+}
+
 pub(super) async fn own_repository(workspace: &Workspace) -> Result<Repository, TraceError> {
     let Some(remote) = own_remote(workspace).await? else {
         return Err(TraceError::new(
@@ -89,11 +127,7 @@ pub(super) async fn own_repository(workspace: &Workspace) -> Result<Repository, 
             "This repository has no remote named origin, so there is no place to look for pull requests.",
         ));
     };
-    let output = workspace
-        .git(&["remote", "get-url", &remote], 64 * 1024)
-        .await?;
-    let text = output.text();
-    Repository::parse(text.lines().next().unwrap_or_default()).map_err(|place| not_github(&place))
+    repository_of(workspace, &remote).await
 }
 
 /// `owner/name` on github.com. Asks only git.
