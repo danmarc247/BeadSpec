@@ -279,6 +279,16 @@ export type CommitRef = {
 	date: string,
 };
 
+export type DifferenceKind = 
+/**  The box is ticked, but an issue of the task is not closed. */
+"ticked_but_open" | 
+/**  An issue has the number of this task, but the text of the two differs. */
+"text_changed" | 
+/**  The task of this issue is no longer in `tasks.md`. */
+"not_in_tasks" | 
+/**  Several tasks or issues fit, or the issues of one task disagree. */
+"unclear";
+
 /**  Classification of a dolt SQL server's health at startup probe time. */
 export type DoltHealth = { kind: "ok" } | { kind: "port_bound_but_not_responding"; pid: number | null } | { kind: "port_unbound_but_orphan_running"; pid: number; port: number; data_dir: string } | { kind: "not_running" } | { kind: "foreign_process_holding_port"; pid: number; exe: string } | { kind: "spawn_failed"; attempts: number; last_error: string; stderr_tail: string };
 
@@ -509,6 +519,8 @@ export type SyncReport = {
 	lines_already_correct: number,
 	issues_unmatched: number,
 	errors: string[],
+	/**  Where `tasks.md` and Beads disagree and a person has to decide. */
+	differences: TaskDifference[],
 };
 
 export type Task = {
@@ -537,6 +549,17 @@ export type TaskDetail = {
 	dependents: string[],
 	created_at: string,
 	updated_at: string,
+};
+
+/**  Something `tasks.md` and Beads do not agree on, which only a person can settle. */
+export type TaskDifference = {
+	change: string,
+	kind: DifferenceKind,
+	/**  Line in `tasks.md`, counted from 1. */
+	line: number | null,
+	/**  Number and text of the task. */
+	task: string | null,
+	issue_ids: string[],
 };
 
 export type TaskFilters = {
