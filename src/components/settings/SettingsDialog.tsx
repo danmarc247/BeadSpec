@@ -4,6 +4,11 @@ import { useSettings } from '../../contexts/SettingsContext'
 import { NotificationPrefsPanel } from '../notifications/NotificationPrefs'
 import { ToolManager } from '../tools/ToolManager'
 import type { AppSettings } from '../../stores/settingsStore'
+import {
+  useGitViews,
+  useModuleSettingsStore,
+  type UpstreamTracker,
+} from '../../stores/moduleSettings'
 import { snapToStep } from '../../stores/zoomStore'
 import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
@@ -53,6 +58,7 @@ function SettingsContent({ onClose }: { onClose: () => void }) {
         </Button>
       </div>
 
+      <ModulesAndWorkspaceModeSection settings={settings} updateSettings={updateSettings} />
       <FeaturesSection settings={settings} updateSettings={updateSettings} />
       <ToolsSection />
       <BinaryPathsSection settings={settings} updateSettings={updateSettings} />
@@ -89,10 +95,11 @@ function ToggleRow({
         variant="ghost"
         size="sm"
         role="switch"
+        aria-label={label}
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={[
-          'w-10 h-6 rounded-full border-0 p-0 transition-colors flex-shrink-0',
+          'w-10 h-6 justify-start rounded-full border-0 p-0 transition-colors flex-shrink-0',
           checked ? 'bg-blue-600' : 'bg-(--color-surface-hi)',
         ].join(' ')}
       >
@@ -112,16 +119,171 @@ interface SectionProps {
   updateSettings: (patch: Partial<AppSettings>) => void
 }
 
+const UPSTREAM_TRACKER_OPTIONS: Array<{ value: UpstreamTracker; label: string; hint?: string }> = [
+  { value: 'none', label: 'None', hint: 'Always works' },
+  { value: 'linear', label: 'Linear' },
+  { value: 'jira', label: 'Jira' },
+  { value: 'github', label: 'GitHub Issues' },
+  { value: 'gitlab', label: 'GitLab Issues' },
+]
+
+function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionProps) {
+  const enableOpenSpec = useModuleSettingsStore(s => s.enableOpenSpec)
+  const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
+  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const upstreamTracker = useModuleSettingsStore(s => s.upstreamTracker)
+  const setEnableOpenSpec = useModuleSettingsStore(s => s.setEnableOpenSpec)
+  const setEnableGasCity = useModuleSettingsStore(s => s.setEnableGasCity)
+  const setEnableGitCodeViews = useModuleSettingsStore(s => s.setEnableGitCodeViews)
+  const setUpstreamTracker = useModuleSettingsStore(s => s.setUpstreamTracker)
+  const applyPreset = useModuleSettingsStore(s => s.applyPreset)
+
+  const openspecChecked = enableOpenSpec && settings.features.openspec
+  // Both presets switch OpenSpec on, but an older version may have saved it as off.
+  const savedPreset = useModuleSettingsStore(s => s.preset)
+  const preset = openspecChecked ? savedPreset : 'custom'
+
+  const tracker = upstreamTracker === 'none' ? null : UPSTREAM_TRACKER_OPTIONS.find(o => o.value === upstreamTracker)?.label
+
+  const handleOpenSpecToggle = (next: boolean) => {
+    setEnableOpenSpec(next)
+    if (next && !settings.features.openspec) {
+      updateSettings({ features: { ...settings.features, openspec: true } })
+    }
+  }
+
+  const handleApplyPreset = (nextPreset: 'developer' | 'pm') => {
+    applyPreset(nextPreset)
+    if (!settings.features.openspec) {
+      updateSettings({ features: { ...settings.features, openspec: true } })
+    }
+  }
+
+  return (
+    <div>
+      <SectionHeader title="Modules & Workspace Mode" />
+
+      {/* Workspace mode presets */}
+      <div className="px-6 py-4 flex flex-col gap-2.5 border-b border-(--color-border)">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-(--color-fg-muted)">Workspace preset</span>
+          {preset === 'custom' && (
+            <span className="rounded-sm border border-(--color-border-strong) bg-(--color-surface-hi) px-1.5 py-0.5 text-2xs text-(--color-fg-muted)">
+              Custom
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-pressed={preset === 'developer'}
+            onClick={() => handleApplyPreset('developer')}
+            className={[
+              'h-auto min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-md p-3 text-left font-normal',
+              preset === 'developer'
+                ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-fg)'
+                : 'border-(--color-border-strong) bg-(--color-surface-hi) text-(--color-fg-muted) hover:text-(--color-fg)',
+            ].join(' ')}
+          >
+            <span className="text-xs font-semibold text-(--color-fg)">Developer</span>
+            <span className="text-2xs leading-snug text-(--color-fg-subtle)">
+              All modules enabled, including Git, Code flows, and Impact analysis.
+            </span>
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-pressed={preset === 'pm'}
+            onClick={() => handleApplyPreset('pm')}
+            className={[
+              'h-auto min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-md p-3 text-left font-normal',
+              preset === 'pm'
+                ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-fg)'
+                : 'border-(--color-border-strong) bg-(--color-surface-hi) text-(--color-fg-muted) hover:text-(--color-fg)',
+            ].join(' ')}
+          >
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-(--color-fg)">
+              <span>PM Mode</span>
+              <span className="rounded-sm bg-(--color-accent) px-1.5 py-0.5 text-2xs font-medium text-(--color-accent-fg)">
+                Recommended
+              </span>
+            </span>
+            <span className="text-2xs leading-snug text-(--color-fg-subtle)">
+              Recommended for project managers — hides Git/code-level views. Customize any switch below.
+            </span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Individual global module toggles */}
+      <ToggleRow
+        label="OpenSpec"
+        description="Show OpenSpec changes browser, specs, and task panels"
+        checked={openspecChecked}
+        onChange={handleOpenSpecToggle}
+      />
+      <ToggleRow
+        label="Gas City"
+        description="Show Gas City agent teams, rigs, and top-bar city badge"
+        checked={enableGasCity}
+        onChange={setEnableGasCity}
+      />
+      <ToggleRow
+        label="Git & PR / Code views"
+        description="Show code flows, the Impact tab of a task, Git history, pull request reviews, and branch labels"
+        checked={enableGitCodeViews}
+        onChange={setEnableGitCodeViews}
+      />
+
+      {/* Upstream Task Source */}
+      <div className="px-6 py-4 border-t border-(--color-border) flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm text-(--color-fg)">Upstream Task Source</span>
+          <span className="text-2xs text-(--color-fg-subtle)">
+            {tracker ? 'Not connected' : 'This project only'}
+          </span>
+        </div>
+        <p className="text-xs text-(--color-fg-subtle)">
+          {tracker
+            ? `BeadSpec does not sync with ${tracker} yet. Your choice is saved for when it does; until then tasks come from the project itself.`
+            : 'Tasks come from the project itself. Nothing to set up.'}
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5 pt-1" role="radiogroup" aria-label="Upstream Task Source">
+          {UPSTREAM_TRACKER_OPTIONS.map(opt => {
+            const active = upstreamTracker === opt.value
+            return (
+              <Button
+                key={opt.value}
+                variant="secondary"
+                size="xs"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setUpstreamTracker(opt.value)}
+                className={[
+                  'h-auto px-2.5 py-1.5 text-xs',
+                  active
+                    ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text)'
+                    : 'border-(--color-border-strong) bg-(--color-surface-hi) text-(--color-fg-muted) hover:text-(--color-fg)',
+                ].join(' ')}
+              >
+                <span>{opt.label}</span>
+                {opt.hint && (
+                  <span className="text-2xs text-(--color-fg-subtle)">· {opt.hint}</span>
+                )}
+              </Button>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function FeaturesSection({ settings, updateSettings }: SectionProps) {
   return (
     <div>
-      <SectionHeader title="Features" />
-      <ToggleRow
-        label="OpenSpec integration"
-        description="Enable the OpenSpec changes browser and task panels"
-        checked={settings.features.openspec}
-        onChange={v => updateSettings({ features: { ...settings.features, openspec: v } })}
-      />
+      <SectionHeader title="Integrations" />
       <ToggleRow
         label="Ruflo integration"
         description="Enable Ruflo memory panels and filter chips"
@@ -134,7 +296,10 @@ function FeaturesSection({ settings, updateSettings }: SectionProps) {
 
 const INPUT_CLASS = 'w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-3 py-1.5 text-sm text-(--color-fg) font-mono placeholder:text-(--color-fg-subtle) focus:outline-none focus:border-neutral-500 transition-colors'
 
+const BINARIES = ['bd', 'openspec', 'ruflo', 'gitnexus'] as const
+
 function BinaryPathsSection({ settings, updateSettings }: SectionProps) {
+  const gitViews = useGitViews()
   const { binaryPaths } = settings
   const set = (key: keyof typeof binaryPaths, value: string) =>
     updateSettings({ binaryPaths: { ...binaryPaths, [key]: value } })
@@ -143,7 +308,7 @@ function BinaryPathsSection({ settings, updateSettings }: SectionProps) {
     <div>
       <SectionHeader title="Binary Paths" />
       <div className="px-6 py-4 grid grid-cols-2 gap-4">
-        {(['bd', 'openspec', 'ruflo', 'gitnexus'] as const).map(key => (
+        {(gitViews ? BINARIES : BINARIES.filter(name => name !== 'gitnexus')).map(key => (
           <label key={key} className="flex flex-col gap-1">
             <span className="text-xs text-(--color-fg-muted) font-mono">{key}</span>
             <input

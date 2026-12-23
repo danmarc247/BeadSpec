@@ -4,7 +4,7 @@ import { commands, unwrap } from '../ipc'
 import { errorMessage } from '../lib/errorMessage'
 import { useTextDrafts } from '../stores/textDrafts'
 import { invalidateProjectData } from './projectInvalidation'
-import { useActiveProject } from './useProject'
+import { useActiveProject, useProjectCapabilities } from './useProject'
 
 /** The fields used from `bd human list --json`. bd leaves out an empty description. */
 interface HumanIssue {
@@ -52,6 +52,8 @@ async function listHumanIssues(project: string): Promise<HumanIssue[]> {
 /** Issues that wait for a human decision. Use it once: the running actions are part of its state. */
 export function useHumanQueue(): HumanQueue {
   const project = useActiveProject()
+  const capabilities = useProjectCapabilities()
+  const hasBeads = capabilities === null || capabilities.has_beads
   const client = useQueryClient()
   const drafts = useTextDrafts(s => s.drafts)
   const storeDraft = useTextDrafts(s => s.setDraft)
@@ -61,7 +63,7 @@ export function useHumanQueue(): HumanQueue {
   const { data: waiting, isError } = useQuery({
     queryKey,
     queryFn: () => listHumanIssues(project!),
-    enabled: !!project,
+    enabled: !!project && hasBeads,
     refetchInterval: query => isBdMissing(query.state.error) ? false : POLL_MS,
   })
 

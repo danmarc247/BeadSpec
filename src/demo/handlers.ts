@@ -1,5 +1,5 @@
 import { emit } from '@tauri-apps/api/event'
-import type { HealthReport, ProjectBackendStatus, WriteResult } from '../bindings'
+import type { HealthReport, ProjectBackendStatus, ProjectCapabilities, WriteResult } from '../bindings'
 import {
   EVENTS, FORMULAS, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, hoursAgo,
 } from './data'
@@ -45,9 +45,51 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     orphans: [{ ...orphan, safety: { decision: 'escalate', reason: 'Clients are connected' } }],
   }
 
+  const capabilities = (): ProjectCapabilities => {
+    if (scenario === 'openspec-only') {
+      return {
+        has_beads: false,
+        has_openspec: true,
+        has_gas_city: false,
+        has_gitnexus: false,
+        has_git: false,
+        detected_trackers: [],
+      }
+    }
+    if (scenario === 'gascity-only') {
+      return {
+        has_beads: false,
+        has_openspec: false,
+        has_gas_city: true,
+        has_gitnexus: false,
+        has_git: false,
+        detected_trackers: [],
+      }
+    }
+    if (scenario === 'beads-only') {
+      return {
+        has_beads: true,
+        has_openspec: false,
+        has_gas_city: false,
+        has_gitnexus: false,
+        has_git: false,
+        detected_trackers: ['beads'],
+      }
+    }
+    return {
+      has_beads: true,
+      has_openspec: true,
+      has_gas_city: true,
+      has_gitnexus: true,
+      has_git: true,
+      detected_trackers: ['beads'],
+    }
+  }
+
   return {
     // Projects
     listProjects: () => (scenario === 'first-run' ? [] : PROJECTS),
+    detectProjectCapabilities: () => capabilities(),
     connectProject: async path => {
       if (scenario === 'connecting') return never
       if (scenario === 'connect-error') return fail('server_not_running:3307')
@@ -183,8 +225,13 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       from_title: 'Reject overlaps', to_title: project.get(id).title, from_status: 'open', to_status: 'in_progress',
     }],
 
-    ...createGitnexusHandlers(gitnexus),
-    ...createGasCityHandlers(gascity, project),
+    ...createGitnexusHandlers(
+      scenario === 'openspec-only' || scenario === 'gascity-only' || scenario === 'beads-only' ? 'off' : gitnexus,
+    ),
+    ...createGasCityHandlers(
+      scenario === 'openspec-only' || scenario === 'beads-only' ? 'none' : gascity,
+      project,
+    ),
     ...createToolsHandlers(options.tools),
 
     // Activity
@@ -235,11 +282,18 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     getChangeDependencies: (_path, slug) => slug === 'add-berth-reservations'
       ? { upstream: [{ slug: 'upgrade-postgres', epic_id: 'harbor-c0e' }], downstream: [{ slug: 'offline-tablets', epic_id: 'harbor-q8c' }] }
       : { upstream: [], downstream: [] },
-    getProgressOverview: (_path, dayStarts) => {
+    getProgressOverview: (_path, dayStarts, includePlans) => {
       if (scenario === 'loading') return never
       if (scenario === 'error') return fail('connection_failed: could not load project progress')
       const cleanDays = dayStarts.filter((n): n is number => typeof n === 'number')
-      return buildDemoProgressOverview(options, project, cleanDays)
+      const effectiveProgress = options.progress !== 'default'
+        ? options.progress
+        : scenario === 'openspec-only'
+          ? 'no-beads'
+          : scenario === 'beads-only' || !includePlans
+            ? 'no-openspec'
+            : options.progress
+      return buildDemoProgressOverview({ ...options, progress: effectiveProgress }, project, cleanDays)
     },
     getEpicReadySnapshot: (_path, epicId) => {
       const label = project.get(epicId).labels.find(l => l.startsWith('openspec:'))

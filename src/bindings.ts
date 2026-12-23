@@ -17,6 +17,7 @@ export const commands = {
 	linkDependency: (projectPath: string, blockedId: string, blockingId: string) => typedError<WriteResult, string>(__TAURI_INVOKE("link_dependency", { projectPath, blockedId, blockingId })),
 	unlinkDependency: (projectPath: string, blockedId: string, blockingId: string) => typedError<WriteResult, string>(__TAURI_INVOKE("unlink_dependency", { projectPath, blockedId, blockingId })),
 	connectProject: (projectPath: string) => typedError<ProjectMeta, string>(__TAURI_INVOKE("connect_project", { projectPath })),
+	detectProjectCapabilities: (projectPath: string) => typedError<ProjectCapabilities, string>(__TAURI_INVOKE("detect_project_capabilities", { projectPath })),
 	getProjectBackendStatus: (projectPath: string) => typedError<ProjectBackendStatus, string>(__TAURI_INVOKE("get_project_backend_status", { projectPath })),
 	enableProjectJournal: (projectPath: string) => typedError<ProjectBackendStatus, string>(__TAURI_INVOKE("enable_project_journal", { projectPath })),
 	/**
@@ -214,8 +215,9 @@ export const commands = {
 	/**
 	 *  Return ready-made Progress Dashboard totals, per-day series, stuck causes, and
 	 *  currently active items (`in_progress`/`hooked`) using the shared `IssueSnapshot`.
+	 *  Without `include_plans` the OpenSpec folder is not read, and items are grouped by epic alone.
 	 */
-	getProgressOverview: (projectPath: string, dayStarts: (number | null)[]) => typedError<ProgressOverview, string>(__TAURI_INVOKE("get_progress_overview", { projectPath, dayStarts })),
+	getProgressOverview: (projectPath: string, dayStarts: (number | null)[], includePlans: boolean) => typedError<ProgressOverview, string>(__TAURI_INVOKE("get_progress_overview", { projectPath, dayStarts, includePlans })),
 	/**  Read the requirements and documents of a change, with the main specs it changes. */
 	readChangeSource: (projectPath: string, change: string) => typedError<ChangeSource, string>(__TAURI_INVOKE("read_change_source", { projectPath, change })),
 	/**  Read all main specs and which active changes touch them. */
@@ -1032,6 +1034,15 @@ export type ProjectBackendStatus = {
 	journal_enabled: boolean,
 	historical_coverage: string,
 	reason: string | null,
+};
+
+export type ProjectCapabilities = {
+	has_beads: boolean,
+	has_openspec: boolean,
+	has_gas_city: boolean,
+	has_gitnexus: boolean,
+	has_git: boolean,
+	detected_trackers: string[],
 };
 
 export type ProjectMeta = {

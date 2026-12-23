@@ -2,6 +2,7 @@ import type { Task } from '../../bindings'
 import type { WorkerProvenance } from '../../lib/worker-findings'
 import { parsePausedNote } from '../../lib/parsePausedNote'
 import { LABEL_CHIP_CLASS, STATUS_PALETTE } from '../../lib/palettes'
+import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import { Button } from '../ui/Button'
 import { PriorityChip } from '../ui/PriorityChip'
 import { StatusPill } from '../ui/StatusPill'
@@ -44,7 +45,11 @@ interface TaskListItemProps {
 }
 
 export function TaskListItem({ task, provenance, isActive, isFocused, isSelected, onClick, onDoubleClick, onFocus }: TaskListItemProps) {
-  const visibleLabels = task.labels.slice(0, 2)
+  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const filteredLabels = enableGitCodeViews
+    ? task.labels
+    : task.labels.filter(l => !isGitContextLabel(l))
+  const visibleLabels = filteredLabels.slice(0, 2)
   const hasMetadata = Boolean(provenance) || visibleLabels.length > 0
   const isPaused = task.labels.includes('openspec:paused')
   const pauseReason = parsePausedNote(task.notes ?? task.description ?? null) ?? undefined
@@ -106,8 +111,8 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
                 {formatLabel(l)}
               </span>
             ))}
-            {task.labels.length > 2 && (
-              <span className="text-2xs text-(--color-fg-subtle)">+{task.labels.length - 2}</span>
+            {filteredLabels.length > 2 && (
+              <span className="text-2xs text-(--color-fg-subtle)">+{filteredLabels.length - 2}</span>
             )}
           </div>
         )}

@@ -72,6 +72,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::write::link_dependency,
         commands::write::unlink_dependency,
         commands::project::connect_project,
+        commands::project::detect_project_capabilities,
         commands::project::get_project_backend_status,
         commands::project::enable_project_journal,
         commands::project::retry_connect_project,

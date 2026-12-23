@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { vi } from 'vitest'
 import type { ReadyIssue, Task, TaskDetail, WorkspaceContext } from '../bindings'
+import type { PersistedModuleSettings } from '../stores/moduleSettings'
 import harbor from './fixtures/harbor.json'
 
 /** Recorded issues of a small project; see frontend_fixture_is_what_the_commands_return in read.rs. */
@@ -22,6 +23,8 @@ export interface AppOptions {
   /** Contents of layout.json and app.json at start. */
   stored?: Record<string, unknown>
   settings?: Record<string, unknown>
+  /** Module switches as saved by an earlier session. */
+  modules?: Partial<PersistedModuleSettings>
 }
 
 // The first test of a file loads the whole app, which takes seconds on a busy machine.
@@ -70,6 +73,7 @@ export async function renderApp(options: AppOptions = {}) {
   const tasks = options.tasks ?? HARBOR.tasks
   const stored: Record<string, unknown> = { 'last-active-project': project, ...options.stored }
   if (options.settings) stored.settings = options.settings
+  if (options.modules) window.localStorage.setItem('beadspec:module-settings', JSON.stringify(options.modules))
   const calls: Array<{ command: string; args: Record<string, unknown> }> = []
   const meta = { project_path: PROJECT, project_id: 'p1', name: 'harbor', prefix: 'harbor', compatible: true, schema_message: '' }
 

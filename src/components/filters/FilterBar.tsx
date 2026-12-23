@@ -16,8 +16,10 @@ import {
   type FilterDimension,
 } from '../../lib/filterParser'
 import { useAppState } from '../../contexts/HashStateContext'
+import { useGroupConfig } from '../../hooks/useGroupConfig'
 import { useWorkspaceContext } from '../../hooks/useProject'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
+import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import type { Task } from '../../bindings'
 import { PRIORITIES, priorityLabel } from '../../lib/priority'
 import { statusLabel, statusesInUse } from '../../lib/status'
@@ -72,14 +74,18 @@ interface GroupByDropdownProps {
 }
 
 function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
-  const { state, setState } = useAppState()
+  const { setState } = useAppState()
   const [open, setOpen] = useState(false)
 
-  const config = deserializeGroupConfig(state.groupBy)
+  const config = useGroupConfig()
   const isActive = config !== null
 
   // Derive all label-prefix options from allTasks; eligibility from visibleTasks
-  const allLabels = useMemo(() => allTasks.flatMap(t => t.labels), [allTasks])
+  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const allLabels = useMemo(
+    () => allTasks.flatMap(t => enableGitCodeViews ? t.labels : t.labels.filter(l => !isGitContextLabel(l))),
+    [allTasks, enableGitCodeViews],
+  )
   const { dimensions: allDimensions } = useMemo(() => parseFilterDimensions(allLabels), [allLabels])
   const allLabelPrefixes = useMemo(
     () => allDimensions
@@ -88,7 +94,10 @@ function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
       .sort(),
     [allDimensions],
   )
-  const visibleLabels = useMemo(() => visibleTasks.flatMap(t => t.labels), [visibleTasks])
+  const visibleLabels = useMemo(
+    () => visibleTasks.flatMap(t => enableGitCodeViews ? t.labels : t.labels.filter(l => !isGitContextLabel(l))),
+    [visibleTasks, enableGitCodeViews],
+  )
   const { dimensions: visibleDimensions } = useMemo(() => parseFilterDimensions(visibleLabels), [visibleLabels])
   const visibleLabelPrefixSet = useMemo(
     () => new Set(visibleDimensions.filter(d => d.isStructured && !STRUCTURAL_PREFIXES.has(d.key)).map(d => d.key)),
@@ -275,6 +284,7 @@ export function FilterBar({ view }: FilterBarProps) {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const workspaceContext = useWorkspaceContext()
   const rufloEnabled = useFeatureFlag('ruflo')
+  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
 
   const workspaceScope = view.scopeApplied ? 'on' : 'off'
   const toggleWorkspaceScope = () => {
@@ -282,7 +292,10 @@ export function FilterBar({ view }: FilterBarProps) {
   }
 
   // All possible label-prefix dimensions, whatever the scope and filters are
-  const allLabels = useMemo(() => projectTasks.flatMap(t => t.labels), [projectTasks])
+  const allLabels = useMemo(
+    () => projectTasks.flatMap(t => enableGitCodeViews ? t.labels : t.labels.filter(l => !isGitContextLabel(l))),
+    [projectTasks, enableGitCodeViews],
+  )
   const { dimensions: rawDimensions } = useMemo(() => parseFilterDimensions(allLabels), [allLabels])
   const dimensions = useMemo(
     () => rufloEnabled ? rawDimensions : rawDimensions.filter(d => !d.key.toLowerCase().includes('ruflo')),
@@ -310,7 +323,7 @@ export function FilterBar({ view }: FilterBarProps) {
 
   const removeChip = (dim: string, value: string) => toggle(dim, value)
   const clearAll = () => setState({ filters: {}, groupBy: null })
-  const groupByConfig = deserializeGroupConfig(state.groupBy)
+  const groupByConfig = useGroupConfig()
 
   const searchValue = typeof activeFilters.search === 'string' ? activeFilters.search : ''
 
@@ -340,8 +353,8 @@ export function FilterBar({ view }: FilterBarProps) {
     <div className="flex-shrink-0 border-b border-(--color-border)">
       {/* Row A: Scope + Search */}
       <div className="flex items-center gap-1.5 px-3 pt-2 pb-1">
-        {/* Workspace scope chip — leftmost, only shown for git projects */}
-        {workspaceContext !== null && view.scopeUsable && (
+        {/* Workspace scope chip — leftmost, only shown for git projects when Git views are enabled */}
+        {enableGitCodeViews && workspaceContext !== null && view.scopeUsable && (
           <Tooltip
             label="Workspace scope"
             description={workspaceScope === 'on'

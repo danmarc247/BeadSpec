@@ -1,4 +1,4 @@
-use crate::bd::api::ProjectBackendStatus;
+use crate::bd::api::{LiveUpdateMode, ProjectBackendStatus, Transport, HISTORY_COVERAGE};
 use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::poller::BeadsSync;
 use crate::db::pool::ProjectRegistry;
@@ -8,6 +8,163 @@ use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
+
+#[derive(
+    Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize, specta::Type,
+)]
+pub struct ProjectCapabilities {
+    pub has_beads: bool,
+    pub has_openspec: bool,
+    pub has_gas_city: bool,
+    pub has_gitnexus: bool,
+    pub has_git: bool,
+    pub detected_trackers: Vec<String>,
+}
+
+impl ProjectCapabilities {
+    pub fn has_any_module(&self) -> bool {
+        self.has_beads
+            || self.has_openspec
+            || self.has_gas_city
+            || self.has_gitnexus
+            || self.has_git
+    }
+}
+
+/// The remote twin of [`detect_local_capabilities`] and [`enclosing_checkout`].
+const REMOTE_CAPABILITIES_PROBE: &str = r#"
+[ -d openspec ] && printf 'openspec\n'
+[ -f city.toml ] && printf 'gascity\n'
+[ -d .gitnexus ] && printf 'gitnexus\n'
+beads=0; git=0; dir=$(pwd -P)
+while :; do
+    [ -d "$dir/.beads" ] && beads=1
+    if [ -d "$dir/.git" ]; then git=1; break; fi
+    if [ -f "$dir/.git" ]; then
+        git=1
+        gitdir=$(sed -n 's/^gitdir: *//p' "$dir/.git" 2>/dev/null)
+        case "$gitdir" in /*) ;; *) gitdir="$dir/$gitdir" ;; esac
+        common=$(cat "$gitdir/commondir" 2>/dev/null)
+        if [ -n "$common" ]; then
+            case "$common" in /*) ;; *) common="$gitdir/$common" ;; esac
+            [ -d "$common/../.beads" ] && beads=1
+        fi
+        break
+    fi
+    [ "$dir" = / ] && break
+    dir=${dir%/*}; dir=${dir:-/}
+done
+if [ -d .beads ] || { [ "$git" = 1 ] && [ "$beads" = 1 ]; }; then printf 'beads\n'; fi
+[ "$git" = 1 ] && printf 'git\n'
+exit 0
+"#;
+
+struct Checkout {
+    has_beads: bool,
+}
+
+/// The git checkout around a folder. Like `bd`, it looks for Beads in the parent folders up
+/// to the checkout's root and, for a linked worktree, in the main checkout.
+/// Outside git a `.beads/` further up is not used: it can be an unrelated one in the home folder.
+fn enclosing_checkout(folder: &Path) -> Option<Checkout> {
+    let mut has_beads = false;
+    for dir in folder.ancestors() {
+        has_beads |= dir.join(".beads").is_dir();
+        let git = dir.join(".git");
+        if git.is_dir() {
+            return Some(Checkout { has_beads });
+        }
+        if git.is_file() {
+            has_beads |= main_checkout(dir).is_some_and(|main| main.join(".beads").is_dir());
+            return Some(Checkout { has_beads });
+        }
+    }
+    None
+}
+
+/// The main checkout that a linked worktree belongs to.
+fn main_checkout(worktree: &Path) -> Option<std::path::PathBuf> {
+    let link = std::fs::read_to_string(worktree.join(".git")).ok()?;
+    let git_dir = worktree.join(link.lines().next()?.strip_prefix("gitdir:")?.trim());
+    let common = std::fs::read_to_string(git_dir.join("commondir")).ok()?;
+    let common = dunce::canonicalize(git_dir.join(common.trim())).ok()?;
+    common.parent().map(Path::to_path_buf)
+}
+
+/// What the folder itself holds.
+pub(crate) fn detect_local_capabilities(root: &Path) -> ProjectCapabilities {
+    let has_beads = root.join(".beads").is_dir();
+    let has_openspec = root.join("openspec").is_dir();
+    let has_gas_city = root.join("city.toml").is_file();
+    let has_gitnexus = root.join(".gitnexus").is_dir();
+    // `.git` may be a directory (standard repo) or a file (linked worktree).
+    let has_git = root.join(".git").exists();
+    let mut detected_trackers = Vec::new();
+    if has_beads {
+        detected_trackers.push("beads".to_string());
+    }
+    ProjectCapabilities {
+        has_beads,
+        has_openspec,
+        has_gas_city,
+        has_gitnexus,
+        has_git,
+        detected_trackers,
+    }
+}
+
+pub(crate) fn parse_remote_capabilities(stdout: &str) -> ProjectCapabilities {
+    let mut caps = ProjectCapabilities::default();
+    for line in stdout.lines().map(str::trim) {
+        match line {
+            "beads" => caps.has_beads = true,
+            "openspec" => caps.has_openspec = true,
+            "gascity" => caps.has_gas_city = true,
+            "gitnexus" => caps.has_gitnexus = true,
+            "git" => caps.has_git = true,
+            _ => {}
+        }
+    }
+    if caps.has_beads {
+        caps.detected_trackers.push("beads".to_string());
+    }
+    caps
+}
+
+pub(crate) async fn detect_capabilities_for_path(
+    project_path: &str,
+) -> Result<ProjectCapabilities, String> {
+    // A failed probe is an error, never "nothing here": that would hide a remote project's views.
+    let probe = ["sh", "-c", REMOTE_CAPABILITIES_PROBE];
+    if let Some(remote) = crate::ssh::SshWorkspace::parse(project_path)? {
+        return Ok(parse_remote_capabilities(&remote.text(&probe).await?));
+    }
+    if let Some(wsl) = crate::wsl::WslWorkspace::parse(project_path)? {
+        return Ok(parse_remote_capabilities(&wsl.text(&probe).await?));
+    }
+    let resolved = dunce::canonicalize(project_path)
+        .unwrap_or_else(|_| std::path::PathBuf::from(project_path));
+    if !resolved.is_dir() {
+        return Ok(ProjectCapabilities::default());
+    }
+    let mut capabilities = detect_local_capabilities(&resolved);
+    if let Some(checkout) = enclosing_checkout(&resolved) {
+        capabilities.has_git = true;
+        if checkout.has_beads && !capabilities.has_beads {
+            capabilities.has_beads = true;
+            capabilities.detected_trackers.push("beads".to_string());
+        }
+    }
+    Ok(capabilities)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn detect_project_capabilities(
+    project_path: String,
+) -> Result<ProjectCapabilities, String> {
+    detect_capabilities_for_path(&project_path).await
+}
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct ProjectMeta {
@@ -119,24 +276,25 @@ fn discover_db_name_fallback(beads_dir: &Path) -> Option<String> {
     None
 }
 
-#[tauri::command]
-#[specta::specta]
-pub async fn connect_project(
-    project_path: String,
-    app: AppHandle,
-    registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
-    watcher_registry: State<'_, Arc<WatcherRegistry>>,
-    settings: State<'_, Arc<Mutex<AppSettings>>>,
-) -> Result<ProjectMeta, String> {
+pub(crate) async fn open_project_in_registry(
+    project_path: &str,
+    bd_path: &str,
+    actor: &str,
+    registry: &Arc<ProjectRegistry>,
+) -> Result<
+    (
+        ProjectMeta,
+        Option<crate::bd::api::BeadsDataSource>,
+        ProjectCapabilities,
+    ),
+    String,
+> {
     // Keep the selected checkout as the project root. Beads resolves shared
     // storage independently via bd context, including from linked worktrees.
-    let canonical_project_path = crate::db::pool::canonical_path(&project_path)?;
+    let canonical_project_path = crate::db::pool::canonical_path(project_path)?;
     let remote = crate::ssh::SshWorkspace::parse(&canonical_project_path)?;
     let wsl = crate::wsl::WslWorkspace::parse(&canonical_project_path)?;
 
-    let gate = watcher_registry.lifecycle_gate(&canonical_project_path);
-    let _lifecycle = gate.lock().await;
     let project_name = if let Some(remote) = remote.as_ref() {
         Path::new(&remote.path)
             .file_name()
@@ -148,40 +306,92 @@ pub async fn connect_project(
             .unwrap_or(&canonical_project_path)
             .to_string()
     } else {
-        Path::new(&canonical_project_path)
+        let local_path = Path::new(&canonical_project_path);
+        if !local_path.is_dir() {
+            return Err(format!(
+                "Project path is not a directory: {canonical_project_path}"
+            ));
+        }
+        local_path
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or(&canonical_project_path)
             .to_string()
     };
-    let (bd_path, actor) = {
-        let settings = settings.lock().map_err(|_| "Settings unavailable")?;
-        (settings.binary_paths.bd.clone(), settings.actor.clone())
-    };
+
+    let capabilities = detect_capabilities_for_path(&canonical_project_path).await?;
+    let is_remote = remote.is_some() || wsl.is_some();
+
+    if !capabilities.has_any_module() {
+        return Err(
+            "No supported workspace found in this folder (expected .beads/, openspec/, city.toml, .gitnexus/, or .git/).".into(),
+        );
+    }
+
+    // Open without `.beads/` and without `bd`.
+    if !capabilities.has_beads {
+        registry
+            .register_without_beads(&canonical_project_path)
+            .await?;
+        let meta = ProjectMeta {
+            project_id: project_id_from_path(&canonical_project_path),
+            project_path: canonical_project_path,
+            name: project_name,
+            prefix: String::new(),
+            compatible: true,
+            schema_message: "Workspace open (Beads not initialized)".into(),
+        };
+        return Ok((meta, None, capabilities));
+    }
+
     let source = registry
-        .get_or_connect(&canonical_project_path, &bd_path, &actor)
+        .get_or_connect(&canonical_project_path, bd_path, actor)
         .await?;
-    let prefix = if remote.is_some() || wsl.is_some() {
+    let prefix = if is_remote {
         source.database_name().to_owned()
     } else {
         resolve_db_name(&canonical_project_path).unwrap_or_default()
     };
-    let poll_handle = BeadsSync::new(source, app.clone()).start();
-    let openspec_watch_handle =
-        OpenSpecWatcher::new(canonical_project_path.clone(), app.clone()).start();
-    watcher_registry.register(
-        canonical_project_path.clone(),
-        poll_handle,
-        openspec_watch_handle,
-    );
-    Ok(ProjectMeta {
+    let meta = ProjectMeta {
         project_id: project_id_from_path(&canonical_project_path),
         project_path: canonical_project_path,
         name: project_name,
         prefix,
         compatible: true,
         schema_message: "Beads backend compatible".into(),
-    })
+    };
+    Ok((meta, Some(source), capabilities))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn connect_project(
+    project_path: String,
+    app: AppHandle,
+    registry: State<'_, Arc<ProjectRegistry>>,
+    _server_registry: State<'_, Arc<DoltServerRegistry>>,
+    watcher_registry: State<'_, Arc<WatcherRegistry>>,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
+) -> Result<ProjectMeta, String> {
+    let canonical_project_path = crate::db::pool::canonical_path(&project_path)?;
+    let gate = watcher_registry.lifecycle_gate(&canonical_project_path);
+    let _lifecycle = gate.lock().await;
+    let (bd_path, actor) = {
+        let settings = settings.lock().map_err(|_| "Settings unavailable")?;
+        (settings.binary_paths.bd.clone(), settings.actor.clone())
+    };
+    let (meta, source, _capabilities) =
+        open_project_in_registry(&canonical_project_path, &bd_path, &actor, registry.inner())
+            .await?;
+    let poll_handle = source.map(|src| BeadsSync::new(src, app.clone()).start());
+    let openspec_watch_handle =
+        OpenSpecWatcher::new(meta.project_path.clone(), app.clone()).start();
+    watcher_registry.register(
+        meta.project_path.clone(),
+        poll_handle,
+        openspec_watch_handle,
+    );
+    Ok(meta)
 }
 
 /// Drop any half-spawned sidecar registration and re-run `connect_project`.
@@ -359,8 +569,11 @@ pub(crate) fn discover_projects_in_dirs(search_dirs: &[std::path::PathBuf]) -> V
         child_paths.sort();
 
         for path in child_paths {
-            let beads_dir = path.join(".beads");
-            if !beads_dir.is_dir() {
+            if !path.is_dir() {
+                continue;
+            }
+            let caps = detect_local_capabilities(&path);
+            if !caps.has_any_module() {
                 continue;
             }
             if let Some(proj_id) = crate::paths::file_identity(&path) {
@@ -375,12 +588,16 @@ pub(crate) fn discover_projects_in_dirs(search_dirs: &[std::path::PathBuf]) -> V
                 .unwrap_or("unknown")
                 .to_string();
 
-            let meta = read_metadata(&beads_dir);
-            let prefix = meta
-                .as_ref()
-                .and_then(|m| m.dolt_database.clone())
-                .or_else(|| discover_db_name_fallback(&beads_dir))
-                .unwrap_or_default();
+            let prefix = if caps.has_beads {
+                let beads_dir = path.join(".beads");
+                read_metadata(&beads_dir)
+                    .as_ref()
+                    .and_then(|m| m.dolt_database.clone())
+                    .or_else(|| discover_db_name_fallback(&beads_dir))
+                    .unwrap_or_default()
+            } else {
+                String::new()
+            };
 
             projects.push(ProjectMeta {
                 project_id: project_id_from_path(&project_path),
@@ -428,6 +645,17 @@ pub async fn get_project_backend_status(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<ProjectBackendStatus, String> {
+    if registry.is_open_without_beads(&project_path).await {
+        return Ok(ProjectBackendStatus {
+            project_path,
+            read_transport: Transport::Cli,
+            write_transport: Transport::Cli,
+            live_update_mode: LiveUpdateMode::Disabled,
+            journal_enabled: false,
+            historical_coverage: HISTORY_COVERAGE.into(),
+            reason: Some("Beads is not initialized in this workspace.".into()),
+        });
+    }
     Ok(registry.get(&project_path).await?.status().await)
 }
 #[tauri::command]
@@ -440,8 +668,11 @@ pub async fn enable_project_journal(
 ) -> Result<ProjectBackendStatus, String> {
     let gate = watcher_registry.lifecycle_gate(&project_path);
     let _lifecycle = gate.lock().await;
-    watcher_registry.stop_project(&project_path);
+    if registry.is_open_without_beads(&project_path).await {
+        return Err("Live Beads updates are unavailable because Beads is not initialized in this workspace.".into());
+    }
     let source = registry.get(&project_path).await?;
+    watcher_registry.stop_project(&project_path);
     let result = source.enable_journal().await;
     if registry.get(&project_path).await.is_err() {
         return Err("Project disconnected while enabling live updates".into());
@@ -450,7 +681,7 @@ pub async fn enable_project_journal(
     let poll = BeadsSync::new(source, app.clone()).start();
     watcher_registry.register(
         project_path.clone(),
-        poll,
+        Some(poll),
         OpenSpecWatcher::new(project_path, app.clone()).start(),
     );
     if let Ok(status) = &result {
@@ -571,5 +802,275 @@ mod ssh_tests {
             "NTFS case-insensitive roots must not duplicate projects: {found:?}"
         );
         assert_eq!(found[0].name, "harbor");
+    }
+
+    #[test]
+    fn capabilities_detect_openspec_beads_gascity_gitnexus_full_and_empty() {
+        // Empty directory
+        let empty = tempfile::tempdir().unwrap();
+        let caps = detect_local_capabilities(empty.path());
+        assert_eq!(caps, ProjectCapabilities::default());
+        assert!(!caps.has_any_module());
+
+        // OpenSpec-only
+        let openspec = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(openspec.path().join("openspec")).unwrap();
+        let caps = detect_local_capabilities(openspec.path());
+        assert!(caps.has_openspec);
+        assert!(!caps.has_beads);
+        assert!(!caps.has_gas_city);
+        assert!(!caps.has_gitnexus);
+        assert!(!caps.has_git);
+        assert!(caps.detected_trackers.is_empty());
+        assert!(caps.has_any_module());
+
+        // Beads-only
+        let beads = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(beads.path().join(".beads")).unwrap();
+        let caps = detect_local_capabilities(beads.path());
+        assert!(caps.has_beads);
+        assert!(!caps.has_openspec);
+        assert!(!caps.has_gas_city);
+        assert!(!caps.has_gitnexus);
+        assert!(!caps.has_git);
+        assert_eq!(caps.detected_trackers, vec!["beads"]);
+        assert!(caps.has_any_module());
+
+        // Gas City-only
+        let gascity = tempfile::tempdir().unwrap();
+        std::fs::write(gascity.path().join("city.toml"), "name = 'port-city'\n").unwrap();
+        let caps = detect_local_capabilities(gascity.path());
+        assert!(caps.has_gas_city);
+        assert!(!caps.has_beads);
+        assert!(!caps.has_openspec);
+        assert!(!caps.has_gitnexus);
+        assert!(!caps.has_git);
+        assert!(caps.detected_trackers.is_empty());
+        assert!(caps.has_any_module());
+
+        // GitNexus-only
+        let gitnexus = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(gitnexus.path().join(".gitnexus")).unwrap();
+        let caps = detect_local_capabilities(gitnexus.path());
+        assert!(caps.has_gitnexus);
+        assert!(!caps.has_beads);
+        assert!(!caps.has_openspec);
+        assert!(!caps.has_gas_city);
+        assert!(!caps.has_git);
+        assert!(caps.has_any_module());
+
+        // Git worktree (.git as a file)
+        let worktree = tempfile::tempdir().unwrap();
+        std::fs::write(
+            worktree.path().join(".git"),
+            "gitdir: /some/repo/.git/worktrees/wt\n",
+        )
+        .unwrap();
+        let caps = detect_local_capabilities(worktree.path());
+        assert!(caps.has_git);
+        assert!(caps.has_any_module());
+
+        // Full-platform
+        let full = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(full.path().join(".beads")).unwrap();
+        std::fs::create_dir_all(full.path().join("openspec")).unwrap();
+        std::fs::write(full.path().join("city.toml"), "name = 'city'\n").unwrap();
+        std::fs::create_dir_all(full.path().join(".gitnexus")).unwrap();
+        std::fs::create_dir_all(full.path().join(".git")).unwrap();
+        let caps = detect_local_capabilities(full.path());
+        assert!(caps.has_beads);
+        assert!(caps.has_openspec);
+        assert!(caps.has_gas_city);
+        assert!(caps.has_gitnexus);
+        assert!(caps.has_git);
+        assert_eq!(caps.detected_trackers, vec!["beads"]);
+        assert!(caps.has_any_module());
+    }
+
+    #[test]
+    fn parse_remote_capabilities_parses_probe_output() {
+        let caps = parse_remote_capabilities("openspec\ngit\ngitnexus\n");
+        assert!(!caps.has_beads);
+        assert!(caps.has_openspec);
+        assert!(!caps.has_gas_city);
+        assert!(caps.has_gitnexus);
+        assert!(caps.has_git);
+        assert!(caps.detected_trackers.is_empty());
+
+        let with_beads = parse_remote_capabilities("beads\ngascity\n");
+        assert!(with_beads.has_beads);
+        assert!(with_beads.has_gas_city);
+        assert_eq!(with_beads.detected_trackers, vec!["beads"]);
+    }
+
+    #[test]
+    fn discovery_finds_partial_projects_and_skips_empty_folders() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("projects");
+        std::fs::create_dir_all(root.join("openspec-only").join("openspec")).unwrap();
+        std::fs::create_dir_all(root.join("gascity-only")).unwrap();
+        std::fs::write(root.join("gascity-only").join("city.toml"), "name = 'hq'\n").unwrap();
+        std::fs::create_dir_all(root.join("gitnexus-only").join(".gitnexus")).unwrap();
+        std::fs::create_dir_all(root.join("beads-only").join(".beads")).unwrap();
+        std::fs::create_dir_all(root.join("empty-folder")).unwrap();
+
+        let found = discover_projects_in_dirs(&[root]);
+        let names: Vec<&str> = found.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(
+            names,
+            vec![
+                "beads-only",
+                "gascity-only",
+                "gitnexus-only",
+                "openspec-only"
+            ]
+        );
+    }
+
+    /// A repository with an untracked `.beads/`, a linked worktree and a separate nested one.
+    fn checkouts_sharing_beads(root: &Path) {
+        let write = |path: &str, text: &str| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        std::fs::create_dir_all(root.join("main/.beads")).unwrap();
+        std::fs::create_dir_all(root.join("main/docs/openspec")).unwrap();
+        std::fs::create_dir_all(root.join("main/vendor/.git")).unwrap();
+        write("main/.git/worktrees/wt/commondir", "../..\n");
+        write("wt/.git", "gitdir: ../main/.git/worktrees/wt\n");
+        // Not a checkout, below a folder that happens to have a `.beads/`.
+        std::fs::create_dir_all(root.join(".beads")).unwrap();
+        std::fs::create_dir_all(root.join("plain/openspec")).unwrap();
+    }
+
+    /// Folder, whether `bd` finds a database for it, whether it is in git.
+    const SHARED_BEADS: [(&str, bool, bool); 5] = [
+        ("main", true, true),
+        ("main/docs", true, true),
+        ("main/vendor", false, true),
+        ("wt", true, true),
+        ("plain", false, false),
+    ];
+
+    #[tokio::test]
+    async fn finds_beads_that_a_checkout_shares_with_its_worktrees_and_subfolders() {
+        let temp = tempfile::tempdir().unwrap();
+        checkouts_sharing_beads(temp.path());
+        for (folder, beads, git) in SHARED_BEADS {
+            let path = temp.path().join(folder);
+            let caps = detect_capabilities_for_path(&path.to_string_lossy())
+                .await
+                .unwrap();
+            assert_eq!((caps.has_beads, caps.has_git), (beads, git), "{folder}");
+            assert_eq!(caps.detected_trackers.len(), usize::from(beads), "{folder}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn remote_probe_agrees_with_the_local_one() {
+        let temp = tempfile::tempdir().unwrap();
+        checkouts_sharing_beads(temp.path());
+        for (folder, beads, git) in SHARED_BEADS {
+            let output = std::process::Command::new("sh")
+                .args(["-c", REMOTE_CAPABILITIES_PROBE])
+                .current_dir(temp.path().join(folder))
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{folder}");
+            let caps = parse_remote_capabilities(&String::from_utf8_lossy(&output.stdout));
+            assert_eq!((caps.has_beads, caps.has_git), (beads, git), "{folder}");
+            assert_eq!(
+                caps.has_openspec,
+                temp.path().join(folder).join("openspec").is_dir()
+            );
+        }
+    }
+
+    #[cfg(not(windows))]
+    #[tokio::test]
+    async fn unreachable_remote_project_is_an_error_and_not_an_empty_project() {
+        // WSL paths only work on Windows, so here every command in one fails.
+        let error = detect_capabilities_for_path(r"\\wsl.localhost\Ubuntu\home\alice\harbor").await;
+        assert!(error.is_err(), "{error:?}");
+    }
+
+    #[tokio::test]
+    async fn opens_partial_projects_without_beads_or_bd_binary() {
+        let registry = Arc::new(ProjectRegistry::new());
+        let missing_bd = "/nonexistent/bd-not-installed";
+
+        // OpenSpec-only opens cleanly without .beads or bd, and never creates .beads
+        let openspec = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(openspec.path().join("openspec")).unwrap();
+        let openspec_path = openspec.path().to_string_lossy().into_owned();
+        let (meta, source, caps) =
+            open_project_in_registry(&openspec_path, missing_bd, "tester", &registry)
+                .await
+                .expect("openspec-only project should open cleanly");
+        assert!(source.is_none());
+        assert!(meta.compatible);
+        assert!(!caps.has_beads);
+        assert!(caps.has_openspec);
+        assert!(!openspec.path().join(".beads").exists());
+        assert!(registry.is_open_without_beads(&openspec_path).await);
+
+        // Git-only worktree (.git file) opens cleanly without creating .beads
+        let git_wt = tempfile::tempdir().unwrap();
+        std::fs::write(
+            git_wt.path().join(".git"),
+            "gitdir: /repo/.git/worktrees/wt\n",
+        )
+        .unwrap();
+        let git_wt_path = git_wt.path().to_string_lossy().into_owned();
+        let (meta, source, caps) =
+            open_project_in_registry(&git_wt_path, missing_bd, "tester", &registry)
+                .await
+                .expect("git-only worktree should open cleanly");
+        assert!(source.is_none());
+        assert!(meta.compatible);
+        assert!(!caps.has_beads);
+        assert!(caps.has_git);
+        assert!(!git_wt.path().join(".beads").exists());
+        assert!(registry.is_open_without_beads(&git_wt_path).await);
+
+        // Missing directory returns empty capabilities cleanly without panicking
+        let missing = openspec.path().join("does-not-exist");
+        let missing_caps = detect_capabilities_for_path(&missing.to_string_lossy())
+            .await
+            .expect("missing directory should not error on capability probe");
+        assert_eq!(missing_caps, ProjectCapabilities::default());
+
+        // Gas City-only opens cleanly without .beads or bd
+        let gascity = tempfile::tempdir().unwrap();
+        std::fs::write(gascity.path().join("city.toml"), "name = 'hq'\n").unwrap();
+        let gascity_path = gascity.path().to_string_lossy().into_owned();
+        let (meta, source, caps) =
+            open_project_in_registry(&gascity_path, missing_bd, "tester", &registry)
+                .await
+                .expect("gascity-only project should open cleanly");
+        assert!(source.is_none());
+        assert!(meta.compatible);
+        assert!(!caps.has_beads);
+        assert!(caps.has_gas_city);
+        assert!(registry.is_open_without_beads(&gascity_path).await);
+
+        // Empty directory is rejected cleanly with guidance
+        let empty = tempfile::tempdir().unwrap();
+        let empty_path = empty.path().to_string_lossy().into_owned();
+        let err = match open_project_in_registry(&empty_path, missing_bd, "tester", &registry).await
+        {
+            Err(err) => err,
+            Ok(_) => panic!("empty directory should fail to open"),
+        };
+        assert!(
+            err.contains("openspec/") && err.contains("city.toml"),
+            "unexpected error: {err}"
+        );
+
+        // Closing removes modular registration
+        registry.close(&openspec_path).await;
+        assert!(!registry.is_open_without_beads(&openspec_path).await);
     }
 }

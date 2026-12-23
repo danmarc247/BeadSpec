@@ -795,7 +795,8 @@ for sub in workspaces Projects projects code dev; do
     root="$HOME/$sub"
     [ -d "$root" ] || continue
     for dir in "$root"/*; do
-        [ -d "$dir/.beads" ] || continue
+        [ -d "$dir/.beads" ] || [ -d "$dir/openspec" ] || [ -f "$dir/city.toml" ] ||
+            [ -d "$dir/.gitnexus" ] || [ -e "$dir/.git" ] || continue
         real=$(cd "$dir" 2>/dev/null && pwd -P) || continue
         meta=""
         if [ -f "$real/.beads/metadata.json" ]; then
@@ -853,7 +854,7 @@ pub(crate) fn parse_wsl_discovered_projects(distro: &str, raw: &str) -> Vec<Proj
     projects
 }
 
-/// Discover Beads projects inside currently running user WSL distros (Windows only).
+/// Discover projects inside currently running user WSL distros (Windows only).
 /// Never cold-boots stopped distros on startup.
 pub(crate) async fn discover_wsl_projects() -> Vec<ProjectMeta> {
     if !cfg!(windows) {
@@ -1231,6 +1232,33 @@ mod tests {
             found[1].project_path,
             r"\\wsl.localhost\Ubuntu\home\alice\code\beacon"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn discovery_script_lists_projects_without_beads_too() {
+        let home = tempfile::tempdir().unwrap();
+        let code = home.path().join("code");
+        for folder in [
+            "a/.beads",
+            "b/openspec",
+            "c/.git",
+            "d/.gitnexus",
+            "e",
+            "f/src",
+        ] {
+            std::fs::create_dir_all(code.join(folder)).unwrap();
+        }
+        std::fs::write(code.join("e/city.toml"), "name = 'hq'\n").unwrap();
+        let output = std::process::Command::new("sh")
+            .args(["-c", WSL_DISCOVER_PROJECTS_SCRIPT])
+            .env("HOME", home.path())
+            .output()
+            .unwrap();
+        let found =
+            parse_wsl_discovered_projects("Ubuntu", &String::from_utf8_lossy(&output.stdout));
+        let names: Vec<_> = found.iter().map(|project| project.name.as_str()).collect();
+        assert_eq!(names, ["a", "b", "c", "d", "e"]);
     }
 
     #[test]
