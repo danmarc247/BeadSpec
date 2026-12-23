@@ -92,7 +92,7 @@ function ImpactSearch({ task, project, status }: { task: TaskDetail; project: st
         </div>
 
         {suggestions.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div data-tour="gitnexus-impact-names" className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs text-(--color-fg-muted)">Changed in this issue:</span>
             {suggestions.map(name => (
               <Button key={name} variant="secondary" size="xs" onClick={() => run(name)} className="font-mono">
@@ -102,7 +102,7 @@ function ImpactSearch({ task, project, status }: { task: TaskDetail; project: st
           </div>
         )}
 
-        <form onSubmit={onSubmit} className="flex gap-2">
+        <form data-tour="gitnexus-impact-search" onSubmit={onSubmit} className="flex gap-2">
           <input
             aria-label="Symbol name"
             value={symbol}
@@ -189,7 +189,7 @@ function ImpactResult({ result, onOpen, onBack }: {
   const palette = RISK_PALETTE[report.risk]
   const flowCount = report.flows.reduce((sum, flow) => sum + flow.flow_count, 0)
   return (
-    <div className="space-y-5">
+    <div data-tour="gitnexus-impact" data-tour-item={symbol.name} className="space-y-5">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="break-all font-mono text-sm text-(--color-fg)">{symbol.name}</span>

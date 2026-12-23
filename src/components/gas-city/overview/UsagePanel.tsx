@@ -11,7 +11,7 @@ const money = (value: number | null) => value === null ? '?' : moneyFormat.forma
 export function UsagePanel() {
   const { data, isError, isPending } = useUsage()
   return (
-    <Panel title="Usage" icon="Gauge" aside="Estimated by Gas City">
+    <Panel tour="gas-city-usage" title="Usage" icon="Gauge" aside="Estimated by Gas City">
       {isPending ? <Nothing icon="Loader">Loading usage</Nothing>
         : isError || !data.available || !data.today ? <Nothing icon="CircleHelp">Gas City has no usage numbers yet.</Nothing>
         : (

@@ -169,7 +169,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         {enableGitCodeViews && <MismatchChips labels={task.labels ?? []} />}
 
         {/* Compact metadata strip: status · priority · assignee · type */}
-        <div className="flex items-center gap-1.5 flex-wrap mt-3">
+        <div data-tour="issue-facts" className="flex items-center gap-1.5 flex-wrap mt-3">
           <StatusDropdown task={task} project={project ?? ""} />
           <span className="text-(--color-fg-faint) text-xs">·</span>
           <PrioritySelector task={task} project={project ?? ""} />
@@ -205,7 +205,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         <div className="@container flex-shrink-0">
           <Tabs.List className="flex-wrap gap-x-1 gap-y-0 px-3 @regular:gap-x-7 @regular:px-5">
             {tabs.map((tab) => (
-              <Tabs.Trigger key={tab.id} value={tab.id} className="px-1 py-3">
+              <Tabs.Trigger key={tab.id} value={tab.id} data-tour="issue-tab" data-tour-item={tab.id} className="px-1 py-3">
                 {tab.label}
               </Tabs.Trigger>
             ))}
@@ -322,6 +322,7 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
         <Button
           variant="primary"
           size="xs"
+          data-tour="issue-claim"
           onClick={() => claim.mutate()}
           disabled={claim.isPending}
         >
@@ -331,6 +332,7 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
       <Button
         variant="secondary"
         size="xs"
+        data-tour="issue-close"
         onClick={() => void apply(project, [task], statusChange("closed"))}
       >
         Close
@@ -418,7 +420,7 @@ function DetailsTab({
       )}
 
       {/* Comments section */}
-      <div className="p-5">
+      <div data-tour="issue-comments" className="p-5">
         <CommentsSection taskId={task.id} project={project} />
       </div>
     </div>

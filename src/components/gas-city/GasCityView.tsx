@@ -101,7 +101,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
         </header>
         <Tabs.List aria-label="Gas City" className="mt-2 shrink-0 gap-1 overflow-x-auto px-4">
           {CITY_TABS.map(tab => (
-            <Tabs.Trigger key={tab.id} value={tab.id} className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-2 -outline-offset-2">
+            <Tabs.Trigger key={tab.id} value={tab.id} data-tour="gas-city-tab" data-tour-item={tab.id} className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-2 -outline-offset-2">
               <Icon name={tab.icon} size="sm" />
               {tab.label}
             </Tabs.Trigger>
@@ -170,9 +170,9 @@ function Commands({ city }: { city: CitySummary }) {
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <Button size="sm" variant="ghost" leadingIcon={<Icon name="Terminal" size="sm" />}>Commands</Button>
+        <Button size="sm" variant="ghost" data-tour="gas-city-commands" leadingIcon={<Icon name="Terminal" size="sm" />}>Commands</Button>
       </Popover.Trigger>
-      <Popover.Content align="end" className="w-[min(30rem,90vw)] space-y-3 p-4">
+      <Popover.Content align="end" data-tour="gas-city-command-list" className="w-[min(30rem,90vw)] space-y-3 p-4">
         <p className="text-sm text-(--color-fg-muted)">BeadSpec only reads this city. To change something, run a command in a terminal.</p>
         <CopyCommand label="Hand a bead to an agent" command={gcCommand(city.path, 'sling', 'agent-name', 'bead-id')} />
         <CopyCommand label="Write to an agent" command={gcCommand(city.path, 'mail', 'send', 'agent-name', 'Your message')} />

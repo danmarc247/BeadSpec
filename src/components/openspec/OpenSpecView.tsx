@@ -40,7 +40,7 @@ function ProjectOpenSpec({ project }: { project: string }) {
         <div className="flex flex-shrink-0 flex-wrap items-center gap-2 border-b border-(--color-border) px-4 @sm:px-5">
           <Tabs.List className="mr-auto border-b-0 pt-1.5" aria-label="OpenSpec">
             <Tabs.Trigger value="changes">Changes</Tabs.Trigger>
-            <Tabs.Trigger value="specs">Specs</Tabs.Trigger>
+            <Tabs.Trigger value="specs" data-tour="openspec-specs-tab">Specs</Tabs.Trigger>
           </Tabs.List>
           <Button variant="ghost" size="xs" data-tour="openspec-validate-all" leadingIcon={<Icon name="ListChecks" size="sm" />} onClick={() => setDialog('validate')}>Check all</Button>
           {!isRemote(project) && (

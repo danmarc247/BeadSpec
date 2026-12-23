@@ -80,9 +80,9 @@ Agents save a note at the end of a session and search the notes in the next one.
 Colleagues who do not use Beads go on working there. You copy issues with `bd linear sync`, `bd jira sync`, `bd github sync` or `bd gitlab sync`.
 
 - **Example:** The harbour office reports a problem in Jira. You run `bd jira sync --pull`, and the issue is in Beads. After the work is closed, `bd jira sync --push` updates Jira.
-- **What it does not do:** Nothing is copied until somebody runs the command. If both sides changed, `bd` keeps the newer version by default. BeadSpec itself does not run this and never changes the outside issue.
+- **What it does not do:** Nothing is copied until somebody runs the command. If both sides changed, `bd` keeps the newer version by default. BeadSpec does not run this. Its tracker view only reads: it compares title, status and priority of both sides.
 - **Do you need it?** No. If you do use both, agree on one place where people make changes.
-- **If it is missing:** Nothing is missing. To connect one, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first.
+- **If it is missing:** Nothing is missing. To copy issues, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first. To compare both sides, switch on **Settings > Issue tracker**.
 
 ### T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber
 
@@ -109,7 +109,7 @@ You add it once to the settings of your agent. The agent starts it when needed; 
 - **Example:** You ask “What can I start on?”. The agent calls `issue_ready` and names `harbor-9k2.3`, with the reason: its blocker is closed.
 - **What it does not do:** It has no tool that deletes something, edits OpenSpec files or starts agents. With `--read-only` it changes nothing at all.
 - **Do you need it?** No. An agent with a terminal can run `bd` and `openspec` itself.
-- **If it is missing:** It is installed next to the app. Add it to your agent as a local (stdio) MCP server; the page “MCP server” in the guide has the paths.
+- **If it is missing:** Open **Settings > Coding agents**. BeadSpec shows what it would write to the settings of your agent, and writes it when you agree.
 
 ## How they work together
 

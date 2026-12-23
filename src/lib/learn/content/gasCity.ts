@@ -1,0 +1,117 @@
+import type { Introduction } from '../types'
+
+// Checked against gc 1.5.3.
+export const gasCity: Introduction = {
+  id: 'gas-city',
+  tool: 'gas-city',
+  title: 'Gas City: several agents at once',
+  about: {
+    manager: 'See which agents work on what, who waits for you, what it costs, and who can stop it.',
+    developer: 'Know city, rig, agent, session, convoy, order and mail, what a city costs, and how to stop it.',
+  },
+  sample: 'The city port-city is made up. No agent is running, and nothing costs money.',
+  steps: [
+    {
+      id: 'city',
+      title: 'A city is one team of agents',
+      text: {
+        manager: 'Gas City starts coding agents, gives them issues, and starts them again when they fail. This team is called **port-city**. It works on two projects, harbor and tidepool; Gas City calls a project a **rig**. For a single agent that a developer starts, you do not need Gas City.',
+        developer: 'Gas City starts coding agents, gives them issues, and starts them again when they fail. A **city** is a folder with the setup for one team. A **rig** is a project that the team works on; this city has two. For one agent that you start yourself, you do not need it.',
+      },
+      task: 'Select the tab **Agents**.',
+      done: 'An **agent** is a setup: a name, a job, and the tool it uses. While it works, it has a **session**. Here, coder-1 has a session, and coder-3 is set up but not running.',
+      place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-tab', item: 'agents' } },
+      goal: { type: 'view', state: { view: 'gascity', gasCityTab: 'agents' } },
+      commands: [
+        { command: 'gc status', does: 'Says what the city is doing.', changes: null },
+        { command: 'gc session list', does: 'Lists the sessions.', changes: null },
+      ],
+      topic: 'gas-city.agents',
+    },
+    {
+      id: 'work',
+      title: 'Agents take issues from the same list',
+      text: {
+        manager: 'Agents have no list of their own. They take issues from Beads, like people do. So you follow their work where you follow all other work.',
+        developer: 'Agents have no list of their own. An agent claims an issue in Beads, like you do. Handing an issue to an agent is called to **sling** it.',
+      },
+      task: 'Open **Show the berth number in the reservation email**, the issue that coder-1 works on.',
+      done: {
+        manager: 'It is a normal issue. Where a person’s name would be, it says harbor/coder-1. When an agent closes its issue, that only means the agent says it is finished. Agree on who checks the result.',
+        developer: 'It is a normal issue, assigned to `harbor/coder-1`. When the agent closes it, that only means the agent says it is finished. Read the diff and run the tests before you rely on it.',
+      },
+      place: { state: { view: 'gascity', gasCityTab: 'agents' }, mark: { tour: 'gas-city-agent', item: 'harbor/coder-1' } },
+      goal: { type: 'open', issue: 'harbor-t1a' },
+      commands: [{ command: 'gc sling harbor/coder-1 harbor-9k2.3', does: 'Hands an issue to an agent.', changes: 'The agent starts to work, which costs money.' }],
+      topic: 'gas-city.sling',
+    },
+    {
+      id: 'convoy',
+      title: 'A convoy counts a group of issues',
+      text: 'A **convoy** is a list of issues that somebody wants to follow together. It does no work itself. It tells you how many of them are done.',
+      task: 'Open **Clearer messages for skippers**.',
+      done: 'Two of the three are done. The third is the issue of coder-1 that you know from the step before.',
+      place: { state: { view: 'gascity', gasCityTab: 'convoys' }, mark: { tour: 'gas-city-convoy', item: 'harbor-cv2' } },
+      goal: { type: 'visible', mark: { tour: 'gas-city-convoy-beads', item: 'harbor-cv2' } },
+      commands: [{ command: 'gc convoy list', does: 'Lists the open convoys.', changes: null }],
+      topic: 'gas-city.convoys',
+    },
+    {
+      id: 'orders',
+      title: 'Orders start work without you',
+      text: 'An **order** is a standing instruction. It starts a script or an agent at a set time, or when something happens, such as a new issue. So agents can work, and cost money, while nobody is watching.',
+      task: 'Select the tab **Orders**.',
+      done: '**nightly-tests** starts every day at 02:00. **refresh-tide-tables** failed the last time. **weekly-dependency-check** is switched off. In a real city, look here for what runs on its own.',
+      place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-tab', item: 'orders' } },
+      goal: { type: 'view', state: { view: 'gascity', gasCityTab: 'orders' } },
+      commands: [
+        { command: 'gc order list', does: 'Lists the orders.', changes: null },
+        { command: 'gc order check', does: 'Says which are due.', changes: null },
+      ],
+      topic: 'gas-city.orders',
+    },
+    {
+      id: 'mail',
+      title: 'An agent asks you something',
+      text: 'Agents can write to each other and to you. Gas City calls this **mail**. In this city the **mayor**, an agent that plans the work, has a question.',
+      task: 'Under **Needs you**, open **Email or text message for skippers?**.',
+      done: 'The agent needs to know which provider may be paid. That is a decision for a person. You can also answer from the view **Needs you**, where such mail appears next to your other open questions.',
+      place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-needs-you' } },
+      goal: { type: 'view', state: { view: 'gascity', gasCityTab: 'mail' } },
+      commands: [{ command: 'gc mail inbox', does: 'Lists unread mail.', changes: null }],
+      topic: 'gas-city.mail',
+    },
+    {
+      id: 'cost',
+      title: 'What it costs, and how to stop it',
+      text: {
+        manager: 'Gas City is free. The AI models that its agents use are not. **Usage** shows an estimate, here 14.20 dollars in 24 hours. It is not a bill, and it does not stop anything. A limit has to be set with the provider of the model.',
+        developer: 'Gas City is free. The models that its agents use are not. **Usage** shows an estimate, here $14.20 in 24 hours. It is not a bill, and it does not stop anything. Set a limit with the provider of the model.',
+      },
+      task: 'Select **Commands** at the top, and look for the one that stops the city.',
+      done: {
+        manager: 'Stopping ends all agents of this city. The issues stay in Beads. BeadSpec shows the command, but does not run it, so know who in your team can.',
+        developer: '`gc stop` ends the agents and takes the city off the list, until `gc start` brings it back. `gc suspend` only pauses it. The issues stay in Beads. BeadSpec shows these commands, but does not run them.',
+      },
+      place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-commands' } },
+      goal: { type: 'visible', mark: { tour: 'gas-city-command-list' } },
+      commands: [
+        { command: 'gc costs', does: 'Prints the estimate.', changes: null },
+        { command: 'gc suspend', does: 'Pauses the city.', changes: 'No new sessions until `gc resume`.' },
+        { command: 'gc stop', does: 'Stops the city.', changes: 'Ends all sessions and unregisters the city.' },
+      ],
+      topic: 'gas-city.stop',
+    },
+    {
+      id: 'check',
+      title: 'Now without help',
+      text: 'One agent has taken an issue, but does nothing. Until somebody looks at it, that issue makes no progress.',
+      task: 'Find out which agent it is, and open its issue.',
+      done: 'It is coder-2, with **Report files the tide importer could not read**. The issue is **in progress**, so in the issue list alone you would not notice. That is why the overview has the part **Stuck or failing**.',
+      place: { state: { view: 'gascity' }, mark: { tour: 'gas-city-stuck' } },
+      goal: { type: 'open', issue: 'harbor-t2b' },
+      commands: [{ command: 'gc session peek pc-harbor-coder-2', does: 'Prints the last lines of its terminal.', changes: null }],
+      topic: 'gas-city.agents',
+    },
+  ],
+}

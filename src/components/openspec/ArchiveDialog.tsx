@@ -55,7 +55,7 @@ export function ArchiveDialog({ project, change, progress, onClose, onArchived }
   const unaccepted = progress.total - progress.accepted
   return (
     <Dialog.Root open onOpenChange={open => { if (!open && !archiving) onClose() }}>
-      <Dialog.Content className="flex max-h-[85vh] max-w-3xl flex-col">
+      <Dialog.Content data-tour={ready ? 'openspec-archive-preview' : undefined} className="flex max-h-[85vh] max-w-3xl flex-col">
         <Dialog.Header>Archive “{change}”</Dialog.Header>
         <Dialog.Body className="min-h-0 flex-1 space-y-4 overflow-y-auto">
           {error && <Notice tone="danger" role="alert">{error}</Notice>}

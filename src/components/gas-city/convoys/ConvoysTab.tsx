@@ -56,7 +56,7 @@ function Convoy({ convoy }: { convoy: ConvoyRow }) {
   const slung = /^sling-(.+)$/.exec(bead.title ?? '')?.[1]
   const title = slung ? `Work on ${slung}` : bead.title ?? bead.id
   return (
-    <li className="rounded-lg border border-(--color-border) bg-(--color-surface)">
+    <li data-tour="gas-city-convoy" data-tour-item={bead.id} className="rounded-lg border border-(--color-border) bg-(--color-surface)">
       <PlainButton
         aria-expanded={open}
         aria-controls={panel}
@@ -74,7 +74,7 @@ function Convoy({ convoy }: { convoy: ConvoyRow }) {
         </span>
         <span className="col-start-2 col-end-4"><ConvoyTrack closed={closed} total={total} label={title} /></span>
       </PlainButton>
-      {open && <div id={panel} className="border-t border-(--color-border)"><ConvoyBeads id={bead.id} started={convoy.created_at} /></div>}
+      {open && <div id={panel} data-tour="gas-city-convoy-beads" data-tour-item={bead.id} className="border-t border-(--color-border)"><ConvoyBeads id={bead.id} started={convoy.created_at} /></div>}
     </li>
   )
 }

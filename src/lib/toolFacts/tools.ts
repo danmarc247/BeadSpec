@@ -206,13 +206,13 @@ export const TOOLS = [
         developer: 'The harbour office reports a problem in Jira. You run `bd jira sync --pull`, and the issue is in Beads. After the work is closed, `bd jira sync --push` updates Jira.',
       },
       limits: {
-        manager: 'Nothing is copied by itself. If somebody changed both sides, Beads normally keeps the newer version. BeadSpec itself never changes the outside issue.',
-        developer: 'Nothing is copied until somebody runs the command. If both sides changed, `bd` keeps the newer version by default. BeadSpec itself does not run this and never changes the outside issue.',
+        manager: 'Nothing is copied by itself. If somebody changed both sides, Beads normally keeps the newer version. BeadSpec can show which issues belong together and where they differ, but it never changes the outside issue.',
+        developer: 'Nothing is copied until somebody runs the command. If both sides changed, `bd` keeps the newer version by default. BeadSpec does not run this. Its tracker view only reads: it compares title, status and priority of both sides.',
       },
       need: 'No. If you do use both, agree on one place where people make changes.',
       missing: {
-        manager: 'Nothing is missing. Ask a developer to connect it only if part of your team works there.',
-        developer: 'Nothing is missing. To connect one, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first.',
+        manager: 'Nothing is missing. If part of your team works there, switch on Issue tracker in Settings, and ask a developer to copy the issues.',
+        developer: 'Nothing is missing. To copy issues, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first. To compare both sides, switch on **Settings > Issue tracker**.',
       },
     },
   },
@@ -298,8 +298,8 @@ export const TOOLS = [
         developer: 'No. An agent with a terminal can run `bd` and `openspec` itself.',
       },
       missing: {
-        manager: 'Ask a developer to set it up. It comes with BeadSpec.',
-        developer: 'It is installed next to the app. Add it to your agent as a local (stdio) MCP server; the page “MCP server” in the guide has the paths.',
+        manager: 'Ask a developer to set it up, in Settings under Coding agents.',
+        developer: 'Open **Settings > Coding agents**. BeadSpec shows what it would write to the settings of your agent, and writes it when you agree.',
       },
     },
   },

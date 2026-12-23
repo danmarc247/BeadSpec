@@ -28,8 +28,7 @@ try {
   // Loaded after the storage is in place, because the stores read it when they load.
   const { createSampleHandle } = await import('./handle')
   window.__BEADSPEC_SAMPLE__ = createSampleHandle(demo.project)
-  window.dispatchEvent(new Event('beadspec-sample-ready'))
 } catch (error) {
   console.error('The sample project could not start.', error)
-  window.dispatchEvent(new Event('beadspec-sample-failed'))
+  window.__BEADSPEC_SAMPLE__ = 'failed'
 }

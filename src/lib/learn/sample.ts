@@ -2,7 +2,7 @@ import type { AppHashState } from '../hashState'
 import type { IssueTab } from '../../stores/workspace'
 import type { WorkspaceRole } from '../../stores/moduleSettings'
 import type { AppSettings } from '../../stores/settingsStore'
-import { docTabId } from '../../utils/paneTree'
+import { docTabId, epicTabId } from '../../utils/paneTree'
 
 // What the Learn page and the sample app agree on. The sample is the whole app in a frame of its
 // own, on the project Harbor with a backend in memory. See src/sample/.
@@ -32,13 +32,16 @@ export interface SampleChange {
 export type Goal =
   /** The address holds these values. `'*'` accepts any value that is set. */
   | { readonly type: 'view'; readonly state: AppHashState | { readonly [key: string]: unknown } }
-  | { readonly type: 'open'; readonly issue: string; readonly tab?: IssueTab }
+  /** An issue is open, in `view` when given. */
+  | { readonly type: 'open'; readonly issue: string; readonly tab?: IssueTab; readonly view?: 'ready' }
+  | { readonly type: 'epic'; readonly change: string }
   | { readonly type: 'document'; readonly change: string; readonly file: string }
   | { readonly type: 'visible'; readonly mark: Mark }
   | { readonly type: 'issue'; readonly id: string; readonly status: string }
   | { readonly type: 'comment'; readonly id: string }
   | { readonly type: 'created' }
   | { readonly type: 'accepted'; readonly change: string }
+  | { readonly type: 'review-comment'; readonly change: string }
 
 /** What goals are checked against. */
 export interface SampleState {
@@ -50,13 +53,14 @@ export interface SampleState {
   readonly comments: (id: string) => number
   readonly issues: number
   readonly accepted: (change: string) => number
+  readonly reviewComments: (change: string) => number
 }
 
 export interface SampleHandle {
-  /** Bring the app to a place and outline it. False when the part does not appear. */
-  show: (place: Place) => Promise<boolean>
-  setRole: (role: WorkspaceRole) => void
-  openPalette: () => void
+  /** Bring the app to a place, and outline the part unless `outline` is false. False when it does not appear. */
+  show: (place: Place, outline?: boolean) => Promise<boolean>
+  /** Outline the part of the last place after all. */
+  point: () => void
   state: () => SampleState
   /** Called after anything on the page or in the project may have changed. Returns how to stop. */
   watch: (listener: () => void) => () => void
@@ -72,7 +76,7 @@ export interface SampleOptions {
 declare global {
   interface Window {
     /** Only in the sample app. */
-    __BEADSPEC_SAMPLE__?: SampleHandle | 'starting'
+    __BEADSPEC_SAMPLE__?: SampleHandle | 'starting' | 'failed'
   }
 }
 
@@ -93,6 +97,7 @@ export function countFor(goal: Goal, state: SampleState): number {
     case 'comment': return state.comments(goal.id)
     case 'created': return state.issues
     case 'accepted': return state.accepted(goal.change)
+    case 'review-comment': return state.reviewComments(goal.change)
     default: return 0
   }
 }
@@ -102,13 +107,15 @@ export function isMet(goal: Goal, now: SampleState, before: number): boolean {
   switch (goal.type) {
     case 'view': return matches(goal.state, now.hash)
     case 'open':
-      return isWorkView(now.hash) && now.activeTab === goal.issue && (goal.tab === undefined || now.issueTab === goal.tab)
+      return isWorkView(now.hash) && now.activeTab === goal.issue && (goal.view === undefined || now.hash.view === goal.view) && (goal.tab === undefined || now.issueTab === goal.tab)
+    case 'epic': return isWorkView(now.hash) && now.activeTab === epicTabId(goal.change)
     case 'document': return isWorkView(now.hash) && now.activeTab === docTabId(goal.change, goal.file)
     case 'visible': return now.sees(goal.mark)
     case 'issue': return now.status(goal.id) === goal.status
     case 'comment':
     case 'created':
-    case 'accepted': return countFor(goal, now) > before
+    case 'accepted':
+    case 'review-comment': return countFor(goal, now) > before
   }
 }
 

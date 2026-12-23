@@ -31,7 +31,7 @@ export function NeedDetail({ item, project, actions, isGone, headingRef }: Detai
   const assignee = 'issue' in item ? item.issue.assignee : null
 
   return (
-    <article aria-labelledby="needs-you-title" data-tour="needs-you-detail" className="flex h-full min-h-0 flex-col">
+    <article aria-labelledby="needs-you-title" data-tour="needs-you-detail" data-tour-item={item.issueId ?? item.key} className="flex h-full min-h-0 flex-col">
       <header className="shrink-0 border-b border-(--color-border) px-5 py-4">
         <p className="flex items-center gap-1.5 text-xs text-(--color-fg-muted)">
           <Icon name={icon} size="sm" className={`shrink-0 ${color}`} />

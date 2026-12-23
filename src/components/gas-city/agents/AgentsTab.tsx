@@ -86,7 +86,7 @@ function AgentRows({ agents, stuck, known }: { agents: AgentRow[]; stuck: Readon
   return (
     <ul className="divide-y divide-(--color-border)">
       {agents.map(agent => (
-        <li key={agent.name} className="px-4 py-3 text-sm">
+        <li key={agent.name} data-tour="gas-city-agent" data-tour-item={agent.name} className="px-4 py-3 text-sm">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="truncate font-medium" title={agent.name}>{shortName(agent)}</p>

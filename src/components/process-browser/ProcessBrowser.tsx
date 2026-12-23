@@ -163,6 +163,8 @@ function FlowList({ flows, selected, onSelect, loading }: {
               return (
                 <Button
                   key={flow.id}
+                  data-tour="gitnexus-flow"
+                  data-tour-item={flow.name}
                   variant="ghost"
                   size="md"
                   aria-current={current || undefined}
@@ -253,7 +255,7 @@ function FlowSteps({ project, root, detail }: { project: string; root: string | 
         </div>
         <IssueMatchesPopover project={project} processId={detail.id} />
       </div>
-      <ol className="flex-1 overflow-auto py-2">
+      <ol data-tour="gitnexus-flow-steps" className="flex-1 overflow-auto py-2">
         {detail.steps.map(step => <FlowStep key={`${step.step}-${step.symbol_id}`} root={root} step={step} />)}
       </ol>
     </main>
