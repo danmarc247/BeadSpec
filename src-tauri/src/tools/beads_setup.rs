@@ -4,7 +4,7 @@ use serde::Serialize;
 
 use super::exec::{self, ActionSlot, ExecEnd};
 use super::plan::ExecutablePlan;
-use super::probe::{probe_environment, TargetEnvironment};
+use super::probe::{probe_environment, TargetEnvironment, ThisComputer};
 use super::ToolId;
 use crate::locations::{self, ProjectLocation};
 use crate::settings::BinaryPaths;
@@ -70,6 +70,7 @@ fn init_command(program: &str, prefix: &str) -> ExecutablePlan {
 
 struct Prepared {
     target: TargetEnvironment,
+    here: ThisComputer,
     location: ProjectLocation,
     executable: ExecutablePlan,
     plan: BeadsSetupPlan,
@@ -83,7 +84,8 @@ async fn prepare(address: &str, binary_paths: &BinaryPaths) -> Result<Prepared, 
         return Err("This folder has a Beads work list already. Nothing was changed.".into());
     }
     let target = TargetEnvironment::resolve(Some(&location.address))?;
-    let env = probe_environment(&target, binary_paths).await?;
+    let here = ThisComputer::new(binary_paths.clone());
+    let env = probe_environment(&target, &here, &[ToolId::Bd]).await?;
     let bd = env.tools.get(&ToolId::Bd).cloned().unwrap_or_default();
     let prefix = prefix_for(&location.name);
     // On another computer the PATH that was searched is set again before the command runs.
@@ -102,6 +104,7 @@ async fn prepare(address: &str, binary_paths: &BinaryPaths) -> Result<Prepared, 
         },
         executable: init_command(&program, &prefix),
         target,
+        here,
         location,
     })
 }
@@ -129,8 +132,14 @@ pub async fn run(
         );
     }
     let folder = &prepared.location.address;
-    let run =
-        exec::execute_in_project(&prepared.target, folder, &prepared.executable, &slot).await?;
+    let run = exec::execute_in_project(
+        &prepared.target,
+        &prepared.here,
+        folder,
+        &prepared.executable,
+        &slot,
+    )
+    .await?;
     let (succeeded, message) = match run.end {
         ExecEnd::Cancelled => (
             false,

@@ -103,6 +103,6 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           releaseId: ${{ needs.draft.outputs.release-id }}
-          # The app has no updater.
+          # BeadSpec shows new releases, but does not install them, so it needs no update file.
           uploadUpdaterJson: false
           args: ${{ matrix.args }}

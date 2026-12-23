@@ -205,6 +205,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::agents::preview_coding_agent_change,
         commands::agents::apply_coding_agent_change,
         commands::tools::inspect_tools,
+        commands::tools::check_app_release,
         commands::tools::run_tool_action,
         commands::tools::cancel_tool_action,
         commands::agent_env::find_agent_apps,
@@ -245,6 +246,10 @@ pub fn run() {
             builder.mount_events(app);
             let data_dir = app.path().app_data_dir().ok();
             app.manage(needs_you::reminders::Reminders::new(data_dir.as_deref()));
+            app.manage(tools::latest::VersionBook::new(
+                data_dir,
+                tools::latest::Endpoints::default(),
+            ));
 
             // Repair PATH before any child-process spawn so bd / dolt / ruflo /
             // openspec all resolve from the user's interactive shell PATH plus

@@ -268,14 +268,16 @@ export const commands = {
 	applyCodingAgentChange: (targetPath: string | null, agentId: AgentId, action: AgentActionKind, replaceOwn: boolean, token: string) => typedError<AgentActionResult, string>(__TAURI_INVOKE("apply_coding_agent_change", { targetPath, agentId, action, replaceOwn, token })),
 	/**
 	 *  Which tools are installed where the project lives, and the command for each change.
-	 *  Only `check_latest` contacts the internet.
+	 *  Contacts the internet only for the newest versions, and with `Known` not at all.
 	 */
-	inspectTools: (targetPath: string | null, checkLatest: boolean) => typedError<ToolsEnvironmentReport, string>(__TAURI_INVOKE("inspect_tools", { targetPath, checkLatest })),
+	inspectTools: (targetPath: string | null, check: LatestCheck) => typedError<ToolsEnvironmentReport, string>(__TAURI_INVOKE("inspect_tools", { targetPath, check })),
+	/**  Whether there is a newer version of BeadSpec, and what it changes. */
+	checkAppRelease: (check: LatestCheck) => typedError<AppRelease, string>(__TAURI_INVOKE("check_app_release", { check })),
 	/**
-	 *  Install, update or remove one tool. `confirmed_command` is the text the user
-	 *  agreed to; any other command is refused.
+	 *  Install, update, restore or remove one tool. Only the command that the user
+	 *  agreed to is run; any other command is refused.
 	 */
-	runToolAction: (targetPath: string | null, toolId: string, action: ToolActionKind, confirmedCommand: string) => typedError<ToolActionResult, string>(__TAURI_INVOKE("run_tool_action", { targetPath, toolId, action, confirmedCommand })),
+	runToolAction: (targetPath: string | null, confirmed: ConfirmedAction) => typedError<ToolActionResult, string>(__TAURI_INVOKE("run_tool_action", { targetPath, confirmed })),
 	/**  Stop the running install, update or removal. Returns false when none is running. */
 	cancelToolAction: () => __TAURI_INVOKE<boolean>("cancel_tool_action"),
 	/**  Which of `apps` are on this computer and where the project lives. Starts none of them. */
@@ -482,6 +484,20 @@ export type AnswerThen =
 "close" | 
 /**  Work goes on: a comment, then the `human` label goes away. */
 "hand_back";
+
+export type AppRelease = {
+	installed_version: string,
+	latest_version: string | null,
+	update_available: boolean,
+	/**  What the newest release changes, in Markdown. */
+	notes: string,
+	/**  The page with the files of the newest release. */
+	download_page: string,
+	/**  The file for this computer. */
+	file_name: string | null,
+	checked_at: number | null,
+	error: string | null,
+};
 
 /**  What archiving would do, found out by archiving a copy. */
 export type ArchivePreview = {
@@ -888,6 +904,16 @@ export type CommitRef = {
 	date: string,
 };
 
+/**  What the user agreed to. */
+export type ConfirmedAction = {
+	tool_id: string,
+	action: ToolActionKind,
+	/**  The text of the command that was shown. */
+	command: string,
+	/**  The warning that the tool is running was shown. */
+	accepts_interruption: boolean,
+};
+
 export type ConvoyDetail = {
 	info: SectionInfo,
 	bead: BeadLink,
@@ -1164,7 +1190,9 @@ export type ImpactFlowGroup = {
 	flow_count: number,
 };
 
-export type InstallMethod = "homebrew" | "npm" | "winget" | "scoop" | "go" | "binary" | "unknown";
+export type InstallMethod = "homebrew" | "npm" | "bun" | "pnpm" | "yarn" | "winget" | "scoop" | "apt" | "dnf" | 
+/**  The tool's own installer and update command. */
+"own" | "go" | "binary" | "unknown";
 
 export type IssueChange = { kind: "status"; status: string } | { kind: "priority"; priority: number } | 
 /**  `None` takes the assignee away. */
@@ -1213,6 +1241,14 @@ export type ItemState = "done" |
 "stuck" | "active" | 
 /**  Something before it is not finished yet, and that is moving. */
 "waiting" | "ready";
+
+export type LatestCheck = 
+/**  Only what is known already. Contacts nobody. */
+"known" | 
+/**  Asks for what was not asked for in the last day. */
+"daily" | 
+/**  Asks for everything. */
+"now";
 
 export type LineKind = "context" | "added" | "removed";
 
@@ -2049,7 +2085,9 @@ export type TasksResponse = {
 	revision: number,
 };
 
-export type ToolActionKind = "install" | "update" | "uninstall";
+export type ToolActionKind = "install" | "update" | "uninstall" | 
+/**  Install the version that was there before the last update. */
+"restore";
 
 export type ToolActionOutcome = 
 /**  The command worked, and a second look at the target confirms the result. */
@@ -2061,6 +2099,8 @@ export type ToolActionPlan = {
 	method: InstallMethod,
 	method_label: string,
 	command_preview: string,
+	/**  An official command that BeadSpec does not run, for a terminal. */
+	manual_command: string | null,
 	notes: string[],
 };
 
@@ -2068,6 +2108,8 @@ export type ToolActionPlans = {
 	install: ToolActionPlan,
 	update: ToolActionPlan,
 	uninstall: ToolActionPlan,
+	/**  Only when the version before the last update can be installed again. */
+	restore: ToolActionPlan | null,
 };
 
 export type ToolActionResult = {
@@ -2082,12 +2124,21 @@ export type ToolActionResult = {
 	truncated: boolean,
 };
 
+export type ToolGroup = 
+/**  The tools that BeadSpec shows the data of. */
+"core" | 
+/**  Programs that these tools or single views use. */
+"helper" | "agent" | "agent_environment";
+
 export type ToolStatus = {
 	id: string,
 	name: string,
 	binary: string,
+	group: ToolGroup,
 	description: string,
 	homepage: string,
+	release_notes: string,
+	install_help: string,
 	installed: boolean,
 	status: ToolStatusKind,
 	resolved_path: string | null,
@@ -2097,6 +2148,14 @@ export type ToolStatus = {
 	install_method: InstallMethod,
 	latest_check_error: string | null,
 	notes: string[],
+	/**  What the tool does about updates itself. */
+	self_update: string | null,
+	/**  Whether it runs now. `None` when that is not known. */
+	running: boolean | null,
+	/**  What to say before an update. */
+	update_warnings: UpdateWarning[],
+	/**  The version before the last update that BeadSpec made. */
+	previous_version: string | null,
 	plans: ToolActionPlans,
 };
 
@@ -2112,7 +2171,8 @@ export type ToolsEnvironmentReport = {
 	os: string,
 	arch: string,
 	package_managers: string[],
-	latest_checked: boolean,
+	/**  When the newest versions were read, in milliseconds since 1970. The oldest answer counts. */
+	latest_checked_at: number | null,
 	tools: ToolStatus[],
 };
 
@@ -2212,6 +2272,19 @@ export type Transport = "http" | "cli";
 export type UndoOutcome = { kind: "undone"; now: IssueState } | 
 /**  The issue is not as the change left it. Nothing was written. */
 { kind: "changed_since"; now: IssueState | null } | { kind: "failed"; error: string };
+
+export type UpdateWarning = {
+	kind: UpdateWarningKind,
+	text: string,
+};
+
+export type UpdateWarningKind = 
+/**  Something that the update can interrupt is running. */
+"running" | 
+/**  The first number of the version changes. */
+"major" | 
+/**  BeadSpec was not tested with the new version. */
+"untested";
 
 export type UsageWindow = {
 	model_calls: number,

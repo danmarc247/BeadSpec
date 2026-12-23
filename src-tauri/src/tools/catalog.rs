@@ -1,0 +1,633 @@
+//! The tools that BeadSpec finds and updates, as data.
+//!
+//! The facts come from the documentation and the repositories of the makers, the npm registry,
+//! formulae.brew.sh, microsoft/winget-pkgs and the Scoop buckets, read on 2026-12-23.
+//! `install_help` is the page that has the commands of each tool. Further sources:
+//! - Claude Code: https://code.claude.com/docs/en/setup (Homebrew has a stable and a latest cask;
+//!   winget, apt and dnf copies do not update themselves)
+//! - Codex: https://developers.openai.com/codex/cli and its reference (`codex update`)
+//! - OpenCode: README and `opencode upgrade --help` of anomalyco/opencode. Version 2 has a new
+//!   npm package; the old one gets version 1
+//! - Antigravity: README and changelog of google-antigravity/antigravity-cli (`agy update`)
+//! - Pi: `docs/cli.md` of earendil-works/pi (`pi update`, npm without lifecycle scripts)
+//! - Herdr: https://herdr.dev/docs/install/ (`herdr update` only for its own installer)
+//! - OpenChamber: `docs/updates.mdx`; T3 Code: `docs/user/updating.md`; Paseo:
+//!   https://paseo.sh/docs/installation; Rex: https://www.superlogical.com/rex/docs/linux/upgrading
+//!   and its section Windows; Paradev: https://docs.paradev.com/cli/getting-started
+//! - Dolt: README of dolthub/dolt; GitHub CLI: `docs/install_*.md` of cli/cli; Ruflo: README
+
+use super::latest::Source;
+use super::ToolId;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ToolGroup {
+    /// The tools that BeadSpec shows the data of.
+    Core,
+    /// Programs that these tools or single views use.
+    Helper,
+    Agent,
+    AgentEnvironment,
+}
+
+/// A Homebrew package.
+#[derive(Debug)]
+pub struct Brew {
+    /// Its folder in `Cellar` or `Caskroom`.
+    pub folder: &'static str,
+    pub cask: bool,
+    /// What `brew` gets, which has the tap in front for packages from a tap.
+    pub name: &'static str,
+    pub latest: Source,
+}
+
+/// A copy that the tool's own installer made and its own command updates.
+pub struct Own {
+    /// Parts of the resolved path, in lower case. One of them proves the copy.
+    pub marks: &'static [&'static str],
+    pub args: &'static [&'static str],
+}
+
+/// A copy with an official command that BeadSpec does not run.
+pub struct ByHand {
+    pub marks: &'static [&'static str],
+    pub reason: &'static str,
+    pub command: Option<&'static str>,
+}
+
+pub struct Tool {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub binary: &'static str,
+    pub group: ToolGroup,
+    pub description: &'static str,
+    pub homepage: &'static str,
+    pub release_notes: &'static str,
+    pub install_help: &'static str,
+    /// The oldest version that BeadSpec works with.
+    pub min_supported_version: Option<&'static str>,
+    /// `None`: BeadSpec does not start the program, not even for its version.
+    pub version_args: Option<&'static [&'static str]>,
+    /// The current package first.
+    pub npm: &'static [&'static str],
+    pub npm_flags: &'static [&'static str],
+    /// What the npm package needs.
+    pub node: Option<&'static str>,
+    pub brew: &'static [Brew],
+    pub winget: Option<&'static str>,
+    /// Bucket and app.
+    pub scoop: Option<(&'static str, &'static str)>,
+    /// Names of the maker's apt and dnf packages.
+    pub distro: &'static [&'static str],
+    pub own: Option<Own>,
+    pub by_hand: &'static [ByHand],
+    /// Where the newest version is read when the copy has no better source.
+    pub latest: Option<Source>,
+    /// What the tool does about updates itself.
+    pub self_update: Option<&'static str>,
+    /// Said before an update while the tool runs. `None`: it only runs for a moment.
+    pub running: Option<&'static str>,
+    /// First arguments of the runs that count for `running`. Empty: all of them.
+    pub running_args: &'static [&'static str],
+    /// Parts of a command line, in lower case, that show other programs of this tool.
+    pub process_marks: &'static [&'static str],
+}
+
+const BASE: Tool = Tool {
+    id: "",
+    name: "",
+    binary: "",
+    group: ToolGroup::Core,
+    description: "",
+    homepage: "",
+    release_notes: "",
+    install_help: "",
+    min_supported_version: None,
+    version_args: Some(&["--version"]),
+    npm: &[],
+    npm_flags: &[],
+    node: None,
+    brew: &[],
+    winget: None,
+    scoop: None,
+    distro: &[],
+    own: None,
+    by_hand: &[],
+    latest: None,
+    self_update: None,
+    running: None,
+    running_args: &[],
+    process_marks: &[],
+};
+
+const fn formula(name: &'static str) -> Brew {
+    Brew {
+        folder: name,
+        cask: false,
+        name,
+        latest: Source::Formula(name),
+    }
+}
+
+const fn cask(name: &'static str) -> Brew {
+    Brew {
+        folder: name,
+        cask: true,
+        name,
+        latest: Source::Cask(name),
+    }
+}
+
+const fn github(repo: &'static str) -> Option<Source> {
+    Some(Source::Github { repo, prefix: "v" })
+}
+
+/// Tests of BeadSpec run with this version of Beads (`scripts/test-data/install-tools.ts`).
+pub const TESTED_BEADS: &str = "1.4.1";
+
+pub static BEADS: Tool = Tool {
+    id: "bd",
+    name: "Beads",
+    binary: "bd",
+    description: "Stores your issues and their history. BeadSpec needs it to show them.",
+    homepage: "https://github.com/gastownhall/beads",
+    release_notes: "https://github.com/gastownhall/beads/releases",
+    install_help:
+        "https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md",
+    min_supported_version: Some("1.3.0"),
+    npm: &["@beads/bd"],
+    brew: &[formula("beads")],
+    winget: Some("GasTownHall.Beads"),
+    scoop: Some(("Main", "beads")),
+    latest: github("gastownhall/beads"),
+    ..BASE
+};
+
+static OPENSPEC: Tool = Tool {
+    id: "openspec",
+    name: "OpenSpec",
+    binary: "openspec",
+    description:
+        "Keeps written plans for changes, and checks them. Needed to review and create plans.",
+    homepage: "https://github.com/Fission-AI/OpenSpec",
+    release_notes: "https://github.com/Fission-AI/OpenSpec/releases",
+    install_help: "https://github.com/Fission-AI/OpenSpec#readme",
+    npm: &["@fission-ai/openspec"],
+    node: Some("22.20 or newer"),
+    brew: &[formula("openspec")],
+    latest: Some(Source::Npm("@fission-ai/openspec")),
+    ..BASE
+};
+
+static GAS_CITY: Tool = Tool {
+    id: "gc",
+    name: "Gas City",
+    binary: "gc",
+    description: "Runs coding agents that work on your issues. Optional.",
+    homepage: "https://github.com/gastownhall/gascity",
+    release_notes: "https://github.com/gastownhall/gascity/releases",
+    install_help: "https://docs.gascity.com/getting-started/installation",
+    version_args: Some(&["version", "--json"]),
+    brew: &[formula("gascity")],
+    latest: github("gastownhall/gascity"),
+    running: Some("Gas City is running. Its agents can be working on issues, and the update can interrupt them."),
+    running_args: &["supervisor", "start"],
+    ..BASE
+};
+
+static GITNEXUS: Tool = Tool {
+    id: "gitnexus",
+    name: "GitNexus",
+    binary: "gitnexus",
+    description: "Maps your code, to show what a change can affect. Optional.",
+    homepage: "https://github.com/abhigyanpatwari/GitNexus",
+    release_notes: "https://github.com/abhigyanpatwari/GitNexus/releases",
+    install_help: "https://github.com/abhigyanpatwari/GitNexus#readme",
+    min_supported_version: Some(crate::gitnexus::error::MIN_VERSION),
+    npm: &["gitnexus"],
+    node: Some("22.18 or 24.11 and newer"),
+    latest: Some(Source::Npm("gitnexus")),
+    ..BASE
+};
+
+static DOLT: Tool = Tool {
+    id: "dolt",
+    name: "Dolt",
+    binary: "dolt",
+    group: ToolGroup::Helper,
+    description: "The database behind Beads and Gas City. Beads has its own copy, so a separate one is only needed for a database server.",
+    homepage: "https://github.com/dolthub/dolt",
+    release_notes: "https://github.com/dolthub/dolt/releases",
+    install_help: "https://github.com/dolthub/dolt#installation",
+    version_args: Some(&["version"]),
+    brew: &[formula("dolt")],
+    winget: Some("DoltHub.Dolt"),
+    scoop: Some(("Main", "dolt")),
+    by_hand: &[ByHand {
+        marks: &["=/usr/local/bin/dolt"],
+        reason: "Dolt's install script writes to this folder and needs an administrator password, which cannot be typed in BeadSpec.",
+        command: Some("sudo bash -c 'curl -L https://github.com/dolthub/dolt/releases/latest/download/install.sh | bash'"),
+    }],
+    latest: github("dolthub/dolt"),
+    running: Some("A Dolt database is running. It keeps the old version until it is started again."),
+    running_args: &["sql-server"],
+    ..BASE
+};
+
+static RUFLO: Tool = Tool {
+    id: "ruflo",
+    name: "Ruflo",
+    binary: "ruflo",
+    group: ToolGroup::Helper,
+    description: "Keeps notes of coding agents. BeadSpec shows them in Memory.",
+    homepage: "https://github.com/ruvnet/ruflo",
+    release_notes: "https://github.com/ruvnet/ruflo/releases",
+    install_help: "https://github.com/ruvnet/ruflo#readme",
+    npm: &["ruflo"],
+    node: Some("20 or newer"),
+    latest: Some(Source::Npm("ruflo")),
+    ..BASE
+};
+
+static GH: Tool = Tool {
+    id: "gh",
+    name: "GitHub CLI",
+    binary: "gh",
+    group: ToolGroup::Helper,
+    description: "Reads pull requests from GitHub for the Code changes tab.",
+    homepage: "https://cli.github.com",
+    release_notes: "https://github.com/cli/cli/releases",
+    install_help: "https://github.com/cli/cli#installation",
+    brew: &[formula("gh")],
+    winget: Some("GitHub.cli"),
+    scoop: Some(("Main", "gh")),
+    distro: &["gh"],
+    latest: github("cli/cli"),
+    ..BASE
+};
+
+static CLAUDE_CODE: Tool = Tool {
+    id: "claude_code",
+    name: "Claude Code",
+    binary: "claude",
+    group: ToolGroup::Agent,
+    description: "Coding agent from Anthropic.",
+    homepage: "https://claude.com/product/claude-code",
+    release_notes: "https://github.com/anthropics/claude-code/releases",
+    install_help: "https://code.claude.com/docs/en/setup",
+    npm: &["@anthropic-ai/claude-code"],
+    brew: &[cask("claude-code"), cask("claude-code@latest")],
+    winget: Some("Anthropic.ClaudeCode"),
+    scoop: Some(("Main", "claude-code")),
+    distro: &["claude-code"],
+    own: Some(Own {
+        marks: &["/.local/share/claude/versions/"],
+        args: &["update"],
+    }),
+    latest: Some(Source::Npm("@anthropic-ai/claude-code")),
+    self_update: Some("Copies from Claude Code's own installer or npm update themselves in the background."),
+    running: Some("Claude Code is running. Open sessions keep the old version until they are started again, and can be interrupted."),
+    ..BASE
+};
+
+static CODEX: Tool = Tool {
+    id: "codex",
+    name: "Codex",
+    binary: "codex",
+    group: ToolGroup::Agent,
+    description: "Coding agent from OpenAI.",
+    homepage: "https://developers.openai.com/codex/cli",
+    release_notes: "https://github.com/openai/codex/releases",
+    install_help: "https://developers.openai.com/codex/cli",
+    npm: &["@openai/codex"],
+    brew: &[cask("codex")],
+    winget: Some("OpenAI.Codex"),
+    scoop: Some(("Main", "codex")),
+    own: Some(Own {
+        marks: &["/.codex/packages/standalone/", "/programs/openai/codex/"],
+        args: &["update"],
+    }),
+    latest: Some(Source::Npm("@openai/codex")),
+    running: Some("Codex is running. The update can interrupt its sessions."),
+    ..BASE
+};
+
+static OPENCODE: Tool = Tool {
+    id: "opencode",
+    name: "OpenCode",
+    binary: "opencode",
+    group: ToolGroup::Agent,
+    description: "Open source coding agent for many models.",
+    homepage: "https://opencode.ai",
+    release_notes: "https://github.com/anomalyco/opencode/releases",
+    install_help: "https://opencode.ai/docs/",
+    npm: &["@opencode/cli", "opencode-ai"],
+    brew: &[
+        formula("opencode"),
+        Brew {
+            folder: "opencode-v2",
+            cask: false,
+            name: "anomalyco/tap/opencode-v2",
+            latest: Source::Npm("@opencode/cli"),
+        },
+    ],
+    winget: Some("Anomaly.OpenCode"),
+    scoop: Some(("Main", "opencode")),
+    own: Some(Own {
+        marks: &["/.opencode/bin/"],
+        args: &["upgrade"],
+    }),
+    latest: Some(Source::Npm("@opencode/cli")),
+    running: Some("OpenCode is running. Its background server serves all sessions, and the update can interrupt them."),
+    ..BASE
+};
+
+static ANTIGRAVITY: Tool = Tool {
+    id: "antigravity",
+    name: "Antigravity",
+    binary: "agy",
+    group: ToolGroup::Agent,
+    description: "Coding agent from Google. This is its command, agy.",
+    homepage: "https://antigravity.google/product/antigravity-cli",
+    release_notes: "https://github.com/google-antigravity/antigravity-cli/releases",
+    install_help: "https://github.com/google-antigravity/antigravity-cli#installation",
+    brew: &[cask("antigravity-cli")],
+    winget: Some("Google.AntigravityCLI"),
+    scoop: Some(("Main", "antigravity-cli")),
+    own: Some(Own {
+        marks: &["/.local/bin/agy$"],
+        args: &["update"],
+    }),
+    latest: github("google-antigravity/antigravity-cli"),
+    self_update: Some(
+        "Copies from Antigravity's own installer update themselves in the background.",
+    ),
+    running: Some("Antigravity is running. The update can interrupt its sessions."),
+    ..BASE
+};
+
+static PI: Tool = Tool {
+    id: "pi",
+    name: "Pi",
+    binary: "pi",
+    group: ToolGroup::Agent,
+    description: "Small open source coding agent that can be extended.",
+    homepage: "https://pi.dev",
+    release_notes: "https://github.com/earendil-works/pi/releases",
+    install_help: "https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/quickstart.md",
+    npm: &["@earendil-works/pi-coding-agent"],
+    npm_flags: &["--ignore-scripts"],
+    node: Some("22.19 or newer"),
+    brew: &[formula("pi-coding-agent")],
+    own: Some(Own {
+        marks: &["/.pi/agent/"],
+        args: &["update"],
+    }),
+    by_hand: &[ByHand {
+        marks: &["/node_modules/@mariozechner/pi-coding-agent/"],
+        reason: "Pi has moved to another npm package, and this one gets no new versions. Remove it first, then install the new package.",
+        command: Some("npm uninstall -g @mariozechner/pi-coding-agent && npm install -g --ignore-scripts @earendil-works/pi-coding-agent"),
+    }],
+    latest: Some(Source::Npm("@earendil-works/pi-coding-agent")),
+    running: Some("Pi is running. The update can interrupt its sessions."),
+    ..BASE
+};
+
+static HERDR: Tool = Tool {
+    id: "herdr",
+    name: "Herdr",
+    binary: "herdr",
+    group: ToolGroup::AgentEnvironment,
+    description: "Runs several coding agents side by side in the terminal.",
+    homepage: "https://herdr.dev",
+    release_notes: "https://github.com/herdrdev/herdr/releases",
+    install_help: "https://herdr.dev/docs/install/",
+    brew: &[formula("herdr")],
+    winget: Some("Herdr.Herdr"),
+    scoop: Some(("Main", "herdr")),
+    own: Some(Own {
+        marks: &["/.local/bin/herdr$", "/programs/herdr/"],
+        args: &["update"],
+    }),
+    latest: github("herdrdev/herdr"),
+    self_update: Some("Herdr shows new versions in its window, but does not install them."),
+    running: Some("Herdr is running. Its servers keep the old version, and the agents in them, until they are started again."),
+    ..BASE
+};
+
+static OPENCHAMBER: Tool = Tool {
+    id: "openchamber",
+    name: "OpenChamber",
+    binary: "openchamber",
+    group: ToolGroup::AgentEnvironment,
+    description: "Window for OpenCode sessions. This is its command-line and web version.",
+    homepage: "https://openchamber.dev",
+    release_notes: "https://github.com/openchamber/openchamber/releases",
+    install_help: "https://github.com/openchamber/openchamber/blob/main/packages/docs/content/docs/updates.mdx",
+    npm: &["@openchamber/web"],
+    node: Some("24.14 or newer"),
+    latest: Some(Source::Npm("@openchamber/web")),
+    self_update: Some("The desktop app installs its own updates."),
+    running: Some("OpenChamber is running. The update can interrupt its sessions."),
+    ..BASE
+};
+
+static T3_CODE: Tool = Tool {
+    id: "t3code",
+    name: "T3 Code",
+    binary: "t3",
+    group: ToolGroup::AgentEnvironment,
+    description: "Window for coding agents. This is its command, t3.",
+    homepage: "https://t3.codes",
+    release_notes: "https://github.com/pingdotgg/t3code/releases",
+    install_help: "https://github.com/pingdotgg/t3code/blob/main/docs/user/updating.md",
+    by_hand: &[ByHand {
+        marks: &["/.t3/runtime/"],
+        reason: "T3 Code asks before it restarts its background service, and that question cannot be answered in BeadSpec.",
+        command: Some("t3 update"),
+    }],
+    latest: Some(Source::Npm("t3")),
+    self_update: Some("The desktop app installs its own updates."),
+    running: Some("T3 Code is running. An update restarts its server, and running threads are paused."),
+    process_marks: &["/t3 code", "/.t3/runtime/"],
+    ..BASE
+};
+
+static PASEO: Tool = Tool {
+    id: "paseo",
+    name: "Paseo",
+    binary: "paseo",
+    group: ToolGroup::AgentEnvironment,
+    description: "Runs coding agents and shows them on other devices. This is its command-line version.",
+    homepage: "https://paseo.sh",
+    release_notes: "https://github.com/getpaseo/paseo/releases",
+    install_help: "https://paseo.sh/docs/installation",
+    npm: &["@getpaseo/cli"],
+    node: Some("22.16 or newer"),
+    latest: Some(Source::Npm("@getpaseo/cli")),
+    self_update: Some("The desktop app installs its own updates."),
+    running: Some("Paseo is running. Its server keeps the old version until it is started again, and the update can interrupt its agents."),
+    ..BASE
+};
+
+static REX: Tool = Tool {
+    id: "rex",
+    name: "Rex",
+    binary: "rex",
+    group: ToolGroup::AgentEnvironment,
+    description: "Terminal whose sessions run on a server.",
+    homepage: "https://www.superlogical.com/rex",
+    release_notes: "https://www.superlogical.com/rex/changelog",
+    install_help: "https://www.superlogical.com/rex/docs/linux/upgrading",
+    version_args: Some(&["version", "--json"]),
+    distro: &["rex"],
+    by_hand: &[ByHand {
+        marks: &["/winget/", "/rex server/"],
+        reason: "The server of Rex has to be stopped before an update, which ends the programs in its sessions. If winget installed this copy, the command below updates it.",
+        command: Some("winget upgrade --id Superlogical.RexServer --source rex"),
+    }],
+    self_update: Some("Rex for Mac installs its own updates."),
+    running: Some("Rex is running. An update can end every program in its sessions."),
+    ..BASE
+};
+
+static PARADEV: Tool = Tool {
+    id: "paradev",
+    name: "Paradev",
+    binary: "paradev",
+    group: ToolGroup::AgentEnvironment,
+    description: "Runs coding agents in separate worktrees. This is its command.",
+    homepage: "https://paradev.com",
+    release_notes: "https://paradev.com/changelog",
+    install_help: "https://docs.paradev.com/cli/getting-started",
+    // Its commands can stop old services and rename `~/.superset`.
+    version_args: None,
+    brew: &[Brew {
+        folder: "paradev",
+        cask: false,
+        name: "paradevai/tap/paradev",
+        latest: Source::Github {
+            repo: "ParadevAI/Paradev",
+            prefix: "desktop-v",
+        },
+    }],
+    by_hand: &[
+        ByHand {
+            marks: &["/superset/bin/"],
+            reason: "BeadSpec does not start Paradev to read its version, so it could not check the result of an update.",
+            command: Some("paradev update"),
+        },
+        ByHand {
+            marks: &["/.paradev/bin/"],
+            reason: "This command belongs to the Paradev app, which installs its own updates.",
+            command: None,
+        },
+    ],
+    latest: Some(Source::Github {
+        repo: "ParadevAI/Paradev",
+        prefix: "desktop-v",
+    }),
+    self_update: Some("The desktop app installs its own updates."),
+    running: Some("Paradev is running. The update can interrupt its agents."),
+    process_marks: &["/paradev.app/", "superset-host"],
+    ..BASE
+};
+
+impl ToolId {
+    pub const ALL: [Self; 18] = [
+        Self::Bd,
+        Self::Openspec,
+        Self::Gc,
+        Self::Gitnexus,
+        Self::Dolt,
+        Self::Ruflo,
+        Self::Gh,
+        Self::ClaudeCode,
+        Self::Codex,
+        Self::Opencode,
+        Self::Antigravity,
+        Self::Pi,
+        Self::Herdr,
+        Self::Openchamber,
+        Self::T3code,
+        Self::Paseo,
+        Self::Rex,
+        Self::Paradev,
+    ];
+
+    pub fn tool(self) -> &'static Tool {
+        match self {
+            Self::Bd => &BEADS,
+            Self::Openspec => &OPENSPEC,
+            Self::Gc => &GAS_CITY,
+            Self::Gitnexus => &GITNEXUS,
+            Self::Dolt => &DOLT,
+            Self::Ruflo => &RUFLO,
+            Self::Gh => &GH,
+            Self::ClaudeCode => &CLAUDE_CODE,
+            Self::Codex => &CODEX,
+            Self::Opencode => &OPENCODE,
+            Self::Antigravity => &ANTIGRAVITY,
+            Self::Pi => &PI,
+            Self::Herdr => &HERDR,
+            Self::Openchamber => &OPENCHAMBER,
+            Self::T3code => &T3_CODE,
+            Self::Paseo => &PASEO,
+            Self::Rex => &REX,
+            Self::Paradev => &PARADEV,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        self.tool().id
+    }
+
+    pub fn parse(raw: &str) -> Result<Self, String> {
+        let wanted = raw.trim();
+        Self::ALL
+            .into_iter()
+            .find(|id| id.as_str() == wanted)
+            .ok_or_else(|| format!("Unknown tool '{wanted}'."))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn every_tool_is_complete_and_has_its_own_id() {
+        let ids: HashSet<_> = ToolId::ALL.iter().map(|id| id.as_str()).collect();
+        assert_eq!(ids.len(), ToolId::ALL.len());
+        for id in ToolId::ALL {
+            let tool = id.tool();
+            assert_eq!(ToolId::parse(tool.id), Ok(id));
+            for text in [tool.name, tool.binary, tool.description] {
+                assert!(!text.is_empty(), "{}", tool.id);
+            }
+            for url in [tool.homepage, tool.release_notes, tool.install_help] {
+                assert!(url.starts_with("https://"), "{}: {url}", tool.id);
+            }
+            let marks = tool.own.iter().flat_map(|own| own.marks);
+            let marks = marks.chain(tool.by_hand.iter().flat_map(|hand| hand.marks));
+            for mark in marks {
+                assert_eq!(*mark, mark.to_ascii_lowercase());
+            }
+            // What runs for longer can be interrupted, so it needs a warning.
+            if !matches!(tool.group, ToolGroup::Core | ToolGroup::Helper) {
+                assert!(tool.running.is_some(), "{}", tool.id);
+            }
+        }
+    }
+
+    #[test]
+    fn beads_is_tested_with_the_version_that_the_tests_install() {
+        let script = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../scripts/test-data/install-tools.ts"
+        );
+        let script = std::fs::read_to_string(script).unwrap();
+        assert!(script.contains(&format!("/beads/releases/download/v{TESTED_BEADS}/")));
+    }
+}

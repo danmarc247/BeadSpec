@@ -1,30 +1,31 @@
 //! Finds, installs, updates and removes the command-line tools BeadSpec works with,
 //! on the computer where the open project lives: this one, WSL or an SSH host.
 //!
-//! The tools:
-//! - Beads (`bd`)
-//! - OpenSpec (`openspec`)
-//! - Gas City (`gc`)
-//! - GitNexus (`gitnexus`)
+//! The tools, and what is known about each, are in `catalog.rs`.
 
 pub mod beads_setup;
+pub mod catalog;
 pub mod exec;
 pub mod latest;
 pub mod plan;
 pub mod probe;
+pub mod release;
 pub mod version;
 
 use serde::{Deserialize, Serialize};
 
-use crate::settings::BinaryPaths;
+use std::collections::HashSet;
 
+use self::catalog::{ToolGroup, TESTED_BEADS};
 use self::exec::{ActionSlot, ExecEnd};
-use self::latest::{fetch_latest_versions, LatestLookup, LatestMap};
-use self::plan::{build_all_plans, build_plan, detect_install_method, ExecutablePlan};
-use self::probe::{probe_environment, EnvironmentProbe, TargetEnvironment, ToolProbeResult};
-use self::version::classify_status;
+use self::latest::{LatestCheck, LatestLookup, VersionBook};
+use self::plan::{build_all_plans, build_plan, origin, ExecutablePlan};
+use self::probe::{
+    probe_environment, EnvironmentProbe, TargetEnvironment, ThisComputer, ToolProbeResult,
+};
+use self::version::{classify_status, parse_version};
 
-/// Allowlisted companion tools managed by BeadSpec.
+/// The tools that BeadSpec can find and change. No other name is accepted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum ToolId {
@@ -32,73 +33,20 @@ pub enum ToolId {
     Openspec,
     Gc,
     Gitnexus,
-}
-
-impl ToolId {
-    pub const ALL: [Self; 4] = [Self::Bd, Self::Openspec, Self::Gc, Self::Gitnexus];
-
-    pub fn parse(raw: &str) -> Result<Self, String> {
-        match raw.trim() {
-            "bd" => Ok(Self::Bd),
-            "openspec" => Ok(Self::Openspec),
-            "gc" => Ok(Self::Gc),
-            "gitnexus" => Ok(Self::Gitnexus),
-            other => Err(format!(
-                "Unknown tool '{other}'. Supported tools are: bd, openspec, gc, gitnexus."
-            )),
-        }
-    }
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Bd => "bd",
-            Self::Openspec => "openspec",
-            Self::Gc => "gc",
-            Self::Gitnexus => "gitnexus",
-        }
-    }
-
-    pub fn meta(self) -> ToolMetadata {
-        match self {
-            Self::Bd => ToolMetadata {
-                name: "Beads",
-                binary: "bd",
-                description: "Stores your issues and their history. BeadSpec needs it to show them.",
-                homepage: "https://github.com/gastownhall/beads",
-                min_supported_version: Some("1.3.0"),
-            },
-            Self::Openspec => ToolMetadata {
-                name: "OpenSpec",
-                binary: "openspec",
-                description: "Keeps written plans for changes, and checks them. Needed to review and create plans.",
-                homepage: "https://github.com/Fission-AI/OpenSpec",
-                min_supported_version: None,
-            },
-            Self::Gc => ToolMetadata {
-                name: "Gas City",
-                binary: "gc",
-                description: "Runs coding agents that work on your issues. Optional.",
-                homepage: "https://github.com/gastownhall/gascity",
-                min_supported_version: None,
-            },
-            Self::Gitnexus => ToolMetadata {
-                name: "GitNexus",
-                binary: "gitnexus",
-                description: "Maps your code, to show what a change can affect. Optional.",
-                homepage: "https://github.com/abhigyanpatwari/GitNexus",
-                min_supported_version: Some(crate::gitnexus::error::MIN_VERSION),
-            },
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
-pub struct ToolMetadata {
-    pub name: &'static str,
-    pub binary: &'static str,
-    pub description: &'static str,
-    pub homepage: &'static str,
-    pub min_supported_version: Option<&'static str>,
+    Dolt,
+    Ruflo,
+    Gh,
+    ClaudeCode,
+    Codex,
+    Opencode,
+    Antigravity,
+    Pi,
+    Herdr,
+    Openchamber,
+    T3code,
+    Paseo,
+    Rex,
+    Paradev,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -107,6 +55,8 @@ pub enum ToolActionKind {
     Install,
     Update,
     Uninstall,
+    /// Install the version that was there before the last update.
+    Restore,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -125,8 +75,15 @@ pub enum ToolStatusKind {
 pub enum InstallMethod {
     Homebrew,
     Npm,
+    Bun,
+    Pnpm,
+    Yarn,
     Winget,
     Scoop,
+    Apt,
+    Dnf,
+    /// The tool's own installer and update command.
+    Own,
     Go,
     Binary,
     Unknown,
@@ -148,6 +105,8 @@ pub struct ToolActionPlan {
     pub method: InstallMethod,
     pub method_label: String,
     pub command_preview: String,
+    /// An official command that BeadSpec does not run, for a terminal.
+    pub manual_command: Option<String>,
     pub notes: Vec<String>,
 }
 
@@ -156,6 +115,25 @@ pub struct ToolActionPlans {
     pub install: ToolActionPlan,
     pub update: ToolActionPlan,
     pub uninstall: ToolActionPlan,
+    /// Only when the version before the last update can be installed again.
+    pub restore: Option<ToolActionPlan>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdateWarningKind {
+    /// Something that the update can interrupt is running.
+    Running,
+    /// The first number of the version changes.
+    Major,
+    /// BeadSpec was not tested with the new version.
+    Untested,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct UpdateWarning {
+    pub kind: UpdateWarningKind,
+    pub text: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -163,8 +141,11 @@ pub struct ToolStatus {
     pub id: String,
     pub name: String,
     pub binary: String,
+    pub group: ToolGroup,
     pub description: String,
     pub homepage: String,
+    pub release_notes: String,
+    pub install_help: String,
     pub installed: bool,
     pub status: ToolStatusKind,
     pub resolved_path: Option<String>,
@@ -174,10 +155,18 @@ pub struct ToolStatus {
     pub install_method: InstallMethod,
     pub latest_check_error: Option<String>,
     pub notes: Vec<String>,
+    /// What the tool does about updates itself.
+    pub self_update: Option<String>,
+    /// Whether it runs now. `None` when that is not known.
+    pub running: Option<bool>,
+    /// What to say before an update.
+    pub update_warnings: Vec<UpdateWarning>,
+    /// The version before the last update that BeadSpec made.
+    pub previous_version: Option<String>,
     pub plans: ToolActionPlans,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct ToolsEnvironmentReport {
     pub environment_kind: EnvironmentKind,
     pub environment_label: String,
@@ -186,7 +175,8 @@ pub struct ToolsEnvironmentReport {
     pub os: String,
     pub arch: String,
     pub package_managers: Vec<String>,
-    pub latest_checked: bool,
+    /// When the newest versions were read, in milliseconds since 1970. The oldest answer counts.
+    pub latest_checked_at: Option<f64>,
     pub tools: Vec<ToolStatus>,
 }
 
@@ -212,73 +202,163 @@ pub struct ToolActionResult {
     pub truncated: bool,
 }
 
+/// What a person should hear before an update. `latest` can be unknown.
+fn update_warnings(
+    id: ToolId,
+    env: &EnvironmentProbe,
+    installed: Option<&str>,
+    latest: Option<&str>,
+) -> Vec<UpdateWarning> {
+    let tool = id.tool();
+    let mut warnings = vec![];
+    let mut warn = |kind, text: String| warnings.push(UpdateWarning { kind, text });
+    if let Some(text) = running_warning(id, env) {
+        warn(UpdateWarningKind::Running, text);
+    }
+    let latest = latest.and_then(parse_version);
+    if let (Some(old), Some(new)) = (installed.and_then(parse_version), &latest) {
+        if new.major > old.major {
+            warn(
+                UpdateWarningKind::Major,
+                format!(
+                    "Version {} is a new main version, which can work differently. Read the release notes first.",
+                    new.major
+                ),
+            );
+        }
+    }
+    if let (ToolId::Bd, Some(new), Some(tested)) = (id, &latest, parse_version(TESTED_BEADS)) {
+        if *new > tested {
+            warn(
+                UpdateWarningKind::Untested,
+                format!(
+                    "BeadSpec was tested with {} {TESTED_BEADS}, not with {new}.",
+                    tool.name
+                ),
+            );
+        }
+    }
+    warnings
+}
+
+fn running_warning(id: ToolId, env: &EnvironmentProbe) -> Option<String> {
+    let running = |id| env.is_running(id) == Some(true);
+    if matches!(id, ToolId::Bd | ToolId::Dolt) && running(ToolId::Gc) {
+        return Some(format!(
+            "Gas City is running and uses {}. The update can interrupt its agents.",
+            id.tool().name
+        ));
+    }
+    let tool = id.tool();
+    let text = tool.running?;
+    match env.is_running(id) {
+        Some(running) => running.then(|| text.to_owned()),
+        None => Some(format!(
+            "BeadSpec could not see whether {} is running. An update can interrupt it.",
+            tool.name
+        )),
+    }
+}
+
+/// The version to go back to, when it is older than the one that is installed.
+fn version_to_restore(
+    book: &VersionBook,
+    env: &EnvironmentProbe,
+    id: ToolId,
+    probe: &ToolProbeResult,
+) -> Option<String> {
+    let previous = book.previous(&env.environment_label, id.as_str())?;
+    let installed = parse_version(probe.installed_version.as_deref()?)?;
+    (parse_version(&previous)? < installed).then_some(previous)
+}
+
 fn build_tool_status(
     id: ToolId,
     env: &EnvironmentProbe,
     probe: &ToolProbeResult,
     latest_lookup: Option<&LatestLookup>,
+    previous: Option<String>,
 ) -> ToolStatus {
-    let meta = id.meta();
+    let tool = id.tool();
     let (latest_version, latest_check_error) = match latest_lookup {
         Some(LatestLookup::Version(v)) => (Some(v.clone()), None),
         Some(LatestLookup::Unavailable(err)) => (None, Some(err.clone())),
         None => (None, None),
     };
-
-    let install_method = detect_install_method(id, probe.copy());
+    let installed_version = probe.installed_version.as_deref();
     let status = classify_status(
         probe.installed,
-        probe.installed_version.as_deref(),
+        installed_version,
         latest_version.as_deref(),
-        meta.min_supported_version,
+        tool.min_supported_version,
     );
-    let plans = build_all_plans(id, &env.platform, &env.package_managers, probe.copy());
+    let plans = build_all_plans(
+        id,
+        &env.platform,
+        &env.package_managers,
+        probe.copy(),
+        previous.as_deref(),
+    );
 
     ToolStatus {
-        id: id.as_str().into(),
-        name: meta.name.into(),
-        binary: meta.binary.into(),
-        description: meta.description.into(),
-        homepage: meta.homepage.into(),
+        id: tool.id.into(),
+        name: tool.name.into(),
+        binary: tool.binary.into(),
+        group: tool.group,
+        description: tool.description.into(),
+        homepage: tool.homepage.into(),
+        release_notes: tool.release_notes.into(),
+        install_help: tool.install_help.into(),
         installed: probe.installed,
         status,
         resolved_path: probe.resolved_path.clone(),
         installed_version: probe.installed_version.clone(),
-        latest_version,
-        min_supported_version: meta.min_supported_version.map(str::to_string),
-        install_method,
+        min_supported_version: tool.min_supported_version.map(str::to_string),
+        install_method: origin(id, probe.copy()).method,
         latest_check_error,
         notes: probe.note.iter().cloned().collect(),
+        self_update: tool.self_update.map(str::to_owned),
+        running: env.is_running(id),
+        update_warnings: if probe.installed {
+            update_warnings(id, env, installed_version, latest_version.as_deref())
+        } else {
+            vec![]
+        },
+        previous_version: previous.filter(|_| plans.restore.is_some()),
+        latest_version,
         plans,
     }
 }
 
 pub async fn inspect(
     target_path: Option<String>,
-    check_latest: bool,
-    binary_paths: &BinaryPaths,
+    check: LatestCheck,
+    here: &ThisComputer,
+    book: &VersionBook,
 ) -> Result<ToolsEnvironmentReport, String> {
     let target = TargetEnvironment::resolve(target_path.as_deref())?;
-
-    let (env_res, latest_map): (Result<EnvironmentProbe, String>, LatestMap) = if check_latest {
-        let (env, latest) = tokio::join!(
-            probe_environment(&target, binary_paths),
-            fetch_latest_versions(),
-        );
-        (env, latest)
-    } else {
-        (
-            probe_environment(&target, binary_paths).await,
-            LatestMap::new(),
-        )
-    };
-
-    let env = env_res?;
-    let tools = ToolId::ALL
+    let env = probe_environment(&target, here, &ToolId::ALL).await?;
+    let found: Vec<_> = ToolId::ALL
         .into_iter()
         .map(|id| {
-            let tool_probe = env.tools.get(&id).cloned().unwrap_or_default();
-            build_tool_status(id, &env, &tool_probe, latest_map.get(&id))
+            let probe = env.tool(id);
+            let source = origin(id, probe.copy()).latest;
+            (id, probe, source)
+        })
+        .collect();
+    let sources: HashSet<_> = found
+        .iter()
+        // The automatic check asks only about tools that are there.
+        .filter(|(_, probe, _)| probe.installed || check == LatestCheck::Now)
+        .filter_map(|(_, _, source)| *source)
+        .collect();
+    let known = book.look_up(sources, check).await;
+    let tools = found
+        .iter()
+        .map(|(id, probe, source)| {
+            let latest = source.and_then(|source| known.versions.get(&source));
+            let previous = version_to_restore(book, &env, *id, probe);
+            build_tool_status(*id, &env, probe, latest, previous)
         })
         .collect();
 
@@ -290,50 +370,96 @@ pub async fn inspect(
         os: env.platform.os.as_str().into(),
         arch: env.platform.arch,
         package_managers: env.package_managers,
-        latest_checked: check_latest,
+        latest_checked_at: known.checked_at.map(|at| at as f64),
         tools,
     })
+}
+
+/// What the user agreed to.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ConfirmedAction {
+    pub tool_id: String,
+    pub action: ToolActionKind,
+    /// The text of the command that was shown.
+    pub command: String,
+    /// The warning that the tool is running was shown.
+    pub accepts_interruption: bool,
 }
 
 /// Runs the command the user confirmed, and nothing else: when a fresh look at
 /// the target leads to another command, it is not run.
 pub async fn run_action(
     target_path: Option<String>,
-    tool_id: &str,
-    action: ToolActionKind,
-    confirmed_command: &str,
-    binary_paths: &BinaryPaths,
+    confirmed: &ConfirmedAction,
+    here: &ThisComputer,
+    book: &VersionBook,
 ) -> Result<ToolActionResult, String> {
-    let tool = ToolId::parse(tool_id)?;
+    let tool = ToolId::parse(&confirmed.tool_id)?;
+    let action = confirmed.action;
     let target = TargetEnvironment::resolve(target_path.as_deref())?;
     let slot = ActionSlot::take()?;
-    let env = probe_environment(&target, binary_paths).await?;
-    let before = env.tools.get(&tool).cloned().unwrap_or_default();
+    let env = probe_environment(&target, here, &[tool]).await?;
+    let before = env.tool(tool);
+    let previous = version_to_restore(book, &env, tool, &before);
     let built = build_plan(
         tool,
         action,
         &env.platform,
         &env.package_managers,
         before.copy(),
+        previous.as_deref(),
     );
-    if let ExecutablePlan::Unsupported { reason } = built.executable {
+    if let ExecutablePlan::Unsupported { reason, .. } = built.executable {
         return Err(reason);
     }
     let install = action == ToolActionKind::Install;
-    if built.plan.command_preview != confirmed_command || install == before.installed {
+    if built.plan.command_preview != confirmed.command || install == before.installed {
         return Err(
             "Something changed on that computer since you opened this page. Nothing was run. Check again and look at the new command."
                 .into(),
         );
     }
+    if !install && !confirmed.accepts_interruption {
+        if let Some(warning) = running_warning(tool, &env) {
+            return Err(format!("{warning} Nothing was run. Check again first."));
+        }
+    }
 
-    let run = exec::execute_plan(&target, &built.executable, &slot).await?;
+    // Updating one tool can also update another, as Homebrew does with Gas City and Beads.
+    if action == ToolActionKind::Update {
+        let source = origin(tool, before.copy()).latest;
+        let known = book
+            .look_up(source.into_iter().collect(), LatestCheck::Known)
+            .await;
+        let latest = known.versions.values().next();
+        if let (Some(LatestLookup::Version(latest)), Some(installed)) =
+            (latest, &before.installed_version)
+        {
+            if parse_version(installed) >= parse_version(latest) {
+                return Ok(ToolActionResult {
+                    tool_id: tool.as_str().into(),
+                    action,
+                    outcome: ToolActionOutcome::Succeeded,
+                    message: format!(
+                        "{} {installed} is installed already. Nothing had to be done.",
+                        tool.tool().name
+                    ),
+                    environment_label: env.environment_label,
+                    command_preview: built.plan.command_preview,
+                    output: String::new(),
+                    truncated: false,
+                });
+            }
+        }
+    }
+
+    let run = exec::execute_plan(&target, here, &built.executable, &slot).await?;
     let (outcome, message) = match run.end {
         ExecEnd::Cancelled => (
             ToolActionOutcome::Cancelled,
             format!(
                 "Stopped. {} may be only partly changed. Check again to see its state.",
-                tool.meta().name
+                tool.tool().name
             ),
         ),
         ExecEnd::TimedOut => (
@@ -341,10 +467,17 @@ pub async fn run_action(
             "Stopped, because the command did not finish in 30 minutes.".into(),
         ),
         ExecEnd::Exited(Some(0)) => {
-            let after = probe_environment(&target, binary_paths)
+            let after = probe_environment(&target, here, &[tool])
                 .await
-                .map(|env| env.tools.get(&tool).cloned().unwrap_or_default());
-            verify(tool, action, &before, after)
+                .map(|env| env.tool(tool));
+            let result = verify(tool, action, &before, after, previous.as_deref());
+            if result.0 == ToolActionOutcome::Succeeded {
+                let old = before.installed_version.filter(|_| {
+                    action == ToolActionKind::Update && plan::can_go_back(built.plan.method)
+                });
+                book.set_previous(&env.environment_label, tool.as_str(), old);
+            }
+            result
         }
         ExecEnd::Exited(Some(255)) if matches!(target, TargetEnvironment::Ssh(_)) => (
             ToolActionOutcome::Failed,
@@ -378,8 +511,9 @@ fn verify(
     action: ToolActionKind,
     before: &ToolProbeResult,
     after: Result<ToolProbeResult, String>,
+    previous: Option<&str>,
 ) -> (ToolActionOutcome, String) {
-    let name = tool.meta().name;
+    let name = tool.tool().name;
     let failed = |message: String| (ToolActionOutcome::Failed, message);
     let after = match after {
         Ok(after) => after,
@@ -410,6 +544,12 @@ fn verify(
             "The command finished, but BeadSpec cannot find {name}. The output below may say where it was put."
         )),
         ToolActionKind::Install => done("installed"),
+        ToolActionKind::Restore if version != previous => failed(format!(
+            "The command finished, but {name} at {path} is version {}, not {}.",
+            version.unwrap_or("unknown"),
+            previous.unwrap_or("the old one")
+        )),
+        ToolActionKind::Restore => done("installed again"),
         ToolActionKind::Update
             if after.installed_version == before.installed_version =>
         {
@@ -425,6 +565,20 @@ fn verify(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::BinaryPaths;
+
+    fn confirmed(tool_id: &str, action: ToolActionKind, command: &str) -> ConfirmedAction {
+        ConfirmedAction {
+            tool_id: tool_id.into(),
+            action,
+            command: command.into(),
+            accepts_interruption: false,
+        }
+    }
+
+    fn no_book() -> VersionBook {
+        VersionBook::new(None, latest::Endpoints::default())
+    }
 
     #[test]
     fn allowlist_accepts_known_tools_and_rejects_unknown_or_injected_ids() {
@@ -433,7 +587,7 @@ mod tests {
         assert_eq!(ToolId::parse("gc").unwrap(), ToolId::Gc);
         assert_eq!(ToolId::parse("gitnexus").unwrap(), ToolId::Gitnexus);
 
-        for invalid in ["", "rm", "bd; id", "../bd", "curl", "ruflo", "dolt"] {
+        for invalid in ["", "rm", "bd; id", "../bd", "curl", "Codex", "claude"] {
             assert!(
                 ToolId::parse(invalid).is_err(),
                 "expected allowlist rejection for '{invalid}'"
@@ -466,7 +620,7 @@ mod tests {
             (Uninstall, old(), Ok(old()), Failed),
             (Uninstall, old(), Err("connection lost".to_owned()), Failed),
         ] {
-            let (outcome, message) = verify(ToolId::Bd, action, &before, after);
+            let (outcome, message) = verify(ToolId::Bd, action, &before, after, None);
             assert_eq!(outcome, expected, "{action:?}: {message}");
         }
     }
@@ -489,7 +643,16 @@ mod tests {
         };
         let run = |command: String| {
             let paths = paths.clone();
-            async move { run_action(None, "bd", ToolActionKind::Uninstall, &command, &paths).await }
+            async move {
+                let here = ThisComputer::new(paths);
+                run_action(
+                    None,
+                    &confirmed("bd", ToolActionKind::Uninstall, &command),
+                    &here,
+                    &no_book(),
+                )
+                .await
+            }
         };
 
         let error = run("rm -- /home/dev/.local/bin/bd".into())
@@ -507,13 +670,181 @@ mod tests {
     async fn run_action_rejects_unknown_tool_id_before_probing() {
         let err = run_action(
             None,
-            "not-a-tool; rm -rf /",
-            ToolActionKind::Install,
-            "",
-            &BinaryPaths::default(),
+            &confirmed("not-a-tool; rm -rf /", ToolActionKind::Install, ""),
+            &ThisComputer::new(BinaryPaths::default()),
+            &no_book(),
         )
         .await
         .unwrap_err();
         assert!(err.contains("Unknown tool"));
+    }
+
+    fn probe_of(running: &[&str]) -> EnvironmentProbe {
+        let running: String = running.iter().map(|line| format!("RUN={line}\n")).collect();
+        probe::parse_remote_probe_output(
+            &format!("UNAME_S=Linux\nRUN=sh\n{running}"),
+            EnvironmentKind::Ssh,
+            "box".into(),
+        )
+    }
+
+    #[test]
+    fn an_update_that_can_interrupt_or_surprise_has_a_warning() {
+        use UpdateWarningKind::{Major, Running, Untested};
+        for (id, running, installed, latest, expected) in [
+            (ToolId::Codex, vec![], "0.179.0", "0.180.0", vec![]),
+            (
+                ToolId::Codex,
+                vec!["codex exec"],
+                "0.179.0",
+                "0.180.0",
+                vec![Running],
+            ),
+            (
+                ToolId::Opencode,
+                vec!["opencode"],
+                "1.19.6",
+                "2.6.7",
+                vec![Running, Major],
+            ),
+            (ToolId::Bd, vec![], "1.4.0", TESTED_BEADS, vec![]),
+            (ToolId::Bd, vec![], "1.4.1", "1.4.2", vec![Untested]),
+            (
+                ToolId::Bd,
+                vec!["gc supervisor"],
+                "1.4.1",
+                "2.0.0",
+                vec![Running, Major, Untested],
+            ),
+            // GitNexus runs for a moment only, so nothing is interrupted.
+            (ToolId::Gitnexus, vec!["gitnexus"], "1.6.0", "1.7.0", vec![]),
+        ] {
+            let warnings = update_warnings(id, &probe_of(&running), Some(installed), Some(latest));
+            let kinds: Vec<_> = warnings.iter().map(|warning| warning.kind).collect();
+            assert_eq!(kinds, expected, "{id:?} {latest}");
+        }
+        // Without a list of processes nobody can say that it is safe.
+        let mut unknown = probe_of(&[]);
+        unknown.processes = None;
+        let warnings = update_warnings(ToolId::Codex, &unknown, Some("0.179.0"), Some("0.180.0"));
+        assert!(warnings[0].text.contains("could not see"));
+    }
+
+    /// Real processes, a fake npm and a local list of versions. Nothing of this computer is used.
+    #[cfg(unix)]
+    mod with_a_fake_npm {
+        use super::*;
+        use latest::tests::MockLists;
+        use probe::tests::FakeHome;
+
+        const CODEX: &str = "lib/node_modules/@openai/codex/bin/codex.js";
+
+        struct Setup {
+            home: FakeHome,
+            here: ThisComputer,
+            book: VersionBook,
+            _lists: MockLists,
+        }
+
+        impl Setup {
+            /// `npm` writes the version that it was asked for, or 0.180.0 for `latest`.
+            async fn new(installed: &str) -> Self {
+                let home = FakeHome::new();
+                let version = home.at("version");
+                std::fs::write(&version, installed).unwrap();
+                home.program(CODEX, &format!("echo \"codex-cli $(cat '{version}')\""));
+                std::fs::create_dir_all(home.at("bin")).unwrap();
+                std::os::unix::fs::symlink(home.at(CODEX), home.at("bin/codex")).unwrap();
+                let calls = home.at("calls");
+                home.program("bin/npm", &format!(
+                    "echo \"$*\" >>'{calls}'\nwanted=${{3##*@}}\n[ \"$wanted\" = latest ] && wanted=0.180.0\nprintf %s \"$wanted\" >'{version}'\necho \"changed 1 package\""
+                ));
+                let lists =
+                    MockLists::start(&[("/npm/@openai/codex/latest", r#"{"version":"0.180.0"}"#)])
+                        .await;
+                Self {
+                    here: ThisComputer::fake(
+                        probe::local_os(),
+                        vec![home.at("bin").into(), "/usr/bin".into(), "/bin".into()],
+                    ),
+                    book: VersionBook::new(None, lists.endpoints.clone()),
+                    home,
+                    _lists: lists,
+                }
+            }
+
+            async fn codex(&self) -> ToolStatus {
+                let report = inspect(None, LatestCheck::Now, &self.here, &self.book).await;
+                let tools = report.unwrap().tools;
+                tools.into_iter().find(|tool| tool.id == "codex").unwrap()
+            }
+
+            async fn run(&self, plan: &ToolActionPlan) -> Result<ToolActionResult, String> {
+                let mut confirmed = confirmed("codex", plan.action, &plan.command_preview);
+                // Codex may really be running on the computer of whoever runs this test.
+                confirmed.accepts_interruption = true;
+                run_action(None, &confirmed, &self.here, &self.book).await
+            }
+
+            fn calls(&self) -> String {
+                std::fs::read_to_string(self.home.at("calls")).unwrap_or_default()
+            }
+        }
+
+        #[tokio::test]
+        async fn an_update_is_proven_and_can_be_taken_back() {
+            let _turn = exec::tests::TURN.lock().await;
+            let setup = Setup::new("0.179.0").await;
+            let codex = setup.codex().await;
+            assert_eq!(codex.status, ToolStatusKind::UpdateAvailable);
+            assert_eq!(codex.latest_version.as_deref(), Some("0.180.0"));
+            assert_eq!((codex.previous_version, codex.plans.restore), (None, None));
+
+            let result = setup.run(&codex.plans.update).await.unwrap();
+            assert_eq!(result.outcome, ToolActionOutcome::Succeeded, "{result:?}");
+            assert_eq!(result.output, "changed 1 package");
+
+            let codex = setup.codex().await;
+            assert_eq!(codex.status, ToolStatusKind::UpToDate);
+            assert_eq!(codex.previous_version.as_deref(), Some("0.179.0"));
+            let restored = setup.run(&codex.plans.restore.unwrap()).await.unwrap();
+            assert_eq!(restored.message, "Codex 0.179.0 is installed again.");
+            assert_eq!(setup.codex().await.plans.restore, None);
+            assert_eq!(
+                setup.calls(),
+                "install -g @openai/codex@latest\ninstall -g @openai/codex@0.179.0\n"
+            );
+        }
+
+        #[tokio::test]
+        async fn a_tool_that_is_up_to_date_by_now_is_not_updated_again() {
+            let _turn = exec::tests::TURN.lock().await;
+            let setup = Setup::new("0.179.0").await;
+            let update = setup.codex().await.plans.update;
+            std::fs::write(setup.home.at("version"), "0.180.0").unwrap();
+            let result = setup.run(&update).await.unwrap();
+            assert!(result.message.contains("already"), "{result:?}");
+            assert_eq!(setup.calls(), "");
+        }
+
+        #[tokio::test]
+        async fn a_tool_that_was_started_since_is_not_updated_without_a_warning() {
+            let _turn = exec::tests::TURN.lock().await;
+            let setup = Setup::new("0.179.0").await;
+            let update = setup.codex().await.plans.update;
+            setup.home.program("session/codex", "read line");
+            let mut session = std::process::Command::new(setup.home.at("session/codex"))
+                .stdin(std::process::Stdio::piped())
+                .spawn()
+                .unwrap();
+            let confirmed = confirmed("codex", ToolActionKind::Update, &update.command_preview);
+            let result = run_action(None, &confirmed, &setup.here, &setup.book).await;
+            // Closing its input ends the session.
+            drop(session.stdin.take());
+            session.wait().unwrap();
+            let error = result.unwrap_err();
+            assert!(error.contains("Codex is running"), "{error}");
+            assert_eq!(setup.calls(), "");
+        }
     }
 }

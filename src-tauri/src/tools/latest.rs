@@ -1,17 +1,117 @@
-//! Latest release version lookup via GitHub Releases API and npm registry.
+//! The newest version of a tool, read where the installed copy would get it.
 //!
-//! Uses a short timeout and degrades gracefully when offline or rate-limited —
-//! never failing the surrounding `inspect_tools` report.
+//! Homebrew and winget can be days behind the maker, and an update that is not there yet
+//! must not be offered. The only thing sent is the request for the version. Answers are kept
+//! in a file, so that the automatic check asks at most once a day for each tool.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::PathBuf;
+use std::sync::Mutex;
 use std::time::Duration;
 
-use super::version::parse_version;
-use super::ToolId;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use super::version::{parse_version, SemVer};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(8);
 const USER_AGENT: &str = concat!("BeadSpec/", env!("CARGO_PKG_VERSION"));
+pub(super) const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+const FILE_NAME: &str = "tool-versions.json";
+
+/// A public list of versions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Source {
+    Npm(&'static str),
+    /// Homebrew's own packages. Those from a tap are not in its list.
+    Formula(&'static str),
+    Cask(&'static str),
+    /// The newest release of a repository, whose tags start with `prefix`.
+    Github {
+        repo: &'static str,
+        prefix: &'static str,
+    },
+    Winget(&'static str),
+    Scoop {
+        bucket: &'static str,
+        app: &'static str,
+    },
+}
+
+/// Where the lists are. Tests use a server on this computer.
+#[derive(Debug, Clone)]
+pub struct Endpoints {
+    pub npm: String,
+    pub brew: String,
+    pub github_api: String,
+    pub github_raw: String,
+}
+
+impl Default for Endpoints {
+    fn default() -> Self {
+        Self {
+            npm: "https://registry.npmjs.org".into(),
+            brew: "https://formulae.brew.sh/api".into(),
+            github_api: "https://api.github.com".into(),
+            github_raw: "https://raw.githubusercontent.com".into(),
+        }
+    }
+}
+
+impl Source {
+    /// The key in the file, which stays the same when an address changes.
+    pub fn key(self) -> String {
+        match self {
+            Self::Npm(package) => format!("npm:{package}"),
+            Self::Formula(name) => format!("brew:{name}"),
+            Self::Cask(name) => format!("cask:{name}"),
+            Self::Github { repo, .. } => format!("github:{repo}"),
+            Self::Winget(id) => format!("winget:{id}"),
+            Self::Scoop { bucket, app } => format!("scoop:{bucket}/{app}"),
+        }
+    }
+
+    fn url(self, at: &Endpoints) -> String {
+        match self {
+            Self::Npm(package) => format!("{}/{package}/latest", at.npm),
+            Self::Formula(name) => format!("{}/formula/{name}.json", at.brew),
+            Self::Cask(name) => format!("{}/cask/{name}.json", at.brew),
+            Self::Github { repo, .. } => format!("{}/repos/{repo}/releases/latest", at.github_api),
+            Self::Winget(id) => format!(
+                "{}/repos/microsoft/winget-pkgs/contents/manifests/{}/{}",
+                at.github_api,
+                id[..1].to_ascii_lowercase(),
+                id.replace('.', "/")
+            ),
+            Self::Scoop { bucket, app } => format!(
+                "{}/ScoopInstaller/{bucket}/master/bucket/{app}.json",
+                at.github_raw
+            ),
+        }
+    }
+
+    fn read(self, body: &Value) -> Option<SemVer> {
+        let text = |value: &Value| value.as_str().map(str::to_owned);
+        match self {
+            Self::Npm(_) | Self::Scoop { .. } => parse_version(&text(&body["version"])?),
+            Self::Formula(_) => parse_version(&text(&body["versions"]["stable"])?),
+            // After a comma there can be a build number.
+            Self::Cask(_) => parse_version(text(&body["version"])?.split(',').next()?),
+            Self::Github { prefix, .. } => {
+                let tag = text(&body["tag_name"])?;
+                parse_version(tag.strip_prefix(prefix).unwrap_or(&tag))
+            }
+            // One folder for each version.
+            Self::Winget(_) => body
+                .as_array()?
+                .iter()
+                .filter(|entry| entry["type"] == "dir")
+                .filter_map(|entry| parse_version(entry["name"].as_str()?))
+                .max(),
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LatestLookup {
@@ -19,211 +119,475 @@ pub enum LatestLookup {
     Unavailable(String),
 }
 
-pub type LatestMap = HashMap<ToolId, LatestLookup>;
-
-#[derive(Debug, Clone)]
-pub struct LatestEndpoints {
-    pub bd_github: String,
-    pub openspec_npm: String,
-    pub gc_github: String,
-    pub gitnexus_npm: String,
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum LatestCheck {
+    /// Only what is known already. Contacts nobody.
+    Known,
+    /// Asks for what was not asked for in the last day.
+    Daily,
+    /// Asks for everything.
+    Now,
 }
 
-impl Default for LatestEndpoints {
-    fn default() -> Self {
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct Answer {
+    /// `None` when the list answered with something else.
+    version: Option<String>,
+    problem: Option<String>,
+    at: i64,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+struct Stored {
+    answers: BTreeMap<String, Answer>,
+    /// The version before the last update that BeadSpec made, by computer and tool.
+    previous: BTreeMap<String, String>,
+    release: Option<super::release::Release>,
+}
+
+/// The answers of the last days, kept in the app's data folder.
+pub struct VersionBook {
+    file: Option<PathBuf>,
+    endpoints: Endpoints,
+    stored: Mutex<Stored>,
+}
+
+/// The newest versions that are known, and when the oldest of them was read.
+pub struct Known {
+    pub versions: HashMap<Source, LatestLookup>,
+    pub checked_at: Option<i64>,
+}
+
+enum Reply {
+    Answer(Answer),
+    /// No contact, so there is nothing to keep and the next try does not have to wait.
+    NoContact(String),
+}
+
+impl VersionBook {
+    pub fn new(data_dir: Option<PathBuf>, endpoints: Endpoints) -> Self {
+        let file = data_dir.map(|dir| dir.join(FILE_NAME));
+        let stored = file
+            .as_ref()
+            .and_then(|file| std::fs::read(file).ok())
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default();
         Self {
-            bd_github: "https://api.github.com/repos/gastownhall/beads/releases/latest".into(),
-            openspec_npm: "https://registry.npmjs.org/@fission-ai/openspec/latest".into(),
-            gc_github: "https://api.github.com/repos/gastownhall/gascity/releases/latest".into(),
-            gitnexus_npm: "https://registry.npmjs.org/gitnexus/latest".into(),
+            file,
+            endpoints,
+            stored: Mutex::new(stored),
         }
+    }
+
+    fn change<T>(&self, change: impl FnOnce(&mut Stored) -> T) -> T {
+        let mut stored = self
+            .stored
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let result = change(&mut stored);
+        if let (Some(file), Ok(text)) = (&self.file, serde_json::to_vec_pretty(&*stored)) {
+            // Without the file the next start only asks again.
+            let part = file.with_extension("json.part");
+            if std::fs::write(&part, text).is_ok() {
+                let _ = std::fs::rename(&part, file);
+            }
+        }
+        result
+    }
+
+    pub fn previous(&self, computer: &str, tool: &str) -> Option<String> {
+        let stored = self
+            .stored
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        stored.previous.get(&format!("{computer}|{tool}")).cloned()
+    }
+
+    pub fn set_previous(&self, computer: &str, tool: &str, version: Option<String>) {
+        let key = format!("{computer}|{tool}");
+        self.change(|stored| match version {
+            Some(version) => stored.previous.insert(key, version),
+            None => stored.previous.remove(&key),
+        });
+    }
+
+    pub(super) fn endpoints(&self) -> &Endpoints {
+        &self.endpoints
+    }
+
+    pub(super) fn release(&self) -> Option<super::release::Release> {
+        let stored = self
+            .stored
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        stored.release.clone()
+    }
+
+    pub(super) fn set_release(&self, release: super::release::Release) {
+        self.change(|stored| stored.release = Some(release));
+    }
+
+    pub async fn look_up(&self, sources: HashSet<Source>, check: LatestCheck) -> Known {
+        self.look_up_at(
+            sources,
+            check,
+            sqlx::types::chrono::Utc::now().timestamp_millis(),
+        )
+        .await
+    }
+
+    async fn look_up_at(&self, sources: HashSet<Source>, check: LatestCheck, now: i64) -> Known {
+        let due: Vec<Source> = {
+            let stored = self
+                .stored
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            let fresh = |source: &Source| {
+                stored
+                    .answers
+                    .get(&source.key())
+                    // A clock that was set back must not stop the check for good.
+                    .is_some_and(|answer| (0..DAY_MS).contains(&(now - answer.at)))
+            };
+            match check {
+                LatestCheck::Known => vec![],
+                LatestCheck::Daily => sources.iter().filter(|s| !fresh(s)).copied().collect(),
+                LatestCheck::Now => sources.iter().copied().collect(),
+            }
+        };
+        let mut no_contact = HashMap::new();
+        if !due.is_empty() {
+            let replies = self.ask(due, now).await;
+            self.change(|stored| {
+                for (source, reply) in replies {
+                    match reply {
+                        Reply::Answer(answer) => {
+                            stored.answers.insert(source.key(), answer);
+                        }
+                        Reply::NoContact(problem) => {
+                            no_contact.insert(source, problem);
+                        }
+                    }
+                }
+            });
+        }
+
+        let stored = self
+            .stored
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let mut known = Known {
+            versions: HashMap::new(),
+            checked_at: None,
+        };
+        for source in sources {
+            // Someone who asked wants to hear that it did not work, not an old answer.
+            if let Some(problem) = no_contact
+                .remove(&source)
+                .filter(|_| check == LatestCheck::Now)
+            {
+                known
+                    .versions
+                    .insert(source, LatestLookup::Unavailable(problem));
+                continue;
+            }
+            let Some(answer) = stored.answers.get(&source.key()) else {
+                continue;
+            };
+            let lookup = match (&answer.version, &answer.problem) {
+                (Some(version), _) => LatestLookup::Version(version.clone()),
+                (None, problem) => LatestLookup::Unavailable(problem.clone().unwrap_or_default()),
+            };
+            known.versions.insert(source, lookup);
+            known.checked_at = Some(known.checked_at.map_or(answer.at, |at| at.min(answer.at)));
+        }
+        known
+    }
+
+    async fn ask(&self, sources: Vec<Source>, now: i64) -> Vec<(Source, Reply)> {
+        let client = match client() {
+            Ok(client) => client,
+            Err(problem) => {
+                let reply = |source| (source, Reply::NoContact(problem.clone()));
+                return sources.into_iter().map(reply).collect();
+            }
+        };
+        let mut running = tokio::task::JoinSet::new();
+        for source in sources {
+            let request = client.get(source.url(&self.endpoints));
+            running.spawn(async move { (source, fetch(source, request, now).await) });
+        }
+        running.join_all().await
     }
 }
 
-pub async fn fetch_latest_versions() -> LatestMap {
-    fetch_latest_from_endpoints(&LatestEndpoints::default()).await
-}
-
-pub async fn fetch_latest_from_endpoints(endpoints: &LatestEndpoints) -> LatestMap {
-    let client = match reqwest::Client::builder()
+pub(super) fn client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
         .connect_timeout(CONNECT_TIMEOUT)
         .timeout(REQUEST_TIMEOUT)
         .user_agent(USER_AGENT)
         .build()
-    {
-        Ok(c) => c,
-        Err(e) => {
-            let reason = format!("HTTP client unavailable: {e}");
-            return ToolId::ALL
-                .into_iter()
-                .map(|id| (id, LatestLookup::Unavailable(reason.clone())))
-                .collect();
-        }
-    };
-
-    let (bd, openspec, gc, gitnexus) = tokio::join!(
-        fetch_json_version(&client, &endpoints.bd_github, "tag_name"),
-        fetch_json_version(&client, &endpoints.openspec_npm, "version"),
-        fetch_json_version(&client, &endpoints.gc_github, "tag_name"),
-        fetch_json_version(&client, &endpoints.gitnexus_npm, "version"),
-    );
-
-    HashMap::from([
-        (ToolId::Bd, bd),
-        (ToolId::Openspec, openspec),
-        (ToolId::Gc, gc),
-        (ToolId::Gitnexus, gitnexus),
-    ])
+        .map_err(|error| format!("The version could not be requested: {error}"))
 }
 
-async fn fetch_json_version(client: &reqwest::Client, url: &str, field: &str) -> LatestLookup {
-    let response = match client
-        .get(url)
+/// The JSON at an address. The first error means that there was no contact.
+pub(super) async fn fetch_json(
+    request: reqwest::RequestBuilder,
+) -> Result<Result<Value, String>, String> {
+    let response = request
         .header(reqwest::header::ACCEPT, "application/json")
         .send()
         .await
-    {
-        Ok(resp) => resp,
-        Err(err) => {
-            let msg = if err.is_timeout() {
-                "The download site did not answer in time".to_string()
+        .map_err(|error| {
+            if error.is_timeout() {
+                "The download site did not answer in time".to_owned()
             } else {
-                "No connection to the download site".to_string()
-            };
-            return LatestLookup::Unavailable(msg);
-        }
-    };
-
+                "No connection to the download site".to_owned()
+            }
+        })?;
     let status = response.status();
     if status == reqwest::StatusCode::FORBIDDEN || status == reqwest::StatusCode::TOO_MANY_REQUESTS
     {
-        return LatestLookup::Unavailable(
-            "GitHub allows no more checks for now. Try again in an hour".into(),
-        );
-    }
-    if !status.is_success() {
-        return LatestLookup::Unavailable(format!(
-            "Release check returned HTTP {}",
-            status.as_u16()
+        return Ok(Err(
+            "The download site allows no more checks for now. Try again in an hour".into(),
         ));
     }
-
-    let body = match response.json::<serde_json::Value>().await {
-        Ok(val) => val,
-        Err(_) => return LatestLookup::Unavailable("Invalid release metadata response".into()),
-    };
-
-    let Some(raw) = body.get(field).and_then(|v| v.as_str()) else {
-        return LatestLookup::Unavailable(format!("Missing '{field}' in release metadata"));
-    };
-
-    match parse_version(raw) {
-        Some(ver) => LatestLookup::Version(ver.to_string()),
-        None => LatestLookup::Unavailable("The newest version number could not be read".into()),
+    if !status.is_success() {
+        return Ok(Err(format!(
+            "The download site answered with error {}",
+            status.as_u16()
+        )));
     }
+    Ok(response
+        .json()
+        .await
+        .map_err(|_| "The answer of the download site could not be read".into()))
+}
+
+async fn fetch(source: Source, request: reqwest::RequestBuilder, now: i64) -> Reply {
+    let result = match fetch_json(request).await {
+        Err(problem) => return Reply::NoContact(problem),
+        Ok(result) => result.and_then(|body| {
+            source
+                .read(&body)
+                .ok_or_else(|| "The newest version number could not be read".into())
+        }),
+    };
+    let (version, problem) = match result {
+        Ok(version) => (Some(version.to_string()), None),
+        Err(problem) => (None, Some(problem)),
+    };
+    Reply::Answer(Answer {
+        version,
+        problem,
+        at: now,
+    })
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
+    use std::sync::Arc;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
-    async fn spawn_mock_server(responses: Vec<(String, String)>) -> String {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let addr = listener.local_addr().unwrap();
-        let count = responses.len();
-        tokio::spawn(async move {
-            for _ in 0..count {
-                let Ok((mut stream, _)) = listener.accept().await else {
-                    break;
-                };
-                let responses = responses.clone();
-                tokio::spawn(async move {
-                    let mut buf = [0u8; 1024];
-                    let n = stream.read(&mut buf).await.unwrap_or(0);
-                    let req = String::from_utf8_lossy(&buf[..n]);
-                    let path = req
-                        .lines()
-                        .next()
-                        .and_then(|line| line.split_whitespace().nth(1))
-                        .unwrap_or("/");
-                    let body = responses
-                        .iter()
-                        .find(|(p, _)| p == path)
-                        .map(|(_, b)| b.as_str())
-                        .unwrap_or(r#"{"error":"not found"}"#);
-                    let resp = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                        body.len(),
-                        body
-                    );
-                    let _ = stream.write_all(resp.as_bytes()).await;
-                });
+    /// A server that answers with fixed texts and keeps the paths it was asked for.
+    pub(in crate::tools) struct MockLists {
+        pub endpoints: Endpoints,
+        requests: Arc<Mutex<Vec<String>>>,
+        server: tokio::task::JoinHandle<()>,
+    }
+
+    impl MockLists {
+        pub async fn start(answers: &[(&str, &str)]) -> Self {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let base = format!("http://{}", listener.local_addr().unwrap());
+            let answers: Arc<HashMap<String, String>> = Arc::new(
+                answers
+                    .iter()
+                    .map(|(path, body)| ((*path).to_owned(), (*body).to_owned()))
+                    .collect(),
+            );
+            let requests = Arc::new(Mutex::new(vec![]));
+            let seen = requests.clone();
+            let server = tokio::spawn(async move {
+                while let Ok((mut stream, _)) = listener.accept().await {
+                    let (answers, seen) = (answers.clone(), seen.clone());
+                    tokio::spawn(async move {
+                        let mut head = Vec::new();
+                        while !head.ends_with(b"\r\n\r\n") {
+                            match stream.read_u8().await {
+                                Ok(byte) => head.push(byte),
+                                Err(_) => return,
+                            }
+                        }
+                        let head = String::from_utf8_lossy(&head).into_owned();
+                        let path = head.split_whitespace().nth(1).unwrap_or("/").to_owned();
+                        let (status, body) = answers
+                            .get(&path)
+                            .map_or(("404 Not Found", "{}"), |body| ("200 OK", body));
+                        seen.lock().unwrap().push(path);
+                        let reply = format!(
+                            "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                            body.len()
+                        );
+                        let _ = stream.write_all(reply.as_bytes()).await;
+                    });
+                }
+            });
+            Self {
+                endpoints: Endpoints {
+                    npm: format!("{base}/npm"),
+                    brew: format!("{base}/brew"),
+                    github_api: format!("{base}/api"),
+                    github_raw: format!("{base}/raw"),
+                },
+                requests,
+                server,
             }
-        });
-        format!("http://{addr}")
+        }
+
+        pub fn requests(&self) -> Vec<String> {
+            self.requests.lock().unwrap().clone()
+        }
     }
 
-    #[tokio::test]
-    async fn fetches_versions_from_github_and_npm_payloads() {
-        let base = spawn_mock_server(vec![
-            ("/bd".into(), r#"{"tag_name":"v1.4.2"}"#.into()),
-            ("/openspec".into(), r#"{"version":"0.14.1"}"#.into()),
-            ("/gc".into(), r#"{"tag_name":"v1.5.3"}"#.into()),
-            ("/gitnexus".into(), r#"{"version":"0.4.0"}"#.into()),
-        ])
-        .await;
-
-        let endpoints = LatestEndpoints {
-            bd_github: format!("{base}/bd"),
-            openspec_npm: format!("{base}/openspec"),
-            gc_github: format!("{base}/gc"),
-            gitnexus_npm: format!("{base}/gitnexus"),
-        };
-
-        let results = fetch_latest_from_endpoints(&endpoints).await;
-        assert_eq!(
-            results.get(&ToolId::Bd),
-            Some(&LatestLookup::Version("1.4.2".into()))
-        );
-        assert_eq!(
-            results.get(&ToolId::Openspec),
-            Some(&LatestLookup::Version("0.14.1".into()))
-        );
-        assert_eq!(
-            results.get(&ToolId::Gc),
-            Some(&LatestLookup::Version("1.5.3".into()))
-        );
-        assert_eq!(
-            results.get(&ToolId::Gitnexus),
-            Some(&LatestLookup::Version("0.4.0".into()))
-        );
+    impl Drop for MockLists {
+        fn drop(&mut self) {
+            self.server.abort();
+        }
     }
 
+    /// Shortened answers of the real lists from 2026-12-23.
+    const ANSWERS: [(&str, &str); 6] = [
+        (
+            "/npm/@openai/codex/latest",
+            r#"{"name":"@openai/codex","version":"0.180.0"}"#,
+        ),
+        (
+            "/brew/formula/dolt.json",
+            r#"{"name":"dolt","versions":{"stable":"2.9.0","head":"HEAD"}}"#,
+        ),
+        (
+            "/brew/cask/antigravity-cli.json",
+            r#"{"token":"antigravity-cli","version":"1.6.3,6436761342181376"}"#,
+        ),
+        (
+            "/api/repos/ParadevAI/Paradev/releases/latest",
+            r#"{"tag_name":"desktop-v2.0.23"}"#,
+        ),
+        (
+            "/api/repos/microsoft/winget-pkgs/contents/manifests/g/GitHub/cli",
+            r#"[{"name":"2.108.0","type":"dir"},{"name":"2.9.0","type":"dir"},{"name":"Preview","type":"dir"},{"name":"9.9.9","type":"file"}]"#,
+        ),
+        (
+            "/raw/ScoopInstaller/Main/master/bucket/gh.json",
+            r#"{"version":"2.108.0"}"#,
+        ),
+    ];
+    const CODEX: Source = Source::Npm("@openai/codex");
+
     #[tokio::test]
-    async fn offline_or_unreachable_endpoints_degrade_gracefully() {
-        // Bind and immediately drop a listener to guarantee a closed loopback port.
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let port = listener.local_addr().unwrap().port();
-        drop(listener);
-
-        let closed = format!("http://127.0.0.1:{port}/offline");
-        let endpoints = LatestEndpoints {
-            bd_github: closed.clone(),
-            openspec_npm: closed.clone(),
-            gc_github: closed.clone(),
-            gitnexus_npm: closed,
-        };
-
-        let results = fetch_latest_from_endpoints(&endpoints).await;
-        assert_eq!(results.len(), 4);
-        for id in ToolId::ALL {
-            assert!(
-                matches!(results.get(&id), Some(LatestLookup::Unavailable(_))),
-                "expected Unavailable for {id:?}, got {:?}",
-                results.get(&id)
+    async fn each_list_is_read_in_its_own_form() {
+        let lists = MockLists::start(&ANSWERS).await;
+        let book = VersionBook::new(None, lists.endpoints.clone());
+        let expected = [
+            (CODEX, "0.180.0"),
+            (Source::Formula("dolt"), "2.9.0"),
+            (Source::Cask("antigravity-cli"), "1.6.3"),
+            (
+                Source::Github {
+                    repo: "ParadevAI/Paradev",
+                    prefix: "desktop-v",
+                },
+                "2.0.23",
+            ),
+            (Source::Winget("GitHub.cli"), "2.108.0"),
+            (
+                Source::Scoop {
+                    bucket: "Main",
+                    app: "gh",
+                },
+                "2.108.0",
+            ),
+        ];
+        let sources = expected.iter().map(|(source, _)| *source).collect();
+        let known = book.look_up(sources, LatestCheck::Now).await;
+        for (source, version) in expected {
+            assert_eq!(
+                known.versions[&source],
+                LatestLookup::Version(version.into()),
+                "{source:?}"
             );
         }
+        let missing = Source::Npm("ruflo");
+        let known = book.look_up([missing].into(), LatestCheck::Now).await;
+        assert!(
+            matches!(&known.versions[&missing], LatestLookup::Unavailable(why) if why.contains("404"))
+        );
+    }
+
+    #[tokio::test]
+    async fn the_automatic_check_asks_once_a_day_even_after_a_restart() {
+        let lists = MockLists::start(&ANSWERS).await;
+        let folder = tempfile::tempdir().unwrap();
+        let book = || VersionBook::new(Some(folder.path().into()), lists.endpoints.clone());
+        let ask = |check, now| async move { book().look_up_at([CODEX].into(), check, now).await };
+
+        assert!(ask(LatestCheck::Known, 1).await.versions.is_empty());
+        assert_eq!(lists.requests().len(), 0);
+        for (check, now, requests) in [
+            (LatestCheck::Daily, 1_000, 1),
+            (LatestCheck::Daily, DAY_MS, 1),
+            (LatestCheck::Known, 9 * DAY_MS, 1),
+            (LatestCheck::Daily, 1_000 + DAY_MS, 2),
+            (LatestCheck::Now, 2_000 + DAY_MS, 3),
+            // The clock was set back.
+            (LatestCheck::Daily, 500, 4),
+        ] {
+            let known = ask(check, now).await;
+            assert_eq!(
+                known.versions[&CODEX],
+                LatestLookup::Version("0.180.0".into())
+            );
+            assert_eq!(lists.requests().len(), requests, "{check:?} at {now}");
+        }
+        assert_eq!(ask(LatestCheck::Known, 600).await.checked_at, Some(500));
+    }
+
+    #[tokio::test]
+    async fn without_a_connection_the_last_answer_stays_and_only_a_request_reports_it() {
+        let lists = MockLists::start(&ANSWERS).await;
+        let folder = tempfile::tempdir().unwrap();
+        let book = VersionBook::new(Some(folder.path().into()), lists.endpoints.clone());
+        book.look_up_at([CODEX].into(), LatestCheck::Now, 0).await;
+
+        // A port that was just closed.
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let closed = format!("http://{}", listener.local_addr().unwrap());
+        drop(listener);
+        let offline = Endpoints {
+            npm: closed.clone(),
+            brew: closed.clone(),
+            github_api: closed.clone(),
+            github_raw: closed,
+        };
+        let book = VersionBook::new(Some(folder.path().into()), offline);
+        let known = book
+            .look_up_at([CODEX].into(), LatestCheck::Daily, 5 * DAY_MS)
+            .await;
+        assert_eq!(
+            known.versions[&CODEX],
+            LatestLookup::Version("0.180.0".into())
+        );
+        let known = book
+            .look_up_at([CODEX].into(), LatestCheck::Now, 5 * DAY_MS)
+            .await;
+        assert!(matches!(
+            known.versions[&CODEX],
+            LatestLookup::Unavailable(_)
+        ));
     }
 }

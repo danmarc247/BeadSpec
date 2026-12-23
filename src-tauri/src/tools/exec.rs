@@ -1,5 +1,6 @@
 //! Runs one confirmed command and ends everything it started on cancel.
 
+use std::ffi::OsStr;
 use std::process::Stdio;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
@@ -13,7 +14,7 @@ use crate::process::HideConsole;
 use crate::wsl::{quote_posix, wsl_exec_argv};
 
 use super::plan::ExecutablePlan;
-use super::probe::{local_path, TargetEnvironment, TARGET_PATH_SCRIPT};
+use super::probe::{TargetEnvironment, ThisComputer, TARGET_PATH_SCRIPT};
 
 /// GitNexus is a download of more than a gigabyte. The user can cancel sooner.
 const ACTION_TIMEOUT: Duration = Duration::from_secs(30 * 60);
@@ -133,16 +134,18 @@ struct Launch {
 
 pub(super) async fn execute_plan(
     target: &TargetEnvironment,
+    here: &ThisComputer,
     plan: &ExecutablePlan,
     slot: &ActionSlot,
 ) -> Result<ExecOutcome, String> {
     let launch = launch(target, plan).await?;
-    run(launch, slot, ACTION_TIMEOUT).await
+    run(launch, &here.path(), slot, ACTION_TIMEOUT).await
 }
 
 /// Like `execute_plan`, but in the folder of the project itself.
 pub(super) async fn execute_in_project(
     target: &TargetEnvironment,
+    here: &ThisComputer,
     folder: &str,
     plan: &ExecutablePlan,
     slot: &ActionSlot,
@@ -153,7 +156,7 @@ pub(super) async fn execute_in_project(
         (TargetEnvironment::Wsl(wsl), Some(tether)) => *tether = in_folder(&wsl.linux_path, tether),
         _ => launch.folder = Some(folder.to_owned()),
     }
-    run(launch, slot, ACTION_TIMEOUT).await
+    run(launch, &here.path(), slot, ACTION_TIMEOUT).await
 }
 
 fn in_folder(folder: &str, script: &str) -> String {
@@ -162,15 +165,17 @@ fn in_folder(folder: &str, script: &str) -> String {
 
 async fn launch(target: &TargetEnvironment, plan: &ExecutablePlan) -> Result<Launch, String> {
     let (program, args) = match plan {
-        ExecutablePlan::Unsupported { reason } => return Err(reason.clone()),
+        ExecutablePlan::Unsupported { reason, .. } => return Err(reason.clone()),
         ExecutablePlan::Argv { program, args } => (program.clone(), args.clone()),
         ExecutablePlan::Bash { script } => {
             ("bash".to_owned(), vec!["-c".into(), (*script).to_owned()])
         }
     };
     Ok(match target {
-        // npm and Scoop are `.cmd` files, which Windows only starts through cmd.exe.
-        TargetEnvironment::Local if cfg!(windows) && matches!(&*program, "npm" | "scoop") => {
+        // Most of these are `.cmd` files, which Windows only starts through cmd.exe.
+        TargetEnvironment::Local
+            if cfg!(windows) && matches!(&*program, "npm" | "scoop" | "bun" | "pnpm" | "yarn") =>
+        {
             Launch {
                 program: "cmd.exe".into(),
                 args: ["/C".into(), program].into_iter().chain(args).collect(),
@@ -214,7 +219,12 @@ fn tethered(kind: &str, path_script: &str, program: &str, args: &[String]) -> St
     format!("{{\n{path_script}set -- {kind} {command}\n{TARGET_PATH_SCRIPT}{TETHER_SCRIPT}}}\n")
 }
 
-async fn run(launch: Launch, slot: &ActionSlot, limit: Duration) -> Result<ExecOutcome, String> {
+async fn run(
+    launch: Launch,
+    path: &OsStr,
+    slot: &ActionSlot,
+    limit: Duration,
+) -> Result<ExecOutcome, String> {
     let ended = |end| ExecOutcome {
         end,
         output: String::new(),
@@ -232,7 +242,7 @@ async fn run(launch: Launch, slot: &ActionSlot, limit: Duration) -> Result<ExecO
                 .as_ref()
                 .map_or_else(std::env::temp_dir, Into::into),
         )
-        .env("PATH", local_path())
+        .env("PATH", path)
         .env("WSL_UTF8", "1")
         .stdin(if launch.tether.is_some() {
             Stdio::piped()
@@ -408,6 +418,10 @@ pub(super) mod tests {
         use std::path::Path;
         use std::time::Instant;
 
+        fn path() -> std::ffi::OsString {
+            std::env::var_os("PATH").unwrap()
+        }
+
         fn alive(pid_file: &Path) -> bool {
             let pid = std::fs::read_to_string(pid_file).unwrap();
             // SAFETY: signal 0 only asks whether the process exists.
@@ -472,8 +486,9 @@ pub(super) mod tests {
                     assert!(cancel_running());
                 };
                 let started = Instant::now();
+                let path = path();
                 let (outcome, ()) =
-                    tokio::join!(run(launch, &slot, Duration::from_secs(50)), cancel);
+                    tokio::join!(run(launch, &path, &slot, Duration::from_secs(50)), cancel);
                 let outcome = outcome.unwrap();
                 assert_eq!(outcome.end, ExecEnd::Cancelled);
                 assert!(outcome.output.starts_with("working"));
@@ -489,7 +504,9 @@ pub(super) mod tests {
             let pid_file = folder.path().join("pid");
             let [local, _] = launches(&pid_file);
             let slot = ActionSlot::take().unwrap();
-            let outcome = run(local, &slot, Duration::from_secs(2)).await.unwrap();
+            let outcome = run(local, &path(), &slot, Duration::from_secs(2))
+                .await
+                .unwrap();
             assert_eq!(outcome.end, ExecEnd::TimedOut);
             assert!(gone(&pid_file).await);
         }
@@ -514,7 +531,9 @@ pub(super) mod tests {
                     folder: None,
                     tether: Some(tethered(kind, "", "sh", &args)),
                 };
-                let outcome = run(launch, &slot, Duration::from_secs(20)).await.unwrap();
+                let outcome = run(launch, &path(), &slot, Duration::from_secs(20))
+                    .await
+                    .unwrap();
                 assert_eq!(outcome.end, ExecEnd::Exited(Some(7)));
                 assert!(outcome.output.contains(nasty), "{}", outcome.output);
                 assert!(outcome.output.contains("problem"));
@@ -531,7 +550,9 @@ pub(super) mod tests {
                 folder: None,
                 tether: None,
             };
-            let outcome = run(launch, &slot, Duration::from_secs(20)).await.unwrap();
+            let outcome = run(launch, &path(), &slot, Duration::from_secs(20))
+                .await
+                .unwrap();
             assert!(matches!(outcome.end, ExecEnd::Exited(Some(code)) if code != 0));
         }
 
@@ -546,7 +567,9 @@ pub(super) mod tests {
                 folder: None,
                 tether: None,
             };
-            let outcome = run(launch, &slot, Duration::from_secs(20)).await.unwrap();
+            let outcome = run(launch, &path(), &slot, Duration::from_secs(20))
+                .await
+                .unwrap();
             assert!(outcome.truncated);
             assert!(outcome.output.ends_with("the real error"));
         }
@@ -556,6 +579,7 @@ pub(super) mod tests {
     async fn an_unsupported_plan_starts_nothing() {
         let plan = ExecutablePlan::Unsupported {
             reason: "npm missing".into(),
+            command: None,
         };
         let result = launch(&TargetEnvironment::Local, &plan).await;
         assert_eq!(result.err().unwrap(), "npm missing");

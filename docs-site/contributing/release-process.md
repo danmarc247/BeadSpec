@@ -48,7 +48,7 @@ The macOS app has an ad-hoc signature and is not notarized. The Windows installe
 
 ## Updates
 
-Users update by hand. The app has no updater, and releases have no `latest.json`.
+Users update by hand. BeadSpec can look for new releases of this repository. It shows the text of the release and the name of the file for the system, and opens the release page. It does not install anything: that needs releases that are signed with a key, and a `latest.json` file.
 
 ## Secrets
 

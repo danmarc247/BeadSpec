@@ -238,7 +238,7 @@ All are part of the **request** in `.7`. The design with mockups is finished. Th
 | Notifications for "assigned to you" and "no longer blocked". The switches in Settings do nothing today: finish or remove them. | Not tracked | PLAN.md |
 | Quieter notifications: badge only for "Needs you", and hidden titles on a lock screen. | Not tracked | design-inspiration/REPORT.md |
 | Tray: a working create form and a count, or remove both. | Not tracked | docs/report.md, SPEC.md |
-| App updates: this fork's own signed updates, or no updater. The setting still points to the original project. | Not tracked, needs a decision (section 15) | PLAN.md |
+| App updates: BeadSpec shows new releases and opens the download page. Installing them from within the app needs this fork's own signing key. | Needs a decision (section 15) | PLAN.md |
 
 ## 8. Trackers and other tools
 

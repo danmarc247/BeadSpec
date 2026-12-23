@@ -3,49 +3,52 @@
 use std::sync::{Arc, Mutex};
 
 use crate::settings::AppSettings;
-use crate::tools::{ToolActionKind, ToolActionResult, ToolsEnvironmentReport};
+use crate::tools::latest::{LatestCheck, VersionBook};
+use crate::tools::probe::ThisComputer;
+use crate::tools::release::AppRelease;
+use crate::tools::{ConfirmedAction, ToolActionResult, ToolsEnvironmentReport};
+
+fn this_computer(settings: &Mutex<AppSettings>) -> ThisComputer {
+    let settings = settings.lock().unwrap_or_else(|err| err.into_inner());
+    ThisComputer::new(settings.binary_paths.clone())
+}
 
 /// Which tools are installed where the project lives, and the command for each change.
-/// Only `check_latest` contacts the internet.
+/// Contacts the internet only for the newest versions, and with `Known` not at all.
 #[tauri::command]
 #[specta::specta]
 pub async fn inspect_tools(
     target_path: Option<String>,
-    check_latest: bool,
+    check: LatestCheck,
     settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
+    book: tauri::State<'_, VersionBook>,
 ) -> Result<ToolsEnvironmentReport, String> {
-    let binary_paths = settings
-        .lock()
-        .unwrap_or_else(|err| err.into_inner())
-        .binary_paths
-        .clone();
-    crate::tools::inspect(target_path, check_latest, &binary_paths).await
+    let here = this_computer(&settings);
+    crate::tools::inspect(target_path, check, &here, &book).await
 }
 
-/// Install, update or remove one tool. `confirmed_command` is the text the user
-/// agreed to; any other command is refused.
+/// Whether there is a newer version of BeadSpec, and what it changes.
+#[tauri::command]
+#[specta::specta]
+pub async fn check_app_release(
+    check: LatestCheck,
+    book: tauri::State<'_, VersionBook>,
+) -> Result<AppRelease, String> {
+    Ok(crate::tools::release::check_app(&book, check).await)
+}
+
+/// Install, update, restore or remove one tool. Only the command that the user
+/// agreed to is run; any other command is refused.
 #[tauri::command]
 #[specta::specta]
 pub async fn run_tool_action(
     target_path: Option<String>,
-    tool_id: String,
-    action: ToolActionKind,
-    confirmed_command: String,
+    confirmed: ConfirmedAction,
     settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
+    book: tauri::State<'_, VersionBook>,
 ) -> Result<ToolActionResult, String> {
-    let binary_paths = settings
-        .lock()
-        .unwrap_or_else(|err| err.into_inner())
-        .binary_paths
-        .clone();
-    crate::tools::run_action(
-        target_path,
-        &tool_id,
-        action,
-        &confirmed_command,
-        &binary_paths,
-    )
-    .await
+    let here = this_computer(&settings);
+    crate::tools::run_action(target_path, &confirmed, &here, &book).await
 }
 
 /// Stop the running install, update or removal. Returns false when none is running.
