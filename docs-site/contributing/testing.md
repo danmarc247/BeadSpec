@@ -210,7 +210,9 @@ The script refuses to overwrite or delete any folder that it did not create or t
 
 ### Backend integration tests
 
-`bun run test:integration` builds and runs `src-tauri/tests/integration.rs` and the ignored tests of `src-tauri/tests/mcp/` against real disposable projects in both **embedded** and **server** (Dolt) modes, then removes every temporary folder and stops any server or proxy processes.
+`bun run test:integration` builds and runs `src-tauri/tests/integration.rs` and the ignored tests of `src-tauri/tests/mcp/` against real disposable projects in both **embedded** and **server** (Dolt) modes, then removes every temporary folder and stops any server or proxy processes. It also runs `issue_changes.rs`, `needs_you_writes.rs`, `shared_server.rs` and `status_changes.rs`, which create their own projects.
+
+`cargo test` skips tests marked `#[ignore]`. A file in `src-tauri/tests/` with such tests must be on a list in `scripts/test-data/rust-tests.ts`; `bun run test:unit` fails when it is missing.
 
 Requires `bd`, `dolt`, and `openspec` on `PATH` (when any are missing locally, the script prints a notice and skips; in `CI`, missing tools fail the run). Extra arguments are forwarded to the Rust test binary, for example:
 

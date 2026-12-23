@@ -2,6 +2,7 @@
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
+import { TRACKER_TESTS } from '../test-data/rust-tests.ts'
 import { findProgram } from '../test-data/tools.ts'
 import { MOCK_TOKEN, TRACKER_IDS, startMock, type TrackerMock } from './mock.ts'
 
@@ -32,7 +33,7 @@ it.skipIf(!cargo)('reads every tracker', { timeout: 1_200_000 }, async () => {
   }
   const code = await new Promise<number | null>((done, failed) => {
     // Without blocking, because the mocks are in this process.
-    const child = spawn(cargo!, ['test', '--test', 'trackers', '--', '--ignored', '--test-threads=1'], {
+    const child = spawn(cargo!, ['test', ...TRACKER_TESTS.flatMap(name => ['--test', name]), '--', '--ignored', '--test-threads=1'], {
       cwd: resolve(import.meta.dirname, '../../src-tauri'),
       env: { ...process.env, BEADSPEC_TEST_TRACKERS: JSON.stringify(settings) },
       stdio: ['ignore', 'inherit', 'inherit'],
