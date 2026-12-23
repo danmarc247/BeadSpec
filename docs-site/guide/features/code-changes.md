@@ -8,7 +8,7 @@ You can hide this tab and all other Git details with **Git & PR / Code views** i
 
 ## Why something is listed
 
-Each entry says why it is there. BeadSpec does not guess from similar titles or dates.
+Each entry shows its reason. Similar titles or dates are not used.
 
 | Reason | Applies to |
 |---|---|

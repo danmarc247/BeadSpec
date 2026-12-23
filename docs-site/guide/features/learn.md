@@ -10,9 +10,9 @@ Open it with **Learn what each tool does** beside the issue list while no issue 
 
 The first page has one line per tool: what it does and what it stores. Open a line for an example, what the tool does not do, and whether you need it.
 
-**How they work together** follows one piece of work from the plan to the finished code. Choose the tools you use: only Beads, Beads and OpenSpec, or also Gas City. Every step says where to look for the truth, and what is copied or linked from one tool to the other. The arrows of the picture show which way things move, and say what somebody has to do and what happens by itself.
+**How they work together** follows one piece of work from the plan to the finished code. Choose the tools you use: only Beads, Beads and OpenSpec, or also Gas City. Every step says which tool holds the current state, and what is copied or linked from one tool to the other. The arrows of the picture show the direction, and say which steps are done by a person and which are automatic.
 
-**What does not happen by itself** lists what people often expect, and what they have to do themselves.
+**What does not happen by itself** lists steps that are often expected to be automatic, but have to be done by a person.
 
 The developer wording is also [in this guide](/guide/how-the-tools-fit).
 
@@ -27,7 +27,7 @@ The developer wording is also [in this guide](/guide/how-the-tools-fit).
 | Jira and other trackers | See which outside issue belongs to which bead, where the two disagree, and what has no copy | 5 |
 | GitNexus | Follow a path through the code and look up what depends on a function | 7 |
 
-Each step says what you see and why it matters, outlines the place, and asks you to do one thing. BeadSpec notices when you have done it. The last step asks you to find something without the outline; **Show me where** gives it to you.
+Each step says what you see and why it matters, outlines the place, and asks you to do one thing. The step is marked as done when you have done it. The last step asks you to find something without the outline; **Show me where** gives it to you.
 
 - The numbers at the top go to any step. **Start step again** resets the sample.
 - You can close Learn at any time. **Go on** in the list takes you back to the step where you stopped.

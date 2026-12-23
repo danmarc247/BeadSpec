@@ -2,12 +2,12 @@
 
 ## bd CLI not found
 
-**Symptom**: BeadSpec shows a setup dialog saying "bd CLI not found on PATH" on launch.
+**Symptom**: The project does not open, and the page says that the program `bd` is missing.
 
 **Fix**:
-1. Confirm `bd` 1.3 or newer is installed: open a terminal and run `bd --version`
-2. If `bd` is installed but BeadSpec can't find it, use **Settings → Binary Paths → bd** to specify the full path (e.g. `/usr/local/bin/bd`)
-3. If `bd` is not installed, see the [Installation guide](/guide/installation)
+1. Run `bd --version` in a terminal to check that `bd` 1.3 or newer is installed.
+2. If `bd` is installed but not found, enter its full path in **Settings → Binary Paths**, for example `/usr/local/bin/bd`.
+3. If `bd` is not installed, install it under **Settings → Tools & Updates**, or see the [Installation guide](/guide/installation).
 
 ## A project does not open
 
@@ -15,7 +15,7 @@ If the project of your last session cannot be opened, BeadSpec shows one page wi
 
 ## Beads connection fails
 
-Open **Health → Checks** to inspect read/write transport, journal state and the reported reason. Verify `bd --version` is at least 1.3, check the configured binary path, and reopen the project. BeadSpec owns a loopback `bd serve` process for HTTP projects; embedded projects use native CLI commands.
+Open **Health → Checks** to inspect read/write transport, journal state and the reported reason. Verify `bd --version` is at least 1.3, check the configured binary path, and reopen the project. For HTTP projects, BeadSpec runs its own local `bd serve`. For embedded projects it runs `bd` commands.
 
 A project can use HTTP reads and CLI writes when hooks or maintenance policies require native commands. This is expected and is shown in the connection status.
 
@@ -32,21 +32,21 @@ The activity feed contains retained journal and session activity, bounded to sev
 
 ## OpenSpec features missing
 
-**Symptom**: The Changes view (OpenSpec tab) doesn't appear in the navigation.
+**Symptom**: The OpenSpec view does not appear in the navigation, or its checks fail.
 
 **Fix**:
-1. Check **Settings → Your view** — make sure **OpenSpec** is on.
-2. Check **Settings → Binary Paths → openspec** — ensure the path is correct or leave blank for auto-detect.
-3. Run `openspec --version` in a terminal to confirm the binary is installed and on your PATH.
+1. Check that **OpenSpec** is on in **Settings → Your view**.
+2. If the checks fail, run `openspec --version` in a terminal to see whether the program is installed and on your `PATH`.
+3. If it is installed elsewhere, enter its path in **Settings → Binary Paths**. An empty field means that the `PATH` is used.
 
 ## Ruflo panel doesn't appear
 
-**Symptom**: No Ruflo memory panel appears in task detail, even with Ruflo enabled in Settings.
+**Symptom**: An issue shows no Ruflo notes, although Ruflo is switched on in Settings.
 
 **Fix**:
-1. Confirm `ruflo` is installed: run `ruflo --version` in a terminal.
-2. If installed, check **Settings → Binary Paths → ruflo** or ensure `ruflo` is on your PATH.
-3. If not installed, the panel intentionally hides — see [Integrations → Ruflo](/guide/integrations#ruflo).
+1. Run `ruflo --version` in a terminal to check that it is installed.
+2. If it is installed but not on your `PATH`, enter its path in **Settings → Binary Paths**.
+3. If it is not installed, the Ruflo parts stay hidden. See [Integrations → Ruflo](/guide/integrations#ruflo).
 
 ## A Gas City agent does not start on its task
 
@@ -54,19 +54,19 @@ The activity feed contains retained journal and session activity, bounded to sev
 
 **Fix**: See [Agents that do not get on](/guide/features/gas-city#agents-that-do-not-get-on).
 
-## Launch at login doesn't work
+## Launch at login
 
-**Symptom**: "Launch at login" has no effect.
-
-**Status**: This feature is not yet implemented. It will be added in a future release.
+BeadSpec has no setting to start when you log in.
 
 ## macOS: App won't open (Gatekeeper)
 
 **Symptom**: macOS says "BeadSpec cannot be opened because the developer cannot be verified."
 
-**Fix**: Right-click the app → **Open** → **Open**. Or:
+**Cause**: The app is not notarized by Apple.
+
+**Fix**: Run this command in Terminal, then open the app again:
 ```bash
-xattr -d com.apple.quarantine /Applications/BeadSpec.app
+xattr -dr com.apple.quarantine /Applications/BeadSpec.app
 ```
 
 ## Linux: App won't launch (WebKit missing)
@@ -82,10 +82,10 @@ sudo apt-get install libwebkit2gtk-4.1-0
 sudo dnf install webkit2gtk4.1
 ```
 
-## Still stuck?
+## Reporting a problem
 
-Open a [GitHub Discussion](https://github.com/boardthatpowder/BeadSpec/discussions) with:
+Report it in the [BeadSpec repository](https://github.com/danmarc247/BeadSpec) with:
 - Your OS and version
-- BeadSpec version (`Help → About`)
+- Your BeadSpec version, as in the name of the installer
 - `bd --version` output
-- The error message or screenshot
+- The error message or a screenshot

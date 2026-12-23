@@ -1,6 +1,6 @@
 # Ruflo Memory
 
-> **Optional.** Requires the `ruflo` CLI and **Settings → Your view → Ruflo integration** enabled. If Ruflo is not installed, these parts of the app do not appear.
+> **Optional.** Requires the `ruflo` CLI and **Settings → Your view → Ruflo integration** enabled. If Ruflo is not installed, these parts are hidden.
 
 Agents can save notes with [Ruflo](https://github.com/ruvnet/ruflo), a separate CLI tool. Ruflo keeps them per project, in the folder `.swarm`. BeadSpec shows the notes of the project you have open.
 
@@ -30,4 +30,4 @@ BeadSpec never starts Ruflo's background daemon. While the Activity view is open
 
 ## Ruflo filter chips
 
-When Ruflo is enabled, filter chips for Ruflo-tagged labels appear in the task list filter bar, making it easier to find tasks linked to specific Ruflo memory entries.
+When Ruflo is enabled, the filters of the task list include labels whose name contains `ruflo`.

@@ -24,7 +24,7 @@ model = "a-model-of-your-account"
 
 ## Agents that do not get on
 
-Gas City calls an agent active or idle, whatever keeps it. BeadSpec looks at what does not happen, and lists the task once, in the overview of the city and in **Needs you**:
+Gas City shows an agent as active or idle, also when it makes no progress. BeadSpec lists the task of such an agent once, in the overview of the city and in **Needs you**:
 
 | What you see | When |
 |---|---|
@@ -61,7 +61,7 @@ What this still allows:
 - `gc` and `bd` can start other programs and change other projects of the city.
 - `git commit` runs the Git hooks of the project.
 
-The sandbox still limits every other command, which helps against accidents. It does not stop an agent that wants to get around it.
+The sandbox still limits every other command, which helps against accidents. It does not stop an agent that deliberately works around it.
 
 A rule only helps if **every part of a chained command** has one. In our run, `git add … && git commit …` worked, but the same with `git status` at the end, or a `test` before it, stayed in the sandbox and failed. If an agent keeps failing, tell it in its instructions to run `git add` and `git commit` on their own.
 

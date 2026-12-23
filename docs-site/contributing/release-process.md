@@ -1,6 +1,6 @@
 # Release process
 
-A tag that starts with `v` starts `.github/workflows/release.yml`. It takes the release text from `CHANGELOG.md`, makes a **draft** release and adds the installers. Nobody sees the draft until you publish it.
+A tag that starts with `v` starts `.github/workflows/release.yml`. It takes the release text from `CHANGELOG.md`, makes a **draft** release and adds the installers. The draft is not public until you publish it.
 
 ## Release a version
 
@@ -15,9 +15,8 @@ A tag that starts with `v` starts `.github/workflows/release.yml`. It takes the 
    node scripts/release-notes.mjs vX.Y.Z     # shows the text of the release
    ```
 
-4. **Update the pages that name versions:** [Installation](../guide/installation.md).
-5. **Merge** this to `main` with a pull request. Wait until CI has passed on `main`: the release does not run the tests again.
-6. **Tag it:**
+4. **Push** this to `main`. Wait until CI has passed on `main`: the release does not run the tests again.
+5. **Tag it:**
 
    ```bash
    git switch main
@@ -26,8 +25,8 @@ A tag that starts with `v` starts `.github/workflows/release.yml`. It takes the 
    git push origin vX.Y.Z
    ```
 
-7. **Look at the draft** on the [releases page](https://github.com/danmarc247/BeadSpec/releases) when the workflow has finished. All files from the table below have to be there. Install at least one.
-8. **Publish it** there, or with `gh release edit vX.Y.Z --draft=false`.
+6. **Look at the draft** on the [releases page](https://github.com/danmarc247/BeadSpec/releases) when the workflow has finished. All files from the table below have to be there. Install at least one.
+7. **Publish it** there, or with `gh release edit vX.Y.Z --draft=false`.
 
 ### If it fails
 
@@ -49,7 +48,7 @@ The macOS app has an ad-hoc signature and is not notarized. The Windows installe
 
 ## Updates
 
-Users update by hand. The updater plugin is part of the app, but nothing calls it, and releases have no `latest.json`. Its address in `src-tauri/tauri.conf.json` still points to the upstream project. Change that before anyone turns the updater on, or users of this fork would be offered upstream versions.
+Users update by hand. The updater plugin is part of the app, but nothing calls it, and releases have no `latest.json`. Its address in `src-tauri/tauri.conf.json` still points to the upstream project. Change that before the updater is turned on. Otherwise users of this fork would be offered upstream versions.
 
 ## Secrets
 

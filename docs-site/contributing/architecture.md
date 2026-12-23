@@ -1,6 +1,6 @@
 # Architecture
 
-BeadSpec is a [Tauri 2](https://tauri.app/) application — a native desktop shell embedding a WebView for the frontend.
+BeadSpec is a [Tauri 2](https://tauri.app/) application: a Rust backend and a web frontend in the web view of the system.
 
 ## Directory layout
 
@@ -78,7 +78,7 @@ The optional Beads journal drives HTTP SSE or finite embedded CLI probes. Journa
 
 ### Workspace pane tree
 
-`src/utils/paneTree.ts` implements a binary tree of panes. Each node is either a `SplitPane` (horizontal or vertical, with two children) or a `LeafPane` (a list of tabs). The `workspace.ts` Zustand store drives the tree — split, close, move, and reorder operations all produce a new tree that React renders.
+`src/utils/paneTree.ts` implements a binary tree of panes. Each node is either a `SplitPane` (horizontal or vertical, with two children) or a `LeafPane` (a list of tabs). Split, close, move and reorder operations in the `workspace.ts` Zustand store produce a new tree, which React renders.
 
 Layout is persisted to `layout.json` via `workspacePersist.ts` and restored on boot.
 
@@ -101,7 +101,7 @@ Changes to issues go through `useIssueChanges`. It shows them at once, sends the
 
 ### Keyboard shortcuts
 
-Use `react-hotkeys-hook` with platform detection. Never hardcode `Ctrl` or `Cmd` — use the `mod` modifier provided by the library, which maps to `Cmd` on macOS and `Ctrl` elsewhere.
+Use `react-hotkeys-hook` with platform detection. Never hardcode `Ctrl` or `Cmd`. Use the `mod` modifier provided by the library, which maps to `Cmd` on macOS and `Ctrl` elsewhere.
 
 ## IPC command surface
 
@@ -141,11 +141,11 @@ Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 | App shell | Tauri 2.0 |
 | Rust backend | `reqwest` for Beads HTTP, `sqlx` for recovery diagnostics, `specta`, `tauri-specta`, `tokio` |
 | IPC bindings | Auto-generated via `specta` / `tauri-specta` |
-| Frontend | React 19, TypeScript, Vite 7 |
+| Frontend | React 19, TypeScript, Vite 8 |
 | Server state | TanStack Query |
 | UI state | Zustand |
 | Styling | Tailwind CSS 4 |
-| Rich text | TipTap 3 |
+| Markdown | `react-markdown` |
 | Graphs | React Flow |
 | Drag and drop | dnd-kit |
 | Keyboard shortcuts | `react-hotkeys-hook` |

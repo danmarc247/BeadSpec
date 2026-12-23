@@ -1,15 +1,15 @@
 # Agent environments
 
-Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev are programs that run coding agents, often several at once. BeadSpec needs none of them. If you use one, BeadSpec tells you what works with it and can open your work in it.
+Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev are programs that run coding agents, often several at once. They are optional. If you use one, BeadSpec shows what works with it, and can open your work in some of them.
 
 Open **Settings → Agent environments** and choose a program. Its page says:
 
 1. what it does
 2. what it stores, and where
-3. how it works together with your tools
+3. how it works with your tools
 4. what works, or works with limits: Beads, OpenSpec, GitNexus, Gas City, BeadSpec's MCP server and projects inside WSL
 5. what does not work
-6. what nobody has tested
+6. what has not been tested
 7. how to set it up, with the exact commands, and which add-ons by other people exist
 
 The page shows which version was checked, and when. The statements come from the documentation and source code of each program, with links. **They were not tried in a running copy**, and newer versions can differ.
@@ -68,8 +68,8 @@ You see the whole text first. It has the ID and title of the issue, and never it
 
 ## Add-ons by other people
 
-Each page lists add-ons with author, licence, last activity, and whether they change your data. BeadSpec did not test them and does not install them. Read their page before you do. Without a licence, nobody has permission to change or share them.
+Each page lists add-ons with author, licence, last activity, and whether they change your data. BeadSpec did not test them and does not install them. Read their page before you do. An add-on without a licence may not be changed or shared.
 
 ## Not finished yet
 
-BeadSpec does not show whether an agent is working in one of these programs. They often say "idle", which only means that the agent is waiting. The status of the issue tells you whether the work is done.
+BeadSpec does not show whether an agent is working in one of these programs. When one of them shows "idle", the agent is waiting. The status of the issue shows whether the work is done.

@@ -1,34 +1,28 @@
 # Task List
 
-The task list is BeadSpec's primary view — a virtualized, filterable list of all issues in your Beads project.
+The task list shows the issues of a Beads project, with groups and filters.
 
 ![Task list with KPI bar and grouped issues](/screenshots/task-list.webp)
 
 ## Layout
 
-The task list shows issues grouped by a configurable field (status, assignee, priority, or label). Each group shows a count and can be collapsed. Scroll performance is maintained via virtualization even with thousands of issues.
+Issues can be grouped by a field or a label. Each group shows a count and can be collapsed.
 
-A **KPI bar** above the list shows live status counts (open, in progress, blocked, closed). Clicking a status chip applies a filter for that status.
+The bar above the list counts the issues by status. Click a status to filter by it.
 
 ## Grouping
 
-Use the **Group by** selector in the toolbar to change grouping. Common groupings:
-- **Status** (default) — open, in progress, blocked, closed
-- **Assignee** — see each person's workload
-- **Priority** — P0 through P4
-- **Label** — any label prefix (e.g. `type:*`, `scope:*`)
+Use the **Group** selector in the toolbar to choose the grouping:
+- **Status**, **Priority**, **Assignee** or **Type**
+- **Label prefix**: the part of a label before the colon, such as `scope` in `scope:api`
 
 ## Filtering
 
-The filter bar accepts:
-- Free text (searches title and description)
-- `status:open`, `status:in_progress`, `status:blocked`, `status:closed`
-- `assignee:username`
-- `priority:0` through `priority:4`
-- `label:bug`, `label:enhancement`, or any label value
-- Combinations: `status:open priority:0`
+- **Search** finds issues by their ID or title.
+- **Status** and **Priority** have their own menus. **Filters** has the other fields and the labels. Each value shows its number of issues, and filters can be combined.
+- **Clear** removes the filters and the grouping.
 
-When the Ruflo integration is enabled, the filter bar also shows **workspace context chips** for the active `branch:`, `worktree:`, and `repo:`. Clicking a chip narrows the list to issues carrying that label. [Quick Capture](/guide/features/quick-capture) applies these labels automatically; issues created via `bd create` in a terminal can carry the same labels to stay visible in the right chip.
+**Workspace scope** appears for projects in Git when **Git & PR / Code views** is on. It limits the list to issues with the `worktree:` and `repo:` labels of the open project, and can be switched off. [Quick Capture](/guide/features/quick-capture) adds these labels to new issues. Issues created with `bd create` need them too to appear while the scope is on.
 
 ## New issue
 
@@ -44,17 +38,17 @@ Select issues with their checkboxes, with `X`, or with `⌘`/`Ctrl`+click. `Shif
 2. The issues are changed a few at a time. **Stop** ends it after the ones under way.
 3. If something was not changed, each of those issues is listed with the reason. They stay selected, and **Retry** tries only those.
 
-An issue that somebody else changed in the meantime is left alone.
+An issue that was changed elsewhere in the meantime is not changed.
 
 ## Undo
 
-Every message about a change has an **Undo** button, and `⌘Z` / `Ctrl+Z` takes back the last change. Undo only touches issues that nobody changed since, and works until you close BeadSpec.
+Every message about a change has an **Undo** button, and `⌘Z` / `Ctrl+Z` takes back the last change. Undo skips issues that were changed again since then, and works until you close BeadSpec.
 
 Comments and closed gates cannot be taken back. BeadSpec says so before you send the comment or close the gate.
 
 ## Issue detail
 
-Click any issue to open its detail panel as a tab. From the detail panel you can edit all fields inline. See [Task Detail](/guide/features/task-detail) for the full breakdown.
+Click an issue to open it as a tab, where its fields can be edited. See [Task Detail](/guide/features/task-detail).
 
 ## Keyboard navigation
 

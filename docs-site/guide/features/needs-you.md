@@ -1,6 +1,6 @@
 # Needs you
 
-**Needs you** is the first entry of the navigation. It lists everything in the open project that cannot go on, or cannot be finished, without a person. The number next to it says how many items wait.
+**Needs you** is the first entry of the navigation. It lists the work in the open project that cannot continue or be finished without a person. The number next to it is the number of items.
 
 ![Needs you with a decision open](/screenshots/needs-you.webp)
 
@@ -15,7 +15,7 @@
 
 Within a group, the item that holds up the most work comes first, then the oldest. Only modules that are present and switched on are asked. If one source fails, the view names it and still shows the others.
 
-**Waiting for other work** is a separate, closed part below the list. Those issues go on by themselves.
+**Waiting for other work** is a separate, closed part below the list. Those issues continue automatically.
 
 Items that appeared since your last visit are marked **New**. This is stored on your computer only.
 
@@ -27,10 +27,10 @@ For a question you can choose:
 
 - **Answer and close**: adds your answer and closes the issue (`bd human respond`).
 - **Answer and hand back**: adds your answer as a comment and removes the `human` label. The issue stays open, so work on it can go on.
-- **Put off until…**: defers the issue in Beads. Nobody picks the issue up before that day. Find it under **Put off**, where you can bring it back at any time.
+- **Put off until…**: defers the issue in Beads. It is not offered as ready work before that day. Find it under **Put off**, where you can bring it back at any time.
 - **Close without an answer**: closes the issue after you confirm (`bd human dismiss`).
 
-If somebody changed the issue in the meantime, nothing is overwritten and the view says so. **Open it for others** also takes the name of the last holder off the issue, because `bd` keeps it from everybody else otherwise.
+If the issue was changed in the meantime, nothing is overwritten and the view says so. **Open it for others** also takes the name of the last holder off the issue, because `bd` otherwise reserves the issue for that person.
 
 If the question has a line that says only "Options" with a list below it, the entries become choices. **Other** takes your own text.
 

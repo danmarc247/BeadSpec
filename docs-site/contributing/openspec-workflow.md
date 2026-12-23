@@ -1,17 +1,17 @@
 # OpenSpec Workflow
 
-BeadSpec uses **OpenSpec** — a structured, artifact-based specification workflow — for all non-trivial feature changes. Understanding it helps you contribute effectively.
+BeadSpec uses **OpenSpec** for all feature changes that are not trivial.
 
 ## What is OpenSpec?
 
-OpenSpec is a lightweight spec-first workflow where every significant change produces a set of Markdown artifacts before any code is written. This keeps design, implementation, and tracking in sync.
+With OpenSpec, a significant change is described in a set of Markdown documents before code is written.
 
 Each change lives in `openspec/changes/<change-id>/` and produces:
 
 | Artifact | Purpose |
 |---|---|
 | `proposal.md` | Problem statement and context |
-| `spec.md` | Agreed behavior, acceptance criteria, edge cases |
+| `specs/<capability>/spec.md` | Agreed behavior, acceptance criteria, edge cases |
 | `design.md` | Technical decisions and trade-offs |
 | `tasks.md` | Implementation checklist linked to Beads issues |
 
@@ -31,11 +31,11 @@ The canonical feature specs (not in-flight changes) live in `openspec/specs/<fea
 - Refactors with no behavior change
 - Typo fixes
 
-If you're not sure, open a GitHub Discussion to check with the maintainer.
+If you are not sure, ask in your pull request.
 
 ## External contributor workflow
 
-If you're an external contributor without the `openspec` CLI set up, you don't need to create OpenSpec artifacts yourself. Just describe the change thoroughly in your PR:
+External contributors do not have to create OpenSpec documents. Describe the change in your PR:
 
 - What user problem does it solve?
 - What is the expected behavior (acceptance criteria)?
@@ -45,15 +45,15 @@ The maintainer will create the OpenSpec artifacts as needed and link them to the
 
 ## How issues link back to changes
 
-When you use **Import to Beads** (via the OpenSpec Browser in BeadSpec, or the `openspec-beads-import` skill), each created Beads issue is automatically labelled `openspec:<change-id>`. BeadSpec uses that label to find related issues and compute live progress in the Changes view.
+When you use **Import to Beads** (via the OpenSpec Browser in BeadSpec, or the `openspec-beads-import` skill), each created Beads issue is automatically labelled `openspec:<change-id>`. The OpenSpec view uses that label to find related issues and count progress.
 
-If you hand-create follow-up issues or sub-tasks for an in-flight change — rather than importing them — apply the same label:
+Add the same label to follow-up issues that you create yourself:
 
 ```bash
 bd update <issue-id> --add-label openspec:<change-id>
 ```
 
-Issues without the label are invisible to the progress panel.
+Issues without the label are not counted.
 
 ## Reviewing existing specs
 
@@ -66,4 +66,4 @@ openspec/specs/<feature>/spec.md
 The feature directories match the areas listed in [Architecture](/contributing/architecture):
 `task-list`, `dependency-graph`, `task-workspace`, `bd-health-panel`, `bd-formulas`, `quick-capture`, `openspec-change-browser`, `ruflo-memory-panel`, `notifications`, `app-settings`, etc.
 
-If the spec disagrees with current behavior, the spec is authoritative (unless the spec is wrong — in which case, raise it before implementing).
+If the spec disagrees with current behavior, the spec applies. If you think that the spec is wrong, raise it before you implement the change.

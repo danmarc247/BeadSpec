@@ -1,6 +1,6 @@
 # Settings
 
-Open Settings with the gear in the top right, or press `⌘,` / `Ctrl+,`. On macOS it is also in the menu **BeadSpec → Settings**, on Windows and Linux in **File → Settings**.
+Open Settings with the gear in the top right, or press `⌘,` / `Ctrl+,`.
 
 ![Settings with the list of pages and the page Your view](/screenshots/settings.webp)
 
@@ -12,8 +12,8 @@ Choose what fits your work:
 
 | Choice | What you see |
 |---|---|
-| For project managers | Plans, progress and decisions, in plain words and without code |
-| For developers | Everything, also Git, code flows and what a change can affect |
+| For project managers | Plans, progress and decisions, without code terms |
+| For developers | All parts, including Git, code flows and what a change can affect |
 
 The choice only sets the switches below and the wording of the help. You can change each part afterwards, and **Use the usual parts again** goes back.
 
@@ -63,7 +63,7 @@ Messages in the app about finished work. They need Live. See [Notifications](/gu
 |---|---|
 | Shortcut | The global keyboard shortcut for the Quick Capture window. Default: `⌘⇧N` / `Ctrl+Shift+N` |
 
-Type a new shortcut in the field and click away (or press `Tab`) to save it. If the shortcut conflicts with another app, a red error message will appear and the old shortcut will remain active.
+Type a new shortcut in the field and click away (or press `Tab`) to save it. If the shortcut conflicts with another app, an error is shown and the old shortcut stays active.
 
 ## Tools & Updates
 
@@ -87,13 +87,13 @@ Has a guide for Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev. **I use thi
 
 ## Binary Paths
 
-Override the path BeadSpec uses to find each CLI tool. Leave blank to use auto-detection from `PATH`.
+The path of each command-line tool. An empty field means that the tool is looked up on the `PATH`.
 
 | Field | Notes |
 |---|---|
-| `bd` | Required for all writes. BeadSpec shows a setup dialog if not found. |
+| `bd` | Required for Beads projects. |
 | `openspec` | Required for OpenSpec integration features. |
 | `ruflo` | Required for Ruflo integration features. |
 | `dolt` | Used for recovery diagnostics where applicable. Beads owns its database runtime. **Changing this path requires an app restart.** |
 
-Click inside a field and type the full path (e.g. `/usr/local/bin/bd`).
+Enter the full path, for example `/usr/local/bin/bd`.

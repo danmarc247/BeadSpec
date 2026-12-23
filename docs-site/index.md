@@ -10,29 +10,29 @@ hero:
     alt: The Progress view of BeadSpec
   actions:
     - theme: brand
-      text: Get Started
+      text: Installation
       link: /guide/installation
     - theme: alt
       text: View on GitHub
-      link: https://github.com/boardthatpowder/BeadSpec
+      link: https://github.com/danmarc247/BeadSpec
 
 features:
   - icon: 🕸️
     title: Dependency Graph
-    details: Interactive visual graph of issue dependencies. Spot bottlenecks and critical paths at a glance.
+    details: Shows which issues have to be closed before an issue, and which ones can start after it.
   - icon: ⚡
     title: Real-time Sync
-    details: Uses the Beads event journal for live updates where supported.
+    details: Uses the Beads event journal for live updates where it is supported, and refreshes every 30 seconds.
   - icon: 🗂️
     title: Workspace Tabs
-    details: Open issues as tabs in a multi-pane workspace. Split panes side-by-side and drag tabs between them.
+    details: Issues open as tabs. The workspace can be split into panes, and tabs can be dragged between them.
   - icon: 🏥
     title: Health & Formulas
-    details: Run bd diagnostics (preflight, doctor, lint, stale, orphans) and pour bd workflow formulas without leaving the app.
+    details: Runs the bd diagnostics (doctor, lint, stale, orphans, preflight) and pours bd workflow formulas.
   - icon: 📝
-    title: OpenSpec Browser
-    details: Browse in-flight change proposals and their implementation status directly inside the app. Optional integration.
+    title: OpenSpec
+    details: Lists change proposals, their documents and the progress of their tasks. Optional.
   - icon: ⌨️
     title: Quick Capture
-    details: A global keyboard shortcut opens a floating window for fast issue creation — without switching apps.
+    details: A global keyboard shortcut opens a small window for a new issue.
 ---

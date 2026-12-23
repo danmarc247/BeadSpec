@@ -1,6 +1,6 @@
 # Contributing to BeadSpec
 
-Thank you for your interest in contributing. BeadSpec is a desktop GUI for the [Beads](https://github.com/gastownhall/beads) issue tracker. This guide covers everything you need to get your environment running, understand the architecture, and submit a pull request.
+BeadSpec is a desktop app for the [Beads](https://github.com/gastownhall/beads) issue tracker. This guide covers the development setup, the architecture and pull requests.
 
 Contributions are dual-licensed under MIT and Apache-2.0, matching BeadSpec's own license. By submitting a PR you agree that your contribution is released under both licenses.
 
@@ -22,13 +22,13 @@ Contributions are dual-licensed under MIT and Apache-2.0, matching BeadSpec's ow
 
 ## Prerequisites
 
-You need the following tools installed before anything else:
+Install these tools first:
 
 | Tool | Why | Install |
 |---|---|---|
 | [Rust stable](https://rustup.rs/) | Tauri backend | `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \| sh` |
 | [Bun](https://bun.sh/) | JS package manager + scripts | `curl -fsSL https://bun.sh/install \| bash` |
-| [bd](https://github.com/gastownhall/beads) | Beads CLI — required at runtime | `brew install bd` (macOS) or download from releases |
+| [bd](https://github.com/gastownhall/beads) | Beads CLI, required at runtime | `brew install beads` (macOS) or download from releases |
 
 **Platform-specific toolchain:**
 
@@ -46,7 +46,7 @@ You need the following tools installed before anything else:
 
 ```bash
 # 1. Clone
-git clone https://github.com/boardthatpowder/BeadSpec.git
+git clone https://github.com/danmarc247/BeadSpec.git
 cd BeadSpec
 
 # 2. Install JS deps
@@ -59,7 +59,7 @@ bun run tauri dev
 Other useful commands:
 
 ```bash
-bun run dev           # Vite dev server only (no Tauri shell — useful for pure UI work)
+bun run dev           # Vite dev server only (no Tauri shell)
 bun run typecheck     # TypeScript type check
 bun run lint          # ESLint
 bun run gen-bindings  # Regenerate src/bindings.ts from Rust (run after any Tauri command change)
@@ -73,29 +73,31 @@ bun run tauri build   # Full production installer
 
 ## Architecture Overview
 
-BeadSpec uses a **split read/write architecture**:
+BeadSpec reads and writes issues through Beads:
 
-- **Reads** go directly to Dolt SQL via `sqlx` / `mysql_async`. This is fast and doesn't require shelling out.
-- **Writes** go through the `bd` CLI. This ensures `bd` hook logic, ID normalization, and Dolt branch tracking all work correctly.
+- **Supported projects** use the HTTP API of a local `bd serve` that BeadSpec starts.
+- **Embedded projects**, and operations that need hooks or other policies, use `bd` commands.
+
+See [Architecture](docs-site/contributing/architecture.md) for details.
 
 Key layers:
 
 | Layer | Technology | Location |
 |---|---|---|
 | App shell | Tauri 2.0 | `src-tauri/` |
-| Rust backend | `sqlx`, `specta`, `tauri-specta`, `tokio` | `src-tauri/src/` |
+| Rust backend | `reqwest`, `specta`, `tauri-specta`, `tokio` | `src-tauri/src/` |
 | IPC bindings | Auto-generated via `specta` / `tauri-specta` | `src/bindings.ts` (generated) |
 | Frontend | React 19, TypeScript, Vite | `src/` |
 | Server state | TanStack Query | `src/hooks/` |
 | UI state | Zustand | `src/stores/` |
 | Styling | Tailwind CSS 4 | `src/` |
-| Rich text | TipTap | `src/components/` |
+| Markdown | `react-markdown` | `src/components/markdown/` |
 | Graphs | React Flow | `src/components/` |
 | Keyboard shortcuts | `react-hotkeys-hook` (platform-aware Cmd/Ctrl) | `src/hooks/` |
 
 **IPC rule**: never call raw `invoke()` strings. Always use the typed wrappers from `src/bindings.ts`. After changing any Tauri command signature, run `bun run gen-bindings`.
 
-**Multi-project**: one `sqlx::Pool` per project path — there is no global singleton.
+**Multi-project**: each project path has its own Beads connection. There is no global one.
 
 ---
 
@@ -103,13 +105,13 @@ Key layers:
 
 BeadSpec uses **OpenSpec** for agreed behavior and **Beads** (`bd`) for task tracking.
 
-- `openspec/specs/` — canonical behavior specs, one directory per feature area.
-- `openspec/changes/` — in-flight change proposals (spec delta + tasks + design decisions).
-- `.beads/` — Beads issue database (do not delete this directory; it is version-controlled by design).
+- `openspec/specs/`: the specs of the current behavior, one directory per feature area.
+- `openspec/changes/`: open change proposals (spec changes, tasks and design decisions).
+- `.beads/`: the Beads issue database. It is version-controlled, so do not delete it.
 
 If you are making a change that affects a Tauri command signature, public API shape, user-visible behavior, or data model, create an OpenSpec change proposal first. For small bug fixes and typo/doc changes this is not required.
 
-When contributing externally (i.e., you do not have `bd` workflow set up), you can skip Beads tracking. Just describe the change clearly in your PR and the maintainer will link it to the relevant issues.
+External contributors can skip Beads. Describe the change in your PR, and the maintainer links it to the relevant issues.
 
 ---
 
@@ -132,7 +134,7 @@ Maintainers work on `main` directly, in small commits, and run `bun run check` b
 # TypeScript type safety
 bun run typecheck
 
-# Linting (must pass with zero warnings)
+# Linting (no errors, no new warnings)
 bun run lint
 
 # Rust unit tests
@@ -145,14 +147,14 @@ bun run test:unit
 bun run build
 ```
 
-There is no requirement to mock the Dolt database in unit tests — integration tests that exercise `bd` commands or SQL queries should use a real `bd` environment if possible.
+Integration tests that run `bd` commands should use a real `bd` environment if possible.
 
 ---
 
 ## Pull Request Guidelines
 
 - **Title**: short, imperative sentence (e.g. "Add keyboard shortcut for quick capture"). Under 72 characters.
-- **Description**: explain *why* the change is needed, not just what changed.
+- **Description**: explain what changed and why.
 - **Scope**: keep PRs focused. One feature / bug fix per PR.
 - **Checklist** (in the PR template):
   - [ ] Tests added or explained why not needed
@@ -165,15 +167,14 @@ There is no requirement to mock the Dolt database in unit tests — integration 
 
 ## Code Style
 
-- **TypeScript**: ESLint config at `eslint.config.js` enforces style. `bun run lint` must pass with `--max-warnings 0`.
+- **TypeScript**: ESLint config at `eslint.config.js` enforces style. `bun run lint` must pass without errors or new warnings.
 - **Rust**: `cargo fmt` and `cargo clippy` (warnings are treated as errors in CI).
-- **No comments**: only add a comment when the *why* is non-obvious — a hidden constraint, a workaround for a specific bug, or a subtle invariant. Describe the surprise, not the obvious.
-- **No unnecessary abstractions**: three similar lines are better than a premature abstraction.
+- **Comments**: add a comment only when the reason for the code is not obvious, such as a hidden constraint or a workaround for a specific bug.
+- **Abstractions**: do not add one for a few similar lines.
 
 ---
 
 ## Getting Help
 
-- **Bugs / feature requests**: open a GitHub Issue.
-- **Questions / ideas**: start a GitHub Discussion.
-- **Security issues**: see [SECURITY.md](SECURITY.md) — report privately, do not open a public issue.
+- **Bugs, feature requests and questions**: use the [BeadSpec repository](https://github.com/danmarc247/BeadSpec).
+- **Security issues**: report them privately, as described in [SECURITY.md](SECURITY.md).

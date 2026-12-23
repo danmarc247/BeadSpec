@@ -17,12 +17,12 @@ If the files change between the two steps, BeadSpec writes nothing and shows you
 
 | State | Meaning |
 |---|---|
-| Not installed | It is not there |
-| Ready | It is there and fits this version of BeadSpec |
-| Switched off | It is there, but you switched it off in the agent |
+| Not installed | The skill or entry does not exist |
+| Ready | It is installed and fits this version of BeadSpec |
+| Switched off | It is installed, but switched off in the agent |
 | Update available | BeadSpec wrote it, and has a newer version |
 | Edited by you | You changed what BeadSpec wrote |
-| Not from BeadSpec | Something with this name was there before |
+| Not from BeadSpec | An entry or file with this name already existed |
 | Program is missing | The entry starts a program that is gone |
 | File cannot be used | The file has an error or cannot be read. Repair it first |
 
@@ -44,11 +44,11 @@ If the files change between the two steps, BeadSpec writes nothing and shows you
 
 ## Good to know
 
-- **OpenCode** 1 and 2 write MCP entries differently, and the wrong form can stop OpenCode 1 from starting. For a version it does not know, BeadSpec writes nothing. Look at the page again after you change between 1 and 2.
+- **OpenCode** 1 and 2 write MCP entries differently, and the wrong form can stop OpenCode 1 from starting. For any other version, BeadSpec writes nothing. Check the page again after you change between 1 and 2.
 - **Antigravity** is found by its `agy` command. With only the app or the editor, the page says “Not found”.
 - **Pi** ignores this setup if you use the extension `pi-mcp-adapter`.
 - **T3 Code and Paseo** start these same agents with their own settings, so one setup per agent is enough. Two open problems in Paseo can hide the MCP tools from Antigravity. If that happens, ask again.
-- **Another settings folder:** an agent that you start with its own folder, for example with `CODEX_HOME`, does not see this setup. Each row shows the folder it is about. BeadSpec uses such a variable only if BeadSpec was started with it too, and only with a full path. Each folder is set up, and removed, on its own.
+- **Another settings folder:** an agent that you start with its own folder, for example with `CODEX_HOME`, is not covered by this setup. Each row shows its folder. BeadSpec uses such a variable only if BeadSpec was started with it too, and only with a full path. Each folder is set up, and removed, on its own.
 
 ## Where it works
 

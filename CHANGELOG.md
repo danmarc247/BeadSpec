@@ -17,13 +17,13 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - Parts of the app, such as OpenSpec, Gas City and the code views, can be switched off. Projects without Beads can be opened
 - **Help** (`F1`) with search, keyboard shortcuts and explanations of the tools and their terms. Available offline
 - **Learn:** explains what each tool does and how they work together, with step-by-step introductions to Beads, OpenSpec, Gas City, GitNexus, issue trackers and coding agents. The steps are done in a separate sample project. Available offline, with separate texts for project managers and developers
-- **First setup** for project managers and for developers: your role, how the tools work together, a project, the tools it needs and the parts you want. Every step can be skipped, and you find it again in Settings, the help and the command palette. If you used BeadSpec before, it does not open by itself
-- **Add a project** in one dialog: from this computer, WSL, SSH or Gas City. BeadSpec looks before it opens, says in plain words what is wrong and what to do, and can set up Beads in an empty folder after showing the command. It never accepts an unknown SSH host for you and never asks for a password
+- **First setup** for project managers and for developers: your role, how the tools work together, a project, the tools it needs and the parts you want. Every step can be skipped, and you find it again in Settings, the help and the command palette. If you used BeadSpec before, it does not open automatically
+- **Add a project** in one dialog: from this computer, WSL, SSH or Gas City. BeadSpec checks the folder before opening it, says what is wrong and what to do, and can set up Beads in an empty folder after showing the command. It never accepts an unknown SSH host for you and never asks for a password
 - **Two more themes:** OLED black (the dark theme on pure black) and Cream (light, on a warm background)
 - **New issue form** in the main window, with description, type, priority, assignee, labels, parent and OpenSpec change. Drafts are kept, and issues with a similar title are shown
 - **Command palette:** reaches every view, setting and issue action, shows what you used last, and says why something is unavailable
 - **Change several issues at once**, with a preview, progress, a result per issue and a retry for what failed
-- **Undo** for changes to issues, from the message or with Ctrl+Z (Command+Z on a Mac). It leaves issues alone that somebody changed since
+- **Undo** for changes to issues, from the message or with Ctrl+Z (Command+Z on a Mac). It skips issues that were changed again since then
 - A menu for each issue (right click, or `.`), and keys for priority, assignee, labels, description and comments
 - **Code changes:** issues and OpenSpec changes show their commits and pull requests, the reason each one is linked, and the changed lines. Commits work offline; pull requests need the GitHub CLI. Changed functions link to their impact and code flows in GitNexus
 
@@ -32,7 +32,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Settings** has a page for each topic, a list of them and a search, in place of one long list. The roles are now called "For project managers" and "For developers"
 - **Working on now** in Progress uses the colours of the theme, with an outline and a larger heading, in place of a bright blue box
 - **Memory** lists the notes under the title of their issue or plan, with their kind and date, and has a search and filters, in place of raw keys
-- **Health** says in plain sentences what each check found and which issues it is about, and Sessions names what is known about a session. The original output opens on demand. Worker findings has its own tab
+- **Health** says what each check found and which issues are affected, and Sessions names what is known about a session. The original output opens on demand. Worker findings has its own tab
 - New installations start with the dark theme instead of following the system. A theme you chose stays
 - Quick Capture shows the project it adds to, and keeps your text when you close it or saving fails
 - The list of commits moved from the Activity tab to the new Code changes tab
@@ -43,12 +43,12 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - When every issue is closed, the list says that everything is finished and offers the closed issues. Before, it said that nothing matches the filters
 - Rows of tabs no longer show a small vertical scrollbar on Windows
 - Health no longer shows a green tick when `bd doctor` gave no answer, and no longer stops after switching projects
-- **Memory shows the notes of the open project.** Until now BeadSpec asked Ruflo in the home folder, so related memories, trajectories, reviews and validation history were missing too. Notes that BeadSpec kept in the home folder are under **Home folder** in the Memory view
+- **Memory shows the notes of the open project.** Before, BeadSpec read the notes of the home folder, so related memories, trajectories, reviews and validation history were missing too. Notes that BeadSpec kept in the home folder are under **Home folder** in the Memory view
 - Notes open with their full text and show when they were saved. New keys use commas, because current Ruflo refuses `|`, and a note that could not be stored says why
 - BeadSpec no longer starts Ruflo every 3 seconds for each project, and no longer leaves Ruflo daemons running
 - "Create new task" in the command palette works
 - Commits and branches of an issue no longer include those of issues with a similar ID, such as `app-1.10` for `app-1.1`
-- **Ticked tasks whose issue is still open** are shown in the overview of an OpenSpec change and in the issue, with a link to both and a button that closes the issue. BeadSpec noticed them before, but told nobody. It still never removes a tick
+- **Ticked tasks whose issue is still open** are shown in the overview of an OpenSpec change and in the issue, with a link to both and a button that closes the issue. Before, they were not shown. BeadSpec still never removes a tick
 - Reading commits never starts a diff program or text converter from the project's git settings
 
 ## [0.3.0] - 2026-12-23

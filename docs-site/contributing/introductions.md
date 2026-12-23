@@ -60,4 +60,4 @@ openIntroduction()        // the list
 
 Put a picture with arrows in `Flow`, and draw each arrow with `FlowLine` (`src/components/explainer/Flow.tsx`). A dot travels once along each line, in the order of `step`, when the picture comes into view, and again on hover or focus. It stays away if the system asks for less motion.
 
-The movement only repeats what the picture says. The text next to an arrow has to say what moves, and whether somebody has to do it.
+The movement adds no information. The text next to an arrow has to say what moves, and whether a person has to do it.

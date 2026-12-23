@@ -21,7 +21,7 @@ Fields are edited in place and sent to `bd` right away. The description is saved
 
 Descriptions are shown as rendered Markdown, including tables, checklists and code blocks. Click **Edit** to change the Markdown source.
 
-- **Your text is not rewritten.** Only what you type changes. Text such as `Vec<String>` or `<id>` stays as it is.
+- **Your text is not rewritten.** Only your own edits change it. Text such as `Vec<String>` or `<id>` stays as it is.
 - **Save** by leaving the editor, with `⌘Enter` / `Ctrl+Enter`, or with **Save**. `Esc` cancels, and the message that appears can undo that.
 - **Preview** shows the result without saving.
 - The buttons insert a heading, checklist, quote or code block, and **Link an issue** inserts a link to another issue.
@@ -43,13 +43,13 @@ Shows what has to be done before this issue and what waits for it, as a [graph o
 
 ## Activity tab
 
-A chronological log of all changes to the issue:
+All changes to the issue, in order of time:
 - Status changes
 - Field edits
 - Comments added
 - Label changes
 
-**Dolt revisions** — each Dolt commit that touched this issue's row is shown, letting you see the exact before/after of every field change, even ones not captured in comments.
+**Dolt revisions** lists each Dolt commit that changed the issue, with the values of the fields before and after.
 
 ![Activity tab showing status-change events and Dolt revision rows](/screenshots/task-activity.webp)
 

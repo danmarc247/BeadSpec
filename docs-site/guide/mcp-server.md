@@ -2,7 +2,7 @@
 
 `beadspec-mcp` gives a coding agent the same projects that you see in BeadSpec: Beads issues, OpenSpec changes, and, where a project has them, its Gas City and GitNexus index. It speaks the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP), which most coding agents support.
 
-It is a small program of its own. The BeadSpec app does not have to run.
+It is a separate program and works without the BeadSpec app running.
 
 ## Set it up
 
@@ -47,7 +47,7 @@ If your projects are inside WSL and the agent runs there as well, use a Linux bu
 
 The server starts with the project of the folder it was started in. In a Git checkout, a linked worktree included, that is the closest project up to the root of the checkout.
 
-An agent can choose another project only if you know it: one that you added in BeadSpec, one in the folders where BeadSpec looks for projects, or one you named with `--project`.
+An agent can choose another project only if it is one that you added in BeadSpec, one in the folders where BeadSpec looks for projects, or one you named with `--project`.
 
 Tools appear only for what the project has. If you switch off OpenSpec, Gas City or the code views in **Settings → Your view**, their tools disappear as well.
 
@@ -73,7 +73,7 @@ There is no tool that deletes anything.
 
 Switch on **Settings → Coding agents → Follow MCP context**. An agent can then open an issue, a change or a view in the running BeadSpec window, which also switches to the right project. A short message tells you when that happened. The switch is off by default.
 
-The window never comes to the front by itself. If you have an unsaved description, BeadSpec stays in that project.
+The window never comes to the front automatically. If you have an unsaved description, BeadSpec stays in that project.
 
 This works between programs of the same user on the same system. An agent inside WSL cannot reach the BeadSpec window on Windows yet.
 
@@ -84,7 +84,7 @@ This works between programs of the same user on the same system. An agent inside
 - **Only project files.** Documents are read from the list of a change. Paths out of the project and links that lead out of it are refused.
 - **No network port.** The server talks to the agent through its input and output. The window listens on a private socket or pipe of your user account, and only while the switch is on.
 
-## If something does not work
+## Error messages
 
 | Message | What to do |
 |---|---|
@@ -93,6 +93,6 @@ This works between programs of the same user on the same system. An agent inside
 | `other_project` | The `.beads` folder leads to the data of another project. Choose that project instead |
 | `tool_missing` | Install `bd`, or set its path in **Settings → Binary Paths** |
 | `module_off` | You switched this module off in BeadSpec |
-| `conflict` | Someone changed the issue. The agent should read it again |
+| `conflict` | The issue was changed in the meantime. The agent should read it again |
 | `app_not_running` | Start BeadSpec, then try again |
 | `follow_off` | Switch on **Follow MCP context** |

@@ -1,12 +1,12 @@
 # Command Palette
 
-The command palette gives you keyboard-first access to issues, views, settings, and actions from anywhere in the app.
+The command palette finds issues, views, settings and actions with the keyboard.
 
 ![Command palette with fuzzy search results](/screenshots/command-palette.webp)
 
 ## Opening
 
-Press `⌘K` (macOS) or `Ctrl+K` (Windows/Linux) from anywhere in the app. It also works while you type in a field.
+Press `⌘K` (macOS) or `Ctrl+K` (Windows/Linux). It also works while you type in a field.
 
 ## What you can do
 

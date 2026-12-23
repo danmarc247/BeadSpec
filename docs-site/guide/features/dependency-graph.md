@@ -18,7 +18,7 @@ Read it from left to right. One sentence above the graph sums it up, for example
 | **This item** | The issue you opened, with an outline |
 | **Can start after it** | Issues that wait for this one |
 
-Every card says its state in words, next to a sign. Amber is only used for an issue that is marked as blocked although nothing open stands in its way, because then a person has to look at it.
+Every card shows its state as text and as a sign. Amber is used only for an issue that is marked as blocked although no open issue blocks it, because a person has to check it.
 
 Parent and related issues do not block anything. They are named above the graph and listed in the list view.
 
@@ -34,4 +34,4 @@ Every action also works with the keyboard: `Tab` moves from card to card, `Enter
 
 ## The list
 
-**Show as list** shows the same issues as text, in the same order. BeadSpec remembers your choice. Until you choose, it uses the list in a narrow or low pane and for more than 50 issues.
+**Show as list** shows the same issues as text, in the same order. Your choice is saved. Until you choose, the list is used in a narrow or low pane and for more than 50 issues.

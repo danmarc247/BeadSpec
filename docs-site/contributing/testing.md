@@ -6,7 +6,7 @@
 # TypeScript type check
 bun run typecheck
 
-# ESLint (must pass with zero warnings)
+# ESLint (no errors, no new warnings)
 bun run lint
 
 # Rust unit tests
@@ -45,7 +45,7 @@ Every PR must pass the CI workflow (`.github/workflows/ci.yml`) which runs:
 - Cargo clippy
 - Cargo test
 
-across macOS, Windows, and Ubuntu.
+The jobs run on Ubuntu and Windows. The Cargo jobs also run on macOS every week and on request.
 
 The integration workflow (`.github/workflows/integration.yml`) also installs pinned releases of `bd`, `dolt`, and `openspec` and runs `bun run test:integration` and `bun run test:trackers` on Linux and Windows (plus `bun run screenshots` on Windows).
 
@@ -237,14 +237,14 @@ The images and an `index.md` with problems and console errors go to `build/visua
 
 ## What to test
 
-- Pure logic functions in `src/lib/` and `src/utils/` — these are the highest-value tests
+- Logic in `src/lib/` and `src/utils/`
 - Rust functions with non-trivial logic in `src-tauri/src/`
 - Critical UI behaviors (filter logic, keyboard navigation) via component tests
 
-You do not need to mock the Dolt database for unit tests. Integration tests that exercise `bd` commands or SQL queries should use a real `bd` environment when possible.
+Integration tests that run `bd` commands should use a real `bd` environment when possible.
 
-## CI-only checks
+## Rust checks
 
-The following are enforced in CI but are good to run locally too:
-- `cargo fmt -- --check` — Rust formatting
-- `cargo clippy -- -D warnings` — no Rust warnings
+CI also requires these to pass. Run them before you push a change to Rust code:
+- `cargo fmt -- --check`
+- `cargo clippy -- -D warnings`
