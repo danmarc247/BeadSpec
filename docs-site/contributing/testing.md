@@ -77,7 +77,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `changes` | Number of extra generated OpenSpec changes, such as `300` |
 | `requirements` | Adds an OpenSpec change with this many requirements, such as `500` |
 | `delay` | Milliseconds added to every backend command |
-| `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild) |
+| `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild), `outdated` (GitNexus too old), `too-large` (indexing runs out of memory) |
 | `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `ruflo` | `on`, `off` |

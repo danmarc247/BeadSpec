@@ -27,7 +27,9 @@ export function gitnexusStatus(patch: Partial<GitnexusStatus> = {}): GitnexusSta
     commits_behind: 0,
     symbols: 3123,
     flows: 300,
+    files: null,
     analyzing: false,
+    analyzing_seconds: null,
     analyze_error: null,
     ...patch,
   }

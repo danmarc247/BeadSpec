@@ -12,7 +12,7 @@ const CHOICES = {
   ],
   theme: ['dark', 'light', 'system'],
   density: ['default', 'compact', 'comfortable'],
-  gitnexus: ['fresh', 'stale', 'off', 'unindexed', 'broken'],
+  gitnexus: ['fresh', 'stale', 'off', 'unindexed', 'broken', 'outdated', 'too-large'],
   openspec: ['on', 'off'],
   gascity: ['running', 'starting', 'off', 'none', 'not-installed'],
   progress: ['default', 'big', 'first-day', 'all-done', 'no-openspec', 'no-beads', 'beads-error', 'plans-error'],

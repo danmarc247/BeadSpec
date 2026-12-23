@@ -768,7 +768,11 @@ export type GitnexusErrorKind = "not_installed" | "not_a_repository" | "not_inde
 /**  The symbol or flow is not in the index. */
 "not_found" | 
 /**  This project is already being indexed. */
-"busy" | "timeout" | "other";
+"busy" | "timeout" | 
+/**  This GitNexus lacks a command or option BeadSpec uses. */
+"unsupported" | 
+/**  Indexing needed more memory than there is. */
+"out_of_memory" | "other";
 
 export type GitnexusImpact = { status: "found"; symbol: SymbolRef; upstream: ImpactDirection; downstream: ImpactDirection } | 
 /**  Several symbols share the name; ask again with one id. */
@@ -790,7 +794,11 @@ export type GitnexusStatus = {
 	commits_behind: number | null,
 	symbols: number | null,
 	flows: number | null,
+	/**  Files that git does not ignore. Only counted while there is no index yet. */
+	files: number | null,
 	analyzing: boolean,
+	/**  How long the active indexing run has taken so far. */
+	analyzing_seconds: number | null,
 	/**  Why the last indexing run in this session failed. */
 	analyze_error: GitnexusError | null,
 };
