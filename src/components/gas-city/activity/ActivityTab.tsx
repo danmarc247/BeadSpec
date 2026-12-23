@@ -42,7 +42,7 @@ function Timeline({ data, search }: { data: CityActivity; search: string }) {
     days.set(day, [...(days.get(day) ?? []), event])
   }
   if (found.length === 0) {
-    return <Card><Nothing icon="Activity">{search ? 'No activity matches your search.' : data.hidden > 0 ? 'Only housekeeping lately.' : 'Nothing has happened in this city yet.'}</Nothing></Card>
+    return <Card><Nothing icon="Activity">{search ? 'No activity matches your search.' : data.hidden > 0 ? 'Only housekeeping lately.' : data.info.partial ? 'The activity could not be read.' : 'Nothing has happened in this city yet.'}</Nothing></Card>
   }
   return (
     <>

@@ -275,6 +275,13 @@ describe('other situations', () => {
     expect(text()).toContain('city.toml: unknown provider')
   })
 
+  it('does not call an unreadable log empty', async () => {
+    const activity = { events: [], hidden: 0, truncated: false, info: { ...info('stopped'), needs_details: false, partial: true, problems: ['Permission denied'] } }
+    await show({ ...stopped, list_gas_cities: withState('stopped'), list_city_activity: activity }, { view: 'gascity', gasCityTab: 'activity' })
+    expect(text()).toContain('The activity could not be read.')
+    expect(text()).not.toContain('Nothing has happened')
+  })
+
   it('does not offer to load a city that is starting', async () => {
     await show({ ...stopped, list_gas_cities: withState('starting'), get_city_overview: { ...stopped.get_city_overview, info: info('starting') } })
     expect(findButton('Load the overview')).toBeUndefined()
