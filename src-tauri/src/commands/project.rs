@@ -231,16 +231,26 @@ pub async fn disconnect_project(
     Ok(())
 }
 
-/// Discover a remote city's Beads workspaces using the installed gc.
+/// Discover a remote city's Beads workspaces from the city's own files.
+/// Refuses a folder without `city.toml`.
 #[tauri::command]
 #[specta::specta]
-pub async fn list_ssh_city_rigs(city_address: String) -> Result<Vec<ProjectMeta>, String> {
-    let city = crate::ssh::SshWorkspace::parse(&city_address)?
-        .ok_or("Enter an SSH address for the Gas City directory")?;
-    let result = city
-        .text(&["gc", "--city", &city.path, "rig", "list", "--json"])
-        .await?;
-    parse_ssh_city_rigs(&city, &result)
+pub async fn list_ssh_city_rigs(
+    city_address: String,
+    gas: State<'_, Arc<crate::gascity::GasCity>>,
+) -> Result<Vec<ProjectMeta>, String> {
+    let rigs = gas.remote_rigs(&city_address).await?;
+    Ok(rigs
+        .into_iter()
+        .map(|rig| ProjectMeta {
+            project_id: project_id_from_path(&rig.project_path),
+            project_path: rig.project_path,
+            name: rig.name,
+            prefix: rig.prefix,
+            compatible: false,
+            schema_message: "SSH rig discovered".into(),
+        })
+        .collect())
 }
 
 /// Discover a WSL Gas City's Beads workspaces using `gc` inside that WSL distro.
@@ -297,6 +307,7 @@ where
         .collect()
 }
 
+#[cfg(test)]
 fn parse_ssh_city_rigs(
     city: &crate::ssh::SshWorkspace,
     result: &str,
@@ -447,7 +458,6 @@ pub async fn enable_project_journal(
     }
     result
 }
-
 #[cfg(test)]
 mod ssh_tests {
     use super::*;

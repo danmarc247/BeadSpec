@@ -1,0 +1,88 @@
+{
+ "items": [
+  {
+   "id": "al-cj2",
+   "title": "sling-al-ss7",
+   "status": "open",
+   "issue_type": "convoy",
+   "priority": 2,
+   "created_at": "2026-12-23T06:50:06Z",
+   "updated_at": "2026-12-23T06:50:06Z",
+   "dependencies": [
+    {
+     "issue_id": "al-cj2",
+     "depends_on_id": "al-ss7",
+     "type": "tracks"
+    }
+   ],
+   "is_blocked": false
+  },
+  {
+   "id": "dc-uc9",
+   "title": "HQ convoy",
+   "status": "open",
+   "issue_type": "convoy",
+   "priority": 2,
+   "created_at": "2026-12-23T06:49:58Z",
+   "updated_at": "2026-12-23T06:49:58Z",
+   "dependencies": [
+    {
+     "issue_id": "dc-uc9",
+     "depends_on_id": "dc-duw",
+     "type": "tracks"
+    }
+   ],
+   "is_blocked": false
+  },
+  {
+   "id": "al-ehw",
+   "title": "Login sprint",
+   "status": "open",
+   "issue_type": "convoy",
+   "priority": 2,
+   "created_at": "2026-12-23T06:49:57Z",
+   "updated_at": "2026-12-23T06:49:57Z",
+   "dependencies": [
+    {
+     "issue_id": "al-ehw",
+     "depends_on_id": "al-ss7",
+     "type": "tracks"
+    },
+    {
+     "issue_id": "al-ehw",
+     "depends_on_id": "al-2rg",
+     "type": "tracks"
+    }
+   ],
+   "is_blocked": false
+  },
+  {
+   "id": "al-adz",
+   "title": "Login sprint",
+   "status": "open",
+   "issue_type": "convoy",
+   "priority": 2,
+   "created_at": "2026-12-23T06:49:56Z",
+   "updated_at": "2026-12-23T06:49:56Z",
+   "dependencies": [
+    {
+     "issue_id": "al-adz",
+     "depends_on_id": "al-di9",
+     "type": "tracks"
+    },
+    {
+     "issue_id": "al-adz",
+     "depends_on_id": "al-2rg",
+     "type": "tracks"
+    },
+    {
+     "issue_id": "al-adz",
+     "depends_on_id": "al-ss7",
+     "type": "tracks"
+    }
+   ],
+   "is_blocked": false
+  }
+ ],
+ "total": 4
+}

@@ -1,0 +1,29 @@
+[workspace]
+provider = "fakeai"
+
+[providers]
+[providers.fakeai]
+display_name = "Fake non-AI provider"
+command = "/scripts/fake-agent.sh"
+prompt_mode = "none"
+ready_delay_ms = 500
+process_names = ["fake-agent.sh", "sh"]
+[providers.fakeslow]
+display_name = "Second fake provider"
+command = "/scripts/fake-agent.sh"
+args = ["--slow"]
+prompt_mode = "none"
+ready_delay_ms = 0
+process_names = ["fake-agent.sh", "sh"]
+
+[daemon]
+patrol_interval = "10s"
+
+[[rigs]]
+name = "alpha"
+default_branch = "main"
+
+[[rigs]]
+name = "beta"
+prefix = "bt"
+default_branch = "main"

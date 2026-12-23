@@ -4,6 +4,7 @@ import {
   EVENTS, FORMULAS, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, hoursAgo,
 } from './data'
 import { filterTasks } from './filterTasks'
+import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
@@ -15,7 +16,7 @@ import { toTask, type DemoProject } from './project'
  * a command that returns nothing.
  */
 export function createHandlers(options: DemoOptions, project: DemoProject): CommandHandlers {
-  const { scenario, gitnexus, ruflo } = options
+  const { scenario, gascity, gitnexus, ruflo } = options
   const never = new Promise<never>(() => {})
   const written = (output = ''): WriteResult => ({ optimistic_id: 'demo', output })
   const needsBd = () => { if (scenario === 'bd-missing') fail('bd CLI not found') }
@@ -158,6 +159,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     }],
 
     ...createGitnexusHandlers(gitnexus),
+    ...createGasCityHandlers(gascity, project),
 
     // Activity
     listRecentEvents: (_path, limit) => (scenario === 'empty' || limit === 0 ? [] : EVENTS.slice(-limit)),

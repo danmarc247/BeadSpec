@@ -77,6 +77,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `changes` | Number of extra generated OpenSpec changes, such as `300` |
 | `delay` | Milliseconds added to every backend command |
 | `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild) |
+| `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `ruflo` | `on`, `off` |
 | `actor` | Name used by the Focus view (`me`) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |
@@ -90,6 +91,7 @@ The code is in `src/demo/`:
 | `data.ts` | Demo-only data (other projects, Ruflo, activity). The shared sample project lives in `test-data/harbor/` |
 | `project.ts` | Issue and OpenSpec data in memory, loaded from `test-data/harbor/` |
 | `filterTasks.ts` | Filter rules of `list_tasks`, checked against Rust with `test-data/list-tasks-cases.json` |
+| `gascity.ts`, `gitnexus.ts` | The invented Gas City and code index |
 | `plugins.ts` | Tauri plugin calls (settings store, window, opener) |
 | `options.ts` | The URL options |
 

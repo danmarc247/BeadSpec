@@ -1,0 +1,9 @@
+{
+ "schema_version": "1",
+ "ok": false,
+ "error": {
+  "code": "city_resolve_failed",
+  "message": "gc status: not in a city directory (no city.toml or .gc/ found)",
+  "exit_code": 1
+ }
+}
