@@ -10,8 +10,9 @@ on:
 permissions:
   contents: read
 
+# Each push to main gets its own run, so that a stuck one does not hold up the next.
 concurrency:
-  group: integration-${{ github.ref }}
+  group: integration-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
