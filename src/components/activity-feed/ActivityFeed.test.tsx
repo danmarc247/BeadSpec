@@ -70,6 +70,8 @@ describe('ActivityFeed', () => {
     scrollTo.mockClear()
     await type(find<HTMLInputElement>('input', 'Search events'), 'harbor')
     expect(scrollTo).toHaveBeenCalledWith({ top: 0 })
+    // The virtual list notices the end of scrolling after 150 ms. Do not leave that to a later test.
+    await wait(200)
   })
 
   it('tells hidden events from a project without events', async () => {
