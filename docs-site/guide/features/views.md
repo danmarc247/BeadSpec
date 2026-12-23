@@ -36,3 +36,9 @@ Checks run automatically when you open the Health view and can be re-run manuall
 Browse in-flight and archived change proposals from your project's `openspec/changes/` directory. Click a change to open its artifacts (proposal, spec, design, tasks) as read-only tabs in the workspace. Task completion status is pulled live from the Beads database.
 
 See [Integrations → OpenSpec](/guide/integrations#openspec) for more detail.
+
+## Issue tracker
+
+> **Optional.** Appears under the name of your tracker when **Settings → Issue tracker** is on.
+
+Shows which bead belongs to which issue in Linear, Jira, GitHub or GitLab. See [Issue Trackers](/guide/features/issue-trackers).

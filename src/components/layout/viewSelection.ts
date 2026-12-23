@@ -1,6 +1,7 @@
 import type { WorkspaceRole } from '../../stores/moduleSettings'
 
 export type TopLevelView =
+  | 'needs-you'
   | 'all'
   | 'focus'
   | 'ready'
@@ -11,6 +12,7 @@ export type TopLevelView =
   | 'processes'
   | 'memory'
   | 'gascity'
+  | 'tracker'
 
 export interface ViewCapabilities {
   has_beads: boolean
@@ -24,10 +26,11 @@ export interface ViewItem {
   id: TopLevelView
   label: string
   description: string
-  feature?: 'openspec' | 'ruflo' | 'gascity' | 'git'
+  feature?: 'openspec' | 'ruflo' | 'gascity' | 'git' | 'tracker'
 }
 
 export const ALL_VIEWS: ViewItem[] = [
+  { id: 'needs-you', label: 'Needs you', description: 'Questions, decisions and stuck work that wait for a person' },
   { id: 'all', label: 'All', description: 'All tasks across the project' },
   { id: 'focus', label: 'Focus', description: 'Tasks assigned to you' },
   { id: 'ready', label: 'Ready', description: 'Tasks with no blockers' },
@@ -38,6 +41,7 @@ export const ALL_VIEWS: ViewItem[] = [
   { id: 'memory', label: 'Memory', description: 'Ruflo memory browser', feature: 'ruflo' },
   { id: 'changes', label: 'OpenSpec', description: 'OpenSpec changes browser', feature: 'openspec' },
   { id: 'gascity', label: 'Gas City', description: 'Teams of coding agents and what they are doing', feature: 'gascity' },
+  { id: 'tracker', label: 'Issue tracker', description: 'Which bead belongs to which outside issue', feature: 'tracker' },
 ]
 
 export interface ViewVisibilityContext {
@@ -46,6 +50,8 @@ export interface ViewVisibilityContext {
   gasCityEnabled: boolean
   gitCodeViewsEnabled: boolean
   rufloAvailable: boolean
+  /** Name of the project's issue tracker. Null without one, and while that module is off. */
+  trackerName?: string | null
   /** Whether plan documents are open in tabs. */
   hasOpenDocuments?: boolean
   capabilities: ViewCapabilities | null
@@ -59,13 +65,14 @@ export function getVisibleViews(ctx: ViewVisibilityContext): ViewItem[] {
   const withoutBeads = capabilities !== null && !capabilities.has_beads ? capabilities : null
 
   return ALL_VIEWS.flatMap(view => {
-    if (!hasProject && (view.id === 'activity' || view.id === 'processes' || view.id === 'memory')) return []
+    if (!hasProject && (view.id === 'needs-you' || view.id === 'activity' || view.id === 'processes' || view.id === 'memory')) return []
 
     // Global module toggles always take precedence
     if (view.feature === 'openspec' && !openspecEnabled) return []
     if (view.feature === 'gascity' && !gasCityEnabled) return []
     if (view.feature === 'git' && !gitCodeViewsEnabled) return []
     if (view.feature === 'ruflo' && !rufloAvailable) return []
+    if (view.feature === 'tracker') return ctx.trackerName && !withoutBeads ? [{ ...view, label: ctx.trackerName }] : []
     if (!withoutBeads) return [view]
 
     // Without Beads, hide the issue views and the tabs of modules the project does not have

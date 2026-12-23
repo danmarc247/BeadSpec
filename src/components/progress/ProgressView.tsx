@@ -15,6 +15,7 @@ import { PieceList } from './PieceList'
 import { ProgressDetails } from './ProgressDetails'
 import { ProgressFilters } from './ProgressFilters'
 import { ReportButton } from './ReportButton'
+import { TrackerWidget } from '../trackers/TrackerWidget'
 import { TrendChart } from './TrendChart'
 import { Waterline } from './Waterline'
 import {
@@ -493,6 +494,8 @@ export function ProgressView() {
             </div>
           </>
         )}
+
+        {hasBeads && <TrackerWidget />}
 
         {/* Trend & Forecast */}
         {!summary.isFirstDay && !noBeads && summary.datedTotal > 0 && (

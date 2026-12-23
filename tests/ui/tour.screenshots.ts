@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import {
   ISSUE, addProject, expect, issueRow, mainNav, openAddProject, openTab, openView, setup, test, walkSetup, workspaceTabs,
   type DemoQuery, type SetupRole,
@@ -9,6 +9,7 @@ import {
 // for looking at the app as a whole, not for the docs (see docs.screenshots.ts for those).
 // The number in a file name is the position in the list below.
 const OUTPUT_DIR = process.env.SCREENSHOT_DIR ?? 'build/tour'
+const THEME = process.env.SCREENSHOT_THEME ?? 'oled'
 
 interface Stop {
   name: string
@@ -25,21 +26,6 @@ const loaded = (page: Page) => expect(issueRow(page, ISSUE.title)).toBeVisible()
 const openIssue = async (page: Page) => {
   await issueRow(page, ISSUE.title).click()
   await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
-}
-
-/** Leaves out a picture of something this version of the app does not have. */
-const needs = async (page: Page, part: Locator, name: string) => {
-  // An open dialog hides the page behind it from roles, but not from labels.
-  await expect(page.getByLabel('Main views')).toBeAttached()
-  // The top bar can fill in after the navigation shows.
-  const exists = await part.first().waitFor({ timeout: 3000 }).then(() => true, () => false)
-  test.skip(!exists, `${name} is not part of this version yet`)
-}
-
-/** Reloads with an option that only versions with this feature know. */
-const reopenWith = async (page: Page, option: string) => {
-  await page.goto(`${page.url()}&${option}`)
-  await expect(mainNav(page)).toBeVisible()
 }
 
 const dialog = (page: Page) => page.getByRole('dialog')
@@ -202,8 +188,7 @@ const VIEWS: Stop[] = [
   {
     name: 'needs-you',
     prepare: async page => {
-      await needs(page, mainNav(page).getByRole('button', { name: /^Needs you/ }), 'The Needs you view')
-      await mainNav(page).getByRole('button', { name: /^Needs you/ }).click()
+      await openView(page, 'Needs you')
       await page.getByRole('button', { name: /Decide the retention period/ }).click()
       await expect(page.getByRole('group', { name: 'Your choice' })).toBeVisible()
     },
@@ -835,21 +820,11 @@ const DIALOGS: Stop[] = [
     },
   },
   {
-    name: 'decisions',
-    prepare: async page => {
-      await needs(page, page.getByRole('button', { name: /decisions$/ }), 'The list of decisions')
-      await page.getByRole('button', { name: /decisions$/ }).click()
-      await expect(page.getByText('Options: 30 days, 90 days, or 13 months')).toBeVisible()
-    },
-  },
-  {
     name: 'notifications',
+    query: { finished: 'history' },
     prepare: async page => {
-      const bell = page.getByRole('button', { name: /^Notifications/ })
-      await needs(page, bell, 'The notification bell')
-      await reopenWith(page, 'finished=history')
       await openIssue(page)
-      await bell.click()
+      await page.getByRole('button', { name: /^Notifications/ }).click()
       await page.getByRole('button', { name: /^3 issues finished/ }).click()
       await expect(page.getByRole('list', { name: /^3 issues finished/ })).toBeVisible()
     },
@@ -875,7 +850,8 @@ STOPS.forEach(({ name, query, viewport, preset, prepare }, index) => {
     if (preset === 'pm') {
       await page.addInitScript(() => localStorage.setItem('beadspec:module-settings', JSON.stringify({ preset: 'pm', enableGitCodeViews: false })))
     }
-    await openDemo({ theme: 'dark', ...query })
+    await openDemo({ theme: THEME, ...query })
+    if (THEME !== 'system') await expect(page.locator('html')).toHaveAttribute('data-theme', THEME)
     await prepare(page)
     await page.mouse.move(0, 0)
     // Popovers and the panels below them move into place for a moment.

@@ -18,14 +18,12 @@ function memoryStorage(initial: Record<string, string> = {}): StorageLike & { da
 }
 
 describe('useModuleSettingsStore', () => {
-  it('starts in Developer preset with all core modules enabled and None upstream tracker', () => {
+  it('starts in Developer preset with all core modules enabled', () => {
     const store = createModuleSettingsStore(memoryStorage())
     expect(store.getState()).toMatchObject({
       enableOpenSpec: true,
       enableGasCity: true,
       enableGitCodeViews: true,
-      enableUpstreamTracker: false,
-      upstreamTracker: 'none',
       preset: 'developer',
     })
   })
@@ -109,26 +107,6 @@ describe('useModuleSettingsStore', () => {
     expect(readPersistedModuleSettings(storage).role).toBe(role)
   })
 
-  it('supports None upstream tracker with zero config and switches cleanly between trackers', () => {
-    const store = createModuleSettingsStore(memoryStorage())
-    expect(store.getState().upstreamTracker).toBe('none')
-    expect(store.getState().enableUpstreamTracker).toBe(false)
-
-    store.getState().setUpstreamTracker('linear')
-    expect(store.getState().upstreamTracker).toBe('linear')
-    expect(store.getState().enableUpstreamTracker).toBe(true)
-
-    store.getState().setUpstreamTracker('none')
-    expect(store.getState().upstreamTracker).toBe('none')
-    expect(store.getState().enableUpstreamTracker).toBe(false)
-
-    store.getState().setUpstreamTracker('jira')
-    expect(store.getState().enableUpstreamTracker).toBe(true)
-    store.getState().setEnableUpstreamTracker(false)
-    expect(store.getState().enableUpstreamTracker).toBe(false)
-    expect(store.getState().upstreamTracker).toBe('none')
-  })
-
   it('falls back to safe defaults on corrupted storage data', () => {
     const bad = memoryStorage({ [MODULE_SETTINGS_STORAGE_KEY]: '{not-json' })
     expect(readPersistedModuleSettings(bad)).toEqual(DEFAULT_MODULE_SETTINGS)
@@ -136,7 +114,6 @@ describe('useModuleSettingsStore', () => {
     const invalidFields = memoryStorage({
       [MODULE_SETTINGS_STORAGE_KEY]: JSON.stringify({
         enableOpenSpec: 'yes',
-        upstreamTracker: 'unknown',
         preset: 'invalid',
       }),
     })
@@ -147,16 +124,13 @@ describe('useModuleSettingsStore', () => {
     })
     expect(readPersistedModuleSettings(arrayPayload)).toEqual(DEFAULT_MODULE_SETTINGS)
 
-    const inconsistentTracker = memoryStorage({
-      [MODULE_SETTINGS_STORAGE_KEY]: JSON.stringify({
-        enableUpstreamTracker: true,
-        upstreamTracker: 'none',
-      }),
+  })
+
+  it('drops the tracker choice of older versions, which applied to every project and did nothing', () => {
+    const old = memoryStorage({
+      [MODULE_SETTINGS_STORAGE_KEY]: JSON.stringify({ enableUpstreamTracker: true, upstreamTracker: 'linear' }),
     })
-    expect(readPersistedModuleSettings(inconsistentTracker)).toMatchObject({
-      enableUpstreamTracker: false,
-      upstreamTracker: 'none',
-    })
+    expect(readPersistedModuleSettings(old)).toEqual(DEFAULT_MODULE_SETTINGS)
   })
 
   it('detects git context labels accurately', () => {

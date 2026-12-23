@@ -10,7 +10,7 @@ const CHOICES = {
     'connecting', 'error', 'connect-error', 'recovery', 'bd-missing',
     'openspec-only', 'gascity-only', 'beads-only',
   ],
-  theme: ['dark', 'light', 'system'],
+  theme: ['dark', 'oled', 'light', 'cream', 'system'],
   density: ['default', 'compact', 'comfortable'],
   gitnexus: ['fresh', 'stale', 'off', 'unindexed', 'broken', 'outdated', 'too-large'],
   git: ['on', 'none'],
@@ -18,6 +18,7 @@ const CHOICES = {
   openspec: ['on', 'off'],
   gascity: ['running', 'starting', 'off', 'none', 'not-installed'],
   progress: ['default', 'big', 'first-day', 'all-done', 'no-openspec', 'no-beads', 'beads-error', 'plans-error'],
+  needs: ['default', 'none', 'failing'],
   ruflo: ['on', 'off'],
   tools: ['preview', 'failing', 'missing'],
   place: [
@@ -26,6 +27,10 @@ const CHOICES = {
   ],
   found: ['some', 'none'],
   wsl: ['on', 'off'],
+  tracker: ['off', 'none', 'unfinished', 'linear', 'jira', 'github', 'gitlab'],
+  trackerState: ['ready', 'no-token', 'wrong-token', 'offline', 'rate-limited'],
+  finished: ['none', 'single', 'bundle', 'history'],
+  agents: ['mixed', 'no-server'],
   shortcut: ['free', 'taken'],
   window: ['main', 'quick-capture'],
 } as const
@@ -45,6 +50,8 @@ export interface DemoOptions extends Choices {
   requirements: number
   /** Extra generated commits that name harbor-9k2.2. */
   commits: number
+  /** Extra generated issues in the tracker. */
+  trackerIssues: number
   /** Milliseconds added to every backend command. */
   delay: number
 }
@@ -76,11 +83,16 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     openspec: choice('openspec'),
     gascity: choice('gascity'),
     progress: choice('progress'),
+    needs: choice('needs'),
     ruflo: choice('ruflo'),
+    tracker: choice('tracker'),
+    trackerState: choice('trackerState'),
     tools: choice('tools'),
     place: choice('place'),
     found: choice('found'),
     wsl: choice('wsl'),
+    finished: choice('finished'),
+    agents: choice('agents'),
     shortcut: choice('shortcut'),
     window: choice('window'),
     actor: params.get('actor') ?? 'me',
@@ -88,6 +100,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     changes: count('changes'),
     requirements: count('requirements'),
     commits: count('commits'),
+    trackerIssues: count('trackerIssues'),
     delay: count('delay'),
   }
 }

@@ -15,11 +15,10 @@ test('Ready lists only what can start, and its links open issues with a way back
   await expect(page.getByRole('heading', { name: 'Weather provider client with retry and backoff' })).toBeVisible()
 })
 
-test('a decision opens its issue from a view without tabs', async ({ page, openDemo }) => {
+test('a question opens its issue from a view without tabs', async ({ page, openDemo }) => {
   await openDemo()
-  await openView(page, 'Health')
-  await page.getByRole('button', { name: '2 decisions' }).click()
-  await page.getByRole('button', { name: /view/i }).last().click()
+  await openView(page, 'Needs you')
+  await page.getByRole('button', { name: 'Open issue' }).click()
   await expect(workspaceTabs(page)).toHaveCount(1)
 })
 

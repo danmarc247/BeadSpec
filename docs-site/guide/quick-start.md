@@ -58,4 +58,5 @@ Open the project menu at the top left. **Add project** opens a folder on this co
 - [Views](/guide/features/views) — understand All, Focus, Ready, Health, and Changes views
 - [Workspace Tabs](/guide/features/workspace-tabs) — multi-tab and split-pane layout
 - [Optional Integrations](/guide/integrations) — OpenSpec and Ruflo
+- [Coding agents](/guide/coding-agents) — let your coding agents use BeadSpec
 - [Relationship with bd](/guide/relationship-with-bd) — understand what BeadSpec does vs what `bd` does

@@ -289,7 +289,9 @@ name = "beadspec"
 version = "0.3.0"
 dependencies = [
  "async-trait",
+ "base64 0.22.1",
  "dunce",
+ "jsonc-parser",
  "libc",
  "notify",
  "regex",
@@ -317,6 +319,7 @@ dependencies = [
  "thiserror 2.0.18",
  "tokio",
  "toml 1.1.2+spec-1.1.0",
+ "toml_edit 0.25.11+spec-1.1.0",
  "uuid",
  "windows-sys 0.61.2",
 ]
@@ -2351,6 +2354,15 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 1.0.69",
+]
+
+[[package]]
+name = "jsonc-parser"
+version = "0.34.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "37d02357f104f0cb7ef2b2d8c18b814af0350311618e8741ffb201d834fcc3f7"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -5647,6 +5659,7 @@ dependencies = [
  "indexmap 2.14.0",
  "toml_datetime 1.1.1+spec-1.1.0",
  "toml_parser",
+ "toml_writer",
  "winnow 1.0.2",
 ]
 

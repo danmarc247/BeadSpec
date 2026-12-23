@@ -1,9 +1,13 @@
+import type { ReactNode } from 'react'
 import { useModules } from '../../../hooks/useModules'
-import { TASK_SOURCES, taskSourceNote } from '../../../lib/taskSources'
+import { useHasBeads } from '../../../hooks/useProject'
+import { useTracker } from '../../../hooks/useTracker'
 import type { TopicId } from '../../../lib/help'
 import { useModuleSettingsStore } from '../../../stores/moduleSettings'
 import { HelpLink } from '../../help/HelpLink'
-import { Choice } from '../../ui/Choice'
+import { openSettingsPage } from '../../settings/SettingsDialog'
+import { useTrackerSetup } from '../../trackers/setupStore'
+import { Button } from '../../ui/Button'
 import { Icon, type IconName } from '../../ui/Icon'
 import { Switch } from '../../ui/Switch'
 import { StepPage } from '../StepPage'
@@ -12,7 +16,10 @@ import { useSetup } from '../setupContext'
 export function PartsStep() {
   const { role } = useSetup()
   const { openspec, setOpenSpec } = useModules()
-  const { enableGasCity, setEnableGasCity, enableGitCodeViews, setEnableGitCodeViews, upstreamTracker, setUpstreamTracker } = useModuleSettingsStore()
+  const { enableGasCity, setEnableGasCity, enableGitCodeViews, setEnableGitCodeViews } = useModuleSettingsStore()
+  const { project, facts, connection } = useTracker()
+  const hasBeads = useHasBeads()
+  const setTrackerSetup = useTrackerSetup(state => state.setOpen)
   const manager = role === 'manager'
 
   return (
@@ -31,25 +38,34 @@ export function PartsStep() {
               text="Commits, pull requests and the code behind each issue." />
           )}
         </ul>
-        <section className="flex flex-col gap-3">
-          <div>
-            <h2 className="text-sm font-medium">Does your team track work anywhere else?</h2>
-            <p role="status" className="mt-1 text-sm text-(--color-fg-muted)">{taskSourceNote(upstreamTracker)}</p>
-          </div>
-          <div role="radiogroup" aria-label="Task source" className="flex flex-wrap gap-2">
-            {TASK_SOURCES.map(({ value, label }) => (
-              <Choice key={value} name="setup-task-source" value={value} checked={upstreamTracker === value} mark={false} onChoose={() => setUpstreamTracker(value)} className="rounded-md px-3.5 py-2">
-                {label}
-              </Choice>
-            ))}
-          </div>
+        <section>
+          <h2 className="mb-3 text-sm font-medium">{manager ? 'Does your team track work anywhere else?' : 'Connections'}</h2>
+          <ul className="divide-y divide-(--color-border) rounded-xl bg-(--color-surface) px-5 py-1">
+            <Row icon="Link" name={facts ? facts.name : 'Linear, Jira, GitHub or GitLab'} topic="beadspec.tracker"
+              text={!project || !hasBeads
+                ? 'Connect it later in Settings, for each project that has a work list.'
+                : `BeadSpec shows those issues next to ${manager ? 'your work items' : 'your beads'}. It only reads them.`}>
+              {project && hasBeads && <Button onClick={() => setTrackerSetup(true)} aria-label={`${connection ? 'Change' : 'Connect'} the issue tracker`}>{connection ? 'Change' : 'Connect'}</Button>}
+            </Row>
+            {!manager && (
+              <Row icon="Bot" name="Coding agents" topic="beadspec.coding-agents" text="Let Claude Code, Codex and others work with your issues and plans.">
+                <Button aria-label="Set up coding agents" onClick={() => openSettingsPage('agents')}>Set up</Button>
+              </Row>
+            )}
+          </ul>
         </section>
       </div>
     </StepPage>
   )
 }
 
-function Part({ icon, name, text, topic, checked, onChange }: { icon: IconName; name: string; text: string; topic?: TopicId; checked: boolean; onChange: (on: boolean) => void }) {
+interface RowProps { icon: IconName; name: string; text: string; topic?: TopicId }
+
+function Part({ checked, onChange, ...row }: RowProps & { checked: boolean; onChange: (on: boolean) => void }) {
+  return <Row {...row}><Switch label={row.name} checked={checked} onChange={onChange} /></Row>
+}
+
+function Row({ icon, name, text, topic, children }: RowProps & { children: ReactNode }) {
   return (
     <li className="flex items-center gap-3.5 py-3.5">
       <Icon name={icon} size="lg" className="shrink-0 text-(--color-fg-muted)" />
@@ -57,7 +73,7 @@ function Part({ icon, name, text, topic, checked, onChange }: { icon: IconName; 
         <p className="text-sm font-medium">{name}</p>
         <p className="text-sm text-(--color-fg-muted)">{text}{topic && <>{' '}<HelpLink topic={topic} text="More" label={`More about ${name}`} /></>}</p>
       </div>
-      <Switch label={name} checked={checked} onChange={onChange} />
+      {children}
     </li>
   )
 }

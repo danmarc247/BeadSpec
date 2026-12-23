@@ -1,5 +1,5 @@
 //! Remote checkouts reached through the user's OpenSSH configuration.
-use crate::bd::runner::{spawn_managed_with_limit, ManagedOutput};
+use crate::bd::runner::{spawn_managed_full, ManagedOutput};
 use std::fmt;
 use std::time::Duration;
 
@@ -86,7 +86,9 @@ impl SshWorkspace {
         args: &[&str],
         timeout: Duration,
     ) -> Result<ManagedOutput, String> {
-        let output = self.run_limited(args, timeout, 32 * 1024 * 1024).await?;
+        let output = self
+            .run_limited(args, timeout, 32 * 1024 * 1024, None)
+            .await?;
         if output.truncated {
             return Err("SSH command output exceeded 32 MiB".into());
         }
@@ -99,7 +101,24 @@ impl SshWorkspace {
         args: &[&str],
         limit: usize,
     ) -> Result<ManagedOutput, String> {
-        self.run_limited(args, Duration::from_secs(25), limit).await
+        self.run_limited(args, Duration::from_secs(25), limit, None)
+            .await
+    }
+
+    /// Runs a shell script that is sent as input, so that its text is in no process list.
+    pub(crate) async fn run_script(
+        &self,
+        script: &str,
+        timeout: Duration,
+        limit: usize,
+    ) -> Result<ManagedOutput, String> {
+        let output = self
+            .run_limited(&["sh"], timeout, limit, Some(script.as_bytes()))
+            .await?;
+        if output.truncated {
+            return Err("The answer from the SSH host was too long".into());
+        }
+        Ok(output)
     }
 
     async fn run_limited(
@@ -107,6 +126,7 @@ impl SshWorkspace {
         args: &[&str],
         timeout: Duration,
         limit: usize,
+        input: Option<&[u8]>,
     ) -> Result<ManagedOutput, String> {
         // A browser refresh can request many artifacts at once. Stay below the
         // default OpenSSH limit for simultaneous unauthenticated connections.
@@ -118,7 +138,7 @@ impl SshWorkspace {
         let ssh_args = self.command_args(args)?;
         let ssh_args: Vec<&str> = ssh_args.iter().map(String::as_str).collect();
         let cwd = std::env::temp_dir();
-        let output = spawn_managed_with_limit("ssh", &ssh_args, &cwd, timeout, &[], limit)
+        let output = spawn_managed_full("ssh", &ssh_args, &cwd, timeout, &[], limit, input)
             .await
             .map_err(|error| format!("SSH to {} failed: {error}", self.destination))?;
         if output.exit_code == Some(255) {

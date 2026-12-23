@@ -55,7 +55,7 @@ const ACTION_LABELS: Record<ToolActionKind, string> = {
   uninstall: 'Uninstall',
 }
 
-function environmentIcon(kind: EnvironmentKind): IconName {
+export function environmentIcon(kind: EnvironmentKind): IconName {
   switch (kind) {
     case 'ssh':
       return 'Server'

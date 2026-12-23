@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { commands, unwrap } from '../../ipc'
 import { useSettings } from '../../contexts/SettingsContext'
-import { NotificationPrefsPanel } from '../notifications/NotificationPrefs'
+import { useHasPlans } from '../notifications/useHasPlans'
 import { ToolManager } from '../tools/ToolManager'
 import type { AppSettings } from '../../stores/settingsStore'
 import {
@@ -10,40 +10,87 @@ import {
 } from '../../stores/moduleSettings'
 import { openSetup, useOnboarding } from '../../stores/onboarding'
 import { useModules } from '../../hooks/useModules'
-import { TASK_SOURCES, taskSourceNote } from '../../lib/taskSources'
+import { useLiveModeStore } from '../../stores/liveModeStore'
+import { useHasBeads } from '../../hooks/useProject'
+import { useTracker } from '../../hooks/useTracker'
+import { useTrackerSettingsStore } from '../../stores/trackerSettings'
+import { TrackerSettings } from '../trackers/TrackerSettings'
 import { snapToStep } from '../../stores/zoomStore'
 import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { IconButton } from '../ui/IconButton'
 import { Switch } from '../ui/Switch'
 import { useShortcut } from '../shortcuts/useShortcut'
+import { SETTINGS_PAGES, type SettingsPageId } from './pages'
 
 // Global open-state managed via a module-level setter so SettingsButton can open it
 // without prop drilling.
-let _setOpen: ((v: boolean) => void) | null = null
-export function openSettingsDialog() { _setOpen?.(true) }
+type Place = 'closed' | 'all' | SettingsPageId
+let _show: ((place: Place) => void) | null = null
+export function openSettingsDialog() { _show?.('all') }
+export function openSettingsPage(page: SettingsPageId) { _show?.(page) }
 
 export function SettingsDialog() {
-  const [open, setOpen] = useState(false)
+  const [place, setPlace] = useState<Place>('closed')
+  const close = () => setPlace('closed')
 
   useEffect(() => {
-    _setOpen = setOpen
-    return () => { _setOpen = null }
+    _show = setPlace
+    return () => { _show = null }
   }, [])
 
-  useShortcut('settings', () => setOpen(true))
+  useShortcut('settings', () => setPlace('all'))
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root open={place !== 'closed'} onOpenChange={open => { if (!open) close() }}>
       <Dialog.Content className="top-24 max-w-2xl -translate-y-0 rounded-lg p-0 max-h-[70vh] overflow-y-auto">
-        <Dialog.Header className="sr-only">Settings</Dialog.Header>
-        <SettingsContent onClose={() => setOpen(false)} />
+        <Dialog.Header className="sr-only">{place === 'closed' || place === 'all' ? 'Settings' : SETTINGS_PAGES[place].title}</Dialog.Header>
+        {place === 'all' && <SettingsContent onClose={close} onOpenPage={setPlace} />}
+        {place !== 'all' && place !== 'closed' && <SettingsSubpage key={place} id={place} onBack={() => setPlace('all')} onClose={close} />}
       </Dialog.Content>
     </Dialog.Root>
   )
 }
 
-function SettingsContent({ onClose }: { onClose: () => void }) {
+function SettingsSubpage({ id, onBack, onClose }: { id: SettingsPageId; onBack: () => void; onClose: () => void }) {
+  const { title, Page } = SETTINGS_PAGES[id]
+  // The button that led here is gone, so the keyboard starts at the title.
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => heading.current?.focus(), [])
+  return (
+    <div className="flex flex-col">
+      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-(--color-border) bg-(--color-surface-raised) px-4 py-3">
+        <IconButton label="Back to all settings" onClick={onBack}><Icon name="ArrowLeft" size="sm" /></IconButton>
+        <h2 ref={heading} tabIndex={-1} className="flex-1 text-base font-semibold text-(--color-fg) outline-none">{title}</h2>
+        <IconButton label="Close settings" onClick={onClose}><Icon name="X" size="sm" /></IconButton>
+      </div>
+      <Page />
+    </div>
+  )
+}
+
+function PagesSection({ onOpenPage }: { onOpenPage: (page: SettingsPageId) => void }) {
+  return (
+    <div>
+      <SectionHeader title="Agents & Environments" />
+      {(Object.keys(SETTINGS_PAGES) as SettingsPageId[]).map(id => {
+        const { title, summary, open } = SETTINGS_PAGES[id]
+        return (
+          <div key={id} className="flex items-center justify-between gap-4 px-6 py-3">
+            <div>
+              <div className="text-sm text-(--color-fg)">{title}</div>
+              <div className="mt-0.5 text-xs text-(--color-fg-subtle)">{summary}</div>
+            </div>
+            <Button variant="secondary" size="sm" aria-label={`${open}: ${title}`} onClick={() => onOpenPage(id)}>{open}</Button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function SettingsContent({ onClose, onOpenPage }: { onClose: () => void; onOpenPage: (page: SettingsPageId) => void }) {
   const { settings, updateSettings } = useSettings()
 
   return (
@@ -63,13 +110,14 @@ function SettingsContent({ onClose }: { onClose: () => void }) {
 
       <ModulesAndWorkspaceModeSection onClose={onClose} />
       <FeaturesSection settings={settings} updateSettings={updateSettings} />
+      <PagesSection onOpenPage={onOpenPage} />
       <ToolsSection />
       <BinaryPathsSection settings={settings} updateSettings={updateSettings} />
       <IdentitySection settings={settings} updateSettings={updateSettings} />
       <QuickCaptureSection settings={settings} updateSettings={updateSettings} />
       <AppearanceSection settings={settings} updateSettings={updateSettings} />
       <TooltipsSection settings={settings} updateSettings={updateSettings} />
-      <NotificationsSection />
+      <NotificationsSection settings={settings} updateSettings={updateSettings} />
     </div>
   )
 }
@@ -108,11 +156,13 @@ function ModulesAndWorkspaceModeSection({ onClose }: { onClose: () => void }) {
   const unfinished = useOnboarding(state => state.skipped)
   const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
-  const upstreamTracker = useModuleSettingsStore(s => s.upstreamTracker)
   const setEnableGasCity = useModuleSettingsStore(s => s.setEnableGasCity)
   const setEnableGitCodeViews = useModuleSettingsStore(s => s.setEnableGitCodeViews)
-  const setUpstreamTracker = useModuleSettingsStore(s => s.setUpstreamTracker)
   const { openspec: openspecChecked, setOpenSpec, applyRole } = useModules()
+
+  const { project, enabled: trackerEnabled } = useTracker()
+  const updateTracker = useTrackerSettingsStore(s => s.update)
+  const hasBeads = useHasBeads()
 
   // Both presets switch OpenSpec on, but an older version may have saved it as off.
   const savedPreset = useModuleSettingsStore(s => s.preset)
@@ -206,44 +256,17 @@ function ModulesAndWorkspaceModeSection({ onClose }: { onClose: () => void }) {
         onChange={setEnableGitCodeViews}
       />
 
-      {/* Upstream Task Source */}
-      <div className="px-6 py-4 border-t border-(--color-border) flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm text-(--color-fg)">Upstream Task Source</span>
-          <span className="text-2xs text-(--color-fg-subtle)">
-            {upstreamTracker === 'none' ? 'This project only' : 'Not connected'}
-          </span>
-        </div>
-        <p className="text-xs text-(--color-fg-subtle)">
-          {taskSourceNote(upstreamTracker)}
-        </p>
-        <div className="flex flex-wrap items-center gap-1.5 pt-1" role="radiogroup" aria-label="Upstream Task Source">
-          {TASK_SOURCES.map(opt => {
-            const active = upstreamTracker === opt.value
-            return (
-              <Button
-                key={opt.value}
-                variant="secondary"
-                size="xs"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setUpstreamTracker(opt.value)}
-                className={[
-                  'h-auto px-2.5 py-1.5 text-xs',
-                  active
-                    ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text)'
-                    : 'border-(--color-border-strong) bg-(--color-surface-hi) text-(--color-fg-muted) hover:text-(--color-fg)',
-                ].join(' ')}
-              >
-                <span>{opt.label}</span>
-                {opt.hint && (
-                  <span className="text-2xs text-(--color-fg-subtle)">· {opt.hint}</span>
-                )}
-              </Button>
-            )
-          })}
-        </div>
-      </div>
+      {project && hasBeads && (
+        <>
+          <ToggleRow
+            label="Issue tracker"
+            description="For this project only: show the Linear, Jira, GitHub or GitLab issues that belong to your beads. BeadSpec reads them and never changes them."
+            checked={trackerEnabled}
+            onChange={enabled => updateTracker(project, { enabled })}
+          />
+          <TrackerSettings />
+        </>
+      )}
     </div>
   )
 }
@@ -375,9 +398,11 @@ const DENSITY_OPTIONS: { value: AppSettings['density']; label: string }[] = [
 ]
 
 const THEME_OPTIONS: { value: AppSettings['theme']; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light',  label: 'Light' },
   { value: 'dark',   label: 'Dark' },
+  { value: 'oled',   label: 'OLED black' },
+  { value: 'light',  label: 'Light' },
+  { value: 'cream',  label: 'Cream' },
+  { value: 'system', label: 'System' },
 ]
 
 function AppearanceSection({ settings, updateSettings }: SectionProps) {
@@ -501,11 +526,42 @@ function ToolsSection() {
   )
 }
 
-function NotificationsSection() {
+function NotificationsSection({ settings, updateSettings }: SectionProps) {
+  const hasPlans = useHasPlans()
+  const live = useLiveModeStore(s => s.enabled)
+  const prefs = settings.notificationPrefs
+  const update = (patch: Partial<AppSettings['notificationPrefs']>) =>
+    updateSettings({ notificationPrefs: { ...prefs, ...patch } })
+
   return (
     <div>
       <SectionHeader title="Notifications" />
-      <NotificationPrefsPanel />
+      <ToggleRow
+        label="Tell me when work is finished"
+        description={live
+          ? 'Shows a short message in the app and keeps a list under the bell'
+          : 'Works while Live is on. Live is off now, so no messages arrive.'}
+        checked={prefs.enabled}
+        onChange={enabled => update({ enabled })}
+      />
+      {prefs.enabled && (
+        <>
+          <ToggleRow
+            label="Issues"
+            description="When someone else or an agent closes an issue"
+            checked={prefs.issues}
+            onChange={issues => update({ issues })}
+          />
+          {hasPlans && (
+            <ToggleRow
+              label="Plans and specs"
+              description="When all tasks of an OpenSpec plan are done, or the plan is closed"
+              checked={prefs.plans}
+              onChange={plans => update({ plans })}
+            />
+          )}
+        </>
+      )}
     </div>
   )
 }

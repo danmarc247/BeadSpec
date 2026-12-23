@@ -1,9 +1,11 @@
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
+import { prepareFinishedWork } from './finishedWork'
 import { createHandlers } from './handlers'
 import { createDispatcher } from './ipc'
 import type { DemoOptions } from './options'
 import { createPluginHandlers } from './plugins'
 import { DemoProject } from './project'
+import { seedTrackerSettings } from './trackers'
 
 /** Test hooks, available in the page as `window.__DEMO__`. */
 export interface DemoInspector {
@@ -22,6 +24,8 @@ declare global {
 export function installDemo(options: DemoOptions) {
   const demo: DemoInspector = { calls: [], unmocked: [], project: new DemoProject(options) }
   window.__DEMO__ = demo
+  prepareFinishedWork(options)
+  seedTrackerSettings(options)
 
   const dispatch = createDispatcher(
     createHandlers(options, demo.project),

@@ -107,6 +107,9 @@ const darkBlock = extractBlock(indexCss, '@theme')
 const lightBlock = extractBlock(indexCss, '[data-theme="light"]')
 const dark = parseColorTokens(darkBlock)
 const light = parseColorTokens(lightBlock)
+// OLED black only names what differs from the dark theme.
+const oled = { ...dark, ...parseColorTokens(extractBlock(indexCss, '[data-theme="oled"]')) }
+const cream = parseColorTokens(extractBlock(indexCss, '[data-theme="cream"]'))
 const pairs = buildContrastPairs()
 
 describe('design token WCAG contrast', () => {
@@ -114,17 +117,24 @@ describe('design token WCAG contrast', () => {
     expect(pairs).toHaveLength(113)
   })
 
-  it.each([['dark', dark], ['light', light]])('text has 4.5:1 and signs have 3:1 in the %s theme', (_name, palette) => {
+  it.each([['dark', dark], ['oled', oled], ['light', light], ['cream', cream]])('text has 4.5:1 and signs have 3:1 in the %s theme', (_name, palette) => {
     expect(failures(palette, pairs)).toEqual([])
   })
 
-  it('the light theme sets every colour of the dark one', () => {
-    expect(Object.keys(light).sort()).toEqual(Object.keys(dark).sort())
+  it.each([['light', light], ['cream', cream]])('the %s theme sets every colour of the dark one', (_name, palette) => {
+    expect(Object.keys(palette).sort()).toEqual(Object.keys(dark).sort())
+  })
+
+  it('OLED black has a black canvas, and every plane is darker than in the dark theme', () => {
+    expect(oled.bg).toBe('#000000')
+    for (const plane of PLANES) expect(relativeLuminance(oled[plane]), plane).toBeLessThan(relativeLuminance(dark[plane]))
   })
 
   it.each([
     ['dark', dark, '.progress-now {'],
-    ['light', light, '[data-theme="light"] .progress-now {'],
+    ['oled', oled, '.progress-now {'],
+    ['light', light, '[data-theme="cream"] .progress-now {'],
+    ['cream', cream, '[data-theme="cream"] .progress-now {'],
   ])('"Working on now" keeps its vivid blue readable in the %s theme', (_name, palette, selector) => {
     const now = parseColorTokens(extractBlock(indexCss, `\n${selector}`))
     expect(Object.keys(now)).toContain('accent')

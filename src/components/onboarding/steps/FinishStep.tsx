@@ -13,7 +13,7 @@ import { useSetup } from '../setupContext'
 
 /** The first page for each role, and what it is good for. */
 const FIRST: Record<'manager' | 'developer', { view: TopLevelView; label: string; lead: string }> = {
-  manager: { view: 'progress', label: 'Open Progress', lead: 'Progress shows how far each plan is. Look at “stuck” first: that is where somebody needs an answer.' },
+  manager: { view: 'progress', label: 'Open Progress', lead: 'Progress shows how far each plan is. “Needs you” lists what waits for your answer.' },
   developer: { view: 'ready', label: 'Show ready work', lead: 'Ready lists the work that nothing is blocking. Pick one, read the plan behind it and start.' },
 }
 
