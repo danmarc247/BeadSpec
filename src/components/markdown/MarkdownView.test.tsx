@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SymbolHit, Task } from '../../bindings'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { button, cleanupApps, click, findButton, mockCommands, renderApp, settle } from '../../test/renderApp'
@@ -118,6 +118,20 @@ describe('MarkdownView references', () => {
     expect(findButton('harbor-master')).toBeUndefined()
     expect(findButton('read-only')).toBeUndefined()
     expect(app.host.textContent).toBe('See harbor-abc and harbor-4fd, not harbor-master or read-only.')
+  })
+
+  it('picks up issues from lists that are loaded later', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockCommands({ lookup_symbols: () => [] })
+    const app = await renderApp(<MarkdownView source="See harbor-abc." project="/repo" />)
+    expect(findButton('harbor-abc')).toBeUndefined()
+    app.client.setQueryData(['tasks', '/repo', { status: 'open' }], { tasks: [task('harbor-xyz', 'Other')], total_count: 1 })
+    await app.rerender(<MarkdownView source="See harbor-abc." project="/repo" className="a" />)
+    app.client.setQueryData(['tasks', '/repo', { status: 'closed' }], { tasks: [task('harbor-abc', 'Known')], total_count: 1 })
+    await app.rerender(<MarkdownView source="See harbor-abc." project="/repo" className="b" />)
+    expect(findButton('harbor-abc')).toBeDefined()
+    expect(errors).not.toHaveBeenCalled()
+    errors.mockRestore()
   })
 
   it('marks symbols GitNexus knows and opens their summary', async () => {

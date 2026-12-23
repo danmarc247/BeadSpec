@@ -1,4 +1,4 @@
-import { memo, useContext, useMemo, type ComponentProps, type MouseEvent } from 'react'
+import { memo, useContext, useMemo, useRef, type ComponentProps, type MouseEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import Markdown, { defaultUrlTransform, type Components, type ExtraProps, type Options } from 'react-markdown'
@@ -63,9 +63,11 @@ function useIssueIndex(project: string | null) {
   const client = useQueryClient()
   const lists = client.getQueriesData<{ tasks: Task[] }>({ queryKey: ['tasks', project] })
     .flatMap(([, page]) => page ? [page.tasks] : [])
-  // Rebuild only when a list was refetched, not on every render.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => new IssueIndex(lists), [lists.length, ...lists])
+  const last = useRef<{ lists: Task[][]; index: IssueIndex }>(undefined)
+  const same = last.current?.lists.length === lists.length && lists.every((list, i) => list === last.current?.lists[i])
+  // Rebuild only when a list was fetched again, not on every render.
+  if (!last.current || !same) last.current = { lists, index: new IssueIndex(lists) }
+  return last.current.index
 }
 
 /** Turns off HTML parsing, so `<id>`, `Vec<String>` and `<!-- notes -->` stay visible as typed. */
