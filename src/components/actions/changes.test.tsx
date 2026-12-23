@@ -143,7 +143,7 @@ describe('several issues', () => {
     await tick(A, B, C)
     expect(find('[role=toolbar]', /selected issues/).textContent).toContain('3 selected')
     await choosePriority(/High/)
-    expect(dialog()!.textContent).toContain('1 issue will change. 2 already are like that.')
+    expect(dialog()!.textContent).toContain('1 issue will change. 2 are like that already.')
     expect(dialog()!.textContent).toContain('Now P2 Medium')
     expect(dialog()!.textContent).toContain('Project harbor')
     await click(inDialog('Cancel'))

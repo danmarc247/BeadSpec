@@ -76,7 +76,7 @@ function OpenChangeDialog({ request }: { request: ChangeRequestToReview }) {
     toast(changedText(change, what), entry ? { undoFn: () => void undo(entry), duration: 10_000 } : undefined)
   }
 
-  const verb = change.kind === 'close' ? (refusals ? 'Close anyway' : `Close ${countIssues(affected.length)}`) : `Change ${countIssues(affected.length)}`
+  const verb = affected.length === 0 ? 'Change' : change.kind === 'close' ? (refusals ? 'Close anyway' : `Close ${countIssues(affected.length)}`) : `Change ${countIssues(affected.length)}`
 
   return (
     <Dialog.Root open onOpenChange={open => { if (!open && phase.step !== 'running') close() }}>
@@ -156,7 +156,7 @@ function Review({ issues, affected, change, refusals, noUndo, children }: Review
     <>
       <p className="text-(--color-fg)">
         {affected.length === 0 ? 'Nothing to change: ' : `${countIssues(affected.length)} will change. `}
-        {same > 0 && `${same === issues.length ? 'every issue' : same.toLocaleString()} already ${same === 1 || same === issues.length ? 'is' : 'are'} like that.`}
+        {same > 0 && `${same === issues.length ? 'every issue' : same.toLocaleString()} ${same === 1 || same === issues.length ? 'is' : 'are'} like that already.`}
       </p>
       {affected.length > 0 && (
         <Rows count={affected.length}>

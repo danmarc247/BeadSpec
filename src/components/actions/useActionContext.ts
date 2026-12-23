@@ -23,7 +23,8 @@ import { openShortcutModal } from '../shortcuts/ShortcutModal'
 import { useToast } from '../ui/useToast'
 import { useCurrentIssue } from './uiState'
 
-const WORK_VIEWS = new Set(['all', 'focus', 'ready'])
+/** Views that show issues in tabs. Only there an action can be about the open or ticked issues. */
+export const WORK_VIEWS = new Set(['all', 'focus', 'ready'])
 const NO_ISSUES: readonly IssueInfo[] = []
 
 /** Issues by id from what is loaded already. Actions never start a load of the whole project. */

@@ -3,10 +3,11 @@ import { useActiveProject } from '../../hooks/useProject'
 import { findAction, hasOptions, offer } from '../../lib/actions/registry'
 import { activeTabId, useWorkspaceStore } from '../../stores/workspace'
 import { parseDocTabId } from '../../utils/paneTree'
+import { useViews } from '../layout/useViews'
 import { useShortcut } from '../shortcuts/useShortcut'
 import { useToast } from '../ui/useToast'
 import { openPalette, useCurrentIssue } from './uiState'
-import { useActionContext } from './useActionContext'
+import { useActionContext, WORK_VIEWS } from './useActionContext'
 
 /** The keys of the action list. An action that needs a value continues in the command palette. */
 export function ActionKeys() {
@@ -34,12 +35,14 @@ export function ActionKeys() {
     else action.run(context)
   }
 
+  // Other views have their own meaning for these letters, such as accepting a requirement.
+  const inWorkView = WORK_VIEWS.has(useViews().activeView)
   useShortcut('newIssue', () => press('create.issue'))
-  useShortcut('setPriority', () => press('issue.priority'))
-  useShortcut('assign', () => press('issue.assign'))
-  useShortcut('addLabel', () => press('issue.addLabel'))
-  useShortcut('editDescription', () => press('issue.edit'))
-  useShortcut('writeComment', () => press('issue.comment'))
+  useShortcut('setPriority', () => press('issue.priority'), inWorkView)
+  useShortcut('assign', () => press('issue.assign'), inWorkView)
+  useShortcut('addLabel', () => press('issue.addLabel'), inWorkView)
+  useShortcut('editDescription', () => press('issue.edit'), inWorkView)
+  useShortcut('writeComment', () => press('issue.comment'), inWorkView)
   useShortcut('undo', () => press('app.undo'))
   return null
 }
