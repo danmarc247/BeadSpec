@@ -122,6 +122,16 @@ async function runSave(client: QueryClient, project: string, taskId: string, { c
   return 'saved'
 }
 
+/** Brings a discarded draft back, unless a newer one would be lost. Text saved since then shows up as a conflict. */
+export async function restoreDraft(project: string, taskId: string, discarded: DescriptionDraft): Promise<boolean> {
+  const key = draftKey(project, taskId)
+  await running.get(key)
+  const newer = getDraft(key)
+  if (newer && isDirty(newer)) return false
+  setDraft(key, discarded)
+  return true
+}
+
 function patchDraft(key: string, patch: Partial<DescriptionDraft>) {
   const draft = getDraft(key)
   if (draft) setDraft(key, { ...draft, ...patch })

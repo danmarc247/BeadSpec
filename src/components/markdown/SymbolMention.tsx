@@ -34,6 +34,7 @@ export function SymbolMention({ name, hit }: { name: string; hit: SymbolHit }) {
       </Popover.Trigger>
       {open && (
         <Popover.Content
+          data-mention-popover=""
           align="start"
           className="border-0 bg-transparent"
           onPointerEnter={() => clearTimeout(closeTimer.current)}

@@ -222,6 +222,45 @@ describe('cancelling', () => {
     await act(async () => toast.undoFn!())
     expect(textarea().value).toBe('after')
   })
+
+  it('undoing it never overwrites text that was saved afterwards', async () => {
+    const { host } = await openForEditing('before')
+    await type(textarea(), 'discarded')
+    await press(textarea(), 'Escape')
+    const [toast] = useToastStore.getState().toasts
+    await click(button('Edit'))
+    await type(textarea(), 'newer')
+
+    // Clicking Undo in the toast also takes the focus, which saves the newer text.
+    await act(async () => { textarea().blur(); toast.undoFn!() })
+    await settle()
+    expect(stored).toBe('newer')
+    expect(textarea().value).toBe('discarded')
+    expect(alertText(host)).toContain('changed somewhere else')
+    await blur(textarea())
+    expect(stored).toBe('newer')
+  })
+
+  it('undoing it does not replace a newer draft that could not be saved', async () => {
+    await openForEditing('before')
+    await type(textarea(), 'discarded')
+    await press(textarea(), 'Escape')
+    const [toast] = useToastStore.getState().toasts
+    await click(button('Edit'))
+    await type(textarea(), 'newer')
+    failWith = 'database is locked'
+    await act(async () => { textarea().blur(); toast.undoFn!() })
+    await settle()
+    expect(textarea().value).toBe('newer')
+
+    // The discarded text is still on offer once the newer draft is out of the way.
+    failWith = null
+    await click(button('Try again'))
+    const [offeredAgain] = useToastStore.getState().toasts.slice(-1)
+    await act(async () => offeredAgain.undoFn!())
+    await settle()
+    expect(textarea().value).toBe('discarded')
+  })
 })
 
 describe('tools', () => {
@@ -232,6 +271,34 @@ describe('tools', () => {
     expect(host.querySelector('.markdown strong')?.textContent).toBe('bold')
     await click(button('Preview'))
     expect(textarea().value).toBe('a **bold** <id>')
+    expect(writes()).toEqual([])
+  })
+
+  it('stays open while the summary of a symbol has the focus', async () => {
+    mockCommands({ lookup_symbols: ({ names }) => (names as string[]).map(name => ({
+      name, qualified_path: name, kind: 'Function', one_line_description: 'Finds symbols', risk_level: 'Low', top_upstream_callers: [],
+    })) })
+    useDescriptionDrafts.setState({ drafts: {
+      [draftKey(PROJECT, ID)]: { text: 'Call lookupSymbols', base: 'before', status: 'editing' },
+    } })
+    await renderApp(<DescriptionEditor taskId={ID} project={PROJECT} description="before" onOpenImpact={() => {}} />)
+    await click(button('Preview'))
+    const mention = button('lookupSymbols')
+    await act(async () => mention.focus())
+    await press(mention, 'Enter')
+    expect(document.activeElement).toBe(button('Open full impact'))
+    expect(findButton('Preview')).toBeDefined()
+    expect(getDraft(draftKey(PROJECT, ID))?.status).toBe('editing')
+  })
+
+  it('returns to the text when the issue picker is cancelled', async () => {
+    await openForEditing('text')
+    await click(button('Link an issue'))
+    expect(document.activeElement).not.toBe(textarea())
+    await press(document.activeElement!, 'Escape')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.activeElement).toBe(textarea())
+    expect(textarea().value).toBe('text')
     expect(writes()).toEqual([])
   })
 

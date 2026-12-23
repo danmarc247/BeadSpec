@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
-  draftKey, editDraft, getDraft, isDirty, saveDraft, setDraft, startDraft, useDescriptionDrafts,
+  draftKey, editDraft, getDraft, isDirty, restoreDraft, saveDraft, setDraft, startDraft, useDescriptionDrafts,
   type DescriptionDraft,
 } from '../../stores/descriptionDrafts'
 import { MarkdownView } from '../markdown/MarkdownView'
@@ -51,7 +51,14 @@ export function DescriptionEditor({ taskId, project, description, onOpenImpact }
     const discarded = getDraft(key)
     if (!discarded || discarded.status === 'saving') return
     setDraft(key, null)
-    if (isDirty(discarded)) toast('Description changes discarded', { undoFn: () => setDraft(key, discarded) })
+    if (isDirty(discarded)) toast('Description changes discarded', { undoFn: () => void undoDiscard(discarded) })
+  }
+
+  const undoDiscard = async (discarded: DescriptionDraft) => {
+    if (await restoreDraft(project, taskId, discarded)) return
+    toast(`${taskId} has newer unsaved changes. Save or cancel them, then undo.`, {
+      undoFn: () => void undoDiscard(discarded), duration: 15_000,
+    })
   }
 
   // Leaving by keyboard or by closing the tab does not always blur the text area first.
@@ -126,6 +133,9 @@ const FORMATS: Array<{ format: MarkdownFormat; label: string; icon: IconName }> 
   { format: 'code', label: 'Code block', icon: 'Code' },
 ]
 
+/** The summary of a symbol belongs to the preview, although it is rendered outside of it. */
+const isMentionPopover = (target: EventTarget | null) => target instanceof Element && target.closest('[data-mention-popover]') !== null
+
 /** Keeps the caret in the text area when a button is clicked. Some webviews would otherwise report a blur and save. */
 const keepFocus = (event: MouseEvent) => event.preventDefault()
 
@@ -165,13 +175,14 @@ function DraftEditor({ draft, latest, project, focusOnOpen, onChange, onSave, on
   }, [draft.text, preview])
 
   // The picker traps focus while it is open, so its result is inserted after it has closed.
+  // An empty result means that it was cancelled: only return to the text.
   useEffect(() => {
     if (pickingIssue || pickedIssue === null || !field.current) return
     const { selectionStart, selectionEnd } = field.current
-    replaceRange(field.current, { start: selectionStart, end: selectionEnd, text: pickedIssue })
+    if (pickedIssue) replaceRange(field.current, { start: selectionStart, end: selectionEnd, text: pickedIssue })
+    else field.current.focus()
     setPickedIssue(null)
   }, [pickingIssue, pickedIssue])
-
 
   const handleKeys = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return
@@ -186,7 +197,8 @@ function DraftEditor({ draft, latest, project, focusOnOpen, onChange, onSave, on
   }
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (pickingIssue || event.currentTarget.contains(event.relatedTarget)) return
+    const next = event.relatedTarget
+    if (pickingIssue || event.currentTarget.contains(next) || isMentionPopover(next)) return
     // A failed save or a conflict needs a decision from the user.
     if (draft.status === 'failed' || conflict) return
     // When only the window lost focus, the field is still the active element: save, and keep editing.
@@ -260,7 +272,10 @@ function DraftEditor({ draft, latest, project, focusOnOpen, onChange, onSave, on
 
       {pickingIssue && (
         <TaskPickerModal
-          onClose={() => setPickingIssue(false)}
+          onClose={() => {
+            setPickedIssue('')
+            setPickingIssue(false)
+          }}
           onSelect={issue => {
             setPickedIssue(`[${issue.id}: ${issue.title}]`)
             setPickingIssue(false)

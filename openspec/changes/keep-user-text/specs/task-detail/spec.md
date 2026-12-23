@@ -28,6 +28,7 @@ The system SHALL show a description as rendered, read-only markdown and SHALL ed
 - **WHEN** the user presses Escape or Cancel after typing
 - **THEN** the changes SHALL be dropped without saving
 - **AND** the user SHALL be able to undo this
+- **AND** undoing it SHALL NOT overwrite text that was saved or typed since then
 
 #### Scenario: User previews
 - **WHEN** the user presses Preview

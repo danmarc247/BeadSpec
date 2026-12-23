@@ -4,9 +4,9 @@ import { Icon } from '../ui/Icon'
 
 const RISK_CLASS: Record<string, string> = {
   Low: 'bg-(--color-surface-hi) text-(--color-fg-muted) border-(--color-border-strong)',
-  Medium: 'bg-amber-950/40 text-amber-300 border-amber-800/50',
-  High: 'bg-orange-950/50 text-orange-300 border-orange-800/50',
-  Critical: 'bg-red-950/60 text-red-300 border-red-800/50',
+  Medium: 'bg-(--color-surface-hi) text-(--color-fg) border-(--color-warning)',
+  High: 'bg-(--color-surface-hi) text-(--color-fg) border-(--color-danger)',
+  Critical: 'bg-(--color-surface-hi) text-(--color-fg) border-2 border-(--color-danger) font-semibold',
   Unknown: 'bg-(--color-surface) text-(--color-fg-subtle) border-(--color-border)',
 }
 
@@ -44,7 +44,7 @@ export function SymbolMentionPopover({
           size="xs"
           onClick={() => onOpenImpact(hit.name)}
           trailingIcon={<Icon name="ArrowRight" size="sm" />}
-          className="mt-3 h-auto px-0 py-0 text-xs text-blue-400 hover:text-blue-300"
+          className="mt-3 h-auto px-0 py-0 text-xs text-(--color-accent)"
         >
           Open full impact
         </Button>
