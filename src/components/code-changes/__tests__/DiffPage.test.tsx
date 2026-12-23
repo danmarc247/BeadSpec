@@ -69,12 +69,48 @@ describe('diff of a commit', () => {
     expect(region().textContent).toContain('safe⟨U+202E⟩evil␍')
   })
 
+  it('makes them visible in names and titles too', async () => {
+    const { host } = await app({
+      list_linked_commits: () => commits([commit({ subject: 'Fix\u202Egnp', body: 'More\u200B' })]),
+      get_commit_files: () => files([file('src/a\u202Egnp.ts', { status: 'renamed', old_path: 'b\u2066.ts' })]),
+      get_commit_file_patch: () => patch('+a\u001b[2Kb\u00adc'),
+    })
+    expect(host.textContent).toContain('Fix⟨U+202E⟩gnp')
+    await click(button(/^Fix/))
+    expect(host.textContent).not.toMatch(/[\u202e\u2066\u200b\u001b\u00ad]/)
+    expect(host.textContent).toContain('a⟨U+202E⟩gnp.ts')
+    expect(region().textContent).toContain('a⟨U+001B⟩[2Kb⟨U+00AD⟩c')
+  })
+
+  it('does not call a change empty when its lines could not be found', async () => {
+    const { host } = await app({ get_commit_file_patch: () => patch() })
+    await openCommit()
+    expect(host.textContent).not.toContain('The content did not change.')
+    expect(host.textContent).toContain('The changed lines could not be read.')
+  })
+
+  it('says that a file at the end of a very large pull request was left out', async () => {
+    const { host } = await app({
+      get_pull_request_diff: () => ({ files: [file('src/a.ts')], patches: [{ ...patch(), total_lines: 40 }], incomplete: false }),
+    })
+    await click(button('No double bookings'))
+    expect(host.textContent).toContain('First 0 of 40 lines shown.')
+  })
+
+  it('names the repository in the command for a pull request, which gh would guess wrong in a fork', async () => {
+    const { host } = await app({
+      get_pull_request_diff: () => ({ files: [file('src/a.ts')], patches: [{ ...patch('+a'), total_lines: 9 }], incomplete: false }),
+    })
+    await click(button('No double bookings'))
+    expect(host.textContent).toContain('gh pr diff https://github.com/acme/harbor/pull/48')
+  })
+
   it('explains renames, binary files, modes and empty changes', async () => {
     const { host, argsOf } = await app({
       get_commit_files: () => files([
-        file('src/new.ts', { status: 'renamed', old_path: 'src/old.ts' }),
+        file('src/new.ts', { status: 'renamed', old_path: 'src/old.ts', additions: 0, deletions: 0 }),
         file('logo.png', { is_binary: true, status: 'added' }),
-        file('run.sh', { mode_change: '100644 → 100755' }),
+        file('run.sh', { mode_change: '100644 → 100755', additions: 0, deletions: 0 }),
       ]),
       get_commit_file_patch: () => patch(),
     })

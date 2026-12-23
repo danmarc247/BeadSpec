@@ -12,6 +12,7 @@ import { ExternalLink, LineCounts, Note, Problem } from './parts'
 import { PatchView } from './PatchView'
 import { shortHash } from './reasons'
 import { SymbolLinks } from './SymbolLinks'
+import { visibleText } from './visibleText'
 import { asTraceError, useCommitFiles, useCommitPatch, usePullRequestDiff } from './useTrace'
 
 interface DiffPageProps {
@@ -92,7 +93,7 @@ export function DiffPage({ project, subject, diff: { target, path }, onSelect, o
             )}
           </div>
           <div
-            ref={region} data-patch role="region" aria-label={file ? `Changes in ${file.path}` : 'Changes'}
+            ref={region} data-patch role="region" aria-label={file ? `Changes in ${visibleText(file.path)}` : 'Changes'}
             // A scrolling area has to be reachable with the keyboard.
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
             tabIndex={0}
@@ -105,7 +106,7 @@ export function DiffPage({ project, subject, diff: { target, path }, onSelect, o
                 {patch && <SymbolLinks project={project} subject={subject} target={target} file={file} patch={patch} />}
                 <FileChanges
                   file={file} patch={patch} error={commit ? commitPatch.error : null} retry={() => void commitPatch.refetch()}
-                  command={commit ? showCommand(commit, file.path) : `gh pr diff ${pull!.number}`}
+                  command={commit ? showCommand(commit, file.path) : `gh pr diff ${shellWord(pull!.url)}`}
                 />
               </>
             )}
@@ -117,27 +118,27 @@ export function DiffPage({ project, subject, diff: { target, path }, onSelect, o
 }
 
 function Header({ target, onBack }: { target: DiffTarget; onBack: () => void }) {
-  const body = target.kind === 'commit' ? target.commit.body : ''
+  const body = target.kind === 'commit' ? visibleText(target.commit.body) : ''
   return (
     <div className="shrink-0 border-b border-(--color-border) px-(--gutter) py-2">
       <Button variant="ghost" size="xs" className="-ml-2" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={onBack}>
         Code changes
       </Button>
       <h3 className="mt-1 text-sm font-semibold text-(--color-fg) [overflow-wrap:anywhere]">
-        {target.kind === 'commit' ? target.commit.subject : target.pull.title}
+        {visibleText(target.kind === 'commit' ? target.commit.subject : target.pull.title)}
       </h3>
       <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-xs text-(--color-fg-subtle)">
         {target.kind === 'commit' ? (
           <>
             <CopyText text={target.commit.hash} shown={shortHash(target.commit.hash)} />
-            <span>{target.commit.author}</span>
+            <span>{visibleText(target.commit.author)}</span>
             <span>{formatAbsolute(target.commit.date, { includeTime: true })}</span>
             {target.commit.is_merge && <span>Merge: shows what it brought into the branch</span>}
           </>
         ) : (
           <>
             <span className="font-mono">#{target.pull.number}</span>
-            <span className="font-mono [overflow-wrap:anywhere]">{target.pull.branch} → {target.pull.base}</span>
+            <span className="font-mono [overflow-wrap:anywhere]">{visibleText(target.pull.branch)} → {visibleText(target.pull.base)}</span>
             <LineCounts additions={target.pull.additions} deletions={target.pull.deletions} />
             <ExternalLink url={target.pull.url} label={`Open #${target.pull.number} on GitHub`} />
           </>
@@ -193,11 +194,11 @@ function FileList({ files, current, onSelect }: { files: ChangedFile[]; current:
             )}
           >
             <span className="flex items-baseline justify-between gap-2 text-xs text-(--color-fg)">
-              <span className="min-w-0 font-mono [overflow-wrap:anywhere]">{file.path.slice(cut)}</span>
+              <span className="min-w-0 font-mono [overflow-wrap:anywhere]">{visibleText(file.path.slice(cut))}</span>
               {!file.is_binary && <LineCounts additions={file.additions} deletions={file.deletions} />}
             </span>
             <span className="flex items-baseline justify-between gap-2 text-2xs text-(--color-fg-subtle)">
-              <span className="min-w-0 font-mono [overflow-wrap:anywhere]">{file.path.slice(0, cut)}</span>
+              <span className="min-w-0 font-mono [overflow-wrap:anywhere]">{visibleText(file.path.slice(0, cut))}</span>
               <span className="shrink-0">{[STATUS[file.status], file.is_binary && 'Binary'].filter(Boolean).join(', ')}</span>
             </span>
           </Button>
@@ -223,9 +224,9 @@ function FileHeader({ file, hasHunks, onMove }: { file: ChangedFile; hasHunks: b
   return (
     <div className="flex items-start gap-2 px-(--gutter) pt-2">
       <div className="min-w-0 flex-1 text-xs text-(--color-fg-muted)">
-        <h4 className="font-mono text-(--color-fg) [overflow-wrap:anywhere]">{file.path}</h4>
+        <h4 className="font-mono text-(--color-fg) [overflow-wrap:anywhere]">{visibleText(file.path)}</h4>
         {file.old_path && (
-          <p className="[overflow-wrap:anywhere]">{file.status === 'copied' ? 'Copied' : 'Renamed'} from <span className="font-mono">{file.old_path}</span></p>
+          <p className="[overflow-wrap:anywhere]">{file.status === 'copied' ? 'Copied' : 'Renamed'} from <span className="font-mono">{visibleText(file.old_path)}</span></p>
         )}
         {file.mode_change && <p>File mode changed: <span className="font-mono">{file.mode_change}</span></p>}
       </div>
@@ -256,7 +257,8 @@ function FileChanges({ file, patch, error, retry, command }: {
       </div>
     )
   }
-  if (patch.hunks.length === 0 && !patch.incomplete) {
+  if (patch.total_lines === 0 && !patch.incomplete) {
+    if (file.additions + file.deletions > 0) return note('The changed lines could not be read.')
     return note(file.status === 'added' || file.status === 'deleted' ? 'The file is empty.' : 'The content did not change.')
   }
   const isCut = patch.incomplete || patch.total_lines > patch.shown_lines
@@ -300,4 +302,4 @@ function showCommand({ hash, is_merge }: LinkedCommit, path: string): string {
 }
 
 /** Quoted for a POSIX shell when the path needs it. */
-const shellWord = (path: string) => /^[\w./@+-]+$/.test(path) ? path : `'${path.replace(/'/g, "'\\''")}'`
+const shellWord = (path: string) => /^[\w./:@+-]+$/.test(path) ? path : `'${path.replace(/'/g, "'\\''")}'`

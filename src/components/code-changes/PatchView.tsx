@@ -1,15 +1,7 @@
 import { memo } from 'react'
 import type { DiffHunk, DiffLine, FilePatch } from '../../bindings'
 import { cn } from '../../lib/cn'
-
-/** Characters that change how a line reads without being seen: direction marks and zero-width ones. */
-const HIDDEN = /[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g
-
-export function visibleText(text: string): string {
-  return text
-    .replace(HIDDEN, char => `⟨U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}⟩`)
-    .replace(/\r/g, '␍')
-}
+import { visibleText } from './visibleText'
 
 const KINDS: Record<DiffLine['kind'], { sign: string; label: string; bar: string; text: string }> = {
   context: { sign: '', label: '', bar: 'border-transparent', text: 'text-(--color-fg-muted)' },

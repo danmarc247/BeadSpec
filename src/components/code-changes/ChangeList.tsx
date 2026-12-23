@@ -8,6 +8,7 @@ import { Icon, type IconName } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
 import { ExternalLink, LineCounts, Note, Problem } from './parts'
 import { reasonText, shortHash } from './reasons'
+import { visibleText } from './visibleText'
 import { asTraceError, isWithoutGit, useLinkedCommits, useLinkedPullRequests } from './useTrace'
 
 const PULL_STATES: Record<PullRequestState, { label: string; icon: IconName }> = {
@@ -51,7 +52,7 @@ export function ChangeList({ project, subject, onOpenCommit, onOpenPull }: Chang
             <ul>
               {pulls.data.pull_requests.map(pull => (
                 <Row
-                  key={pull.number} id={`pull-${pull.number}`} icon={PULL_STATES[pull.state].icon} title={pull.title} item="pull" reasons={pull.reasons}
+                  key={pull.number} id={`pull-${pull.number}`} icon={PULL_STATES[pull.state].icon} title={visibleText(pull.title)} item="pull" reasons={pull.reasons}
                   onOpen={() => onOpenPull(pull)}
                   action={<ExternalLink url={pull.url} label={`Open #${pull.number} on GitHub`} />}
                 >
@@ -97,12 +98,12 @@ export function ChangeList({ project, subject, onOpenCommit, onOpenPull }: Chang
             <ul>
               {list.map(commit => (
                 <Row
-                  key={commit.hash} id={`commit-${commit.hash}`} icon={commit.is_merge ? 'GitMerge' : 'GitCommitHorizontal'} title={commit.subject} item="commit"
+                  key={commit.hash} id={`commit-${commit.hash}`} icon={commit.is_merge ? 'GitMerge' : 'GitCommitHorizontal'} title={visibleText(commit.subject)} item="commit"
                   reasons={commit.reasons} onOpen={() => onOpenCommit(commit)}
                 >
                   <span className="font-mono">{shortHash(commit.hash)}</span>
                   {commit.is_merge && <span>Merge</span>}
-                  <span>{commit.author}</span>
+                  <span>{visibleText(commit.author)}</span>
                   <span>{formatAbsolute(commit.date)}</span>
                 </Row>
               ))}
