@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
-import { openAgentEnvironments } from './agent-environments/guideState'
-import { openShortcutModal } from './shortcuts/ShortcutModal'
+import { openAgentEnvironments } from './agent-environments/openGuide'
+import { openSettingsPage } from './settings/SettingsDialog'
+import { openHelp, topicPage, type HelpPage } from '../stores/help'
+import { useViewTopic } from './help/useHelp'
 import { useShortcut } from './shortcuts/useShortcut'
 import { useAppState } from '../contexts/HashStateContext'
 import { useActiveProject, useHasBeads } from '../hooks/useProject'
@@ -70,6 +72,18 @@ export function CommandPalette() {
   const close = useCallback(() => setOpen(false), [])
 
   const { views: visibleViews } = useViews()
+  const viewTopic = useViewTopic()
+
+  // The help takes the focus, so it has to wait until the palette has let go of it.
+  const helpAfterClose = useRef<HelpPage | null>(null)
+  const closeToHelp = (page: HelpPage) => { helpAfterClose.current = page; close() }
+  const onCloseAutoFocus = (event: Event) => {
+    const page = helpAfterClose.current
+    if (!page) return
+    helpAfterClose.current = null
+    event.preventDefault()
+    openHelp(page)
+  }
 
   const viewLabels: Record<string, string> = {
     all: hasBeads ? 'All tasks' : 'Documents — open plan documents',
@@ -94,12 +108,20 @@ export function CommandPalette() {
       action: () => { close(); /* TODO: open new task form */ }
     }] : []),
     {
-      type: 'action', id: 'shortcuts', label: 'Keyboard shortcuts',
-      action: () => { close(); openShortcutModal() }
+      type: 'action', id: 'coding-agents', label: 'Set up coding agents',
+      action: () => { close(); openSettingsPage('agents') },
     },
     {
-      type: 'action', id: 'agent-environments', label: 'Agent environments — T3 Code, Paseo, Herdr, Rex, Paradev, OpenChamber',
-      action: () => { close(); openAgentEnvironments() }
+      type: 'action', id: 'agent-environments', label: 'Agent environments: T3 Code, Paseo, Herdr, Rex, Paradev, OpenChamber',
+      action: () => { close(); openAgentEnvironments() },
+    },
+    {
+      type: 'action', id: 'help', label: 'Help',
+      action: () => closeToHelp(topicPage(viewTopic)),
+    },
+    {
+      type: 'action', id: 'shortcuts', label: 'Keyboard shortcuts',
+      action: () => closeToHelp({ kind: 'shortcuts' }),
     },
     ...visibleViews.map(v => ({
       type: 'view' as const,
@@ -139,6 +161,7 @@ export function CommandPalette() {
     <Dialog.Root open={open} onOpenChange={(nextOpen) => { if (!nextOpen) close() }}>
       <Dialog.Content
         aria-label="Command palette"
+        onCloseAutoFocus={onCloseAutoFocus}
         className="top-24 w-[560px] max-w-[calc(100vw-2rem)] -translate-y-0 p-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 duration-150 motion-reduce:animate-none motion-reduce:transition-none"
         onKeyDown={e => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setSelected(s => Math.min(s + 1, allResults.length - 1)) }

@@ -40,7 +40,6 @@ const componentContractFiles = [
 const dialogTargets = [
   'src/components/CommandPalette.tsx',
   'src/components/settings/SettingsDialog.tsx',
-  'src/components/shortcuts/ShortcutModal.tsx',
   'src/components/recovery/RecoveryDialog.tsx',
   'src/components/task-detail/TaskPickerModal.tsx',
   'src/components/memory-browser/MemoryBrowser.tsx',

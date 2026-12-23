@@ -5,7 +5,7 @@ import type { Environment } from '../../lib/agentEnvironments/types'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
-import { openAgentEnvironments } from './guideState'
+import { openAgentEnvironments } from './openGuide'
 import { PromptPreview } from './PromptPreview'
 import { useEnvironmentSwitches, useGithubRepository, useOpenIn } from './useEnvironments'
 

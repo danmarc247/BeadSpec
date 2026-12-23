@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ShortcutModal } from './components/shortcuts/ShortcutModal'
+import { HelpDock } from './components/help/HelpDock'
 import { HashStateProvider } from './contexts/HashStateContext'
 import { AppLayout } from './components/layout'
 import { DensityProvider } from './contexts/DensityContext'
@@ -13,7 +13,6 @@ import { RecoveryDialog } from './components/recovery/RecoveryDialog'
 import { ConnectingOverlay } from './components/ConnectingOverlay'
 import { SettingsProvider } from './contexts/SettingsContext'
 import { SettingsDialog } from './components/settings/SettingsDialog'
-import { AgentEnvironmentsGuide } from './components/agent-environments/AgentEnvironmentsGuide'
 import { TestDataBadge } from './components/TestDataBadge'
 import { AppTooltipProvider } from './components/ui/Tooltip'
 
@@ -35,17 +34,17 @@ export default function App() {
         <HashStateProvider>
           <DensityProvider>
             <AppInit />
-            <ErrorBoundary>
-              <AppLayout />
-            </ErrorBoundary>
+            <HelpDock>
+              <ErrorBoundary>
+                <AppLayout />
+              </ErrorBoundary>
+            </HelpDock>
             <ToastContainer />
             <TrayPopover />
-            <ShortcutModal />
             <CommandPalette />
             <ConnectingOverlay />
             <RecoveryDialog />
             <SettingsDialog />
-            <AgentEnvironmentsGuide />
             <TestDataBadge />
           </DensityProvider>
         </HashStateProvider>

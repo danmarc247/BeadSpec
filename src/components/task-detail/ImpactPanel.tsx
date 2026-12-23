@@ -14,6 +14,7 @@ import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
 import { TaskRowSkeleton } from '../ui/Skeleton'
+import { HelpLink } from '../help/HelpLink'
 
 const RISK_LABEL: Record<GitnexusRisk, string> = {
   low: 'Low risk',
@@ -83,7 +84,10 @@ function ImpactSearch({ task, project, status }: { task: TaskDetail; project: st
       <StaleIndexBanner project={project} status={status} />
       <div className="space-y-4 p-5">
         <div>
-          <h3 className="text-sm font-medium text-(--color-fg)">What a change can affect</h3>
+          <div className="flex items-center gap-1">
+            <h3 className="text-sm font-medium text-(--color-fg)">What a change can affect</h3>
+            <HelpLink topic="gitnexus.impact" />
+          </div>
           <p className="text-xs text-(--color-fg-muted)">Enter a function, class or type to see what uses it and what it uses.</p>
         </div>
 

@@ -164,7 +164,7 @@ pub(crate) async fn probe_environment(
     }
 }
 
-fn local_os() -> TargetOs {
+pub(crate) fn local_os() -> TargetOs {
     if cfg!(target_os = "macos") {
         TargetOs::MacOs
     } else if cfg!(target_os = "windows") {
@@ -185,7 +185,7 @@ pub fn normalize_arch(raw: &str) -> String {
 
 /// `PATH` plus the folders where Homebrew lives. Used to look for package
 /// managers and to run them.
-pub(super) fn local_path() -> OsString {
+pub(crate) fn local_path() -> OsString {
     let path = std::env::var_os("PATH").unwrap_or_default();
     let extra: &[&str] = if cfg!(windows) {
         &[]
@@ -200,7 +200,7 @@ pub(super) fn local_path() -> OsString {
     std::env::join_paths(dirs).unwrap_or(path)
 }
 
-fn is_program(path: &Path) -> bool {
+pub(crate) fn is_program(path: &Path) -> bool {
     // winget is an app execution alias, a kind of link that cannot be opened as a file.
     path.is_file() || (cfg!(windows) && path.symlink_metadata().is_ok_and(|meta| !meta.is_dir()))
 }

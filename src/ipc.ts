@@ -32,6 +32,11 @@ import type {
   TaskFilters,
   TaskSummariesResponse,
   TasksPageResponse,
+  AgentActionKind,
+  AgentActionResult,
+  AgentId,
+  AgentPlan,
+  CodingAgentsReport,
   ToolActionKind,
   ToolActionResult,
   ToolsEnvironmentReport,
@@ -224,4 +229,27 @@ export function findAgentApps(targetPath: string | null, apps: AgentApp[]): Prom
 
 export function openInAgentApp(app: AgentApp, request: AgentAppRequest): Promise<null> {
   return unwrap(commands.openInAgentApp(app, request))
+}
+
+export function inspectCodingAgents(targetPath: string | null): Promise<CodingAgentsReport> {
+  return unwrap(commands.inspectCodingAgents(targetPath))
+}
+
+export function previewCodingAgentChange(
+  targetPath: string | null,
+  agentId: AgentId,
+  action: AgentActionKind,
+  replaceOwn: boolean,
+): Promise<AgentPlan> {
+  return unwrap(commands.previewCodingAgentChange(targetPath, agentId, action, replaceOwn))
+}
+
+export function applyCodingAgentChange(
+  targetPath: string | null,
+  agentId: AgentId,
+  action: AgentActionKind,
+  replaceOwn: boolean,
+  token: string,
+): Promise<AgentActionResult> {
+  return unwrap(commands.applyCodingAgentChange(targetPath, agentId, action, replaceOwn, token))
 }

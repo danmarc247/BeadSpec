@@ -217,6 +217,39 @@ for (const theme of THEMES) {
       ).toEqual([])
     })
 
+    test('renders the coding agents and a change with accessible contrast', async ({ page, openDemo }) => {
+      for (const agents of ['mixed', 'no-server']) {
+        await openDemo({ theme, agents })
+        await page.getByRole('button', { name: 'Settings' }).click()
+        await page.getByRole('button', { name: 'Set up: Coding agents' }).click()
+        for (const details of await page.getByText(/^What works/).all()) await details.click()
+        const change = agents === 'mixed' ? 'Update for OpenCode' : 'Remove BeadSpec from Codex'
+        await page.getByRole('button', { name: change }).click()
+        await expect(page.getByRole('region', { name: /\?$/ })).toContainText('MCP server')
+        const { checked, failures } = await auditRegionContrast(page, '[data-tour=coding-agents]')
+        expect(checked).toBeGreaterThan(20)
+        expect(failures).toEqual([])
+      }
+    })
+
+    test('renders the help and the GitNexus pages with accessible contrast', async ({ page, openDemo }) => {
+      await openDemo({ theme, gitnexus: 'too-large' })
+      await openView(page, 'Code flows')
+      await page.getByRole('button', { name: 'Index this project' }).click()
+      await expect(page.getByRole('alert')).toBeVisible()
+      const setup = await auditRegionContrast(page, '[data-tour=gitnexus-setup]')
+      await page.getByRole('button', { name: 'What is GitNexus?', exact: true }).click()
+      const about = await auditRegionContrast(page, '[data-tour=gitnexus-about]')
+      await page.keyboard.press('F1')
+      const topic = await auditRegionContrast(page, '[data-tour=help]')
+      await page.getByRole('searchbox', { name: 'Search the help' }).fill('bead')
+      const results = await auditRegionContrast(page, '[data-tour=help]')
+      for (const { checked, failures } of [setup, about, topic, results]) {
+        expect(checked).toBeGreaterThan(5)
+        expect(failures).toEqual([])
+      }
+    })
+
     test('renders shared ViewFilterBar, FilterMenu (resting, active, open), chips, and NoMatches with accessible contrast', async ({
       page,
       openDemo,

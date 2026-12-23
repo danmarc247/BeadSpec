@@ -20,7 +20,9 @@ function demoEnvironmentLabel(targetPath: string | null): string {
 export function buildDemoToolsReport(
   targetPath: string | null,
   checkLatest: boolean,
+  gitnexus: DemoOptions['gitnexus'] = 'off',
 ): ToolsEnvironmentReport {
+  const gitnexusVersion = gitnexus === 'off' ? null : gitnexus === 'outdated' ? '1.6.2' : '1.6.12'
   return {
     environment_kind: 'demo',
     environment_label: demoEnvironmentLabel(targetPath),
@@ -180,13 +182,15 @@ export function buildDemoToolsReport(
         binary: 'gitnexus',
         description: 'Maps your code, to show what a change can affect. Optional.',
         homepage: 'https://github.com/abhigyanpatwari/GitNexus',
-        installed: false,
-        status: 'missing',
-        resolved_path: null,
-        installed_version: null,
+        installed: gitnexusVersion !== null,
+        status: gitnexusVersion === null ? 'missing'
+          : gitnexus === 'outdated' ? 'outdated_unsupported'
+          : checkLatest ? 'up_to_date' : 'installed',
+        resolved_path: gitnexusVersion && '/opt/homebrew/bin/gitnexus',
+        installed_version: gitnexusVersion,
         latest_version: checkLatest ? '1.6.12' : null,
-        min_supported_version: null,
-        install_method: 'unknown',
+        min_supported_version: '1.6.5',
+        install_method: gitnexusVersion ? 'npm' : 'unknown',
         latest_check_error: null,
         notes: [],
         plans: {
@@ -227,9 +231,9 @@ export function buildDemoToolsReport(
 }
 
 /** `failing` pretends to run a command, to show what a failed run looks like. */
-export function createToolsHandlers(mode: DemoOptions['tools'] = 'preview') {
+export function createToolsHandlers(mode: DemoOptions['tools'] = 'preview', gitnexus?: DemoOptions['gitnexus']) {
   const report = (targetPath: string | null, checkLatest: boolean): ToolsEnvironmentReport => {
-    const preview = buildDemoToolsReport(targetPath, checkLatest)
+    const preview = buildDemoToolsReport(targetPath, checkLatest, gitnexus)
     return mode === 'preview'
       ? preview
       : { ...preview, read_only: false, environment_label: 'Demo (nothing is really run)' }

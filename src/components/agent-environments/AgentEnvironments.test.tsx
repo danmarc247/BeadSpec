@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { SettingsProvider } from '../../contexts/SettingsContext'
 import { demoAgentAppsReport } from '../../demo/agentApps'
 import type { AgentApp, AgentAppsReport } from '../../bindings'
 import type { EnvironmentId } from '../../lib/agentEnvironments/types'
 import { PROJECT, button, cleanup, click, queryButton, renderApp } from '../gitnexus/__tests__/harness'
-import { AgentEnvironmentsGuide } from './AgentEnvironmentsGuide'
-import { AgentEnvironmentsList } from './AgentEnvironmentsList'
-import { openAgentEnvironments, useGuideStore } from './guideState'
+import { SettingsDialog } from '../settings/SettingsDialog'
+import { AgentEnvironmentsPage } from './AgentEnvironmentsPage'
+import { useGuideStore } from './guideState'
 import { OpenInMenu } from './OpenInMenu'
 
 type Handler = (args: Record<string, unknown>) => unknown
@@ -15,11 +15,11 @@ type Handler = (args: Record<string, unknown>) => unknown
 const ISSUE = { id: 'h-1', title: 'Fix "it" & more', assignee: null as string | null, description: 'PRIVATE' }
 const PROMPT = 'Please look at Beads issue h-1. Its title is: "Fix "it" & more"\n\nRead the issue first, with BeadSpec’s tools or with: bd show h-1'
 
-function render(on: EnvironmentId[], handlers: Record<string, Handler> = {}, issue = ISSUE) {
+function render(on: EnvironmentId[], handlers: Record<string, Handler> = {}, issue = ISSUE, page = true) {
   return renderApp(
     <SettingsProvider>
-      <AgentEnvironmentsList />
-      <AgentEnvironmentsGuide />
+      {page && <AgentEnvironmentsPage />}
+      <SettingsDialog />
       <OpenInMenu issue={issue} project={PROJECT} />
     </SettingsProvider>,
     {
@@ -37,9 +37,7 @@ const ownCalls = (calls: { command: string }[]) => calls.map(call => call.comman
 const text = () => document.body.textContent ?? ''
 
 beforeEach(() => {
-  useGuideStore.setState({ open: false, page: 't3code' })
-  // jsdom has neither.
-  Object.assign(HTMLElement.prototype, { scrollTo: vi.fn() })
+  useGuideStore.setState({ page: 't3code' })
 })
 afterEach(() => cleanup())
 
@@ -66,6 +64,7 @@ describe('agent environments', () => {
 
   it('switching one on offers it for issues and keeps the choice', async () => {
     const { argsOf } = await render([])
+    await click(button('Guide for Paseo'))
     await click(button('Use Paseo with BeadSpec'))
     expect(queryButton('Open in')).toBeDefined()
     const saved = argsOf('plugin:store|set').filter(args => args.key === 'settings').pop()
@@ -85,10 +84,9 @@ describe('agent environments', () => {
   it('puts the path of the MCP server into the steps', async () => {
     const report: AgentAppsReport = { places: [], mcp_program: 'C:\\Apps\\beadspec-mcp.exe' }
     await render(['openchamber'], { find_agent_apps: () => report })
-    openAgentEnvironments('openchamber')
-    await click(button('Guide for OpenChamber'))
+    await click(button('Guide for OpenChamber, switched on'))
     expect(text()).toContain('"command": ["C:\\\\Apps\\\\beadspec-mcp.exe"]')
-    await click(button('T3 Code'))
+    await click(button('Guide for T3 Code'))
     expect(text()).toContain('Replace beadspec-mcp with its full path')
   })
 
@@ -98,15 +96,30 @@ describe('agent environments', () => {
       mcp_program: null,
     }
     await render(['paseo'], { find_agent_apps: () => report })
-    await click(button('Guide for Paseo'))
+    await click(button('Guide for Paseo, switched on'))
     expect(text()).toContain('The look did not finish.')
     expect(text()).not.toContain('Not found')
   })
 })
 
+describe('links between pages', () => {
+  it('leads to the page that sets up the coding agents', async () => {
+    await render([])
+    await click(button('Set up coding agents'))
+    expect(document.querySelector('[role="dialog"] h2:not(.sr-only)')?.textContent).toBe('Coding agents')
+  })
+
+  it('leads from "Open in" to the guide', async () => {
+    await render(['paradev'])
+    await click(button('Open in'))
+    await click(button('Why not Paradev?'))
+    expect(document.querySelector('[role="dialog"] [data-testid="environment-paradev"]')).not.toBeNull()
+  })
+})
+
 describe('"Open in" for an issue', () => {
   it('shows the whole text, then opens exactly that as a draft', async () => {
-    const { argsOf } = await render(['t3code'])
+    const { argsOf } = await render(['t3code'], {}, ISSUE, false)
     await click(button('Open in'))
     expect(document.querySelector('[data-testid="prompt-preview"]')?.textContent).toBe(PROMPT)
     expect(text()).toContain('acme/app')
@@ -118,7 +131,7 @@ describe('"Open in" for an issue', () => {
   })
 
   it('opens folders, and explains where nothing can be opened', async () => {
-    const { calls, argsOf } = await render(['paseo', 'paradev'])
+    const { calls, argsOf } = await render(['paseo', 'paradev'], {}, ISSUE, false)
     await click(button('Open in'))
     expect(ownCalls(calls)).not.toContain('get_github_repository')
     expect(queryButton('Why not Paradev?')).toBeDefined()
@@ -127,7 +140,7 @@ describe('"Open in" for an issue', () => {
   })
 
   it('opens the OpenCode session that has the issue', async () => {
-    const { argsOf } = await render(['openchamber'], {}, { ...ISSUE, assignee: 'opencode:ses_4f2A' })
+    const { argsOf } = await render(['openchamber'], {}, { ...ISSUE, assignee: 'opencode:ses_4f2A' }, false)
     await click(button('Open in'))
     await click(button('Open the session in OpenChamber'))
     expect(argsOf('open_in_agent_app')).toEqual([{ agentApp: 'openchamber', request: { kind: 'session', id: 'ses_4f2A' } }])

@@ -267,6 +267,15 @@ export const commands = {
 	 *  Settings and display the returned error string if `Err` is returned.
 	 */
 	validateBinaryPath: (path: string) => typedError<null, string>(__TAURI_INVOKE("validate_binary_path", { path })),
+	/**  Which coding agents there are where the project lives, and what they have from BeadSpec. */
+	inspectCodingAgents: (targetPath: string | null) => typedError<CodingAgentsReport, string>(__TAURI_INVOKE("inspect_coding_agents", { targetPath })),
+	/**  The exact change an action would make. Changes nothing. */
+	previewCodingAgentChange: (targetPath: string | null, agentId: AgentId, action: AgentActionKind, replaceOwn: boolean) => typedError<AgentPlan, string>(__TAURI_INVOKE("preview_coding_agent_change", { targetPath, agentId, action, replaceOwn })),
+	/**
+	 *  Makes a change the user agreed to. `token` is that of the plan they saw; if the change
+	 *  would be another one by now, nothing is written.
+	 */
+	applyCodingAgentChange: (targetPath: string | null, agentId: AgentId, action: AgentActionKind, replaceOwn: boolean, token: string) => typedError<AgentActionResult, string>(__TAURI_INVOKE("apply_coding_agent_change", { targetPath, agentId, action, replaceOwn, token })),
 	/**
 	 *  Which tools are installed where the project lives, and the command for each change.
 	 *  Only `check_latest` contacts the internet.
@@ -320,6 +329,19 @@ export type ActivityEvent = {
 	correlation_id: string | null,
 };
 
+export type AgentActionKind = "install" | "update" | "remove";
+
+export type AgentActionOutcome = "succeeded" | 
+/**  Some parts were changed, and one was not. */
+"partly" | "failed";
+
+export type AgentActionResult = {
+	agent_id: AgentId,
+	action: AgentActionKind,
+	outcome: AgentActionOutcome,
+	message: string,
+};
+
 /**
  *  One program. Herdr is three: its terminal app and its desktop app do not share
  *  agents, and the core only serves the desktop app.
@@ -359,11 +381,70 @@ export type AgentAppsReport = {
 	mcp_program: string | null,
 };
 
+export type AgentChange = {
+	part: AgentPartKind,
+	kind: AgentChangeKind,
+	title: string,
+	path: string,
+	/**  The agent's own command that makes the change, where BeadSpec does not write the file. */
+	commands: string[],
+	lines: AgentChangeLine[],
+	notes: string[],
+};
+
+export type AgentChangeKind = "create" | "edit" | "delete" | 
+/**  Nothing happens to this part. The note says why. */
+"keep";
+
+export type AgentChangeLine = {
+	kind: AgentLineKind,
+	text: string,
+};
+
 export type AgentCounts = {
 	running: number,
 	total: number,
 	suspended: number | null,
 	quarantined: number | null,
+};
+
+export type AgentId = "claude_code" | "codex" | "opencode" | "antigravity" | "pi";
+
+export type AgentLineKind = "same" | "added" | "removed" | 
+/**  Stands for content that BeadSpec does not show. */
+"hidden";
+
+export type AgentPart = {
+	kind: AgentPartKind,
+	state: AgentPartState,
+	path: string,
+	notes: string[],
+};
+
+export type AgentPartKind = "skill" | "server";
+
+export type AgentPartState = "missing" | "current" | "outdated" | 
+/**  BeadSpec wrote it, and the person changed it. */
+"edited" | 
+/**  It has our name, but BeadSpec did not write it. */
+"foreign" | 
+/**  It starts a program that is not there any more. */
+"program_missing" | 
+/**  The file cannot be read or understood. */
+"unreadable";
+
+export type AgentPlan = {
+	agent_id: AgentId,
+	action: AgentActionKind,
+	changes: AgentChange[],
+	/**  Something of the person's is in the way. They can choose to replace it. */
+	has_own_version: boolean,
+	replace_own: boolean,
+	/**  Whether there is anything to do. */
+	does_something: boolean,
+	afterwards: string,
+	/**  Stands for exactly this plan. */
+	token: string,
 };
 
 export type AgentRow = {
@@ -377,6 +458,13 @@ export type AgentRow = {
 	/**  Supplied by Gas City itself, not one of the user's agents. */
 	housekeeping: boolean,
 	session: SessionRow | null,
+};
+
+/**  BeadSpec's MCP server program where the agents run. */
+export type AgentServerProgram = {
+	path: string | null,
+	version: string | null,
+	problem: string | null,
 };
 
 export type AgentState = "working" | "idle" | "stopped" | "suspended" | "quarantined" | "unknown";
@@ -690,6 +778,32 @@ export type ClosedPlan = {
 	left_open: number,
 };
 
+export type CodingAgent = {
+	id: AgentId,
+	name: string,
+	command: string,
+	found: boolean,
+	version: string | null,
+	program_path: string | null,
+	/**  The settings folder this row is about. An agent can be started with another one. */
+	config_folder: string,
+	parts: AgentPart[],
+	/**  Why nothing can be installed or updated. */
+	blocked: string | null,
+	actions: AgentActionKind[],
+	works: string[],
+	limits: string[],
+	/**  The version whose documentation this setup follows. */
+	checked_with: string,
+};
+
+export type CodingAgentsReport = {
+	environment_kind: EnvironmentKind,
+	environment_label: string,
+	server: AgentServerProgram,
+	agents: CodingAgent[],
+};
+
 /**  Generic output from a shelled-out CLI command. */
 export type CommandOutput = {
 	stdout: string,
@@ -897,7 +1011,11 @@ export type GitnexusErrorKind = "not_installed" | "not_a_repository" | "not_inde
 /**  The symbol or flow is not in the index. */
 "not_found" | 
 /**  This project is already being indexed. */
-"busy" | "timeout" | "other";
+"busy" | "timeout" | 
+/**  This GitNexus lacks a command or option BeadSpec uses. */
+"unsupported" | 
+/**  Indexing needed more memory than there is. */
+"out_of_memory" | "other";
 
 export type GitnexusImpact = { status: "found"; symbol: SymbolRef; upstream: ImpactDirection; downstream: ImpactDirection } | 
 /**  Several symbols share the name; ask again with one id. */
@@ -919,7 +1037,11 @@ export type GitnexusStatus = {
 	commits_behind: number | null,
 	symbols: number | null,
 	flows: number | null,
+	/**  Files that git does not ignore. Only counted while there is no index yet. */
+	files: number | null,
 	analyzing: boolean,
+	/**  How long the active indexing run has taken so far. */
+	analyzing_seconds: number | null,
 	/**  Why the last indexing run in this session failed. */
 	analyze_error: GitnexusError | null,
 };

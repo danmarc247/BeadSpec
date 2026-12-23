@@ -4,6 +4,7 @@ import { useActiveProject } from '../../hooks/useProject'
 import { CHECKED_ON } from '../../lib/agentEnvironments/facts'
 import { openAction, projectPrompt } from '../../lib/agentEnvironments/open'
 import type { Environment, Product } from '../../lib/agentEnvironments/types'
+import { openSettingsPage } from '../settings/SettingsDialog'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
@@ -34,7 +35,7 @@ function List({ items }: { items: readonly string[] }) {
   )
 }
 
-/** Everything about one environment. The same page serves Settings and the wizard. */
+/** Everything about one environment. */
 export function EnvironmentPage({ environment }: { environment: Environment }) {
   const [app, setApp] = useState(environment.products[0].app)
   const product = environment.products.find(product => product.app === app) ?? environment.products[0]
@@ -91,7 +92,7 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
           MCP servers and skills belong to the coding agent, not to {environment.name}. {environment.agentSetup}
         </p>
         <List items={environment.agentExceptions} />
-        <p className="text-sm"><ExternalLink label="How to connect a coding agent to BeadSpec" url={MCP_GUIDE} /></p>
+        <div><Button onClick={() => openSettingsPage('agents')}>Set up coding agents</Button></div>
       </Section>
 
       <Section title="Good to know">
