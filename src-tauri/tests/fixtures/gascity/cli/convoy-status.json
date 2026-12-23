@@ -1,0 +1,35 @@
+{
+ "children": [
+  {
+   "id": "al-2rg",
+   "title": "Add tests for login",
+   "status": "open",
+   "type": "task"
+  },
+  {
+   "id": "al-di9",
+   "title": "Refactor session store",
+   "status": "open",
+   "type": "feature"
+  },
+  {
+   "id": "al-ss7",
+   "title": "Fix login redirect",
+   "status": "open",
+   "type": "bug"
+  }
+ ],
+ "convoy": {
+  "id": "al-adz",
+  "title": "Login sprint",
+  "status": "open",
+  "owned": false,
+  "fields": {}
+ },
+ "ok": true,
+ "progress": {
+  "closed": 0,
+  "total": 3
+ },
+ "schema_version": "1"
+}

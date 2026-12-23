@@ -1,6 +1,7 @@
 pub mod app;
 pub mod bd_mol;
 pub mod external;
+pub mod gascity;
 pub mod gitnexus;
 pub mod openspec;
 pub mod openspec_validate_history;

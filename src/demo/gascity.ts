@@ -1,0 +1,237 @@
+import type {
+  AgentRow, AgentState, AttentionItem, BeadLink, CityEventRow, CityState, CitySummary, ConvoyRow, GasCityList, MailRow,
+  OrderRow, RigRow, SectionInfo, SessionRow, WorkingItem,
+} from '../bindings'
+import { PROJECTS, PROJECT_PATH, REMOTE_PROJECT, hoursAgo } from './data'
+import { fail, type CommandHandlers } from './ipc'
+import type { DemoOptions } from './options'
+import type { DemoProject } from './project'
+
+// An invented city, "port-city", that works on the demo projects.
+const CITY_NAME = 'port-city'
+export const CITY_PATH = '/home/dev/port-city'
+const RIGS = PROJECTS.map(({ name, project_path }) => ({ name, path: project_path, exists: true, has_beads: true }))
+const minutesAgo = (minutes: number) => hoursAgo(minutes / 60)
+
+const CONVOYS = [
+  { id: 'harbor-cv1', title: 'Berth reservations', members: ['harbor-9k2.1', 'harbor-9k2.2', 'harbor-9k2.3', 'harbor-9k2.4', 'harbor-9k2.5'], hours: 30 },
+  { id: 'harbor-cv2', title: 'Clearer messages for skippers', members: ['harbor-t1a', 'harbor-t3c', 'harbor-p5y'], hours: 5 },
+  { id: 'harbor-cv3', title: 'Importer health', members: ['harbor-t2b', 'harbor-4fd'], hours: 2 },
+]
+
+type Agent = [name: string, rig: string | null, state: AgentState, provider: string, description: string | null, size: number | null, minutes: number]
+const AGENTS: Agent[] = [
+  ['harbor/coder-1', 'harbor', 'working', 'Claude Code', 'Writes code and tests for one bead at a time', 3, 1],
+  ['harbor/coder-2', 'harbor', 'working', 'Claude Code', 'Writes code and tests for one bead at a time', 3, 34],
+  ['harbor/coder-3', 'harbor', 'stopped', 'Claude Code', 'Writes code and tests for one bead at a time', 3, 0],
+  ['harbor/reviewer', 'harbor', 'idle', 'Codex', 'Reads every change before it is merged', 1, 6],
+  ['tidepool/coder-1', 'tidepool', 'idle', 'Codex', 'Writes code and tests for one bead at a time', 2, 12],
+  ['tidepool/writer', 'tidepool', 'suspended', 'Claude Code', 'Keeps the user guide up to date', 1, 0],
+  ['mayor', null, 'idle', 'Claude Code', 'Plans the work and hands it to other agents', 1, 3],
+]
+const HELPERS = ['control-dispatcher', 'harbor/control-dispatcher', 'tidepool/control-dispatcher', 'dog-1']
+
+type Order = Pick<OrderRow, 'name' | 'description' | 'rig' | 'formula' | 'trigger' | 'when' | 'enabled'> & { hours: number; outcome: string }
+const ORDERS: Order[] = [
+  { name: 'nightly-tests', description: 'Run the slow tests and file a bead for each failure', rig: 'harbor', formula: 'nightly-tests', trigger: 'cron', when: '0 2 * * *', enabled: true, hours: 12, outcome: 'success' },
+  { name: 'triage-new-bugs', description: 'Set a priority on new bugs', rig: 'harbor', formula: 'triage', trigger: 'event', when: 'bead.created', enabled: true, hours: 1.5, outcome: 'success' },
+  { name: 'refresh-tide-tables', description: 'Fetch new tide tables', rig: 'tidepool', formula: null, trigger: 'cooldown', when: '6h', enabled: true, hours: 4, outcome: 'failed' },
+  { name: 'weekly-dependency-check', description: 'Look for outdated packages', rig: 'tidepool', formula: 'dependency-check', trigger: 'cron', when: '0 9 * * 1', enabled: false, hours: 80, outcome: 'success' },
+]
+const PACK_ORDERS = ['beads-health', 'orphan-sweep', 'prune-branches', 'wisp-compact']
+
+const MAIL: Array<Pick<MailRow, 'from' | 'to' | 'subject' | 'body' | 'read'> & { minutes: number }> = [
+  { from: 'mayor', to: 'human', subject: 'Email or text message for skippers?', body: 'The reassignment notice can go out by email only, or by text message as well.\n\nText messages need a paid provider. Which one do you want?', read: false, minutes: 18 },
+  { from: 'harbor/reviewer', to: 'human', subject: 'Reservation migration is ready', body: 'I read the migration twice and ran it on a copy of the test data. No objections.', read: true, minutes: 190 },
+  { from: 'mayor', to: 'harbor/coder-1', subject: 'Start with the email template', body: 'The berth number goes in the subject line. Leave the layout as it is.', read: true, minutes: 42 },
+]
+
+const EVENTS: Array<Pick<CityEventRow, 'kind' | 'actor' | 'subject' | 'detail'> & { minutes: number; bead?: string; failure?: boolean; routine?: boolean }> = [
+  { minutes: 2, kind: 'bead.updated', actor: 'cache-reconcile', subject: 'harbor-t1a', detail: null, bead: 'harbor-t1a', routine: true },
+  { minutes: 18, kind: 'mail.sent', actor: 'mayor', subject: 'human', detail: 'Email or text message for skippers?' },
+  { minutes: 34, kind: 'session.woke', actor: 'gc', subject: 'harbor/coder-2', detail: null },
+  { minutes: 40, kind: 'session.woke', actor: 'gc', subject: 'harbor/coder-1', detail: null },
+  { minutes: 90, kind: 'order.completed', actor: 'controller', subject: 'triage-new-bugs', detail: null },
+  { minutes: 95, kind: 'bead.created', actor: 'cache-reconcile', subject: 'harbor-t2b', detail: null, bead: 'harbor-t2b' },
+  { minutes: 240, kind: 'order.failed', actor: 'controller', subject: 'refresh-tide-tables', detail: 'The tide service answered 503', failure: true },
+  { minutes: 260, kind: 'bead.closed', actor: 'cache-reconcile', subject: 'harbor-9k2.1', detail: null, bead: 'harbor-9k2.1' },
+  { minutes: 300, kind: 'session.stopped', actor: 'gc', subject: 'harbor/coder-3', detail: 'exited gracefully' },
+  { minutes: 372, kind: 'controller.started', actor: 'gc', subject: null, detail: null },
+]
+
+type GasCityHandlers = Pick<CommandHandlers,
+  | 'getGasCityContext' | 'listGasCities' | 'getCityOverview' | 'listCityAgents' | 'listCityRigs' | 'listCityConvoys'
+  | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'>
+
+/** The Gas City commands, answered from the invented city above and the demo's issues. */
+export function createGasCityHandlers(option: DemoOptions['gascity'], project: DemoProject): GasCityHandlers {
+  const exists = option !== 'none' && option !== 'not-installed'
+  const state: CityState = option === 'off' ? 'supervisor_off' : option === 'starting' ? 'starting' : 'running'
+  const live = state === 'running'
+  const city: CitySummary = { name: CITY_NAME, path: CITY_PATH, registered: true, state, rigs: RIGS }
+
+  const bead = (id: string): BeadLink => {
+    const task = project.tasks.get(id)
+    return { id, title: task?.title ?? null, status: task?.status ?? null, issue_type: task?.task_type ?? null, rig: 'harbor', project_path: PROJECT_PATH }
+  }
+  /** As in the real backend: a city that is off answers from files until its details are requested. */
+  const info = (path: string, loadDetails: boolean | 'files'): SectionInfo => {
+    if (!exists || path !== CITY_PATH) fail(`No city at ${path}`)
+    return {
+      city_name: CITY_NAME, city_path: CITY_PATH, state, partial: false, problems: [],
+      source: live ? 'api' : loadDetails === true ? 'cli' : 'files',
+      needs_details: !live && loadDetails === false,
+    }
+  }
+  const all = <T>(items: T[]) => ({ total: items.length, truncated: false })
+
+  const session = ([name, rig, agentState, provider, , , minutes]: Agent): SessionRow | null => {
+    if (!live || agentState === 'stopped' || agentState === 'suspended') return null
+    const id = `pc-${name.replace(/\W/g, '-')}`
+    const held = [...project.tasks.values()].find(task => task.assignee === name && task.status === 'in_progress')
+    return {
+      id, session_name: id, title: name, alias: null, agent: name.replace(/-\d$/, ''), rig, provider, state: 'active',
+      live: true, attached: false, last_active: minutesAgo(minutes), active_bead: held ? bead(held.id) : null,
+      waiting_for: null, bead: { id, title: null, status: null, issue_type: null, rig: null, project_path: null },
+    }
+  }
+  const agents = (): AgentRow[] => [
+    ...AGENTS.map((agent): AgentRow => {
+      const [name, rig, agentState, provider, description, size] = agent
+      return {
+        name, rig, provider, description, housekeeping: false, session: session(agent),
+        state: live || agentState === 'suspended' ? agentState : 'stopped',
+        pool: /-\d$/.test(name) ? name.replace(/-\d$/, '') : null,
+        scale: size === null ? null : `scaled (min=0, max=${size})`,
+      }
+    }),
+    ...HELPERS.map((name): AgentRow => ({
+      name, rig: name.includes('/') ? name.split('/')[0] : null, pool: null, scale: null, provider: null, description: null,
+      state: live ? 'idle' : 'stopped', housekeeping: true, session: null,
+    })),
+  ]
+  const working = (): WorkingItem[] => [...project.tasks.values()]
+    .filter(task => task.status === 'in_progress' && AGENTS.some(([name]) => name === task.assignee))
+    .map(task => ({ bead: bead(task.id), assignee: task.assignee!, agent_name: task.assignee, live: true, updated_at: task.updated_at }))
+
+  const mail = MAIL.map(({ minutes, ...message }, i): MailRow => ({
+    ...message, created_at: minutesAgo(minutes), for_you: message.to === 'human',
+    bead: { id: `pc-mail-${i + 1}`, title: message.subject, status: null, issue_type: null, rig: null, project_path: null },
+  }))
+  const unread = mail.filter(message => message.for_you && !message.read)
+  const orders = (results: boolean): OrderRow[] => [
+    ...ORDERS.map(({ hours, outcome, ...order }): OrderRow => ({
+      ...order, kind: order.formula ? 'formula' : 'exec', from_pack: false, reason: null,
+      due: results ? false : null, last_run: results ? hoursAgo(hours) : null, last_outcome: results ? outcome : null,
+    })),
+    ...PACK_ORDERS.map((name): OrderRow => ({
+      name, description: null, rig: null, kind: 'exec', formula: null, trigger: 'cooldown', when: '5m', enabled: true, from_pack: true,
+      reason: null, due: results ? false : null, last_run: results ? minutesAgo(3) : null, last_outcome: results ? 'success' : null,
+    })),
+  ]
+  const convoy = ({ id, title, members, hours }: (typeof CONVOYS)[number]): ConvoyRow => ({
+    bead: { id, title, status: 'open', issue_type: 'convoy', rig: 'harbor', project_path: PROJECT_PATH },
+    closed: members.filter(member => bead(member).status === 'closed').length,
+    total: members.length, created_at: hoursAgo(hours), updated_at: hoursAgo(hours / 5),
+  })
+  const stuck = (): AttentionItem[] => working().filter(item => item.assignee === 'harbor/coder-2').map(item => ({
+    kind: 'claim', title: `${item.assignee} is not getting started`, at: minutesAgo(34), target: null, bead: item.bead,
+    detail: 'It claimed this bead, then did nothing. Gas City restarts it.',
+  }))
+  const spent = (share: number) => ({
+    model_calls: Math.round(412 * share), input_tokens: 2_140_000 * share, output_tokens: 186_000 * share,
+    cache_tokens: 9_800_000 * share, cost_usd: 14.2 * share, unpriced: 0, compute_seconds: 21_600 * share,
+  })
+
+  return {
+    getGasCityContext: path => {
+      const rig = exists ? RIGS.find(({ path: folder }) => folder === path) : undefined
+      const role = exists && path === CITY_PATH ? 'city' : rig ? 'rig' : 'none'
+      return {
+        project_path: path, remote: path === REMOTE_PROJECT.project_path, role, problems: [],
+        matches: role === 'none' ? [] : [{ city_name: CITY_NAME, city_path: CITY_PATH, rig_name: rig?.name ?? null, registered: true }],
+      }
+    },
+    listGasCities: path => ({
+      gc: option === 'not-installed'
+        ? { found: false, path: null, version: null, note: null }
+        : { found: true, path: '/usr/local/bin/gc', version: '1.5.3', note: null },
+      supervisor: { running: exists && option !== 'off', version: '1.5.3', dashboard_url: exists && option !== 'off' ? 'http://127.0.0.1:8372/' : null },
+      cities: exists && path !== REMOTE_PROJECT.project_path ? [city] : [],
+      truncated: false, problems: [],
+    } satisfies GasCityList),
+    getCityOverview: (path, loadDetails) => {
+      const section = info(path, loadDetails)
+      const known = !section.needs_details
+      const tasks = [...project.tasks.values()]
+      const rows = agents()
+      const problems = live ? stuck() : []
+      const busy = live ? working() : []
+      const forYou = known ? unread : []
+      return {
+        info: section, version: live ? '1.5.3' : null, uptime_seconds: live ? 372 * 60 : null, suspended: false,
+        agents: live ? { running: rows.filter(row => row.state === 'working' || row.state === 'idle').length, total: rows.length, suspended: 1, quarantined: 0 } : null,
+        work: known
+          ? {
+              in_progress: tasks.filter(task => task.status === 'in_progress').length,
+              ready: tasks.filter(task => task.status === 'open' && project.openBlockers(task).length === 0).length,
+              open: tasks.filter(task => task.status === 'open').length,
+            }
+          : null,
+        unread_mail: known ? unread.length : null, rig_count: RIGS.length,
+        working: busy, working_total: busy.length,
+        needs_you: forYou.map(message => ({ kind: 'mail', title: message.subject, detail: `Mail from ${message.from}`, bead: message.bead, at: message.created_at, target: message.bead.id })),
+        needs_you_total: forYou.length, stuck: problems, stuck_total: problems.length,
+      }
+    },
+    listCityAgents: (path, loadDetails) => ({ info: info(path, loadDetails), agents: agents(), other_sessions: [], ...all(agents()) }),
+    listCityRigs: (path, loadDetails) => {
+      const section = info(path, loadDetails)
+      const rigs: RigRow[] = [
+        { name: CITY_NAME, path: CITY_PATH, prefix: 'pc', default_branch: null, hq: true, suspended: null, exists: true, has_beads: true, agents_running: null, agents_total: null, also_in: [] },
+        ...PROJECTS.map(({ name, project_path, prefix }): RigRow => {
+          const own = agents().filter(agent => agent.rig === name)
+          return {
+            name, path: project_path, prefix, default_branch: 'main', hq: false, suspended: section.needs_details ? null : false, exists: true, has_beads: true,
+            agents_running: live ? own.filter(agent => agent.state === 'working' || agent.state === 'idle').length : null,
+            agents_total: section.needs_details ? null : own.length, also_in: [],
+          }
+        }),
+      ]
+      return { info: section, rigs, ...all(rigs) }
+    },
+    listCityConvoys: (path, loadDetails) => {
+      const section = info(path, loadDetails)
+      const convoys = section.needs_details ? [] : CONVOYS.map(convoy)
+      return { info: section, convoys, ...all(convoys) }
+    },
+    getCityConvoy: (path, id, loadDetails) => {
+      const found = CONVOYS.find(item => item.id === id) ?? fail(`No convoy ${id}`)
+      const { bead: link, closed, total } = convoy(found)
+      const members = found.members.map(member => ({ bead: bead(member), assignee: project.tasks.get(member)?.assignee ?? null }))
+      return { info: info(path, loadDetails), bead: link, closed, total, members, truncated: false }
+    },
+    listCityOrders: (path, results) => ({ info: info(path, 'files'), orders: orders(results && live), ...all(orders(false)) }),
+    listCityMail: (path, loadDetails) => {
+      const section = info(path, loadDetails)
+      const messages = section.needs_details ? [] : live ? mail : mail.filter(message => message.for_you)
+      return { info: section, messages, only_yours: !live && !section.needs_details, ...all(messages) }
+    },
+    listCityActivity: (path, routine) => {
+      const shown = EVENTS.filter(event => routine || !event.routine)
+      return {
+        info: info(path, 'files'), hidden: EVENTS.length - shown.length, truncated: false,
+        events: shown.map(({ minutes, bead: id, failure = false, kind, actor, subject, detail }, i): CityEventRow => ({
+          key: String(900 - i), at: minutesAgo(minutes), kind, actor, subject, failure, bead: id ? bead(id) : null,
+          detail: detail ?? (id ? bead(id).title : null),
+        })),
+      }
+    },
+    getCityUsage: path => ({ info: info(path, 'files'), available: live, today: live ? spent(0.6) : null, last_24h: live ? spent(1) : null }),
+    listCityRuns: path => {
+      const run = { bead: bead('harbor-t1a'), formula: 'fix-and-review', status: 'active', target: 'harbor/coder-1', started_at: minutesAgo(41), updated_at: minutesAgo(2), error: null }
+      const runs = live ? [run] : []
+      return { info: info(path, 'files'), available: live, runs, ...all(runs) }
+    },
+  }
+}

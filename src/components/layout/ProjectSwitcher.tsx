@@ -2,11 +2,9 @@ import { useState, useEffect, useRef } from 'react'
 import { load } from '@tauri-apps/plugin-store'
 import { commands, unwrap } from '../../ipc'
 import type { ProjectMeta } from '../../bindings'
-import { useProjectStore, connectProjectWithContext } from '../../hooks/useProject'
-import { hasUnsavedDescriptions } from '../../stores/descriptionDrafts'
-import { useAppState } from '../../contexts/HashStateContext'
-import { useWorkspaceStore } from '../../stores/workspace'
-import { writeGroupBy } from '../../stores/layoutStore'
+import { useActiveProject } from '../../hooks/useProject'
+import { useSwitchProject } from '../../hooks/useSwitchProject'
+import { LocalCityProjects } from '../gas-city/LocalCityProjects'
 import {
   isSshProject,
   isWslProject,
@@ -17,28 +15,11 @@ import {
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 
-function parseConnectError(e: unknown): string {
-  const raw = typeof e === 'string' ? e : null
-  if (raw) {
-    if (raw.startsWith('port_not_configured')) {
-      return 'No Dolt port configured — start the server with `bd dolt-start`'
-    }
-    if (raw.startsWith('server_not_running:')) {
-      const port = raw.slice('server_not_running:'.length)
-      return `Dolt server not running on port ${port} — run \`bd dolt-start\``
-    }
-    if (raw.startsWith('connection_failed:')) {
-      const reason = raw.slice('connection_failed:'.length)
-      return `Cannot connect to Dolt: ${reason}`
-    }
-    return raw
-  }
-  return 'Failed to connect to project'
-}
+const errorText = (e: unknown) => e instanceof Error ? e.message : String(e)
 
 export function ProjectSwitcher() {
-  const { activeProject, activeProjectId, setActiveProject } = useProjectStore()
-  const { setState: setHashState } = useAppState()
+  const activeProject = useActiveProject()
+  const openProject = useSwitchProject()
   const [open, setOpen] = useState(false)
   const [projects, setProjects] = useState<ProjectMeta[]>([])
   const [connecting, setConnecting] = useState(false)
@@ -75,63 +56,31 @@ export function ProjectSwitcher() {
   }, [])
 
   const switchProject = async (path: string, adding = false) => {
-    if (hasUnsavedDescriptions(activeProject)) {
-      const ok = window.confirm('A description in this project has unsaved changes. They are kept as a draft on that issue. Switch project anyway?')
-      if (!ok) return
-    }
     setConnectError(null)
     setConnecting(true)
     if (!adding) setOpen(false)
-
-    // Clear active project and workspace context BEFORE awaiting connect so React Query
-    // hooks stop firing queries against the old pool (prevents connection contention).
-    const previous = activeProject
-    setActiveProject(null)
-
     try {
-      const meta = await connectProjectWithContext(path)
-      if (adding) {
-        setProjects(prev => [...prev.filter(p => p.project_path !== meta.project_path), meta])
-        setAddingPath('')
-        setDiscoveredRigs(null)
-        setShowAdd(false)
-        setOpen(false)
-        try {
-          const store = await load('app.json')
-          const saved = await store.get<ProjectMeta[]>('saved-projects') ?? []
-          await store.set('saved-projects', [...saved.filter(p => p.project_path !== meta.project_path), meta])
-          if (isSshProject(meta.project_path)) {
-            const sshSaved = await store.get<ProjectMeta[]>('ssh-projects') ?? []
-            await store.set('ssh-projects', [...sshSaved.filter(p => p.project_path !== meta.project_path), meta])
-          }
-          await store.save()
-        } catch (e) {
-          console.warn('Could not save project', e)
+      const meta = await openProject(path)
+      if (!meta || !adding) return
+      setProjects(prev => [...prev.filter(p => p.project_path !== meta.project_path), meta])
+      setAddingPath('')
+      setDiscoveredRigs(null)
+      setShowAdd(false)
+      setOpen(false)
+      try {
+        const store = await load('app.json')
+        const saved = await store.get<ProjectMeta[]>('saved-projects') ?? []
+        await store.set('saved-projects', [...saved.filter(p => p.project_path !== meta.project_path), meta])
+        if (isSshProject(meta.project_path)) {
+          const sshSaved = await store.get<ProjectMeta[]>('ssh-projects') ?? []
+          await store.set('ssh-projects', [...sshSaved.filter(p => p.project_path !== meta.project_path), meta])
         }
-      }
-      // Reset all project-scoped UI state
-      setHashState({
-        view: undefined,
-        taskId: undefined,
-        processId: undefined,
-        symbolId: undefined,
-        impactSymbol: undefined,
-        filters: { status: ['open', 'in_progress'] },
-        groupBy: null,
-        healthTab: undefined,
-        workspaceScope: undefined,
-      })
-      useWorkspaceStore.getState().resetAll()
-      writeGroupBy(null)
-      // Release the previous project's pool; fire-and-forget
-      if (previous && previous !== meta.project_path) {
-        commands.disconnectProject(previous)
+        await store.save()
+      } catch (e) {
+        console.warn('Could not save project', e)
       }
     } catch (e) {
-      console.error('Failed to connect:', e)
-      setConnectError(parseConnectError(e))
-      // Restore previous project so the user is not stranded
-      setActiveProject(previous, activeProjectId)
+      setConnectError(errorText(e))
     } finally {
       setConnecting(false)
     }
@@ -152,7 +101,7 @@ export function ProjectSwitcher() {
         : await unwrap(commands.listSshCityRigs(trimmed))
       setDiscoveredRigs(rigs)
     } catch (e) {
-      setConnectError(parseConnectError(e))
+      setConnectError(errorText(e))
     } finally {
       setConnecting(false)
     }
@@ -210,6 +159,11 @@ export function ProjectSwitcher() {
               </Button>
             )
           })}
+
+          <LocalCityProjects
+            known={projects.map(p => p.project_path)}
+            onOpen={path => void switchProject(path, true)}
+          />
 
           <div className="border-t border-(--color-border) mt-1 pt-1">
             {showAdd ? (
