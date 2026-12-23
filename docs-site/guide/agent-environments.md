@@ -13,7 +13,7 @@ The page shows which version was checked, and when. The statements come from the
 
 ## One setup in the coding agent
 
-MCP servers and skills belong to the coding agent inside the program, for example Claude Code or Codex. Set them up once under **Settings → Coding agents**. The exceptions:
+MCP servers and skills belong to the coding agent inside the program, for example Claude Code or Codex. Set them up once under [Settings → Coding agents](/guide/coding-agents). The exceptions:
 
 | Program | What to know |
 |---|---|

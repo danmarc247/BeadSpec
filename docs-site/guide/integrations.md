@@ -53,7 +53,7 @@ To install Ruflo, see the [Ruflo project](https://github.com/gastownhall/ruflo).
 
 ## Coding agents
 
-BeadSpec comes with an MCP server, so that coding agents can work with the same issues and changes. See [MCP server](/guide/mcp-server).
+BeadSpec comes with an MCP server, so that coding agents can work with the same issues and changes. See [MCP server](/guide/mcp-server). BeadSpec can set up Claude Code, Codex, OpenCode, Antigravity and Pi for you: see [Coding agents](/guide/coding-agents).
 
 ## Agent environments
 

@@ -107,7 +107,7 @@ function Change({ change }: { change: AgentChange }) {
       </div>
       {change.commands.length > 0 && (
         <div className="flex flex-col gap-1 text-xs text-(--color-fg-muted)">
-          <span>BeadSpec runs:</span>
+          <span>{change.commands.some(command => command.endsWith(' -')) ? 'BeadSpec runs this. “-” stands for the entry below.' : 'BeadSpec runs:'}</span>
           {change.commands.map(command => (
             <code key={command} className="break-all rounded-sm border border-(--color-border) bg-(--color-surface) px-2 py-1 font-mono text-(--color-fg)">{command}</code>
           ))}

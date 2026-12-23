@@ -21,9 +21,11 @@ Both are enabled by default. If the corresponding binary is not found, BeadSpec 
 |---|---|
 | Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off by default. See [MCP server](/guide/mcp-server) |
 
-## Agent environments
+## Agents & Environments
 
-**Agents & Environments → Agent environments** has a guide for T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber. **I use this** is off for each at first. See [Agent environments](/guide/agent-environments).
+**Coding agents** sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with your issues and plans. See [Coding agents](/guide/coding-agents).
+
+**Agent environments** has a guide for T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber. **I use this** is off for each at first. See [Agent environments](/guide/agent-environments).
 
 ## Binary Paths
 
