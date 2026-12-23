@@ -9,6 +9,7 @@ use crate::commands::external::CommandOutput;
 use crate::commands::read::{issue_labels, string_field};
 use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::pool::ProjectRegistry;
+use crate::openspec_tasks::TaskDifference;
 use crate::settings::AppSettings;
 use crate::ssh::SshWorkspace;
 use serde_json::Value;
@@ -81,6 +82,8 @@ pub struct SyncReport {
     pub lines_already_correct: u32,
     pub issues_unmatched: u32,
     pub errors: Vec<String>,
+    /// Where `tasks.md` and Beads disagree and a person has to decide.
+    pub differences: Vec<TaskDifference>,
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -675,7 +678,7 @@ pub async fn import_change_to_beads(
     import_open_spec_tasks(&source, &change).await
 }
 
-async fn import_open_spec_tasks(
+pub(crate) async fn import_open_spec_tasks(
     source: &BeadsDataSource,
     change: &str,
 ) -> Result<CommandOutput, String> {
@@ -819,6 +822,7 @@ pub async fn reconcile_tasks_checkboxes(
         lines_already_correct: 0_u32,
         issues_unmatched: 0_u32,
         errors: vec![],
+        differences: vec![],
     };
 
     if project_path.starts_with("ssh://") {

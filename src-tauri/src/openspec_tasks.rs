@@ -568,5 +568,7 @@ fn import_epic(change: &str, issues: &[Value]) -> Option<ImportEpic> {
         })
 }
 
+#[cfg(all(test, unix))]
+mod real_tools_tests;
 #[cfg(test)]
 mod tests;
