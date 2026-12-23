@@ -3,13 +3,13 @@ import { listen } from '@tauri-apps/api/event'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { listRecentEvents } from '../../ipc'
 import type { ActivityEvent } from '../../bindings'
-import { activityChannel, appendActivityEvent } from './activityCache'
+import { ACTIVITY_LIMIT, activityChannel, appendActivityEvent } from './activityCache'
 
 export function useActivityStream(project: string | null | undefined) {
   const queryClient = useQueryClient()
   const query = useQuery({
     queryKey: ['activity-feed', project],
-    queryFn: () => listRecentEvents(project!, 500),
+    queryFn: () => listRecentEvents(project!, ACTIVITY_LIMIT),
     enabled: !!project,
     retry: false,
   })

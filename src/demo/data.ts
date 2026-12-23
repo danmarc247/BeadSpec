@@ -155,6 +155,19 @@ export const EVENTS: ActivityEvent[] = Array.from({ length: 34 }, (_, i) => {
   }
 })
 
+const formula = (name: string, type: string, steps: number, vars: number, description: string, folder = PROJECT_PATH) =>
+  ({ name, type, description, source: `${folder}/.beads/formulas/${name}.formula.toml`, steps, vars })
+/** Printed by `bd formula list --json`. */
+export const FORMULAS = [
+  formula('berth-inspection', 'workflow', 5, 1, 'Inspect a berth, file defects and plan the repairs'),
+  formula('incident-review', 'workflow', 3, 0, 'Timeline, causes and follow-up issues'),
+  formula('release-checklist', 'workflow', 4, 1, 'Tag, build, publish and announce a release'),
+  formula('review-steps', 'expansion', 0, 0, 'Adds a review and a fix step after a step'),
+  formula('season-opening', 'convoy', 6, 2, 'Prepare every pier for the start of the season'),
+  formula('security-gate', 'aspect', 0, 0, 'Asks for a security check before every publish step', '/home/dev'),
+  formula('weekly-triage', 'workflow', 1, 2, 'Sort, label and assign the new issues of a week', '/home/dev'),
+]
+
 export const MEMORY: MemoryEntry[] = Array.from({ length: 14 }, (_, i) => {
   const issue = ['harbor-9k2.2', 'harbor-7qa', 'harbor-4fd'][i % 3]
   const ts = epochHoursAgo(i * 1.4)

@@ -7,14 +7,7 @@ const VIEWS: Array<{ name: string; shows: (page: Page) => Promise<void> }> = [
   { name: 'Focus', shows: page => expect(issueRow(page, 'Cache vessel lookups by MMSI')).toBeVisible() },
   { name: 'Ready', shows: page => expect(issueRow(page, 'Weather provider client with retry and backoff')).toBeVisible() },
   { name: 'Health', shows: page => expect(page.getByRole('heading', { name: 'Beads connection' })).toBeVisible() },
-  {
-    name: 'Activity',
-    shows: async page => {
-      // The default range starts at midnight, so its content depends on the time of day.
-      await page.getByRole('button', { name: 'Week' }).click()
-      await expect(page.getByText('GitNexus index refreshed').first()).toBeVisible()
-    },
-  },
+  { name: 'Activity', shows: page => expect(page.getByText('GitNexus index refreshed').first()).toBeVisible() },
   { name: 'Code flows', shows: page => expect(page.getByText('ImportTides').first()).toBeVisible() },
   {
     name: 'Memory',
