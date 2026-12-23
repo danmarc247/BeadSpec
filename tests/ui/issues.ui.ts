@@ -77,9 +77,9 @@ test.describe('with the default demo open', () => {
   })
 
   test('closed issues and system items can be brought into the list', async ({ page }) => {
-    const total = page.getByRole('button', { name: '27 issues in this project. Clear all filters' })
+    const total = page.getByRole('button', { name: '30 issues in this project. Clear all filters' })
     const search = page.getByPlaceholder('Search…')
-    await page.getByRole('button', { name: 'Closed: 3', exact: true }).click()
+    await page.getByRole('button', { name: 'Closed: 5', exact: true }).click()
     await search.fill('soap')
     await expect(issueRow(page, 'Remove the legacy SOAP endpoint')).toBeVisible()
     await expect(total).toBeVisible()

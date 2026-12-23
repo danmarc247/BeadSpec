@@ -1,0 +1,4 @@
+schema: spec-driven
+
+context: |
+  Harbor is a web application for harbour staff. Clerks and skippers use it on phones and tablets.
