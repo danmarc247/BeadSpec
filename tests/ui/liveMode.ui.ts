@@ -6,7 +6,7 @@ const liveToggle = (page: Page) => liveGroup(page).getByRole('button', { name: /
 const cadenceTrigger = (page: Page) => liveGroup(page).getByRole('button', { name: /^Live refresh interval:/ })
 
 /** Computes WCAG 2.1 contrast ratio between a control's foreground color and its effective background. */
-async function measureContrast(page: Page, locator: ReturnType<Page['locator']>): Promise<number> {
+async function measureContrast(locator: ReturnType<Page['locator']>): Promise<number> {
   return locator.evaluate((el) => {
     const parseColor = (raw: string): [number, number, number, number] => {
       const canvas = document.createElement('canvas')
@@ -69,7 +69,7 @@ for (const theme of THEMES) {
       await expect(liveToggle(page)).toHaveAttribute('aria-pressed', 'false')
 
       // Check resting OFF contrast and minimum 24px hit target.
-      expect(await measureContrast(page, liveToggle(page))).toBeGreaterThanOrEqual(4.5)
+      expect(await measureContrast(liveToggle(page))).toBeGreaterThanOrEqual(4.5)
       const toggleBox = (await liveToggle(page).boundingBox())!
       expect(toggleBox.height).toBeGreaterThanOrEqual(24)
 
@@ -79,8 +79,8 @@ for (const theme of THEMES) {
       await expect(cadenceTrigger(page)).toHaveText('5s')
 
       // Check active ON contrast in this theme.
-      expect(await measureContrast(page, liveToggle(page))).toBeGreaterThanOrEqual(4.5)
-      expect(await measureContrast(page, cadenceTrigger(page))).toBeGreaterThanOrEqual(4.5)
+      expect(await measureContrast(liveToggle(page))).toBeGreaterThanOrEqual(4.5)
+      expect(await measureContrast(cadenceTrigger(page))).toBeGreaterThanOrEqual(4.5)
 
       // Open cadence popover with keyboard, move to 15s, and select.
       await cadenceTrigger(page).focus()
