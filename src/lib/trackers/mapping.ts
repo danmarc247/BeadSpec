@@ -120,7 +120,7 @@ export function countOpen(rows: readonly MappingRow[]): MappingCounts {
 
 export function stateText(state: MappingState, tracker: string): string {
   switch (state) {
-    case 'same': return 'Same on both sides'
+    case 'same': return 'Same'
     case 'differs': return 'Different'
     case 'not_compared': return 'Linked, not compared'
     case 'not_found': return `Not found in ${tracker}`

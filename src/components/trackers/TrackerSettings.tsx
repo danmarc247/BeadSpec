@@ -4,6 +4,7 @@ import { forgetReading } from '../../stores/trackerReadings'
 import { useTrackerSettingsStore } from '../../stores/trackerSettings'
 import { Button } from '../ui/Button'
 import { ConnectionForm } from './ConnectionForm'
+import { GuideButton } from './GuideButton'
 import { useTrackerSetup } from './setupStore'
 import { TrackerPicker } from './TrackerPicker'
 
@@ -26,7 +27,10 @@ export function TrackerSettings() {
     <div className="flex flex-col gap-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <TrackerPicker value={settings.tracker} onChange={tracker => update(project, { tracker })} />
-        <Button size="sm" onClick={() => openSetup(true)}>Set up step by step</Button>
+        <div className="flex gap-2">
+          <GuideButton size="sm" />
+          <Button size="sm" onClick={() => openSetup(true)}>Set up step by step</Button>
+        </div>
       </div>
       {facts ? (
         <>

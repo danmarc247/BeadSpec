@@ -50,6 +50,14 @@ const openSettings = async (page: Page, section: string) => {
   await expect(dialog(page).getByRole('heading', { name: section, exact: true })).toBeVisible()
 }
 
+const openTrackerGuide = async (page: Page, tracker: string) => {
+  await openSettings(page, 'Task source')
+  await page.getByRole('button', { name: 'Open the guide' }).click()
+  const guide = page.getByRole('dialog', { name: 'Connect an issue tracker' })
+  await guide.getByRole('tab', { name: tracker }).click()
+  return guide
+}
+
 const openCodingAgents = async (page: Page) => {
   await loaded(page)
   await page.keyboard.press('ControlOrMeta+k')
@@ -944,6 +952,39 @@ const DIALOGS: Stop[] = [
       await expect(dialog(page).getByLabel('Project key')).toBeVisible()
     },
   },
+  {
+    name: 'tracker-form-own-server',
+    query: { tracker: 'gitlab', trackerState: 'no-token' },
+    prepare: async page => {
+      await openView(page, 'GitLab')
+      await page.getByRole('button', { name: 'Setup', exact: true }).click()
+      await expect(dialog(page).getByLabel('Address', { exact: true })).toBeVisible()
+    },
+  },
+  {
+    name: 'tracker-guide-cloud',
+    query: { tracker: 'none' },
+    prepare: async page => { await openTrackerGuide(page, 'Jira') },
+  },
+  {
+    name: 'tracker-guide-own-server',
+    query: { tracker: 'none' },
+    prepare: async page => {
+      const guide = await openTrackerGuide(page, 'GitLab')
+      await guide.getByRole('radio', { name: /^Self-managed or Dedicated/ }).check({ force: true })
+      await guide.getByLabel('Address of your GitLab').fill('https://company.example/gitlab')
+    },
+  },
+  ...['Keep the token for the next start', 'Errors and how to fix them', 'Copy issues with bd'].map((title, index) => ({
+    name: `tracker-guide-${['token', 'errors', 'copy'][index]}`,
+    query: { tracker: 'none' },
+    prepare: async (page: Page) => {
+      const guide = await openTrackerGuide(page, 'GitHub')
+      const part = guide.getByText(title, { exact: true })
+      await part.click()
+      await part.evaluate(element => element.scrollIntoView({ block: 'start' }))
+    },
+  })),
   {
     name: 'coding-agents-install',
     prepare: async page => {

@@ -19,9 +19,9 @@ const STATE_ICONS: Record<MappingState, IconName> = {
 
 export function MappingStateLabel({ state, facts, className }: { state: MappingState; facts: TrackerFacts; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5', className)}>
+    <span className={cn('inline-flex min-w-0 items-center gap-1.5', className)}>
       <Icon name={STATE_ICONS[state]} size="sm" className={cn('shrink-0', state === 'differs' ? 'text-(--color-info)' : 'text-(--color-fg-subtle)')} />
-      {stateText(state, facts.name)}
+      <span className="truncate">{stateText(state, facts.name)}</span>
     </span>
   )
 }

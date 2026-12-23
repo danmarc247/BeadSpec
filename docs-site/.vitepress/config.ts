@@ -56,6 +56,7 @@ export default defineConfig({
         items: [
           { text: 'Integrations Overview', link: '/guide/integrations' },
           { text: 'Issue Trackers', link: '/guide/features/issue-trackers' },
+          { text: 'Connect an Issue Tracker', link: '/guide/features/connect-issue-tracker' },
           { text: 'Gas City', link: '/guide/features/gas-city' },
           { text: 'OpenSpec Browser', link: '/guide/features/openspec-browser' },
           { text: 'Ruflo Memory', link: '/guide/features/ruflo-memory' },

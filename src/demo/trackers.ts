@@ -21,7 +21,7 @@ export const TRACKER_LINKS: TrackerLink<SeedIssue>[] = trackerLinks(TRACKERS, lo
 
 const ADDRESSES: Record<TrackerKind, { address: string; account: string; variable: string }> = {
   linear: { address: 'https://api.linear.app', account: '', variable: 'LINEAR_API_KEY' },
-  jira: { address: 'https://harbor.jira.example', account: 'maya@harbor.example', variable: 'JIRA_API_TOKEN' },
+  jira: { address: 'https://harbor.jira.example', account: '', variable: 'JIRA_API_TOKEN' },
   github: { address: 'https://github.example', account: '', variable: 'GITHUB_TOKEN' },
   gitlab: { address: 'https://gitlab.example', account: '', variable: 'GITLAB_TOKEN' },
 }

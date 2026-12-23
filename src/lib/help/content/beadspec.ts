@@ -132,12 +132,20 @@ Doctor needs a project that uses a Dolt server. For a project with an embedded d
       id: 'beadspec.tracker',
       kind: 'explain',
       title: 'Issues in Linear, Jira, GitHub or GitLab',
-      text: `Shows which bead belongs to which issue in the tracker of your team, what is missing on either side, and what differs. It is optional: switch on **Issue tracker** in Settings > Task source. **None** is a full choice.
+      text: `Shows which bead belongs to which issue in the tracker of your team, what is missing on either side, and what differs. It is optional: switch on **Issue tracker** in Settings > Task source. Projects without a tracker lose nothing.
 
-BeadSpec only reads. It asks the tracker when you select **Read**, never by itself, and it changes neither beads nor issues.
+BeadSpec only reads. It contacts the tracker when you select **Read**, and changes neither beads nor issues. Copying issues is done with \`bd\` in a terminal.
 
-It needs a token that may read issues. BeadSpec keeps the token in memory until you close the app and never saves it.`,
-      keywords: ['linear', 'jira', 'github', 'gitlab', 'mapping', 'external', 'token', 'sync'],
+These can be connected:
+- Linear
+- Jira Cloud and Jira Data Center
+- GitHub.com, GitHub with data residency (ghe.com) and GitHub Enterprise Server
+- GitLab.com, GitLab Dedicated and self-managed GitLab
+
+The guide has the steps for each: creating the token, the address to enter, keeping the token, copying issues, and the causes of errors such as 401, 403, 404 or a refused certificate.`,
+      keywords: ['linear', 'jira', 'github', 'gitlab', 'mapping', 'external', 'token', 'sync', 'connect', 'integration', 'self-hosted', 'self-managed', 'enterprise', 'data center', 'on premises', '401', '403', '404', 'certificate', 'proxy', 'sso', 'api key'],
+      opens: 'tracker-guide',
+      source: { label: 'Connect an issue tracker', url: `${GUIDE}/features/connect-issue-tracker` },
     },
     {
       id: 'beadspec.memory',

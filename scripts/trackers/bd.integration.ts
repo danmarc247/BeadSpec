@@ -5,10 +5,11 @@ import { join, relative } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { SeedIssue } from '../../test-data/seed.ts'
+import { guideVariant, type VariantId } from '../../src/lib/trackers/guide/index.ts'
 import { createTestData, isolatedEnv, removeTestData, type TestData } from '../test-data/create.ts'
 import { findProgram } from '../test-data/tools.ts'
-import { connect, guardedEnv, linkBeads, runBd, runTracker, startNetworkGuard, type BdProject, type BdResult, type NetworkGuard } from './bd.ts'
-import { MOCK_TOKEN, TRACKER_IDS, startMock, type TrackerId, type TrackerMock } from './mock.ts'
+import { bdSettings, connect, guardedEnv, linkBeads, runBd, runTracker, startNetworkGuard, type BdProject, type BdResult, type NetworkGuard } from './bd.ts'
+import { MOCK_TOKEN, TRACKER_IDS, startMock, type MockOptions, type TrackerId, type TrackerMock } from './mock.ts'
 
 // vitest.integration.config.ts explains a skipped run, and refuses one in CI.
 const hasBd = findProgram('bd') !== null
@@ -424,6 +425,58 @@ describe.skipIf(!hasBd)('bd github with GitHub Enterprise', () => {
     for (const pushes of [1, 2]) {
       expect((await project.push([OPEN_BEAD])).code).toBe(0)
       expect(harness.mock.issues()).toHaveLength(count + pushes)
+    }
+  })
+})
+
+// The guide in the app and on the website gives people these commands.
+describe.skipIf(!hasBd)('the commands of the guide', () => {
+  const account = 'maya@harbor.example'
+  const cases: { name: string; id: TrackerId; variant: VariantId; project: string; options: MockOptions; canPush: boolean }[] = [
+    { name: 'Linear', id: 'linear', variant: 'cloud', project: 'HAR', options: {}, canPush: true },
+    { name: 'Jira Cloud', id: 'jira', variant: 'cloud', project: 'HRB', options: {}, canPush: true },
+    { name: 'Jira Data Center in a folder', id: 'jira', variant: 'server', project: 'HRB', options: { dataCenter: true, folder: '/jira' }, canPush: true },
+    { name: 'GitHub Enterprise Server', id: 'github', variant: 'server', project: 'harbor-example/harbor', options: { enterprise: true, folder: '/api/v3' }, canPush: false },
+    { name: 'GitLab in a folder, with a subgroup', id: 'gitlab', variant: 'server', project: 'harbor-example/apps/harbor', options: { folder: '/gitlab', project: 'harbor-example/apps/harbor' }, canPush: true },
+  ]
+
+  it.each(cases)('work with $name', async ({ id, variant, project, options, canPush }) => {
+    const data = createTestData()
+    const mock = await startMock(id, options)
+    try {
+      const target: BdProject = { ...data, guard }
+      const { commands, variables } = guideVariant(id, variant).copy({ address: mock.endpoint.replace(/\/api\/v3$/, ''), project, account })
+      const extra = Object.fromEntries(variables.map(({ name, value }) => [name, value ?? MOCK_TOKEN]))
+      const bd = async (command: string) => {
+        const args = command.split(' ').slice(1).map(part => part.replace(/^"(.*)"$/, '$1').replace('<bead>', OPEN_BEAD))
+        const result = await runBd(target, args, { extra })
+        expect(result.code, `${command}: ${result.stderr}`).toBe(0)
+        return result
+      }
+      if (id === 'linear') {
+        // Only for the mock server. bd contacts Linear itself without it.
+        await bd(`bd config set linear.api_endpoint ${mock.endpoint}`)
+        extra.LINEAR_API_ENDPOINT = mock.endpoint
+      }
+      const before = JSON.parse((await bd('bd list --all --json --limit 0')).stdout).length
+      const count = mock.issues().length
+      for (const { command, changes } of commands) {
+        const isPush = command.includes('--push')
+        if (isPush && !canPush) continue
+        const team = bdSettings('linear', mock.endpoint).config['linear.team_id']
+        const sent = mock.requests.length
+        await bd(command.replace('00000000-0000-0000-0000-000000000000', team))
+        // The preview of a push reads only Beads.
+        if (command.includes(' sync ') && !(isPush && !changes)) expect(mock.requests.length, command).toBeGreaterThan(sent)
+        expect(mock.issues().length, command).toBe(count + (isPush && changes ? 1 : 0))
+      }
+      const after = JSON.parse((await bd('bd list --all --json --limit 0')).stdout).length
+      expect(after).toBe(before + count)
+      expect(mock.requests.filter(request => (request.status ?? 0) >= 400)).toEqual([])
+      expect(guard.attempts.splice(0)).toEqual([])
+    } finally {
+      await mock.close()
+      removeTestData(data.folder)
     }
   })
 })

@@ -279,6 +279,69 @@ describe('the setup', () => {
   })
 })
 
+describe('own servers', () => {
+  const field = (label: string) => {
+    const element = [...document.querySelectorAll('label')].find(entry => entry.textContent === label)
+    return element ? document.getElementById(element.htmlFor) as HTMLInputElement : null
+  }
+  const choose = (name: string) => click(find('label', new RegExp(`^${name}`)).querySelector('input')!)
+
+  it('asks only for what the chosen server needs', async () => {
+    const { calls } = await open({ tracker: 'jira', place: false })
+    await click(find('button', 'Settings'))
+    await click(find('button', 'Task source'))
+    expect(field('Email address of your account')).not.toBeNull()
+    await type(field('Email address of your account')!, 'maya@harbor.example')
+    await choose('Jira Data Center')
+    expect(field('Email address of your account')).toBeNull()
+    expect((find('button', 'Open your Jira profile') as HTMLButtonElement).disabled).toBe(true)
+    await type(field('Address')!, 'https://company.example/jira')
+    await type(field('Project key')!, 'HRB')
+    expect(find('button', 'Open your Jira profile').title).toBe('https://company.example/jira/secure/ViewProfile.jspa')
+    await click(find('button', 'Save'))
+    expect(calls.filter(call => call.command === 'inspect_tracker_connection').slice(-1)[0].args).toEqual({
+      connection: { kind: 'jira', address: 'https://company.example/jira', project: 'HRB', account: '' },
+    })
+  })
+
+  it('needs no address for the cloud, and brings a saved server back', async () => {
+    await open({ tracker: 'github' })
+    await click(find('button', 'Settings'))
+    await click(find('button', 'Task source'))
+    expect(field('Address')!.value).toBe('https://github.example')
+    await choose('GitHub.com')
+    expect(field('Address')).toBeNull()
+    await choose('GitHub Enterprise Server')
+    expect(field('Address')!.value).toBe('https://github.example')
+  })
+})
+
+describe('the guide', () => {
+  const guide = () => find('[role=dialog]', /Connect an issue tracker/)
+
+  it('opens from the setup, with what is entered there, and leaves the setup as it was', async () => {
+    const { calls } = await open({ tracker: 'gitlab', hash: { view: 'tracker' } })
+    await click(find('button', 'Setup'))
+    await type(document.querySelector<HTMLInputElement>('input[type=password]')!, TOKEN)
+    await click(find('button', 'Open the guide'))
+    expect(guide().textContent).toContain('Address of your GitLab')
+    expect(guide().textContent).toContain('bd config set gitlab.url "https://gitlab.example"')
+    expect(guide().innerHTML).not.toContain(TOKEN)
+    await click(find('button', 'Close', guide()))
+    expect(document.querySelector<HTMLInputElement>('input[type=password]')!.value).toBe(TOKEN)
+    expect(calls.some(call => call.command === 'read_tracker_issues')).toBe(false)
+  })
+
+  it('shows the causes of an error for the kind of server that is connected', async () => {
+    await open({ tracker: 'github', failure: { kind: 'not_found', message: 'GitHub does not find this project.' }, hash: { view: 'tracker' } })
+    await click(find('button', 'Read from GitHub'))
+    await click(find('button', 'Causes and fixes'))
+    const problems = [...guide().querySelectorAll('details')].find(entry => entry.textContent!.startsWith('Errors'))!
+    expect(problems.open).toBe(true)
+    expect(guide().querySelector<HTMLInputElement>('input[value=server]')!.checked).toBe(true)
+  })
+})
+
 it('works in manager mode', async () => {
   await open({
     tracker: 'linear', hash: { view: 'progress' },

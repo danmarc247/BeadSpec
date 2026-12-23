@@ -6,6 +6,7 @@ import { useTrackerInfo } from '../../hooks/useTracker'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { adviceFor, isSetupProblem } from './problem'
+import { openTrackerGuide } from './guideStore'
 import { useTrackerSetup } from './setupStore'
 
 /** Says what was read, from where and when. */
@@ -61,6 +62,7 @@ export function ReadingProblem({ connection }: { connection: TrackerConnection }
           </details>
         )}
       </div>
+      <Button size="sm" onClick={() => openTrackerGuide(connection, connection.kind, true)}>Causes and fixes</Button>
       {isSetupProblem(error) && <Button size="sm" onClick={() => setOpen(true)}>Check the setup</Button>}
     </div>
   )

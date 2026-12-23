@@ -19,6 +19,7 @@ import { ConnectingOverlay } from './components/ConnectingOverlay'
 import { SettingsProvider } from './contexts/SettingsContext'
 import { AddProjectDialog } from './components/projects/AddProjectDialog'
 import { Onboarding } from './components/onboarding/Onboarding'
+import { TrackerGuide } from './components/trackers/TrackerGuide'
 import { TrackerSetup } from './components/trackers/TrackerSetup'
 import { SettingsDialog } from './components/settings/SettingsDialog'
 import { TestDataBadge } from './components/TestDataBadge'
@@ -61,6 +62,7 @@ export default function App() {
             <Onboarding />
             <AddProjectDialog />
             <TrackerSetup />
+            <TrackerGuide />
             <TestDataBadge />
           </DensityProvider>
         </HashStateProvider>

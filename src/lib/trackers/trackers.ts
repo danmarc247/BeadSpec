@@ -9,8 +9,10 @@ export interface TrackerFacts {
   projectExample: string
   /** The usual address. Empty if everyone has their own. */
   address: string
-  /** Which token to create, with no more rights than reading. */
+  /** The rights of the token. The guide has its name. */
   tokenHint: string
+  /** The same name as in `TrackerKind::token_variable`, which decides. */
+  tokenVariable: string
 }
 
 export const TRACKERS: Record<TrackerKind, TrackerFacts> = {
@@ -21,7 +23,8 @@ export const TRACKERS: Record<TrackerKind, TrackerFacts> = {
     projectHint: 'The first part of an issue name: HAR in HAR-42.',
     projectExample: 'HAR',
     address: 'https://api.linear.app',
-    tokenHint: 'A personal API key. Give it the Read permission only.',
+    tokenHint: 'Give it the permission Read only.',
+    tokenVariable: 'LINEAR_API_KEY',
   },
   jira: {
     kind: 'jira',
@@ -30,7 +33,8 @@ export const TRACKERS: Record<TrackerKind, TrackerFacts> = {
     projectHint: 'The first part of an issue name: HRB in HRB-101.',
     projectExample: 'HRB',
     address: '',
-    tokenHint: 'An API token of your account, without scopes. For Jira Data Center: a personal access token.',
+    tokenHint: 'It can do everything that your account can do.',
+    tokenVariable: 'JIRA_API_TOKEN',
   },
   github: {
     kind: 'github',
@@ -39,16 +43,18 @@ export const TRACKERS: Record<TrackerKind, TrackerFacts> = {
     projectHint: 'Owner and name, as in the web address.',
     projectExample: 'owner/name',
     address: 'https://api.github.com',
-    tokenHint: 'A fine-grained token for this project. It needs Issues: Read-only.',
+    tokenHint: 'It needs Issues: Read-only for this repository.',
+    tokenVariable: 'GITHUB_TOKEN',
   },
   gitlab: {
     kind: 'gitlab',
     name: 'GitLab',
     projectLabel: 'Project',
-    projectHint: 'Group and name, as in the web address.',
+    projectHint: 'Group, subgroups and name, as in the web address.',
     projectExample: 'group/name',
     address: 'https://gitlab.com',
-    tokenHint: 'A project or personal access token with the scope read_api.',
+    tokenHint: 'It needs the scope read_api. A project access token works too.',
+    tokenVariable: 'GITLAB_TOKEN',
   },
 }
 

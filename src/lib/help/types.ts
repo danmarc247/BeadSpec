@@ -31,7 +31,7 @@ export interface HelpTopic {
   readonly related?: readonly string[]
   readonly shortcuts?: readonly ShortcutId[]
   /** A button that starts what the text describes. */
-  readonly opens?: 'setup' | 'add-project'
+  readonly opens?: 'setup' | 'add-project' | 'tracker-guide'
   /** Shown to developers only. */
   readonly commands?: readonly HelpCommand[]
   /** The official page. Defaults to the source of the product. */

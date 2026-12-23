@@ -98,8 +98,8 @@ function Row({ row: { key, issue, bead, state, differences }, facts }: { row: Ma
           : <span className="text-(--color-fg-muted)">–<span className="sr-only">No bead</span></span>}
       </span>
       <span className="flex min-w-0 items-center gap-2 text-xs text-(--color-fg-muted)">
-        {key && issue && <span className="font-mono">{key}</span>}
-        <MappingStateLabel state={state} facts={facts} className="truncate" />
+        {key && issue && <span className="shrink-0 font-mono">{key}</span>}
+        <MappingStateLabel state={state} facts={facts} />
         {differences.length > 0 && <span className="truncate">({differences.map(({ field }) => (field === 'state' ? 'status' : field)).join(', ')})</span>}
       </span>
       <span className="truncate font-mono text-xs text-(--color-fg-muted)">{bead?.id}</span>

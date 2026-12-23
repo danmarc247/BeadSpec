@@ -94,6 +94,7 @@ test('the setup leads to the mapping', async ({ page, openDemo }) => {
   await dialog.getByRole('button', { name: 'Continue' }).click()
   await dialog.getByLabel('Address', { exact: true }).fill('harbor.jira.example')
   await dialog.getByLabel('Project key').fill('HRB')
+  await dialog.getByLabel('Email address of your account').fill('maya@harbor.example')
   await dialog.getByRole('button', { name: 'Continue' }).click()
   await expect(dialog.getByRole('alert')).toContainText('must start with https://')
   await dialog.getByLabel('Address', { exact: true }).fill('https://harbor.jira.example')
@@ -107,6 +108,23 @@ test('the setup leads to the mapping', async ({ page, openDemo }) => {
   expect(saved).not.toContain('not-a-real-token')
 })
 
+test('the result of a comparison is not cut off in the narrow column', async ({ page, openDemo }) => {
+  // As wide as the sample project in Learn, in a window of 1600 pixels
+  await page.setViewportSize({ width: 1100, height: 900 })
+  await openDemo({ tracker: 'jira' })
+  await openView(page, 'Jira')
+  await page.getByRole('button', { name: 'Read from Jira' }).click()
+  const same = list(page).getByRole('button', { name: /HRB-102/ }).getByText('Same', { exact: true })
+  await expect(same).toBeVisible()
+  expect(await same.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  // Longer results end with an ellipsis if they do not fit.
+  await page.setViewportSize({ width: 520, height: 900 })
+  const cut = await list(page).evaluate(element => [...element.querySelectorAll('span')]
+    .filter(span => span.scrollWidth > span.clientWidth + 1 && getComputedStyle(span).overflow === 'hidden' && (getComputedStyle(span).textOverflow !== 'ellipsis' || getComputedStyle(span).display.includes('flex')))
+    .filter(span => !span.classList.contains('sr-only')).map(span => span.textContent))
+  expect(cut).toEqual([])
+})
+
 test('fits a narrow window', async ({ page, openDemo }) => {
   await page.setViewportSize({ width: 520, height: 800 })
   await openDemo({ tracker: 'linear' })
@@ -117,4 +135,59 @@ test('fits a narrow window', async ({ page, openDemo }) => {
   const overflow = await page.locator('[data-tour="tracker-main"]').evaluate(main =>
     [main, ...main.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > window.innerWidth + 1).length)
   expect(overflow).toBe(0)
+})
+
+test.describe('the guide', () => {
+  const guide = (page: Page) => page.getByRole('dialog', { name: 'Connect an issue tracker' })
+
+  test('shows the steps for the chosen server, with its address in links and commands', async ({ page, openDemo }) => {
+    await openDemo({ tracker: 'none' })
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Task source' }).click()
+    await page.getByRole('button', { name: 'Open the guide' }).click()
+    await guide(page).getByRole('tab', { name: 'GitLab' }).click()
+    await expect(guide(page).getByLabel('Address of your GitLab')).toHaveCount(0)
+    await guide(page).getByRole('radio', { name: /^Self-managed or Dedicated/ }).check({ force: true })
+
+    const token = guide(page).getByRole('button', { name: 'Create the token on your server' })
+    await expect(token).toBeDisabled()
+    await guide(page).getByLabel('Address of your GitLab').fill('https://company.example/gitlab/')
+    await expect(token).toHaveAttribute('title', /^https:\/\/company\.example\/gitlab\/-\/user_settings\/personal_access_tokens\?/)
+    await guide(page).getByText('Copy issues with bd', { exact: true }).click()
+    await expect(guide(page).getByText('bd config set gitlab.url "https://company.example/gitlab"')).toBeVisible()
+    expect(await asked(page)).toEqual([])
+
+    // The settings are still there after the guide.
+    await page.keyboard.press('Escape')
+    await expect(guide(page)).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Open the guide' })).toBeFocused()
+  })
+
+  test('opens from the help and from an error, there with the causes', async ({ page, openDemo }) => {
+    await openDemo({ tracker: 'github', trackerState: 'wrong-token' })
+    await openView(page, 'GitHub')
+    await page.getByRole('button', { name: 'Read from GitHub' }).click()
+    await page.getByRole('button', { name: 'Causes and fixes' }).click()
+    await expect(guide(page).getByText('GitHub does not accept the token')).toBeInViewport()
+    await page.keyboard.press('Escape')
+
+    await page.keyboard.press('F1')
+    const help = page.getByRole('complementary', { name: 'Help' })
+    await expect(help.getByRole('heading', { level: 2, name: 'Issues in Linear, Jira, GitHub or GitLab' })).toBeVisible()
+    await help.getByRole('button', { name: 'Open the guide' }).click()
+    await expect(guide(page).getByRole('tab', { name: 'GitHub' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('fits a narrow window', async ({ page, openDemo }) => {
+    await page.setViewportSize({ width: 480, height: 700 })
+    await openDemo({ tracker: 'gitlab' })
+    await openView(page, 'GitLab')
+    await page.getByRole('button', { name: 'Setup', exact: true }).click()
+    await page.getByRole('button', { name: 'Open the guide' }).click()
+    for (const part of await guide(page).locator('summary').all()) await part.click()
+    // Commands may scroll inside their own box.
+    const outside = await guide(page).evaluate(dialog => [...dialog.querySelectorAll('p, li, h3, summary, input, button, label, table')]
+      .filter(el => !el.closest('pre') && el.getBoundingClientRect().right > window.innerWidth + 1).map(el => el.outerHTML.slice(0, 120)))
+    expect(outside).toEqual([])
+  })
 })
