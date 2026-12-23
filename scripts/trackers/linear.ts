@@ -18,6 +18,9 @@ export function linearApi({ store, origin, pageSize }: ApiContext): TrackerApi {
   })
   const data = (body: unknown): Reply => ({ status: 200, body: { data: body } })
 
+  // bd only recognises addresses that contain "linear.app/" and "/issue/".
+  const webUrl = (issue: MockIssue) => `${origin}/linear.app/harbor/issue/${identifier(issue)}`
+
   function node(issue: MockIssue) {
     const person = issue.assignee ? store.people[issue.assignee] : null
     const parent = store.all().find(other => other.children.includes(issue.number))
@@ -26,8 +29,7 @@ export function linearApi({ store, origin, pageSize }: ApiContext): TrackerApi {
       identifier: identifier(issue),
       title: issue.title,
       description: issue.description,
-      // bd only recognises addresses that contain "linear.app/" and "/issue/".
-      url: `${origin}/linear.app/harbor/issue/${identifier(issue)}/${issue.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      url: `${webUrl(issue)}/${issue.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
       // Linear counts from 1 (urgent) to 4 (low). 0 is "no priority".
       priority: issue.priority === 4 ? 0 : issue.priority + 1,
       state: stateNodes.find(state => state.name === issue.state),
@@ -88,6 +90,7 @@ export function linearApi({ store, origin, pageSize }: ApiContext): TrackerApi {
 
   return {
     endpoint: `${origin}/graphql`,
+    webUrl,
     // Personal API keys are sent without "Bearer".
     credential: headers => (headers.authorization && !headers.authorization.includes(' ') ? headers.authorization : null),
     error,

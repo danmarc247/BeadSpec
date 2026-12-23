@@ -41,6 +41,8 @@ export interface TrackerMock {
   issues: () => MockIssue[]
   /** The issue of a bead in the sample project. */
   issueOf: (bead: string) => MockIssue
+  /** Web address of an issue, in the form that bd stores in a bead. */
+  urlOf: (number: number) => string
   /** Changes an issue as if somebody did it in the tracker. */
   edit: (number: number, fields: IssueFields) => MockIssue
   /** Makes the next `times` requests fail, or all until `reset`. */
@@ -55,6 +57,8 @@ export interface MockOptions {
   port?: number
   /** Largest page the server returns, to test paging with few issues. */
   pageSize?: number
+  /** GitHub Enterprise: web addresses do not contain "github.com". */
+  enterprise?: boolean
   /** The time that counts as now for the sample issues. */
   now?: number
 }
@@ -87,7 +91,7 @@ function faultReply(fault: Exclude<Fault, 'timeout' | 'malformed'>, api: Tracker
 }
 
 /** Starts a local server that behaves like one tracker, with the issues of the Harbor sample project. */
-export async function startMock(id: TrackerId, { port = 0, pageSize = 100, now }: MockOptions = {}): Promise<TrackerMock> {
+export async function startMock(id: TrackerId, { port = 0, pageSize = 100, enterprise = false, now }: MockOptions = {}): Promise<TrackerMock> {
   const store = new IssueStore(id, readTrackers(now))
   const requests: RecordedRequest[] = []
   let fault: { kind: Fault; left: number } | null = null
@@ -114,6 +118,11 @@ export async function startMock(id: TrackerId, { port = 0, pageSize = 100, now }
       const issue = store.all().find(entry => entry.bead === bead)
       if (!issue) throw new Error(`No ${store.tracker.name} issue belongs to ${bead}`)
       return structuredClone(issue)
+    },
+    urlOf(number) {
+      const issue = store.get(number)
+      if (!issue) throw new Error(`The mock has no issue ${number}`)
+      return api.webUrl(issue)
     },
     edit: (number, fields) => structuredClone(store.update(number, fields)),
     close: () => new Promise((done, failed) => {
@@ -172,7 +181,7 @@ export async function startMock(id: TrackerId, { port = 0, pageSize = 100, now }
     server.listen(port, '127.0.0.1', done)
   })
   mock.origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-  api = APIS[id]({ store, origin: mock.origin, pageSize })
+  api = APIS[id]({ store, origin: mock.origin, pageSize, enterprise })
   mock.endpoint = api.endpoint
   return mock
 }

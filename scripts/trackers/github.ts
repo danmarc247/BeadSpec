@@ -4,10 +4,10 @@ import type { MockIssue } from './store.ts'
 const seconds = (iso: string) => iso.replace(/\.\d+Z$/, 'Z')
 
 /** GitHub's REST API: the repository, issues, sub-issues and blocking issues. */
-export function githubApi({ store, origin, pageSize }: ApiContext): TrackerApi {
+export function githubApi({ store, origin, pageSize, enterprise }: ApiContext): TrackerApi {
   const { project } = store.tracker
   // bd only recognises addresses on the host of the API that also contain "github.com".
-  const web = `${origin}/github.com/${project.key}`
+  const web = `${origin}${enterprise ? '' : '/github.com'}/${project.key}`
   const [owner, name] = project.key.split('/')
   const repository = {
     id: Number(project.id), name, full_name: project.key, private: false, html_url: web, default_branch: 'main',
@@ -17,6 +17,7 @@ export function githubApi({ store, origin, pageSize }: ApiContext): TrackerApi {
   const label = (text: string) => ({ id: 500 + store.tracker.labels.indexOf(text), name: text, color: 'ededed' })
   const error = (status: number, message: string): Reply => ({ status, body: { message, status: String(status) } })
 
+  const webUrl = (issue: MockIssue) => `${web}/issues/${issue.number}`
   const node = (issue: MockIssue) => ({
     id: issue.id,
     number: issue.number,
@@ -28,7 +29,7 @@ export function githubApi({ store, origin, pageSize }: ApiContext): TrackerApi {
     assignees: issue.assignee ? [user(issue.assignee)] : [],
     user: user('maya'),
     comments: issue.comments?.length ?? 0,
-    html_url: `${web}/issues/${issue.number}`,
+    html_url: webUrl(issue),
     locked: false,
     created_at: seconds(issue.createdAt),
     updated_at: seconds(issue.updatedAt),
@@ -68,6 +69,7 @@ export function githubApi({ store, origin, pageSize }: ApiContext): TrackerApi {
 
   return {
     endpoint: origin,
+    webUrl,
     credential: bearer,
     error,
     isWrite: ({ method }) => method !== 'GET',

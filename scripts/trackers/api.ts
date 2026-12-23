@@ -1,5 +1,5 @@
 import type { IncomingHttpHeaders } from 'node:http'
-import type { IssueStore } from './store.ts'
+import type { IssueStore, MockIssue } from './store.ts'
 
 export interface ApiCall {
   method: string
@@ -18,6 +18,8 @@ export interface Reply {
 export interface TrackerApi {
   /** Address to give to bd. */
   endpoint: string
+  /** Web address of an issue, which bd stores in the bead. */
+  webUrl(issue: MockIssue): string
   /** The credential in the request, or null if there is none in the form the service expects. */
   credential(headers: IncomingHttpHeaders): string | null
   handle(call: ApiCall): Reply
@@ -32,6 +34,8 @@ export interface ApiContext {
   origin: string
   /** Largest number of issues on a page, whatever the client asks for. */
   pageSize: number
+  /** GitHub Enterprise: web addresses do not contain "github.com". */
+  enterprise: boolean
 }
 
 /** Values of a JSON object from outside, or an empty object. */

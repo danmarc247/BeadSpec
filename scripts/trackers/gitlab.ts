@@ -19,6 +19,7 @@ export function gitlabApi({ store, origin, pageSize }: ApiContext): TrackerApi {
     id: milestone.id, iid: milestone.iid, project_id: projectId, title: milestone.title, description: milestone.description,
     state: milestone.closed ? 'closed' : 'active', web_url: `${web}/-/milestones/${milestone.iid}`, updated_at: milestone.updatedAt,
   })
+  const webUrl = (issue: MockIssue) => `${web}/-/issues/${issue.number}`
   function node(issue: MockIssue) {
     const milestone = store.allMilestones().find(entry => entry.id === issue.milestone)
     return {
@@ -35,7 +36,7 @@ export function gitlabApi({ store, origin, pageSize }: ApiContext): TrackerApi {
       milestone: milestone ? milestoneNode(milestone) : null,
       type: 'ISSUE',
       confidential: false,
-      web_url: `${web}/-/issues/${issue.number}`,
+      web_url: webUrl(issue),
       created_at: issue.createdAt,
       updated_at: issue.updatedAt,
       closed_at: issue.closedAt ?? null,
@@ -99,6 +100,7 @@ export function gitlabApi({ store, origin, pageSize }: ApiContext): TrackerApi {
 
   return {
     endpoint: origin,
+    webUrl,
     credential: (headers: IncomingHttpHeaders) => asText(headers['private-token']) ?? null,
     error,
     isWrite: ({ method }) => method !== 'GET',

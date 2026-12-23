@@ -101,6 +101,7 @@ export function jiraApi({ store, origin, pageSize }: ApiContext): TrackerApi {
 
   return {
     endpoint: origin,
+    webUrl: issue => `${origin}/browse/${key(issue)}`,
     // Cloud: email and API token. Data Center: a personal access token.
     credential(headers) {
       const basic = /^Basic (.+)$/.exec(headers.authorization ?? '')?.[1]
