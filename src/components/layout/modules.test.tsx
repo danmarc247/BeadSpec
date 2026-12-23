@@ -65,7 +65,7 @@ describe('OpenSpec off', () => {
 })
 
 describe('Gas City off', () => {
-  it.fails('does not look for cities when the project menu opens', async () => {
+  it('does not look for cities when the project menu opens', async () => {
     const app = await open({ modules: { enableGasCity: false } })
     await click(find('button', /^Project: /))
     expect(find('button', '+ Add project…')).toBeTruthy()
@@ -74,7 +74,7 @@ describe('Gas City off', () => {
 })
 
 describe('Git and code views off', () => {
-  it.fails('asks neither git nor GitNexus about an open issue', async () => {
+  it('asks neither git nor GitNexus about an open issue', async () => {
     const app = await open({
       modules: MANAGER,
       handlers: { get_task: () => ({ ...detailOf(ISSUE), description: 'Calls `reserveBerth()` in `BerthService`.' }) },
@@ -84,7 +84,7 @@ describe('Git and code views off', () => {
     expect(matching(app.commands(), /git|symbol/)).toEqual([])
   })
 
-  it.fails('ignores filters and groups by branch, which could not be seen or removed', async () => {
+  it('ignores filters and groups by branch, which could not be seen or removed', async () => {
     const tasks = HARBOR.tasks.map(task => ({ ...task, labels: [...task.labels, 'branch:main'] }))
     const hash = { filters: { branch: ['gone'] }, groupBy: 'label:branch' }
     await open({ modules: MANAGER, tasks, workspace: WORKSPACE, hash })
@@ -95,7 +95,7 @@ describe('Git and code views off', () => {
     expect(rowIds()).toEqual([])
   })
 
-  it.fails('shows reviews without branches and pull requests', async () => {
+  it('shows reviews without branches and pull requests', async () => {
     const review = (kind_raw: string, title: string): ReviewEntry => ({
       key: title, kind: 'CodeReview', kind_raw, branch: 'feat/berths', pr: '12', task_id: null, title, ts_epoch: null, body: '',
     })
@@ -109,7 +109,7 @@ describe('Git and code views off', () => {
     expect(text()).toMatch(/feat\/berths.*PR 12/)
   })
 
-  it.fails('leaves GitNexus events out of Activity', async () => {
+  it('leaves GitNexus events out of Activity', async () => {
     const event = (source: string, summary: string) => ({
       id: summary, ts: new Date().toISOString(), kind: `${source}.update`, source, summary, detail: 'null', correlation_id: null,
     })
@@ -119,7 +119,7 @@ describe('Git and code views off', () => {
     expect(text()).not.toMatch(/Index refreshed|GitNexus/)
   })
 
-  it.fails('does not mention GitNexus in Settings', async () => {
+  it('does not mention GitNexus in Settings', async () => {
     await open({ modules: MANAGER })
     await click(find('button', 'Settings'))
     expect(find('[role=switch]', /Git/).getAttribute('aria-checked')).toBe('false')
@@ -148,13 +148,13 @@ describe('project without Beads', () => {
     expect(matching(app.commands(), /task|issue|bd_|beads|backend/)).toEqual([])
   })
 
-  it.fails('does not offer to import tasks into Beads', async () => {
+  it('does not offer to import tasks into Beads', async () => {
     await open({ handlers })
     expect(text()).toContain('berth-plan')
-    expect(text()).not.toMatch(/import|beads/i)
+    expect(text()).not.toMatch(/import|\bbeads\b/i)
   })
 
-  it.fails('explains in the tray why no task can be added', async () => {
+  it('explains in the tray why no task can be added', async () => {
     await open({ handlers })
     const { emit } = await import('@tauri-apps/api/event')
     await emit('tray_open_popover')
@@ -185,7 +185,7 @@ describe('start', () => {
 })
 
 describe('Settings', () => {
-  it.fails('says that a chosen task source does not sync yet', async () => {
+  it('says that a chosen task source does not sync yet', async () => {
     await open({ modules: { enableUpstreamTracker: true, upstreamTracker: 'linear' } })
     await click(find('button', 'Settings'))
     expect(find('[role=radio]', 'Linear').getAttribute('aria-checked')).toBe('true')
@@ -194,7 +194,7 @@ describe('Settings', () => {
     expect(text()).not.toContain('does not sync with')
   })
 
-  it.fails('does not call it the Developer preset when an older version had OpenSpec off', async () => {
+  it('does not call it the Developer preset when an older version had OpenSpec off', async () => {
     await open({ settings: { features: { openspec: false, ruflo: true } } })
     expect(nav()).not.toContain('OpenSpec')
     await press({ key: ',', ctrlKey: true })

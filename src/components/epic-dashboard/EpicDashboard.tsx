@@ -8,6 +8,7 @@ import { commands, unwrap } from '../../ipc'
 import { claimTask, getEpicReadySnapshot, runOpenspecValidate } from '../../ipc'
 import type { Task } from '../../bindings'
 import { STATUS_PALETTE } from '../../lib/palettes'
+import { isGitContextLabel, useGitViews } from '../../stores/moduleSettings'
 import { labelChipClass, formatLabel } from '../task-list/TaskListItem'
 import { PanelHeader } from '../shared/PanelHeader'
 import { Button } from '../ui/Button'
@@ -146,6 +147,8 @@ function groupChildren(tasks: Task[], readyIds: string[]) {
 
 function EpicTaskRow({ task, paused, project, onClaimed }: { task: Task; paused: boolean; project: string; onClaimed: () => void }) {
   const { openTask } = useOpenTask()
+  const gitViews = useGitViews()
+  const labels = gitViews ? task.labels : task.labels.filter(label => !isGitContextLabel(label))
   const { toast } = useToast()
   const claim = useMutation({
     mutationFn: () => claimTask(project, task.id),
@@ -169,7 +172,7 @@ function EpicTaskRow({ task, paused, project, onClaimed }: { task: Task; paused:
           <span className="truncate text-sm text-(--color-fg)">{task.title}</span>
         </div>
         <div className="mt-1 flex gap-1">
-          {task.labels.slice(0, 3).map(label => <span key={label} className={`rounded px-1.5 py-0.5 text-[10px] ${labelChipClass(label)}`}>{formatLabel(label)}</span>)}
+          {labels.slice(0, 3).map(label => <span key={label} className={`rounded px-1.5 py-0.5 text-[10px] ${labelChipClass(label)}`}>{formatLabel(label)}</span>)}
         </div>
       </Button>
       {task.status === 'open' && !task.assignee && (

@@ -5,8 +5,8 @@ import type { ReadyIssue, Task } from '../bindings'
 import { useAppState } from '../contexts/HashStateContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { buildTaskView, listState } from '../lib/taskView'
-import { useModuleSettingsStore } from '../stores/moduleSettings'
-import { useActiveProject, useProjectCapabilities, useProjectStore, useWorkspaceContext } from './useProject'
+import { isGitContextKey, useGitViews } from '../stores/moduleSettings'
+import { useActiveProject, useHasBeads, useProjectStore, useWorkspaceContext } from './useProject'
 
 const NO_TASKS: Task[] = []
 const NO_READY: ReadyIssue[] = []
@@ -14,8 +14,7 @@ const NO_READY: ReadyIssue[] = []
 /** Every issue of the active project. Filtering happens in lib/taskView, on this one copy. */
 export function useTasks() {
   const project = useActiveProject()
-  const capabilities = useProjectCapabilities()
-  const hasBeads = capabilities === null || capabilities.has_beads
+  const hasBeads = useHasBeads()
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['tasks', project],
     queryFn: () => unwrap(commands.listTasks(project!, null, null, null, null, null)),
@@ -37,8 +36,7 @@ export function useTasks() {
 /** The issues Beads itself reports as ready. */
 function useReadyIssues(enabled: boolean) {
   const project = useActiveProject()
-  const capabilities = useProjectCapabilities()
-  const hasBeads = capabilities === null || capabilities.has_beads
+  const hasBeads = useHasBeads()
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['ready', project],
     queryFn: () => unwrap(commands.listReadyIssues(project!)),
@@ -55,7 +53,7 @@ export function useTaskView() {
   const workspace = useWorkspaceContext()
   const { state } = useAppState()
   const { settings } = useSettings()
-  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
+  const gitViews = useGitViews()
   const mode = state.view === 'ready' || state.view === 'focus' ? state.view : 'all'
   const isReady = mode === 'ready'
 
@@ -65,15 +63,21 @@ export function useTaskView() {
   const { readyIssues } = ready
   const actor = mode === 'focus' ? settings.actor : undefined
 
+  // Filters on branch, worktree and repo wait, unseen, until Git details are shown again.
+  const filters = useMemo(
+    () => gitViews ? state.filters ?? {} : Object.fromEntries(Object.entries(state.filters ?? {}).filter(([key]) => !isGitContextKey(key))),
+    [gitViews, state.filters],
+  )
+
   const view = useMemo(() => buildTaskView({
     tasks: allTasks,
     ready: isReady ? readyIssues.map(r => r.task) : undefined,
     actor,
-    filters: state.filters ?? {},
+    filters,
     scopeLabels: workspace ? [workspace.label_worktree, workspace.label_repo] : [],
-    scopeOn: enableGitCodeViews && state.workspaceScope !== 'off',
+    scopeOn: gitViews && state.workspaceScope !== 'off',
     showSystem: state.systemItems === 'on',
-  }), [allTasks, readyIssues, isReady, actor, workspace, enableGitCodeViews, state.filters, state.workspaceScope, state.systemItems])
+  }), [allTasks, readyIssues, isReady, actor, workspace, gitViews, filters, state.workspaceScope, state.systemItems])
 
   const hasData = all.hasData && (!isReady || ready.hasData)
   const error = all.error ?? (isReady ? ready.error : null)

@@ -5,6 +5,7 @@ import { invalidateSpecs } from '../../hooks/useSpecReview'
 import { commands, unwrap } from '../../ipc'
 import type { ReviewProgress } from '../../lib/openspec/review'
 import { summariseMerge, type MergeSummary } from '../../lib/openspec/specMerge'
+import { useGitViews } from '../../stores/moduleSettings'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Skeleton } from '../ui/Skeleton'
@@ -22,6 +23,7 @@ interface ArchiveDialogProps {
 }
 
 export function ArchiveDialog({ project, change, progress, onClose, onArchived }: ArchiveDialogProps) {
+  const gitViews = useGitViews()
   const client = useQueryClient()
   const { toast } = useToast()
   const [allowUnfinished, setAllowUnfinished] = useState(false)
@@ -100,7 +102,7 @@ export function ArchiveDialog({ project, change, progress, onClose, onArchived }
                 </label>
               )}
               <p className="text-xs text-(--color-fg-subtle)">
-                There is no undo here. If the project is in Git, you can go back to the last commit.
+                There is no undo here.{gitViews && ' If the project is in Git, you can go back to the last commit.'}
               </p>
             </>
           )}

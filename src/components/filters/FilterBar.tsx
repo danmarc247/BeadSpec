@@ -16,6 +16,7 @@ import {
   type FilterDimension,
 } from '../../lib/filterParser'
 import { useAppState } from '../../contexts/HashStateContext'
+import { useGroupConfig } from '../../hooks/useGroupConfig'
 import { useWorkspaceContext } from '../../hooks/useProject'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
@@ -73,10 +74,10 @@ interface GroupByDropdownProps {
 }
 
 function GroupByDropdown({ allTasks, visibleTasks }: GroupByDropdownProps) {
-  const { state, setState } = useAppState()
+  const { setState } = useAppState()
   const [open, setOpen] = useState(false)
 
-  const config = deserializeGroupConfig(state.groupBy)
+  const config = useGroupConfig()
   const isActive = config !== null
 
   // Derive all label-prefix options from allTasks; eligibility from visibleTasks
@@ -322,7 +323,7 @@ export function FilterBar({ view }: FilterBarProps) {
 
   const removeChip = (dim: string, value: string) => toggle(dim, value)
   const clearAll = () => setState({ filters: {}, groupBy: null })
-  const groupByConfig = deserializeGroupConfig(state.groupBy)
+  const groupByConfig = useGroupConfig()
 
   const searchValue = typeof activeFilters.search === 'string' ? activeFilters.search : ''
 

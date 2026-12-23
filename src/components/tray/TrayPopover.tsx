@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { commands, unwrap } from "../../ipc";
 import { IconButton } from "../ui/IconButton";
-import { useActiveProject } from "../../hooks/useProject";
+import { useActiveProject, useHasBeads } from "../../hooks/useProject";
 import { useToast } from "../ui/useToast";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -22,6 +22,7 @@ export function TrayPopover() {
   });
   const [creating, setCreating] = useState(false);
   const project = useActiveProject();
+  const hasBeads = useHasBeads();
   const { toast } = useToast();
 
   // Listen for tray open event from Rust
@@ -86,7 +87,9 @@ export function TrayPopover() {
       )}
 
       {/* Quick create */}
-      <div className="mb-3">
+      {!hasBeads ? (
+        <p className="mb-3 text-sm text-(--color-fg-muted)">This project has no Beads, so tasks cannot be added.</p>
+      ) : <div className="mb-3">
         <input
           value={form.title}
           onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
@@ -116,7 +119,7 @@ export function TrayPopover() {
             {creating ? "…" : "Create"}
           </Button>
         </div>
-      </div>
+      </div>}
 
       <Button
         variant="link"

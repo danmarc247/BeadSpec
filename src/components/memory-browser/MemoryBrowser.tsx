@@ -7,7 +7,8 @@ import { rufloMemoryDelete, rufloMemoryList, rufloMemoryStore } from '../../ipc'
 import type { MemoryEntry, MemoryListResponse } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
 import { buildNamespaceTree } from './namespaceTree'
-import { parseMemoryKey } from './parseMemoryKey'
+import { useGitViews } from '../../stores/moduleSettings'
+import { keyWithoutGit, parseMemoryKey } from './parseMemoryKey'
 import { PanelHeader } from '../shared/PanelHeader'
 import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
@@ -35,14 +36,20 @@ export function MemoryBrowser() {
   useEffect(() => {
     setNamespace(state.memoryNamespace ?? '')
   }, [state.memoryNamespace])
+  const gitViews = useGitViews()
+  const shownKey = (entry: MemoryEntry) => gitViews ? entry.key : keyWithoutGit(entry.key)
+  // Ruflo finds entries by the start of the whole key. Namespaces without their Git parts are matched here.
+  const listed = gitViews ? namespace : ''
   const query = useQuery({
-    queryKey: ['ruflo-memory', 'list', namespace],
-    queryFn: () => rufloMemoryList(namespace || undefined, 500),
+    queryKey: ['ruflo-memory', 'list', listed],
+    queryFn: () => rufloMemoryList(listed || undefined, 500),
     enabled: !!project,
     retry: false,
   })
   const entries = query.data?.entries ?? []
-  const visible = useMemo(() => entries.slice().sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)), [entries])
+  const visible = useMemo(() => entries
+    .filter(({ key }) => gitViews || !namespace || `${keyWithoutGit(key)}|`.startsWith(`${namespace}|`))
+    .sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)), [entries, gitViews, namespace])
 
   if (!project) return (
     <div className="h-full flex flex-col overflow-hidden">
@@ -76,7 +83,7 @@ export function MemoryBrowser() {
           <div className="mb-3 flex items-center justify-between">
             <div className="text-sm font-medium text-(--color-fg)">Namespaces</div>
           </div>
-          <NamespaceTree entries={entries} selected={namespace} onSelect={(ns) => { setNamespace(ns); setState({ memoryNamespace: ns || undefined }) }} />
+          <NamespaceTree keys={entries.map(shownKey)} selected={namespace} onSelect={(ns) => { setNamespace(ns); setState({ memoryNamespace: ns || undefined }) }} />
         </aside>
         <main className="min-w-0 overflow-hidden flex flex-col">
           <div className="flex items-center justify-between border-b border-(--color-border) px-4 py-3">
@@ -109,7 +116,7 @@ export function MemoryBrowser() {
               />
             ) : visible.map(entry => (
               <Button key={entry.key} variant="ghost" size="sm" onClick={() => setSelected(entry)} className="grid h-auto w-full grid-cols-[1fr_80px_140px] gap-3 rounded-none border-0 border-b border-(--color-border) px-4 py-2 text-left hover:bg-(--color-surface)/50">
-                <span className="truncate font-mono text-xs text-(--color-fg-muted)">{entry.key}</span>
+                <span className="truncate font-mono text-xs text-(--color-fg-muted)">{shownKey(entry)}</span>
                 <span className="text-xs text-(--color-fg-subtle)">{(entry.score ?? 0).toFixed(2)}</span>
                 <span className="text-xs text-(--color-fg-subtle)">{entry.ts ? formatAbsolute(entry.ts * 1000, { includeTime: true }) : 'no ts'}</span>
                 <span className="col-span-3 truncate text-xs text-(--color-fg-subtle)">{entry.preview}</span>
@@ -118,17 +125,17 @@ export function MemoryBrowser() {
           </div>
         </main>
       </div>
-      {selected && <MemoryDrawer entry={selected} namespace={namespace} onClose={() => setSelected(null)} />}
+      {selected && <MemoryDrawer entry={selected} shownKey={shownKey(selected)} namespace={listed} onClose={() => setSelected(null)} />}
       {storeOpen && <StoreDialog namespace={namespace} onClose={() => setStoreOpen(false)} />}
     </div>
   )
 }
 
-function NamespaceTree({ entries, selected, onSelect }: { entries: MemoryEntry[]; selected: string; onSelect: (ns: string) => void }) {
-  const tree = buildNamespaceTree(entries)
+function NamespaceTree({ keys, selected, onSelect }: { keys: string[]; selected: string; onSelect: (ns: string) => void }) {
+  const tree = buildNamespaceTree(keys)
   return (
     <div className="space-y-1 overflow-auto">
-      <Button variant="ghost" size="xs" onClick={() => onSelect('')} className={`h-auto w-full justify-start px-2 py-1 text-left ${selected === '' ? 'bg-(--color-surface-hi) text-(--color-fg)' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>All ({entries.length})</Button>
+      <Button variant="ghost" size="xs" onClick={() => onSelect('')} className={`h-auto w-full justify-start px-2 py-1 text-left ${selected === '' ? 'bg-(--color-surface-hi) text-(--color-fg)' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>All ({keys.length})</Button>
       {tree.map(([path, count]) => (
         <Button key={path} variant="ghost" size="xs" onClick={() => onSelect(path)} className={`h-auto w-full justify-start px-2 py-1 text-left font-mono text-[10px] ${selected === path ? 'bg-blue-950/40 text-blue-300' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>
           {path} <span className="text-neutral-700">({count})</span>
@@ -138,11 +145,11 @@ function NamespaceTree({ entries, selected, onSelect }: { entries: MemoryEntry[]
   )
 }
 
-function MemoryDrawer({ entry, namespace, onClose }: { entry: MemoryEntry; namespace: string; onClose: () => void }) {
+function MemoryDrawer({ entry, shownKey, namespace, onClose }: { entry: MemoryEntry; shownKey: string; namespace: string; onClose: () => void }) {
   const { openTask } = useOpenTask()
   const queryClient = useQueryClient()
   const { toast } = useToast()
-  const facets = parseMemoryKey(entry.key)
+  const facets = parseMemoryKey(shownKey)
   const listKey = ['ruflo-memory', 'list', namespace] as const
   const remove = useMutation({
     mutationFn: () => rufloMemoryDelete(entry.key),
@@ -177,7 +184,7 @@ function MemoryDrawer({ entry, namespace, onClose }: { entry: MemoryEntry; names
       <Dialog.Content className="left-auto right-0 top-0 h-full w-96 max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-4">
         <Dialog.Header className="sr-only">Memory entry details</Dialog.Header>
         <Button variant="ghost" size="xs" onClick={onClose} className="mb-4 h-auto border-0 text-(--color-fg-subtle) hover:text-(--color-fg-muted)">Close</Button>
-        <div className="break-all font-mono text-xs text-(--color-fg-muted)">{entry.key}</div>
+        <div className="break-all font-mono text-xs text-(--color-fg-muted)">{shownKey}</div>
         <div className="mt-3 flex flex-wrap gap-1">
           {Object.entries(facets).filter(([k]) => !['raw', 'rest'].includes(k)).map(([k, v]) => v != null && (
             <span key={k} className="rounded bg-(--color-surface-hi) px-1.5 py-0.5 text-[10px] text-(--color-fg-muted)">{k}: {String(v)}</span>

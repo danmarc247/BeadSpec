@@ -43,11 +43,15 @@ export const DEFAULT_MODULE_SETTINGS: PersistedModuleSettings = {
 
 const GIT_CONTEXT_PREFIXES = new Set(['branch', 'worktree', 'repo'])
 
+/** Returns true for the filter and group keys of git-specific context labels. */
+export function isGitContextKey(key: string): boolean {
+  return GIT_CONTEXT_PREFIXES.has(key.toLowerCase())
+}
+
 /** Returns true for git-specific context labels (`branch:*`, `worktree:*`, `repo:*`). */
 export function isGitContextLabel(label: string): boolean {
   const idx = label.indexOf(':')
-  if (idx <= 0) return false
-  return GIT_CONTEXT_PREFIXES.has(label.slice(0, idx).toLowerCase())
+  return idx > 0 && isGitContextKey(label.slice(0, idx))
 }
 
 function isValidTracker(value: unknown): value is UpstreamTracker {
@@ -185,3 +189,6 @@ export function createModuleSettingsStore(storageOverride?: StorageLike | null) 
 }
 
 export const useModuleSettingsStore = createModuleSettingsStore()
+
+/** Whether to show Git, pull request and code details. */
+export const useGitViews = () => useModuleSettingsStore(state => state.enableGitCodeViews)

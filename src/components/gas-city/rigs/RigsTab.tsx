@@ -1,6 +1,7 @@
 import type { CityRigs, RigRow } from '../../../bindings'
 import { useActiveProject } from '../../../hooks/useProject'
 import { cn } from '../../../lib/cn'
+import { useGitViews } from '../../../stores/moduleSettings'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { CitySection, Truncated } from '../shared/CitySection'
@@ -38,6 +39,7 @@ function RigList({ data }: { data: CityRigs }) {
 }
 
 function RigCard({ rig }: { rig: RigRow }) {
+  const gitViews = useGitViews()
   const { isOpen, openProject } = useCityNavigation()
   const open = rig.path !== null && isOpen(rig.path, rig.hq ? null : rig.name)
   const usable = rig.path !== null && rig.exists && rig.has_beads
@@ -59,7 +61,7 @@ function RigCard({ rig }: { rig: RigRow }) {
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
         {!rig.hq && <Fact label="Agents running" value={rig.agents_running === null ? 'Not known' : `${rig.agents_running} of ${rig.agents_total}`} />}
         {rig.prefix && <Fact label="Bead IDs" value={`${rig.prefix}-…`} />}
-        {rig.default_branch && <Fact label="Main branch" value={rig.default_branch} />}
+        {gitViews && rig.default_branch && <Fact label="Main branch" value={rig.default_branch} />}
       </dl>
       {rig.suspended && <Warning icon="Pause">Paused. Agents take no work from it.</Warning>}
       {!rig.exists && <Warning icon="FolderX">The folder is missing. It was moved, deleted, or is on a drive that is not connected.</Warning>}
@@ -88,6 +90,7 @@ function Warning({ icon, children }: { icon: 'Pause' | 'FolderX' | 'CircleHelp' 
 }
 
 function AddRig({ rigs }: { rigs: RigRow[] }) {
+  const gitViews = useGitViews()
   const { city } = useCity()
   const { isOpen } = useCityNavigation()
   const project = useActiveProject()
@@ -98,7 +101,7 @@ function AddRig({ rigs }: { rigs: RigRow[] }) {
     <Panel title={outside ? 'Add the open project to this city' : 'Add another project'} icon="Plus">
       <div className="space-y-2 p-4">
         <CopyCommand command={gcCommand(city.path, 'rig', 'add', folder)} />
-        <p className="text-xs text-(--color-fg-muted)">This changes the project: it sets up Beads there, edits .gitignore and may make a commit.</p>
+        <p className="text-xs text-(--color-fg-muted)">This changes the project: it sets up Beads there{gitViews ? ', edits .gitignore and may make a commit' : ' and may change other project files'}.</p>
       </div>
     </Panel>
   )

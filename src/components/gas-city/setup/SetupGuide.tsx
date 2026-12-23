@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { GasCityList } from '../../../bindings'
 import { useActiveProject } from '../../../hooks/useProject'
 import { cn } from '../../../lib/cn'
+import { useGitViews } from '../../../stores/moduleSettings'
 import { Card } from '../../ui/Card'
 import { Icon } from '../../ui/Icon'
 import { CopyCommand } from '../shared/CopyCommand'
@@ -15,6 +16,7 @@ const EXAMPLE_CITY = '~/my-city'
  * `unsure` means that there may be cities which BeadSpec could not read.
  */
 export function SetupGuide({ gc, unsure }: { gc: GasCityList['gc']; unsure: boolean }) {
+  const gitViews = useGitViews()
   const project = useActiveProject()
   const host = project ? hostOf(project) : null
   const folder = project ? folderOf(project) : '~/path/to/project'
@@ -50,7 +52,7 @@ export function SetupGuide({ gc, unsure }: { gc: GasCityList['gc']; unsure: bool
         </Step>
         <Step number={3} title={<>Add this project as a <Term id="rig">rig</Term></>}>
           <CopyCommand command={gcCommand(EXAMPLE_CITY, 'rig', 'add', folder)} />
-          <p className="mt-1 text-xs text-(--color-fg-muted)">This changes the project: it sets up Beads there, edits .gitignore and may make a commit.</p>
+          <p className="mt-1 text-xs text-(--color-fg-muted)">This changes the project: it sets up Beads there{gitViews ? ', edits .gitignore and may make a commit' : ' and may change other project files'}.</p>
         </Step>
         <Step number={4} title="Start the city">
           <CopyCommand command={shellCommand('gc', 'start', EXAMPLE_CITY)} />

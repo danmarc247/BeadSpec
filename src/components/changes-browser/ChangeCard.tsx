@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
+import { useHasBeads } from '../../hooks/useProject'
 import { formatRelative } from '../../lib/format/date'
 import { STATUS_PALETTE } from '../../lib/palettes'
 import { Tooltip } from '../ui/Tooltip'
@@ -114,6 +115,7 @@ function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
 export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlug }: ChangeCardProps) {
   const { setState } = useAppState()
   const { openTask, openEpic, openDoc } = useOpenTask()
+  const hasBeads = useHasBeads()
   const [showImportModal, setShowImportModal] = useState(false)
 
   const { info: change, tasks: taskState, beads } = summary
@@ -179,7 +181,7 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
                 beads unknown
               </span>
             </Tooltip>
-          ) : (
+          ) : hasBeads && (
             <span className="text-2xs px-1.5 py-0.5 rounded bg-(--color-surface-hi)/60 text-(--color-fg-subtle) flex-shrink-0">
               not imported
             </span>
@@ -241,7 +243,7 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
         </div>
 
         <div className="flex items-center gap-1.5">
-          {!isReadOnly && changeStatus !== 'complete' && beads.state !== 'unknown' && (
+          {hasBeads && !isReadOnly && changeStatus !== 'complete' && beads.state !== 'unknown' && (
             <Button
               variant="ghost"
               size="xs"

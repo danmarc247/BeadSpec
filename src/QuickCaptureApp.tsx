@@ -9,6 +9,7 @@ import type { ActiveProjectChangedPayload } from './hooks/useProject'
 import { Button } from './components/ui/Button'
 import { Icon } from './components/ui/Icon'
 import { DEFAULT_SETTINGS, type AppSettings } from './stores/settingsStore'
+import { isGitContextLabel, readPersistedModuleSettings } from './stores/moduleSettings'
 import { useThemeEffect } from './lib/theme'
 import './index.css'
 
@@ -44,6 +45,9 @@ export default function QuickCaptureApp() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [projectPath, setProjectPath] = useState<string | null>(null)
+  const [hasBeads, setHasBeads] = useState(true)
+  // Another window owns this setting, so it is read again whenever this one is shown.
+  const [gitViews, setGitViews] = useState(() => readPersistedModuleSettings().enableGitCodeViews)
   const [loadingProject, setLoadingProject] = useState(true)
   const inputRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -75,8 +79,12 @@ export default function QuickCaptureApp() {
       }
       setProjectPath(path)
       if (path) {
-        const ctx = await unwrap(commands.getWorkspaceContext(path))
+        const [ctx, beads] = await Promise.all([
+          unwrap(commands.getWorkspaceContext(path)),
+          unwrap(commands.detectProjectCapabilities(path)).then(found => found.has_beads, () => true),
+        ])
         setChips(contextToChips(ctx))
+        setHasBeads(beads)
       } else {
         setChips([])
       }
@@ -111,7 +119,9 @@ export default function QuickCaptureApp() {
 
     // Also listen for future window focus events
     const unlisten = appWindow.onFocusChanged(({ payload: focused }) => {
-      if (focused) focusInput()
+      if (!focused) return
+      setGitViews(readPersistedModuleSettings().enableGitCodeViews)
+      focusInput()
     })
     return () => { unlisten.then(fn => fn()) }
   }, [])
@@ -132,7 +142,7 @@ export default function QuickCaptureApp() {
   }, [appWindow])
 
   const handleSubmit = useCallback(async () => {
-    if (submitting || !projectPath) return
+    if (submitting || !projectPath || !hasBeads) return
     const trimmedTitle = title.trim()
     if (!trimmedTitle) {
       setError('Title required')
@@ -167,7 +177,7 @@ export default function QuickCaptureApp() {
     } finally {
       setSubmitting(false)
     }
-  }, [title, chips, submitting, projectPath, hide])
+  }, [title, chips, submitting, projectPath, hasBeads, hide])
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -181,6 +191,9 @@ export default function QuickCaptureApp() {
     },
     [handleSubmit, hide]
   )
+
+  // The labels are still added: they tell developers where the issue came from.
+  const shownChips = gitViews ? chips : chips.filter(chip => !isGitContextLabel(chip))
 
   const removeChip = (chip: string) => {
     setChips(cs => cs.filter(c => c !== chip))
@@ -217,6 +230,11 @@ export default function QuickCaptureApp() {
           <span className="text-(--color-fg-muted) text-sm font-medium">No active project</span>
           <span className="text-(--color-fg-subtle) text-xs">Open a project in BeadSpec to use Quick Capture.</span>
         </div>
+      ) : !hasBeads ? (
+        <div className="flex flex-col flex-1 items-center justify-center gap-1.5 px-5 py-4 text-center">
+          <span className="text-(--color-fg-muted) text-sm font-medium">This project has no Beads</span>
+          <span className="text-(--color-fg-subtle) text-xs">Quick Capture can only add issues to a project with Beads.</span>
+        </div>
       ) : (
         <div className="flex flex-col gap-3 px-5 py-4 flex-1">
           {/* Title input */}
@@ -245,9 +263,9 @@ export default function QuickCaptureApp() {
           </div>
 
           {/* Label chips */}
-          {chips.length > 0 && (
+          {shownChips.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {chips.map(chip => (
+              {shownChips.map(chip => (
                 <span
                   key={chip}
                   className="flex items-center gap-1 bg-(--color-surface-hi) text-(--color-fg-muted) text-xs px-2 py-0.5 rounded-full border border-(--color-border-strong)"
@@ -283,7 +301,7 @@ export default function QuickCaptureApp() {
         <span className="text-(--color-fg-subtle) text-xs">
           <kbd className="font-sans">Esc</kbd> to cancel
         </span>
-        {projectPath && (
+        {projectPath && hasBeads && (
           <Button
             variant="primary"
             size="sm"

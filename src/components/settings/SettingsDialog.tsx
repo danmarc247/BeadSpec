@@ -4,6 +4,7 @@ import { useSettings } from '../../contexts/SettingsContext'
 import { NotificationPrefsPanel } from '../notifications/NotificationPrefs'
 import type { AppSettings } from '../../stores/settingsStore'
 import {
+  useGitViews,
   useModuleSettingsStore,
   type UpstreamTracker,
 } from '../../stores/moduleSettings'
@@ -129,7 +130,6 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
   const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
   const upstreamTracker = useModuleSettingsStore(s => s.upstreamTracker)
-  const preset = useModuleSettingsStore(s => s.preset)
   const setEnableOpenSpec = useModuleSettingsStore(s => s.setEnableOpenSpec)
   const setEnableGasCity = useModuleSettingsStore(s => s.setEnableGasCity)
   const setEnableGitCodeViews = useModuleSettingsStore(s => s.setEnableGitCodeViews)
@@ -137,6 +137,11 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
   const applyPreset = useModuleSettingsStore(s => s.applyPreset)
 
   const openspecChecked = enableOpenSpec && settings.features.openspec
+  // Both presets switch OpenSpec on, but an older version may have saved it as off.
+  const savedPreset = useModuleSettingsStore(s => s.preset)
+  const preset = openspecChecked ? savedPreset : 'custom'
+
+  const tracker = upstreamTracker === 'none' ? null : UPSTREAM_TRACKER_OPTIONS.find(o => o.value === upstreamTracker)?.label
 
   const handleOpenSpecToggle = (next: boolean) => {
     setEnableOpenSpec(next)
@@ -224,7 +229,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
       />
       <ToggleRow
         label="Git & PR / Code views"
-        description="Show GitNexus Code flows, task Impact tab, Git history, and branch/worktree chips"
+        description="Show code flows, the Impact tab of a task, Git history, pull request reviews, and branch labels"
         checked={enableGitCodeViews}
         onChange={setEnableGitCodeViews}
       />
@@ -234,11 +239,13 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm text-(--color-fg)">Upstream Task Source</span>
           <span className="text-2xs text-(--color-fg-subtle)">
-            {upstreamTracker === 'none' ? 'Local only — zero config' : `Selected: ${UPSTREAM_TRACKER_OPTIONS.find(o => o.value === upstreamTracker)?.label}`}
+            {tracker ? 'Not connected' : 'This project only'}
           </span>
         </div>
         <p className="text-xs text-(--color-fg-subtle)">
-          None always works with zero configuration. Optionally pick an upstream tracker to connect later.
+          {tracker
+            ? `BeadSpec does not sync with ${tracker} yet. Your choice is saved for when it does; until then tasks come from the project itself.`
+            : 'Tasks come from the project itself. Nothing to set up.'}
         </p>
         <div className="flex flex-wrap items-center gap-1.5 pt-1" role="radiogroup" aria-label="Upstream Task Source">
           {UPSTREAM_TRACKER_OPTIONS.map(opt => {
@@ -287,7 +294,10 @@ function FeaturesSection({ settings, updateSettings }: SectionProps) {
 
 const INPUT_CLASS = 'w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-3 py-1.5 text-sm text-(--color-fg) font-mono placeholder:text-(--color-fg-subtle) focus:outline-none focus:border-neutral-500 transition-colors'
 
+const BINARIES = ['bd', 'openspec', 'ruflo', 'gitnexus'] as const
+
 function BinaryPathsSection({ settings, updateSettings }: SectionProps) {
+  const gitViews = useGitViews()
   const { binaryPaths } = settings
   const set = (key: keyof typeof binaryPaths, value: string) =>
     updateSettings({ binaryPaths: { ...binaryPaths, [key]: value } })
@@ -296,7 +306,7 @@ function BinaryPathsSection({ settings, updateSettings }: SectionProps) {
     <div>
       <SectionHeader title="Binary Paths" />
       <div className="px-6 py-4 grid grid-cols-2 gap-4">
-        {(['bd', 'openspec', 'ruflo', 'gitnexus'] as const).map(key => (
+        {(gitViews ? BINARIES : BINARIES.filter(name => name !== 'gitnexus')).map(key => (
           <label key={key} className="flex flex-col gap-1">
             <span className="text-xs text-(--color-fg-muted) font-mono">{key}</span>
             <input

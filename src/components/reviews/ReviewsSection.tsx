@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { listReviews } from '../../ipc'
 import type { ReviewScope } from '../../bindings'
+import { useGitViews } from '../../stores/moduleSettings'
 import { ReviewRow } from './ReviewRow'
 
 function branchFrom(labels: string[]) {
@@ -9,6 +10,7 @@ function branchFrom(labels: string[]) {
 }
 
 export function ReviewsSection({ project, labels }: { project: string; labels: string[] }) {
+  const gitViews = useGitViews()
   const branch = branchFrom(labels)
   const scope: ReviewScope = branch ? { scope: 'Branch', value: branch } : { scope: 'All' }
   const query = useQuery({
@@ -17,12 +19,13 @@ export function ReviewsSection({ project, labels }: { project: string; labels: s
     enabled: !!project,
     retry: false,
   })
-  if (!query.data?.length) return null
+  const reviews = (query.data ?? []).filter(review => gitViews || review.kind_raw !== 'pr-review')
+  if (reviews.length === 0) return null
   return (
     <div className="rounded-lg border border-(--color-border)/60 bg-(--color-surface)/30 p-4">
       <div className="mb-2 text-xs font-medium text-(--color-fg-muted)">Reviews</div>
       <div className="space-y-2">
-        {query.data.map(review => <ReviewRow key={review.key} review={review} />)}
+        {reviews.map(review => <ReviewRow key={review.key} review={review} />)}
       </div>
     </div>
   )
