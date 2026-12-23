@@ -58,7 +58,7 @@ export function buildTaskView(input: TaskViewInput): TaskView {
   const { status, ...otherFilters } = input.filters
   const filters = ready && isDefaultStatusFilter(input.filters) ? otherFilters : { ...otherFilters, status }
 
-  const scopeUsable = scopeLabels.length > 0 && tasks.some(t => hasAllLabels(t, scopeLabels))
+  const scopeUsable = scopeLabels.length > 0 && projectTasks.some(t => hasAllLabels(t, scopeLabels))
   const scopeApplied = scopeOn && scopeUsable
   const candidates = scopeApplied ? viewTasks.filter(t => hasAllLabels(t, scopeLabels)) : viewTasks
   const visible = applyFilters(candidates, filters)

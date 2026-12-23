@@ -173,6 +173,29 @@ describe('counts and filters', () => {
   })
 })
 
+it('drops the selection when another project opens', async () => {
+  const other = { project_path: '/projects/tidepool', project_id: 'p2', name: 'tidepool', prefix: 'tide', compatible: true, schema_message: '' }
+  const harbor = { ...other, project_path: '/projects/harbor', project_id: 'p1', name: 'harbor', prefix: 'harbor' }
+  await renderApp({
+    handlers: {
+      list_projects: () => [harbor, other],
+      connect_project: ({ projectPath }) => projectPath === other.project_path ? other : harbor,
+      list_tasks: ({ projectPath }) => {
+        const tasks = projectPath === other.project_path ? [{ ...HARBOR.tasks[0], id: 'tide-1', status: 'open' }] : HARBOR.tasks
+        return { tasks, total_count: tasks.length }
+      },
+    },
+  })
+  const rows = rowIds()
+  await click(row(rows[0]))
+  await click(row(rows[2]), { shiftKey: true })
+  expect(text()).toContain('3 selected')
+  await click(find('button', /^Project/))
+  await click(find('button', /tidepool/))
+  expect(rowIds()).toEqual(['tide-1'])
+  expect(text()).not.toContain('selected')
+})
+
 describe('rows', () => {
   it('are as high as the density allows', async () => {
     for (const [density, height] of [['compact', '42px'], ['default', '54px'], ['comfortable', '66px']]) {

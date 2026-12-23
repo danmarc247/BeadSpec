@@ -171,7 +171,14 @@ function ReadyNoteRow({ taskId, note }: { taskId: string; note: ReadyNote }) {
 
 function QuickStatusMenu({ onPick, onClose }: { onPick: (status: string) => void; onClose: () => void }) {
   const menuRef = useRef<HTMLDivElement>(null)
-  useEffect(() => { menuRef.current?.querySelector('button')?.focus() }, [])
+  useEffect(() => {
+    const menu = menuRef.current
+    menu?.querySelector('button')?.focus()
+    // Space opened the menu; while it is still held down it must not press the first button.
+    const ignoreRepeat = (event: KeyboardEvent) => { if (event.repeat && event.key === ' ') event.preventDefault() }
+    menu?.addEventListener('keydown', ignoreRepeat)
+    return () => menu?.removeEventListener('keydown', ignoreRepeat)
+  }, [])
 
   return (
     <div
@@ -225,9 +232,10 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
 
   const [sortField, setSortField] = useState<SortField>('priority')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
-  const [lastClickedFlatIdx, setLastClickedFlatIdx] = useState<number | null>(null)
-  const [focusedFlatIdx, setFocusedFlatIdx] = useState<number | null>(null)
-  const [quickStatusFlatIdx, setQuickStatusFlatIdx] = useState<number | null>(null)
+  // Rows are remembered by key, because a refresh can move them while they are in use.
+  const [lastClickedKey, setLastClickedKey] = useState<string | null>(null)
+  const [focusedRow, setFocusedRow] = useState<{ key: string; index: number } | null>(null)
+  const [quickStatusKey, setQuickStatusKey] = useState<string | null>(null)
 
   // Collapse state: Set of collapsed section keys (local, not persisted to URL)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
@@ -262,7 +270,7 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
 
   // Tasks in expanded sections, with their row; index = flatIndex (used for keyboard navigation)
   const visibleTasks = useMemo(
-    () => virtualItems.flatMap((item, row) => item.type === 'task' ? [{ task: item.task, row }] : []),
+    () => virtualItems.flatMap((item, row) => item.type === 'task' ? [{ task: item.task, row, key: rowKey(item) }] : []),
     [virtualItems],
   )
 
@@ -307,20 +315,28 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
   useEffect(() => { rowVirtualizer.measure() }, [density, hasNotes]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Keyboard navigation (skips headers) ──────────────────────────────────────
+  const quickStatusRow = visibleTasks.find(v => v.key === quickStatusKey)?.row
+
   const closeQuickStatus = () => {
-    const row = quickStatusFlatIdx === null ? undefined : visibleTasks[quickStatusFlatIdx]?.row
-    setQuickStatusFlatIdx(null)
+    setQuickStatusKey(null)
     // The menu had the keyboard focus; give it back to its row.
-    parentRef.current?.querySelector<HTMLElement>(`[data-index="${row}"] [data-issue-row]`)?.focus()
+    parentRef.current?.querySelector<HTMLElement>(`[data-index="${quickStatusRow}"] [data-issue-row]`)?.focus()
   }
+
+  // When the highlighted issue leaves the list, the one that took its place is next.
+  const focusedFlatIdx = useMemo(() => {
+    if (focusedRow === null || visibleTasks.length === 0) return null
+    const index = visibleTasks.findIndex(v => v.key === focusedRow.key)
+    return index === -1 ? Math.min(focusedRow.index, visibleTasks.length - 1) : index
+  }, [focusedRow, visibleTasks])
 
   const moveFocus = (step: 1 | -1, preview: boolean) => {
     if (visibleTasks.length === 0) return
     const next = focusedFlatIdx === null
       ? 0
       : Math.max(0, Math.min(focusedFlatIdx + step, visibleTasks.length - 1))
-    setQuickStatusFlatIdx(null)
-    setFocusedFlatIdx(next)
+    setQuickStatusKey(null)
+    setFocusedRow({ key: visibleTasks[next].key, index: next })
     rowVirtualizer.scrollToIndex(visibleTasks[next].row)
     if (preview) openTask(visibleTasks[next].task.id)
   }
@@ -332,8 +348,8 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
   useShortcut('previewNext', () => moveFocus(1, true))
   useShortcut('previewPrevious', () => moveFocus(-1, true))
   useShortcut('pinFocused', () => { if (focused) openTask(focused.task.id, { pin: true }) }, focused !== undefined)
-  useShortcut('quickStatus', () => setQuickStatusFlatIdx(focusedFlatIdx), focused !== undefined)
-  useShortcut('dismiss', closeQuickStatus, quickStatusFlatIdx !== null)
+  useShortcut('quickStatus', () => setQuickStatusKey(focused?.key ?? null), focused !== undefined)
+  useShortcut('dismiss', closeQuickStatus, quickStatusRow !== undefined)
 
   const changeStatus = async (task: Task, status: string) => {
     closeQuickStatus()
@@ -355,17 +371,19 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
 
   // ── Row click: uses flatIndex for shift-click (task 4.6) ──────────────────────
   const handleRowClick = useCallback((task: Task, flatIndex: number, e: React.MouseEvent) => {
-    if (e.shiftKey && lastClickedFlatIdx !== null && onSelectionChange) {
-      const lo = Math.min(flatIndex, lastClickedFlatIdx)
-      const hi = Math.max(flatIndex, lastClickedFlatIdx)
+    const anchor = visibleTasks.findIndex(v => v.key === lastClickedKey)
+    if (e.shiftKey && anchor !== -1 && onSelectionChange) {
+      const lo = Math.min(flatIndex, anchor)
+      const hi = Math.max(flatIndex, anchor)
       const rangeIds = visibleTasks.slice(lo, hi + 1).map(v => v.task.id)
       onSelectionChange([...new Set([...selectedIds, ...rangeIds])])
     } else {
       openTask(task.id)
-      setLastClickedFlatIdx(flatIndex)
-      setFocusedFlatIdx(flatIndex)
+      const { key } = visibleTasks[flatIndex]
+      setLastClickedKey(key)
+      setFocusedRow({ key, index: flatIndex })
     }
-  }, [lastClickedFlatIdx, visibleTasks, selectedIds, onSelectionChange, openTask])
+  }, [lastClickedKey, visibleTasks, selectedIds, onSelectionChange, openTask])
 
   const sortLabel = (field: SortField) => {
     const labels: Record<SortField, string> = {
@@ -478,7 +496,7 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
                         isSelected={selectedIds.includes(item.task.id)}
                         onClick={e => handleRowClick(item.task, item.flatIndex, e)}
                         onDoubleClick={() => openTask(item.task.id, { pin: true })}
-                        onFocus={() => setFocusedFlatIdx(item.flatIndex)}
+                        onFocus={() => setFocusedRow({ key: rowKey(item), index: item.flatIndex })}
                       />
                     </div>
 
@@ -486,7 +504,7 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
                       <ReadyNoteRow taskId={item.task.id} note={readyNotes.get(item.task.id)!} />
                     )}
 
-                    {quickStatusFlatIdx === item.flatIndex && (
+                    {quickStatusRow === virtualRow.index && (
                       <QuickStatusMenu onPick={s => changeStatus(item.task, s)} onClose={closeQuickStatus} />
                     )}
                   </div>

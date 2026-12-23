@@ -14,7 +14,7 @@ export interface OpenTaskOptions {
   from?: string
 }
 
-/** The only way for a component to open an issue, epic dashboard or document. */
+/** How components open an issue, epic dashboard or document, from whichever view they are in. */
 export function useOpenTask() {
   const { state, setState } = useAppState()
   const isWorkView = WORK_VIEWS.has(state.view)

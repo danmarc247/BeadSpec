@@ -42,6 +42,12 @@ describe('workspace scope', () => {
     expect(build({ scopeLabels: ['worktree:emb', 'repo:other'] }).scopeUsable).toBe(false)
   })
 
+  it('is not decided by system items the reader cannot see', () => {
+    const tasks = TASKS.map(t => ({ ...t, labels: t.is_system ? SCOPE : [] }))
+    expect(build({ tasks, scopeLabels: SCOPE }).visible).toHaveLength(12)
+    expect(build({ tasks, scopeLabels: SCOPE, showSystem: true }).visible).toHaveLength(9)
+  })
+
   it('narrows the list and says how many matching issues it hides', () => {
     const view = build({ scopeLabels: SCOPE, filters: { status: ['open'] } })
     expect(ids(view.visible)).toEqual(['harbor-0ws'])

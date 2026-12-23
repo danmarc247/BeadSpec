@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { click, closeApp, find, focus, press, renderApp, row, settle, text, type } from '../../test/app'
+import { HARBOR, click, closeApp, find, focus, press, renderApp, row, rowIds, settle, text, type } from '../../test/app'
 import type { PaneNode } from '../../stores/workspace'
 
 afterEach(closeApp)
@@ -126,6 +126,34 @@ describe('list shortcuts', () => {
     expect(app.calls.find(c => c.command === 'change_task_status')?.args).toMatchObject({ issueId: SECOND })
     expect(text()).toContain(refusal)
     expect(document.querySelector('[aria-label="Change status"]')).toBeNull()
+  })
+
+  it('keeps the highlight and the status menu on their issue when the list changes', async () => {
+    let tasks = HARBOR.tasks
+    const app = await renderApp({
+      handlers: { list_tasks: () => ({ tasks, total_count: tasks.length }), change_task_status: () => null },
+    })
+    await press({ key: 'j', code: 'KeyJ' })
+    await press({ key: 'j', code: 'KeyJ' })
+    await press({ key: ' ', code: 'Space' })
+    // Someone files a more urgent issue, which moves every row down.
+    tasks = [{ ...HARBOR.tasks[0], id: 'harbor-new', title: 'Harbour is on fire', priority: 0, status: 'open' }, ...tasks]
+    await ctrl('r', 'KeyR')
+    expect(rowIds()[0]).toBe('harbor-new')
+    expect(find('[role=group]', 'Change status').parentElement!.contains(row(SECOND))).toBe(true)
+    await click(find('button', 'blocked', find('[role=group]', 'Change status')))
+    expect(app.calls.find(c => c.command === 'change_task_status')?.args).toMatchObject({ issueId: SECOND })
+    await press({ key: 'Enter', code: 'Enter' })
+    expect(app.activeTab()).toBe(SECOND)
+  })
+
+  it('does not pick a status while Space is still held down', async () => {
+    await renderApp()
+    await press({ key: 'j', code: 'KeyJ' })
+    await press({ key: ' ', code: 'Space' })
+    expect(await press({ key: ' ', code: 'Space', repeat: true })).toBe(true)
+    expect(find('[role=group]', 'Change status')).toBeTruthy()
+    expect(await press({ key: ' ', code: 'Space' })).toBe(false)
   })
 
   it('closes the status menu before it clears the selection', async () => {
