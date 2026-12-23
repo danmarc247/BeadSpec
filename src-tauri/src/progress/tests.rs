@@ -408,7 +408,7 @@ fn handles_20000_items_accurately_and_stays_under_500kb() {
             "id": format!("bulk-{i}"),
             "title": format!("Item {i}"),
             "status": status,
-            "priority": (i % 4) as i32,
+            "priority": i % 4,
             "issue_type": "task",
             "labels": [format!("openspec:plan-{plan:03}")],
             "created_at": "2026-11-10T10:00:00Z",

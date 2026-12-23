@@ -179,7 +179,10 @@ async fn journal_following_patches_without_listing_and_reloads_on_gap() {
         dep: None,
         comment: None,
     };
-    let patched = source.absorb_journal(&[rec1.clone()]).await.unwrap();
+    let patched = source
+        .absorb_journal(std::slice::from_ref(&rec1))
+        .await
+        .unwrap();
     assert_eq!(fake.count("list"), 1);
     assert_ne!(patched.revision, initial.revision);
     assert_eq!(patched.get("B-1").unwrap().task.title, "Patched");

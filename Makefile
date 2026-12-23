@@ -7,7 +7,7 @@ ci: ci-rust ci-frontend ci-docs
 ci-rust:
 	rustup update stable
 	cargo +stable fmt --manifest-path src-tauri/Cargo.toml -- --check
-	cargo +stable clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
+	cargo +stable clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 	cargo +stable test --manifest-path src-tauri/Cargo.toml
 
 ci-frontend:
