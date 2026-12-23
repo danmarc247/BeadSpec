@@ -1,0 +1,65 @@
+import type { AppSettings } from '../stores/settingsStore'
+
+/**
+ * URL options of the demo page. docs-site/contributing/testing.md explains them to
+ * contributors; keep both in step.
+ */
+const CHOICES = {
+  scenario: [
+    'default', 'no-project', 'first-run', 'empty', 'unlabelled', 'loading',
+    'connecting', 'error', 'connect-error', 'recovery', 'bd-missing',
+  ],
+  theme: ['dark', 'light', 'system'],
+  density: ['default', 'compact', 'comfortable'],
+  gitnexus: ['fresh', 'stale', 'off'],
+  ruflo: ['on', 'off'],
+  shortcut: ['free', 'taken'],
+  window: ['main', 'quick-capture'],
+} as const
+
+type Choices = { [K in keyof typeof CHOICES]: (typeof CHOICES)[K][number] }
+
+export interface DemoOptions extends Choices {
+  theme: AppSettings['theme']
+  density: AppSettings['density']
+  /** Identity the Focus view filters on. */
+  actor: string
+  /** Extra generated issues. */
+  issues: number
+  /** Extra generated OpenSpec changes. */
+  changes: number
+  /** Milliseconds added to every backend command. */
+  delay: number
+}
+
+export function parseOptions(params: URLSearchParams): DemoOptions {
+  /** The first choice is the default. */
+  function choice<K extends keyof Choices>(name: K): Choices[K] {
+    const allowed: readonly string[] = CHOICES[name]
+    const value = params.get(name) ?? allowed[0]
+    if (!allowed.includes(value)) {
+      throw new Error(`Unknown demo option ${name}=${value}. Use one of: ${allowed.join(', ')}`)
+    }
+    return value as Choices[K]
+  }
+
+  function count(name: string): number {
+    const value = params.get(name) ?? '0'
+    if (!/^\d+$/.test(value)) throw new Error(`Demo option ${name}=${value} must be a whole number`)
+    return Number(value)
+  }
+
+  return {
+    scenario: choice('scenario'),
+    theme: choice('theme'),
+    density: choice('density'),
+    gitnexus: choice('gitnexus'),
+    ruflo: choice('ruflo'),
+    shortcut: choice('shortcut'),
+    window: choice('window'),
+    actor: params.get('actor') ?? 'me',
+    issues: count('issues'),
+    changes: count('changes'),
+    delay: count('delay'),
+  }
+}

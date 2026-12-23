@@ -93,10 +93,9 @@ Filter by branch later: `bd list --label "branch:<name>"`.
 ```bash
 bun install           # Install dependencies
 bun run typecheck     # TypeScript type check (tsc --noEmit)
-bun test              # All tests (Vitest)
-bun run test:unit     # Unit tests only
+bun run test:unit     # Frontend tests (Vitest)
 bun run lint          # ESLint
-bun run lint:fix      # ESLint + auto-fix
+bun run lint --fix    # ESLint + auto-fix
 cargo test            # Rust tests (src-tauri/)
 cargo clippy          # Rust lints
 ```
