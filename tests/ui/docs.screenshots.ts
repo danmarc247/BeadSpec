@@ -175,6 +175,7 @@ const SHOTS: Shot[] = [
     name: 'needs-you',
     prepare: async page => {
       await openView(page, 'Needs you')
+      await page.getByRole('button', { name: /Decide the retention period/ }).click()
       await expect(page.getByRole('group', { name: 'Your choice' })).toBeVisible()
     },
   },
