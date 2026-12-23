@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # macOS runners are slow to get, so macOS runs weekly and on request only.
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -52,7 +56,7 @@ jobs:
       matrix:
         # Apple Silicon runners often have no capacity, so jobs are cancelled before
         # they start. release.yml cross-compiles for Apple Silicon on the same runner.
-        os: [ubuntu-22.04, macos-15-intel, windows-latest]
+        os: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["ubuntu-22.04","windows-latest","macos-15-intel"]' || '["ubuntu-22.04","windows-latest"]') }}
 
     steps:
       - uses: actions/checkout@v6
