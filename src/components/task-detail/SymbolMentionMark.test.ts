@@ -79,6 +79,24 @@ describe('SymbolMentionMark', () => {
     expect(lookup).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps every mark when a name is added while a lookup runs', async () => {
+    const answers: (() => void)[] = []
+    const lookup = vi.fn((names: string[]) => new Promise<(SymbolHit | null)[]>(resolve => {
+      answers.push(() => resolve(names.map(() => hit)))
+    }))
+    open(lookup)
+    await vi.advanceTimersByTimeAsync(300)
+    editor!.commands.insertContentAt(1, 'addedLater ')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(lookup.mock.calls.map(([names]) => names)).toEqual([['useAppState', 'missingName'], ['addedLater']])
+
+    answers[0]()
+    await vi.advanceTimersByTimeAsync(0)
+    answers[1]()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(marked()).toEqual(['addedLater', 'useAppState', 'missingName', 'useAppState'])
+  })
+
   it('leaves the text plain when the lookup fails, and does not remember the failure', async () => {
     const lookup = vi.fn(async (): Promise<(SymbolHit | null)[]> => { throw new Error('not indexed') })
     open(lookup)

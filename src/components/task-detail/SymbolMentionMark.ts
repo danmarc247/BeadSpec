@@ -11,7 +11,8 @@ export const SYMBOL_STOPLIST = new Set([
 
 const CANDIDATE_RE = /`([A-Za-z_][\w]*)`|\b([A-Za-z][A-Za-z0-9]*[a-z][A-Za-z0-9]*[A-Z][A-Za-z0-9]*)\b|\b([A-Za-z]+_[A-Za-z0-9_]+)\b/g
 
-const CACHE_LIMIT = 200
+/** Well above the names in one long description, which would otherwise evict each other. */
+const CACHE_LIMIT = 2000
 
 type CacheEntry = { hit: SymbolHit | null }
 type SymbolMentionState = { decorations: DecorationSet; hitKey: string; hits: Set<string> }
@@ -126,28 +127,24 @@ export const SymbolMentionMark = Extension.create<SymbolMentionOptions>({
     const pending = new Set<string>()
     let timer: ReturnType<typeof setTimeout> | null = null
 
+    /** Mark what is known about the names now in the text. Lookups can overlap, so none knows them all. */
+    const showHits = (view: EditorView) => {
+      const names = extractCandidateSymbols(textFromView(view))
+      dispatchHits(key, view, new Set(names.filter(name => cachedSymbolHit(projectPath, name))))
+    }
+
     const schedule = (view: EditorView) => {
       if (timer) clearTimeout(timer)
       timer = setTimeout(async () => {
-        const candidates = extractCandidateSymbols(textFromView(view))
-        const hits = new Set<string>()
-        const unresolved: string[] = []
-        for (const candidate of candidates) {
-          const cached = readCache(projectPath, candidate)
-          if (cached?.hit) hits.add(candidate)
-          if (!cached && !pending.has(candidate)) unresolved.push(candidate)
-        }
-        dispatchHits(key, view, hits)
+        const names = extractCandidateSymbols(textFromView(view))
+        showHits(view)
+        const unresolved = names.filter(name => !pending.has(name) && !readCache(projectPath, name))
         if (!unresolved.length) return
         unresolved.forEach(name => pending.add(name))
         try {
           const resolved = await lookupSymbols(unresolved)
-          resolved.forEach((hit, index) => {
-            const name = unresolved[index]
-            writeCache(projectPath, name, hit)
-            if (hit) hits.add(name)
-          })
-          if (!view.isDestroyed) dispatchHits(key, view, hits)
+          resolved.forEach((hit, index) => writeCache(projectPath, unresolved[index], hit))
+          if (!view.isDestroyed) showHits(view)
         } catch {
           // Without GitNexus or an index, names stay plain text. The code flows
           // and impact views explain what is missing.
