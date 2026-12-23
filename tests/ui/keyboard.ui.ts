@@ -1,0 +1,58 @@
+import { ISSUE, expect, issueRow, mainNav, test, workspaceTabs } from './demo'
+
+test.beforeEach(async ({ page, openDemo }) => {
+  await openDemo()
+  await expect(issueRow(page, ISSUE.title)).toBeVisible()
+})
+
+test('J, K and Enter open issues from the list', async ({ page }) => {
+  await page.keyboard.press('j')
+  await page.keyboard.press('j')
+  await page.keyboard.press('Enter')
+  await expect(workspaceTabs(page)).toHaveCount(1)
+
+  await page.keyboard.press('k')
+  await page.keyboard.press('Enter')
+  await expect(workspaceTabs(page)).toHaveCount(2)
+})
+
+test('arrow keys preview issues', async ({ page }) => {
+  await page.keyboard.press('ArrowDown')
+  await expect(workspaceTabs(page)).toHaveCount(1)
+  const first = await workspaceTabs(page).innerText()
+  await page.keyboard.press('ArrowDown')
+  await expect(workspaceTabs(page)).not.toHaveText(first)
+  await expect(workspaceTabs(page)).toHaveCount(1)
+})
+
+test('the command palette runs a command and closes on Escape', async ({ page }) => {
+  const palette = page.getByRole('dialog', { name: 'Command palette' })
+
+  await page.keyboard.press('ControlOrMeta+k')
+  await expect(palette.getByRole('textbox')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(palette).toBeHidden()
+
+  await page.keyboard.press('ControlOrMeta+k')
+  await expect(palette.getByRole('textbox')).toBeFocused()
+  await page.keyboard.type('Focus view')
+  await page.keyboard.press('Enter')
+  await expect(palette).toBeHidden()
+  await expect(issueRow(page, 'Cache vessel lookups by MMSI')).toBeVisible()
+  await expect(issueRow(page, ISSUE.title)).toHaveCount(0)
+})
+
+test('views can be reached and opened with Tab and Enter', async ({ page }) => {
+  await mainNav(page).getByRole('button', { name: 'All', exact: true }).focus()
+  await page.keyboard.press('Tab')
+  await expect(mainNav(page).getByRole('button', { name: 'Focus', exact: true })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(issueRow(page, ISSUE.title)).toHaveCount(0)
+})
+
+test('Escape closes settings', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+})
