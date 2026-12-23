@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { openUrl } from '@tauri-apps/plugin-opener'
+import { FactList, IconSteps } from '../../explainer/parts'
 import { Button } from '../../ui/Button'
 import { Icon, type IconName } from '../../ui/Icon'
 import { CitySkyline, type SkylineBuilding } from '../shared/CitySkyline'
@@ -55,27 +56,12 @@ export function AboutTab() {
 
       <section>
         <h3 className="mb-3 text-sm font-semibold">What happens with a task</h3>
-        <ol className="grid gap-x-6 gap-y-4 @sm:grid-cols-2 @lg:grid-cols-4">
-          {STEPS.map(step => (
-            <li key={step.title} className="border-t-2 border-(--color-border-strong) pt-3">
-              <Icon name={step.icon} className="text-(--color-accent)" />
-              <p className="mt-2 text-sm font-medium">{step.title}</p>
-              <p className="mt-1 text-sm text-(--color-fg-muted)">{step.text}</p>
-            </li>
-          ))}
-        </ol>
+        <IconSteps steps={STEPS} />
       </section>
 
       <section>
         <h3 className="mb-2 text-sm font-semibold">Gas City, Beads and OpenSpec</h3>
-        <dl className="divide-y divide-(--color-border) rounded-lg border border-(--color-border) bg-(--color-surface)">
-          {TOOLS.map(tool => (
-            <div key={tool.name} className="grid gap-x-6 px-4 py-3 text-sm @sm:grid-cols-[16rem_minmax(0,1fr)]">
-              <dt><strong className="font-semibold">{tool.name}</strong> {tool.does}</dt>
-              <dd className="text-(--color-fg-muted)">{tool.text}</dd>
-            </div>
-          ))}
-        </dl>
+        <FactList facts={TOOLS} />
         <p className="mt-2 text-xs text-(--color-fg-muted)">Beads and OpenSpec also work without Gas City. Gas City needs Beads, and knows nothing about OpenSpec.</p>
       </section>
 

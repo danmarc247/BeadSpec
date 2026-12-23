@@ -217,6 +217,24 @@ for (const theme of THEMES) {
       ).toEqual([])
     })
 
+    test('renders the help and the GitNexus pages with accessible contrast', async ({ page, openDemo }) => {
+      await openDemo({ theme, gitnexus: 'too-large' })
+      await openView(page, 'Code flows')
+      await page.getByRole('button', { name: 'Index this project' }).click()
+      await expect(page.getByRole('alert')).toBeVisible()
+      const setup = await auditRegionContrast(page, '[data-tour=gitnexus-setup]')
+      await page.getByRole('button', { name: 'What is GitNexus?', exact: true }).click()
+      const about = await auditRegionContrast(page, '[data-tour=gitnexus-about]')
+      await page.keyboard.press('F1')
+      const topic = await auditRegionContrast(page, '[data-tour=help]')
+      await page.getByRole('searchbox', { name: 'Search the help' }).fill('bead')
+      const results = await auditRegionContrast(page, '[data-tour=help]')
+      for (const { checked, failures } of [setup, about, topic, results]) {
+        expect(checked).toBeGreaterThan(5)
+        expect(failures).toEqual([])
+      }
+    })
+
     test('renders shared ViewFilterBar, FilterMenu (resting, active, open), chips, and NoMatches with accessible contrast', async ({
       page,
       openDemo,

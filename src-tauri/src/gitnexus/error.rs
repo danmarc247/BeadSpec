@@ -15,6 +15,10 @@ pub enum GitnexusErrorKind {
     /// This project is already being indexed.
     Busy,
     Timeout,
+    /// This GitNexus lacks a command or option BeadSpec uses.
+    Unsupported,
+    /// Indexing needed more memory than there is.
+    OutOfMemory,
     Other,
 }
 
@@ -33,6 +37,9 @@ pub struct GitnexusError {
     pub kind: GitnexusErrorKind,
     pub message: String,
 }
+
+/// The first version with `analyze --index-only`, which leaves the user's own files alone.
+pub const MIN_VERSION: &str = "1.6.5";
 
 /// Longest raw CLI text shown to the user.
 const MAX_MESSAGE_CHARS: usize = 300;
@@ -99,10 +106,22 @@ impl GitnexusError {
             return Self::other("GitNexus needs Node.js, which was not found on your PATH.");
         }
         if has(&["unknown option", "unknown command"]) {
-            return Self::other(format!(
-                "This GitNexus version does not accept a command BeadSpec uses ({}). BeadSpec was tested with GitNexus 1.6.12.",
-                readable_message(text)
-            ));
+            return Self::new(
+                GitnexusErrorKind::Unsupported,
+                format!(
+                    "This GitNexus version does not accept a command BeadSpec uses ({}). BeadSpec needs GitNexus {MIN_VERSION} or newer.",
+                    readable_message(text)
+                ),
+            );
+        }
+        if has(&["heap out of memory", "array buffer allocation failed"]) {
+            return Self::new(
+                GitnexusErrorKind::OutOfMemory,
+                "GitNexus ran out of memory.",
+            );
+        }
+        if has(&["enospc", "no space left on device"]) {
+            return Self::other("There is not enough free disk space.");
         }
         let message = readable_message(text);
         Self::other(if message.is_empty() {
@@ -183,8 +202,13 @@ mod tests {
             ),
             (
                 include_str!("../../tests/fixtures/gitnexus/stderr-unknown-option-impact.txt"),
-                Other,
+                Unsupported,
             ),
+            (
+                "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory",
+                OutOfMemory,
+            ),
+            ("Error: ENOSPC: no space left on device, write", Other),
             ("Target 'NoSuchSymbolXYZ' not found", NotFound),
             ("Symbol 'NoSuchSymbolXYZ' not found", NotFound),
             ("env: node: No such file or directory", Other),
