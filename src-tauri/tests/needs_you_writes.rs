@@ -40,8 +40,8 @@ fn seen(id: &str, status: &str, assignee: Option<&str>, is_question: bool) -> Se
     }
 }
 async fn change(source: &BeadsDataSource, seen: SeenIssue, change: &IssueChange) -> ChangeOutcome {
-    let today = Local::now().date_naive();
-    let mut results = change_all(source, &[seen], change, today).await.unwrap();
+    let now = Local::now().fixed_offset();
+    let mut results = change_all(source, &[seen], change, now).await.unwrap();
     results.remove(0).outcome
 }
 fn changed(outcome: ChangeOutcome) -> (IssueState, IssueState) {

@@ -32,8 +32,8 @@ impl App<'_> {
         }
     }
     async fn change(&self, id: &str, change: &IssueChange) -> ChangeOutcome {
-        let today = Local::now().date_naive();
-        let mut results = change_all(&self.source, &[self.seen(id)], change, today)
+        let now = Local::now().fixed_offset();
+        let mut results = change_all(&self.source, &[self.seen(id)], change, now)
             .await
             .unwrap();
         results.remove(0).outcome
@@ -103,6 +103,9 @@ fn changes() -> Vec<IssueChange> {
         IssueChange::Release,
         IssueChange::PutOff {
             until: text("2098-02-03"),
+        },
+        IssueChange::PutOff {
+            until: text("2098-02-03T15:04:05.678Z"),
         },
         IssueChange::Close {
             reason: Some(text("Fixed; see \"berth\" $(touch pwned)")),
@@ -186,8 +189,8 @@ async fn somebody_else_was_faster(mode: Mode) {
     // Closed between looking and changing: nothing is written.
     let seen = app.seen(&id);
     project.bd(&["close", &id]);
-    let today = Local::now().date_naive();
-    let results = change_all(&app.source, &[seen], &priority, today).await;
+    let now = Local::now().fixed_offset();
+    let results = change_all(&app.source, &[seen], &priority, now).await;
     let outcome = &results.unwrap()[0].outcome;
     assert!(
         matches!(outcome, ChangeOutcome::Conflict { now: Some(now) } if now.status == "closed")
@@ -304,7 +307,7 @@ async fn many_with_failures(mode: Mode) {
     let change = IssueChange::Status {
         status: text("in_progress"),
     };
-    let results = change_all(&app.source, &seen, &change, Local::now().date_naive())
+    let results = change_all(&app.source, &seen, &change, Local::now().fixed_offset())
         .await
         .unwrap();
     let kinds: Vec<&str> = results
