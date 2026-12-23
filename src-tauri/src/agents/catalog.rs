@@ -133,35 +133,54 @@ impl AgentId {
 
     /// The folder with this agent's settings.
     pub(super) fn config_folder(self, machine: &Machine, facts: &Facts) -> String {
-        let moved = |name: &str| {
-            facts
-                .vars
-                .get(name)
-                .filter(|path| !path.trim().is_empty())
-                .cloned()
-        };
+        let moved = || facts.vars.get(self.folder_variable()?).cloned();
         let home = |rest: &str| machine.join(&facts.home, rest);
         match self {
-            Self::ClaudeCode => moved("CLAUDE_CONFIG_DIR").unwrap_or_else(|| home(".claude")),
-            Self::Codex => moved("CODEX_HOME").unwrap_or_else(|| home(".codex")),
+            Self::ClaudeCode => moved().unwrap_or_else(|| home(".claude")),
+            Self::Codex => moved().unwrap_or_else(|| home(".codex")),
             Self::Opencode => {
-                let base = moved("XDG_CONFIG_HOME").unwrap_or_else(|| home(".config"));
+                let base = moved().unwrap_or_else(|| home(".config"));
                 machine.join(&base, "opencode")
             }
             Self::Antigravity => home(".gemini/config"),
-            Self::Pi => moved("PI_CODING_AGENT_DIR").unwrap_or_else(|| home(".pi/agent")),
+            Self::Pi => moved().unwrap_or_else(|| home(".pi/agent")),
         }
+    }
+
+    /// The variable that moves this agent's settings folder.
+    fn folder_variable(self) -> Option<&'static str> {
+        match self {
+            Self::ClaudeCode => Some("CLAUDE_CONFIG_DIR"),
+            Self::Codex => Some("CODEX_HOME"),
+            Self::Opencode => Some("XDG_CONFIG_HOME"),
+            Self::Antigravity => None,
+            Self::Pi => Some("PI_CODING_AGENT_DIR"),
+        }
+    }
+
+    /// Why the settings folder is not certain. A path that is not complete leads to another
+    /// folder for each place the agent is started in.
+    pub(super) fn unclear_folder(self, machine: &Machine, facts: &Facts) -> Option<String> {
+        let name = self.folder_variable()?;
+        let path = facts.vars.get(name)?;
+        (!machine.is_full_path(path)).then(|| {
+            format!("The variable {name} does not have a full path, so the settings folder is not certain. BeadSpec writes nothing.")
+        })
     }
 
     /// The files that can hold the server entry. The last one is made when there is none.
     pub(super) fn config_files(self, machine: &Machine, facts: &Facts) -> Vec<String> {
         let folder = self.config_folder(machine, facts);
         let names: &[&str] = match self {
-            // Next to the folder, but inside of one that was moved.
+            // Next to the folder, but inside of one that was moved. An older file in the
+            // folder comes first.
             Self::ClaudeCode if !facts.vars.contains_key("CLAUDE_CONFIG_DIR") => {
-                return vec![machine.join(&facts.home, ".claude.json")]
+                return vec![
+                    machine.join(&folder, ".config.json"),
+                    machine.join(&facts.home, ".claude.json"),
+                ]
             }
-            Self::ClaudeCode => &[".claude.json"],
+            Self::ClaudeCode => &[".config.json", ".claude.json"],
             Self::Codex => &["config.toml"],
             Self::Opencode => &["opencode.jsonc", "opencode.json"],
             Self::Antigravity => &["mcp_config.json"],

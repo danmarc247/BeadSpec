@@ -374,6 +374,8 @@ export type AgentPart = {
 	state: AgentPartState,
 	path: string,
 	notes: string[],
+	/**  The person switched it off in the agent's settings. */
+	off: boolean,
 };
 
 export type AgentPartKind = "skill" | "server";

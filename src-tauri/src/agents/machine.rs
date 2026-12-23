@@ -64,6 +64,8 @@ pub enum Content {
 pub struct Snapshot {
     pub content: Content,
     pub writable: bool,
+    /// The path with the folder behind any links, so that one file has one name.
+    pub real: String,
 }
 
 impl Snapshot {
@@ -71,6 +73,7 @@ impl Snapshot {
         Self {
             content: Content::Problem(text.into()),
             writable: false,
+            real: String::new(),
         }
     }
 
@@ -219,6 +222,7 @@ impl Local {
                 return Snapshot {
                     content: Content::Missing,
                     writable: true,
+                    real: String::new(),
                 };
             }
             Err(_) => return Snapshot::problem("cannot be opened"),
@@ -234,6 +238,7 @@ impl Local {
         Snapshot {
             content,
             writable: std::fs::OpenOptions::new().write(true).open(path).is_ok(),
+            real: String::new(),
         }
     }
 
@@ -356,6 +361,18 @@ impl Local {
     }
 }
 
+/// The path with the folder behind any links. The folder does not have to exist.
+fn real_path(path: &Path) -> PathBuf {
+    let folders = path.ancestors().skip(1);
+    let mut found = folders.filter_map(|dir| Some((dir, dunce::canonicalize(dir).ok()?)));
+    match found.next() {
+        Some((dir, real)) => path
+            .strip_prefix(dir)
+            .map_or(path.into(), |rest| real.join(rest)),
+        None => path.into(),
+    }
+}
+
 /// Gives a new file the owner and group of the one it replaces.
 #[cfg(unix)]
 fn keep_owner(new: &Path, old: &std::fs::Metadata) -> Result<(), WriteError> {
@@ -429,6 +446,16 @@ look() {
   elif [ -e "$1" ]; then say 'problem is not a file'
   else say missing
   fi
+}
+# Tells the path with the folder behind any links. The folder does not have to exist.
+place() {
+  folder=${1%/*}
+  rest=/${1##*/}
+  while [ -n "$folder" ] && [ ! -d "$folder" ]; do
+    rest=/${folder##*/}$rest
+    folder=${folder%/*}
+  done
+  if folder=$(cd -P "${folder:-/}" 2>/dev/null && pwd -P); then say "${folder%/}$rest"; else say "$1"; fi
 }
 # Sets $real to the file behind links.
 follow() {
@@ -568,6 +595,7 @@ fn read_answer(answer: &str) -> Snapshot {
         "missing" => Snapshot {
             content: Content::Missing,
             writable: true,
+            real: String::new(),
         },
         "text" | "fixed" => {
             let bytes = base64::engine::general_purpose::STANDARD.decode(rest.trim());
@@ -575,6 +603,7 @@ fn read_answer(answer: &str) -> Snapshot {
                 Some(text) => Snapshot {
                     content: Content::Text(text),
                     writable: kind == "text",
+                    real: String::new(),
                 },
                 None => Snapshot::problem("is not a text file"),
             }
@@ -593,6 +622,13 @@ impl Machine {
                 .to_string_lossy()
                 .into_owned(),
             Self::Shell(_) => format!("{}/{rest}", base.trim_end_matches('/')),
+        }
+    }
+
+    pub fn is_full_path(&self, path: &str) -> bool {
+        match self {
+            Self::Local(_) => Path::new(path).is_absolute(),
+            Self::Shell(_) => path.starts_with('/'),
         }
     }
 
@@ -630,19 +666,33 @@ impl Machine {
         let snapshots: Vec<Snapshot> = match self {
             Self::Local(_) => paths
                 .iter()
-                .map(|path| Local::read(Path::new(path)))
+                .map(|path| {
+                    let path = Path::new(path);
+                    let real = real_path(path).to_string_lossy().into_owned();
+                    Snapshot {
+                        real,
+                        ..Local::read(path)
+                    }
+                })
                 .collect(),
             Self::Shell(shell) => {
-                let lines = paths
-                    .iter()
-                    .map(|path| format!("look {}\n", quote_posix(path)));
+                let lines = paths.iter().map(|path| {
+                    let path = quote_posix(path);
+                    format!("look {path}\nplace {path}\n")
+                });
                 let answers = shell
                     .ask(&lines.collect::<String>(), COMMAND_TIMEOUT)
                     .await?;
-                if answers.len() != paths.len() {
+                if answers.len() != 2 * paths.len() {
                     return Err("The other computer did not answer as expected.".into());
                 }
-                answers.iter().map(|answer| read_answer(answer)).collect()
+                let (answers, _) = answers.as_chunks::<2>();
+                (answers.iter())
+                    .map(|[file, real]| Snapshot {
+                        real: real.clone(),
+                        ..read_answer(file)
+                    })
+                    .collect()
             }
         };
         Ok(paths.iter().cloned().zip(snapshots).collect())
@@ -748,6 +798,9 @@ fn parse_facts(answers: &[String]) -> Facts {
         let (name, value) = rest.split_once(' ').unwrap_or((rest, ""));
         let value = value.trim().to_owned();
         if kind == "var" {
+            if value.is_empty() {
+                continue;
+            }
             facts.vars.insert(name.to_owned(), value);
             continue;
         }

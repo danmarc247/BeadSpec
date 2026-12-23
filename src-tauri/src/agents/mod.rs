@@ -73,6 +73,8 @@ pub struct AgentPart {
     pub state: AgentPartState,
     pub path: String,
     pub notes: Vec<String>,
+    /// The person switched it off in the agent's settings.
+    pub off: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -331,6 +333,18 @@ impl Place {
                 }
             }
         }
+        if let Some(part) = agreed.iter().find(|part| part.stuck) {
+            return Ok(AgentActionResult {
+                agent_id: id,
+                action,
+                outcome: if done > 0 {
+                    AgentActionOutcome::Partly
+                } else {
+                    AgentActionOutcome::Failed
+                },
+                message: format!("{}: {}", part.change.path, part.change.notes.join(" ")),
+            });
+        }
         let agent = id.agent();
         let kept = agreed.iter().any(|part| part.own_version && !replace_own);
         let message = match (action, kept) {
@@ -367,18 +381,36 @@ impl Place {
                 .plan(id, action, replace_own)?
                 .into_iter()
                 .find(|part| part.change.part == agreed.change.part)
-                .filter(|part| part.change == agreed.change)
+                .filter(|part| part.change == agreed.change && part.basis == agreed.basis)
                 .ok_or(MOVED_ON)?;
-            match planned.step.run(&self.machine).await {
-                Err(WriteError::Changed) => {}
-                Err(WriteError::Failed(problem)) => return Err(problem),
-                Ok(()) => {
-                    let mut records = self.store.load()?;
-                    planned.note.write(id, &mut records);
-                    self.store.save(&records)?;
-                    // An exit code is not proof, and neither is a finished write.
-                    let look = self.look(&[id]).await?;
-                    return look.confirm(id, action, &planned);
+            let before = self.store.load()?;
+            let mut after = before.clone();
+            planned.note.write(id, &mut after);
+            // Noted first when something is added, and last when it goes. If BeadSpec stops in
+            // between, it never takes its own entry for the person's.
+            let adds = action != AgentActionKind::Remove && after != before;
+            if adds {
+                self.store.save(&after)?;
+            }
+            let result = planned.step.run(&self.machine).await;
+            if result.is_ok() && !adds && after != before {
+                self.store.save(&after)?;
+            }
+            // An exit code is not proof, and neither is a finished write.
+            let confirmed = match self.look(&[id]).await {
+                Ok(look) => look.confirm(id, action, &planned),
+                Err(problem) => Err(problem),
+            };
+            match result {
+                Ok(()) => return confirmed,
+                Err(error) => {
+                    // A program that was stopped can have made the change all the same.
+                    if adds && confirmed.is_err() {
+                        self.store.save(&before)?;
+                    }
+                    if let WriteError::Failed(problem) = error {
+                        return Err(problem);
+                    }
                 }
             }
         }
@@ -393,7 +425,8 @@ fn describe(
     planned: &[Planned],
 ) -> AgentPlan {
     let changes: Vec<AgentChange> = planned.iter().map(|part| part.change.clone()).collect();
-    let text = serde_json::to_vec(&(id, action, replace_own, &changes)).unwrap_or_default();
+    let basis: Vec<_> = planned.iter().map(|part| &part.basis).collect();
+    let text = serde_json::to_vec(&(id, action, replace_own, &changes, basis)).unwrap_or_default();
     let token = Sha256::digest(&text);
     AgentPlan {
         agent_id: id,

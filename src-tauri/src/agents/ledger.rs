@@ -21,6 +21,7 @@ pub struct SkillRecord {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ServerRecord {
+    pub agent: AgentId,
     /// The name of the entry when it was written.
     pub name: String,
     pub path: String,
@@ -36,8 +37,10 @@ pub struct ServerRecord {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Records {
+    /// By file, with the folder behind any links.
     pub skills: BTreeMap<String, SkillRecord>,
-    pub servers: BTreeMap<AgentId, ServerRecord>,
+    /// By settings file, because an agent can have more than one settings folder.
+    pub servers: BTreeMap<String, ServerRecord>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
