@@ -87,7 +87,7 @@ function NotificationPanel({ project, notes, onClose }: { project: string; notes
       aria-label="Finished work"
       // The first button explains itself on focus, and Escape would close that instead of the list.
       onOpenAutoFocus={event => { event.preventDefault(); content.current?.focus() }}
-      className="flex max-h-[min(32rem,75vh)] w-96 max-w-[calc(100vw-1rem)] flex-col"
+      className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-1rem)] flex-col"
     >
       <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-(--color-border) px-4 py-2.5">
         <div className="flex items-center gap-1">
@@ -126,7 +126,7 @@ function PausedNotice() {
   const { enabled } = useSettings().settings.notificationPrefs
   if (live && enabled) return null
   return (
-    <div className="flex flex-shrink-0 items-center gap-3 border-b border-(--color-border) bg-(--color-surface-hi) px-4 py-2.5">
+    <div className="flex flex-shrink-0 items-center gap-3 border-b border-(--color-border) bg-(--color-surface-active) px-4 py-2.5">
       <p className="min-w-0 flex-1 text-xs text-(--color-fg)">
         {enabled ? 'Live is off, so no notifications arrive.' : 'Notifications are switched off in Settings.'}
       </p>

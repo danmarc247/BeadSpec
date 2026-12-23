@@ -23,7 +23,7 @@ test('a decision opens its issue from a view without tabs', async ({ page, openD
   await expect(workspaceTabs(page)).toHaveCount(1)
 })
 
-for (const [density, height] of [['compact', 42], ['default', 54], ['comfortable', 66]] as const) {
+for (const [density, height] of [['compact', 54], ['default', 60], ['comfortable', 68]] as const) {
   test(`rows do not overlap at ${density} density`, async ({ page, openDemo }) => {
     await openDemo({ density })
     await expect(issueRow(page, ISSUE.title)).toBeVisible()
@@ -88,4 +88,16 @@ test.describe('with the default demo open', () => {
     await page.getByRole('switch', { name: 'Show system items (3)' }).click()
     await expect(issueRow(page, 'Wait for the storage review')).toBeVisible()
   })
+})
+
+test('the buttons of an item stay in view when the workspace is split', async ({ page, openDemo }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await openDemo()
+  await issueRow(page, ISSUE.title).click()
+  await workspaceTabs(page).click({ button: 'right' })
+  await page.getByRole('button', { name: 'Split Right' }).click()
+  // Only the item in the left pane is open, so this is its button.
+  const button = page.getByRole('button', { name: 'Close', exact: true })
+  await expect(button).toBeInViewport({ ratio: 1 })
+  await button.click({ trial: true })
 })

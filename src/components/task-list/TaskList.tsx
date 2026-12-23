@@ -1,16 +1,18 @@
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { commands, unwrap } from '../../ipc'
 import type { Task } from '../../bindings'
-import { useQueryClient } from '@tanstack/react-query'
 import { useActiveProject } from '../../hooks/useProject'
 import { useOpenTask } from '../../hooks/useOpenTask'
-import { invalidateProjectData } from '../../hooks/projectInvalidation'
+import { useTasks } from '../../hooks/useTasks'
+import { useIssueChanges } from '../../hooks/useIssueChanges'
+import { statusChange } from '../../lib/actions/issueActions'
 import { activeTabId, useWorkspaceStore } from '../../stores/workspace'
+import { useSelectedIds, useSelection } from '../../stores/selection'
+import { ActionMenu } from '../actions/ActionMenu'
+import { useCurrentIssue } from '../actions/uiState'
 import { useShortcut } from '../shortcuts/useShortcut'
 import { TaskListItem } from './TaskListItem'
 import { StatusPill } from '../ui/StatusPill'
-import { useToast } from '../ui/useToast'
 import { useGroupConfig } from '../../hooks/useGroupConfig'
 import { groupTasks, type GroupedSection } from '../../lib/filterParser'
 import { CORE_STATUSES } from '../../lib/status'
@@ -23,16 +25,16 @@ import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 
 const DENSITY_ROW_HEIGHT: Record<Density, number> = {
-  compact:     42,
-  default:     54,
-  comfortable: 66,
+  compact:     54,
+  default:     60,
+  comfortable: 68,
 }
 /** The line under each row is part of its height. */
 const ROW_BORDER = 1
 const DENSITY_READY_HEIGHT: Record<Density, number> = {
-  compact:     78,
-  default:     92,
-  comfortable: 108,
+  compact:     92,
+  default:     100,
+  comfortable: 112,
 }
 
 type SortField = 'priority' | 'status' | 'title' | 'updated_at'
@@ -106,13 +108,13 @@ export function GroupHeaderRow({ label, count, collapsed, onToggle }: GroupHeade
       </span>
 
       {/* Count badge */}
-      <span className="text-[10px] bg-(--color-surface-hi) text-(--color-fg-subtle) border border-(--color-border-strong)/50 rounded-full px-1.5 leading-4 flex-shrink-0 tabular-nums">
+      <span className="text-2xs bg-(--color-surface-hi) text-(--color-fg-subtle) border border-(--color-border-strong)/50 rounded-full px-1.5 leading-4 flex-shrink-0 tabular-nums">
         {count}
       </span>
 
       {/* Hidden indicator */}
       {collapsed && count > 0 && (
-        <span className="text-[10px] text-(--color-fg-subtle) flex-shrink-0">
+        <span className="text-2xs text-(--color-fg-subtle) flex-shrink-0">
           ({count} hidden)
         </span>
       )}
@@ -128,7 +130,7 @@ function ReadyNoteRow({ taskId, note }: { taskId: string; note: ReadyNote }) {
   if (!text && unblockedBy.length === 0 && unblocks.length === 0) return null
 
   return (
-    <div className="flex flex-col gap-1 bg-(--color-surface)/30 px-4 pb-2 pt-0.5 text-[10px] leading-4 text-(--color-fg-subtle)">
+    <div className="flex flex-col gap-1 bg-(--color-surface)/30 px-4 pb-2 pt-0.5 text-2xs leading-4 text-(--color-fg-subtle)">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {text && <span>{text}</span>}
         {unblockedBy.length > 0 && (
@@ -145,7 +147,7 @@ function ReadyNoteRow({ taskId, note }: { taskId: string; note: ReadyNote }) {
             size="xs"
             aria-expanded={expanded}
             onClick={() => setExpanded(x => !x)}
-            className="h-auto w-fit border-0 bg-transparent px-0 py-0 text-[10px] font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
+            className="h-auto w-fit border-0 bg-transparent px-0 py-0 text-2xs font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
           >
             Unblocks {unblocks.length} {unblocks.length === 1 ? 'issue' : 'issues'}
             <Icon
@@ -185,7 +187,7 @@ function QuickStatusMenu({ onPick, onClose }: { onPick: (status: string) => void
       ref={menuRef}
       role="group"
       aria-label="Change status"
-      className="absolute inset-0 bg-(--color-bg)/96 backdrop-blur-sm flex items-center gap-1.5 px-3 z-10"
+      className="absolute inset-0 bg-(--color-bg)/96 flex items-center gap-1.5 px-3 z-10"
     >
       {CORE_STATUSES.map(s => (
         <Button
@@ -202,7 +204,7 @@ function QuickStatusMenu({ onPick, onClose }: { onPick: (status: string) => void
         variant="ghost"
         size="xs"
         onClick={onClose}
-        className="ml-auto h-auto border-0 bg-transparent px-0 py-0 text-[10px] font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
+        className="ml-auto h-auto border-0 bg-transparent px-0 py-0 text-2xs font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg-muted)"
       >
         esc
       </Button>
@@ -214,19 +216,18 @@ function QuickStatusMenu({ onPick, onClose }: { onPick: (status: string) => void
 
 interface TaskListProps {
   tasks: Task[]
-  selectedIds?: string[]
-  onSelectionChange?: (ids: string[]) => void
   /** Why each issue is ready, by id; only in the Ready view. */
   readyNotes?: ReadonlyMap<string, ReadyNote>
 }
 
-export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNotes }: TaskListProps) {
+export function TaskList({ tasks, readyNotes }: TaskListProps) {
   const hasNotes = readyNotes !== undefined
   const { openTask } = useOpenTask()
   const activeTaskId = useWorkspaceStore(activeTabId)
-  const { toast } = useToast()
   const project = useActiveProject()
-  const queryClient = useQueryClient()
+  const selectedIds = useSelectedIds()
+  const { allTasks } = useTasks()
+  const { apply } = useIssueChanges()
   const { density } = useDensity()
 
   const [sortField, setSortField] = useState<SortField>('priority')
@@ -332,12 +333,48 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
       ? 0
       : Math.max(0, Math.min(focusedFlatIdx + step, visibleTasks.length - 1))
     setQuickStatusKey(null)
-    setFocusedRow({ key: visibleTasks[next].key, index: next })
+    highlight({ key: visibleTasks[next].key, index: next })
     rowVirtualizer.scrollToIndex(visibleTasks[next].row)
     if (preview) openTask(visibleTasks[next].task.id)
   }
 
   const focused = focusedFlatIdx === null ? undefined : visibleTasks[focusedFlatIdx]
+  const focusedId = focused?.task.id
+
+  // The keys of the action list are about the highlighted row, until the user opens another issue.
+  // When the row leaves the list, they follow the highlight, but never away from the open issue.
+  useEffect(() => {
+    if (focusedId && useCurrentIssue.getState().from === 'list') useCurrentIssue.setState({ project, id: focusedId })
+  }, [project, focusedId])
+
+  const highlight = (row: { key: string; index: number }) => {
+    setFocusedRow(row)
+    useCurrentIssue.setState({ project, id: visibleTasks[row.index].task.id, from: 'list' })
+  }
+
+  // ── Selection and the menu of a row ──────────────────────────────────────────
+  const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false)
+  const [menu, setMenu] = useState<{ issues: Task[]; point: { x: number; y: number } } | null>(null)
+
+  const toggleSelected = (taskId: string, key: string) => {
+    if (!project) return
+    useSelection.getState().toggle(project, taskId)
+    setLastClickedKey(key)
+  }
+
+  /** A row that is ticked stands for all ticked ones. */
+  const openMenu = (task: Task, point: { x: number; y: number }) => setMenu({
+    point,
+    issues: selectedIds.has(task.id) ? allTasks.filter(({ id }) => selectedIds.has(id)) : [task],
+  })
+
+  const openMenuAtFocus = () => {
+    const task = focused?.task ?? allTasks.find(({ id }) => selectedIds.has(id))
+    if (!task) return
+    const row = parentRef.current?.querySelector(`[data-index="${focused?.row}"]`) ?? parentRef.current
+    const { left, top, height } = row!.getBoundingClientRect()
+    openMenu(task, { x: left + 24, y: top + Math.min(height, 48) })
+  }
 
   useShortcut('focusNext', () => moveFocus(1, false))
   useShortcut('focusPrevious', () => moveFocus(-1, false))
@@ -346,17 +383,13 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
   useShortcut('pinFocused', () => { if (focused) openTask(focused.task.id, { pin: true }) }, focused !== undefined)
   useShortcut('quickStatus', () => setQuickStatusKey(focused?.key ?? null), focused !== undefined)
   useShortcut('dismiss', closeQuickStatus, quickStatusRow !== undefined)
+  useShortcut('toggleSelected', () => { if (focused) toggleSelected(focused.task.id, focused.key) }, focused !== undefined)
+  useShortcut('selectAll', () => { if (project) useSelection.getState().select(project, tasks.map(task => task.id)) }, hasKeyboardFocus)
+  useShortcut('issueMenu', openMenuAtFocus, focused !== undefined || selectedIds.size > 0)
 
-  const changeStatus = async (task: Task, status: string) => {
+  const changeStatus = (task: Task, status: string) => {
     closeQuickStatus()
-    if (!project || status === task.status) return
-    try {
-      await unwrap(commands.changeTaskStatus(project, task.id, status, false))
-    } catch (err) {
-      toast(`Could not change the status of ${task.id}: ${String(err)}`)
-    } finally {
-      void invalidateProjectData(queryClient, project)
-    }
+    void apply(project, [task], statusChange(status))
   }
 
   // ── Sort handler ──────────────────────────────────────────────────────────────
@@ -366,20 +399,23 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
   }
 
   // ── Row click: uses flatIndex for shift-click (task 4.6) ──────────────────────
-  const handleRowClick = useCallback((task: Task, flatIndex: number, e: React.MouseEvent) => {
+  const handleRowClick = (task: Task, flatIndex: number, e: React.MouseEvent) => {
     const anchor = visibleTasks.findIndex(v => v.key === lastClickedKey)
-    if (e.shiftKey && anchor !== -1 && onSelectionChange) {
+    if (project && (e.ctrlKey || e.metaKey)) {
+      useSelection.getState().toggle(project, task.id)
+      setLastClickedKey(visibleTasks[flatIndex].key)
+    } else if (project && e.shiftKey && anchor !== -1) {
       const lo = Math.min(flatIndex, anchor)
       const hi = Math.max(flatIndex, anchor)
       const rangeIds = visibleTasks.slice(lo, hi + 1).map(v => v.task.id)
-      onSelectionChange([...new Set([...selectedIds, ...rangeIds])])
+      useSelection.getState().select(project, [...selectedIds, ...rangeIds])
     } else {
       openTask(task.id)
       const { key } = visibleTasks[flatIndex]
       setLastClickedKey(key)
-      setFocusedRow({ key, index: flatIndex })
+      highlight({ key, index: flatIndex })
     }
-  }, [lastClickedKey, visibleTasks, selectedIds, onSelectionChange, openTask])
+  }
 
   const sortLabel = (field: SortField) => {
     const labels: Record<SortField, string> = {
@@ -397,10 +433,10 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
       <Icon
         name={sortDir === 'asc' ? 'ArrowUp' : 'ArrowDown'}
         size="sm"
-        className="ml-1 inline h-2.5 w-2.5 text-blue-400"
+        className="ml-1 inline h-2.5 w-2.5 text-(--color-accent-text)"
       />
     ) : (
-      <Icon name="ArrowUpDown" size="sm" className="ml-1 inline h-2.5 w-2.5 text-neutral-700" />
+      <Icon name="ArrowUpDown" size="sm" className="ml-1 inline h-2.5 w-2.5 text-(--color-fg-faint)" />
     )
 
   return (
@@ -452,7 +488,12 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
       </div>
 
       {/* Virtualized list */}
-      <div ref={parentRef} className="flex-1 overflow-y-auto">
+      <div
+        ref={parentRef}
+        className="flex-1 overflow-y-auto"
+        onFocus={() => setHasKeyboardFocus(true)}
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setHasKeyboardFocus(false) }}
+      >
         <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}>
           {rowVirtualizer.getVirtualItems().map(virtualRow => {
             const item = virtualItems[virtualRow.index]
@@ -477,7 +518,16 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
                     onToggle={() => toggleCollapse(item.sectionKey)}
                   />
                 ) : (
-                  <div className="relative w-full border-b border-(--color-border)/40">
+                  <div
+                    className="group relative w-full border-b border-(--color-border)/40"
+                    onContextMenu={event => {
+                      event.preventDefault()
+                      highlight({ key: rowKey(item), index: item.flatIndex })
+                      // The menu key of a keyboard reports no useful place.
+                      const { left, bottom } = event.currentTarget.getBoundingClientRect()
+                      openMenu(item.task, event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : { x: left + 24, y: bottom })
+                    }}
+                  >
                     <div style={{ height: DENSITY_ROW_HEIGHT[density] - ROW_BORDER }}>
                       <TaskListItem
                         task={item.task}
@@ -489,11 +539,12 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
                           : null}
                         isActive={activeTaskId === item.task.id}
                         isFocused={focusedFlatIdx === item.flatIndex}
-                        isSelected={selectedIds.includes(item.task.id)}
+                        isSelected={selectedIds.has(item.task.id)}
                         onClick={e => handleRowClick(item.task, item.flatIndex, e)}
                         onDoubleClick={() => openTask(item.task.id, { pin: true })}
-                        onFocus={() => setFocusedRow({ key: rowKey(item), index: item.flatIndex })}
+                        onFocus={() => highlight({ key: rowKey(item), index: item.flatIndex })}
                       />
+                      <SelectBox task={item.task} checked={selectedIds.has(item.task.id)} onToggle={() => toggleSelected(item.task.id, rowKey(item))} />
                     </div>
 
                     {readyNotes?.has(item.task.id) && (
@@ -510,6 +561,23 @@ export function TaskList({ tasks, selectedIds = [], onSelectionChange, readyNote
           })}
         </div>
       </div>
+      <ActionMenu open={menu !== null} onOpenChange={open => { if (!open) setMenu(null) }} point={menu?.point} issues={menu?.issues ?? NO_TASKS} />
     </div>
+  )
+}
+
+const NO_TASKS: Task[] = []
+
+function SelectBox({ task, checked, onToggle }: { task: Task; checked: boolean; onToggle: () => void }) {
+  return (
+    <input
+      type="checkbox"
+      aria-label={`Select ${task.id}`}
+      checked={checked}
+      onChange={onToggle}
+      // The row and the X key reach it; a second tab stop per row would double the way through the list.
+      tabIndex={-1}
+      className="absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 cursor-pointer"
+    />
   )
 }

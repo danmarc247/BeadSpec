@@ -11,7 +11,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       ref={ref}
       tabIndex={interactive && tabIndex === undefined ? 0 : tabIndex}
       className={cn(
-        'rounded-lg border border-(--color-border) bg-(--color-bg) text-(--color-fg)',
+        'rounded-lg border border-transparent bg-(--color-surface) text-(--color-fg) shadow-(--shadow-panel)',
+        // Tone sets it apart. The clear border shows in high contrast mode.
         interactive &&
           'cursor-pointer transition-colors duration-(--dur-1) hover:bg-(--color-surface-hi)',
         className,

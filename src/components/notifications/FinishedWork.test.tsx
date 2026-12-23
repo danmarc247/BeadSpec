@@ -11,6 +11,7 @@ import { useLiveRefresh } from '../../hooks/useLiveRefresh'
 import { useProjectStore } from '../../hooks/useProject'
 import { useTasks } from '../../hooks/useTasks'
 import { commands, listChangeSummaries } from '../../ipc'
+import { ownActions } from '../../lib/notifications/ownActions'
 import { useLiveModeStore } from '../../stores/liveModeStore'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useNotificationStore } from '../../stores/notificationStore'
@@ -71,6 +72,17 @@ async function start({ prefs = {}, withPlans = true, live = true, onPlans }: {
         return { tasks, total_count: tasks.length, revision: 1 }
       },
       list_change_summaries: async () => { calls.push('list_change_summaries'); await onPlans?.(); return { revision: 1, beads_error: null, changes: structuredClone(plans) } },
+      // Somebody else has just closed "x".
+      change_issues: ({ issues: wanted }) => {
+        const ids = (wanted as { id: string }[]).map(({ id }) => id)
+        close(...ids)
+        return ids.map(id => ({ id, outcome: id === 'x' ? { kind: 'unchanged' } : { kind: 'changed', before: null, after: null } }))
+      },
+      undo_issue_change: ({ before }) => {
+        const { id, status } = before as { id: string; status: string }
+        issues[HARBOR] = issues[HARBOR].map(entry => (entry.id === id ? { ...entry, status } : entry))
+        return { kind: 'undone', now: before }
+      },
       change_task_status: args => {
         close(String(args.issueId))
         return { optimistic_id: 'x', output: '' }
@@ -328,6 +340,24 @@ describe('silence', () => {
     close('a')
     await refresh()
     expect(toastText()).toEqual(['Title of aIssue finished in Berth reservations'])
+  })
+
+  it('for what several issues or an undo closed in this window, but not for what somebody else closed first', async () => {
+    await start()
+    const seen = (id: string) => ({ id, status: 'open', priority: 2, assignee: null })
+    const state = (id: string, status: string) => ({
+      id, issue_type: 'task', status, priority: 2, assignee: null, labels: [], defer_until: null, close_reason: null, revision: status,
+    })
+    await act(async () => { await commands.changeIssues(HARBOR, ['a', 'b', 'x'].map(seen), { kind: 'close', reason: null, force: false }) })
+    await refresh()
+    expect(toastText()).toEqual(['Title of xIssue finished'])
+    // Taking back "close" leaves nothing noted, and taking back "reopen" closes the issue.
+    await act(async () => { await commands.changeIssues(HARBOR, [seen('c')], { kind: 'status', status: 'closed' }) })
+    await act(async () => { await commands.undoIssueChange(HARBOR, { kind: 'close', reason: null, force: false }, state('c', 'open'), state('c', 'closed')) })
+    expect(ownActions.has(HARBOR, 'issue', 'c')).toBe(false)
+    await act(async () => { await commands.undoIssueChange(HARBOR, { kind: 'status', status: 'open' }, state('d', 'closed'), state('d', 'open')) })
+    await refresh()
+    expect(history().flatMap(note => note.items.map(item => item.id))).toEqual(['x'])
   })
 
   it('for another project, also after coming back', async () => {

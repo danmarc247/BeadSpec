@@ -46,9 +46,9 @@ interface TaskListItemProps {
 
 export function TaskListItem({ task, provenance, isActive, isFocused, isSelected, onClick, onDoubleClick, onFocus }: TaskListItemProps) {
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
-  const filteredLabels = enableGitCodeViews
-    ? task.labels
-    : task.labels.filter(l => !isGitContextLabel(l))
+  // The worker that filed the issue has a chip of its own.
+  const filteredLabels = task.labels.filter(l =>
+    (enableGitCodeViews || !isGitContextLabel(l)) && l !== `worker:${provenance?.worker}`)
   const visibleLabels = filteredLabels.slice(0, 2)
   const hasMetadata = Boolean(provenance) || visibleLabels.length > 0
   const isPaused = task.labels.includes('openspec:paused')
@@ -64,11 +64,10 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
       onFocus={onFocus}
       data-issue-row={task.id}
       aria-current={isActive || undefined}
-      style={{ fontSize: 'var(--font-size)' }}
       className={[
-        'relative flex w-full h-full justify-start rounded-none border-0 border-b border-(--color-border) pl-4 pr-3 text-left font-normal transition-colors overflow-hidden',
+        'relative flex w-full h-full justify-start rounded-none border-0 border-b border-(--color-border) pl-8 pr-3 text-left font-normal transition-colors overflow-hidden',
         isActive
-          ? 'bg-(--color-accent-subtle) text-(--color-fg)'
+          ? 'bg-(--color-accent-subtle) text-(--color-fg) hover:bg-(--color-accent-subtle)'
           : isSelected
             ? 'bg-(--color-surface-active)'
             : isFocused

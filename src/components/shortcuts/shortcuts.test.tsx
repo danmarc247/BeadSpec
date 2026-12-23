@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HARBOR, click, closeApp, find, focus, press, renderApp, row, rowIds, settle, text, type } from '../../test/app'
+import { changeableIssues, refusal } from '../../test/issues'
 import type { PaneNode } from '../../stores/workspace'
 
 afterEach(closeApp)
@@ -32,7 +33,7 @@ describe('app shortcuts', () => {
     const search = document.querySelector<HTMLInputElement>('#filter-search')!
     await focus(search)
     expect(await ctrl('k', 'KeyK')).toBe(true)
-    expect(dialog()!.getAttribute('aria-label')).toBe('Command palette')
+    expect(find('[role=dialog] h2, [role=dialog] div', 'Command palette')).toBeTruthy()
     await press({ key: 'Escape', code: 'Escape' })
     expect(dialog()).toBeNull()
     expect(await ctrl(',', 'Comma')).toBe(true)
@@ -47,6 +48,13 @@ describe('app shortcuts', () => {
     expect(help()).toContain('Open help? or F1')
     expect(help()).toContain('Back to the issue you came from')
     expect(help()).not.toContain('⌘')
+  })
+
+  it('offers the shortcut list in the palette', async () => {
+    await renderApp()
+    await ctrl('k', 'KeyK')
+    await click(find('[role=dialog] [role=option]', /^Keyboard shortcuts/))
+    expect(help()).toContain('Back to the issue you came from')
   })
 
   it('says when another app holds the Quick Capture keys', async () => {
@@ -122,23 +130,24 @@ describe('list shortcuts', () => {
   })
 
   it('changes the status from the keyboard, and reports a refusal', async () => {
-    const refusal = 'cannot close harbor-tzl: blocked by open issues [harbor-0ws]'
-    const app = await renderApp({ handlers: { change_task_status: () => { throw refusal } } })
+    const issues = changeableIssues()
+    issues.refuse.set(SECOND, refusal({ blockers: [FIRST] }))
+    await renderApp({ handlers: issues.handlers })
     await press({ key: 'j', code: 'KeyJ' })
     await focus(row(SECOND))
     await press({ key: ' ', code: 'Space' })
     const menu = find('[role=group]', 'Change status')
     expect(menu.contains(document.activeElement)).toBe(true)
     await click(find('button', 'Closed', menu))
-    expect(app.calls.find(c => c.command === 'change_task_status')?.args).toMatchObject({ issueId: SECOND })
-    expect(text()).toContain(refusal)
+    expect(find('[role=dialog]', /Close anyway\?/).textContent).toContain(`Blocked by ${FIRST}`)
+    expect(issues.get(SECOND).status).toBe('open')
     expect(document.querySelector('[aria-label="Change status"]')).toBeNull()
   })
 
   it('keeps the highlight and the status menu on their issue when the list changes', async () => {
     let tasks = HARBOR.tasks
     const app = await renderApp({
-      handlers: { list_tasks: () => ({ tasks, total_count: tasks.length }), change_task_status: () => null },
+      handlers: { list_tasks: () => ({ tasks, total_count: tasks.length }), change_issues: () => [] },
     })
     await press({ key: 'j', code: 'KeyJ' })
     await press({ key: 'j', code: 'KeyJ' })
@@ -149,7 +158,7 @@ describe('list shortcuts', () => {
     expect(rowIds()[0]).toBe('harbor-new')
     expect(find('[role=group]', 'Change status').parentElement!.contains(row(SECOND))).toBe(true)
     await click(find('button', 'Blocked', find('[role=group]', 'Change status')))
-    expect(app.calls.find(c => c.command === 'change_task_status')?.args).toMatchObject({ issueId: SECOND })
+    expect(app.calls.find(c => c.command === 'change_issues')?.args).toMatchObject({ issues: [{ id: SECOND }], change: { kind: 'status', status: 'blocked' } })
     await press({ key: 'Enter', code: 'Enter' })
     expect(app.activeTab()).toBe(SECOND)
   })

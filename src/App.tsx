@@ -6,6 +6,9 @@ import { DensityProvider } from './contexts/DensityContext'
 import { ToastContainer } from './components/ui/Toast'
 import { FinishedWorkNotifier } from './components/notifications/FinishedWorkNotifier'
 import { TauriSyncProvider } from './components/TauriSyncProvider'
+import { ActionKeys } from './components/actions/ActionKeys'
+import { ChangeDialog } from './components/actions/ChangeDialog'
+import { NewIssueDialog } from './components/new-issue/NewIssueDialog'
 import { CommandPalette } from './components/CommandPalette'
 import { AppInit } from './components/AppInit'
 import { TrayPopover } from './components/tray/TrayPopover'
@@ -44,6 +47,9 @@ export default function App() {
             <ToastContainer />
             <TrayPopover />
             <CommandPalette />
+            <ActionKeys />
+            <ChangeDialog />
+            <NewIssueDialog />
             <ConnectingOverlay />
             <RecoveryDialog />
             <SettingsDialog />

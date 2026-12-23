@@ -47,7 +47,7 @@ test('the command palette hands the focus to the shortcut list', async ({ page, 
   await openDemo()
   await expect(issueRow(page, ISSUE.title)).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
-  await page.getByRole('dialog').getByRole('textbox').fill('Keyboard shortcuts')
+  await page.getByRole('dialog').getByRole('combobox').fill('Keyboard shortcuts')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(topic(page, 'Keyboard shortcuts')).toBeFocused()

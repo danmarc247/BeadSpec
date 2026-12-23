@@ -2,48 +2,24 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { emitTo, listen } from '@tauri-apps/api/event'
 import { load } from '@tauri-apps/plugin-store'
-import { commands } from './bindings'
-import type { WorkspaceContext } from './bindings'
+import { commands, unwrap } from './ipc'
+import { contextLabels, describeSaveProblem, useIssueForm } from './hooks/useIssueForm'
 import { ACTIVE_PROJECT_EVENT } from './hooks/useProject'
 import type { ActiveProjectChangedPayload } from './hooks/useProject'
 import { Button } from './components/ui/Button'
 import { Icon } from './components/ui/Icon'
+import { TextInput } from './components/ui/Field'
+import { projectBaseName, projectOriginTag } from './lib/projectPath'
+import { EMPTY_DRAFT } from './stores/newIssue'
 import { DEFAULT_SETTINGS, type AppSettings } from './stores/settingsStore'
 import { isGitContextLabel, readPersistedModuleSettings } from './stores/moduleSettings'
 import { useThemeEffect } from './lib/theme'
 import './index.css'
 
-// Helper: unwrap tauri-specta typed Result
-async function unwrap<T>(
-  result: Promise<{ status: 'ok'; data: T } | { status: 'error'; error: string }>
-): Promise<T> {
-  const r = await result
-  if (r.status === 'error') throw new Error(r.error)
-  return r.data
-}
-
-// Derive label chips from WorkspaceContext (omit empty/unknown values)
-function contextToChips(ctx: WorkspaceContext): string[] {
-  const chips: string[] = []
-  if (ctx.label_branch && ctx.branch && ctx.branch !== 'unknown') {
-    chips.push(ctx.label_branch)
-  }
-  if (ctx.label_worktree && ctx.label_worktree !== 'worktree:unknown') {
-    chips.push(ctx.label_worktree)
-  }
-  if (ctx.label_repo && ctx.label_repo !== 'repo:unknown') {
-    chips.push(ctx.label_repo)
-  }
-  return chips
-}
-
 export default function QuickCaptureApp() {
   const [theme, setTheme] = useState<AppSettings['theme']>(DEFAULT_SETTINGS.theme)
   const [title, setTitle] = useState('')
   const [chips, setChips] = useState<string[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [submitError, setSubmitError] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
   const [projectPath, setProjectPath] = useState<string | null>(null)
   const [hasBeads, setHasBeads] = useState(true)
   // Another window owns this setting, so it is read again whenever this one is shown.
@@ -83,7 +59,7 @@ export default function QuickCaptureApp() {
           unwrap(commands.getWorkspaceContext(path)),
           unwrap(commands.detectProjectCapabilities(path)).then(found => found.has_beads, () => true),
         ])
-        setChips(contextToChips(ctx))
+        setChips(contextLabels(ctx))
         setHasBeads(beads)
       } else {
         setChips([])
@@ -126,10 +102,10 @@ export default function QuickCaptureApp() {
     return () => { unlisten.then(fn => fn()) }
   }, [])
 
+  const form = useIssueForm(hasBeads ? projectPath : null, { ...EMPTY_DRAFT, title, labels: chips })
+
+  // The text stays, so that a slip on Escape costs nothing.
   const hide = useCallback(() => {
-    setTitle('')
-    setError(null)
-    setSubmitError(null)
     appWindow.hide().catch(e => console.error('[QuickCapture] hide failed:', e))
   }, [appWindow])
 
@@ -141,56 +117,26 @@ export default function QuickCaptureApp() {
     return () => { unlisten.then(fn => fn()) }
   }, [appWindow])
 
-  const handleSubmit = useCallback(async () => {
-    if (submitting || !projectPath || !hasBeads) return
-    const trimmedTitle = title.trim()
-    if (!trimmedTitle) {
-      setError('Title required')
-      return
-    }
-    setError(null)
-    setSubmitError(null)
-    setSubmitting(true)
-    try {
-      // Create the issue
-      const result = await unwrap(commands.createTask(projectPath, trimmedTitle, null, null, null))
+  const handleSubmit = async () => {
+    const id = await form.submit()
+    if (id === null) return inputRef.current?.focus()
+    setTitle('')
+    form.reset()
+    // Only a message in the main window; the issue is there already.
+    emitTo('main', 'quick-capture://issue-created', { id }).catch(e => console.error('[QuickCapture] notify failed:', e))
+    hide()
+  }
 
-      // Parse the issue ID from the output (bd create prints "Created issue: BEADSPEC-xxxx")
-      const idMatch = result.output.match(/([A-Z]+-[a-z0-9]+)/i)
-      const issueId = idMatch ? idMatch[1] : result.optimistic_id
-
-      // Add workspace context labels to the new issue
-      for (const chip of chips) {
-        try {
-          await unwrap(commands.addLabel(projectPath, issueId, chip))
-        } catch {
-          // Label failures are non-fatal
-        }
-      }
-
-      // Notify main window
-      await emitTo('main', 'quick-capture://issue-created', { id: issueId })
-
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return
+    if (e.key === 'Enter' && !e.shiftKey && e.target === inputRef.current) {
+      e.preventDefault()
+      void handleSubmit()
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
       hide()
-    } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setSubmitting(false)
     }
-  }, [title, chips, submitting, projectPath, hasBeads, hide])
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault()
-        handleSubmit()
-      } else if (e.key === 'Escape') {
-        e.preventDefault()
-        hide()
-      }
-    },
-    [handleSubmit, hide]
-  )
+  }
 
   // The labels are still added: they tell developers where the issue came from.
   const shownChips = gitViews ? chips : chips.filter(chip => !isGitContextLabel(chip))
@@ -199,15 +145,19 @@ export default function QuickCaptureApp() {
     setChips(cs => cs.filter(c => c !== chip))
   }
 
+  const origin = projectPath && projectOriginTag(projectPath)
+
   return (
     <div
       ref={containerRef}
-      className="flex flex-col gap-0 bg-(--color-surface) border border-(--color-border) rounded-xl shadow-2xl h-full overflow-hidden"
+      className="flex flex-col gap-0 bg-(--color-surface) border border-(--color-border) rounded-xl h-full overflow-hidden"
       onKeyDown={handleKeyDown}
     >
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-(--color-border)">
-        <span className="text-sm font-semibold text-(--color-fg)">Quick Capture</span>
+        <span className="min-w-0 truncate text-sm font-semibold text-(--color-fg)">
+          Quick Capture{projectPath && <span className="font-normal text-(--color-fg-subtle)"> in {projectBaseName(projectPath)}{origin && ` (${origin})`}</span>}
+        </span>
         <Button
           variant="ghost"
           size="xs"
@@ -239,26 +189,20 @@ export default function QuickCaptureApp() {
         <div className="flex flex-col gap-3 px-5 py-4 flex-1">
           {/* Title input */}
           <div className="flex flex-col gap-1">
-            <input
+            <TextInput
               ref={inputRef}
-              type="text"
               value={title}
-              onChange={e => {
-                setTitle(e.target.value)
-                if (error) setError(null)
-              }}
+              invalid={form.titleError !== null}
+              onChange={e => setTitle(e.target.value)}
               placeholder="Issue title…"
-              className={[
-                'w-full bg-(--color-bg) border rounded-lg px-3 py-2.5 text-(--color-fg) text-sm',
-                'placeholder-neutral-500 outline-none transition-all',
-                'focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/60',
-                error ? 'border-red-500' : 'border-(--color-border-strong)',
-              ].join(' ')}
+              aria-label="Title"
+              aria-describedby={form.titleError ? 'title-error' : undefined}
+              className="h-10 px-3"
               autoComplete="off"
               spellCheck={false}
             />
-            {error && (
-              <span className="text-red-400 text-xs">{error}</span>
+            {form.titleError && (
+              <span id="title-error" role="alert" className="text-xs text-(--color-danger-fg)">{form.titleError}</span>
             )}
           </div>
 
@@ -288,9 +232,9 @@ export default function QuickCaptureApp() {
           )}
 
           {/* Submit error */}
-          {submitError && (
-            <div className="border border-red-900/50 bg-red-950/30 text-red-300 text-xs px-3 py-2 rounded-md break-words">
-              {submitError}
+          {form.failure && (
+            <div role="alert" className="max-h-16 overflow-y-auto rounded-md border border-(--color-danger)/40 bg-(--color-danger-subtle) px-3 py-2 text-xs break-words text-(--color-danger-fg)">
+              {describeSaveProblem(form.failure)}
             </div>
           )}
         </div>
@@ -299,22 +243,16 @@ export default function QuickCaptureApp() {
       {/* Footer / actions */}
       <div className="flex items-center justify-between px-5 py-3 border-t border-(--color-border)">
         <span className="text-(--color-fg-subtle) text-xs">
-          <kbd className="font-sans">Esc</kbd> to cancel
+          <kbd className="font-sans">Esc</kbd> closes, your text is kept
         </span>
         {projectPath && hasBeads && (
           <Button
             variant="primary"
             size="sm"
-            onClick={handleSubmit}
-            disabled={submitting}
-            className={[
-              'shadow-sm shadow-blue-500/30 transition-all',
-              submitting
-                ? 'opacity-50 cursor-not-allowed'
-                : '',
-            ].join(' ')}
+            onClick={() => void handleSubmit()}
+            loading={form.saving}
           >
-            {submitting ? 'Creating…' : 'Create Issue'}
+            Create issue
           </Button>
         )}
       </div>

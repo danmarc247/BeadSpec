@@ -18,7 +18,7 @@ export function MapDiagram() {
     <DiagramPart icon={PARTS[id].icon} name={PARTS[id].name} selected={selected === id} onSelect={() => select(id)} />
   )
   return (
-    <figure className="rounded-lg border border-(--color-border) bg-(--color-surface) p-4">
+    <figure className="rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel) p-4">
       <div className="grid items-center gap-3 @lg:grid-cols-[minmax(0,3fr)_auto_minmax(0,1fr)]">
         <DiagramBox active={selected === 'code' || selected === 'map'}>
           <p className="mb-3 text-xs text-(--color-fg-muted)">On your computer, in your project</p>

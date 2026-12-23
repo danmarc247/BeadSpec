@@ -5,12 +5,19 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- **New issue form** in the main window, with description, type, priority, assignee, labels, parent and OpenSpec change. Drafts are kept, and issues with a similar title are shown
+- **Command palette:** reaches every view, setting and issue action, shows what you used last, and says why something is unavailable
+- **Change several issues at once**, with a preview, progress, a result per issue and a retry for what failed
+- **Undo** for changes to issues, from the message or with Ctrl+Z (Command+Z on a Mac). It leaves issues alone that somebody changed since
+- A menu for each issue (right click, or `.`), and keys for priority, assignee, labels, description and comments
 - **Code changes:** issues and OpenSpec changes show their commits and pull requests, the reason each one is linked, and the changed lines. Commits work offline; pull requests need the GitHub CLI. Changed functions link to their impact and code flows in GitNexus
 
 ### Changed
+- Quick Capture shows the project it adds to, and keeps your text when you close it or saving fails
 - The list of commits moved from the Activity tab to the new Code changes tab
 
 ### Fixed
+- "Create new task" in the command palette works
 - Commits and branches of an issue no longer include those of issues with a similar ID, such as `app-1.10` for `app-1.1`
 - Reading commits never starts a diff program or text converter from the project's git settings
 

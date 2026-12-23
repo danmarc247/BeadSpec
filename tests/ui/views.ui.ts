@@ -27,6 +27,28 @@ for (const theme of THEMES) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     })
 
+    test('native controls follow the theme', async ({ page }) => {
+      await expect(page.locator('html')).toHaveCSS('color-scheme', theme)
+      await page.emulateMedia({ media: 'print' })
+      await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
+    })
+
+    test('the checklist in a description shows what is done', async ({ page }) => {
+      await issueRow(page, ISSUE.title).click()
+      const colour = (name: string) => page.getByRole('checkbox', { name, exact: true }).first()
+        .evaluate(box => { const style = getComputedStyle(box); return { fill: style.backgroundColor, edge: style.borderTopColor } })
+      await expect(page.getByRole('checkbox', { name: 'Done', exact: true })).toBeVisible()
+      const token = (name: string) => page.evaluate(value => {
+        const probe = document.body.appendChild(document.createElement('i'))
+        probe.style.color = `var(${value})`
+        const colour = getComputedStyle(probe).color
+        probe.remove()
+        return colour
+      }, name)
+      expect((await colour('Done')).fill).toBe(await token('--color-accent'))
+      expect((await colour('Not done')).edge).toBe(await token('--color-border-control'))
+    })
+
     for (const { name, shows } of VIEWS) {
       test(`${name} view shows its content`, async ({ page }) => {
         await openView(page, name)

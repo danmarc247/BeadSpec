@@ -1,0 +1,110 @@
+import type { ChangeOutcome, IssueChange, IssueState, SeenIssue } from '../bindings'
+import { fail, type CommandHandlers } from './ipc'
+import type { DemoOptions } from './options'
+import type { DemoProject } from './project'
+
+type Extra = Pick<IssueState, 'defer_until' | 'close_reason'>
+
+/** Mirrors src-tauri/src/commands/issue_changes.rs. */
+export function createIssueChangeHandlers(
+  { actor }: DemoOptions, project: DemoProject,
+): Pick<CommandHandlers, 'changeIssues' | 'undoIssueChange' | 'createIssue'> {
+  const extras = new Map<string, Extra>()
+
+  const read = (id: string): IssueState | null => {
+    const task = project.tasks.get(id)
+    if (!task) return null
+    const { task_type: issue_type, status, priority, assignee, labels } = task
+    const extra = extras.get(id) ?? { defer_until: null, close_reason: null }
+    return { id, issue_type, status, priority, assignee: assignee || null, labels, ...extra, revision: String(project.version(id)) }
+  }
+
+  const write = (id: string, fields: Partial<IssueState>) => {
+    const { status, priority, assignee, defer_until, close_reason } = { ...read(id)!, ...fields }
+    const task = project.get(id)
+    if (task.status !== status) project.setField(id, 'status', status)
+    if (task.priority !== priority) project.setField(id, 'priority', String(priority))
+    if ((task.assignee || null) !== assignee) project.setField(id, 'assignee', assignee ?? '')
+    extras.set(id, { defer_until, close_reason })
+  }
+
+  const isOutdated = (change: IssueChange, seen: SeenIssue, now: IssueState) => {
+    if (change.kind === 'add_label' || change.kind === 'remove_label') return false
+    return seen.status !== now.status
+      || (change.kind === 'priority' && seen.priority !== now.priority)
+      || (change.kind === 'assignee' && (seen.assignee || null) !== now.assignee)
+  }
+
+  const refusal = (id: string) => {
+    const task = project.get(id)
+    const blockers = project.openBlockers(task)
+    const held_by = task.status === 'in_progress' && task.assignee && task.assignee !== actor ? task.assignee : null
+    return blockers.length > 0 || held_by ? { blockers, open_children: [], held_by } : null
+  }
+
+  const changeOne = (seen: SeenIssue, change: IssueChange): ChangeOutcome => {
+    const before = read(seen.id)
+    if (!before || isOutdated(change, seen, before)) return { kind: 'conflict', now: before }
+    switch (change.kind) {
+      case 'status':
+        if (before.status === change.status) return { kind: 'unchanged' }
+        write(seen.id, { status: change.status, defer_until: null, close_reason: null })
+        break
+      case 'priority':
+        if (before.priority === change.priority) return { kind: 'unchanged' }
+        write(seen.id, { priority: change.priority })
+        break
+      case 'assignee': {
+        const holder = before.status === 'in_progress' && before.assignee !== actor ? before.assignee : null
+        if (before.assignee === change.assignee) return { kind: 'unchanged' }
+        if (holder) return { kind: 'failed', error: `${seen.id} is being worked on by ${holder}`, refusal: null }
+        write(seen.id, { assignee: change.assignee })
+        break
+      }
+      case 'add_label':
+        if (before.labels.includes(change.label)) return { kind: 'unchanged' }
+        project.addLabel(seen.id, change.label)
+        break
+      case 'remove_label':
+        if (!before.labels.includes(change.label)) return { kind: 'unchanged' }
+        project.removeLabel(seen.id, change.label)
+        break
+      case 'put_off':
+        write(seen.id, { status: 'deferred', defer_until: `${change.until}T00:00:00Z` })
+        break
+      case 'close': {
+        if (before.status === 'closed') return { kind: 'unchanged' }
+        const refused = change.force ? null : refusal(seen.id)
+        if (refused) return { kind: 'failed', error: `cannot close ${seen.id}`, refusal: refused }
+        write(seen.id, { status: 'closed', close_reason: change.reason })
+      }
+    }
+    return { kind: 'changed', before, after: read(seen.id)! }
+  }
+
+  return {
+    changeIssues: (_path, issues, change) => issues.map(seen => ({ id: seen.id, outcome: changeOne(seen, change) })),
+    undoIssueChange: (_path, change, before, after) => {
+      if (before.issue_type === 'gate' && after.status === 'closed') return fail('Closing a gate cannot be undone')
+      const now = read(after.id)
+      if (!now) return { kind: 'changed_since', now }
+      if (change.kind === 'add_label' || change.kind === 'remove_label') {
+        const added = change.kind === 'add_label'
+        if (now.labels.includes(change.label) !== added) return { kind: 'changed_since', now }
+        if (added) project.removeLabel(now.id, change.label)
+        else project.addLabel(now.id, change.label)
+      } else {
+        if (now.revision !== after.revision) return { kind: 'changed_since', now }
+        write(now.id, before)
+      }
+      return { kind: 'undone', now: read(now.id)! }
+    },
+    createIssue: (_path, { title, description, issue_type, priority, assignee, labels, parent }) => {
+      if (parent) project.get(parent)
+      const id = project.create(title, description, priority, issue_type)
+      if (assignee) project.setField(id, 'assignee', assignee)
+      for (const label of labels) project.addLabel(id, label)
+      return id
+    },
+  }
+}

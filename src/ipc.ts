@@ -1,6 +1,7 @@
 // Bridges tauri-specta's typed Result returns to throwing Promises.
 // Import 'commands' from here instead of using raw invoke().
 import { commands as generated } from './bindings'
+import { isClosing } from './lib/issueChanges'
 import { ownActions } from './lib/notifications/ownActions'
 import type {
   ActivityEvent,
@@ -43,6 +44,19 @@ export const commands: typeof generated = {
   changeTaskStatus: (project, id, status, force) => {
     const send = () => generated.changeTaskStatus(project, id, status, force)
     return status === 'closed' ? ownActions.during(project, 'issue', id, send) : send()
+  },
+  changeIssues: (project, issues, change) => {
+    const send = () => generated.changeIssues(project, issues, change)
+    if (!isClosing(change)) return send()
+    return ownActions.duringAll(project, 'issue', issues.map(issue => issue.id), send, result =>
+      result.status === 'ok' ? result.data.filter(({ outcome }) => outcome.kind === 'changed').map(({ id }) => id) : [])
+  },
+  // Undoing "reopen" closes the issue again. Undoing "close" also forgets what was noted then.
+  undoIssueChange: (project, change, before, after) => {
+    const send = () => generated.undoIssueChange(project, change, before, after)
+    if (before.status !== 'closed' && !isClosing(change)) return send()
+    return ownActions.duringAll(project, 'issue', [after.id], send, result =>
+      result.status === 'ok' && result.data.kind === 'undone' && result.data.now.status === 'closed' ? [after.id] : [])
   },
   bdHumanRespond: (project, id, body) =>
     ownActions.during(project, 'issue', id, () => generated.bdHumanRespond(project, id, body)),

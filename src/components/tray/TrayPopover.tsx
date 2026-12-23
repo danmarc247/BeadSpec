@@ -1,29 +1,31 @@
 import { useState, useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { commands, unwrap } from "../../ipc";
+import { useQueryClient } from "@tanstack/react-query";
+import { commands } from "../../ipc";
+import { invalidateProjectData } from "../../hooks/projectInvalidation";
+import { contextLabels, describeSaveProblem, useIssueForm } from "../../hooks/useIssueForm";
+import { EMPTY_DRAFT } from "../../stores/newIssue";
+import { TextInput } from "../ui/Field";
 import { IconButton } from "../ui/IconButton";
-import { useActiveProject, useHasBeads } from "../../hooks/useProject";
+import { useActiveProject, useHasBeads, useWorkspaceContext } from "../../hooks/useProject";
 import { useToast } from "../ui/useToast";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { DEFAULT_PRIORITY, PRIORITIES, priorityLabel } from "../../lib/priority";
 
-interface QuickCreateState {
-  title: string;
-  priority: number;
-}
-
 export function TrayPopover() {
   const [open, setOpen] = useState(false);
   const [openCount, setOpenCount] = useState<number | null>(null);
-  const [form, setForm] = useState<QuickCreateState>({
-    title: "",
-    priority: DEFAULT_PRIORITY,
-  });
-  const [creating, setCreating] = useState(false);
+  const [title, setTitle] = useState("");
+  const [priority, setPriority] = useState(DEFAULT_PRIORITY);
+  const client = useQueryClient();
   const project = useActiveProject();
   const hasBeads = useHasBeads();
   const { toast } = useToast();
+
+  const form = useIssueForm(hasBeads ? project : null, {
+    ...EMPTY_DRAFT, title, priority, labels: contextLabels(useWorkspaceContext()),
+  });
 
   // Listen for tray open event from Rust
   useEffect(() => {
@@ -39,35 +41,21 @@ export function TrayPopover() {
     setOpenCount(null);
   }, [open, project]);
 
-  const createTask = async () => {
-    if (!form.title.trim() || !project) return;
-    setCreating(true);
-    try {
-      const result = await unwrap(
-        commands.createTask(
-          project,
-          form.title.trim(),
-          null,
-          form.priority,
-          null,
-        ),
-      );
-      // Extract task ID from output
-      const idMatch = result.output.match(/([A-Z]+-[a-z0-9]+)/);
-      const taskId = idMatch?.[1] ?? "created";
-      toast(`Task ${taskId} created`, { duration: 3000 });
-      setForm({ title: "", priority: DEFAULT_PRIORITY });
-    } catch (e) {
-      toast(`Failed to create task: ${e}`);
-    } finally {
-      setCreating(false);
-    }
+  const create = async () => {
+    if (!project) return;
+    const id = await form.submit();
+    if (id === null) return;
+    toast(`Created ${id}`);
+    setTitle("");
+    setPriority(DEFAULT_PRIORITY);
+    form.reset();
+    void invalidateProjectData(client, project);
   };
 
   if (!open) return null;
 
   return (
-    <div className="fixed bottom-16 right-4 z-50 w-72 bg-(--color-surface) border border-(--color-border-strong) rounded-xl shadow-2xl p-4">
+    <div className="fixed bottom-16 right-4 z-50 w-72 bg-(--color-surface) border border-(--color-border-strong) rounded-lg shadow-2xl p-4">
       <div className="flex items-center justify-between mb-3">
         <span className="text-sm font-semibold text-(--color-fg)">BeadSpec</span>
         <IconButton
@@ -81,7 +69,7 @@ export function TrayPopover() {
 
       {openCount !== null && (
         <div className="mb-3 text-sm text-(--color-fg-muted)">
-          <span className="text-white font-semibold">{openCount}</span> open
+          <span className="text-(--color-fg) font-semibold">{openCount}</span> open
           tasks
         </div>
       )}
@@ -90,20 +78,28 @@ export function TrayPopover() {
       {!hasBeads ? (
         <p className="mb-3 text-sm text-(--color-fg-muted)">This project has no Beads, so tasks cannot be added.</p>
       ) : <div className="mb-3">
-        <input
-          value={form.title}
-          onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-          onKeyDown={(e) => e.key === "Enter" && createTask()}
+        <TextInput
+          value={title}
+          invalid={form.titleError !== null}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) void create();
+          }}
           placeholder="Quick create task…"
-          className="w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded-lg px-3 py-2 text-sm text-(--color-fg) placeholder-neutral-500 outline-none focus:border-blue-500 mb-2"
+          aria-label="Title"
+          className="mb-2"
         />
+        {(form.titleError || form.failure) && (
+          <p role="alert" className="mb-2 text-xs break-words text-(--color-danger-fg)">
+            {form.titleError ?? (form.failure && describeSaveProblem(form.failure))}
+          </p>
+        )}
         <div className="flex items-center gap-2">
           <select
-            value={form.priority}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, priority: Number(e.target.value) }))
-            }
-            className="bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-2 py-1 text-xs text-(--color-fg-muted) outline-none"
+            value={priority}
+            aria-label="Priority"
+            onChange={(e) => setPriority(Number(e.target.value))}
+            className="bg-(--color-surface-hi) border border-(--color-border-control) rounded-md px-2 py-1 text-xs text-(--color-fg-muted) outline-none"
           >
             {PRIORITIES.map(({ value }) => (
               <option key={value} value={value}>{priorityLabel(value)}</option>
@@ -112,11 +108,11 @@ export function TrayPopover() {
           <Button
             variant="primary"
             size="sm"
-            onClick={createTask}
-            disabled={creating || !form.title.trim()}
+            onClick={() => void create()}
+            loading={form.saving}
             className="flex-1"
           >
-            {creating ? "…" : "Create"}
+            Create
           </Button>
         </div>
       </div>}
@@ -128,7 +124,7 @@ export function TrayPopover() {
           commands.focusMainWindow();
           setOpen(false);
         }}
-        className="h-auto w-full py-1 text-blue-400 hover:text-blue-300"
+        className="h-auto w-full py-1 text-(--color-accent-text)"
       >
         Open BeadSpec →
       </Button>

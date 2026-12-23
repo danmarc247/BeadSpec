@@ -74,7 +74,7 @@ function SettingsContent({ onClose }: { onClose: () => void }) {
 
 function SectionHeader({ title }: { title: string }) {
   return (
-    <div className="px-6 py-3 border-b border-(--color-border)">
+    <div data-settings-section={title} className="px-6 py-3 border-b border-(--color-border)">
       <h3 className="text-xs font-semibold uppercase tracking-widest text-(--color-fg-subtle)">{title}</h3>
     </div>
   )
@@ -100,14 +100,14 @@ function ToggleRow({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={[
-          'w-10 h-6 justify-start rounded-full border-0 p-0 transition-colors flex-shrink-0',
-          checked ? 'bg-blue-600' : 'bg-(--color-surface-hi)',
+          'w-10 h-6 justify-start rounded-full p-0 transition-colors flex-shrink-0',
+          checked ? 'border-(--color-accent) bg-(--color-accent) hover:bg-(--color-accent-hover)' : 'border-(--color-border-control)',
         ].join(' ')}
       >
         <span
           className={[
-            'block w-4 h-4 rounded-full bg-white mx-1 transition-transform',
-            checked ? 'translate-x-4' : 'translate-x-0',
+            'block w-4 h-4 rounded-full mx-0.5 transition-transform motion-reduce:transition-none',
+            checked ? 'translate-x-4 bg-(--color-accent-fg)' : 'translate-x-0 bg-(--color-fg-subtle)',
           ].join(' ')}
         />
       </Button>
@@ -207,7 +207,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
           >
             <span className="flex items-center gap-1.5 text-xs font-semibold text-(--color-fg)">
               <span>PM Mode</span>
-              <span className="rounded-sm bg-(--color-accent) px-1.5 py-0.5 text-2xs font-medium text-(--color-accent-fg)">
+              <span className="rounded-sm bg-(--color-surface-active) px-1.5 py-0.5 text-2xs font-medium text-(--color-fg)">
                 Recommended
               </span>
             </span>
@@ -302,7 +302,7 @@ function FeaturesSection({ settings, updateSettings }: SectionProps) {
   )
 }
 
-const INPUT_CLASS = 'w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-3 py-1.5 text-sm text-(--color-fg) font-mono placeholder:text-(--color-fg-subtle) focus:outline-none focus:border-neutral-500 transition-colors'
+const INPUT_CLASS = 'w-full bg-(--color-surface-hi) border border-(--color-border-control) rounded px-3 py-1.5 text-sm text-(--color-fg) font-mono placeholder:text-(--color-fg-subtle) focus:border-(--color-accent-text) transition-colors'
 
 const BINARIES = ['bd', 'openspec', 'ruflo', 'gitnexus'] as const
 
@@ -396,7 +396,7 @@ function QuickCaptureSection({ settings, updateSettings }: SectionProps) {
             className={INPUT_CLASS}
           />
         </label>
-        {error && <span className="text-xs text-red-400">{error}</span>}
+        {error && <span className="text-xs text-(--color-danger-fg)">{error}</span>}
       </div>
     </div>
   )
@@ -431,8 +431,8 @@ function AppearanceSection({ settings, updateSettings }: SectionProps) {
                 className={[
                   'h-auto flex-1 py-1.5 text-xs',
                   settings.theme === opt.value
-                    ? 'bg-blue-600 border-blue-500 text-white'
-                    : 'bg-(--color-surface-hi) border-(--color-border-strong) text-(--color-fg-muted) hover:text-(--color-fg) hover:border-neutral-500',
+                    ? 'bg-(--color-accent-subtle) border-(--color-accent) font-semibold text-(--color-fg)'
+                    : 'border-(--color-border-strong) text-(--color-fg-muted) hover:text-(--color-fg)',
                 ].join(' ')}
               >
                 {opt.label}
@@ -452,8 +452,8 @@ function AppearanceSection({ settings, updateSettings }: SectionProps) {
                 className={[
                   'h-auto flex-1 py-1.5 text-xs',
                   settings.density === opt.value
-                    ? 'bg-blue-600 border-blue-500 text-white'
-                    : 'bg-(--color-surface-hi) border-(--color-border-strong) text-(--color-fg-muted) hover:text-(--color-fg) hover:border-neutral-500',
+                    ? 'bg-(--color-accent-subtle) border-(--color-accent) font-semibold text-(--color-fg)'
+                    : 'border-(--color-border-strong) text-(--color-fg-muted) hover:text-(--color-fg)',
                 ].join(' ')}
               >
                 {opt.label}
@@ -473,7 +473,7 @@ function AppearanceSection({ settings, updateSettings }: SectionProps) {
             step={0.1}
             value={settings.zoom}
             onChange={e => updateSettings({ zoom: snapToStep(parseFloat(e.target.value)) })}
-            className="w-full accent-blue-500"
+            className="w-full accent-(--color-accent)"
           />
         </label>
       </div>
@@ -512,8 +512,8 @@ function TooltipsSection({ settings, updateSettings }: SectionProps) {
                 className={[
                   'h-auto flex-1 py-1.5 text-xs',
                   tooltips.delayMs === opt.value
-                    ? 'bg-blue-600 border-blue-500 text-white'
-                    : 'bg-(--color-surface-hi) border-(--color-border-strong) text-(--color-fg-muted) hover:text-(--color-fg) hover:border-neutral-500',
+                    ? 'bg-(--color-accent-subtle) border-(--color-accent) font-semibold text-(--color-fg)'
+                    : 'border-(--color-border-strong) text-(--color-fg-muted) hover:text-(--color-fg)',
                 ].join(' ')}
               >
                 {opt.label}

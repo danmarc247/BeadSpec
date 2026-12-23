@@ -88,16 +88,16 @@ export function WorkerFindingsPanel() {
             <div className="flex items-center gap-2">
               <Tooltip label={`worker:${group.worker}`}>
                 <span
-                  className={`text-[10px] px-1.5 py-0 rounded font-mono leading-4 max-w-48 truncate ${labelChipClass(`worker:${group.worker}`)}`}
+                  className={`text-2xs px-1.5 py-0 rounded font-mono leading-4 max-w-48 truncate ${labelChipClass(`worker:${group.worker}`)}`}
                 >
                   {formatLabel(`worker:${group.worker}`)}
                 </span>
               </Tooltip>
-              <span className="text-[10px] text-(--color-fg-subtle) tabular-nums">
+              <span className="text-2xs text-(--color-fg-subtle) tabular-nums">
                 {group.findings.length} total
               </span>
               {severityBreakdown && (
-                <span className="text-[10px] text-(--color-fg-subtle)">
+                <span className="text-2xs text-(--color-fg-subtle)">
                   ({severityBreakdown})
                 </span>
               )}
@@ -112,16 +112,16 @@ export function WorkerFindingsPanel() {
                   onClick={() => openTask(finding.issue_id, { pin: true })}
                   className="h-auto w-full justify-start gap-2 rounded-none border-0 border-b border-(--color-border)/70 bg-(--color-bg) px-3 py-2 text-left hover:bg-(--color-surface) last:border-b-0"
                 >
-                  <span className="w-24 text-[10px] font-mono text-(--color-fg-subtle) truncate">
+                  <span className="w-24 text-2xs font-mono text-(--color-fg-subtle) truncate">
                     {finding.issue_id}
                   </span>
-                  <span className={`w-7 text-[10px] tabular-nums ${priorityClass(finding.priority)}`}>
+                  <span className={`w-7 text-2xs tabular-nums ${priorityClass(finding.priority)}`}>
                     P{finding.priority}
                   </span>
                   <span className="flex-1 min-w-0 text-xs text-(--color-fg-muted) truncate">
                     {finding.title}
                   </span>
-                  <span className="text-[10px] text-(--color-fg-subtle) tabular-nums flex-shrink-0">
+                  <span className="text-2xs text-(--color-fg-subtle) tabular-nums flex-shrink-0">
                     {formatAbsolute(finding.created_at, { includeTime: true })}
                   </span>
                 </Button>

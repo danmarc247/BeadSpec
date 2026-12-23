@@ -129,7 +129,7 @@ function CityName({ city, cities, more, onChoose }: { city: CitySummary; cities:
         value={city.path}
         title={city.path}
         onChange={event => onChoose(event.target.value)}
-        className="max-w-full rounded-md border border-(--color-border-strong) bg-(--color-bg) py-1 pl-2 pr-1 text-base font-semibold text-(--color-fg)"
+        className="max-w-full rounded-md border border-(--color-border-control) bg-(--color-bg) py-1 pl-2 pr-1 text-base font-semibold text-(--color-fg)"
       >
         {cities.map(option => (
           <option key={option.path} value={option.path}>

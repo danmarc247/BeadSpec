@@ -111,7 +111,7 @@ function Body({ report }: { report: HealthReport }) {
 function OrphanRow({ orphan }: { orphan: OrphanInfo }) {
   const safetyLabel =
     orphan.safety.decision === 'allowed'
-      ? <span className="text-green-500">Safe</span>
+      ? <span className="text-(--color-success-fg)">Safe</span>
       : <span className="text-(--color-warning-fg)" title={orphan.safety.reason}>Unsafe</span>
 
   return (
@@ -227,7 +227,7 @@ function Footer({ report, onDismiss }: { report: HealthReport; onDismiss: () => 
           size="sm"
           onClick={handleForce}
           disabled={busy !== null}
-          className="border-red-700 bg-red-900/80 text-red-200 hover:bg-red-800 disabled:cursor-wait"
+          className="disabled:cursor-wait"
         >
           {busy === 'force' ? 'Killing…' : 'Force kill & retry'}
         </Button>

@@ -89,9 +89,12 @@ test('says nothing about issues closed in this window', async ({ page, openDemo 
   await expect.poll(live, waitForLive).toBeGreaterThan(1)
   await page.getByRole('button', { name: 'in progress', exact: true }).first().click()
   await page.getByRole('button', { name: 'closed', exact: true }).click()
+  // Someone else is working on it, so this asks first.
+  await page.getByRole('dialog').getByRole('button', { name: 'Close anyway' }).click()
+  await expect.poll(() => page.evaluate(id => window.__DEMO__!.project.get(id).status, ISSUE.id)).toBe('closed')
   const before = await live()
   await expect.poll(live, waitForLive).toBeGreaterThan(before + 1)
-  await expect(message(page)).toHaveCount(0)
+  await expect(message(page).filter({ hasText: 'finished' })).toHaveCount(0)
   await expect(bell(page)).toHaveAccessibleName('Notifications, 2 new')
 })
 

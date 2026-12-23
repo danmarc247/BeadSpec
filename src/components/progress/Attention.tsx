@@ -199,7 +199,7 @@ export function Attention({ summary, noBeads, beadsFailed, onOpenTask }: Attenti
                       <span className="mt-0.5 block text-xs text-(--color-fg-muted)">
                         {item.pieceTitle}
                         {item.unblocks > 0
-                          ? `. ${plural(item.unblocks, 'item')} wait for it.`
+                          ? `. ${plural(item.unblocks, 'item waits', 'items wait')} for it.`
                           : ''}
                       </span>
                     </Button>

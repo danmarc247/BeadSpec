@@ -39,7 +39,7 @@ export function KpiBar() {
   }
 
   return (
-    <div className="flex items-center gap-2 px-1">
+    <div data-tour="issue-counts" className="flex items-center gap-2 px-1">
       {/* Project total — click to reset all filters */}
       <Button
         variant="ghost"
@@ -52,7 +52,7 @@ export function KpiBar() {
       </Button>
 
       {/* Proportional segmented bar */}
-      <div className="flex flex-1 h-1.5 rounded-full overflow-hidden bg-(--color-surface-hi)/60 min-w-16">
+      <div className="flex flex-1 h-1.5 rounded-full overflow-hidden bg-(--color-surface-hi)/60 min-w-8">
         {statuses.map(key => {
           const count = statusCounts[key] ?? 0
           if (count === 0) return null

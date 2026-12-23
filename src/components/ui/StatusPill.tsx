@@ -16,11 +16,10 @@ export function StatusPill({ status, size = 'xs', title, className }: StatusPill
     <span
       title={title}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-sm border font-medium whitespace-nowrap',
+        'inline-flex shrink-0 items-center gap-1 rounded-sm border border-transparent font-medium whitespace-nowrap',
         size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-1.5 py-0.5 text-2xs',
         spec.classes.bg,
         spec.classes.text,
-        spec.classes.border,
         className,
       )}
     >
