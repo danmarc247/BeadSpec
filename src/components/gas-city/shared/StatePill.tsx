@@ -1,7 +1,7 @@
-import type { AgentState, CityState } from '../../../bindings'
+import type { CityState } from '../../../bindings'
 import { cn } from '../../../lib/cn'
 import { Icon } from '../../ui/Icon'
-import { AGENT_STATE, CITY_STATE, TONE_BOX, TONE_TEXT, type Tone } from './tone'
+import { AGENT_STATE, CITY_STATE, TONE_BOX, TONE_TEXT, type ShownAgentState, type Tone } from './tone'
 
 const PILL = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium'
 
@@ -19,7 +19,7 @@ export function CityStatePill({ state }: { state: CityState }) {
   )
 }
 
-export function AgentStatePill({ state }: { state: AgentState }) {
+export function AgentStatePill({ state }: { state: ShownAgentState }) {
   const { label, tone, icon, help } = AGENT_STATE[state]
   return (
     <Pill tone={tone} title={help}>

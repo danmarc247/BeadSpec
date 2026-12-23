@@ -22,8 +22,8 @@ function BlockerConfirmDialog({ blockingIds, onConfirm, onCancel }: BlockerConfi
       <Dialog.Content className="max-w-md p-6">
         <Dialog.Header className="sr-only">Close anyway?</Dialog.Header>
         <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-full bg-amber-900/30 border border-amber-800/40 flex items-center justify-center flex-shrink-0">
-            <Icon name="AlertTriangle" size="lg" className="text-amber-400" />
+          <div className="w-10 h-10 rounded-full bg-(--color-warning-subtle) border border-(--color-warning)/40 flex items-center justify-center flex-shrink-0">
+            <Icon name="AlertTriangle" size="lg" className="text-(--color-warning)" />
           </div>
           <div className="flex-1">
             <h3 className="text-sm font-semibold text-(--color-fg)">Close anyway?</h3>
@@ -51,7 +51,7 @@ function BlockerConfirmDialog({ blockingIds, onConfirm, onCancel }: BlockerConfi
             variant="danger"
             size="xs"
             onClick={onConfirm}
-            className="border-amber-700/60 bg-amber-900/40 text-amber-300 hover:bg-amber-800/50 hover:text-amber-200"
+            className="border-(--color-warning)/40 bg-(--color-warning-subtle) text-(--color-warning-fg) hover:border-(--color-warning)"
           >
             Close anyway
           </Button>
