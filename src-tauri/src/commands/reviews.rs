@@ -1,9 +1,9 @@
-use crate::commands::external::{find_ruflo_with_override, run_ruflo_managed};
+use crate::ruflo::{key_part, Ruflo};
 use crate::settings::AppSettings;
-use serde_json::Value;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 use tauri::State;
+
+const MAX_REVIEWS: usize = 200;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type, PartialEq, Eq)]
 pub enum ReviewKind {
@@ -45,87 +45,29 @@ fn review_kind(raw: &str) -> ReviewKind {
 }
 
 pub(crate) fn parse_review_key(key: &str, body: String) -> Option<ReviewEntry> {
-    let mut kind_raw = None;
-    let mut branch = None;
-    let mut pr = None;
-    let mut task_id = None;
-    let mut title = None;
-    let mut ts_epoch = None;
-    for segment in key.split('|') {
-        let Some((name, value)) = segment.split_once(':') else {
-            continue;
-        };
-        match name {
-            "review" => kind_raw = Some(value.to_string()),
-            "branch" => branch = Some(value.to_string()),
-            "pr" => pr = Some(value.to_string()),
-            "issue" | "task" => task_id = Some(value.to_string()),
-            "title" => title = Some(value.replace('_', " ")),
-            "ts" => ts_epoch = value.parse::<f64>().ok(),
-            _ => {}
-        }
-    }
-    let kind_raw = kind_raw?;
-    let title = title.unwrap_or_else(|| {
-        body.lines()
-            .next()
-            .unwrap_or("Review")
-            .chars()
-            .take(80)
-            .collect()
-    });
+    let part = |name| key_part(key, name).map(ToOwned::to_owned);
+    let kind_raw = part("review")?;
+    let title = part("title")
+        .map(|title| title.replace('_', " "))
+        .unwrap_or_else(|| {
+            body.lines()
+                .next()
+                .unwrap_or("Review")
+                .chars()
+                .take(80)
+                .collect()
+        });
     Some(ReviewEntry {
         key: key.to_string(),
         kind: review_kind(&kind_raw),
         kind_raw,
-        branch,
-        pr,
-        task_id,
+        branch: part("branch"),
+        pr: part("pr"),
+        task_id: part("issue").or_else(|| part("task")),
         title,
-        ts_epoch,
+        ts_epoch: key_part(key, "ts").and_then(|ts| ts.parse().ok()),
         body,
     })
-}
-
-fn parse_review_entries(raw: &str) -> Vec<ReviewEntry> {
-    let Ok(json) = serde_json::from_str::<Value>(raw) else {
-        return Vec::new();
-    };
-    let items = json
-        .as_array()
-        .cloned()
-        .or_else(|| json.get("entries").and_then(Value::as_array).cloned())
-        .or_else(|| json.get("results").and_then(Value::as_array).cloned())
-        .unwrap_or_default();
-    let mut entries: Vec<ReviewEntry> = items
-        .iter()
-        .filter_map(|item| {
-            let key = item.get("key").and_then(Value::as_str)?;
-            let body = item
-                .get("value")
-                .or_else(|| item.get("body"))
-                .or_else(|| item.get("content"))
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string();
-            parse_review_key(key, body)
-        })
-        .collect();
-    entries.sort_by(|a, b| {
-        b.ts_epoch
-            .unwrap_or(0.0)
-            .total_cmp(&a.ts_epoch.unwrap_or(0.0))
-    });
-    entries
-}
-
-fn scope_query(scope: &ReviewScope) -> String {
-    match scope {
-        ReviewScope::Branch(branch) => format!("review: branch:{branch}"),
-        ReviewScope::Pr(pr) => format!("review: pr:{pr}"),
-        ReviewScope::TaskId(task_id) => format!("review: issue:{task_id}"),
-        ReviewScope::All => "review:".to_string(),
-    }
 }
 
 fn matches_scope(entry: &ReviewEntry, scope: &ReviewScope) -> bool {
@@ -137,56 +79,57 @@ fn matches_scope(entry: &ReviewEntry, scope: &ReviewScope) -> bool {
     }
 }
 
-fn ruflo(settings: &State<'_, Arc<Mutex<AppSettings>>>) -> Result<std::path::PathBuf, String> {
-    let settings_path = settings.lock().unwrap().binary_paths.ruflo.clone();
-    find_ruflo_with_override(&settings_path).ok_or_else(|| "ruflo CLI not found".to_string())
+/// The newest reviews among the notes of a project.
+async fn read_reviews(
+    ruflo: &Ruflo,
+    wanted: impl Fn(&ReviewEntry) -> bool,
+) -> Result<Vec<ReviewEntry>, String> {
+    let is_wanted = |key: &str| parse_review_key(key, String::new()).is_some_and(|r| wanted(&r));
+    let notes = ruflo
+        .notes_with_text(MAX_REVIEWS, |entry| is_wanted(&entry.key))
+        .await?;
+    let mut reviews: Vec<ReviewEntry> = notes
+        .into_iter()
+        .filter_map(|(entry, text)| {
+            let mut review = parse_review_key(&entry.key, text)?;
+            review.ts_epoch = review
+                .ts_epoch
+                .or_else(|| entry.updated_at.map(|ms| ms / 1000.0));
+            Some(review)
+        })
+        .collect();
+    reviews.sort_by(|a, b| {
+        b.ts_epoch
+            .unwrap_or(0.0)
+            .total_cmp(&a.ts_epoch.unwrap_or(0.0))
+    });
+    Ok(reviews)
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn list_reviews(
-    _project_path: String,
+    project_path: String,
     scope: ReviewScope,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<Vec<ReviewEntry>, String> {
-    let ruflo = ruflo(&settings)?;
-    let query = scope_query(&scope);
-    let stdout = run_ruflo_managed(
-        ruflo,
-        &["memory", "search", "-q", &query, "--format", "json"],
-        Duration::from_secs(10),
-    )
-    .await?;
-    Ok(parse_review_entries(&stdout)
-        .into_iter()
-        .filter(|entry| matches_scope(entry, &scope))
-        .collect())
+    let ruflo = Ruflo::for_project(&project_path, &settings)?;
+    read_reviews(&ruflo, |review| matches_scope(review, &scope)).await
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn get_review(
+    project_path: String,
     key: String,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<ReviewEntry, String> {
-    let ruflo = ruflo(&settings)?;
-    let stdout = run_ruflo_managed(
-        ruflo,
-        &["memory", "retrieve", "-k", &key, "--format", "json"],
-        Duration::from_secs(10),
-    )
-    .await?;
-    let body = serde_json::from_str::<Value>(&stdout)
-        .ok()
-        .and_then(|v| {
-            v.get("value")
-                .or_else(|| v.get("body"))
-                .or_else(|| v.get("content"))
-                .and_then(Value::as_str)
-                .map(ToOwned::to_owned)
-        })
-        .unwrap_or(stdout);
-    parse_review_key(&key, body).ok_or_else(|| "unparseable review key".to_string())
+    let ruflo = Ruflo::for_project(&project_path, &settings)?;
+    let found = read_reviews(&ruflo, |review| review.key == key).await?;
+    found
+        .into_iter()
+        .next()
+        .ok_or_else(|| format!("Review not found: {key}"))
 }
 
 #[cfg(test)]
@@ -215,5 +158,38 @@ mod tests {
         let entry = parse_review_key("review:code-review|branch:a|ts:1", "Body".into()).unwrap();
         assert!(matches_scope(&entry, &ReviewScope::Branch("a".into())));
         assert!(!matches_scope(&entry, &ReviewScope::Branch("b".into())));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn reads_reviews_with_old_and_new_keys_from_the_project() {
+        let fake = crate::ruflo::fake::FakeRuflo::new();
+        fake.notes(&[
+            ("branch:main,review:code-review,branch:a,ts:20", "New"),
+            ("branch:a,type:note", "No review"),
+            ("branch:main|review:pr-review|branch:a|pr:4|ts:30", "Old"),
+            ("review:code-review,branch:b", "Other branch"),
+        ]);
+        let scope = ReviewScope::Branch("a".into());
+        let reviews = read_reviews(&fake.ruflo, |r| matches_scope(r, &scope))
+            .await
+            .unwrap();
+        let bodies: Vec<_> = reviews.iter().map(|r| r.body.as_str()).collect();
+        assert_eq!(bodies, ["Old", "New"]);
+
+        // Without a time in the key, the time of the note counts.
+        let other = read_reviews(&fake.ruflo, |r| r.branch.as_deref() == Some("b"))
+            .await
+            .unwrap();
+        assert_eq!(other[0].ts_epoch, Some(1_798_046_856.99));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_failing_ruflo_is_not_an_empty_list() {
+        let fake = crate::ruflo::fake::FakeRuflo::new();
+        fake.answer("list.error", "[ERROR] database is locked");
+        let error = read_reviews(&fake.ruflo, |_| true).await.unwrap_err();
+        assert!(error.contains("database is locked"));
     }
 }

@@ -201,14 +201,14 @@ describe('opening an issue', () => {
   })
 
   it('works from a memory entry', async () => {
-    const entry = { key: `issue:${SCHEDULER}|type:note`, score: null, namespace: 'default', preview: 'Berths overlap', body: 'Berths overlap', ts: null }
+    const entry = { key: `issue:${SCHEDULER}|type:note`, namespace: 'default', updated_at: null }
     const app = await renderApp({
       hash: { view: 'memory' },
-      handlers: { ruflo_version_probe: () => 'v3', ruflo_memory_list: () => ({ entries: [entry], total: 1 }) },
+      handlers: { ruflo_version_probe: () => 'v3', ruflo_memory_list: () => [entry], ruflo_memory_text: () => 'Berths overlap' },
     })
     await click(find('button', /^All \(1\)/))
     await click(find('button', /^issue:harbor-0ws \(1\)/))
-    await click(find('button, [role=button]', /Berths overlap/))
+    await click(find('main button', /^issue:.*type:note/))
     await click(find('button', 'Open issue'))
     expectOpen(app, SCHEDULER)
   })

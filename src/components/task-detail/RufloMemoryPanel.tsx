@@ -1,6 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import { useAppState } from '../../contexts/HashStateContext'
+import { useActiveProject } from '../../hooks/useProject'
+import { NoteText } from '../memory-browser/NoteText'
+import { keyWithoutGit } from '../memory-browser/parseMemoryKey'
 import { MemoryTrajectoryTab } from './MemoryTrajectoryTab'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -11,19 +15,6 @@ interface Props {
   labels: string[]
 }
 
-interface Memory {
-  key: string
-  score: number
-  namespace: string
-  preview: string
-}
-
-type LoadState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'loaded'; memories: Memory[] }
-  | { status: 'error'; message: string }
-
 const SYSTEM_PREFIXES = ['branch:', 'worktree:', 'repo:', 'openspec:']
 
 function buildSearchQuery(title: string, labels: string[]): string {
@@ -31,72 +22,23 @@ function buildSearchQuery(title: string, labels: string[]): string {
   return [title, ...userLabels].filter(Boolean).join(' ')
 }
 
-function excerpt(body: string, max = 120): string {
-  if (!body) return ''
-  const trimmed = body.trim()
-  if (trimmed.length <= max) return trimmed
-  return trimmed.slice(0, max) + '…'
-}
-
 export function RufloMemoryPanel({ taskId, title, labels }: Props) {
+  const project = useActiveProject()
   const [open, setOpen] = useState(false)
-  const [hasOpened, setHasOpened] = useState(false)
   const [subTab, setSubTab] = useState<'search' | 'trajectory'>('search')
-  const [loadState, setLoadState] = useState<LoadState>({ status: 'idle' })
-  const [expandedSet, setExpandedSet] = useState<Set<number>>(new Set())
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const { setState } = useAppState()
-
-  // Reset when task changes
-  useEffect(() => {
-    setOpen(false)
-    setHasOpened(false)
-    setSubTab('search')
-    setLoadState({ status: 'idle' })
-    setExpandedSet(new Set())
-  }, [taskId])
-
-  async function handleToggle() {
-    const nextOpen = !open
-    setOpen(nextOpen)
-
-    if (nextOpen && !hasOpened) {
-      setHasOpened(true)
-      const query = buildSearchQuery(title, labels)
-
-      if (!query.trim()) {
-        setLoadState({ status: 'loaded', memories: [] })
-        return
-      }
-
-      setLoadState({ status: 'loading' })
-      try {
-        const stdout = await unwrap(commands.rufloMemorySearch(query))
-        let memories: Memory[] = []
-        try {
-          const parsed = JSON.parse(stdout)
-          const results = Array.isArray(parsed) ? parsed : (parsed?.results ?? [])
-          memories = results.filter((r: Memory) => r.namespace !== 'session' && r.namespace !== 'default')
-        } catch {
-          memories = []
-        }
-        setLoadState({ status: 'loaded', memories })
-      } catch (e) {
-        setLoadState({ status: 'error', message: String(e) })
-      }
-    }
-  }
-
-  function toggleExpanded(idx: number) {
-    setExpandedSet(prev => {
-      const next = new Set(prev)
-      if (next.has(idx)) {
-        next.delete(idx)
-      } else {
-        next.add(idx)
-      }
-      return next
-    })
-  }
+  const query = buildSearchQuery(title, labels)
+  const search = useQuery({
+    queryKey: ['ruflo-memory', 'search', project, query],
+    queryFn: () => unwrap(commands.rufloMemorySearch(project!, query)),
+    // Agents keep their own session records in "session".
+    select: hits => hits.filter(hit => hit.namespace !== 'session'),
+    enabled: open && subTab === 'search' && !!project && !!query,
+    staleTime: 60_000,
+    retry: false,
+  })
+  const memories = search.data ?? []
 
   return (
     <div className="overflow-hidden">
@@ -104,7 +46,8 @@ export function RufloMemoryPanel({ taskId, title, labels }: Props) {
       <Button
         variant="ghost"
         size="sm"
-        onClick={handleToggle}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
         className="h-auto w-full justify-between rounded-none border-0 px-4 py-3 text-left font-normal hover:bg-(--color-surface-hi)/30"
       >
         <span className="text-xs font-medium text-(--color-fg-muted)">Related memories</span>
@@ -143,46 +86,46 @@ export function RufloMemoryPanel({ taskId, title, labels }: Props) {
           </div>
 
           {subTab === 'trajectory' ? (
-            <MemoryTrajectoryTab taskId={taskId} title={title} />
+            <MemoryTrajectoryTab taskId={taskId} />
           ) : (
             <>
-          {loadState.status === 'loading' && (
-            <div className="px-4 py-3 text-xs text-(--color-fg-subtle)">Loading…</div>
-          )}
-
-          {loadState.status === 'error' && (
-            <div className="px-4 py-3 text-xs text-(--color-danger-fg)">Could not load memories</div>
-          )}
-
-          {loadState.status === 'loaded' && loadState.memories.length === 0 && (
-            <div className="px-4 py-2 text-xs text-(--color-fg-subtle)">No related memories found — they appear as Ruflo learns from this work.</div>
-          )}
-
-          {loadState.status === 'loaded' && loadState.memories.length > 0 && (
-            <div className="divide-y divide-(--color-border)">
-              {loadState.memories.map((mem, idx) => {
-                const isExpanded = expandedSet.has(idx)
-                const shortKey = mem.key.replace(/^[^-]+-/, '').replace(/-\d{13}$/, '')
-                return (
-                  <Button
-                    key={idx}
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => toggleExpanded(idx)}
-                    className="h-auto w-full justify-start rounded-none border-0 px-4 py-3 text-left font-normal hover:bg-(--color-surface-hi)/20"
-                  >
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs font-medium text-(--color-fg-muted) truncate">{shortKey}</span>
-                      <span className="text-2xs text-(--color-fg-subtle) shrink-0">{mem.namespace}</span>
+              {search.isLoading && (
+                <div className="px-4 py-3 text-xs text-(--color-fg-subtle)">Loading…</div>
+              )}
+              {search.error && (
+                <div role="alert" className="px-4 py-3 text-xs text-(--color-danger-fg)">Could not load memories. {String(search.error)}</div>
+              )}
+              {!search.isLoading && !search.error && memories.length === 0 && (
+                <div className="px-4 py-2 text-xs text-(--color-fg-subtle)">No related memories found — they appear as Ruflo learns from this work.</div>
+              )}
+              <div className="divide-y divide-(--color-border)">
+                {memories.map(hit => {
+                  const id = `${hit.namespace} ${hit.key}`
+                  const isExpanded = expanded.has(id)
+                  return (
+                    <div key={id}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-expanded={isExpanded}
+                        onClick={() => setExpanded(prev => {
+                          const next = new Set(prev)
+                          if (!next.delete(id)) next.add(id)
+                          return next
+                        })}
+                        className="h-auto w-full flex-col items-start gap-1 rounded-none border-0 px-4 py-3 text-left font-normal hover:bg-(--color-surface-hi)/20"
+                      >
+                        <span className="flex max-w-full items-center gap-2">
+                          <span className="truncate text-xs font-medium text-(--color-fg-muted)">{keyWithoutGit(hit.key)}</span>
+                          {hit.namespace !== 'default' && <span className="shrink-0 text-2xs text-(--color-fg-subtle)">{hit.namespace}</span>}
+                        </span>
+                        {!isExpanded && <span className="whitespace-pre-wrap break-words text-xs text-(--color-fg-subtle)">{hit.preview}</span>}
+                      </Button>
+                      {isExpanded && <div className="px-4 pb-3"><NoteText note={hit} /></div>}
                     </div>
-                    <div className="text-xs text-(--color-fg-subtle) whitespace-pre-wrap break-words">
-                      {isExpanded ? mem.preview : excerpt(mem.preview)}
-                    </div>
-                  </Button>
-                )
-              })}
-            </div>
-          )}
+                  )
+                })}
+              </div>
             </>
           )}
         </div>

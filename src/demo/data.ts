@@ -61,15 +61,23 @@ export const FORMULAS = [
   formula('weekly-triage', 'workflow', 1, 2, 'Sort, label and assign the new issues of a week', '/home/dev'),
 ]
 
-export const MEMORY: MemoryEntry[] = Array.from({ length: 14 }, (_, i) => {
+/** Notes of the project. Every third one has the older kind of key. */
+export const MEMORY: Array<MemoryEntry & { text: string }> = Array.from({ length: 14 }, (_, i) => {
   const issue = ['harbor-9k2.2', 'harbor-7qa', 'harbor-4fd'][i % 3]
   const ts = epochHoursAgo(i * 1.4)
-  const preview = 'Used an exclusion constraint instead of a check in the handler because two workers can race.'
+  const parts = ['branch:main', 'worktree:harbor', 'repo:harbor', `issue:${issue}`, `type:${['trajectory', 'decision'][i % 2]}`, `ts:${ts}`]
   return {
-    key: `branch:main|worktree:harbor|repo:harbor|issue:${issue}|type:${['trajectory', 'decision'][i % 2]}|ts:${ts}`,
-    score: 0.91 - i * 0.03, namespace: 'default', preview, body: `${preview}\n\nOutcome: tests pass.`, ts,
+    key: parts.join(i % 3 === 2 ? '|' : ','), namespace: 'default', updated_at: ts * 1000,
+    text: 'Used an exclusion constraint instead of a check in the handler because two workers can race.\n\nOutcome: tests pass.',
   }
 })
+
+/** What an older version of the app left in the home folder. */
+export const HOME_MEMORY: typeof MEMORY = [1, 2].map(i => ({
+  key: `branch:main|worktree:harbor|repo:harbor|openspec:add-berth-reservations|type:validate-history|outcome:pass|ts:${epochHoursAgo(500 * i) * 1000}`,
+  namespace: 'default', updated_at: epochHoursAgo(500 * i) * 1000,
+  text: '{"change_slug":"add-berth-reservations","valid":true,"errors":[]}',
+}))
 
 const review = (key: string, hours: number, title: string, branch: string, extra: Pick<ReviewEntry, 'kind' | 'kind_raw'> & Partial<ReviewEntry>): ReviewEntry => ({
   key, title, branch, pr: null, task_id: 'harbor-9k2.2', ts_epoch: epochHoursAgo(hours),
