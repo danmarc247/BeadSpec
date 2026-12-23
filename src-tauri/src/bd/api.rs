@@ -18,6 +18,8 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, RwLock};
 
+use crate::process::HideConsole;
+
 pub const HISTORY_COVERAGE: &str = "Recent activity may exclude events from before live updates were enabled or outside retained history.";
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type, PartialEq, Eq)]
@@ -137,6 +139,7 @@ async fn native(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true)
+        .hide_console()
         .spawn()
         .map_err(|e| format!("Cannot start bd: {e}"))?;
     let output = tokio::time::timeout(Duration::from_secs(30), child.wait_with_output())
@@ -875,6 +878,7 @@ impl BeadsDataSource {
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
                 .kill_on_drop(true)
+                .hide_console()
                 .spawn()
                 .map_err(|e| format!("Cannot start Beads HTTP server: {e}"))?;
             let stderr = child.stderr.take().expect("stderr piped");
