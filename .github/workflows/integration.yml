@@ -1,0 +1,73 @@
+name: Integration
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  integration:
+    name: Integration (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install bd, dolt and openspec
+        run: node scripts/test-data/install-tools.ts build/tools
+
+      - name: Install Linux system deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libgtk-3-dev build-essential
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Integration tests
+        run: bun run test:integration
+        timeout-minutes: 45
+
+      # The docs images must be easy to regenerate on Windows as well.
+      - name: Install Chromium
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: bunx playwright install --only-shell chromium
+
+      - name: Take the docs screenshots
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: bun run screenshots
+        timeout-minutes: 10
+
+      - name: Upload the screenshots
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: screenshots-windows
+          path: build/screenshots
+          if-no-files-found: error
+          retention-days: 7

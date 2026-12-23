@@ -612,12 +612,19 @@ pub async fn run_openspec_validate(
     validate_open_spec(&project_path, &change).await
 }
 
-/// npm installs the CLI as `openspec.cmd` on Windows, which needs its full name.
-const OPENSPEC: &str = if cfg!(windows) {
-    "openspec.cmd"
-} else {
-    "openspec"
-};
+/// The program to start for `openspec`. npm installs it as `openspec.cmd` on Windows, and
+/// Windows only adds `.exe` to a program name by itself.
+fn openspec_program(path: &std::ffi::OsStr) -> std::path::PathBuf {
+    let names: &[&str] = if cfg!(windows) {
+        &["openspec.exe", "openspec.cmd"]
+    } else {
+        &["openspec"]
+    };
+    std::env::split_paths(path)
+        .flat_map(|folder| names.iter().map(move |name| folder.join(name)))
+        .find(|program| program.is_file())
+        .unwrap_or_else(|| "openspec".into())
+}
 
 pub async fn validate_open_spec(
     project_path: &str,
@@ -643,7 +650,7 @@ pub async fn validate_open_spec(
         }
     } else {
         crate::commands::external::run_subprocess(
-            Path::new(OPENSPEC),
+            &openspec_program(&std::env::var_os("PATH").unwrap_or_default()),
             &args.map(str::to_owned),
             project_path,
         )
@@ -1200,6 +1207,26 @@ mod tests {
         let p = parse_progress(md);
         assert_eq!(p.total, 0);
         assert_eq!(p.done, 0);
+    }
+
+    #[test]
+    fn finds_openspec_as_npm_installs_it() {
+        let empty = tempfile::tempdir().unwrap();
+        let installed = tempfile::tempdir().unwrap();
+        let name = if cfg!(windows) {
+            "openspec.cmd"
+        } else {
+            "openspec"
+        };
+        // npm also adds a shell script without an ending, which Windows cannot start.
+        std::fs::write(installed.path().join("openspec"), "").unwrap();
+        std::fs::write(installed.path().join(name), "").unwrap();
+        let path = std::env::join_paths([empty.path(), installed.path()]).unwrap();
+        assert_eq!(openspec_program(&path), installed.path().join(name));
+        assert_eq!(
+            openspec_program(empty.path().as_os_str()),
+            Path::new("openspec")
+        );
     }
 
     #[test]
