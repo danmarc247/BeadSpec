@@ -12,6 +12,8 @@ const CHOICES = {
   theme: ['dark', 'light', 'system'],
   density: ['default', 'compact', 'comfortable'],
   gitnexus: ['fresh', 'stale', 'off', 'unindexed', 'broken'],
+  git: ['on', 'none'],
+  gh: ['on', 'missing', 'signed-out', 'offline', 'not-github'],
   openspec: ['on', 'off'],
   gascity: ['running', 'starting', 'off', 'none', 'not-installed'],
   progress: ['default', 'big', 'first-day', 'all-done', 'no-openspec', 'no-beads', 'beads-error', 'plans-error'],
@@ -33,6 +35,8 @@ export interface DemoOptions extends Choices {
   changes: number
   /** Adds an OpenSpec change with this many requirements. */
   requirements: number
+  /** Extra generated commits that name harbor-9k2.2. */
+  commits: number
   /** Milliseconds added to every backend command. */
   delay: number
 }
@@ -59,6 +63,8 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     theme: choice('theme'),
     density: choice('density'),
     gitnexus: choice('gitnexus'),
+    git: choice('git'),
+    gh: choice('gh'),
     openspec: choice('openspec'),
     gascity: choice('gascity'),
     progress: choice('progress'),
@@ -69,6 +75,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     issues: count('issues'),
     changes: count('changes'),
     requirements: count('requirements'),
+    commits: count('commits'),
     delay: count('delay'),
   }
 }

@@ -138,6 +138,12 @@ export const commands = {
 	/**  Find git commits and branches that mention a given issue ID. */
 	getGitRefsForIssue: (projectPath: string, issueId: string) => typedError<GitRefs, string>(__TAURI_INVOKE("get_git_refs_for_issue", { projectPath, issueId })),
 	getDoltHistoryForIssue: (projectPath: string, issueId: string) => typedError<DoltRevision[], string>(__TAURI_INVOKE("get_dolt_history_for_issue", { projectPath, issueId })),
+	listLinkedCommits: (projectPath: string, subject: TraceSubject, offset: number, limit: number) => typedError<LinkedCommits, TraceError>(__TAURI_INVOKE("list_linked_commits", { projectPath, subject, offset, limit })),
+	/**  `commits` are hashes from `list_linked_commits`: pull requests with one of them are linked. */
+	listLinkedPullRequests: (projectPath: string, subject: TraceSubject, commits: string[]) => typedError<LinkedPullRequests, TraceError>(__TAURI_INVOKE("list_linked_pull_requests", { projectPath, subject, commits })),
+	getCommitFiles: (projectPath: string, commit: string) => typedError<CommitFiles, TraceError>(__TAURI_INVOKE("get_commit_files", { projectPath, commit })),
+	getCommitFilePatch: (projectPath: string, commit: string, path: string, oldPath: string | null) => typedError<FilePatch, TraceError>(__TAURI_INVOKE("get_commit_file_patch", { projectPath, commit, path, oldPath })),
+	getPullRequestDiff: (projectPath: string, number: number) => typedError<PullRequestDiff, TraceError>(__TAURI_INVOKE("get_pull_request_diff", { projectPath, number })),
 	getGitnexusStatus: (projectPath: string) => typedError<GitnexusStatus, GitnexusError>(__TAURI_INVOKE("get_gitnexus_status", { projectPath })),
 	/**
 	 *  Start indexing in the background. `gitnexus_analyze_progress` events report
@@ -464,6 +470,18 @@ export type ChangeSummary = {
 	beads: BeadsChangeState,
 };
 
+export type ChangedFile = {
+	path: string,
+	/**  The path before a rename or copy. */
+	old_path: string | null,
+	status: FileStatus,
+	is_binary: boolean,
+	additions: number,
+	deletions: number,
+	/**  "100644 → 100755" when the file mode changed. */
+	mode_change: string | null,
+};
+
 export type CityActivity = {
 	info: SectionInfo,
 	events: CityEventRow[],
@@ -620,6 +638,14 @@ export type CommandOutput = {
 	exit_code: number,
 };
 
+export type CommitFiles = {
+	files: ChangedFile[],
+	/**  All changed files. More than `files` for very large commits. */
+	total: number,
+	/**  Even `total` was cut off, so it is a lower bound. */
+	incomplete: boolean,
+};
+
 /**  A single git commit reference associated with an issue. */
 export type CommitRef = {
 	hash: string,
@@ -654,6 +680,25 @@ export type DayCount = {
 	added: number,
 	added_later: number,
 	finished: number,
+};
+
+export type DiffHunk = {
+	old_start: number,
+	new_start: number,
+	/**  The function or section git names after the line numbers. */
+	heading: string,
+	lines: DiffLine[],
+};
+
+export type DiffLine = {
+	kind: LineKind,
+	old_line: number | null,
+	new_line: number | null,
+	text: string,
+	/**  Characters left out at the end of a very long line. */
+	cut_chars: number,
+	/**  The file ends here without a line break. */
+	no_newline: boolean,
 };
 
 export type DifferenceKind = 
@@ -697,6 +742,16 @@ export type EpicReadySnapshot = {
 	total_in_progress: number,
 	source: SnapshotSource,
 };
+
+export type FilePatch = {
+	hunks: DiffHunk[],
+	shown_lines: number,
+	total_lines: number,
+	/**  The diff was too large to read to the end, so `total_lines` is a lower bound. */
+	incomplete: boolean,
+};
+
+export type FileStatus = "added" | "modified" | "deleted" | "renamed" | "copied" | "type_changed";
 
 export type GasCityContext = {
 	project_path: string,
@@ -851,6 +906,58 @@ export type ItemState = "done" |
 /**  Something before it is not finished yet, and that is moving. */
 "waiting" | "ready";
 
+export type LineKind = "context" | "added" | "removed";
+
+/**  The fact that links a commit or pull request. */
+export type LinkReason = 
+/**  The whole issue id is in the text. */
+{ kind: "issue_id"; id: string; place: MentionPlace } | 
+/**  `openspec:<slug>` or the path of the change is in the text. */
+{ kind: "change_name"; slug: string; place: MentionPlace } | 
+/**  On a branch that the issue has a `branch:` label for, and not on the default branch. */
+{ kind: "branch"; branch: string } | 
+/**  The merge commit of such a branch. */
+{ kind: "branch_merge"; branch: string } | 
+/**  It is, or names, what `external_ref` of the issue says. */
+{ kind: "external_ref"; reference: string } | 
+/**  Changes files of the OpenSpec change. */
+{ kind: "change_files"; folder: string } | 
+/**  The pull request contains this linked commit. */
+{ kind: "commit"; hash: string };
+
+export type LinkedCommit = {
+	hash: string,
+	subject: string,
+	/**  The message below the subject, shortened when very long. */
+	body: string,
+	author: string,
+	date: string,
+	is_merge: boolean,
+	reasons: LinkReason[],
+};
+
+export type LinkedCommits = {
+	commits: LinkedCommit[],
+	/**  All linked commits, of which `commits` is one page. */
+	total: number,
+	/**  The search stopped at its limit, so older commits can be missing. */
+	capped: boolean,
+	/**  Why labels and `external_ref` could not be read. Links that need them are missing then. */
+	beads_error: string | null,
+	/**  The `external_ref`, when it is a pull request of another repository. */
+	other_pull_request: string | null,
+};
+
+export type LinkedPullRequests = {
+	/**  `owner/name`, from the project's own remote. */
+	repository: string,
+	/**  The repository this one is a fork of. Its pull requests are not included. */
+	fork_of: string | null,
+	pull_requests: PullRequest[],
+	/**  GitHub had more results than were read. */
+	capped: boolean,
+};
+
 export type LiveUpdateMode = "streaming" | "polling" | "disabled" | "reconnecting";
 
 export type MailRow = {
@@ -877,6 +984,9 @@ export type MemoryListResponse = {
 	entries: MemoryEntry[],
 	total: number,
 };
+
+/**  Where a name was found. */
+export type MentionPlace = "message" | "title" | "description" | "branch_name";
 
 export type NextItem = {
 	id: string,
@@ -1035,6 +1145,32 @@ export type ProjectMeta = {
 export type ProjectRole = "city" | 
 /**  A folder inside a city that is not one of its rigs. */
 "inside_city" | "rig" | "none";
+
+export type PullRequest = {
+	number: number,
+	title: string,
+	state: PullRequestState,
+	url: string,
+	author: string | null,
+	branch: string,
+	base: string,
+	created_at: string,
+	merged_at: string | null,
+	additions: number,
+	deletions: number,
+	changed_files: number,
+	reasons: LinkReason[],
+};
+
+export type PullRequestDiff = {
+	files: ChangedFile[],
+	/**  One patch per file, in the same order. */
+	patches: FilePatch[],
+	/**  The diff was cut, so files at the end are missing. */
+	incomplete: boolean,
+};
+
+export type PullRequestState = "open" | "draft" | "merged" | "closed";
 
 export type QuietItem = {
 	id: string,
@@ -1411,6 +1547,22 @@ export type TasksResponse = {
 	total_count: number,
 	revision: number,
 };
+
+/**  `message` is a sentence for the user, `detail` what the tool said. */
+export type TraceError = {
+	kind: TraceErrorKind,
+	message: string,
+	detail: string | null,
+};
+
+export type TraceErrorKind = "not_a_repository" | "git_missing" | 
+/**  git refuses to read a repository that another user owns. */
+"untrusted_repository" | "no_remote" | "not_github" | "gh_missing" | "signed_out" | "offline" | "no_access" | "rate_limited" | "too_large" | "not_found" | "invalid" | "failed";
+
+/**  What the user looks at. */
+export type TraceSubject = { kind: "issue"; id: string } | 
+/**  `name` is the folder; an archived one starts with a date that `slug` does not have. */
+{ kind: "change"; name: string; slug: string };
 
 export type Transport = "http" | "cli";
 

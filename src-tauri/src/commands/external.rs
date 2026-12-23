@@ -480,27 +480,6 @@ pub(crate) async fn derive_workspace_context(
     })
 }
 
-async fn run_git_in_workspace(project_path: &str, args: &[&str]) -> Option<String> {
-    if let Ok(Some(remote)) = crate::ssh::SshWorkspace::parse(project_path) {
-        let mut command = vec!["git"];
-        command.extend_from_slice(args);
-        return remote.text(&command).await.ok();
-    }
-    if let Ok(Some(wsl)) = crate::wsl::WslWorkspace::parse(project_path) {
-        let mut command = vec!["git"];
-        command.extend_from_slice(args);
-        return wsl.text(&command).await.ok();
-    }
-    let cwd = std::path::Path::new(project_path);
-    let mut full_args = vec!["-C", project_path];
-    full_args.extend_from_slice(args);
-    spawn_managed("git", &full_args, cwd, Duration::from_secs(10), &[])
-        .await
-        .ok()
-        .filter(|o| o.exit_code == Some(0))
-        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-}
-
 #[tauri::command]
 #[specta::specta]
 pub async fn get_workspace_context(project_path: String) -> Result<WorkspaceContext, String> {
@@ -514,65 +493,33 @@ pub async fn get_git_refs_for_issue(
     project_path: String,
     issue_id: String,
 ) -> Result<GitRefs, String> {
-    let grep_arg = format!("--grep={issue_id}");
-
-    // git log --oneline --all --grep=<id> with date
-    let log_args = [
-        "log",
-        "--oneline",
-        "--all",
-        "--format=%H\x1f%s\x1f%ci",
-        &grep_arg,
-    ];
-    let commits = match run_git_in_workspace(&project_path, &log_args).await {
-        Some(raw) => raw
-            .lines()
-            .filter_map(|line| {
-                let parts: Vec<&str> = line.splitn(3, '\x1f').collect();
-                if parts.len() == 3 {
-                    Some(CommitRef {
-                        hash: parts[0].to_string(),
-                        subject: parts[1].to_string(),
-                        date: parts[2].to_string(),
-                    })
-                } else {
-                    None
-                }
+    if !is_valid_issue_id(&issue_id) {
+        return Err("Invalid issue ID".into());
+    }
+    let none = GitRefs {
+        commits: vec![],
+        branches: vec![],
+        diff: String::new(),
+    };
+    let Ok(workspace) = crate::traceability::Workspace::open(&project_path) else {
+        return Ok(none);
+    };
+    // A project without git simply has no references.
+    let Ok(refs) = crate::traceability::refs_for_issue(&workspace, &issue_id).await else {
+        return Ok(none);
+    };
+    Ok(GitRefs {
+        commits: refs
+            .commits
+            .into_iter()
+            .map(|(hash, subject, date)| CommitRef {
+                hash,
+                subject,
+                date,
             })
             .collect(),
-        None => vec![],
-    };
-
-    // git branch --list "*<id>*"
-    let branch_pattern = format!("*{issue_id}*");
-    let branch_args = ["branch", "--list", &branch_pattern];
-    let branches = match run_git_in_workspace(&project_path, &branch_args).await {
-        Some(raw) => raw
-            .lines()
-            .map(|l| l.trim_start_matches(['*', ' ']).to_string())
-            .filter(|s| !s.is_empty())
-            .collect(),
-        None => vec![],
-    };
-
-    let diff = if commits.is_empty() {
-        String::new()
-    } else {
-        let mut collected = String::new();
-        for commit in commits.iter().take(20) {
-            let show_args = ["show", "--format=", "--unified=0", &commit.hash];
-            if let Some(out) = run_git_in_workspace(&project_path, &show_args).await {
-                collected.push_str(&out);
-                collected.push('\n');
-            }
-        }
-        collected
-    };
-
-    Ok(GitRefs {
-        commits,
-        branches,
-        diff,
+        branches: refs.branches,
+        diff: refs.diff,
     })
 }
 

@@ -73,6 +73,9 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `requirements` | Adds an OpenSpec change with this many requirements, such as `500` |
 | `delay` | Milliseconds added to every backend command |
 | `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild) |
+| `git` | `on`, `none` (the project is not in a git repository) |
+| `gh` | `on`, `missing`, `signed-out`, `offline`, `not-github` (the remote is somewhere else) |
+| `commits` | Number of extra generated commits that name `harbor-9k2.2`, such as `60` |
 | `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `ruflo` | `on`, `off` |
@@ -89,7 +92,7 @@ The code is in `src/demo/`:
 | `openspec/` | The specs and changes of the invented project, as ordinary OpenSpec files |
 | `specs.ts` | Specs, changes and reviews in memory |
 | `project.ts` | Issue data in memory, and the filter rules of `list_tasks` |
-| `gascity.ts`, `gitnexus.ts` | The invented Gas City and code index |
+| `gascity.ts`, `gitnexus.ts`, `traceability.ts` | The invented Gas City, code index, and commits with their pull requests |
 | `plugins.ts` | Tauri plugin calls (settings store, window, opener) |
 | `options.ts` | The URL options |
 
