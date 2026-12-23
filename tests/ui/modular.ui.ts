@@ -78,7 +78,7 @@ test.describe('Modular Platform Mode & PM Mode Preset', () => {
     // Customizing a toggle switches preset to Custom
     await page.getByRole('button', { name: 'Settings' }).click()
     await dialog.getByRole('switch', { name: 'Gas City' }).click()
-    await expect(dialog.getByText('Custom', { exact: true })).toBeVisible()
+    await expect(dialog.getByText('Custom, based on PM Mode')).toBeVisible()
   })
 
   test('opening openspec-only demo scenario lands cleanly on OpenSpec without errors', async ({
