@@ -5,10 +5,24 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { createTestData, leftoverProcesses, removeTestData, type Backend, type TestData } from './create.ts'
-import { BD_TESTS, PROJECT_TESTS } from './rust-tests.ts'
+import { BD_TESTS, DESKTOP_TESTS, PROJECT_TESTS } from './rust-tests.ts'
 import { UserError, findProgram, requireProgram, runCli } from './tools.ts'
 
 const RUST_DIR = resolve(import.meta.dirname, '../../src-tauri')
+/**
+ * How to start a test that opens windows, or null if it cannot run here. On Linux it gets a display and
+ * a session bus of its own. Windows has neither, and the app would use the settings of the person
+ * at the computer, so there it runs only in CI.
+ */
+function desktopRunner(): string[] | null {
+  if (process.platform === 'win32') return process.env.CI ? [] : null
+  if (process.platform !== 'linux') return null
+  const [display, bus] = [findProgram('xvfb-run'), findProgram('dbus-run-session')]
+  if (display && bus) return [display, '-a', bus, '--']
+  if (process.env.CI) throw new UserError('xvfb-run or dbus-run-session is not on the PATH.')
+  return null
+}
+
 const BACKENDS: Backend[] = ['embedded', 'server']
 
 /** Compiles the tests with the user's own environment and returns the test programs. */
@@ -35,18 +49,20 @@ await runCli(async () => {
     return console.log(`Integration tests skipped. ${message}`)
   }
 
-  const programs = buildTests([...PROJECT_TESTS, ...BD_TESTS])
+  const desktop = desktopRunner()
+  const programs = buildTests([...PROJECT_TESTS, ...BD_TESTS, ...(desktop ? DESKTOP_TESTS : [])])
+  const bdTests = programs.slice(PROJECT_TESTS.length, PROJECT_TESTS.length + BD_TESTS.length)
+  const desktopTests = programs.slice(PROJECT_TESTS.length + BD_TESTS.length)
   const failed: string[] = []
-  const runAll = async (label: string, backend: Backend, tests: string[], own: (data: TestData) => NodeJS.ProcessEnv) => {
+  const runAll = async (label: string, backend: Backend, tests: string[], own: (data: TestData) => NodeJS.ProcessEnv, runner: string[] = []) => {
     console.log(`\nIntegration tests ${label}`)
     const data = createTestData({ backend })
     try {
       // The tests share one project or start many programs, so they run one after the other.
-      const results = tests.map(test => spawnSync(test, ['--ignored', '--test-threads=1', ...process.argv.slice(2)], {
-        cwd: RUST_DIR,
-        env: { ...data.env, ...own(data) },
-        stdio: 'inherit',
-      }))
+      const results = tests.map(test => {
+        const [program, ...args] = [...runner, test, '--ignored', '--test-threads=1', ...process.argv.slice(2)]
+        return spawnSync(program, args, { cwd: RUST_DIR, env: { ...data.env, ...own(data) }, stdio: 'inherit' })
+      })
       if (results.some(({ status }) => status !== 0)) failed.push(label)
       const left = await leftoverProcesses(data.folder)
       if (left.length > 0) {
@@ -63,11 +79,13 @@ await runCli(async () => {
       BEADSPEC_TEST_PROJECT: project, BEADSPEC_TEST_BACKEND: backend,
     }))
   }
-  await runAll('that create their own projects', 'embedded', programs.slice(PROJECT_TESTS.length), ({ home }) => {
+  await runAll('that create their own projects', 'embedded', bdTests, ({ home }) => {
     // Inside the folder that is checked for programs left behind, and deleted.
     const temporary = join(home, 'tmp')
     mkdirSync(temporary, { recursive: true })
     return { BEADSPEC_TEST_BD: requireProgram('bd', 'https://github.com/gastownhall/beads'), TMPDIR: temporary, TEMP: temporary, TMP: temporary }
   })
+  if (desktop) await runAll('that open windows', 'embedded', desktopTests, () => ({}), desktop)
+  else console.log(`\nSkipped the tests that open windows (${DESKTOP_TESTS.join(', ')}): they need Linux with xvfb-run and dbus-run-session.`)
   if (failed.length > 0) throw new UserError(`Integration tests failed: ${failed.join(', ')}`)
 })

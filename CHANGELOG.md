@@ -44,6 +44,8 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - The list of commits moved from the Activity tab to the new Code changes tab
 
 ### Fixed
+- The entry in the system tray has an icon
+- Closing the main window ends BeadSpec on Windows and Linux, with the `bd serve` processes it started. Before, it went on without a window, and **Open BeadSpec** in the tray did nothing. On macOS the window is hidden, and the Dock icon and the menu bar icon show it again
 - When the project of the last session cannot be opened, one page says why, what to do next and lets you try again. Before, a short message disappeared and the window said that no project was open
 - Progress and its status report no longer count work as postponed, or what depends on it as stuck, when the date until which it was put off has passed
 - Health says that a check is not available when Beads does not have it for the kind of database, in place of a red failure

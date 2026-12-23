@@ -185,8 +185,7 @@ function Footer({ report, onDismiss }: { report: HealthReport; onDismiss: () => 
   }
 
   async function handleQuit() {
-    // `destroy()` bypasses the CloseRequested handler in lib.rs which can veto
-    // a plain `close()` call. Tauri exits when the last window is destroyed.
+    // BeadSpec ends when the main window is destroyed. A plain `close()` only hides it on macOS.
     try {
       await getCurrentWindow().destroy()
     } catch (e) {

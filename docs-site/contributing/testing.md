@@ -210,7 +210,7 @@ The script refuses to overwrite or delete any folder that it did not create or t
 
 ### Backend integration tests
 
-`bun run test:integration` builds and runs `src-tauri/tests/integration.rs` and the ignored tests of `src-tauri/tests/mcp/` against real disposable projects in both **embedded** and **server** (Dolt) modes, then removes every temporary folder and stops any server or proxy processes. It also runs `issue_changes.rs`, `needs_you_writes.rs`, `shared_server.rs` and `status_changes.rs`, which create their own projects.
+`bun run test:integration` builds and runs `src-tauri/tests/integration.rs` and the ignored tests of `src-tauri/tests/mcp/` against real disposable projects in both **embedded** and **server** (Dolt) modes, then removes every temporary folder and stops any server or proxy processes. It also runs `issue_changes.rs`, `needs_you_writes.rs`, `shared_server.rs` and `status_changes.rs`, which create their own projects, and `closing.rs`, which starts the app and closes its main window. That test needs `xvfb-run` and `dbus-run-session` on Linux; on Windows it runs only in CI.
 
 `cargo test` skips tests marked `#[ignore]`. A file in `src-tauri/tests/` with such tests must be on a list in `scripts/test-data/rust-tests.ts`; `bun run test:unit` fails when it is missing.
 

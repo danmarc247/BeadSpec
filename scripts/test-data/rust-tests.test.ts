@@ -2,14 +2,14 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { BD_TESTS, PROJECT_TESTS, TRACKER_TESTS, testsWithIgnored } from './rust-tests.ts'
+import { BD_TESTS, DESKTOP_TESTS, PROJECT_TESTS, TRACKER_TESTS, testsWithIgnored } from './rust-tests.ts'
 
 const ROOT = resolve(import.meta.dirname, '../..')
 
 describe('ignored Rust tests', () => {
   // `cargo test` skips them, so a file that is on no list never runs.
   it('are all on a list that the Integration workflow runs', () => {
-    expect(testsWithIgnored(join(ROOT, 'src-tauri/tests'))).toEqual([...PROJECT_TESTS, ...BD_TESTS, ...TRACKER_TESTS].sort())
+    expect(testsWithIgnored(join(ROOT, 'src-tauri/tests'))).toEqual([...PROJECT_TESTS, ...BD_TESTS, ...DESKTOP_TESTS, ...TRACKER_TESTS].sort())
   })
 
   it('are run by the Integration workflow', () => {

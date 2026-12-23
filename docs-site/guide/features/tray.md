@@ -4,10 +4,19 @@ BeadSpec has an icon in the system tray while it runs. On macOS it is in the men
 
 ## Using the icon
 
-- **Click** the icon to hide the main window, or to show it again.
-- **Right-click** it for the menu: **Open BeadSpec** shows the main window, and **Quit** closes the app.
+| | Windows and macOS | Linux |
+|---|---|---|
+| Hide the main window, or show it again | Click the icon | Not available from the icon |
+| Open the menu | Right-click the icon | Click or right-click, depending on the desktop environment |
 
-[Quick Capture](/guide/features/quick-capture) works while the main window is hidden.
+In the menu, **Open BeadSpec** shows the main window, also when it is minimized, and **Quit** ends the app.
+
+## Closing the main window
+
+- **Windows and Linux:** BeadSpec ends, with the `bd serve` processes it started. To keep it running, minimize the window, or hide it with a click on the tray icon on Windows.
+- **macOS:** the window is hidden and BeadSpec keeps running. A click on the Dock icon, or **Open BeadSpec** in the menu, shows the window again. `⌘Q` ends BeadSpec.
+
+[Quick Capture](/guide/features/quick-capture) works while BeadSpec runs, also when the main window is minimized or hidden.
 
 ## Troubleshooting
 

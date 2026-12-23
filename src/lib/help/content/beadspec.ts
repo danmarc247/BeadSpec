@@ -279,7 +279,7 @@ If the list is empty, everything is taken or blocked. Then **Progress** shows wh
       id: 'beadspec.capture',
       kind: 'task',
       title: 'Write down an issue quickly',
-      text: 'Quick Capture opens a small window from any program. Type a title and press Enter. The issue goes to the project that is open in BeadSpec. You can change the key combination in Settings > Quick Capture, for example when another program uses it.',
+      text: 'While BeadSpec runs, Quick Capture opens a small window from any program. Type a title and press Enter. The issue goes to the project that is open in BeadSpec. You can change the key combination in Settings > Quick Capture, for example when another program uses it.',
       keywords: ['new issue', 'create', 'quick capture', 'add', 'global shortcut'],
       related: ['beadspec.issues', 'beads.what'],
       source: { label: 'Quick Capture', url: guideLink('features/quick-capture') },

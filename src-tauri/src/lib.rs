@@ -9,6 +9,7 @@ pub mod follow;
 pub mod gascity;
 pub mod gitnexus;
 pub mod locations;
+mod main_window;
 pub mod mcp;
 pub mod needs_you;
 pub mod openspec_tasks;
@@ -277,7 +278,7 @@ pub fn run() {
 
             // Flush window state to disk on main window close so it persists even
             // when the process is killed without a clean RunEvent::Exit (e.g. dev mode).
-            if let Some(window) = app.get_webview_window("main") {
+            if let Some(window) = app.get_webview_window(main_window::LABEL) {
                 let handle = app.handle().clone();
                 window.on_window_event(move |e| {
                     if let tauri::WindowEvent::CloseRequested { .. } = e {
@@ -360,6 +361,7 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(move |app, event| {
+            main_window::on_event(app, &event);
             if let tauri::RunEvent::Exit = event {
                 let sr = server_registry.clone();
                 let registry = registry.clone();
