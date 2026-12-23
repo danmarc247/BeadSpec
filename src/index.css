@@ -90,6 +90,11 @@
   --container-ultra: 96rem;
 }
 
+/* Before the light theme: both selectors weigh the same, so the later one wins. */
+:root {
+  color-scheme: dark;
+}
+
 [data-theme="light"] {
   --color-bg: #f2f4f7;
   --color-surface: #ffffff;
@@ -159,7 +164,6 @@
 
   color: var(--color-fg);
   background: var(--color-bg);
-  color-scheme: dark;
   font-family: var(--font-sans);
   font-feature-settings: 'calt', 'cv05', 'ss03';
   font-synthesis: none;
@@ -342,6 +346,7 @@
 @media print {
   :root,
   [data-theme] {
+    color-scheme: light;
     --color-bg: #ffffff;
     --color-surface: #ffffff;
     --color-surface-hi: #e8ebf0;
