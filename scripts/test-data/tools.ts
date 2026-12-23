@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process'
-import { statSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { closeSync, fstatSync, openSync, readSync, statSync, unlinkSync, writeSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 
 /** A problem the user can fix. Printed without a stack trace. */
@@ -45,6 +47,53 @@ export function processesWith(text: string): string[] {
     .filter(line => plain(line).includes(plain(text)) && Number.parseInt(line, 10) !== process.pid)
 }
 
+/** A file without a name. It is gone when the last program that has it open ends. */
+function openUnnamedFile(): number {
+  const path = join(tmpdir(), `beadspec-output-${randomUUID()}`)
+  const file = openSync(path, 'wx+', 0o600)
+  unlinkSync(path)
+  return file
+}
+
+export interface OutputFiles {
+  /** For the `stdio` option of a new process. */
+  stdio: [number, number, number]
+  /** What the program has written so far. Complete when the program has ended. */
+  read: () => { stdout: string; stderr: string }
+  close: () => void
+}
+
+/**
+ * Files for the input and output of a program. Node waits until a pipe is closed, and a helper process
+ * that the program started keeps it open, even after the program ended or was stopped. A file never waits.
+ */
+export function openOutputFiles(input = ''): OutputFiles {
+  const files: number[] = []
+  const close = () => files.splice(0).forEach(file => closeSync(file))
+  try {
+    for (let i = 0; i < 3; i++) files.push(openUnnamedFile())
+    const [stdin, stdout, stderr] = files
+    // With a position, writing and reading do not move the place where the program reads and writes.
+    const bytes = Buffer.from(input)
+    for (let at = 0; at < bytes.length;) at += writeSync(stdin, bytes, at, bytes.length - at, at)
+    return { stdio: [stdin, stdout, stderr], read: () => ({ stdout: readAll(stdout), stderr: readAll(stderr) }), close }
+  } catch (error) {
+    close()
+    throw error
+  }
+}
+
+function readAll(file: number): string {
+  const bytes = Buffer.alloc(fstatSync(file).size)
+  let length = 0
+  while (length < bytes.length) {
+    const count = readSync(file, bytes, length, bytes.length - length, length)
+    if (count === 0) break
+    length += count
+  }
+  return bytes.toString('utf8', 0, length)
+}
+
 interface RunOptions {
   cwd: string
   env: NodeJS.ProcessEnv
@@ -53,12 +102,16 @@ interface RunOptions {
 
 /** Runs a program to the end and returns its output. Throws if it fails. */
 export function run(program: string, args: string[], { cwd, env, input }: RunOptions): string {
-  const result = spawnSync(program, args, {
-    cwd, env, input: input ?? '', encoding: 'utf8', timeout: 600_000, maxBuffer: 256 * 1024 * 1024, windowsHide: true,
-  })
-  if (result.error) throw result.error
-  if (result.status !== 0) {
-    throw new Error(`${program} ${args.join(' ')} failed (${result.signal ?? `exit code ${result.status}`}):\n${result.stderr}${result.stdout}`)
+  const files = openOutputFiles(input)
+  try {
+    const result = spawnSync(program, args, { cwd, env, stdio: files.stdio, timeout: 600_000, windowsHide: true })
+    if (result.error) throw result.error
+    const { stdout, stderr } = files.read()
+    if (result.status !== 0) {
+      throw new Error(`${program} ${args.join(' ')} failed (${result.signal ?? `exit code ${result.status}`}):\n${stderr}${stdout}`)
+    }
+    return stdout
+  } finally {
+    files.close()
   }
-  return result.stdout
 }

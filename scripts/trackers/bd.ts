@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { requireProgram } from '../test-data/tools.ts'
+import { openOutputFiles, requireProgram } from '../test-data/tools.ts'
 import { MOCK_TOKEN, type TrackerId, type TrackerMock } from './mock.ts'
 
 export interface BdSettings {
@@ -100,18 +100,16 @@ export interface BdResult {
 /** Runs bd without blocking, because the mock server is in this process. */
 export function runBd({ project, env, guard }: BdProject, args: string[], { extra = {}, timeout = 120_000 }: { extra?: Record<string, string>; timeout?: number } = {}): Promise<BdResult> {
   const bd = requireProgram('bd', 'https://github.com/gastownhall/beads')
-  return new Promise((done, failed) => {
+  const files = openOutputFiles()
+  return new Promise<BdResult>((done, failed) => {
     const child = spawn(bd, args, {
-      cwd: project, env: { ...guardedEnv(env, guard), ...extra }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout,
+      cwd: project, env: { ...guardedEnv(env, guard), ...extra }, stdio: files.stdio, windowsHide: true, timeout,
       // `bd github` and `bd gitlab` ignore SIGTERM while they wait for an answer. That can take minutes.
       killSignal: 'SIGKILL',
     })
-    let [stdout, stderr] = ['', '']
-    child.stdout.setEncoding('utf8').on('data', (text: string) => { stdout += text })
-    child.stderr.setEncoding('utf8').on('data', (text: string) => { stderr += text })
     child.on('error', failed)
-    child.on('close', code => done({ code, stdout, stderr }))
-  })
+    child.on('exit', code => done({ code, ...files.read() }))
+  }).finally(files.close)
 }
 
 /** Writes the settings for a mock server to the project. */
