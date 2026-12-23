@@ -45,12 +45,12 @@ export function CityDiagram() {
             {part('city', 'my-city')}
             <span className="flex items-center gap-2 text-xs text-(--color-fg-muted)">{part('hq')} for work on the city itself</span>
           </div>
-          <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+          <div className="mt-3 grid gap-3 @lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
             <Box active={selected === 'rig'}>
               {part('rig', 'web-shop')}
-              <div className="mt-3 grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
+              <div className="mt-3 grid items-center gap-2 @sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
                 <Step part={part('bead')} active={selected === 'bead'}>
-                  <span className="font-mono text-[11px] text-(--color-fg-muted)">shop-12</span> Fix the login page
+                  <span className="font-mono text-2xs text-(--color-fg-muted)">shop-12</span> Fix the login page
                 </Step>
                 <Arrow>claimed by</Arrow>
                 <Step part={part('agent')} active={selected === 'agent'}>worker, uses a coding tool such as Claude Code</Step>
@@ -92,9 +92,9 @@ function Step({ part, active, children }: { part: ReactNode; active: boolean; ch
 
 function Arrow({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-center gap-1 text-[11px] text-(--color-fg-muted) sm:flex-col sm:gap-0">
+    <div className="flex items-center gap-1 text-2xs text-(--color-fg-muted) @sm:flex-col @sm:gap-0">
       {children}
-      <Icon name="ArrowRight" size="sm" className="rotate-90 sm:rotate-0" />
+      <Icon name="ArrowRight" size="sm" className="rotate-90 @sm:rotate-0" />
     </div>
   )
 }

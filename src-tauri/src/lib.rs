@@ -6,6 +6,7 @@ pub mod events;
 pub mod gascity;
 pub mod gitnexus;
 pub mod notifications;
+pub mod openspec_tasks;
 pub mod recovery_log;
 pub mod settings;
 mod ssh;

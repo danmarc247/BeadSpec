@@ -35,7 +35,7 @@ export function SetupGuide({ gc, unsure }: { gc: GasCityList['gc']; unsure: bool
           : 'It is optional. BeadSpec works without it. To try it, run these commands in a terminal.'}
       </p>
       {!gc.found && gc.note && <p className="mt-2 flex items-start gap-2 text-sm"><Icon name="TriangleAlert" size="sm" className="mt-0.5 shrink-0 text-(--color-warning)" />{gc.note}</p>}
-      <ol className="mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2">
+      <ol className="mt-4 grid gap-x-8 gap-y-4 @md:grid-cols-2">
         <Step number={1} done={gc.found} title={gc.found ? `Gas City is installed${gc.version ? `, version ${gc.version}` : ''}` : 'Install Gas City'}>
           {!gc.found && (
             <>

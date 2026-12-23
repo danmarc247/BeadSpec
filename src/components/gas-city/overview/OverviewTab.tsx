@@ -35,7 +35,7 @@ export function OverviewTab() {
         const known = !data.info.needs_details
         return <>
           <Summary data={data} places={places} listed={agents.data?.total ?? 0} />
-          <div className={cn('grid gap-4', known && 'lg:grid-cols-2')}>
+          <div className={cn('grid gap-4', known && '@lg:grid-cols-2')}>
             {known && (
               <Attention title="Needs you" icon="Hand" items={data.needs_you} total={data.needs_you_total} nothing={live ? data.info.partial ? NOT_ALL_READ : 'Nothing is waiting for you.' : data.unread_mail === 0 ? 'No unread mail for you.' : 'Not known.'} />
             )}
@@ -46,7 +46,7 @@ export function OverviewTab() {
           <CityMap places={places} loading={agents.isPending} known={live || !agents.data?.info.needs_details} />
           <Others items={data.working} />
           {live && (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               <RunsPanel />
               <UsagePanel />
             </div>
@@ -76,7 +76,7 @@ function Summary({ data, places, listed }: { data: CityOverview; places: Distric
         </div>
         <CitySkyline buildings={skyline(places)} label={skylineLabel(places)} />
       </div>
-      {!data.info.needs_details && <div className="grid grid-cols-2 border-t border-(--color-border) md:grid-cols-4">
+      {!data.info.needs_details && <div className="grid grid-cols-2 border-t border-(--color-border) @md:grid-cols-4">
         <Stat icon="Bot" label="Agents running" value={agents ? `${agents.running}` : unknown} detail={agents ? `of ${total}, with built-in helpers` : undefined} onClick={() => openTab('agents')} />
         <Stat icon="CircleDot" label="Beads in progress" value={work ? `${work.in_progress}` : unknown} detail={work ? `${work.ready} ready to start` : undefined} />
         <Stat icon="Mail" label="Unread mail for you" value={data.unread_mail === null ? unknown : `${data.unread_mail}`} onClick={() => openTab('mail')} />
@@ -131,7 +131,7 @@ function Stat({ icon, label, value, detail, onClick }: { icon: IconName; label: 
   )
   const shape = 'flex h-full w-full flex-col items-start px-5 py-3'
   return (
-    <div className="border-(--color-border) max-md:[&:nth-child(n+3)]:border-t md:[&+&]:border-l max-md:even:border-l">
+    <div className="border-(--color-border) @max-md:[&:nth-child(n+3)]:border-t @md:[&+&]:border-l @max-md:even:border-l">
       {onClick
         ? <PlainButton onClick={onClick} className={cn(shape, 'rounded-none -outline-offset-2 hover:bg-(--color-surface-hi)')}>{content}</PlainButton>
         : <div className={shape}>{content}</div>}

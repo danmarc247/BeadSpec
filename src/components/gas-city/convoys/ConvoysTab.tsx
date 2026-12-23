@@ -66,7 +66,7 @@ function Convoy({ convoy }: { convoy: ConvoyRow }) {
         <Icon name="ChevronRight" size="sm" className={cn('text-(--color-fg-subtle) transition-transform motion-reduce:transition-none', open && 'rotate-90')} />
         <span className="flex min-w-0 items-baseline gap-2 text-sm">
           <span className="truncate font-medium">{title}</span>
-          <span className="shrink-0 font-mono text-[11px] text-(--color-fg-muted)">{bead.id}</span>
+          <span className="shrink-0 font-mono text-2xs text-(--color-fg-muted)">{bead.id}</span>
           {bead.rig && <span className="shrink-0 text-xs text-(--color-fg-muted)">{bead.rig}</span>}
         </span>
         <span className="text-sm tabular-nums text-(--color-fg-muted)">

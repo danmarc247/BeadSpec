@@ -11,7 +11,7 @@ export function BeadButton({ bead, label, className }: { bead: BeadLink; label?:
   const content = (
     <>
       {text !== bead.id && <span className="min-w-0 truncate">{text}</span>}
-      <span className="shrink-0 font-mono text-[11px] text-(--color-fg-muted)">{bead.id}</span>
+      <span className="shrink-0 font-mono text-2xs text-(--color-fg-muted)">{bead.id}</span>
     </>
   )
   const shape = cn('inline-flex min-w-0 max-w-full items-baseline gap-1.5 text-left', className)

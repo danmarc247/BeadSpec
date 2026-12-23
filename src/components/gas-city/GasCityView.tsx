@@ -44,7 +44,7 @@ export function GasCityView() {
   const city = chooseCity(list.data.cities, state.gasCity, context.data)
   if (!city) {
     return (
-      <div data-tour="gas-city" className="h-full overflow-y-auto">
+      <div data-tour="gas-city" className="@container h-full overflow-y-auto">
         <div className="mx-auto max-w-6xl space-y-8 p-5">
           {list.data.problems.length > 0 && <Problems title="BeadSpec could not read the list of cities." problems={list.data.problems} />}
           <SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} />
@@ -79,7 +79,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
 
   return (
     <CityContext.Provider value={{ city, gc: list.gc, dashboardUrl, project, consent, allow, openTab }}>
-      <Tabs.Root value={active.id} onValueChange={openTab} data-tour="gas-city" className="flex h-full flex-col overflow-hidden">
+      <Tabs.Root value={active.id} onValueChange={openTab} data-tour="gas-city" className="@container flex h-full flex-col overflow-hidden">
         <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 pt-4">
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2.5">

@@ -29,7 +29,7 @@ function RigList({ data }: { data: CityRigs }) {
         A <Term id="rig">rig</Term> is a project that agents of this city may work on. Each one opens in BeadSpec as a normal project.
       </p>
       <Truncated shown={data.rigs.length} total={data.total} what="rigs" />
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="grid gap-3 @md:grid-cols-2">
         {data.rigs.map(rig => <RigCard key={`${rig.hq}-${rig.name}`} rig={rig} />)}
       </ul>
       <AddRig rigs={data.rigs} />

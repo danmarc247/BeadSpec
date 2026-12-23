@@ -55,7 +55,7 @@ export function AboutTab() {
 
       <section>
         <h3 className="mb-3 text-sm font-semibold">What happens with a task</h3>
-        <ol className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="grid gap-x-6 gap-y-4 @sm:grid-cols-2 @lg:grid-cols-4">
           {STEPS.map(step => (
             <li key={step.title} className="border-t-2 border-(--color-border-strong) pt-3">
               <Icon name={step.icon} className="text-(--color-accent)" />
@@ -70,7 +70,7 @@ export function AboutTab() {
         <h3 className="mb-2 text-sm font-semibold">Gas City, Beads and OpenSpec</h3>
         <dl className="divide-y divide-(--color-border) rounded-lg border border-(--color-border) bg-(--color-surface)">
           {TOOLS.map(tool => (
-            <div key={tool.name} className="grid gap-x-6 px-4 py-3 text-sm sm:grid-cols-[16rem_minmax(0,1fr)]">
+            <div key={tool.name} className="grid gap-x-6 px-4 py-3 text-sm @sm:grid-cols-[16rem_minmax(0,1fr)]">
               <dt><strong className="font-semibold">{tool.name}</strong> {tool.does}</dt>
               <dd className="text-(--color-fg-muted)">{tool.text}</dd>
             </div>
@@ -102,7 +102,7 @@ function Glossary() {
       {terms.length === 0
         ? <p className="py-4 text-sm text-(--color-fg-muted)">No word matches “{search}”. The Gas City documentation may have it.</p>
         : (
-          <dl className="gap-x-8 md:columns-2">
+          <dl className="gap-x-8 @md:columns-2">
             {terms.map(term => (
               <div key={term.id} className="break-inside-avoid border-b border-(--color-border) py-2.5 text-sm">
                 <dt className="font-medium">

@@ -18,7 +18,7 @@ export function CityMap({ places, loading, known }: { places: District[]; loadin
       {loading
         ? <Skeleton className="h-32 w-full" />
         : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 @md:grid-cols-2 @xl:grid-cols-3">
             {places.map(place => <DistrictCard key={place.rig ?? ''} place={place} known={known} />)}
           </div>
         )}

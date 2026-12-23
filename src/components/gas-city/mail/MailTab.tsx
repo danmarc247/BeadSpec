@@ -58,8 +58,8 @@ function Mailbox({ data }: { data: CityMail }) {
           </Card>
         )
         : (
-          <Card className="grid min-h-64 overflow-hidden md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <ul aria-label="Messages" className="max-h-[60vh] divide-y divide-(--color-border) overflow-y-auto border-(--color-border) max-md:border-b md:border-r">
+          <Card className="grid min-h-64 overflow-hidden @md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <ul aria-label="Messages" className="max-h-[60vh] divide-y divide-(--color-border) overflow-y-auto border-(--color-border) @max-md:border-b @md:border-r">
               {found.map(message => (
                 <li key={message.bead.id}>
                   <MessageRow message={message} selected={message === selected} onSelect={() => select(message.bead.id)} />
