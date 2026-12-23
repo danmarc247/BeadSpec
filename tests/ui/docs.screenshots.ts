@@ -26,7 +26,7 @@ const openIssue = async (page: Page) => {
 /** One image for each guide, high enough to show the whole table. */
 const environmentShot = (name: string, guide: string, program?: string): Shot => ({
   name: `env-${name}`,
-  viewport: { width: 1280, height: 2500 },
+  viewport: { width: 1280, height: 2700 },
   prepare: async page => {
     await expect(issueRow(page, ISSUE.title)).toBeVisible()
     await page.getByRole('button', { name: 'Settings' }).click()

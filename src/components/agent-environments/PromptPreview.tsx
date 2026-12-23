@@ -13,7 +13,7 @@ export function PromptPreview({ prompt, repository }: { prompt: string; reposito
           Copy prompt
         </Button>
       </div>
-      <p data-testid="prompt-preview" className="max-h-40 overflow-y-auto rounded-md bg-(--color-surface-hi) px-2.5 py-2 text-xs break-words whitespace-pre-wrap text-(--color-fg)">
+      <p data-testid="prompt-preview" className="max-h-40 overflow-y-auto rounded-md bg-(--color-bg) px-2.5 py-2 text-xs break-words whitespace-pre-wrap text-(--color-fg)">
         {prompt}
       </p>
       {repository && <p className="text-xs text-(--color-fg-subtle)">T3 Code also gets the name of the repository: {repository}</p>}

@@ -148,7 +148,7 @@ function Steps({ product, mcpProgram }: { product: Product; mcpProgram: string |
           {step.commands?.map(({ where, text }) => (
             <div key={where} className="mt-1.5">
               <div className="text-xs text-(--color-fg-subtle)">{where}</div>
-              <div className="flex items-start gap-1 rounded-md bg-(--color-surface-hi) py-1 pr-1 pl-2.5">
+              <div className="flex items-start gap-1 rounded-md bg-(--color-bg) py-1 pr-1 pl-2.5">
                 <code className="min-w-0 flex-1 py-0.5 font-mono text-xs break-words text-(--color-fg)">{fill(text)}</code>
                 <IconButton label={`Copy: ${where}`} onClick={() => void copy(fill(text), 'text')} className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-(--color-fg-subtle) hover:text-(--color-fg)">
                   <Icon name="Copy" size="sm" />
