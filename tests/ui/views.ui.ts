@@ -60,8 +60,10 @@ for (const theme of THEMES) {
       await expect(page.locator('.react-flow__node').first()).toBeVisible()
       await openTab(page, 'Activity')
       await expect(page.getByText('I reproduced this with two browsers').first()).toBeVisible()
+      await openTab(page, 'Code changes')
+      await expect(page.getByText('The commit message names harbor-9k2.2').first()).toBeVisible()
       await openTab(page, 'Impact')
-      await expect(page.getByText('createReservation').first()).toBeVisible()
+      await expect(page.getByText('mapConstraintError').first()).toBeVisible()
     })
 
     test('an OpenSpec document opens in a tab', async ({ page }) => {

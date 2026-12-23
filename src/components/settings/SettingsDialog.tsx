@@ -231,7 +231,7 @@ function ModulesAndWorkspaceModeSection({ settings, updateSettings }: SectionPro
       />
       <ToggleRow
         label="Git & PR / Code views"
-        description="Show code flows, the Impact tab of a task, Git history, pull request reviews, and branch labels"
+        description="Show code flows, the Code changes and Impact tabs, pull request reviews, and branch labels"
         checked={enableGitCodeViews}
         onChange={setEnableGitCodeViews}
       />

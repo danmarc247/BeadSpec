@@ -4,6 +4,16 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- **Code changes:** issues and OpenSpec changes show their commits and pull requests, the reason each one is linked, and the changed lines. Commits work offline; pull requests need the GitHub CLI. Changed functions link to their impact and code flows in GitNexus
+
+### Changed
+- The list of commits moved from the Activity tab to the new Code changes tab
+
+### Fixed
+- Commits and branches of an issue no longer include those of issues with a similar ID, such as `app-1.10` for `app-1.1`
+- Reading commits never starts a diff program or text converter from the project's git settings
+
 ## [0.3.0] - 2026-12-23
 
 ### Added
