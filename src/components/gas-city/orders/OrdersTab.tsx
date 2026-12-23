@@ -1,0 +1,94 @@
+import { useState } from 'react'
+import type { CityOrders, OrderRow } from '../../../bindings'
+import { formatRelative } from '../../../lib/format/date'
+import { Icon } from '../../ui/Icon'
+import { CitySection, Truncated } from '../shared/CitySection'
+import { CopyCommand } from '../shared/CopyCommand'
+import { gcCommand } from '../shared/commands'
+import { matches } from '../shared/matches'
+import { Fold, Nothing, Panel } from '../shared/Panel'
+import { SearchField } from '../shared/SearchField'
+import { Pill } from '../shared/StatePill'
+import { Term } from '../shared/Term'
+import { useCity } from '../shared/cityContext'
+import { useOrders } from '../useGasCity'
+import { didFail, whenText } from './orderText'
+
+export function OrdersTab() {
+  const [search, setSearch] = useState('')
+  const { query, loadingResults } = useOrders()
+  return (
+    <CitySection query={query} what="orders">
+      {data => <OrderList data={data} loadingResults={loadingResults} search={search} onSearch={setSearch} />}
+    </CitySection>
+  )
+}
+
+function OrderList({ data, loadingResults, search, onSearch }: { data: CityOrders; loadingResults: boolean; search: string; onSearch: (value: string) => void }) {
+  const found = data.orders.filter(order => matches(search, order.name, order.description, order.formula, order.rig, whenText(order)))
+  const own = found.filter(order => !order.from_pack)
+  const builtIn = found.filter(order => order.from_pack)
+  const failing = builtIn.filter(didFail).length
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-(--color-fg-muted)">
+          An <Term id="order">order</Term> starts work by itself: a script, or a <Term id="formula">formula</Term> for an agent.
+        </p>
+        <SearchField label="Search orders" value={search} onChange={onSearch} />
+      </div>
+      {loadingResults && <p role="status" className="text-xs text-(--color-fg-muted)">Asking Gas City for the last results. This can take some seconds.</p>}
+      <Truncated shown={data.orders.length} total={data.total} what="orders" />
+      <Panel title="Your orders" icon="CalendarClock">
+        {own.length === 0
+          ? <Nothing icon="CalendarClock">{search ? 'None of your orders matches your search.' : 'You have no orders yet. Put them in the orders folder of the city.'}</Nothing>
+          : <OrderRows orders={own} />}
+      </Panel>
+      {builtIn.length > 0 && (
+        <Fold open={search !== ''} summary={(
+          <span>
+            {builtIn.length} orders from packs, mostly housekeeping
+            {failing > 0 && <span className="text-(--color-warning)">, {failing} did not succeed last time</span>}
+          </span>
+        )}>
+          <OrderRows orders={builtIn} />
+        </Fold>
+      )}
+    </>
+  )
+}
+
+function OrderRows({ orders }: { orders: OrderRow[] }) {
+  return <ul className="divide-y divide-(--color-border)">{orders.map(order => <Order key={order.name} order={order} />)}</ul>
+}
+
+function Order({ order }: { order: OrderRow }) {
+  const { city } = useCity()
+  const does = order.formula ? `Starts formula ${order.formula}` : 'Runs a script'
+  return (
+    <li className="px-4 py-3 text-sm">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="truncate font-medium">{order.name}{order.rig && <span className="font-normal text-(--color-fg-muted)"> in {order.rig}</span>}</p>
+          <p className="mt-0.5 text-(--color-fg-muted)">{order.description ?? does}</p>
+        </div>
+        <LastRun order={order} />
+      </div>
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-(--color-fg-muted)">
+        <span className="flex items-center gap-1.5"><Icon name="Clock" size="sm" className="h-3 w-3" />{whenText(order)}</span>
+        {order.description && <span>{does}</span>}
+        {order.due && <span className="text-(--color-info)">Due now</span>}
+      </p>
+      {didFail(order) && <CopyCommand className="mt-2 max-w-xl" label="See its last runs" command={gcCommand(city.path, 'order', 'history', order.name)} />}
+    </li>
+  )
+}
+
+function LastRun({ order }: { order: OrderRow }) {
+  const at = order.last_run ? ` ${formatRelative(order.last_run)}` : ''
+  if (!order.enabled) return <Pill tone="neutral">Off</Pill>
+  if (didFail(order)) return <Pill tone="danger">{order.last_outcome === 'failed' ? 'Failed' : order.last_outcome?.replace(/[-_]/g, ' ')}{at}</Pill>
+  // The API reports success for an order that never ran, so the date decides.
+  if (order.last_run) return <Pill tone="success">Worked{at}</Pill>
+  return <Pill tone="neutral">{order.due === null ? 'Last run not known' : 'Has not run yet'}</Pill>
+}

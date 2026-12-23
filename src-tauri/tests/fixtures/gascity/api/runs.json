@@ -1,0 +1,40 @@
+{
+ "runs": [
+  {
+   "run_id": "al-eoq",
+   "formula": "tiny",
+   "title": "tiny",
+   "status": "pending",
+   "target": "alpha/worker",
+   "scope": {
+    "kind": "rig",
+    "ref": "alpha"
+   },
+   "started_at": "2026-12-23T06:50:06Z",
+   "updated_at": "2026-12-23T06:50:08Z"
+  },
+  {
+   "run_id": "dc-9wc",
+   "formula": "tiny",
+   "title": "tiny",
+   "status": "pending",
+   "target": "alpha/worker",
+   "scope": {
+    "kind": "city",
+    "ref": "demo-city"
+   },
+   "started_at": "2026-12-23T06:49:49Z",
+   "updated_at": "2026-12-23T06:49:51Z"
+  }
+ ],
+ "status_counts": {
+  "pending": 2,
+  "active": 0,
+  "waiting": 0,
+  "canceling": 0,
+  "completed": 0,
+  "failed": 0,
+  "canceled": 0,
+  "skipped": 0
+ }
+}

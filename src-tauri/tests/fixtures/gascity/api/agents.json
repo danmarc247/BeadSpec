@@ -1,0 +1,89 @@
+{
+ "items": [
+  {
+   "name": "bd.dog-1",
+   "running": false,
+   "suspended": false,
+   "pool": "bd.dog",
+   "provider": "fakeai",
+   "display_name": "Fake non-AI provider",
+   "pack_derived": true,
+   "pack": "bd",
+   "state": "stopped",
+   "available": true
+  },
+  {
+   "name": "bd.dog-2",
+   "running": false,
+   "suspended": false,
+   "pool": "bd.dog",
+   "provider": "fakeai",
+   "display_name": "Fake non-AI provider",
+   "pack_derived": true,
+   "pack": "bd",
+   "state": "stopped",
+   "available": true
+  },
+  {
+   "name": "core.control-dispatcher",
+   "description": "Deterministic compiler-v2 workflow control worker",
+   "running": false,
+   "suspended": false,
+   "pack_derived": true,
+   "pack": "core",
+   "state": "stopped",
+   "available": true
+  },
+  {
+   "name": "alpha/core.control-dispatcher",
+   "description": "Deterministic compiler-v2 workflow control worker",
+   "running": false,
+   "suspended": false,
+   "rig": "alpha",
+   "pack_derived": true,
+   "pack": "core",
+   "state": "stopped",
+   "available": true
+  },
+  {
+   "name": "beta/core.control-dispatcher",
+   "description": "Deterministic compiler-v2 workflow control worker",
+   "running": false,
+   "suspended": false,
+   "rig": "beta",
+   "pack_derived": true,
+   "pack": "core",
+   "state": "stopped",
+   "available": true
+  },
+  {
+   "name": "alpha/worker-1",
+   "running": false,
+   "suspended": false,
+   "rig": "alpha",
+   "pool": "alpha/worker",
+   "provider": "fakeai",
+   "display_name": "Fake non-AI provider",
+   "pack_derived": true,
+   "state": "stopped",
+   "available": true
+  },
+  {
+   "name": "alpha/worker-2",
+   "running": false,
+   "suspended": false,
+   "rig": "alpha",
+   "pool": "alpha/worker",
+   "provider": "fakeai",
+   "display_name": "Fake non-AI provider",
+   "pack_derived": true,
+   "state": "stopped",
+   "available": true
+  }
+ ],
+ "total": 7,
+ "partial": true,
+ "partial_errors": [
+  "sessions: loading session snapshot timed out after 1s"
+ ]
+}

@@ -1308,7 +1308,8 @@ mod tests {
     async fn ssh_city_rig_beads_and_openspec_round_trip() {
         let city = std::env::var("BEADSPEC_TEST_SSH_CITY").unwrap();
         let name = std::env::var("BEADSPEC_TEST_SSH_RIG").unwrap();
-        let rigs = crate::commands::project::list_ssh_city_rigs(city)
+        let rigs = crate::gascity::GasCity::default()
+            .remote_rigs(&city)
             .await
             .unwrap();
         let project = &rigs

@@ -28,7 +28,10 @@ export const commands = {
 	retryConnectProject: (projectPath: string) => typedError<ProjectMeta, string>(__TAURI_INVOKE("retry_connect_project", { projectPath })),
 	disconnectProject: (projectPath: string) => typedError<null, string>(__TAURI_INVOKE("disconnect_project", { projectPath })),
 	listProjects: () => typedError<ProjectMeta[], string>(__TAURI_INVOKE("list_projects")),
-	/**  Discover a remote city's Beads workspaces using the installed gc. */
+	/**
+	 *  Discover a remote city's Beads workspaces from the city's own files.
+	 *  Refuses a folder without `city.toml`.
+	 */
 	listSshCityRigs: (cityAddress: string) => typedError<ProjectMeta[], string>(__TAURI_INVOKE("list_ssh_city_rigs", { cityAddress })),
 	/**  Discover a WSL Gas City's Beads workspaces using `gc` inside that WSL distro. */
 	listWslCityRigs: (cityAddress: string) => typedError<ProjectMeta[], string>(__TAURI_INVOKE("list_wsl_city_rigs", { cityAddress })),
@@ -147,6 +150,31 @@ export const commands = {
 	runGitnexusImpact: (projectPath: string, symbol: string, symbolId: string | null) => typedError<GitnexusImpact, GitnexusError>(__TAURI_INVOKE("run_gitnexus_impact", { projectPath, symbol, symbolId })),
 	lookupSymbols: (projectPath: string, names: string[]) => typedError<(SymbolHit | null)[], GitnexusError>(__TAURI_INVOKE("lookup_symbols", { projectPath, names })),
 	listRecentEvents: (projectPath: string, limit: number, sinceTs: string | null) => typedError<ActivityEvent[], string>(__TAURI_INVOKE("list_recent_events", { projectPath, limit, sinceTs })),
+	/**  Which city a project belongs to. Reads files and starts nothing. */
+	getGasCityContext: (projectPath: string) => typedError<GasCityContext, string>(__TAURI_INVOKE("get_gas_city_context", { projectPath })),
+	/**  Cities on the project's machine, or on this one without a project. */
+	listGasCities: (projectPath: string | null) => typedError<GasCityList, string>(__TAURI_INVOKE("list_gas_cities", { projectPath })),
+	/**
+	 *  `load_details` allows reading a city that is not running, which starts
+	 *  database servers that keep running. Pass it only after the user agreed.
+	 */
+	getCityOverview: (cityPath: string, loadDetails: boolean) => typedError<CityOverview, string>(__TAURI_INVOKE("get_city_overview", { cityPath, loadDetails })),
+	/**  See `get_city_overview` for `load_details`. */
+	listCityAgents: (cityPath: string, loadDetails: boolean) => typedError<CityAgents, string>(__TAURI_INVOKE("list_city_agents", { cityPath, loadDetails })),
+	/**  See `get_city_overview` for `load_details`. */
+	listCityRigs: (cityPath: string, loadDetails: boolean) => typedError<CityRigs, string>(__TAURI_INVOKE("list_city_rigs", { cityPath, loadDetails })),
+	/**  See `get_city_overview` for `load_details`. */
+	listCityConvoys: (cityPath: string, loadDetails: boolean) => typedError<CityConvoys, string>(__TAURI_INVOKE("list_city_convoys", { cityPath, loadDetails })),
+	/**  See `get_city_overview` for `load_details`. */
+	getCityConvoy: (cityPath: string, convoyId: string, loadDetails: boolean) => typedError<ConvoyDetail, string>(__TAURI_INVOKE("get_city_convoy", { cityPath, convoyId, loadDetails })),
+	/**  `results` adds last runs, which can take the supervisor several seconds. */
+	listCityOrders: (cityPath: string, results: boolean) => typedError<CityOrders, string>(__TAURI_INVOKE("list_city_orders", { cityPath, results })),
+	/**  See `get_city_overview` for `load_details`. */
+	listCityMail: (cityPath: string, loadDetails: boolean) => typedError<CityMail, string>(__TAURI_INVOKE("list_city_mail", { cityPath, loadDetails })),
+	/**  `routine` also returns housekeeping events, which make up most of the log. */
+	listCityActivity: (cityPath: string, routine: boolean) => typedError<CityActivity, string>(__TAURI_INVOKE("list_city_activity", { cityPath, routine })),
+	getCityUsage: (cityPath: string) => typedError<CityUsage, string>(__TAURI_INVOKE("get_city_usage", { cityPath })),
+	listCityRuns: (cityPath: string) => typedError<CityRuns, string>(__TAURI_INVOKE("list_city_runs", { cityPath })),
 	/**  List all OpenSpec changes (active and archived) for the given project. */
 	listChanges: (projectPath: string) => typedError<ChangeInfo[], string>(__TAURI_INVOKE("list_changes", { projectPath })),
 	/**
@@ -213,6 +241,50 @@ export type ActivityEvent = {
 	summary: string,
 	detail: string,
 	correlation_id: string | null,
+};
+
+export type AgentCounts = {
+	running: number,
+	total: number,
+	suspended: number | null,
+	quarantined: number | null,
+};
+
+export type AgentRow = {
+	name: string,
+	rig: string | null,
+	pool: string | null,
+	scale: string | null,
+	provider: string | null,
+	description: string | null,
+	state: AgentState,
+	/**  Supplied by Gas City itself, not one of the user's agents. */
+	housekeeping: boolean,
+	session: SessionRow | null,
+};
+
+export type AgentState = "working" | "idle" | "stopped" | "suspended" | "quarantined" | "unknown";
+
+export type AttentionItem = {
+	kind: AttentionKind,
+	title: string,
+	detail: string | null,
+	bead: BeadLink | null,
+	at: string | null,
+	/**  Session, mail, order or rig that commands for this item refer to. */
+	target: string | null,
+};
+
+export type AttentionKind = "mail" | "question" | "claim" | "order" | "run" | "agent" | "rig" | "health";
+
+/**  An issue and the project it can be opened in. */
+export type BeadLink = {
+	id: string,
+	title: string | null,
+	status: string | null,
+	issue_type: string | null,
+	project_path: string | null,
+	rig: string | null,
 };
 
 /**
@@ -295,6 +367,143 @@ export type ChangeSummary = {
 	beads: BeadsChangeState,
 };
 
+export type CityActivity = {
+	info: SectionInfo,
+	events: CityEventRow[],
+	/**  Routine events left out of `events`. */
+	hidden: number,
+	truncated: boolean,
+};
+
+export type CityAgents = {
+	info: SectionInfo,
+	agents: AgentRow[],
+	/**  Sessions that do not belong to a listed agent. */
+	other_sessions: SessionRow[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CityConvoys = {
+	info: SectionInfo,
+	convoys: ConvoyRow[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CityEventRow = {
+	key: string,
+	at: string | null,
+	kind: string,
+	actor: string | null,
+	subject: string | null,
+	detail: string | null,
+	failure: boolean,
+	bead: BeadLink | null,
+};
+
+export type CityMail = {
+	info: SectionInfo,
+	messages: MailRow[],
+	/**  Only your own mail could be read, not mail between agents. */
+	only_yours: boolean,
+	total: number,
+	truncated: boolean,
+};
+
+export type CityMatch = {
+	city_name: string,
+	city_path: string,
+	rig_name: string | null,
+	/**  Listed in the machine's city registry. `gc stop` removes a city from it. */
+	registered: boolean,
+};
+
+export type CityOrders = {
+	info: SectionInfo,
+	orders: OrderRow[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CityOverview = {
+	info: SectionInfo,
+	version: string | null,
+	uptime_seconds: number | null,
+	suspended: boolean,
+	agents: AgentCounts | null,
+	work: WorkCounts | null,
+	unread_mail: number | null,
+	rig_count: number,
+	working: WorkingItem[],
+	working_total: number,
+	needs_you: AttentionItem[],
+	needs_you_total: number,
+	stuck: AttentionItem[],
+	stuck_total: number,
+};
+
+export type CityRig = {
+	name: string,
+	/**  `None` when the city names the rig but has no folder for it on this machine. */
+	path: string | null,
+	exists: boolean,
+	has_beads: boolean,
+};
+
+export type CityRigs = {
+	info: SectionInfo,
+	rigs: RigRow[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CityRuns = {
+	info: SectionInfo,
+	available: boolean,
+	runs: RunRow[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CitySource = 
+/**  Live data from the supervisor's HTTP API. */
+"api" | 
+/**  Output of `gc` commands. */
+"cli" | 
+/**  Configuration and log files only. */
+"files";
+
+/**  What we know about a city without starting anything. */
+export type CityState = 
+/**  The supervisor's API lists the city as running. */
+"running" | 
+/**  The supervisor knows the city and is still bringing it up. */
+"starting" | 
+/**  The supervisor is up, but this city is not running in it. */
+"stopped" | "supervisor_off" | 
+/**  `gc` reports a supervisor process, but its API does not answer. */
+"api_unreachable" | 
+/**  A city on an SSH host. The API is not reachable from here. */
+"remote" | 
+/**  The city folder, or its `city.toml`, no longer exists. */
+"missing";
+
+export type CitySummary = {
+	name: string,
+	path: string,
+	registered: boolean,
+	state: CityState,
+	rigs: CityRig[],
+};
+
+export type CityUsage = {
+	info: SectionInfo,
+	available: boolean,
+	today: UsageWindow | null,
+	last_24h: UsageWindow | null,
+};
+
 /**  Generic output from a shelled-out CLI command. */
 export type CommandOutput = {
 	stdout: string,
@@ -307,6 +516,28 @@ export type CommitRef = {
 	hash: string,
 	subject: string,
 	date: string,
+};
+
+export type ConvoyDetail = {
+	info: SectionInfo,
+	bead: BeadLink,
+	closed: number | null,
+	total: number | null,
+	members: ConvoyMember[],
+	truncated: boolean,
+};
+
+export type ConvoyMember = {
+	bead: BeadLink,
+	assignee: string | null,
+};
+
+export type ConvoyRow = {
+	bead: BeadLink,
+	closed: number | null,
+	total: number,
+	created_at: string | null,
+	updated_at: string | null,
 };
 
 export type DifferenceKind = 
@@ -340,6 +571,31 @@ export type EpicReadySnapshot = {
 	total_open: number,
 	total_in_progress: number,
 	source: SnapshotSource,
+};
+
+export type GasCityContext = {
+	project_path: string,
+	remote: boolean,
+	role: ProjectRole,
+	/**  More than one entry means the project belongs to several cities. */
+	matches: CityMatch[],
+	problems: string[],
+};
+
+export type GasCityList = {
+	gc: GcInstall,
+	supervisor: SupervisorInfo,
+	cities: CitySummary[],
+	truncated: boolean,
+	problems: string[],
+};
+
+export type GcInstall = {
+	found: boolean,
+	path: string | null,
+	version: string | null,
+	/**  Why a `gc` on PATH was not accepted, such as Graphviz's tool of the same name. */
+	note: string | null,
 };
 
 /**  Git refs (commits + branches) that mention a given issue ID. */
@@ -458,6 +714,17 @@ export type IssueMatch = {
 
 export type LiveUpdateMode = "streaming" | "polling" | "disabled" | "reconnecting";
 
+export type MailRow = {
+	bead: BeadLink,
+	from: string,
+	to: string,
+	subject: string,
+	body: string,
+	created_at: string | null,
+	read: boolean,
+	for_you: boolean,
+};
+
 export type MemoryEntry = {
 	key: string,
 	score: number | null,
@@ -470,6 +737,25 @@ export type MemoryEntry = {
 export type MemoryListResponse = {
 	entries: MemoryEntry[],
 	total: number,
+};
+
+export type OrderRow = {
+	name: string,
+	description: string | null,
+	rig: string | null,
+	/**  `formula` or `exec`. */
+	kind: string | null,
+	formula: string | null,
+	trigger: string | null,
+	/**  Interval, cron schedule, event name or check command, by trigger. */
+	when: string | null,
+	enabled: boolean,
+	/**  Comes from an imported pack instead of the city's own `orders/` folder. */
+	from_pack: boolean,
+	due: boolean | null,
+	reason: string | null,
+	last_run: string | null,
+	last_outcome: string | null,
 };
 
 /**  A dolt sql-server process that is running but should not be. */
@@ -534,6 +820,10 @@ export type ProjectMeta = {
 	schema_message: string,
 };
 
+export type ProjectRole = "city" | 
+/**  A folder inside a city that is not one of its rigs. */
+"inside_city" | "rig" | "none";
+
 /**  Result of an attempted recovery operation. */
 export type RecoveryResult = { outcome: "success"; port: number } | { outcome: "still_unsafe"; reason: string } | { outcome: "error"; message: string };
 
@@ -553,6 +843,31 @@ export type ReviewKind = "PrReview" | "CodeReview" | "SecurityReview" | "Unknown
 
 export type ReviewScope = { scope: "Branch"; value: string } | { scope: "Pr"; value: string } | { scope: "TaskId"; value: string } | { scope: "All" };
 
+export type RigRow = {
+	name: string,
+	path: string | null,
+	prefix: string | null,
+	default_branch: string | null,
+	/**  The city's own entry (HQ), not a project. */
+	hq: boolean,
+	suspended: boolean | null,
+	exists: boolean,
+	has_beads: boolean,
+	agents_running: number | null,
+	agents_total: number | null,
+	also_in: string[],
+};
+
+export type RunRow = {
+	bead: BeadLink,
+	formula: string | null,
+	status: string,
+	target: string | null,
+	started_at: string | null,
+	updated_at: string | null,
+	error: string | null,
+};
+
 /**  Whether it is safe to automatically kill an orphan. */
 export type SafetyDecision = { decision: "allowed" } | { decision: "escalate"; reason: string };
 
@@ -561,6 +876,37 @@ export type SearchResult = {
 	title: string,
 	status: string,
 	score: number,
+};
+
+/**  Where an answer came from and how complete it is. */
+export type SectionInfo = {
+	city_name: string,
+	city_path: string,
+	state: CityState,
+	source: CitySource,
+	/**  Something could not be read. Missing values are unknown, not zero. */
+	partial: boolean,
+	problems: string[],
+	/**  More data exists, but reading it would start database servers. */
+	needs_details: boolean,
+};
+
+export type SessionRow = {
+	id: string,
+	session_name: string | null,
+	title: string | null,
+	alias: string | null,
+	agent: string | null,
+	rig: string | null,
+	provider: string | null,
+	state: string,
+	live: boolean,
+	attached: boolean,
+	last_active: string | null,
+	active_bead: BeadLink | null,
+	/**  Kind of question the session waits on, such as `tool-approval`. */
+	waiting_for: string | null,
+	bead: BeadLink,
 };
 
 export type SessionSnapshot = {
@@ -591,6 +937,13 @@ export type StoreHealth = {
 	 */
 	recommended_command: string | null,
 	reason: string | null,
+};
+
+export type SupervisorInfo = {
+	/**  `None` when neither the API nor `gc` could tell. */
+	running: boolean | null,
+	version: string | null,
+	dashboard_url: string | null,
 };
 
 export type SymbolCandidate = {
@@ -732,6 +1085,17 @@ export type TasksResponse = {
 
 export type Transport = "http" | "cli";
 
+export type UsageWindow = {
+	model_calls: number,
+	input_tokens: number | null,
+	output_tokens: number | null,
+	cache_tokens: number | null,
+	compute_seconds: number | null,
+	cost_usd: number | null,
+	/**  Calls with no known price. The cost leaves them out. */
+	unpriced: number,
+};
+
 export type ValidationHistoryEntry = {
 	change_slug: string,
 	valid: boolean,
@@ -744,6 +1108,12 @@ export type ValidationHistoryEntry = {
 export type ValidationResult = {
 	valid: boolean,
 	errors: string[],
+};
+
+export type WorkCounts = {
+	ready: number,
+	in_progress: number,
+	open: number,
 };
 
 export type WorkerFinding = {
@@ -759,6 +1129,18 @@ export type WorkerFinding = {
 export type WorkerProvenance = {
 	worker: string,
 	notes_first_line: string,
+};
+
+export type WorkingItem = {
+	bead: BeadLink,
+	assignee: string,
+	agent_name: string | null,
+	/**
+	 *  Whether the assignee is a session that runs now. `None` when the sessions
+	 *  could not be read.
+	 */
+	live: boolean | null,
+	updated_at: string | null,
 };
 
 /**  Workspace context derived from git for the connected project. */

@@ -1,0 +1,31 @@
+{
+ "items": [
+  {
+   "id": "al-j91",
+   "title": "SSE probe",
+   "status": "in_progress",
+   "issue_type": "task",
+   "priority": 2,
+   "created_at": "2026-12-23T07:02:03Z",
+   "updated_at": "2026-12-23T07:13:14Z",
+   "assignee": "worker-gone"
+  },
+  {
+   "id": "al-di9",
+   "title": "Refactor session store",
+   "status": "in_progress",
+   "issue_type": "feature",
+   "priority": 2,
+   "created_at": "2026-12-23T06:49:55Z",
+   "updated_at": "2026-12-23T07:13:26Z",
+   "assignee": "worker-dc-wisp-ola",
+   "labels": [
+    "frontend"
+   ],
+   "metadata": {
+    "gc.session_name": "worker-dc-wisp-ola"
+   }
+  }
+ ],
+ "total": 2
+}

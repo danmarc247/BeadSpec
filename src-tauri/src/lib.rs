@@ -3,6 +3,7 @@ pub mod commands;
 pub mod db;
 pub mod env_fix;
 pub mod events;
+pub mod gascity;
 pub mod gitnexus;
 pub mod notifications;
 pub mod openspec_tasks;
@@ -120,6 +121,18 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::gitnexus::run_gitnexus_impact,
         commands::gitnexus::lookup_symbols,
         events::activity::list_recent_events,
+        commands::gascity::get_gas_city_context,
+        commands::gascity::list_gas_cities,
+        commands::gascity::get_city_overview,
+        commands::gascity::list_city_agents,
+        commands::gascity::list_city_rigs,
+        commands::gascity::list_city_convoys,
+        commands::gascity::get_city_convoy,
+        commands::gascity::list_city_orders,
+        commands::gascity::list_city_mail,
+        commands::gascity::list_city_activity,
+        commands::gascity::get_city_usage,
+        commands::gascity::list_city_runs,
         commands::openspec::list_changes,
         commands::openspec::list_change_summaries,
         commands::openspec::read_change_artifact,
@@ -169,6 +182,7 @@ pub fn run() {
         .manage(watcher_registry)
         .manage(app_state.clone())
         .manage(settings_state.clone())
+        .manage(Arc::new(gascity::GasCity::default()))
         .setup(move |app| {
             builder.mount_events(app);
 
