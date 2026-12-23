@@ -55,6 +55,10 @@ To install Ruflo, see the [Ruflo project](https://github.com/gastownhall/ruflo).
 
 BeadSpec comes with an MCP server, so that coding agents can work with the same issues and changes. See [MCP server](/guide/mcp-server).
 
+## Agent environments
+
+T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber run coding agents. BeadSpec explains what works with each, and can open your work in them. All of this is off by default. See [Agent environments](/guide/agent-environments).
+
 ## Feature degradation summary
 
 | Scenario | Behavior |

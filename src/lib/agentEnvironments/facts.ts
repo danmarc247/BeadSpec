@@ -53,7 +53,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
     connection: 'T3 Code runs the coding agents that you already have, with their own settings. An agent that is connected to BeadSpec can read your issues and plans in T3 Code as well.',
     agentSetup: 'One setup in the agent is enough. T3 Code keeps the agent’s own MCP servers and skills.',
     agentExceptions: [
-      'You gave T3 Code a separate Claude or Codex settings folder. Set up the agent for that folder too.',
+      'If you gave T3 Code a separate Claude or Codex settings folder, set up the agent for that folder too.',
       'T3 Code reaches OpenCode by a server address. The settings of that server count, wherever it runs.',
       'Antigravity: T3 Code does not look for skills in ~/.agents/skills, unless that folder is listed in ~/.gemini/config/skills.json. ~/.gemini/config/skills works.',
       'Pi needs version 0.99.0 or newer. The server list in T3 Code does not reach Pi, so set it up in Pi itself.',
@@ -69,7 +69,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
       version: '0.1.17',
       setup: [
         { text: 'Install T3 Code from its download page.' },
-        { text: 'Connect BeadSpec to each coding agent that you use.' },
+        { text: 'Connect BeadSpec to each coding agent that you use: in BeadSpec, under Settings → Coding agents.' },
         { text: 'Start a new thread in T3 Code and ask: “Which BeadSpec project is this?”' },
         {
           text: 'Instead of step 2 you can add the server once in T3 Code, under Settings → Tools. It then reaches all agents except Pi. Do one or the other, not both.',
@@ -101,7 +101,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
     connection: 'Paseo runs the coding agents that you already have, with their own settings. An agent that is connected to BeadSpec can read your issues and plans in Paseo as well.',
     agentSetup: 'One setup in the agent is enough. Paseo keeps the agent’s own MCP servers and skills, and has no list of servers of its own.',
     agentExceptions: [
-      'You gave Paseo a separate Codex settings folder. Set up the agent for that folder too.',
+      'If you gave Paseo a separate Codex settings folder, set up the agent for that folder too.',
       'Antigravity may not see BeadSpec in its first answer (Paseo issue 11932). Ask again.',
       'Antigravity may not see BeadSpec at all if you switched off Paseo’s own tools (Paseo issue 14068).',
       'Pi needs version 0.99.0 or newer.',
@@ -117,7 +117,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
       version: '0.22.4',
       setup: [
         { text: 'Install Paseo from its download page.' },
-        { text: 'Connect BeadSpec to each coding agent that you use.' },
+        { text: 'Connect BeadSpec to each coding agent that you use: in BeadSpec, under Settings → Coding agents.' },
         { text: 'Start a new agent in Paseo and ask: “Which BeadSpec project is this?”' },
       ],
       support: {
@@ -197,7 +197,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
               { where: 'Windows PowerShell', text: 'irm https://herdr.dev/install.ps1 | iex' },
             ],
           },
-          { text: 'Connect BeadSpec to each coding agent that you use.' },
+          { text: 'Connect BeadSpec to each coding agent that you use: in BeadSpec, under Settings → Coding agents.' },
           { text: 'Start Herdr in your project folder, start an agent in it, and ask: “Which BeadSpec project is this?”', commands: [{ where: 'Terminal', text: 'herdr' }] },
         ],
         support: {
@@ -263,7 +263,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
             ],
           },
           { text: 'If your projects are inside WSL, open Settings → Machines in Herdr and choose your distribution.' },
-          { text: 'Connect BeadSpec to each coding agent that you use.' },
+          { text: 'Connect BeadSpec to each coding agent that you use: in BeadSpec, under Settings → Coding agents.' },
           { text: 'Start an agent in Herdr and ask: “Which BeadSpec project is this?”' },
         ],
         support: {
@@ -306,6 +306,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
     name: 'Rex',
     summary: 'Rex, made by Superlogical, keeps terminal sessions running, so that you can leave your coding agents and come back to them.',
     homepage: 'https://www.superlogical.com/rex',
+    closedSource: true,
     license: 'Closed source, with its own terms. BeadSpec only links to it',
     platforms: 'macOS and iOS. Server and command also on Linux and Windows; the Windows app is an early version by invitation',
     connection: 'Your agents run in Rex’s terminals as they do in any other terminal. They reach BeadSpec through its MCP server, which you set up in each agent. Rex itself is not connected to BeadSpec.',
@@ -323,7 +324,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
       version: '1.0.1',
       setup: [
         { text: 'Install Rex from its website, and read its terms there.' },
-        { text: 'Connect BeadSpec to each coding agent that you use.' },
+        { text: 'Connect BeadSpec to each coding agent that you use: in BeadSpec, under Settings → Coding agents.' },
         { text: 'Start an agent in Rex and ask: “Which BeadSpec project is this?”' },
         {
           text: 'Optional: let your agents control Rex. This also adds hooks to the agent’s settings. The first command only shows what would change.',
@@ -386,7 +387,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
       version: '2.0.23',
       setup: [
         { text: 'Install Paradev from its download page and sign in.' },
-        { text: 'Connect BeadSpec to each coding agent that you use.' },
+        { text: 'Connect BeadSpec to each coding agent that you use: in BeadSpec, under Settings → Coding agents.' },
         { text: 'Add your project in Paradev and start a new agent in a terminal there. Restart agents that are already running.' },
         { text: 'Ask the agent: “Which BeadSpec project is this?”' },
       ],
@@ -431,7 +432,7 @@ export const ENVIRONMENTS: readonly Environment[] = [
       version: '2.11.2',
       setup: [
         { text: 'Install OpenChamber from its download page and open your project in it.' },
-        { text: 'Connect BeadSpec to OpenCode. This is the entry that OpenCode’s settings need:', commands: [
+        { text: 'Connect BeadSpec to OpenCode: in BeadSpec, under Settings → Coding agents. Or add this entry to OpenCode’s settings yourself:', commands: [
           { where: '~/.config/opencode/opencode.json', text: '{ "mcp": { "beadspec": { "type": "local", "command": ["{beadspec-mcp}"], "enabled": true } } }' },
         ] },
         { text: 'In OpenChamber, open Settings → MCP and look for beadspec.' },

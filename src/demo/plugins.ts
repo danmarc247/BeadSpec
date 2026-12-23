@@ -1,3 +1,4 @@
+import { ENVIRONMENT_IDS } from '../lib/agentEnvironments/types'
 import { PROJECT_PATH } from './data'
 import type { RawHandlers } from './ipc'
 import type { DemoOptions } from './options'
@@ -6,11 +7,11 @@ type StoreFiles = Record<string, Record<string, unknown>>
 
 /** Tauri plugin calls the app makes besides its own commands. Event calls are covered by mockIPC. */
 export function createPluginHandlers(options: DemoOptions): RawHandlers {
-  const { theme, density, actor, scenario } = options
+  const { theme, density, actor, scenario, environments } = options
   const noProject = scenario === 'no-project' || scenario === 'first-run'
   const files: StoreFiles = {
     'app.json': noProject ? {} : { 'last-active-project': PROJECT_PATH },
-    'settings.json': { settings: { theme, density, actor } },
+    'settings.json': { settings: { theme, density, actor, agentEnvironments: environments === 'on' ? ENVIRONMENT_IDS : [] } },
   }
   /** A resource id is the position of the file in this list, plus one. */
   const open: string[] = []

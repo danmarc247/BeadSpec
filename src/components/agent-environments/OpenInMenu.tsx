@@ -25,7 +25,7 @@ export function OpenInMenu({ issue, project }: { issue: Issue; project: string }
       <Popover.Trigger asChild>
         <Button size="sm" trailingIcon={<Icon name="ChevronDown" size="sm" />}>Open in</Button>
       </Popover.Trigger>
-      <Popover.Content align="end" aria-label={`Open ${issue.id} in an agent environment`} className="w-[24rem] max-w-[calc(100vw-2rem)] p-3">
+      <Popover.Content align="end" aria-label={`Open ${issue.id} in an agent environment`} className="max-h-(--radix-popover-content-available-height) w-[24rem] max-w-[calc(100vw-2rem)] overflow-y-auto p-3">
         <Choices
           issue={issue}
           project={project}

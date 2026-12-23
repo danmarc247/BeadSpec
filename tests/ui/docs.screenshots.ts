@@ -23,7 +23,37 @@ const openIssue = async (page: Page) => {
   await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
 }
 
+/** One image for each guide, high enough to show the whole table. */
+const environmentShot = (name: string, guide: string, program?: string): Shot => ({
+  name: `env-${name}`,
+  viewport: { width: 1280, height: 2500 },
+  prepare: async page => {
+    await expect(issueRow(page, ISSUE.title)).toBeVisible()
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('button', { name: 'Guides: Agent environments' }).click()
+    await page.getByRole('button', { name: `Guide for ${guide}` }).click()
+    if (program) await page.getByRole('button', { name: program, exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'What works, and what does not' })).toBeVisible()
+  },
+})
+
 const SHOTS: Shot[] = [
+  environmentShot('t3code', 'T3 Code'),
+  environmentShot('paseo', 'Paseo'),
+  environmentShot('herdr', 'Herdr'),
+  environmentShot('herdr-desktop', 'Herdr', 'Herdr desktop app'),
+  environmentShot('rex', 'Rex'),
+  environmentShot('paradev', 'Paradev'),
+  environmentShot('openchamber', 'OpenChamber'),
+  {
+    name: 'env-open-in',
+    query: { environments: 'on' },
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('button', { name: 'Open in' }).click()
+      await expect(page.getByTestId('prompt-preview')).toBeVisible()
+    },
+  },
   { name: 'task-list', prepare: page => expect(issueRow(page, ISSUE.title)).toBeVisible() },
   {
     name: 'start-here',

@@ -1,0 +1,58 @@
+import type { Page } from '@playwright/test'
+import { ISSUE, expect, issueRow, test } from './demo'
+import { ENVIRONMENTS } from '../../src/lib/agentEnvironments/facts'
+import { TOPICS } from '../../src/lib/agentEnvironments/types'
+
+const openGuides = async (page: Page) => {
+  await expect(issueRow(page, ISSUE.title)).toBeVisible()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Guides: Agent environments' }).press('Enter')
+  return page.getByRole('dialog', { name: 'Agent environments' })
+}
+
+test('each guide answers every question, with the keyboard alone', async ({ page, openDemo }) => {
+  await openDemo()
+  const dialog = await openGuides(page)
+  await expect(dialog.getByRole('heading', { name: 'Agent environments' })).toBeFocused()
+  for (const { id, name } of ENVIRONMENTS) {
+    await dialog.getByRole('button', { name: `Guide for ${name}` }).press('Enter')
+    const guide = dialog.getByTestId(`environment-${id}`)
+    await expect(guide.getByRole('heading', { name, exact: true })).toBeVisible()
+    for (const topic of TOPICS) {
+      await expect(guide.getByTestId(`support-${topic.id}`)).toContainText(/Works|Works with limits|Does not work|Not checked/)
+    }
+  }
+  await dialog.getByRole('button', { name: 'Set up coding agents' }).click()
+  await expect(page.getByRole('dialog', { name: 'Coding agents' })).toBeVisible()
+})
+
+test('an issue gets "Open in" only after an environment is switched on', async ({ page, openDemo }) => {
+  await openDemo()
+  await issueRow(page, ISSUE.title).click()
+  await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open in' })).toHaveCount(0)
+
+  const dialog = await openGuides(page)
+  await dialog.getByRole('switch', { name: 'Use T3 Code with BeadSpec' }).press('Space')
+  await expect(dialog.getByText('T3 Code 0.1.17').first()).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close settings' }).click()
+
+  await page.getByRole('button', { name: 'Open in' }).press('Enter')
+  const preview = page.getByTestId('prompt-preview')
+  await expect(preview).toContainText(ISSUE.id)
+  await expect(preview).not.toContainText('Two clerks')
+  await page.getByRole('button', { name: 'Open a draft in T3 Code' }).click()
+  await expect(page.getByText('This is the demo. Nothing is opened.')).toBeVisible()
+})
+
+for (const width of [520, 1280]) {
+  test(`the guides fit a window of ${width} pixels`, async ({ page, openDemo }) => {
+    await openDemo()
+    const dialog = await openGuides(page)
+    await page.setViewportSize({ width, height: 700 })
+    for (const { name } of ENVIRONMENTS) {
+      await dialog.getByRole('button', { name: `Guide for ${name}` }).click()
+      expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth), name).toBeLessThanOrEqual(0)
+    }
+  })
+}

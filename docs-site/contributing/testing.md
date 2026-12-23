@@ -94,6 +94,8 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `ruflo` | `on`, `off` |
 | `tools` | `preview`, `failing` (Settings > Tools & Updates pretends to run a command that fails) |
+| `agents` | `mixed`, `no-server` (Settings > Coding agents without BeadSpec's MCP server) |
+| `environments` | `off`, `on` (all agent environments are switched on, so issues have **Open in**) |
 | `actor` | Name used by the Focus view (`me`) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |
 | `window` | `main`, `quick-capture` |

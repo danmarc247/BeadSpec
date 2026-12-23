@@ -21,6 +21,7 @@ const CHOICES = {
   ruflo: ['on', 'off'],
   tools: ['preview', 'failing'],
   agents: ['mixed', 'no-server'],
+  environments: ['off', 'on'],
   shortcut: ['free', 'taken'],
   window: ['main', 'quick-capture'],
 } as const
@@ -74,6 +75,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     ruflo: choice('ruflo'),
     tools: choice('tools'),
     agents: choice('agents'),
+    environments: choice('environments'),
     shortcut: choice('shortcut'),
     window: choice('window'),
     actor: params.get('actor') ?? 'me',

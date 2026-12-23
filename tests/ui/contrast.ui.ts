@@ -342,5 +342,29 @@ for (const theme of THEMES) {
       expect(diff.checked).toBeGreaterThan(30)
       expect(diff.failures, `Diff (${theme}):\n${JSON.stringify(diff.failures, null, 2)}`).toEqual([])
     })
+
+    test('renders the agent environment guides and "Open in" with accessible contrast', async ({ page, openDemo }) => {
+      await openDemo({ theme, environments: 'on' })
+      await issueRow(page, ISSUE.title).click()
+      await page.getByRole('button', { name: 'Open in' }).click()
+      await expect(page.getByTestId('prompt-preview')).toBeVisible()
+      // The button of T3 Code is dimmed until the name of the repository is known.
+      await expect(async () => {
+        const menu = await auditRegionContrast(page, '[role="dialog"]')
+        expect(menu.checked).toBeGreaterThan(5)
+        expect(menu.failures, `Open in (${theme}):\n${JSON.stringify(menu.failures, null, 2)}`).toEqual([])
+      }).toPass({ timeout: 5_000 })
+      await page.keyboard.press('Escape')
+
+      await page.getByRole('button', { name: 'Settings' }).click()
+      await page.getByRole('button', { name: 'Guides: Agent environments' }).click()
+      for (const name of ['T3 Code', 'Paseo', 'Herdr', 'Rex', 'Paradev', 'OpenChamber']) {
+        await page.getByRole('button', { name: `Guide for ${name}` }).click()
+        await expect(page.getByRole('button', { name: 'Look again' })).toBeVisible()
+        const guide = await auditRegionContrast(page, '[role="dialog"]')
+        expect(guide.checked).toBeGreaterThan(40)
+        expect(guide.failures, `${name} (${theme}):\n${JSON.stringify(guide.failures, null, 2)}`).toEqual([])
+      }
+    })
   })
 }

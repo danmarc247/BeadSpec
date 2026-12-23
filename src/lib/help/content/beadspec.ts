@@ -145,9 +145,32 @@ You see the exact change first. What you wrote or edited yourself stays, unless 
 An agent that you start with another settings folder needs a setup of its own.`,
       },
       keywords: ['claude code', 'codex', 'opencode', 'antigravity', 'pi', 'mcp', 'skill', 'agent', 't3 code', 'paseo', 'set up'],
-      related: ['beadspec.modules'],
+      related: ['beadspec.agent-environments', 'beadspec.modules'],
       shortcuts: ['settings'],
       source: { label: 'Coding agents', url: `${GUIDE}/coding-agents` },
+    },
+    {
+      id: 'beadspec.agent-environments',
+      kind: 'explain',
+      title: 'T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber',
+      text: {
+        manager: `These programs run coding agents, often several at once. You don't need any of them to use BeadSpec.
+
+If your team uses one, open Settings > Agent environments. Its page says in plain words what works together with BeadSpec, and what does not.
+
+Switch on **I use this**, and an issue gets a button **Open in**. It opens that program. BeadSpec does not start an agent for you.
+
+These programs often say “idle” for an agent. It means that the agent is waiting, not that its work is finished.`,
+        developer: `Settings > Agent environments has a page for each: how it works with BeadSpec, the setup steps, and a table for Beads, OpenSpec, GitNexus, Gas City and BeadSpec's MCP server. The statements come from docs and source code, not from live tests.
+
+MCP servers and skills belong to the coding agent inside the program. For most, one setup under Coding agents is enough. OpenChamber is different: set up OpenCode there.
+
+**I use this** is off at first. It lets BeadSpec look for the program, without starting it, and adds **Open in** to issues. You see the text before it leaves BeadSpec, and the description is never part of it.`,
+      },
+      keywords: ['t3 code', 'paseo', 'herdr', 'rex', 'paradev', 'superset', 'openchamber', 'open in', 'environment', 'idle', 'worktree app'],
+      related: ['beadspec.coding-agents'],
+      shortcuts: ['settings'],
+      source: { label: 'Agent environments', url: `${GUIDE}/agent-environments` },
     },
     {
       id: 'beadspec.modules',

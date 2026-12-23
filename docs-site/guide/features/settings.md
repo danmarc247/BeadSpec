@@ -21,6 +21,10 @@ Both are enabled by default. If the corresponding binary is not found, BeadSpec 
 |---|---|
 | Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off by default. See [MCP server](/guide/mcp-server) |
 
+## Agent environments
+
+**Agents & Environments → Agent environments** has a guide for T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber. **I use this** is off for each at first. See [Agent environments](/guide/agent-environments).
+
 ## Binary Paths
 
 Override the path BeadSpec uses to find each CLI tool. Leave blank to use auto-detection from `PATH`.

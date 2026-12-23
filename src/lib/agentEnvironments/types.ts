@@ -74,6 +74,8 @@ export interface Environment {
   /** What it is, in one sentence. */
   summary: string
   homepage: string
+  /** Then the statements rest on its docs and on the source of add-ons. */
+  closedSource?: true
   license: string
   platforms: string
   /** How the connection to BeadSpec works. */

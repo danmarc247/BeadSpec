@@ -51,9 +51,10 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
           <EnvironmentSwitch environment={environment} label="I use this" />
         </div>
         <p className="text-sm text-(--color-fg)">{environment.summary}</p>
-        <p className="text-xs text-(--color-fg-subtle)">
-          {environment.platforms}. Licence: {environment.license}. <ExternalLink label="Website and download" url={environment.homepage} />
-        </p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--color-fg-subtle)">
+          <span>{environment.platforms}. Licence: {environment.license}.</span>
+          <span><ExternalLink label="Website and download" url={environment.homepage} /></span>
+        </div>
       </header>
 
       {environment.products.length > 1 && (
@@ -81,7 +82,7 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
 
       <Section title="What works, and what does not">
         <p className="text-xs text-(--color-fg-muted)">
-          Checked on {CHECKED_ON} for {product.name} {product.version}, by reading docs and source code. BeadSpec did not try it in a running copy.
+          Checked on {CHECKED_ON} for {product.name} {product.version}, by reading {environment.closedSource ? 'docs, because its source code is closed' : 'docs and source code'}. BeadSpec did not try it in a running copy.
           Newer versions can differ.
         </p>
         <SupportTable product={product} />
@@ -217,7 +218,7 @@ function Findings({ look, isOn, environment }: { look: Look; isOn: boolean; envi
           </ul>
         </div>
       ))}
-      {!report && !isOn && <p>BeadSpec has not looked for it. Looking starts and changes nothing.</p>}
+      {!report && !isOn && <p>BeadSpec has not looked for it. Looking does not start it, and changes nothing.</p>}
       <div>
         <Button size="md" loading={isFetching} leadingIcon={<Icon name="Search" size="sm" />} onClick={again}>
           {report ? 'Look again' : `Look for ${environment.name}`}

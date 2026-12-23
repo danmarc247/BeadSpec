@@ -84,7 +84,7 @@ describe('agent environments', () => {
   it('puts the path of the MCP server into the steps', async () => {
     const report: AgentAppsReport = { places: [], mcp_program: 'C:\\Apps\\beadspec-mcp.exe' }
     await render(['openchamber'], { find_agent_apps: () => report })
-    await click(button('Guide for OpenChamber, switched on'))
+    await click(button('Guide for OpenChamber, switched On'))
     expect(text()).toContain('"command": ["C:\\\\Apps\\\\beadspec-mcp.exe"]')
     await click(button('Guide for T3 Code'))
     expect(text()).toContain('Replace beadspec-mcp with its full path')
@@ -96,7 +96,7 @@ describe('agent environments', () => {
       mcp_program: null,
     }
     await render(['paseo'], { find_agent_apps: () => report })
-    await click(button('Guide for Paseo, switched on'))
+    await click(button('Guide for Paseo, switched On'))
     expect(text()).toContain('The look did not finish.')
     expect(text()).not.toContain('Not found')
   })

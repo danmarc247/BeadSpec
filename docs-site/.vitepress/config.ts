@@ -56,6 +56,7 @@ export default defineConfig({
           { text: 'OpenSpec Browser', link: '/guide/features/openspec-browser' },
           { text: 'Ruflo Memory', link: '/guide/features/ruflo-memory' },
           { text: 'MCP Server', link: '/guide/mcp-server' },
+          { text: 'Agent Environments', link: '/guide/agent-environments' },
         ],
       },
       {

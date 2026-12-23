@@ -21,7 +21,6 @@ export function AgentEnvironmentsPage() {
           <button
             key={id}
             type="button"
-            aria-label={`Guide for ${name}${on.includes(id) ? ', switched on' : ''}`}
             aria-current={id === environment.id ? 'page' : undefined}
             onClick={() => useGuideStore.setState({ page: id })}
             className={cn(
@@ -31,8 +30,8 @@ export function AgentEnvironmentsPage() {
                 : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg)',
             )}
           >
-            {name}
-            {on.includes(id) && <span className="text-2xs text-(--color-fg-muted)">On</span>}
+            <span><span className="sr-only">Guide for </span>{name}</span>
+            {on.includes(id) && <span className="text-2xs text-(--color-fg-muted)"><span className="sr-only">, switched </span>On</span>}
           </button>
         ))}
       </nav>
