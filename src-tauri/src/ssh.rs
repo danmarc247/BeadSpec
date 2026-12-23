@@ -53,6 +53,10 @@ impl SshWorkspace {
         Ok(Some(workspace))
     }
 
+    pub(crate) fn destination(&self) -> &str {
+        &self.destination
+    }
+
     pub(crate) fn with_path(&self, path: &str) -> Result<Self, String> {
         Ok(Self {
             path: normalize_path(path)?,
@@ -61,6 +65,14 @@ impl SshWorkspace {
     }
 
     pub(crate) async fn run(&self, args: &[&str]) -> Result<ManagedOutput, String> {
+        self.run_with_timeout(args, Duration::from_secs(25)).await
+    }
+
+    pub(crate) async fn run_with_timeout(
+        &self,
+        args: &[&str],
+        timeout: Duration,
+    ) -> Result<ManagedOutput, String> {
         // A browser refresh can request many artifacts at once. Stay below the
         // default OpenSSH limit for simultaneous unauthenticated connections.
         static CONNECTIONS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
@@ -92,16 +104,10 @@ impl SshWorkspace {
         }
         ssh_args.extend(["--", &self.destination, &command]);
         let cwd = std::env::temp_dir();
-        let output = spawn_managed_with_limit(
-            "ssh",
-            &ssh_args,
-            &cwd,
-            Duration::from_secs(25),
-            &[],
-            32 * 1024 * 1024,
-        )
-        .await
-        .map_err(|error| format!("SSH to {} failed: {error}", self.destination))?;
+        let output =
+            spawn_managed_with_limit("ssh", &ssh_args, &cwd, timeout, &[], 32 * 1024 * 1024)
+                .await
+                .map_err(|error| format!("SSH to {} failed: {error}", self.destination))?;
         if output.truncated {
             return Err("SSH command output exceeded 32 MiB".into());
         }

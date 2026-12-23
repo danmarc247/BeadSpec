@@ -259,6 +259,16 @@ export const commands = {
 	 *  Settings and display the returned error string if `Err` is returned.
 	 */
 	validateBinaryPath: (path: string) => typedError<null, string>(__TAURI_INVOKE("validate_binary_path", { path })),
+	/**
+	 *  Inspect installed status, versions, package managers, and action plans for
+	 *  `bd`, `openspec`, `gc`, and `gitnexus` in the active environment (Local, WSL, or SSH).
+	 */
+	inspectTools: (targetPath: string | null, checkLatest: boolean) => typedError<ToolsEnvironmentReport, string>(__TAURI_INVOKE("inspect_tools", { targetPath, checkLatest })),
+	/**
+	 *  Run a server-generated install, update, or uninstall plan for an allowlisted
+	 *  tool (`bd`, `openspec`, `gc`, `gitnexus`) and re-probe its verified version.
+	 */
+	runToolAction: (targetPath: string | null, toolId: string, action: ToolActionKind) => typedError<ToolActionResult, string>(__TAURI_INVOKE("run_tool_action", { targetPath, toolId, action })),
 };
 
 /* Types */
@@ -689,6 +699,8 @@ export type DroppedItem = {
 	rule: DropRule,
 };
 
+export type EnvironmentKind = "local" | "wsl" | "ssh" | "demo";
+
 export type EpicReadySnapshot = {
 	ready: string[],
 	blocked: BlockerLink[],
@@ -829,6 +841,8 @@ export type ImpactFlowGroup = {
 	file: string,
 	flow_count: number,
 };
+
+export type InstallMethod = "homebrew" | "npm" | "winget" | "scoop" | "go" | "binary" | "unknown";
 
 export type IssueMatch = {
 	id: string,
@@ -1410,6 +1424,68 @@ export type TasksResponse = {
 	tasks: Task[],
 	total_count: number,
 	revision: number,
+};
+
+export type ToolActionKind = "install" | "update" | "uninstall";
+
+export type ToolActionPlan = {
+	action: ToolActionKind,
+	supported: boolean,
+	method: InstallMethod,
+	method_label: string,
+	command_preview: string,
+	notes: string[],
+};
+
+export type ToolActionPlans = {
+	install: ToolActionPlan,
+	update: ToolActionPlan,
+	uninstall: ToolActionPlan,
+};
+
+export type ToolActionResult = {
+	tool_id: string,
+	action: ToolActionKind,
+	success: boolean,
+	exit_code: number | null,
+	command_preview: string,
+	stdout: string,
+	stderr: string,
+	truncated: boolean,
+	verified_version: string | null,
+	tool: ToolStatus,
+};
+
+export type ToolStatus = {
+	id: string,
+	name: string,
+	binary: string,
+	description: string,
+	homepage: string,
+	installed: boolean,
+	status: ToolStatusKind,
+	resolved_path: string | null,
+	installed_version: string | null,
+	latest_version: string | null,
+	min_supported_version: string | null,
+	install_method: InstallMethod,
+	latest_check_error: string | null,
+	notes: string[],
+	plans: ToolActionPlans,
+};
+
+export type ToolStatusKind = "up_to_date" | "update_available" | "missing" | "outdated_unsupported";
+
+export type ToolsEnvironmentReport = {
+	environment_kind: EnvironmentKind,
+	environment_label: string,
+	target_path: string | null,
+	read_only: boolean,
+	os: string,
+	arch: string,
+	package_managers: string[],
+	latest_checked: boolean,
+	tools: ToolStatus[],
 };
 
 export type Transport = "http" | "cli";

@@ -5,6 +5,7 @@ import {
 } from './data'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
+import { createToolsHandlers } from './tools'
 import { buildDemoProgressOverview } from './progress'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
@@ -196,6 +197,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
 
     ...createGitnexusHandlers(gitnexus),
     ...createGasCityHandlers(gascity, project),
+    ...createToolsHandlers(),
 
     // Activity
     listRecentEvents: (_path, limit) => (scenario === 'empty' || limit === 0 ? [] : EVENTS.slice(-limit)),

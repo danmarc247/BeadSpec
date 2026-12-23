@@ -13,6 +13,7 @@ pub mod progress;
 pub mod recovery_log;
 pub mod settings;
 mod ssh;
+pub mod tools;
 pub mod tray;
 pub(crate) mod wsl;
 
@@ -165,6 +166,8 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::app::get_shortcut_status,
         commands::app::register_quick_capture_shortcut,
         commands::app::validate_binary_path,
+        commands::tools::inspect_tools,
+        commands::tools::run_tool_action,
     ])
 }
 
