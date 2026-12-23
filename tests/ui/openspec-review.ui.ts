@@ -139,6 +139,29 @@ test.describe('OpenSpec review workspace', () => {
     await expect(page.getByRole('article', { name: 'Rule 497' })).toBeVisible()
   })
 
+  test('settles a ticked task whose issue is open, from the plan and with undo', async ({ page, openDemo }) => {
+    await openDemo()
+    await openView(page, 'OpenSpec')
+    await page.getByRole('button', { name: 'Review add-berth-reservations' }).click()
+    await openTab(page, 'Overview')
+    const differences = page.locator('[data-tour="openspec-differences"]')
+    await expect(differences).toContainText('2.1 Expose reservation search endpoint')
+
+    const close = differences.getByRole('button', { name: 'Close issue harbor-9k2.3' })
+    await close.focus()
+    await page.keyboard.press('Enter')
+    await expect(differences).toHaveCount(0)
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(close).toBeVisible()
+
+    // The issue tells the same story, and only there.
+    await differences.getByRole('button', { name: 'harbor-9k2.3', exact: true }).click()
+    const panel = page.locator('details').filter({ has: page.getByText('add-berth-reservations', { exact: true }) })
+    await panel.locator('summary').first().click()
+    await expect(panel.getByRole('button', { name: 'tasks.md, line 8' })).toBeVisible()
+    await expect(panel.getByText('Drift detected')).toHaveCount(0)
+  })
+
   for (const theme of THEMES) {
     test(`renders cleanly at 520px in ${theme} theme with no horizontal overflow`, async ({ page, openDemo }) => {
       await page.setViewportSize({ width: 520, height: 800 })

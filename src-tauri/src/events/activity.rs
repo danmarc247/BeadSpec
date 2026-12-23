@@ -1,5 +1,6 @@
-use crate::commands::external::{find_ruflo_with_override, run_ruflo_managed};
 use crate::db::pool::ProjectRegistry;
+use crate::ruflo::{key_part, Ruflo};
+use crate::settings::AppSettings;
 use serde_json::{json, Value};
 use sqlx::types::chrono::{DateTime, Utc};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -192,45 +193,10 @@ pub fn start_all_sources(handle: AppHandle, project_dir: String) {
         }
     }
 
-    let ruflo_handle = handle.clone();
-    tokio::spawn(async move {
-        tokio::time::sleep(Duration::from_secs(1)).await;
-        start_ruflo_memory_source(ruflo_handle).await;
-    });
-
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_secs(2)).await;
         start_gitnexus_source(handle, PathBuf::from(project_dir)).await;
     });
-}
-
-async fn start_ruflo_memory_source(handle: AppHandle) {
-    let mut watermark = 0_i64;
-    let mut interval = tokio::time::interval(Duration::from_secs(3));
-    loop {
-        interval.tick().await;
-        let Some(ruflo) = find_ruflo_with_override("") else {
-            continue;
-        };
-        let stdout = run_ruflo_managed(
-            ruflo,
-            &["memory", "search", "-q", "type:event", "--format", "json"],
-            Duration::from_secs(10),
-        )
-        .await;
-        let Ok(stdout) = stdout else {
-            continue;
-        };
-        let mut events = parse_memory_events(&stdout);
-        events.sort_by_key(|(ts, _)| *ts);
-        for (ts, event) in events {
-            if ts <= watermark {
-                continue;
-            }
-            watermark = watermark.max(ts);
-            emit_event(&handle, event);
-        }
-    }
 }
 
 /// Report index builds, including those started in a terminal.
@@ -263,47 +229,62 @@ async fn start_gitnexus_source(handle: AppHandle, project_dir: PathBuf) {
     }
 }
 
-fn parse_memory_events(raw: &str) -> Vec<(i64, ActivityEvent)> {
-    let Ok(json) = serde_json::from_str::<Value>(raw) else {
-        return Vec::new();
+/// Events that were read before, per project. The lock also keeps two reads from overlapping.
+type SeenEvents = Arc<tokio::sync::Mutex<HashSet<String>>>;
+
+fn seen_events(project: &str) -> SeenEvents {
+    static SEEN: OnceLock<Mutex<HashMap<String, SeenEvents>>> = OnceLock::new();
+    let mut projects = SEEN.get_or_init(Default::default).lock().unwrap();
+    projects.entry(project.into()).or_default().clone()
+}
+
+/// The kind and the time in seconds, if the key belongs to an event.
+fn event_key(key: &str) -> Option<(&str, i64)> {
+    if key_part(key, "type").is_some_and(|name| name != "event") {
+        return None;
+    }
+    Some((key_part(key, "kind")?, key_part(key, "ts")?.parse().ok()?))
+}
+
+/// Events of the last week that hooks stored as notes since the last call.
+async fn new_ruflo_events(ruflo: &Ruflo, seen: &SeenEvents) -> Result<Vec<ActivityEvent>, String> {
+    let Ok(mut seen) = seen.try_lock() else {
+        return Ok(Vec::new());
     };
-    let items = json
-        .as_array()
-        .cloned()
-        .or_else(|| json.get("entries").and_then(Value::as_array).cloned())
-        .or_else(|| json.get("results").and_then(Value::as_array).cloned())
-        .unwrap_or_default();
-    items
-        .iter()
-        .filter_map(|item| {
-            let key = item.get("key").and_then(Value::as_str)?;
-            let value = item
-                .get("value")
-                .or_else(|| item.get("body"))
-                .or_else(|| item.get("content"))
-                .and_then(Value::as_str)
-                .unwrap_or("{}");
-            parse_memory_event(key, value)
+    let horizon = Utc::now().timestamp() - 7 * 24 * 60 * 60;
+    let notes = ruflo
+        .notes_with_text(500, |entry| {
+            !seen.contains(&entry.key) && event_key(&entry.key).is_some_and(|(_, ts)| ts >= horizon)
         })
-        .collect()
+        .await?;
+    let mut events = Vec::new();
+    for (entry, text) in notes {
+        events.extend(parse_memory_event(&entry.key, &text));
+        seen.insert(entry.key);
+    }
+    events.sort_by_key(|(ts, _)| *ts);
+    Ok(events.into_iter().map(|(_, event)| event).collect())
+}
+
+/// Adds new events from Ruflo notes to the activity of a project. The Activity view calls this
+/// while it is on screen, so nothing runs for hidden windows and closed projects.
+#[tauri::command]
+#[specta::specta]
+pub async fn read_ruflo_events(
+    handle: AppHandle,
+    project_path: String,
+    settings: State<'_, Arc<Mutex<AppSettings>>>,
+) -> Result<(), String> {
+    let ruflo = Ruflo::for_project(&project_path, &settings)?;
+    for event in new_ruflo_events(&ruflo, &seen_events(&project_path)).await? {
+        emit_project_event(&handle, &project_path, event);
+    }
+    Ok(())
 }
 
 fn parse_memory_event(key: &str, value: &str) -> Option<(i64, ActivityEvent)> {
-    let mut kind = None;
-    let mut ts = None;
-    for segment in key.split('|') {
-        let Some((name, value)) = segment.split_once(':') else {
-            continue;
-        };
-        match name {
-            "type" if value != "event" => return None,
-            "kind" => kind = Some(value.to_string()),
-            "ts" => ts = value.parse::<i64>().ok(),
-            _ => {}
-        }
-    }
-    let kind = kind?;
-    let ts = ts?;
+    let (kind, ts) = event_key(key)?;
+    let kind = kind.to_owned();
     let value_json = serde_json::from_str::<Value>(value).ok()?;
     let summary = value_json
         .get("summary")
@@ -476,5 +457,39 @@ mod tests {
         assert_eq!(parsed.summary, "demo");
         assert_eq!(parsed.correlation_id.as_deref(), Some("BEADSPEC-1"));
         assert!(parse_memory_event("type:event|kind:hook.demo|ts:10", "{not-json").is_none());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn new_events_are_read_once_and_never_twice_at_a_time() {
+        let fake = crate::ruflo::fake::FakeRuflo::new();
+        let now = Utc::now().timestamp();
+        let recent = format!("branch:main,type:event,kind:hook.demo,ts:{now}");
+        let broken = format!("type:event|kind:hook.broken|ts:{now}");
+        fake.notes(&[
+            (&recent, r#"{"summary":"Demo"}"#),
+            (&broken, "not json"),
+            ("type:event|kind:hook.old|ts:10", "{}"),
+            ("type:note", "A note"),
+        ]);
+        let seen = SeenEvents::default();
+        let events = new_ruflo_events(&fake.ruflo, &seen).await.unwrap();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].summary, "Demo");
+
+        // Nothing new: one call for the list, none for texts.
+        let before = fake.calls().len();
+        assert!(new_ruflo_events(&fake.ruflo, &seen)
+            .await
+            .unwrap()
+            .is_empty());
+        assert_eq!(fake.calls().len(), before + 1);
+
+        let _running = seen.lock().await;
+        assert!(new_ruflo_events(&fake.ruflo, &seen)
+            .await
+            .unwrap()
+            .is_empty());
+        assert_eq!(fake.calls().len(), before + 1);
     }
 }

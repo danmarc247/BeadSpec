@@ -172,3 +172,17 @@ describe('writes', () => {
     expect(rev2).toBeGreaterThan(rev1)
   })
 })
+
+// These rules mirror plan_sync() in src-tauri/src/openspec_tasks.rs.
+describe('listPlanDifferences', () => {
+  it('has one ticked task with an open issue, until the issue is closed', async () => {
+    const { handlers, project } = setup()
+    const differences = () => handlers.listPlanDifferences(PATH, 'add-berth-reservations')
+    expect(await differences()).toEqual([{
+      change: 'add-berth-reservations', kind: 'ticked_but_open', line: 8,
+      task: '2.1 Expose reservation search endpoint', issue_ids: ['harbor-9k2.3'],
+    }])
+    project.setField('harbor-9k2.3', 'status', 'closed')
+    expect(await differences()).toEqual([])
+  })
+})

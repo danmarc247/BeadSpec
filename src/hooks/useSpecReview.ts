@@ -19,7 +19,7 @@ export const isRemote = (project: string) => project.startsWith('ssh://')
 /** Reload everything that comes from the project's openspec folder. */
 export const invalidateSpecs = (client: QueryClient, project: string) => client.invalidateQueries({
   predicate: ({ queryKey: [family, owner] }) =>
-    owner === project && ['spec-change', 'spec-plan', 'spec-list', 'openspec-changes', 'openspec-progress'].includes(String(family)),
+    owner === project && ['spec-change', 'spec-plan', 'spec-differences', 'spec-list', 'openspec-changes', 'openspec-progress'].includes(String(family)),
 })
 
 /** Follows edits by agents, editors and other windows. */
@@ -127,6 +127,12 @@ export const useChangePlan = (project: string, change: string) => useQuery({
   queryKey: planKey(project, change),
   queryFn: () => unwrap(commands.getChangePlan(project, change)),
   retry: false,
+})
+
+/** Where `tasks.md` and the issues of a change disagree. Compared again when either of them changes. */
+export const usePlanDifferences = (project: string, change: string) => useQuery({
+  queryKey: ['spec-differences', project, change],
+  queryFn: () => unwrap(commands.listPlanDifferences(project, change)),
 })
 
 /** Validation of exactly the text on screen: an edit makes a new query. */
