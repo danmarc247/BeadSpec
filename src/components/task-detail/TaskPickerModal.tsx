@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import type { SearchResult } from '../../bindings'
@@ -16,12 +16,22 @@ interface Props {
 
 export function TaskPickerModal({ onSelect, onClose }: Props) {
   const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
   const project = useActiveProject()
 
+  useEffect(() => {
+    if (!query.trim()) {
+      setDebouncedQuery('')
+      return
+    }
+    const timer = setTimeout(() => setDebouncedQuery(query), 150)
+    return () => clearTimeout(timer)
+  }, [query])
+
   const { data: results = [] } = useQuery<Task[]>({
-    queryKey: ['search', project, query],
-    queryFn: () => unwrap(commands.searchTasks(project!, query)),
-    enabled: !!project && query.length > 0,
+    queryKey: ['search', project, debouncedQuery],
+    queryFn: () => unwrap(commands.searchTasks(project!, debouncedQuery)),
+    enabled: !!project && debouncedQuery.length > 0,
     staleTime: 5_000,
   })
 

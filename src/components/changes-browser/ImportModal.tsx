@@ -39,6 +39,7 @@ export function ImportModal({ changeName, changeSlug, onClose, allTasks }: Impor
       if (output.exit_code === 0) {
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ['tasks', project] }),
+          queryClient.invalidateQueries({ queryKey: ['openspec-change-summaries', project] }),
           queryClient.invalidateQueries({ queryKey: ['openspec-beads-progress', project, changeSlug] }),
         ])
         setModalState({ phase: 'success', output })

@@ -28,10 +28,11 @@ const STATUS_OPTIONS = [
   { value: 'closed',      label: 'Closed' },
 ]
 const PRIORITY_OPTIONS = [
-  { value: '1', label: 'P1 Critical' },
-  { value: '2', label: 'P2 High' },
-  { value: '3', label: 'P3 Medium' },
-  { value: '4', label: 'P4 Low' },
+  { value: '0', label: 'P0 Critical' },
+  { value: '1', label: 'P1 High' },
+  { value: '2', label: 'P2 Medium' },
+  { value: '3', label: 'P3 Low' },
+  { value: '4', label: 'P4 Backlog' },
 ]
 
 // Colors per cluster name for chips
@@ -304,6 +305,26 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
   )
   const groups = useMemo(() => detectDimensionGroups(dimensions), [dimensions])
 
+  const statusCounts = useMemo(
+    () => countsExcludingDim(allTasks, activeFilters, 'status'),
+    [allTasks, activeFilters],
+  )
+  const priorityCounts = useMemo(
+    () => countsExcludingDim(allTasks, activeFilters, 'priority'),
+    [allTasks, activeFilters],
+  )
+  const statusOptions = useMemo(() => {
+    const known = new Set(STATUS_OPTIONS.map(o => o.value))
+    const extras = Object.keys(statusCounts)
+      .filter(s => s && !known.has(s))
+      .sort()
+      .map(value => ({
+        value,
+        label: value.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+      }))
+    return [...STATUS_OPTIONS, ...extras]
+  }, [statusCounts])
+
 
   const toggle = (dim: string, value: string) => {
     const raw = activeFilters[dim]
@@ -400,10 +421,10 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
         {/* Status */}
         <FilterPill
           label="Status"
-          options={STATUS_OPTIONS}
+          options={statusOptions}
           active={Array.isArray(activeFilters.status) ? activeFilters.status as string[] : []}
           onToggle={v => toggle('status', v)}
-          counts={countsExcludingDim(allTasks, activeFilters, 'status')}
+          counts={statusCounts}
         />
 
         {/* Priority */}
@@ -412,7 +433,7 @@ export function FilterBar({ allTasks, visibleTasks }: FilterBarProps) {
           options={PRIORITY_OPTIONS}
           active={Array.isArray(activeFilters.priority) ? activeFilters.priority as string[] : []}
           onToggle={v => toggle('priority', v)}
-          counts={countsExcludingDim(allTasks, activeFilters, 'priority')}
+          counts={priorityCounts}
         />
 
         {/* More filters button */}
