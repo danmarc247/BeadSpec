@@ -3,6 +3,7 @@ import type { GasCityList } from '../../../bindings'
 import { useActiveProject } from '../../../hooks/useProject'
 import { cn } from '../../../lib/cn'
 import { useGitViews } from '../../../stores/moduleSettings'
+import { HelpLink } from '../../help/HelpLink'
 import { openSettingsPage } from '../../settings/SettingsDialog'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
@@ -50,7 +51,7 @@ export function SetupGuide({ gc, unsure }: { gc: GasCityList['gc']; unsure: bool
         </Step>
         <Step number={2} title={<>Create a <Term id="city">city</Term>, in a folder of its own</>}>
           <CopyCommand command={shellCommand('gc', 'init', EXAMPLE_CITY)} />
-          <p className="mt-1 text-xs text-(--color-fg-muted)">It asks which coding tool your agents should use.</p>
+          <p className="mt-1 text-xs text-(--color-fg-muted)">It asks which coding tool your agents should use, and installs a background service that starts with your computer. To remove it later, stop the city, then run <code className="font-mono">gc supervisor uninstall</code>.</p>
         </Step>
         <Step number={3} title={<>Add this project as a <Term id="rig">rig</Term></>}>
           <CopyCommand command={gcCommand(EXAMPLE_CITY, 'rig', 'add', folder)} />
@@ -58,7 +59,9 @@ export function SetupGuide({ gc, unsure }: { gc: GasCityList['gc']; unsure: bool
         </Step>
         <Step number={4} title="Start the city">
           <CopyCommand command={shellCommand('gc', 'start', EXAMPLE_CITY)} />
-          <p className="mt-1 text-xs text-(--color-fg-muted)">Agents use your own account with the coding tool, and can cost money while they work.</p>
+          <p className="mt-1 text-xs text-(--color-fg-muted)">Agents use your own account with the coding tool, and can cost money while they work. The model must be one that the account can use.</p>
+          <p className="mt-1 text-xs text-(--color-fg-muted)">Unless you change it, Claude Code and Codex run commands without asking, and Codex without its sandbox.</p>
+          <HelpLink topic="gas-city.sandbox" text="What agents may do" />
         </Step>
       </ol>
       <p className="mt-4 text-sm text-(--color-fg-muted)">

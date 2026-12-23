@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { CityMail, MailRow } from '../../../bindings'
 import { cn } from '../../../lib/cn'
 import { formatAbsolute, formatRelative } from '../../../lib/format/date'
+import { groupRepeated, timesText, type Repeated } from '../../../lib/gas-city/repeated'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { BeadButton } from '../shared/BeadButton'
@@ -30,10 +31,11 @@ const person = (name: string) => name === 'human' ? 'you' : name
 function Mailbox({ data }: { data: CityMail }) {
   const [box, setBox] = useState<'yours' | 'agents'>('yours')
   const [search, setSearch] = useState('')
-  const [selectedId, select] = useState<string | null>(null)
+  const [selectedKey, select] = useState<string | null>(null)
   const inBox = data.messages.filter(message => message.for_you === (box === 'yours'))
   const found = inBox.filter(message => matches(search, message.subject, message.body, message.from, message.to))
-  const selected: MailRow | undefined = found.find(message => message.bead.id === selectedId) ?? found[0]
+  const groups = groupRepeated(found, ({ from, to, subject, created_at, bead }) => ({ between: [from, to], subject, at: created_at, id: bead.id }))
+  const selected: Repeated<MailRow> | undefined = groups.find(group => group.key === selectedKey) ?? groups[0]
   const unread = data.messages.filter(message => message.for_you && !message.read).length
   const boxes = [
     { id: 'yours', label: unread > 0 ? `For you (${unread} unread)` : 'For you' },
@@ -60,20 +62,21 @@ function Mailbox({ data }: { data: CityMail }) {
         : (
           <Card className="grid min-h-64 overflow-hidden @md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <ul aria-label="Messages" className="max-h-[60vh] divide-y divide-(--color-border) overflow-y-auto border-(--color-border) @max-md:border-b @md:border-r">
-              {found.map(message => (
-                <li key={message.bead.id}>
-                  <MessageRow message={message} selected={message === selected} onSelect={() => select(message.bead.id)} />
+              {groups.map(group => (
+                <li key={group.key}>
+                  <MessageRow group={group} selected={group === selected} onSelect={() => select(group.key)} />
                 </li>
               ))}
             </ul>
-            <Message message={selected} />
+            <Message key={selected.key} group={selected} />
           </Card>
         )}
     </>
   )
 }
 
-function MessageRow({ message, selected, onSelect }: { message: MailRow; selected: boolean; onSelect: () => void }) {
+function MessageRow({ group: { newest: message, earlier }, selected, onSelect }: { group: Repeated<MailRow>; selected: boolean; onSelect: () => void }) {
+  const isRead = message.read && earlier.every(({ read }) => read)
   return (
     <PlainButton
       aria-current={selected || undefined}
@@ -81,20 +84,21 @@ function MessageRow({ message, selected, onSelect }: { message: MailRow; selecte
       className={cn('block w-full rounded-none px-4 py-3 text-left text-sm -outline-offset-2 transition-colors', selected ? 'bg-(--color-accent)/10' : 'hover:bg-(--color-surface-hi)')}
     >
       <span className="flex items-baseline justify-between gap-3">
-        <span className={cn('min-w-0 truncate', message.read ? 'text-(--color-fg-muted)' : 'font-semibold')}>
-          {!message.read && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-(--color-accent)"><span className="sr-only">Unread. </span></span>}
+        <span className={cn('min-w-0 truncate', isRead ? 'text-(--color-fg-muted)' : 'font-semibold')}>
+          {!isRead && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-(--color-accent)"><span className="sr-only">Unread. </span></span>}
           {message.subject}
         </span>
         {message.created_at && <span className="shrink-0 text-xs text-(--color-fg-muted)">{formatRelative(message.created_at)}</span>}
       </span>
-      <span className="mt-0.5 block truncate text-xs text-(--color-fg-muted)">{person(message.from)} to {person(message.to)}</span>
+      <span className="mt-0.5 block truncate text-xs text-(--color-fg-muted)">{person(message.from)} to {person(message.to)}{earlier.length > 0 && `, ${timesText(earlier.length + 1)}`}</span>
     </PlainButton>
   )
 }
 
-function Message({ message }: { message: MailRow }) {
+function Message({ group: { newest: message, earlier } }: { group: Repeated<MailRow> }) {
   const { city } = useCity()
   const id = message.bead.id
+  const unread = [message, ...earlier].filter(({ read }) => !read)
   return (
     <article className="flex min-w-0 flex-col gap-4 p-5 text-sm">
       <header>
@@ -104,9 +108,27 @@ function Message({ message }: { message: MailRow }) {
         </p>
       </header>
       <p className="flex-1 whitespace-pre-wrap break-words">{message.body || 'This message has no text.'}</p>
+      {earlier.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-(--color-fg-muted)">{earlier.length === 1 ? 'The same message from before' : `The same message from before, ${timesText(earlier.length)}`}</summary>
+          <ul className="mt-2 divide-y divide-(--color-border) border-y border-(--color-border)">
+            {earlier.map(({ bead, body, created_at }) => (
+              <li key={bead.id} className="py-3">
+                {created_at && <p className="mb-1 text-xs text-(--color-fg-muted)">{formatAbsolute(created_at, { includeTime: true })}</p>}
+                <p className="whitespace-pre-wrap break-words">{body || 'This message has no text.'}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <footer className="space-y-3 border-t border-(--color-border) pt-4">
         {message.for_you && <CopyCommand label="Answer from a terminal" command={gcCommand(city.path, 'mail', 'reply', id, '-m', 'Your answer')} />}
-        {message.for_you && !message.read && <CopyCommand label="Mark as read" command={gcCommand(city.path, 'mail', 'read', id)} />}
+        {message.for_you && unread.length > 0 && (
+          <CopyCommand
+            label={unread.length > 1 ? `Mark all ${unread.length} as read` : 'Mark as read'}
+            command={unread.map(({ bead }) => gcCommand(city.path, 'mail', 'read', bead.id)).join('\n')}
+          />
+        )}
         <p className="flex items-center gap-2 text-xs text-(--color-fg-muted)">
           <Term id="mail">Mail</Term> is stored as a bead: <BeadButton bead={{ ...message.bead, title: null }} />
         </p>

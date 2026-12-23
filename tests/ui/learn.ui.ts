@@ -10,6 +10,9 @@ const READERS: Record<HelpAudience, string> = { manager: 'Project manager', deve
 
 /** The sample starts a second app, which takes longer on a busy machine. */
 const STARTED = { timeout: 45_000 }
+// The usual 30 seconds are for tests that load one app. These load it up to six times, and
+// a limit below the one above would end the test before the sample may take that long.
+test.describe.configure({ timeout: 120_000 })
 
 async function openIntroduction(page: Page, title: string, audience: HelpAudience = 'developer') {
   await page.getByRole('button', { name: 'Learn what each tool does' }).click()

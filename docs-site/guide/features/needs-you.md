@@ -10,7 +10,7 @@
 |-------|-------|
 | Answer | Issues with the `human` label, comments written after your last one, Gas City mail to you, and agents that ask for permission |
 | Decide | Questions that list options, issues of the type `decision`, and issues whose put-off date has passed |
-| Repair | Work that was started and then went quiet, blocked issues without a named reason, issues that wait for each other, failed workflow steps, and stuck agents |
+| Repair | Work that was started and then went quiet, blocked issues without a named reason, issues that wait for each other, failed workflow steps, and Gas City agents that do not start on their task or do not finish it |
 | Close | Groups whose parts are all done, finished OpenSpec plans, and open issues that a commit mentions |
 
 Within a group, the item that holds up the most work comes first, then the oldest. Only modules that are present and switched on are asked. If one source fails, the view names it and still shows the others.
@@ -41,6 +41,10 @@ Closing, opening and putting off are the same changes as in the [issue list](/gu
 ## Agents in Gas City
 
 For a permission request you see the command as Gas City reads it in the agent's terminal, and allow or refuse that one request. This cannot be taken back. Hidden characters are shown as codes. If the agent asks for something else in the meantime, nothing is sent. If Gas City can read only a part of the request, it can only be allowed in the session. Other questions can only be answered in the session, and the view shows the command that opens it. Gas City cannot see every question that an agent asks in its own terminal.
+
+If an agent does not start on its task, or stops again and again, you see the task with the likely causes and what to do about each. See [Agents that do not get on](/guide/features/gas-city#agents-that-do-not-get-on).
+
+Mail with the same sender and subject is one item. It is marked as new when another one arrives.
 
 ## Asking a person
 

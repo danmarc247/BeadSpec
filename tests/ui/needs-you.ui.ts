@@ -1,19 +1,6 @@
-import { createRequire } from 'node:module'
 import type { Page } from '@playwright/test'
-import type { AxeResults } from 'axe-core'
+import { accessibilityProblems } from './accessibility'
 import { THEMES, expect, mainNav, openView, test } from './demo'
-
-const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
-
-/** WCAG A and AA problems inside one part of the page. */
-async function accessibilityProblems(page: Page, selector: string) {
-  await page.addScriptTag({ path: AXE })
-  return page.evaluate(async root => {
-    const { axe } = window as unknown as { axe: { run: (context: string, options: object) => Promise<AxeResults> } }
-    const { violations } = await axe.run(root, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })
-    return violations.map(({ id, nodes }) => `${id}: ${nodes.map(node => node.html.slice(0, 160)).join(' | ')}`)
-  }, selector)
-}
 
 const VIEW = '[data-tour="needs-you"]'
 const items = (page: Page) => page.locator('[data-need]')
@@ -27,7 +14,7 @@ test('every kind of item opens, and the count matches the list', async ({ page, 
   await expect(items(page).first()).toBeVisible()
   const kinds = [
     /Waits for your decision/, /replied to you/, /waits for your permission/, /^.*Message from/, /failed/, /no change for/,
-    /Paused:/, /wait for each other/, /date has passed/, /parts are done/, /tasks of this plan are done/, /A commit mentions it/,
+    /Paused:/, /wait for each other/, /date has passed/, /parts are done/, /tasks of this plan are done/, /A commit mentions it/, /is not picked up/,
   ]
   const count = Number((await mainNav(page).getByRole('button', { name: /^Needs you/ }).getAttribute('aria-label'))!.match(/\d+/)![0])
   await expect(page.getByText(`1 of ${count}`, { exact: true })).toBeVisible()
@@ -125,7 +112,7 @@ for (const theme of THEMES) {
   test(`has no accessibility problems, ${theme} theme`, async ({ page, openDemo }) => {
     await openDemo({ theme })
     await openView(page, 'Needs you')
-    for (const kind of [/Waits for your decision/, /waits for your permission/, /Message from/, /wait for each other/]) {
+    for (const kind of [/Waits for your decision/, /waits for your permission/, /Message from/, /wait for each other/, /is not picked up/]) {
       const row = item(page, kind)
       await row.scrollIntoViewIfNeeded()
       await row.click()

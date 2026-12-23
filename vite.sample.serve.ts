@@ -12,7 +12,12 @@ export function serveSample(): Plugin {
         if (!req.url?.startsWith("/sample/")) return next();
         sample ??= createServer({
           configFile: "vite.sample.config.ts",
-          server: { middlewareMode: true, hmr: server.httpServer ? { server: server.httpServer as Server } : false, watch: { ignored: ["**/src-tauri/**"] } },
+          server: {
+            middlewareMode: true,
+            hmr: server.httpServer ? { server: server.httpServer as Server } : false,
+            // In this mode Vite reloads every page when any .html file changes, and the UI tests write some to build/.
+            watch: { ignored: ["**/src-tauri/**", "**/build/**", "**/dist/**", "**/docs-site/**"] },
+          },
         });
         sample.then(({ middlewares }) => middlewares(req, res, next), next);
       });

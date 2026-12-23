@@ -229,6 +229,22 @@ const VIEWS: Stop[] = [
     },
   },
   {
+    name: 'needs-you-worker',
+    prepare: async page => {
+      await openView(page, 'Needs you')
+      await page.getByRole('button', { name: /harbor-h1w is not picked up/ }).click()
+      await expect(page.getByText('The worker cannot read its tasks')).toBeVisible()
+    },
+  },
+  {
+    name: 'needs-you-repeated-mail',
+    prepare: async page => {
+      await openView(page, 'Needs you')
+      await page.getByRole('button', { name: /BLOCKED: Cannot commit/ }).click()
+      await page.getByText('The same message from before, twice').click()
+    },
+  },
+  {
     name: 'progress',
     prepare: async page => {
       await openView(page, 'Progress')
@@ -433,6 +449,14 @@ const VIEWS: Stop[] = [
     prepare: async page => {
       await openView(page, 'Gas City')
       await expect(page.getByText('Order refresh-tide-tables did not succeed')).toBeVisible()
+    },
+  },
+  {
+    name: 'city-stuck-worker',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await page.getByText('Likely causes and what to do').click()
+      await expect(page.getByText('The worker cannot read its tasks')).toBeVisible()
     },
   },
   {

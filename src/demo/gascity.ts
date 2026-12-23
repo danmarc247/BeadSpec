@@ -2,6 +2,7 @@ import type {
   AgentRow, AgentState, AttentionItem, BeadLink, CityEventRow, CityState, CitySummary, ConvoyRow, GasCityList, MailRow,
   OrderRow, RigRow, SectionInfo, SessionRow, WorkingItem,
 } from '../bindings'
+import { groupRepeated, timesText } from '../lib/gas-city/repeated'
 import { PROJECTS, PROJECT_PATH, REMOTE_PROJECT, hoursAgo } from './data'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
@@ -25,6 +26,7 @@ const AGENTS: Agent[] = [
   ['harbor/coder-2', 'harbor', 'working', 'Claude Code', 'Writes code and tests for one bead at a time', 3, 34],
   ['harbor/coder-3', 'harbor', 'stopped', 'Claude Code', 'Writes code and tests for one bead at a time', 3, 0],
   ['harbor/reviewer', 'harbor', 'idle', 'Codex', 'Reads every change before it is merged', 1, 6],
+  ['harbor/tester', 'harbor', 'idle', 'Codex', 'Tries out changes and writes missing tests', 1, 1],
   ['tidepool/coder-1', 'tidepool', 'idle', 'Codex', 'Writes code and tests for one bead at a time', 2, 12],
   ['tidepool/writer', 'tidepool', 'suspended', 'Claude Code', 'Keeps the user guide up to date', 1, 0],
   ['mayor', null, 'idle', 'Claude Code', 'Plans the work and hands it to other agents', 1, 3],
@@ -42,6 +44,10 @@ const PACK_ORDERS = ['beads-health', 'orphan-sweep', 'prune-branches', 'wisp-com
 
 const MAIL: Array<Pick<MailRow, 'from' | 'to' | 'subject' | 'body' | 'read'> & { minutes: number }> = [
   { from: 'mayor', to: 'human', subject: 'Email or text message for skippers?', body: 'The reassignment notice can go out by email only, or by text message as well.\n\nText messages need a paid provider. Which one do you want?', read: false, minutes: 18 },
+  ...[21, 26, 33].map(minutes => ({
+    from: 'tidepool/coder-1', to: 'human', subject: 'BLOCKED: Cannot commit the tide table', read: false, minutes,
+    body: 'The table is written and complete, but `git commit` fails: it cannot create `.git/index.lock` (Read-only file system). The bead stays open.',
+  })),
   { from: 'harbor/reviewer', to: 'human', subject: 'Reservation migration is ready', body: 'I read the migration twice and ran it on a copy of the test data. No objections.', read: true, minutes: 190 },
   { from: 'mayor', to: 'harbor/coder-1', subject: 'Start with the email template', body: 'The berth number goes in the subject line. Leave the layout as it is.', read: true, minutes: 42 },
 ]
@@ -134,10 +140,23 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], project: D
     closed: members.filter(member => bead(member).status === 'closed').length,
     total: members.length, created_at: hoursAgo(hours), updated_at: hoursAgo(hours / 5),
   })
-  const stuck = (): AttentionItem[] => working().filter(item => item.assignee === 'harbor/coder-2').map(item => ({
-    kind: 'claim', title: `${item.assignee} is not getting started`, at: minutesAgo(34), target: null, bead: item.bead,
+  /** Codex in its sandbox: it is started, finds no work and stops, again and again. */
+  const notPickedUp = (): AttentionItem[] => {
+    const task = project.tasks.get('harbor-h1w')
+    if (task?.status !== 'open' || task.assignee) return []
+    return [{
+      kind: 'worker', title: `${task.id} is not picked up`, at: minutesAgo(26), target: 'pc-harbor-tester', bead: bead(task.id),
+      detail: 'It was given to harbor/tester, which stopped 6 times in 15 minutes without claiming it.',
+      worker: {
+        problem: 'replaced', agent: 'harbor/tester', stops: 6, waiting: 0, provider: 'Codex', is_codex: true, model: 'gpt-5.5',
+        sandboxed: true, evidence: ['task_unreadable'],
+      },
+    }]
+  }
+  const stuck = (): AttentionItem[] => [...notPickedUp(), ...working().filter(item => item.assignee === 'harbor/coder-2').map((item): AttentionItem => ({
+    kind: 'claim', worker: null, title: `${item.assignee} is not getting started`, at: minutesAgo(34), target: null, bead: item.bead,
     detail: 'It claimed this bead, then did nothing. Gas City restarts it.',
-  }))
+  }))]
   const spent = (share: number) => ({
     model_calls: Math.round(412 * share), input_tokens: 2_140_000 * share, output_tokens: 186_000 * share,
     cache_tokens: 9_800_000 * share, cost_usd: 14.2 * share, unpriced: 0, compute_seconds: 21_600 * share,
@@ -167,7 +186,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], project: D
       const rows = agents()
       const problems = live ? stuck() : []
       const busy = live ? working() : []
-      const forYou = known ? unread : []
+      const forYou = known ? groupRepeated(unread, message => ({ between: [message.from], subject: message.subject, at: message.created_at, id: message.bead.id })) : []
       return {
         info: section, version: live ? '1.5.3' : null, uptime_seconds: live ? 372 * 60 : null, suspended: false,
         agents: live ? { running: rows.filter(row => row.state === 'working' || row.state === 'idle').length, total: rows.length, suspended: 1, quarantined: 0 } : null,
@@ -180,7 +199,9 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], project: D
           : null,
         unread_mail: known ? unread.length : null, rig_count: RIGS.length,
         working: busy, working_total: busy.length,
-        needs_you: forYou.map(message => ({ kind: 'mail', title: message.subject, detail: `Mail from ${message.from}`, bead: message.bead, at: message.created_at, target: message.bead.id })),
+        needs_you: forYou.map(({ newest: message, earlier }) => ({
+          kind: 'mail', worker: null, title: message.subject, detail: `Mail from ${message.from}${earlier.length > 0 ? `, ${timesText(earlier.length + 1)}` : ''}`, bead: message.bead, at: message.created_at, target: message.bead.id,
+        })),
         needs_you_total: forYou.length, stuck: problems, stuck_total: problems.length,
       }
     },

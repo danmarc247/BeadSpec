@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, openTab, openView, test } from './demo'
+import { accessibilityProblems } from './accessibility'
 
 const pastTheEdge = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -7,10 +8,31 @@ const pastTheEdge = (page: Page) =>
 test('the overview says what runs, what needs you and what is stuck', async ({ page, openDemo }) => {
   await openDemo()
   await openView(page, 'Gas City')
-  await expect(page.getByText('One thing needs you, 1 agent is working on a bead, 1 is stuck')).toBeVisible()
+  await expect(page.getByText('2 things need you, 1 agent is working on a bead, 2 are stuck')).toBeVisible()
   await expect(page.getByText('Email or text message for skippers?')).toBeVisible()
   await expect(page.getByText('harbor/coder-2 is not getting started')).toBeVisible()
   await expect(page.getByText('Order refresh-tide-tables did not succeed')).toBeVisible()
+})
+
+test('a task that no agent starts on is listed once, with causes, and its agent is not called idle', async ({ page, openDemo }) => {
+  await page.setViewportSize({ width: 520, height: 768 })
+  await openDemo()
+  await openView(page, 'Gas City')
+  await expect(page.getByText('harbor-h1w is not picked up')).toHaveCount(1)
+  await page.getByText('Likely causes and what to do').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('The worker cannot read its tasks')).toBeVisible()
+  expect(await pastTheEdge(page)).toBe(0)
+  await openTab(page, 'Agents')
+  await expect(page.getByRole('listitem').filter({ hasText: 'Tries out changes' })).toContainText('Stuck')
+})
+
+test('the same mail from one agent is one entry', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'Gas City')
+  await openTab(page, 'Mail')
+  await expect(page.getByRole('button', { name: /BLOCKED: Cannot commit/ })).toHaveCount(1)
+  await expect(page.getByText('tidepool/coder-1 to you, 3 times')).toBeVisible()
 })
 
 test('leads from an agent to the bead it works on', async ({ page, openDemo }) => {
@@ -48,7 +70,7 @@ test('remains usable in a 520px window across every tab', async ({ page, openDem
   await openDemo()
   await openView(page, 'Gas City')
   for (const [name, text] of [
-    ['Overview', '1 agent is working on a bead, 1 is stuck'],
+    ['Overview', '1 agent is working on a bead, 2 are stuck'],
     ['Agents', 'Reads every change before it is merged'],
     ['Rigs', 'tidepool'],
     ['Convoys', 'Clearer messages for skippers'],
@@ -86,5 +108,18 @@ for (const [gascity, text] of [
     await openDemo({ gascity })
     await openView(page, 'Gas City')
     await expect(page.getByText(text).first()).toBeVisible()
+  })
+}
+
+for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
+  test(`the causes and the repeated mail are readable, ${theme} theme`, async ({ page, openDemo }) => {
+    await openDemo({ theme })
+    await openView(page, 'Gas City')
+    await page.getByText('Likely causes and what to do').click()
+    expect(await accessibilityProblems(page, '[role=tabpanel]')).toEqual([])
+    await openTab(page, 'Mail')
+    await page.getByRole('button', { name: /BLOCKED: Cannot commit/ }).click()
+    await page.getByText('The same message from before, twice').click()
+    expect(await accessibilityProblems(page, '[role=tabpanel]')).toEqual([])
   })
 }

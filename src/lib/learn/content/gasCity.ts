@@ -106,22 +106,22 @@ export const gasCity: Introduction = {
       id: 'real',
       title: 'Before you start a real city',
       text: {
-        manager: 'We tried a small city with the coding agent Codex, on Linux. The agent did its task, but first it waited for an answer in its own window, where nobody saw it. It also needed an AI model that our account may use. Other agents may behave differently.',
-        developer: 'We ran a small city with Codex 0.180 on Linux. `gc register` and `gc start` install and enable a background service, a systemd user unit. By default, Gas City starts Codex without a sandbox. Other agents and systems may differ.',
+        manager: 'Starting a city installs a service that keeps running on that computer. The agents then work without asking, and without a limit on cost. Agree with a developer on both before the first start.',
+        developer: '`gc init`, `gc register` and `gc start` install and enable a background service that stays on your computer. Unless you change it, Codex and Claude run commands without asking, and Codex runs without its sandbox. The help below says how to change that.',
       },
       task: 'Open the line **Session** of coder-1.',
       done: {
-        manager: 'These commands show the window of the agent. Ask a developer to look into it once after the start. In our test, an agent whose model was refused still looked active, while its issue stayed open.',
-        developer: 'Look into the terminal once after the start. Codex asked “Hooks need review” there and waited. The default model gpt-5.5 was refused with our ChatGPT login: the agent looked active, and the issue stayed open.',
+        manager: 'With these commands a developer sees what the agent is doing. That is needed once after the start: an agent can wait for an answer that nobody sees. If its issue does not get on, BeadSpec shows it in **Needs you**.',
+        developer: 'Look into this terminal once after the start. In our run with Codex 0.180 on Linux, the agent asked “Hooks need review” there and waited. If an issue does not get on, BeadSpec lists it in **Needs you** with the likely causes.',
       },
       place: { state: { view: 'gascity', gasCityTab: 'agents' }, mark: { tour: 'gas-city-agent', item: 'harbor/coder-1' } },
       goal: { type: 'visible', mark: { tour: 'gas-city-session', item: 'pc-harbor-coder-1' } },
       commands: [
-        { command: 'gc register', does: 'Makes the city known to the background service.', changes: 'Installs and enables that service. On Linux it is a systemd user unit.' },
+        { command: 'gc register', does: 'Makes the city known to the background service.', changes: 'Installs and enables that service.' },
         { command: 'gc start', does: 'Starts the city.', changes: 'The same, and agents start to work, which costs money.' },
         { command: 'gc session attach pc-harbor-coder-1', does: 'Opens the terminal of the agent, so that you can answer.', changes: 'Starts the session if it is asleep.' },
       ],
-      topic: 'gas-city.agents',
+      topic: 'gas-city.start',
     },
     {
       id: 'check',

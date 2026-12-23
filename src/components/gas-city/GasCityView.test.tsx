@@ -88,6 +88,27 @@ describe('a running city', () => {
     expect(text()).not.toMatch(/All quiet|no agent has a bead|Nothing is waiting|Nothing looks stuck/)
   })
 
+  it('names the causes when a worker does not start on its task', async () => {
+    const overview = running.get_city_overview
+    const worker = { problem: 'idle', agent: 'alpha/worker', stops: 0, waiting: 0, provider: 'Claude Code', is_codex: false, model: null, sandboxed: null, evidence: [] }
+    const problem = { ...overview.stuck[0], kind: 'worker', title: 'al-t1d is not picked up', target: 'dc-wisp-rf78', worker }
+    await show({ ...running, get_city_overview: { ...overview, needs_you: [], needs_you_total: 0, working: [], stuck: [problem], stuck_total: 1, info: { ...overview.info, partial: false } } })
+    expect(text()).toContain('al-t1d is not picked up')
+    expect(text()).toContain('Gas City does not say why.')
+    expect(text()).toContain('session peek dc-wisp-rf78')
+    expect(text()).not.toMatch(/All quiet|Codex sandbox/)
+  })
+
+  it('lists the same mail once', async () => {
+    const [first, ...others] = running.list_city_mail.messages
+    const again = [1, 2].map(n => ({ ...first, body: `Earlier ${n}`, created_at: `2026-12-23T0${n}:00:00Z`, bead: { ...first.bead, id: `again-${n}` } }))
+    await show({ ...running, list_city_mail: { ...running.list_city_mail, messages: [first, ...others, ...again] } }, { view: 'gascity', gasCityTab: 'mail' })
+    expect(document.querySelectorAll('[aria-label="Messages"] li')).toHaveLength(2)
+    expect(text()).toContain('mayor to you, 3 times')
+    expect(text()).toContain('Earlier 1')
+    expect(text()).toContain(`mail read ${first.bead.id}\ngc --city`)
+  })
+
   it.each([
     ['Agents', ['worker-1', 'Stuck', 'Up to 2 sessions at once', 'built-in helpers']],
     ['Rigs', ['3 of 3', 'The folder is missing', 'Open now']],

@@ -69,15 +69,18 @@ export type SetupRole = 'manager' | 'developer'
 export const setup = (page: Page) => page.locator('[data-tour="setup"]')
 const ROLE_TITLES = { manager: /I plan and follow progress/, developer: /I write code/ }
 
-/** Goes through the first setup, up to the page with this heading. */
-export async function walkSetup(page: Page, role: SetupRole, until: string | RegExp, project = true) {
+/** Goes through the first setup, up to the page with this heading. `visit` runs on every page on the way. */
+export async function walkSetup(page: Page, role: SetupRole, until: string | RegExp, project = true, visit?: (title: string) => Promise<void>) {
   const heading = setup(page).getByRole('heading', { level: 1 })
   await expect(heading).toHaveText('How will you use BeadSpec?')
   await setup(page).getByRole('radio', { name: ROLE_TITLES[role] }).check({ force: true })
   for (let pages = 0; pages < 7; pages++) {
+    // The title of the tools page depends on what was found.
+    await expect(setup(page).locator('[aria-busy=true]')).toHaveCount(0)
     const title = await heading.innerText()
     const harbor = setup(page).getByRole('radio', { name: /^harbor/ })
     if (project && /project/.test(title) && pages < 3) await harbor.check({ force: true })
+    await visit?.(title)
     if (typeof until === 'string' ? title === until : until.test(title)) return
     await setup(page).locator('footer [data-variant=primary]').click()
     await expect(heading).not.toHaveText(title)

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import running from '../../components/gas-city/fixtures/running.json'
 import type { ChangeSummary, CityNeeds, NeedKind, NeedsYouItem, ReplyItem } from '../../bindings'
 import { fromCity, fromIssue, fromMentioned, fromPlans, fromReply, mergeNeeds, parseMentioned } from './items'
+import { reasonOf } from './words'
 
 function issue(id: string, kind: NeedKind, more: Partial<NeedsYouItem> = {}): NeedsYouItem {
   return {
@@ -65,6 +66,24 @@ describe('a city', () => {
     expect(items).toHaveLength(4)
     expect(items.every(item => item.issueId === null)).toBe(true)
     expect(elsewhere).toBe(0)
+  })
+})
+
+describe('mail that an agent sends again and again', () => {
+  const message = (id: string, minute: number) => ({ id, rig: null, from: 'codex', subject: 'BLOCKED', body: id, at: `2026-12-23T07:${minute}:00Z` })
+  const items = (mail: CityNeeds['mail']) => fromCity({ ...(running.get_city_needs as CityNeeds), mail, stuck: [] }, null).items
+  it('is one item that keeps every text', () => {
+    const [item, ...others] = items([message('b', 20), message('c', 30), message('a', 10)])
+    expect(others).toEqual([])
+    expect(item).toMatchObject({ message: { id: 'c' }, earlier: [{ id: 'b' }, { id: 'a' }] })
+    expect(reasonOf(item)).toBe('Message from codex, sent 3 times')
+  })
+  it('stays the same item, but is new again with the next one', () => {
+    const [before] = items([message('a', 10)])
+    const [after] = items([message('a', 10), message('b', 20)])
+    expect(after.key).toBe(before.key)
+    expect(after.stamp).not.toBe(before.stamp)
+    expect(reasonOf(before)).toBe('Message from codex')
   })
 })
 

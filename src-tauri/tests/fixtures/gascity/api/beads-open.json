@@ -1,0 +1,64 @@
+{
+    "items": [
+        {
+            "id": "al-t1d",
+            "title": "Add a tide table file",
+            "status": "open",
+            "issue_type": "task",
+            "priority": 2,
+            "created_at": "2026-12-23T07:23:10Z",
+            "updated_at": "2026-12-23T07:23:10Z",
+            "metadata": {
+                "gc.routed_to": "alpha/codex"
+            }
+        },
+        {
+            "id": "al-b9n",
+            "title": "Rename the harbor page",
+            "status": "open",
+            "issue_type": "task",
+            "priority": 2,
+            "created_at": "2026-12-23T07:22:10Z",
+            "updated_at": "2026-12-23T07:22:10Z",
+            "metadata": {
+                "gc.routed_to": "alpha/codex"
+            }
+        },
+        {
+            "id": "al-w8t",
+            "title": "Print the tide table",
+            "status": "open",
+            "issue_type": "task",
+            "priority": 2,
+            "created_at": "2026-12-23T07:21:10Z",
+            "updated_at": "2026-12-23T07:21:10Z",
+            "is_blocked": true,
+            "metadata": {
+                "gc.routed_to": "alpha/codex"
+            }
+        },
+        {
+            "id": "al-d3f",
+            "title": "Translate the tide table",
+            "status": "open",
+            "issue_type": "task",
+            "priority": 2,
+            "created_at": "2026-12-23T07:20:10Z",
+            "updated_at": "2026-12-23T07:20:10Z",
+            "defer_until": "2099-01-01T00:00:00Z",
+            "metadata": {
+                "gc.routed_to": "alpha/codex"
+            }
+        },
+        {
+            "id": "al-n0r",
+            "title": "Nobody was asked to do this",
+            "status": "open",
+            "issue_type": "task",
+            "priority": 2,
+            "created_at": "2026-12-23T07:19:10Z",
+            "updated_at": "2026-12-23T07:19:10Z"
+        }
+    ],
+    "total": 5
+}

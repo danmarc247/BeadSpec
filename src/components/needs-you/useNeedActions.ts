@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { AnswerThen, IssueChange, PutOffItem, SessionQuestion, Task, TaskDetail } from '../../bindings'
+import type { AnswerThen, CityMessage, IssueChange, PutOffItem, SessionQuestion, Task, TaskDetail } from '../../bindings'
 import { invalidateProjectData, refreshMentioned } from '../../hooks/projectInvalidation'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { dropIssue, dropSession, useRefreshCity } from '../../hooks/useNeedsYou'
@@ -21,6 +21,11 @@ export const choiceKey = (project: string, id: string) => `choice\n${project}\n$
 const savedKey = (project: string, id: string) => `commented\n${project}\n${id}`
 
 type Report = Parameters<ReturnType<typeof useToast>['toast']>[1] & { message: string }
+
+/** One after the other: a city that restarts its agents all the time is busy enough. */
+async function markMail(city: string, messages: readonly CityMessage[], read: boolean) {
+  for (const { id, rig } of messages) await unwrap(commands.markCityMail(city, id, rig, read))
+}
 
 /** A write came too late: somebody else was faster. Nothing was changed. */
 class TooLate extends Error {}
@@ -205,14 +210,19 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
     replyToMail: (item, text) => run(item.key, 'reply', async () => {
       const { id, rig, subject } = item.message
       const isRead = await unwrap(commands.replyToCityMail(item.city.path, id, rig, subject, text))
-      return { message: isRead ? `Reply sent to ${item.message.from}.` : `Reply sent to ${item.message.from}. The message could not be marked as read, so it is only hidden here.` }
+      // The reply is out. An error from here on must not look as if it could be sent again.
+      const isAllRead = isRead && await markMail(item.city.path, item.earlier, true).then(() => true, () => false)
+      const problem = item.earlier.length > 0 ? 'Not all of the messages could be marked as read, so they are only hidden here.'
+        : 'The message could not be marked as read, so it is only hidden here.'
+      return { message: `Reply sent to ${item.message.from}.${isAllRead ? '' : ` ${problem}`}` }
     }, () => { hideItem(project, item); setDraft(draftKey(project, item.key), ''); void refreshCity(); onDone(item) }),
 
     markMailRead: item => run(item.key, 'read', async () => {
-      const mark = (read: boolean) => unwrap(commands.markCityMail(item.city.path, item.message.id, item.message.rig, read))
+      const messages = [item.message, ...item.earlier]
+      const mark = (read: boolean) => markMail(item.city.path, messages, read)
       await mark(true)
       return {
-        message: 'Marked as read.',
+        message: messages.length > 1 ? `Marked ${messages.length} messages as read.` : 'Marked as read.',
         undoFn: () => {
           void mark(false).then(() => { unhide(project, item.key); void refreshCity() },
             error => toast(`Could not undo: ${errorMessage(error)}`, { duration: 10_000 }))

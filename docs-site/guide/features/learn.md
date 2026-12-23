@@ -31,6 +31,8 @@ Each step says what you see and why it matters, outlines the place, and asks you
 - You can close Learn at any time. **Go on** in the list takes you back to the step where you stopped.
 - `F6` moves between the steps and the sample.
 
+Before you start a real Gas City, read [Before you start a city](/guide/features/gas-city#before-you-start-a-city).
+
 The sample is a second BeadSpec inside the window, with the invented project Harbor. It cannot reach your projects, and it starts no agents.
 
 ## Two wordings
