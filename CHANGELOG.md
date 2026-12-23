@@ -17,11 +17,15 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Code changes:** issues and OpenSpec changes show their commits and pull requests, the reason each one is linked, and the changed lines. Commits work offline; pull requests need the GitHub CLI. Changed functions link to their impact and code flows in GitNexus
 
 ### Changed
+- **Settings** has a page for each topic, a list of them and a search, in place of one long list. The roles are now called "For project managers" and "For developers"
+- **Health** says in plain sentences what each check found and which issues it is about, and Sessions names what is known about a session. The original output opens on demand. Worker findings has its own tab
 - New installations start with the dark theme instead of following the system. A theme you chose stays
 - Quick Capture shows the project it adds to, and keeps your text when you close it or saving fails
 - The list of commits moved from the Activity tab to the new Code changes tab
 
 ### Fixed
+- When the project of the last session cannot be opened, one page says why, what to do next and lets you try again. Before, a short message disappeared and the window said that no project was open
+- Health no longer shows a green tick when `bd doctor` gave no answer, and no longer stops after switching projects
 - **Memory shows the notes of the open project.** Until now BeadSpec asked Ruflo in the home folder, so related memories, trajectories, reviews and validation history were missing too. Notes that BeadSpec kept in the home folder are under **Home folder** in the Memory view
 - Notes open with their full text and show when they were saved. New keys use commas, because current Ruflo refuses `|`, and a note that could not be stored says why
 - BeadSpec no longer starts Ruflo every 3 seconds for each project, and no longer leaves Ruflo daemons running

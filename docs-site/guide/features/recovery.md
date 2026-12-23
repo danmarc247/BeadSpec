@@ -1,6 +1,6 @@
 # Dolt Recovery
 
-BeadSpec opens projects through the Beads data source. Supported projects use an app-owned loopback `bd serve`; embedded projects use native CLI commands without a BeadSpec Dolt sidecar. Open **bd Health** for current transport, live-update status and connection errors.
+BeadSpec opens projects through the Beads data source. Supported projects use an app-owned loopback `bd serve`; embedded projects use native CLI commands without a BeadSpec Dolt sidecar. Open **Health → Checks** for current transport, live-update status and connection errors.
 
 The Dolt recovery tools below remain available for database diagnostics where applicable.
 

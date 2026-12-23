@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { listen } from '@tauri-apps/api/event'
-import { useProjectStore, restoreLastProject, connectProjectWithContext } from '../hooks/useProject'
-import { connectError } from '../hooks/useSwitchProject'
+import { openLastProject, restoreLastProject } from '../hooks/useProject'
 import { useToast } from './ui/useToast'
 import { useFollowMcp } from '../hooks/useFollowMcp'
 import { useZoom } from '../hooks/useZoom'
@@ -9,22 +8,10 @@ import { useZoom } from '../hooks/useZoom'
 export function AppInit() {
   useZoom()
   useFollowMcp()
-  const { setActiveProject } = useProjectStore()
   const { toast } = useToast()
 
   useEffect(() => {
-    restoreLastProject().then(async (path) => {
-      if (!path) return
-      try {
-        await connectProjectWithContext(path)
-      } catch (err) {
-        // Surface the reason so the user isn't stranded in a silent no-project state.
-        // When a recovery dialog also fires (spawn-failed / orphan-escalated paths in
-        // Rust), its z-index renders above the toast — both messages stay honest.
-        toast(`Could not connect to ${path}: ${connectError(err).message}`, { duration: 8000 })
-        setActiveProject(null)
-      }
-    })
+    void restoreLastProject().then(path => path ? openLastProject(path) : undefined)
   }, [])
 
   // Listen for issues created via the Quick Capture window and show a toast.

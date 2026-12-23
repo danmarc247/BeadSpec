@@ -51,7 +51,6 @@ const dialogTargets = [
 
 const tabTargets = [
   'src/components/task-detail/TaskDetailPanel.tsx',
-  'src/components/health/BdHealthPanel.tsx',
   'src/components/layout/index.tsx',
 ]
 

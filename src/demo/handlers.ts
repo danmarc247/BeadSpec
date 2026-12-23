@@ -46,7 +46,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     project_path: PROJECT_PATH,
     read_transport: 'http',
     write_transport: 'cli',
-    live_update_mode: journal ? 'streaming' : 'polling',
+    live_update_mode: journal ? 'streaming' : 'disabled',
     journal_enabled: journal,
     historical_coverage: 'History before the journal was enabled is not available.',
     reason: journal ? null : 'The Beads journal is off for this project.',
@@ -195,12 +195,25 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     unlinkDependency: (_path, blocked, blocking) => { project.unlink(blocked, blocking); return written() },
 
     // bd command output is passed through as text
-    bdPreflight: () => { needsBd(); return 'PR preflight\n[ ] Tests pass\n[ ] Lint passes\n[ ] No open blockers' },
+    bdPreflight: () => { needsBd(); return 'PR Readiness Checklist:\n\n[ ] Tests pass: run your project\'s test suite, linter, and formatter\n[ ] No beads pollution: check .beads/issues.jsonl diff\n\nRun \'bd preflight --check\' to validate automatically.' },
     bdDoctor: () => {
       needsBd()
-      return JSON.stringify({ checks: [{ name: 'Installation', status: 'ok' }, { name: 'Schema', status: 'ok' }], overall_ok: true })
+      return JSON.stringify({
+        checks: [
+          { name: 'Installation', status: 'ok', message: '.beads/ directory found' },
+          { name: 'Schema', status: 'ok', message: 'Up to date' },
+          { name: 'Git Hooks', status: 'warning', message: 'The hooks of Beads are not installed', fix: 'Run: bd hooks install' },
+        ],
+        overall_ok: true,
+      })
     },
-    bdLint: () => { needsBd(); return fail('2 issues have no acceptance criteria: harbor-4fd, harbor-e8m') },
+    bdLint: () => {
+      needsBd()
+      const results = ['harbor-4fd', 'harbor-e8m'].map(id => ({
+        id, title: project.get(id).title, type: project.get(id).task_type, missing: ['## Acceptance Criteria'], warnings: 1,
+      }))
+      return JSON.stringify({ total: results.length, issues: results.length, results })
+    },
     bdStale: () => { needsBd(); return '[]' },
     bdOrphans: () => {
       needsBd()

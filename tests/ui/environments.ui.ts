@@ -7,14 +7,15 @@ import { TOPICS } from '../../src/lib/agentEnvironments/types'
 const openGuides = async (page: Page) => {
   await expect(issueRow(page, ISSUE.title)).toBeVisible()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'Guides: Agent environments' }).press('Enter')
-  return page.getByRole('dialog', { name: 'Agent environments' })
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await settings.getByRole('button', { name: 'Agent environments', exact: true }).press('Enter')
+  await expect(settings.getByRole('region', { name: 'Agent environments' })).toBeVisible()
+  return settings
 }
 
 test('each guide answers every question, with the keyboard alone', async ({ page, openDemo }) => {
   await openDemo()
   const dialog = await openGuides(page)
-  await expect(dialog.getByRole('heading', { name: 'Agent environments' })).toBeFocused()
   for (const { id, name } of ENVIRONMENTS) {
     await dialog.getByRole('button', { name: `Guide for ${name}` }).press('Enter')
     const guide = dialog.getByTestId(`environment-${id}`)
@@ -24,7 +25,7 @@ test('each guide answers every question, with the keyboard alone', async ({ page
     }
   }
   await dialog.getByRole('button', { name: 'Set up coding agents' }).click()
-  await expect(page.getByRole('dialog', { name: 'Coding agents' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Coding agents' })).toBeVisible()
 })
 
 test('an issue gets "Open in" only after an environment is switched on', async ({ page, openDemo }) => {
@@ -47,13 +48,22 @@ test('an issue gets "Open in" only after an environment is switched on', async (
   await expect(page.getByText('This is the demo. Nothing is opened.')).toBeVisible()
 })
 
+test('only the page scrolls, never the settings window around it', async ({ page, openDemo }) => {
+  await openDemo({ environments: 'on' })
+  const dialog = await openGuides(page)
+  await dialog.getByRole('heading', { name: 'Add-ons by other people' }).evaluate(heading => heading.scrollIntoView())
+  expect(await dialog.evaluate(element => [element, ...element.querySelectorAll('*')]
+    .filter(part => part.scrollTop > 0).map(part => part.getAttribute('data-settings-section')))).toEqual(['Agent environments'])
+  await expect(dialog.getByRole('button', { name: 'Close settings' })).toBeInViewport()
+})
+
 test('the command palette finds an environment by its name', async ({ page, openDemo }) => {
   await openDemo()
   await expect(issueRow(page, ISSUE.title)).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
   await page.keyboard.type('paseo')
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('dialog', { name: 'Agent environments' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Agent environments' })).toBeVisible()
 })
 
 for (const width of [520, 1280]) {

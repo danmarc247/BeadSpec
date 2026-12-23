@@ -1,28 +1,36 @@
 # Health & Formulas
 
-The **Health** view (accessible from the top navigation) contains two tabs: **Checks** and **Formulas**.
+The **Health** view has five tabs: **Checks**, **Worker findings**, **Formulas**, **Sessions** and **Reviews**.
 
 ## Checks
 
-The Checks tab runs a set of `bd` diagnostic commands against the connected project and shows pass/fail results for each one. Checks run automatically when you first open the Health view.
+BeadSpec runs these checks when you open the tab, and again with **Check again**. Each one says in a sentence what it found, and lists the issues it is about. Click an issue to open it.
 
-| Check | Command | What it catches |
+| Check | Command | What it tells you |
 |---|---|---|
-| Preflight | `bd preflight` | Combined pre-PR gate (lint + stale + orphans) |
-| Doctor | `bd doctor` | Project-level health problems |
-| Lint | `bd lint` | Issues missing required fields or in bad state |
-| Stale | `bd stale` | Issues with no recent activity |
-| Orphans | `bd orphans` | Issues with broken or circular dependencies |
+| Installation and database | `bd doctor` | Problems and suggestions for the Beads setup of this project |
+| Complete descriptions | `bd lint` | Issues without a section that Beads recommends, such as acceptance criteria |
+| Forgotten issues | `bd stale` | Issues that have not changed for 30 days or more |
+| Finished, but still open | `bd orphans` | Open issues that a commit mentions |
+| Before a pull request | `bd preflight` | A checklist for you. Nothing is checked by itself |
 
-![Health Checks tab showing pass and fail rows](/screenshots/health-checks.png)
+![Checks with a sentence for each result](/screenshots/health-checks.png)
 
-Each check shows a green tick (pass), red cross (fail), or spinner (running). Click a check row to expand the full output from `bd`.
+The last two are left out when **Git & PR / Code views** is off in Settings.
 
-Click **Re-run** in the top-right to re-run all checks.
+A blue mark means that something is worth a look; nothing is broken. Red means a problem, or a check that could not run. A grey question mark means that `bd` gave no clear answer. `bd doctor` does this for projects that keep their database in their own folder.
+
+**What bd … answered** under each check shows the original output.
+
+**Beads connection**, below the checks, says how fast changes by others show up, and can turn on live updates for the project.
 
 ### When `bd` is not found
 
-If the `bd` CLI is not configured, the Checks tab shows a warning instead of results. Fix this in **Settings → Binary Paths → bd** or ensure `bd` is on your `PATH`.
+The tab says so instead of showing results. **Open tools** leads to **Settings → Tools & Updates**, where you can install Beads. If it is installed in an unusual place, set the path in **Settings → Binary Paths → bd**.
+
+## Sessions
+
+Lists what Ruflo saved about recent runs of coding agents. Click a session to see when and how it was saved, and what it noted down. The original data is under **Technical details**.
 
 ## Formulas
 

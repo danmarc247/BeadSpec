@@ -9,7 +9,7 @@ import { readyNote, type ListState } from '../../lib/taskView'
 import { openNewIssue } from '../../stores/newIssue'
 import { useSelectedIds, useSelection } from '../../stores/selection'
 import { FilterBar } from '../filters/FilterBar'
-import { openSettingsDialog } from '../settings/SettingsDialog'
+import { openSettingsPage } from '../settings/SettingsDialog'
 import { useShortcut } from '../shortcuts/useShortcut'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
@@ -122,7 +122,7 @@ function ListPlaceholder({ state, view }: { state: Exclude<ListState, 'list'>; v
           icon={<Icon name="User" size="sm" />}
           title={settings.actor.trim() ? `Nothing is assigned to ${settings.actor}` : 'Your name is not set'}
           description="Focus lists the issues assigned to the name in Settings."
-          action={<Button variant="secondary" size="sm" onClick={openSettingsDialog}>Open Settings</Button>}
+          action={<Button variant="secondary" size="sm" onClick={() => openSettingsPage('view', 'Your name')}>Set your name</Button>}
         />
       )
     case 'no-match':

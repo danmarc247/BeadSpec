@@ -94,6 +94,7 @@ describe('Follow MCP context', () => {
   it('is off until the person switches it on in the settings', async () => {
     const app = await renderApp()
     await click(find('button', 'Settings'))
+    await click(find('button', 'Coding agents'))
     const toggle = find('[role=switch]', 'Follow MCP context')
     expect(toggle.getAttribute('aria-checked')).toBe('false')
     await click(toggle)

@@ -1,6 +1,6 @@
 import type { ShortcutId } from '../shortcuts'
 
-/** Who reads the help. It is the role chosen with PM Mode or Developer in Settings. */
+/** Who reads the help. It is the role chosen in Settings. */
 export type HelpAudience = 'manager' | 'developer'
 
 /** One text for both readers, or two complete ones. Markdown. */

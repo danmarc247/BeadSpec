@@ -27,7 +27,7 @@ export interface AppHashState {
   impactSymbol?: string
   filters?: Record<string, string[] | string>  // e.g. { branch: ['main', 'fix'], search: 'foo' }
   groupBy?: string | null   // serialized GroupConfig, e.g. "field:status", "label:openspec", null
-  healthTab?: 'checks' | 'formulas' | 'sessions' | 'reviews'  // sub-tab within health view
+  healthTab?: 'checks' | 'findings' | 'formulas' | 'sessions' | 'reviews'  // sub-tab within health view
   openspec?: OpenSpecState
   gasCity?: string    // folder of the selected Gas City
   gasCityTab?: string // tab id from gas-city/tabs.ts

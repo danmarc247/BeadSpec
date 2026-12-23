@@ -118,6 +118,7 @@ test('has one Notifications section in Settings, and it works', async ({ page, o
   await openDemo({ finished: 'single' })
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   const settings = page.getByRole('dialog')
+  await settings.getByRole('button', { name: 'Notifications', exact: true }).click()
   await expect(settings.getByRole('heading', { name: 'Notifications' })).toHaveCount(1)
   await expect(settings.getByText('Task assigned')).toHaveCount(0)
   await settings.getByRole('switch', { name: 'Tell me when work is finished' }).click()

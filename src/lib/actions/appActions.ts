@@ -43,6 +43,7 @@ const city = (tab: string, label: string, icon: IconName) => subView('gascity', 
 
 const SUB_VIEWS: SimpleAction[] = [
   subView('health', 'checks', 'Health: checks', 'Stethoscope', { healthTab: 'checks' }),
+  subView('health', 'findings', 'Health: worker findings', 'SearchCheck', { healthTab: 'findings' }),
   subView('health', 'formulas', 'Health: formulas', 'FlaskConical', { healthTab: 'formulas' }),
   subView('health', 'sessions', 'Health: sessions', 'History', { healthTab: 'sessions' }),
   subView('health', 'reviews', 'Health: reviews', 'ListChecks', { healthTab: 'reviews' }),
@@ -63,7 +64,7 @@ const setting = (section: string, label: string, keywords: string): SimpleAction
   id: `settings.${settingId(section === label ? section : `${section} ${label}`)}`,
   group: 'settings', label: section === label ? `Settings › ${section}` : `Settings › ${section} › ${label}`,
   icon: 'Settings', keywords, level: 'A', undo: 'nothing',
-  run: ({ services }) => services.openSettings(section),
+  run: ({ services }) => services.openSettings(section, section === label ? undefined : label),
 })
 
 const SETTINGS: SimpleAction[] = SETTINGS_INDEX.flatMap(({ section, keywords, settings }) => [
@@ -96,7 +97,7 @@ export const APP_ACTIONS: readonly Action[] = [
   ...(isSample() ? [] : [{ id: 'app.learn', group: 'app', label: 'Learn', icon: 'GraduationCap', level: 'A', undo: 'nothing', keywords: 'introduction tutorial tools explain how beads openspec gas city work together', run: ({ services }) => services.openLearn() } satisfies Action]),
   { id: 'app.shortcuts', group: 'app', label: 'Keyboard shortcuts', icon: 'Keyboard', level: 'A', undo: 'nothing', keywords: 'keys help', run: ({ services }) => services.openShortcuts() },
   { id: 'app.settings', group: 'app', label: 'Settings', icon: 'Settings', shortcut: 'settings', level: 'A', undo: 'nothing', keywords: 'preferences options', run: ({ services }) => services.openSettings() },
-  { id: 'app.codingAgents', group: 'app', label: 'Set up coding agents', icon: 'Bot', level: 'A', undo: 'nothing', keywords: 'claude codex opencode antigravity pi mcp skill', run: ({ services }) => services.openSettingsPage('agents') },
-  { id: 'app.agentEnvironments', group: 'app', label: 'Agent environments: what works with BeadSpec', icon: 'AppWindow', level: 'A', undo: 'nothing', keywords: 't3 code paseo herdr rex paradev superset openchamber open in', run: ({ services }) => services.openSettingsPage('environments') },
+  { id: 'app.codingAgents', group: 'app', label: 'Set up coding agents', icon: 'Bot', level: 'A', undo: 'nothing', keywords: 'claude codex opencode antigravity pi mcp skill', run: ({ services }) => services.openSettings('Coding agents') },
+  { id: 'app.agentEnvironments', group: 'app', label: 'Agent environments: what works with BeadSpec', icon: 'AppWindow', level: 'A', undo: 'nothing', keywords: 't3 code paseo herdr rex paradev superset openchamber open in', run: ({ services }) => services.openSettings('Agent environments') },
   ...SETTINGS,
 ]

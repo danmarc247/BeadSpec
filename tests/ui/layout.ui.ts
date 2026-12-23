@@ -109,7 +109,7 @@ test('an issue filed by a worker names the worker once', async ({ page, openDemo
   const row = issueRow(page, 'Outdated image decoder has a known vulnerability')
   await expect(row).toBeVisible()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /PM Mode/ }).click()
+  await page.getByRole('dialog').getByText('For project managers').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Close settings' }).click()
   await expect(row.getByText('audit', { exact: true })).toHaveCount(1)
 })
@@ -162,6 +162,11 @@ test('the bar for selected issues needs one line', async ({ page, openDemo }) =>
 
 test('a failed start says in words what is wrong', async ({ page, openDemo }) => {
   await openDemo({ scenario: 'connect-error' })
-  await expect(page.getByText(/Dolt server is not running on port 3307/).first()).toBeVisible()
-  await expect(page.getByText(/server_not_running/)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Could not open harbor' })).toBeVisible()
+  await expect(page.getByText(/database is not running/)).toHaveCount(1)
+  await expect(page.getByText('server_not_running:3307')).toBeHidden()
+  await page.getByText('Technical details').click()
+  await expect(page.getByText('server_not_running:3307')).toBeVisible()
+  await page.getByRole('button', { name: 'Choose', exact: true }).click()
+  await expect(page.getByRole('button', { name: '+ Add project…' })).toBeVisible()
 })

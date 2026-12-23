@@ -62,7 +62,7 @@ function AgentList({ targetPath }: { targetPath: string | null }) {
   }
 
   return (
-    <div data-tour="coding-agents" className="@container flex flex-col gap-4 px-6 py-4">
+    <div data-tour="coding-agents" className="@container flex flex-col gap-4">
       <p className="text-sm text-(--color-fg-muted)">
         Let your coding agents work with your issues and plans. Each agent gets a skill, which
         explains how to use BeadSpec, and BeadSpec’s tools, through its MCP server. You see every

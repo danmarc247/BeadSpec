@@ -106,7 +106,7 @@ describe('links between pages', () => {
   it('leads to the page that sets up the coding agents', async () => {
     await render([])
     await click(button('Set up coding agents'))
-    expect(document.querySelector('[role="dialog"] h2:not(.sr-only)')?.textContent).toBe('Coding agents')
+    expect(document.querySelector('[role="dialog"] [aria-current=page]')?.textContent).toBe('Coding agents')
   })
 
   it('leads from "Open in" to the guide', async () => {

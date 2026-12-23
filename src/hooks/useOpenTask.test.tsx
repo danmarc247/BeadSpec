@@ -235,6 +235,7 @@ describe('opening an issue', () => {
     expectOpen(app, SCHEDULER)
 
     await click(find('nav button', 'Health'))
+    await click(find('[role=tab]', 'Checks'))
     await settle(20)
     await click(document.querySelector(`[title="Open ${chipId}"]`)!)
     expectOpen(app, chipId)

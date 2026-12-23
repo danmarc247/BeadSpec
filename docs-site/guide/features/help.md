@@ -14,6 +14,6 @@ Each topic links to the official page and names the tool version it was checked 
 
 ## Who reads it
 
-In [PM Mode](/guide/features/settings) the help uses wording for project managers, without commands, code or GitNexus. In Developer mode it uses the wording for developers. Switching single modules afterwards does not change the wording.
+If you chose [For project managers](/guide/features/settings#your-view), the help uses wording for them, without commands, code or GitNexus. For developers it uses their wording. Switching single modules afterwards does not change the wording.
 
 Topics about a module that is switched off are still listed. They are marked, and a button switches the module on.

@@ -6,35 +6,73 @@ interface Setting {
 }
 
 /**
- * What the settings window holds, so that the command palette can lead there.
- * settingsIndex.test.tsx compares this with the window itself.
+ * What the settings window holds, for its own search and for the command palette.
+ * A section is a page of the window. settingsIndex.test.tsx compares this with the window itself.
  */
 export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; settings: readonly Setting[] }> = [
   {
-    section: 'Modules & Workspace Mode', keywords: 'developer project manager pm preset',
+    section: 'Your view', keywords: 'modules workspace mode preset',
     settings: [
-      { label: 'Setup', words: 'onboarding wizard first start welcome' },
-      { label: 'Workspace preset', words: 'developer pm mode manager' },
+      { label: 'Role', words: 'developer project manager pm mode preset workspace' },
       { label: 'OpenSpec', words: 'module plans' },
       { label: 'Gas City', words: 'module agents' },
       { label: 'Git & PR / Code views', words: 'module github pull request gitnexus' },
-      { label: 'Issue tracker', words: 'linear jira github gitlab tracker' },
+      { label: 'Ruflo integration', words: 'memory' },
+      { label: 'Your name', words: 'actor identity username me who' },
+      { label: 'Setup', words: 'onboarding wizard first start welcome' },
     ],
   },
-  { section: 'Integrations', keywords: '', settings: [{ label: 'Ruflo integration', words: 'memory' }] },
-  { section: 'Agents & Environments', keywords: 'claude codex opencode antigravity pi mcp skill', settings: [] },
-  { section: 'Tools & Updates', keywords: 'install version upgrade bd openspec gitnexus', settings: [] },
-  { section: 'Binary Paths', keywords: 'bd openspec ruflo gitnexus dolt program command location', settings: [] },
-  { section: 'Identity', keywords: '', settings: [{ label: 'Actor (your username)', words: 'name me who' }] },
-  { section: 'Quick Capture', keywords: 'global hotkey', settings: [{ label: 'Shortcut', words: 'quick capture global key' }] },
   {
     section: 'Appearance', keywords: 'look colours',
     settings: [
       { label: 'Theme', words: 'dark oled black light cream system' },
       { label: 'Density', words: 'compact comfortable row height' },
       { label: 'Zoom', words: 'text size bigger smaller' },
+      { label: 'Show tooltips', words: 'hover help' },
+      { label: 'Hover delay', words: 'tooltips' },
     ],
   },
-  { section: 'Tooltips', keywords: 'hover help delay', settings: [{ label: 'Show tooltips' }, { label: 'Hover delay' }] },
-  { section: 'Notifications', keywords: 'messages mute assigned unblocked comments', settings: [] },
+  {
+    section: 'Notifications', keywords: 'messages',
+    settings: [
+      { label: 'Tell me when work is finished', words: 'mute silence off closed done' },
+      { label: 'Issues', words: 'closed finished' },
+      { label: 'Plans and specs', words: 'openspec finished' },
+    ],
+  },
+  { section: 'Quick Capture', keywords: 'global', settings: [{ label: 'Shortcut', words: 'quick capture global key hotkey' }] },
+  { section: 'Tools & Updates', keywords: 'install version upgrade bd openspec gitnexus', settings: [] },
+  { section: 'Task source', keywords: 'tracker', settings: [{ label: 'Issue tracker', words: 'linear jira github gitlab token' }] },
+  { section: 'Coding agents', keywords: 'ai claude codex opencode antigravity pi mcp skill', settings: [{ label: 'Follow MCP context', words: 'agent window' }] },
+  { section: 'Agent environments', keywords: 't3 code paseo herdr rex paradev superset openchamber open in', settings: [] },
+  {
+    section: 'Binary Paths', keywords: 'program command location',
+    settings: [
+      { label: 'bd', words: 'beads path' },
+      { label: 'openspec', words: 'path' },
+      { label: 'ruflo', words: 'path' },
+      { label: 'gitnexus', words: 'path' },
+      { label: 'dolt', words: 'database path' },
+    ],
+  },
 ]
+
+export interface SettingsHit {
+  page: string
+  /** Missing when the page as a whole fits. */
+  setting?: string
+}
+
+/** Pages and settings that contain every word, the ones with the word in their name first. */
+export function searchSettings(query: string): SettingsHit[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return []
+  const has = (text: string) => words.every(word => text.toLowerCase().includes(word))
+  const hits = SETTINGS_INDEX.flatMap(({ section, keywords, settings }) => [
+    ...(has(`${section} ${keywords}`) ? [{ page: section, named: has(section) }] : []),
+    ...settings
+      .filter(({ label, words: more = '' }) => has(`${label} ${more}`))
+      .map(({ label }) => ({ page: section, setting: label, named: has(label) })),
+  ])
+  return [...hits.filter(hit => hit.named), ...hits.filter(hit => !hit.named)].map(({ named: _, ...hit }) => hit)
+}

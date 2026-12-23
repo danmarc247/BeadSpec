@@ -22,7 +22,7 @@ export function HelpSheet({ viewTopic }: { viewTopic?: TopicId }) {
   const field = useRef<HTMLInputElement>(null)
 
   const entry = requested.kind === 'topic' ? findTopic(requested.id, audience) : undefined
-  // A topic can disappear while it is open, when the reader switches to PM Mode.
+  // A topic can disappear while it is open, when the reader switches to the project manager role.
   const page: HelpPage = requested.kind === 'topic' && !entry ? { kind: 'home' } : requested
   const searching = query.trim() !== ''
   const search = useMemo(() => searchHelp(query, audience), [query, audience])
