@@ -24,7 +24,7 @@ const VARIABLES: [&str; 4] = [
     "PI_CODING_AGENT_DIR",
     "XDG_CONFIG_HOME",
 ];
-/// Asking for a version must not start an update or contact anyone.
+/// Starting a program must not start an update or contact anyone.
 const QUIET: [(&str, &str); 4] = [
     ("DISABLE_AUTOUPDATER", "1"),
     ("OPENCODE_DISABLE_AUTOUPDATE", "1"),
@@ -171,7 +171,14 @@ impl Local {
         input: Option<&str>,
     ) -> Result<ManagedOutput, String> {
         let home = self.home.to_string_lossy();
-        let mut env = vec![("HOME", &*home)];
+        // A program from npm looks for `node` there, and an app that is started from the
+        // desktop has a shorter search path than a terminal.
+        let inherited = std::env::var_os("PATH").unwrap_or_default();
+        let folders = self.dirs.iter().cloned();
+        let path = std::env::join_paths(folders.chain(std::env::split_paths(&inherited)))
+            .unwrap_or(inherited);
+        let path = path.to_string_lossy();
+        let mut env = vec![("HOME", &*home), ("PATH", &*path)];
         env.extend(self.vars.iter().map(|(k, v)| (k.as_str(), v.as_str())));
         env.extend(QUIET);
         let input = input.map(str::as_bytes);
@@ -256,10 +263,18 @@ impl Local {
         // A temporary file is readable only for its owner, and stays so.
         let mut file = tempfile::NamedTempFile::new_in(&self.copies).map_err(failed)?;
         file.write_all(text.as_bytes()).map_err(failed)?;
+        file.as_file().sync_all().map_err(failed)?;
         file.persist(self.copies.join(copy))
             .map_err(|error| failed(error.error))?;
         self.forget_old_copies(copy);
         Ok(())
+    }
+
+    /// Whether the file still is what BeadSpec read. Asked again right before a change,
+    /// because keeping a copy and writing the new file take time.
+    fn is_still(path: &Path, expected: Option<&str>) -> bool {
+        let now = Self::read(path);
+        !matches!(now.content, Content::Problem(_)) && now.hash().as_deref() == expected
     }
 
     fn forget_old_copies(&self, copy: &str) {
@@ -287,10 +302,6 @@ impl Local {
         expected: Option<&str>,
         copy: &str,
     ) -> Result<(), WriteError> {
-        #[cfg(test)]
-        if let Some(hook) = self.before_write.lock().unwrap().take() {
-            hook();
-        }
         self.prepare(path, expected, copy)?;
         let failed = |_| WriteError::Failed("The file could not be written.".into());
         let target = match expected {
@@ -305,20 +316,64 @@ impl Local {
             .map_err(failed)?;
         file.write_all(text.as_bytes()).map_err(failed)?;
         if expected.is_some() {
-            let mode = std::fs::metadata(&target).map_err(failed)?.permissions();
-            std::fs::set_permissions(file.path(), mode).map_err(failed)?;
+            let meta = std::fs::metadata(&target).map_err(failed)?;
+            #[cfg(unix)]
+            keep_owner(file.path(), &meta)?;
+            std::fs::set_permissions(file.path(), meta.permissions()).map_err(failed)?;
         }
         file.as_file().sync_all().map_err(failed)?;
-        file.persist(&target).map_err(|error| failed(error.error))?;
-        Ok(())
+        #[cfg(test)]
+        if let Some(hook) = self.before_write.lock().unwrap().take() {
+            hook();
+        }
+        if !Self::is_still(path, expected) {
+            return Err(WriteError::Changed);
+        }
+        if expected.is_some() {
+            file.persist(&target).map_err(|error| failed(error.error))?;
+            return Ok(());
+        }
+        match file.persist_noclobber(&target) {
+            Ok(_) => Ok(()),
+            Err(error) if error.error.kind() == ErrorKind::AlreadyExists => {
+                Err(WriteError::Changed)
+            }
+            // Not every file system can refuse to replace a file.
+            Err(error) => {
+                let written = error.file.persist(&target);
+                written.map(|_| ()).map_err(|error| failed(error.error))
+            }
+        }
     }
 
     fn delete(&self, path: &Path, expected: &str, copy: &str) -> Result<(), WriteError> {
         self.prepare(path, Some(expected), copy)?;
+        if !Self::is_still(path, Some(expected)) {
+            return Err(WriteError::Changed);
+        }
         std::fs::remove_file(path)
             .map_err(|_| WriteError::Failed("The file could not be deleted.".into()))
     }
 }
+
+/// Gives a new file the owner and group of the one it replaces.
+#[cfg(unix)]
+fn keep_owner(new: &Path, old: &std::fs::Metadata) -> Result<(), WriteError> {
+    use std::os::unix::fs::{chown, MetadataExt};
+    let meta = std::fs::metadata(new);
+    let other = |now: u32, wanted: u32| (now != wanted).then_some(wanted);
+    let (user, group) = meta.map_or((Some(old.uid()), Some(old.gid())), |now| {
+        (other(now.uid(), old.uid()), other(now.gid(), old.gid()))
+    });
+    if user.is_none() && group.is_none() {
+        return Ok(());
+    }
+    chown(new, user, group).map_err(|_| WriteError::Failed(OTHER_OWNER.into()))
+}
+
+#[cfg(unix)]
+const OTHER_OWNER: &str =
+    "The file belongs to another user or group, and a new one would not. Nothing was written.";
 
 fn find(dirs: &[PathBuf], name: &str) -> Option<PathBuf> {
     let endings: &[&str] = if cfg!(windows) {
@@ -398,6 +453,11 @@ prepare() {
   elif [ "$2" != none ]; then say changed; return 1
   fi
 }
+# still <file> <expected hash, or none>. Keeping a copy and writing take time.
+still() {
+  if [ -e "$1" ] || [ -L "$1" ]; then [ "$(sha <"$1")" = "$2" ]; else [ "$2" = none ]; fi
+}
+owner() { ls -dln "$1" | { read -r _ _ user group _; printf %s "$user $group"; }; }
 # replace <file> <expected hash, or none> <name of the copy> <new text>
 replace() {
   prepare "$1" "$2" "$3" || return 0
@@ -405,14 +465,22 @@ replace() {
   folder=${real%/*}
   {
     mkdir -p "$folder" && new=$(mktemp "$folder/.beadspec.XXXXXX") &&
-      { [ "$2" = none ] || cp -p "$real" "$new"; } &&
-      printf %s "$4" >"$new" && mv -f "$new" "$real"
-  } 2>/dev/null && { say ok; return 0; }
+      { [ "$2" = none ] || cp -p "$real" "$new"; } && printf %s "$4" >"$new"
+  } 2>/dev/null && {
+    if ! still "$1" "$2"; then rm -f -- "$new"; say changed; return 0; fi
+    if [ "$2" != none ] && [ "$(owner "$real")" != "$(owner "$new")" ]; then
+      rm -f -- "$new"
+      say 'failed The file belongs to another user or group, and a new one would not. Nothing was written.'
+      return 0
+    fi
+    mv -f "$new" "$real" 2>/dev/null && { say ok; return 0; }
+  }
   [ -z "$new" ] || rm -f -- "$new"
   say 'failed The file could not be written.'
 }
 delete() {
   prepare "$1" "$2" "$3" || return 0
+  still "$1" "$2" || { say changed; return 0; }
   if rm -f -- "$1" 2>/dev/null; then say ok; else say 'failed The file could not be deleted.'; fi
 }
 PATH="$PATH:$HOME/.opencode/bin"
@@ -435,9 +503,12 @@ impl Shell {
             Self::Wsl(wsl) => wsl.path_script().await,
             _ => String::new(),
         };
+        let quiet: String = (QUIET.iter())
+            .map(|(name, value)| format!("export {name}={value}\n"))
+            .collect();
         // The braces make the shell read everything before it starts.
         let script = format!(
-            "{{\n{path}set -- {}\ncopies=\"$HOME/{REMOTE_DATA_FOLDER}/{COPIES_FOLDER}\"\n{TARGET_PATH_SCRIPT}{HELPERS}{script}\nsay done\n}}\n",
+            "{{\n{quiet}{path}set -- {}\ncopies=\"$HOME/{REMOTE_DATA_FOLDER}/{COPIES_FOLDER}\"\n{TARGET_PATH_SCRIPT}{HELPERS}{script}\nsay done\n}}\n",
             self.kind()
         );
         // Files grow by a third on the way.
@@ -543,9 +614,6 @@ impl Machine {
             }
             Self::Shell(shell) => {
                 let mut script = String::from("say \"home $HOME\"\n");
-                for (name, value) in QUIET {
-                    script += &format!("export {name}={value}\n");
-                }
                 for name in VARIABLES {
                     script += &format!("[ -z \"${name}\" ] || say \"var {name} ${name}\"\n");
                 }
@@ -868,6 +936,87 @@ pub(super) mod tests {
             let copies = root.path().join("data/agent-backups");
             assert_eq!(mode(&copies), 0o700);
             assert_eq!(mode(&copies.join("x-1")), 0o600);
+        }
+
+        /// Making the copy and the new file takes time, and an agent can save in it.
+        #[tokio::test]
+        async fn a_file_that_changes_at_the_last_moment_is_not_overwritten() {
+            let root = tempfile::tempdir().unwrap();
+            let bin = root.path().join("bin");
+            std::fs::create_dir_all(&bin).unwrap();
+            for machine in machines(root.path()) {
+                for expected in [None, Some(hash(b"old"))] {
+                    let file = root.path().join("home/settings");
+                    std::fs::remove_file(&file).ok();
+                    if expected.is_some() {
+                        std::fs::write(&file, "old").unwrap();
+                    }
+                    if let Machine::Local(local) = &machine {
+                        let file = file.clone();
+                        *local.before_write.lock().unwrap() =
+                            Some(Box::new(move || std::fs::write(file, "theirs").unwrap()));
+                    } else {
+                        let script = "#!/bin/sh\nprintf theirs >\"$HOME/settings\"\nexec /usr/bin/mktemp \"$@\"\n";
+                        std::fs::write(bin.join("mktemp"), script).unwrap();
+                        let mode = std::fs::Permissions::from_mode(0o755);
+                        std::fs::set_permissions(bin.join("mktemp"), mode).unwrap();
+                    }
+                    let path = file.to_string_lossy().into_owned();
+                    let result = machine.write(&path, "ours", expected.as_deref(), "x-1");
+                    assert_eq!(result.await, Err(WriteError::Changed));
+                    assert_eq!(std::fs::read_to_string(&file).unwrap(), "theirs");
+                    let left = std::fs::read_dir(root.path().join("home")).unwrap();
+                    let left = left.map(|file| file.unwrap().file_name());
+                    let left = left.filter(|name| name.to_string_lossy().starts_with(".beadspec"));
+                    assert_eq!(left.count(), 0);
+                }
+            }
+        }
+
+        #[tokio::test]
+        async fn the_group_of_a_file_stays() {
+            use std::os::unix::fs::{chown, MetadataExt};
+            let root = tempfile::tempdir().unwrap();
+            let groups = std::process::Command::new("id").arg("-G").output().unwrap();
+            let groups = String::from_utf8(groups.stdout).unwrap();
+            for machine in machines(root.path()) {
+                let file = root.path().join("home/shared");
+                std::fs::write(&file, "old").unwrap();
+                let own = file.metadata().unwrap().gid();
+                let mut groups = groups.split_whitespace().filter_map(|id| id.parse().ok());
+                let Some(other) = groups.find(|id| *id != own) else {
+                    return; // This account has only one group.
+                };
+                chown(&file, None, Some(other)).unwrap();
+                let path = file.to_string_lossy().into_owned();
+                let old = hash(b"old");
+                machine
+                    .write(&path, "new", Some(&old), "x-1")
+                    .await
+                    .unwrap();
+                assert_eq!(file.metadata().unwrap().gid(), other);
+            }
+        }
+
+        /// Programs from npm start with `env node`. An app that is started from the desktop
+        /// does not have the folder of `node` in its search path.
+        #[tokio::test]
+        async fn a_program_finds_the_program_it_needs() {
+            let root = tempfile::tempdir().unwrap();
+            let bin = root.path().join("bin");
+            std::fs::create_dir_all(&bin).unwrap();
+            for (name, text) in [
+                ("beadspec-test-node", "#!/bin/sh\necho 1.2.3\n"),
+                ("codex", "#!/usr/bin/env beadspec-test-node\n"),
+            ] {
+                std::fs::write(bin.join(name), text).unwrap();
+                let mode = std::fs::Permissions::from_mode(0o755);
+                std::fs::set_permissions(bin.join(name), mode).unwrap();
+            }
+            for machine in machines(root.path()) {
+                let facts = machine.facts(&["codex"]).await.unwrap();
+                assert_eq!(facts.programs["codex"].version, "1.2.3");
+            }
         }
 
         #[tokio::test]

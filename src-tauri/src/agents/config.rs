@@ -361,15 +361,42 @@ fn write_toml(
     Ok((toml_text(&document, body), new_groups))
 }
 
-/// The parser turns every line end into `\n`.
+/// The parser turns line ends into `\n`, except in texts of more than one line. So every line
+/// gets the line end back that it had, and new ones that of the first line.
 fn toml_text(document: &DocumentMut, original: &str) -> String {
     let text = document.to_string();
-    let ends = original.matches('\n').count();
-    if ends > 0 && original.matches("\r\n").count() == ends {
-        text.replace('\n', "\r\n")
-    } else {
-        text
+    if !original.contains("\r\n") {
+        return text;
     }
+    let bare = |line: &str| line.trim_end_matches(['\r', '\n']).to_owned();
+    let old: Vec<&str> = original.split_inclusive('\n').collect();
+    let new: Vec<&str> = text.split_inclusive('\n').collect();
+    let shorter = old.len().min(new.len());
+    let same = |(a, b): &(&&str, &&str)| bare(a) == bare(b);
+    let start = old.iter().zip(&new).take_while(same).count();
+    let end = (old.iter().rev().zip(new.iter().rev()))
+        .take(shorter - start)
+        .take_while(same)
+        .count();
+    let newline = if old[0].ends_with("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    };
+    let changed = new[start..new.len() - end].iter().enumerate();
+    let changed = changed.map(|(index, line)| {
+        let before = old.get(start + index).filter(|old| old.ends_with('\n'));
+        let ending = match before {
+            _ if !line.ends_with('\n') => "",
+            Some(before) if before.ends_with("\r\n") => "\r\n",
+            Some(_) => "\n",
+            None => newline,
+        };
+        bare(line) + ending
+    });
+    let mut text = old[..start].concat();
+    text.extend(changed);
+    text + &old[old.len() - end..].concat()
 }
 
 fn document_is_inline(table: &dyn TableLike) -> bool {
@@ -689,6 +716,42 @@ mod tests {
             "{new}"
         );
         assert!(!new.contains("beadspec"));
+    }
+
+    #[test]
+    fn mixed_line_ends_stay_as_they_are() {
+        let text = "a = 1\r\nb = 2\n\n[mcp_servers.beadspec]\r\ncommand = \"/old\"\nargs = []\n\n[tui]\r\nx = \"\"\"\r\ny\nz\"\"\"\n";
+        let new = add(Toml, text).text;
+        assert_eq!(new, text.replace("/old", "/opt/beadspec-mcp"));
+        let new = remove(Toml, text, &TOML_PLACE, 0).unwrap();
+        assert!(new.starts_with("a = 1\r\nb = 2\n"), "{new:?}");
+        assert!(
+            new.ends_with("[tui]\r\nx = \"\"\"\r\ny\nz\"\"\"\n"),
+            "{new:?}"
+        );
+    }
+
+    #[test]
+    fn long_texts_with_windows_line_ends_do_not_stop_an_update() {
+        let text = "[mcp_servers.beadspec]\r\ncommand = \"/old\"\r\nargs = []\r\n\r\n[tui]\r\nx = \"\"\"\r\ny\r\n\"\"\"\r\n";
+        let new = add(Toml, text).text;
+        assert_eq!(new, text.replace("/old", "/opt/beadspec-mcp"));
+        assert!(remove(Toml, text, &TOML_PLACE, 1)
+            .unwrap()
+            .ends_with("\r\ny\r\n\"\"\"\r\n"));
+    }
+
+    #[test]
+    fn comments_around_our_entry_stay_when_it_goes() {
+        let text = "{\n  \"mcpServers\": {\n    // one\n    \"a\": {}, // two\n    // three\n    \"beadspec\": { \"command\": \"x\" }, // four\n    // five\n    \"b\": {} // six\n    // seven\n  }\n}\n";
+        let last = text.replace("\"b\": {} ", "");
+        let only = last.replace("\"a\": {}, ", "");
+        for text in [text, &last, &only] {
+            let new = remove(Jsonc, text, &JSON_PLACE, 1).unwrap();
+            for word in ["one", "two", "three", "five", "six", "seven"] {
+                assert!(new.contains(&format!("// {word}\n")), "{word}: {new}");
+            }
+        }
     }
 
     #[test]
