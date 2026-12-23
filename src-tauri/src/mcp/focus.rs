@@ -93,8 +93,10 @@ pub async fn view(server: &Server, project: &Project, args: ViewArgs) -> Result<
         FocusView::Openspec => Some(Module::OpenSpec),
         FocusView::GasCity => Some(Module::GasCity),
         FocusView::CodeFlows => Some(Module::Code),
-        FocusView::Issues | FocusView::InProgress | FocusView::Ready => Some(Module::Beads),
-        FocusView::Progress | FocusView::Activity | FocusView::Health => None,
+        FocusView::Issues | FocusView::Focus | FocusView::Ready | FocusView::Health => {
+            Some(Module::Beads)
+        }
+        FocusView::Progress | FocusView::Activity => None,
     };
     if let Some(module) = needed {
         Modules::of(server, project).await?.require(module)?;

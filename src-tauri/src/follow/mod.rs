@@ -40,12 +40,17 @@ const THINKING: Duration = Duration::from_secs(12);
 #[serde(rename_all = "snake_case")]
 #[schemars(crate = "rmcp::schemars")]
 pub enum FocusView {
+    /// All issues.
     Issues,
-    InProgress,
+    /// Issues assigned to the person.
+    Focus,
+    /// Issues that can be started.
     Ready,
+    /// How far changes and issues are.
     Progress,
     Openspec,
     GasCity,
+    /// What GitNexus knows about the code.
     CodeFlows,
     Activity,
     Health,

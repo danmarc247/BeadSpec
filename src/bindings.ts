@@ -709,7 +709,17 @@ export type FocusRequest = {
 export type FocusTarget = { kind: "issue"; id: string } | { kind: "change"; name: string } | { kind: "view"; view: FocusView };
 
 /**  Views a client can name. The window maps them to its own. */
-export type FocusView = "issues" | "in_progress" | "ready" | "progress" | "openspec" | "gas_city" | "code_flows" | "activity" | "health";
+export type FocusView = 
+/**  All issues. */
+"issues" | 
+/**  Issues assigned to the person. */
+"focus" | 
+/**  Issues that can be started. */
+"ready" | 
+/**  How far changes and issues are. */
+"progress" | "openspec" | "gas_city" | 
+/**  What GitNexus knows about the code. */
+"code_flows" | "activity" | "health";
 
 export type GasCityContext = {
 	project_path: string,
