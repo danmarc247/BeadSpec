@@ -129,7 +129,11 @@ impl Project {
         let record: Value = serde_json::from_slice(&record).ok()?;
         let pid = sysinfo::Pid::from_u32(record["pid"].as_u64()? as u32);
         let mut system = sysinfo::System::new();
-        system.refresh_processes(sysinfo::ProcessesToUpdate::Some(&[pid]), true);
+        system.refresh_processes_specifics(
+            sysinfo::ProcessesToUpdate::Some(&[pid]),
+            true,
+            sysinfo::ProcessRefreshKind::nothing().with_cmd(sysinfo::UpdateKind::Always),
+        );
         let process = system.process(pid)?;
         let folder = self.dir.path().file_name()?.to_string_lossy().into_owned();
         let ours = |arg: &std::ffi::OsString| arg.to_string_lossy().contains(&folder);
