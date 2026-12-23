@@ -1,7 +1,7 @@
 import { emit } from '@tauri-apps/api/event'
 import type { HealthReport, ProjectBackendStatus, WriteResult } from '../bindings'
 import {
-  DOCS, EVENTS, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, hoursAgo,
+  DOCS, EVENTS, FORMULAS, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, hoursAgo,
 } from './data'
 import { createGitnexusHandlers } from './gitnexus'
 import { fail, type CommandHandlers } from './ipc'
@@ -118,10 +118,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     bdOrphans: () => { needsBd(); return '[]' },
     bdFormulaList: () => {
       needsBd()
-      return JSON.stringify([
-        { name: 'release-checklist', description: 'Tag, build, publish and announce a release' },
-        { name: 'incident-review', description: 'Timeline, causes and follow-up issues' },
-      ])
+      return JSON.stringify(scenario === 'empty' ? [] : FORMULAS)
     },
     bdFormulaPour: () => 'Created harbor-w01 and 4 child issues',
     bdHumanList: () => {
