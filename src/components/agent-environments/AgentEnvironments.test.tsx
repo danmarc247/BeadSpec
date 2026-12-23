@@ -37,7 +37,7 @@ const ownCalls = (calls: { command: string }[]) => calls.map(call => call.comman
 const text = () => document.body.textContent ?? ''
 
 beforeEach(() => {
-  useGuideStore.setState({ page: 't3code' })
+  useGuideStore.setState({ page: 'herdr' })
 })
 afterEach(() => cleanup())
 
@@ -47,9 +47,9 @@ describe('agent environments', () => {
     expect(queryButton('Open in')).toBeUndefined()
     for (const name of ['T3 Code', 'Paseo', 'Herdr', 'Rex', 'Paradev', 'OpenChamber']) {
       await click(button(`Guide for ${name}`))
-      expect(text()).toContain('What works, and what does not')
+      expect(text()).toContain('What nobody has tested')
       expect(text()).toContain('2026-12-23')
-      expect(text()).toContain('BeadSpec did not try it in a running copy')
+      expect(text()).toContain('None of this was tried in a running copy')
     }
     expect(ownCalls(calls)).toEqual([])
   })

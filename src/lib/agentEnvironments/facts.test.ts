@@ -9,7 +9,7 @@ describe('what BeadSpec says about agent environments', () => {
   it('covers all six, with both programs that are called Herdr', () => {
     expect(ENVIRONMENTS.map(environment => environment.id)).toEqual([...ENVIRONMENT_IDS])
     expect(products.map(([, product]) => product.app)).toEqual([
-      't3code', 'paseo', 'herdr_terminal', 'herdr_desktop', 'rex', 'paradev', 'openchamber',
+      'herdr_terminal', 'herdr_desktop', 'openchamber', 't3code', 'paseo', 'rex', 'paradev',
     ])
   })
 
@@ -43,7 +43,7 @@ describe('what BeadSpec says about agent environments', () => {
       for (const text of [addOn.author, addOn.what, addOn.writes]) expect(text).not.toBe('')
     }
     expect(addOns.filter(addOn => addOn.license === null).map(addOn => `${addOn.author}/${addOn.name}`)).toEqual([
-      'seniorkonung/paseo-openspec-orchestrator', 'rodrigosetti/herdr-beads', 'gcaton/herdr-beads-mod', 'johnstegeman/rex-config',
+      'rodrigosetti/herdr-beads', 'gcaton/herdr-beads-mod', 'seniorkonung/paseo-openspec-orchestrator', 'johnstegeman/rex-config',
     ])
   })
 

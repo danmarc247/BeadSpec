@@ -3,7 +3,11 @@ import type { AgentAppFinding, AgentAppsReport } from '../../bindings'
 import { useActiveProject } from '../../hooks/useProject'
 import { CHECKED_ON } from '../../lib/agentEnvironments/facts'
 import { openAction, projectPrompt } from '../../lib/agentEnvironments/open'
-import type { Environment, Product } from '../../lib/agentEnvironments/types'
+import { environmentAbout } from '../../lib/agentEnvironments/about'
+import type { Environment, Product, Support } from '../../lib/agentEnvironments/types'
+import { wordingFor, type Wording } from '../../lib/help/types'
+import { useHelpAudience } from '../help/useHelp'
+import { MarkdownView } from '../markdown/MarkdownView'
 import { openSettingsPage } from '../settings/SettingsDialog'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
@@ -35,13 +39,20 @@ function List({ items }: { items: readonly string[] }) {
   )
 }
 
-/** Everything about one environment. */
+function Text({ wording }: { wording: Wording }) {
+  return <MarkdownView source={wordingFor(wording, useHelpAudience())} project={null} className="text-sm text-(--color-fg-muted)" />
+}
+
+/** Everything about one environment. Each page has the same order. */
 export function EnvironmentPage({ environment }: { environment: Environment }) {
   const [app, setApp] = useState(environment.products[0].app)
   const product = environment.products.find(product => product.app === app) ?? environment.products[0]
   const project = useActiveProject()
   const isOn = useEnvironmentSwitches().on.includes(environment.id)
   const look = useAgentApps(environment, project, isOn)
+  const about = environmentAbout(environment.id)
+  const audience = useHelpAudience()
+  const has = (support: Support) => Object.values(product.support).some(claim => claim.support === support)
 
   return (
     <article className="flex max-w-3xl flex-col gap-6" data-testid={`environment-${environment.id}`}>
@@ -50,7 +61,7 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
           <h3 className="text-xl font-semibold text-(--color-fg)">{environment.name}</h3>
           <EnvironmentSwitch environment={environment} label="I use this" />
         </div>
-        <p className="text-sm text-(--color-fg)">{environment.summary}</p>
+        <p className="text-sm text-(--color-fg)">{wordingFor(about.summary, audience)}</p>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--color-fg-subtle)">
           <span>{environment.platforms}. Licence: {environment.license}.</span>
           <span><ExternalLink label="Website and download" url={environment.homepage} /></span>
@@ -68,8 +79,48 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
         </div>
       )}
 
-      <Section title="How it works">
+      <Section title="What it does">
+        <Text wording={about.details.use} />
+        <Text wording={about.details.example} />
+      </Section>
+
+      <Section title="What it stores, and where">
+        <Text wording={about.stores} />
+        <p className="text-xs text-(--color-fg-subtle)">
+          Read in: {about.storesSources.map((source, index) => (
+            <span key={source.url}>{index > 0 && ', '}<ExternalLink {...source} /></span>
+          ))}
+        </p>
+      </Section>
+
+      <Section title="How it works together with your tools">
         <p className="text-sm text-(--color-fg-muted)">{environment.connection}</p>
+        <p className="text-sm text-(--color-fg-muted)">
+          MCP servers and skills belong to the coding agent, not to {environment.name}. {environment.agentSetup}
+        </p>
+        <List items={environment.agentExceptions} />
+        <div><Button onClick={() => openSettingsPage('agents')}>Set up coding agents</Button></div>
+      </Section>
+
+      <Section title="What works">
+        <p className="text-xs text-(--color-fg-muted)">
+          Checked on {CHECKED_ON} for {product.name} {product.version}, by reading {environment.closedSource ? 'docs, because its source code is closed' : 'docs and source code'}.
+          Newer versions can differ.
+        </p>
+        <SupportTable caption={`What works with ${product.name}`} claims={product.support} results={['works', 'limits']} />
+      </Section>
+
+      <Section title="What does not work">
+        <Text wording={about.details.limits} />
+        {has('no') && <SupportTable caption={`What does not work with ${product.name}`} claims={product.support} results={['no']} />}
+      </Section>
+
+      <Section title="What nobody has tested">
+        <p className="text-sm text-(--color-fg-muted)">
+          None of this was tried in a running copy of {product.name}. “Works” rests on docs and source code, or on our conclusion from them.
+          {has('unchecked') && ' This could not be answered even from there:'}
+        </p>
+        {has('unchecked') && <SupportTable caption={`What was not checked for ${product.name}`} claims={product.support} results={['unchecked']} />}
       </Section>
 
       <Section title="Is it here?">
@@ -78,22 +129,6 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
 
       <Section title="Set it up">
         <Steps product={product} mcpProgram={look.data?.mcp_program ?? null} />
-      </Section>
-
-      <Section title="What works, and what does not">
-        <p className="text-xs text-(--color-fg-muted)">
-          Checked on {CHECKED_ON} for {product.name} {product.version}, by reading {environment.closedSource ? 'docs, because its source code is closed' : 'docs and source code'}. BeadSpec did not try it in a running copy.
-          Newer versions can differ.
-        </p>
-        <SupportTable product={product} />
-      </Section>
-
-      <Section title="Tools and skills for your agents">
-        <p className="text-sm text-(--color-fg-muted)">
-          MCP servers and skills belong to the coding agent, not to {environment.name}. {environment.agentSetup}
-        </p>
-        <List items={environment.agentExceptions} />
-        <div><Button onClick={() => openSettingsPage('agents')}>Set up coding agents</Button></div>
       </Section>
 
       <Section title="Good to know">

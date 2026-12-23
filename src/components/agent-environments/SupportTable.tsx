@@ -1,5 +1,5 @@
 import { openUrl } from '@tauri-apps/plugin-opener'
-import type { Basis, Product, SourceLink, Support } from '../../lib/agentEnvironments/types'
+import type { Basis, Claim, SourceLink, Support, TopicId } from '../../lib/agentEnvironments/types'
 import { TOPICS } from '../../lib/agentEnvironments/types'
 import { Icon, type IconName } from '../ui/Icon'
 import { useToast } from '../ui/useToast'
@@ -33,16 +33,21 @@ export function ExternalLink({ label, url }: SourceLink) {
   )
 }
 
-export function SupportTable({ product }: { product: Product }) {
+/** Rows of one result, such as everything that does not work. */
+export function SupportTable({ caption, claims, results }: {
+  caption: string
+  claims: Record<TopicId, Claim>
+  results: readonly Support[]
+}) {
   return (
     <table className="block w-full border-t border-(--color-border) text-left text-sm @xl:table">
-      <caption className="sr-only">What works with {product.name}</caption>
+      <caption className="sr-only">{caption}</caption>
       <thead className="sr-only">
         <tr><th scope="col">What</th><th scope="col">Result</th><th scope="col">Why</th></tr>
       </thead>
       <tbody className="block @xl:table-row-group">
-        {TOPICS.map(({ id, label }) => {
-          const claim = product.support[id]
+        {TOPICS.filter(({ id }) => results.includes(claims[id].support)).map(({ id, label }) => {
+          const claim = claims[id]
           const support = SUPPORT[claim.support]
           return (
             <tr key={id} data-testid={`support-${id}`} className="block border-b border-(--color-border) py-2.5 @xl:table-row @xl:py-0">

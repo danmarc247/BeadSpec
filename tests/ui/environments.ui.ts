@@ -1,3 +1,4 @@
+import { auditRegionContrast } from './contrast'
 import type { Page } from '@playwright/test'
 import { ISSUE, expect, issueRow, test } from './demo'
 import { ENVIRONMENTS } from '../../src/lib/agentEnvironments/facts'
@@ -5,7 +6,7 @@ import { TOPICS } from '../../src/lib/agentEnvironments/types'
 
 const openGuides = async (page: Page) => {
   await expect(issueRow(page, ISSUE.title)).toBeVisible()
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('button', { name: 'Guides: Agent environments' }).press('Enter')
   return page.getByRole('dialog', { name: 'Agent environments' })
 }
@@ -62,6 +63,30 @@ for (const width of [520, 1280]) {
     for (const { name } of ENVIRONMENTS) {
       await dialog.getByRole('button', { name: `Guide for ${name}` }).click()
       expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth), name).toBeLessThanOrEqual(0)
+    }
+  })
+}
+
+for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
+  test(`the guides and "Open in" are readable, ${theme}`, async ({ page, openDemo }) => {
+    const audit = async (what: string, atLeast: number) => {
+      const { checked, failures } = await auditRegionContrast(page, '[role=dialog]')
+      expect(checked, what).toBeGreaterThan(atLeast)
+      expect(failures, `${what} (${theme}):\n${JSON.stringify(failures, null, 2)}`).toEqual([])
+    }
+    await openDemo({ theme, environments: 'on' })
+    await issueRow(page, ISSUE.title).click()
+    await page.getByRole('button', { name: 'Open in' }).click()
+    await expect(page.getByTestId('prompt-preview')).toBeVisible()
+    // The button of T3 Code is dimmed until the name of the repository is known.
+    await expect(() => audit('Open in', 5)).toPass({ timeout: 5_000 })
+    await page.keyboard.press('Escape')
+
+    const dialog = await openGuides(page)
+    for (const { name } of ENVIRONMENTS) {
+      await dialog.getByRole('button', { name: `Guide for ${name}` }).click()
+      await expect(dialog.getByRole('button', { name: 'Look again' })).toBeVisible()
+      await audit(name, 40)
     }
   })
 }
