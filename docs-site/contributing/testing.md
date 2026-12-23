@@ -81,7 +81,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 
 | Option | Values (first is the default) |
 |---|---|
-| `scenario` | `default`, `no-project`, `first-run` (opens the setup), `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `recovery`, `bd-missing` |
+| `scenario` | `default`, `no-project`, `first-run` (opens the setup), `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `recovery`, `bd-missing`, `all-closed` (every issue is finished) |
 | `theme` | `dark`, `oled`, `light`, `cream`, `system` |
 | `density` | `default`, `compact`, `comfortable` |
 | `issues` | Number of extra generated issues, such as `5000` |
@@ -96,6 +96,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `needs` | `default`, `none`, `failing`: what waits in **Needs you** |
 | `ruflo` | `on`, `off` |
+| `doctor` | `on`, `unsupported` (a database that `bd doctor` cannot check) |
 | `tools` | `preview`, `failing` (pretends to run a command that fails), `missing` (only Gas City is installed) |
 | `place` | What **Add project** finds: `found`, `empty`, `plans-only` (OpenSpec without Beads), or a problem: `folder-missing`, `not-a-folder`, `no-permission`, `ssh-missing`, `host-key-unknown`, `host-key-changed`, `not-signed-in`, `host-not-found`, `host-unreachable`, `wsl-missing`, `distribution-missing`, `other` |
 | `found` | `some`, `none` (no project in the usual folders) |

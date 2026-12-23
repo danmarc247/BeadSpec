@@ -108,6 +108,20 @@ describe('listState', () => {
     expect(state({ mode: 'focus', view: build({ actor: 'rosa', filters: { status: ['closed'] } }) })).toBe('no-match')
   })
 
+  it('knows when all work is finished and only the default filter hides it', () => {
+    const closed = TASKS.map(t => ({ ...t, status: 'closed' }))
+    const oneBlocked = closed.map((t, index) => index === closed.findIndex(c => !c.is_system) ? { ...t, status: 'blocked' } : t)
+    expect(state({ view: build({ tasks: closed, filters: DEFAULT_FILTERS }) })).toBe('all-finished')
+    expect(state({ mode: 'ready', view: build({ tasks: closed, ready: [], filters: DEFAULT_FILTERS }) })).toBe('all-finished')
+    expect(state({ mode: 'focus', view: build({ tasks: closed, actor: 'rosa', filters: DEFAULT_FILTERS }) })).toBe('all-finished')
+    // Somebody searched, or something is still to do.
+    expect(state({ view: build({ tasks: closed, filters: { ...DEFAULT_FILTERS, search: 'x' } }) })).toBe('no-match')
+    expect(state({ view: build({ tasks: closed, filters: { status: ['blocked'] } }) })).toBe('no-match')
+    expect(state({ view: build({ tasks: oneBlocked, filters: DEFAULT_FILTERS }) })).toBe('no-match')
+    expect(state({ mode: 'ready', view: build({ tasks: oneBlocked, ready: [], filters: DEFAULT_FILTERS }) })).toBe('nothing-ready')
+    expect(state({ mode: 'focus', view: build({ tasks: closed, actor: 'nobody', filters: DEFAULT_FILTERS }) })).toBe('nothing-assigned')
+  })
+
   it('counts a project with nothing but system items as empty', () => {
     expect(state({ view: build({ tasks: TASKS.filter(t => t.is_system) }) })).toBe('empty-project')
   })

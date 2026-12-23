@@ -1,7 +1,10 @@
 export type CheckId = 'doctor' | 'lint' | 'stale' | 'orphans' | 'preflight'
 
-/** `look`: worth a look, nothing is broken. `info`: nothing was checked. `unknown`: no answer that says anything. */
-export type CheckState = 'good' | 'look' | 'failed' | 'info' | 'unknown'
+/**
+ * `look`: worth a look, nothing is broken. `info`: nothing was checked. `unknown`: no answer that says anything.
+ * `unavailable`: Beads does not have this check for this kind of database.
+ */
+export type CheckState = 'good' | 'look' | 'failed' | 'info' | 'unknown' | 'unavailable'
 
 export interface Finding {
   title: string
@@ -95,11 +98,22 @@ function preflight(text: string): Reading {
     : reading('info', `${count(items.length, 'thing', 'things')} to check yourself. BeadSpec did not check ${items.length === 1 ? 'it' : 'them'}.`, items)
 }
 
+const UNAVAILABLE = reading('unavailable', 'Not available for this kind of database. So nothing was checked here.')
+
+/** The JSON in an answer. An error message has words before it. */
+const jsonIn = (text: string) => text.includes('{') ? parse(text.slice(text.indexOf('{'))) : undefined
+
+/** bd says so with a code such as proxy.doctor.unsupported. */
+function isUnsupported(answer: unknown): boolean {
+  return isRow(answer) && typeof answer.code === 'string' && (answer.code.endsWith('.unsupported') || answer.reason === 'unimplemented')
+}
+
 /** What the answer of a check means. An answer that says nothing is never called good. */
 export function readCheck(check: CheckId, { ok, text }: Answer): Reading {
+  if (isUnsupported(jsonIn(text))) return UNAVAILABLE
   if (!ok) {
     // bd doctor ends with an error when it finds a problem, and the message then holds its answer.
-    const found = check === 'doctor' && text.includes('{') ? doctor(parse(text.slice(text.indexOf('{')))) : UNCLEAR
+    const found = check === 'doctor' ? doctor(jsonIn(text)) : UNCLEAR
     return found === UNCLEAR ? reading('failed', 'This check could not run.') : found
   }
   if (!text.trim()) {

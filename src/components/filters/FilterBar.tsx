@@ -485,7 +485,7 @@ export function FilterBar({ view }: FilterBarProps) {
 
       {/* Row 2: Active chips strip for secondary filters */}
       {secondaryActive.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto px-3 pb-2 scrollbar-none">
+        <div data-scroll-row className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden px-3 pb-2 scrollbar-none">
           {secondaryActive.map(({ dim, value }) => (
             <span
               key={`${dim}:${value}`}

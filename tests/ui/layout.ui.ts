@@ -170,3 +170,30 @@ test('a failed start says in words what is wrong', async ({ page, openDemo }) =>
   await page.getByRole('button', { name: 'Choose', exact: true }).click()
   await expect(page.getByRole('button', { name: '+ Add project…' })).toBeVisible()
 })
+
+// Windows draws a scrollbar with arrows for a single pixel; other systems hide the fault.
+test('rows that scroll sideways never scroll up and down', async ({ page, openDemo }) => {
+  await openDemo({ issues: 20 })
+  await issueRow(page, ISSUE.title).click()
+  const faults = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[role=tablist], nav, [data-scroll-row]')]
+    .filter(row => row.clientHeight > 0 && row.clientHeight < 80 && getComputedStyle(row).overflowX === 'auto')
+    .filter(row => getComputedStyle(row).overflowY !== 'hidden')
+    .map(row => row.getAttribute('aria-label') ?? row.textContent))
+  for (const view of ['All', 'Health', 'OpenSpec', 'Gas City']) {
+    await openView(page, view)
+    await expect(page.locator('[role=tablist], [data-scroll-row]').first()).toBeVisible()
+    expect(await faults(), view).toEqual([])
+  }
+})
+
+test('a tab row that is too narrow keeps its tabs whole and reachable', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'Health')
+  await page.setViewportSize({ width: 360, height: 700 })
+  const tabs = page.getByRole('tablist').first()
+  expect(await tabs.evaluate(row => row.scrollWidth > row.clientWidth)).toBe(true)
+  const last = tabs.getByRole('tab').last()
+  await last.focus()
+  const [row, tab] = [await box(tabs), await box(last)]
+  expect(tab.x + tab.width).toBeLessThanOrEqual(row.x + row.width + 1)
+})

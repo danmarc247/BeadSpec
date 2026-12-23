@@ -270,6 +270,20 @@ const VIEWS: Stop[] = [
     },
   },
   {
+    name: 'health-not-available',
+    query: { doctor: 'unsupported' },
+    prepare: async page => {
+      await openView(page, 'Health')
+      await expect(page.getByText('Not available for this kind of database')).toBeVisible()
+      await expect(page.getByText(/^(No problems found|\d+ checks? found|Everything that was checked)/)).toBeVisible()
+    },
+  },
+  {
+    name: 'all-finished',
+    query: { scenario: 'all-closed' },
+    prepare: page => expect(page.getByRole('button', { name: 'Show closed issues' })).toBeVisible(),
+  },
+  {
     name: 'health-findings',
     prepare: async page => {
       await openHealthTab(page, 'Worker findings')

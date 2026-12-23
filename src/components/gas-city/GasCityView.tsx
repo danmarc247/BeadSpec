@@ -101,7 +101,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
             )}
           </div>
         </header>
-        <Tabs.List aria-label="Gas City" className="mt-2 shrink-0 gap-1 overflow-x-auto px-4">
+        <Tabs.List aria-label="Gas City" className="mt-2 shrink-0 gap-1 px-4">
           {CITY_TABS.map(tab => (
             <Tabs.Trigger key={tab.id} value={tab.id} data-tour="gas-city-tab" data-tour-item={tab.id} className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-2 -outline-offset-2">
               <Icon name={tab.icon} size="sm" />
