@@ -27,6 +27,8 @@ const ROWS: Record<WorkspaceRole, readonly ToolRow[]> = {
   ],
 }
 
+const showWhole = (panel: HTMLElement | null) => panel?.scrollIntoView({ block: 'nearest' })
+
 export function ToolsStep() {
   const { role } = useSetup()
   const project = useActiveProject()
@@ -58,7 +60,7 @@ export function ToolsStep() {
                   <li key={row.id} className="py-3.5">
                     {open?.id === row.id
                       ? (
-                        <div className="flex flex-col items-end gap-2">
+                        <div ref={showWhole} className="flex flex-col items-end gap-2">
                           <div className="w-full"><ToolManager targetPath={project} only={row.id} start={open.action} /></div>
                           <Button variant="ghost" size="sm" onClick={() => setOpen(null)}>Back to the list</Button>
                         </div>
@@ -69,7 +71,7 @@ export function ToolsStep() {
               })}
             </ul>
           )}
-      {report && (
+      {report && ROWS[role].some(row => report.tools.some(tool => tool.id === row.id && !tool.installed)) && (
         <p className="mt-3 flex items-start gap-2 px-1 text-xs text-(--color-fg-subtle)">
           <Icon name="ShieldCheck" size="sm" className="mt-0.5 shrink-0" />
           “Add” shows the exact command first. Nothing runs until you agree.

@@ -15,7 +15,7 @@ interface NoticeProps {
 /** Something stands in the way: what it is, the next step, and the original words for whoever needs them. */
 export function Notice({ title, children, details, actions }: NoticeProps) {
   return (
-    <div role="alert" className="flex gap-3 rounded-lg bg-(--color-surface-hi) p-4">
+    <div role="alert" className="flex gap-3 rounded-lg bg-(--color-surface) p-4 ring-1 ring-(--color-border) ring-inset">
       <Icon name="CircleAlert" className="mt-0.5 shrink-0 text-(--color-danger)" />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
         <div>

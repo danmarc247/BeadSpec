@@ -24,6 +24,7 @@ export function ViewSwitcher() {
               variant="ghost"
               size="xs"
               onClick={() => setState(viewSelectionState(v.id))}
+              aria-current={activeView === v.id ? 'page' : undefined}
               className={[
                 'h-auto whitespace-nowrap border-0 px-2.5 py-1',
                 activeView === v.id

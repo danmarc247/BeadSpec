@@ -14,6 +14,7 @@ import { Dialog } from '../ui/Dialog'
 import { Field, TextInput } from '../ui/Field'
 import { Icon, type IconName } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
+import { useReturnFocus } from '../ui/useReturnFocus'
 import { hostProblem } from './address'
 import { cityProjects } from './cityProjects'
 import { Notice, Problem } from './Problem'
@@ -30,11 +31,21 @@ const SOURCES: Record<ProjectSource, { label: string; icon: IconName }> = {
 
 const showsSomething = (has: ProjectCapabilities) => has.has_beads || has.has_openspec || has.has_gas_city
 
+/** Start in the field to fill in, not on the Close button. */
+function focusField(event: Event) {
+  const field = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('input:not([type=radio])')
+  if (!field) return
+  event.preventDefault()
+  field.focus()
+}
+
 export function AddProjectDialog() {
   const open = useAddProject(state => state.open)
+  const { remember, giveBack } = useReturnFocus()
   return (
     <Dialog.Root open={open} onOpenChange={next => { if (!next) closeAddProject() }}>
-      <Dialog.Content size="wide" className="max-w-[38rem]" aria-describedby={undefined} data-tour="add-project">
+      <Dialog.Content size="wide" className="max-w-[38rem]" aria-describedby={undefined} data-tour="add-project"
+        onOpenAutoFocus={event => { remember(); focusField(event) }} onCloseAutoFocus={giveBack}>
         <AddProject />
       </Dialog.Content>
     </Dialog.Root>
@@ -239,7 +250,7 @@ function AddProject() {
 
         {found && !settingUp && (useful
           ? (
-            <section aria-label="Found" className="flex flex-col gap-3 rounded-lg bg-(--color-surface-hi) p-4">
+            <section aria-label="Found" className="flex flex-col gap-3 rounded-lg bg-(--color-surface) p-4 ring-1 ring-(--color-border) ring-inset">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p role="status" className="truncate text-sm font-medium text-(--color-fg)">{found.name} can be opened</p>
@@ -256,7 +267,7 @@ function AddProject() {
             </section>
           )
           : (
-            <section aria-label="Nothing found yet" className="flex flex-col items-start gap-3 rounded-lg bg-(--color-surface-hi) p-4">
+            <section aria-label="Nothing found yet" className="flex flex-col items-start gap-3 rounded-lg bg-(--color-surface) p-4 ring-1 ring-(--color-border) ring-inset">
               <div>
                 <h3 role="status" className="text-sm font-medium text-(--color-fg)">This folder has no work in it yet</h3>
                 <p className="mt-1 text-sm text-(--color-fg-muted)">BeadSpec looked in {found.name} for a work list from Beads and plans from OpenSpec. You can start a work list here, or choose another folder.</p>
@@ -286,8 +297,8 @@ function AddProject() {
         <Button onClick={closeAddProject}>Cancel</Button>
         {useful && found
           ? <Button type="submit" variant="primary" loading={opening} disabled={settingUp}>Open {found.name}</Button>
-          : source !== 'gascity' && (
-            <Button type={failed === 'look' ? 'button' : 'submit'} onClick={failed === 'look' ? test : undefined} variant={found ? 'secondary' : 'primary'} disabled={busy !== null || settingUp}>
+          : source !== 'gascity' && !settingUp && (
+            <Button type={failed === 'look' ? 'button' : 'submit'} onClick={failed === 'look' ? test : undefined} variant={found ? 'secondary' : 'primary'} disabled={busy !== null}>
               {failed === 'look' ? 'Test again' : failed || found ? 'Check again' : 'Check'}
             </Button>
           )}
@@ -322,7 +333,7 @@ function HostField({ id, value, error, onChange, onEnter, action }: HostFieldPro
         />
         {action}
       </div>
-      <datalist id={`${id}-known`}>{hosts.map(host => <option key={host} value={host} />)}</datalist>
+      <datalist id={`${id}-known`}>{hosts.map(host => <option key={host} value={host}>{host}</option>)}</datalist>
     </Field>
   )
 }
@@ -336,7 +347,7 @@ function LocalRigs({ name, chosen, onChoose }: { name: string; chosen: string | 
   const projects = cityProjects(data.cities)
   return projects.length > 0
     ? <ProjectChoices label="Rigs on this computer" name={name} projects={projects} chosen={chosen} onChoose={onChoose} />
-    : <p className="rounded-lg bg-(--color-surface-hi) p-4 text-sm text-(--color-fg-muted)">No Gas City was found on this computer. For a city on another computer, choose SSH and enter the folder of the city.</p>
+    : <p className="rounded-lg bg-(--color-surface) p-4 ring-1 ring-(--color-border) ring-inset text-sm text-(--color-fg-muted)">No Gas City was found on this computer. For a city on another computer, choose SSH and enter the folder of the city.</p>
 }
 
 /** Rigs of a city on another computer. */

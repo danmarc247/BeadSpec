@@ -32,6 +32,7 @@ export default defineConfig({
       {
         text: 'Features',
         items: [
+          { text: 'Projects & Environments', link: '/guide/features/projects' },
           { text: 'Views', link: '/guide/features/views' },
           { text: 'Task List', link: '/guide/features/task-list' },
           { text: 'Task Detail', link: '/guide/features/task-detail' },

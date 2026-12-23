@@ -18,13 +18,13 @@ export function Choice({ name, value, checked, onChoose, mark = true, className,
   return (
     <label
       className={cn(
-        'relative flex cursor-default items-center gap-3 rounded-lg px-4 py-3 text-sm text-(--color-fg) ring-1 ring-transparent ring-inset transition-colors duration-(--dur-1) motion-reduce:transition-none',
+        'relative flex cursor-default items-center gap-3 rounded-lg px-4 py-3 text-sm text-(--color-fg) ring-1 ring-inset transition-colors duration-(--dur-1) motion-reduce:transition-none',
         'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-accent-text)',
-        checked ? 'bg-(--color-accent-subtle) ring-(--color-accent-border)' : 'bg-(--color-surface-hi) hover:bg-(--color-surface-active)',
+        checked ? 'bg-(--color-accent-subtle) ring-(--color-accent-border)' : 'bg-(--color-surface) ring-(--color-border) hover:bg-(--color-surface-hi)',
         className,
       )}
     >
-      <input type="radio" name={name} value={value} checked={checked} onChange={() => onChoose(value)} className="sr-only" />
+      <input type="radio" name={name} value={value} checked={checked} onChange={() => onChoose(value)} className="pointer-events-none absolute inset-0 m-0 h-full w-full opacity-0" />
       {children}
       {mark && <RadioMark checked={checked} />}
     </label>

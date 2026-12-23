@@ -17,6 +17,9 @@ import { Icon } from '../../ui/Icon'
 import { StepPage } from '../StepPage'
 import { useSetup } from '../setupContext'
 
+/** So many projects fit on the page without scrolling. */
+const FEW = 5
+
 /** Everything that can be opened with one click, each folder once and the open one first. */
 function useKnownProjects(active: string | null) {
   const here = useQuery({ queryKey: ['look-here'], queryFn: () => unwrap(commands.lookAtEnvironment('')), staleTime: 30_000, retry: false })
@@ -42,6 +45,7 @@ export function ProjectStep() {
   const addToProjects = useAddToProjects()
   /** A choice counts until another project is open, for example from the dialog. */
   const [picked, setPicked] = useState<{ address: string; while: string | null } | null>(null)
+  const [showAll, setShowAll] = useState(false)
   const [opening, setOpening] = useState(false)
   const [failure, setFailure] = useState<{ name: string; details: string } | null>(null)
 
@@ -75,8 +79,11 @@ export function ProjectStep() {
         {error && <Notice title="BeadSpec could not look for projects" details={toProblem(error).detail} actions={<Button size="sm" onClick={lookAgain}>Try again</Button>}>You can still add a project yourself.</Notice>}
         {looking && projects.length === 0 && <p role="status" className="flex items-center gap-2 text-sm text-(--color-fg-muted)"><Icon name="LoaderCircle" className="animate-spin motion-reduce:animate-none" />Looking for projects on this computer…</p>}
         {projects.length > 0 && (
-          <div className="max-h-80 overflow-y-auto rounded-lg p-1 -m-1">
-            <ProjectChoices label="Projects" name="setup-project" projects={projects} chosen={chosen} onChoose={address => setPicked({ address, while: active })} />
+          <div className="flex flex-col items-start gap-2">
+            <div className="w-full">
+              <ProjectChoices label="Projects" name="setup-project" projects={showAll ? projects : projects.slice(0, FEW)} chosen={chosen} onChoose={address => setPicked({ address, while: active })} />
+            </div>
+            {!showAll && projects.length > FEW && <Button variant="ghost" onClick={() => setShowAll(true)}>Show all {projects.length} projects</Button>}
           </div>
         )}
         {!looking && !error && projects.length === 0 && (

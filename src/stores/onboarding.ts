@@ -6,6 +6,8 @@ import { MODULE_SETTINGS_STORAGE_KEY, type WorkspaceRole } from './moduleSetting
 
 interface OnboardingState {
   open: boolean
+  /** Whether it opened by itself. Then a key pressed by accident must not end it. */
+  unasked: boolean
   /** Whether the setup was ever shown. */
   started: boolean
   /** Id of the step it stopped at. */
@@ -17,7 +19,7 @@ interface OnboardingState {
 
 /** No paths, addresses or keys: only where the user stopped. */
 export const useOnboarding = create<OnboardingState>()(persist(
-  (): OnboardingState => ({ open: false, started: false, step: null, role: null, finished: false, skipped: false }),
+  (): OnboardingState => ({ open: false, unasked: false, started: false, step: null, role: null, finished: false, skipped: false }),
   {
     name: 'beadspec:onboarding',
     version: 1,
@@ -26,12 +28,9 @@ export const useOnboarding = create<OnboardingState>()(persist(
   },
 ))
 
-/** The first setup has no way back to an app that was never seen, so leaving it is called skipping. */
-export const isFirstSetup = ({ finished, skipped }: Pick<OnboardingState, 'finished' | 'skipped'>) => !finished && !skipped
-
 /** Opens at the step where it stopped, or from the start when it was finished. */
 export function openSetup() {
-  useOnboarding.setState(({ finished, step }) => ({ open: true, started: true, step: finished ? null : step }))
+  useOnboarding.setState(({ finished, step }) => ({ open: true, unasked: false, started: true, step: finished ? null : step }))
 }
 
 export const goToStep = (step: string) => useOnboarding.setState({ step })
@@ -63,6 +62,8 @@ async function wasUsedBefore(): Promise<boolean> {
 
 /** Call once when the app starts: opens the setup for new people, and goes on with one that was interrupted. */
 export async function offerSetup() {
-  const state = useOnboarding.getState()
-  if (state.started ? isFirstSetup(state) : !(await wasUsedBefore())) openSetup()
+  const { started, finished, skipped } = useOnboarding.getState()
+  if (started ? finished || skipped : await wasUsedBefore()) return
+  openSetup()
+  useOnboarding.setState({ unasked: true })
 }

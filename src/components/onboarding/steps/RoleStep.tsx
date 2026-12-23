@@ -52,11 +52,11 @@ export function RoleStep() {
               mark={false}
               onChoose={() => choose(option.role)}
               className={cn(
-                'flex-col items-stretch gap-0 rounded-xl bg-(--color-surface) p-2.5 hover:bg-(--color-surface-hi)',
+                'flex-col items-stretch gap-0 rounded-xl p-2.5',
                 role === option.role && 'bg-(--color-surface-hi) ring-2 ring-(--color-accent)',
               )}
             >
-              <span aria-hidden className="hidden h-36 rounded-md bg-(--color-bg) p-3 @compact:block [@media(max-height:560px)]:hidden">{option.picture}</span>
+              <span aria-hidden className="hidden h-36 rounded-md [@media(max-height:660px)]:h-30 bg-(--color-bg) p-3 @compact:block [@media(max-height:560px)]:hidden">{option.picture}</span>
               <span className="flex flex-1 gap-3 px-3 pt-4 pb-3">
                 <span className="flex-1">
                   <span className="block text-lg font-medium">{option.title}</span>

@@ -15,6 +15,10 @@ Toggle optional integrations on or off. Changes take effect immediately.
 
 Both are enabled by default. If the corresponding binary is not found, BeadSpec degrades gracefully — see [Integrations](/guide/integrations).
 
+## Setup
+
+**Run the setup** in **Modules & Workspace Mode** goes through your view, project, tools and parts again, one page each. If you left it early, the button says **Finish the setup** and goes on where you stopped. See [The first start](/guide/features/projects#the-first-start).
+
 ## Binary Paths
 
 Override the path BeadSpec uses to find each CLI tool. Leave blank to use auto-detection from `PATH`.
