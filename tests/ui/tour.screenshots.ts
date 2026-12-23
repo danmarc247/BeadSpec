@@ -54,6 +54,14 @@ const openSettings = async (page: Page, section?: string) => {
   }
 }
 
+const openCodingAgents = async (page: Page) => {
+  await loaded(page)
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('coding agents')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Coding agents' })).toBeVisible()
+}
+
 const openCityTab = async (page: Page, tab: string) => {
   await openView(page, 'Gas City')
   await openTab(page, tab)
@@ -811,6 +819,64 @@ const DIALOGS: Stop[] = [
       await openView(page, 'Progress')
       await page.getByRole('button', { name: 'Choose report format' }).click()
       await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: 'tracker-mapping',
+    query: { tracker: 'linear' },
+    prepare: async page => {
+      await openView(page, 'Linear')
+      await page.getByRole('button', { name: 'Read from Linear' }).click()
+      await page.getByRole('list', { name: 'Issues and beads' }).getByRole('button', { name: /HAR-42/ }).click()
+      await expect(page.getByRole('region', { name: 'This project' })).toBeVisible()
+    },
+  },
+  {
+    name: 'tracker-progress',
+    query: { tracker: 'jira' },
+    prepare: async page => {
+      await openView(page, 'Progress')
+      const widget = page.locator('[data-tour="progress-tracker"]')
+      await widget.getByRole('button', { name: 'Read from Jira' }).click()
+      await expect(widget.getByText('Only in Jira')).toBeVisible()
+      await widget.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    },
+  },
+  {
+    name: 'tracker-issue',
+    query: { tracker: 'linear' },
+    prepare: async page => {
+      await openIssue(page)
+      const card = page.getByRole('region', { name: 'Linear issue' })
+      await card.getByRole('button', { name: 'Read from Linear' }).click()
+      await expect(card.getByRole('row', { name: /^Title/ })).toBeVisible()
+      await card.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    },
+  },
+  {
+    name: 'tracker-setup',
+    query: { tracker: 'none', trackerState: 'no-token' },
+    prepare: async page => {
+      await openView(page, 'Progress')
+      await page.getByRole('button', { name: 'Choose a tracker' }).click()
+      await dialog(page).getByRole('radio', { name: 'Jira' }).check({ force: true })
+      await dialog(page).getByRole('button', { name: 'Continue' }).click()
+      await expect(dialog(page).getByLabel('Project key')).toBeVisible()
+    },
+  },
+  {
+    name: 'coding-agents',
+    prepare: async page => {
+      await openCodingAgents(page)
+      await expect(dialog(page).getByRole('listitem').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'coding-agents-install',
+    prepare: async page => {
+      await openCodingAgents(page)
+      await dialog(page).getByRole('button', { name: 'Install for Claude Code' }).click()
+      await expect(dialog(page).getByRole('region', { name: 'Set up Claude Code?' })).toBeVisible()
     },
   },
   {
