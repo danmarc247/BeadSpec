@@ -4,7 +4,7 @@ import { commands, unwrap } from '../../ipc'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useActiveProject } from '../../hooks/useProject'
 import { NoteText } from '../memory-browser/NoteText'
-import { keyWithoutGit } from '../memory-browser/parseMemoryKey'
+import { noteLabel } from '../memory-browser/notes'
 import { MemoryTrajectoryTab } from './MemoryTrajectoryTab'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -116,7 +116,7 @@ export function RufloMemoryPanel({ taskId, title, labels }: Props) {
                         className="h-auto w-full flex-col items-start gap-1 rounded-none border-0 px-4 py-3 text-left font-normal hover:bg-(--color-surface-hi)/20"
                       >
                         <span className="flex max-w-full items-center gap-2">
-                          <span className="truncate text-xs font-medium text-(--color-fg-muted)">{keyWithoutGit(hit.key)}</span>
+                          <span className="truncate text-xs font-medium text-(--color-fg-muted)">{noteLabel(hit.key)}</span>
                           {hit.namespace !== 'default' && <span className="shrink-0 text-2xs text-(--color-fg-subtle)">{hit.namespace}</span>}
                         </span>
                         {!isExpanded && <span className="whitespace-pre-wrap break-words text-xs text-(--color-fg-subtle)">{hit.preview}</span>}

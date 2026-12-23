@@ -15,8 +15,7 @@ const isInWindow = async (page: Page, locator: Locator) => {
 test('side panels reach from the top to the bottom of the window', async ({ page, openDemo }) => {
   await openDemo()
   await openView(page, 'Memory')
-  await page.getByRole('button', { name: /^branch:main \(/ }).click()
-  await page.getByRole('button', { name: /^branch:main,.*type:trajectory/ }).first().click()
+  await page.getByRole('list', { name: 'Notes' }).getByRole('button', { name: /^Work log/ }).first().click()
   const panel = page.getByRole('dialog')
   await expect.poll(() => box(panel)).toMatchObject({ y: 0, height: 800 })
   await page.keyboard.press('Escape')
@@ -27,12 +26,14 @@ test('side panels reach from the top to the bottom of the window', async ({ page
   await expect.poll(() => box(panel)).toMatchObject({ y: 0, height: 800 })
 })
 
-test('every memory namespace can be told apart', async ({ page, openDemo }) => {
+test('notes stand under the title of their issue, and fit a narrow window', async ({ page, openDemo }) => {
   await openDemo()
   await openView(page, 'Memory')
-  const names = page.getByRole('complementary').getByRole('button')
-  await expect(names.filter({ hasText: 'issue:harbor-9k2.2' }).first()).toBeVisible()
-  const cutOff = await names.evaluateAll(all => all.filter(name => name.scrollWidth > name.clientWidth).map(name => name.textContent))
+  const notes = page.getByRole('list', { name: 'Notes' })
+  await expect(notes.getByRole('heading', { name: 'Login redirect loops' })).toBeVisible()
+  await page.setViewportSize({ width: 520, height: 700 })
+  expect(await notes.evaluate(list => list.parentElement!.scrollWidth - list.parentElement!.clientWidth)).toBe(0)
+  const cutOff = await notes.getByRole('button').evaluateAll(all => all.filter(note => note.scrollWidth > note.clientWidth).map(note => note.textContent))
   expect(cutOff).toEqual([])
 })
 

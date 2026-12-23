@@ -213,9 +213,7 @@ describe('opening an issue', () => {
       hash: { view: 'memory' },
       handlers: { ruflo_version_probe: () => 'v3', ruflo_memory_list: () => [entry], ruflo_memory_text: () => 'Berths overlap' },
     })
-    await click(find('button', /^All \(1\)/))
-    await click(find('button', /^issue:harbor-0ws \(1\)/))
-    await click(find('main button', /^issue:.*type:note/))
+    await click(find('ul[aria-label=Notes] button', /^Note/))
     await click(find('button', 'Open issue'))
     expectOpen(app, SCHEDULER)
   })

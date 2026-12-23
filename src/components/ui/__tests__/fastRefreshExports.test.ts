@@ -8,7 +8,6 @@ function read(relativePath: string) {
 
 describe('Fast Refresh component boundaries', () => {
   it.each([
-    ['src/components/memory-browser/MemoryBrowser.tsx', 'buildNamespaceTree'],
     ['src/components/health/WorkerFindingsPanel.tsx', 'groupFindings'],
     ['src/components/ui/Toast.tsx', 'useToast'],
     ['src/components/ui/Toast.tsx', 'useToastStore'],

@@ -1,16 +1,25 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useActiveProject } from '../../hooks/useProject'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
+import { useTasks } from '../../hooks/useTasks'
+import { useViewFilters } from '../../hooks/useViewFilters'
 import { rufloMemoryDelete, rufloMemoryList, rufloMemoryStore } from '../../ipc'
 import type { MemoryEntry, NotesPlace } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
 import { isSshProject } from '../../lib/projectPath'
-import { buildNamespaceTree, notesIn } from './namespaceTree'
+import { cn } from '../../lib/cn'
+import { outcomeChipClass } from '../../lib/palettes'
+import { NoMatches } from '../filters/NoMatches'
+import { ViewFilterBar } from '../filters/ViewFilterBar'
+import { RawOutput } from '../health/RawOutput'
+import { VirtualList } from '../openspec/VirtualList'
+import { noteFilters, noteFiltersWithGit } from './noteFilters'
+import { groupNotes, notesIn, readNote, type NoteRow } from './notes'
 import { NoteText } from './NoteText'
 import { useGitViews } from '../../stores/moduleSettings'
-import { KEY_SEPARATOR, keyWithoutGit, parseMemoryKey } from './parseMemoryKey'
+import { KEY_SEPARATOR, keyParts, parseMemoryKey } from './parseMemoryKey'
 import { PanelHeader } from '../shared/PanelHeader'
 import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
@@ -23,7 +32,7 @@ import { useToast } from '../ui/useToast'
 
 const iconButtonClass = 'inline-flex h-7 w-7 items-center justify-center rounded-md border border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg)'
 
-const DESCRIPTION = 'Notes that agents saved with Ruflo, grouped by the parts of their keys'
+const DESCRIPTION = 'What agents noted down with Ruflo, by issue and plan'
 
 const listKey = (project: string, place: NotesPlace) => ['ruflo-memory', 'list', project, place]
 
@@ -33,7 +42,7 @@ function messageFromError(error: unknown, fallback: string) {
   return fallback
 }
 
-/** The newest notes to load. Building the tree of far more would be slow. */
+/** The newest notes to load. */
 const NOTES_LIMIT = 1000
 
 export function MemoryBrowser() {
@@ -53,14 +62,12 @@ export function MemoryBrowser() {
 
 function Notes({ project }: { project: string }) {
   const { state, setState } = useAppState()
+  const namespace = state.memoryNamespace ?? ''
   const [place, setPlace] = useState<NotesPlace>('project')
-  const [namespace, setNamespace] = useState(state.memoryNamespace ?? '')
-  const [selected, setSelected] = useState<MemoryEntry | null>(null)
+  const [selected, setSelected] = useState<NoteRow | null>(null)
   const [storeOpen, setStoreOpen] = useState(false)
-  useEffect(() => {
-    setNamespace(state.memoryNamespace ?? '')
-  }, [state.memoryNamespace])
   const gitViews = useGitViews()
+  const { allTasks } = useTasks()
   const unsupported = place === 'project' && isSshProject(project)
   const query = useQuery({
     queryKey: listKey(project, place),
@@ -68,23 +75,19 @@ function Notes({ project }: { project: string }) {
     enabled: !unsupported,
     retry: false,
   })
-  const entries = useMemo(() => query.data ?? [], [query.data])
-  // Hidden Git details leave the keys and the tree, not only the rows.
-  const shownKey = useCallback((entry: MemoryEntry) => gitViews ? entry.key : keyWithoutGit(entry.key), [gitViews])
-  const visible = useMemo(() => namespace
-    ? notesIn(entries, namespace, shownKey).sort((a, b) => (b.updated_at ?? 0) - (a.updated_at ?? 0))
-    : [], [entries, namespace, shownKey])
-
-  const selectNamespace = (ns: string) => {
-    setNamespace(ns)
-    setState({ memoryNamespace: ns || undefined })
-  }
+  const issueTitles = useMemo(() => new Map(allTasks.map(task => [task.id, task.title])), [allTasks])
+  const all = useMemo(() => (query.data ?? []).map(entry => readNote(entry, issueTitles, gitViews)), [query.data, issueTitles, gitViews])
+  // A link from an issue or a session shows only its notes.
+  const linked = useMemo(() => namespace ? notesIn(all, namespace, row => row.key) : all, [all, namespace])
+  const view = useViewFilters('memory', gitViews ? noteFiltersWithGit : noteFilters, linked)
+  const showAll = () => setState({ memoryNamespace: undefined })
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <PanelHeader
         title="Memory"
         description={DESCRIPTION} help="beadspec.memory"
+        filters={<PlaceChoice place={place} onChange={next => { setPlace(next); showAll() }} />}
         actions={(
           <>
             <IconButton label="Refresh memory" onClick={() => query.refetch()} disabled={unsupported} className={iconButtonClass}>
@@ -98,77 +101,69 @@ function Notes({ project }: { project: string }) {
           </>
         )}
       />
-      <div className="min-h-0 flex-1 grid grid-cols-[300px_1fr] overflow-hidden">
-        <aside className="flex min-h-0 flex-col border-r border-(--color-border) bg-(--color-bg) p-3">
-          <PlaceChoice place={place} onChange={next => { setPlace(next); selectNamespace('') }} />
-          <div className="mb-3 text-sm font-medium text-(--color-fg)">Namespaces</div>
-          <NamespaceTree keys={entries.map(shownKey)} selected={namespace} onSelect={selectNamespace} />
-          {entries.length === NOTES_LIMIT && (
-            <p className="mt-2 text-xs text-(--color-fg-subtle)">Shows the newest {NOTES_LIMIT} notes.</p>
-          )}
-        </aside>
-        <main className="min-w-0 overflow-hidden flex flex-col">
-          <div className="flex items-center justify-between border-b border-(--color-border) px-4 py-3">
-            <span className="text-sm text-(--color-fg-muted)">{namespace || 'All memory'}</span>
+      {namespace && (
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-(--color-border) px-5 py-2 text-sm">
+          <p className="min-w-0 truncate text-(--color-fg-muted)">Only notes about <span className="text-(--color-fg)">{linkText(namespace, issueTitles)}</span></p>
+          <Button variant="link" size="xs" onClick={showAll}>Show all notes</Button>
+        </div>
+      )}
+      {!unsupported && !query.error && <ViewFilterBar view={view} />}
+      <div className="min-h-0 flex-1">
+        {unsupported ? (
+          <EmptyState
+            icon={<Icon name="Database" size="lg" />}
+            title="Not available for SSH projects"
+            description="Ruflo keeps notes in the project folder, and BeadSpec cannot run Ruflo on another computer."
+          />
+        ) : query.error ? (
+          <ErrorState
+            title="Could not load memory"
+            description={messageFromError(query.error, 'Memory entries could not be loaded.')}
+            retry={() => query.refetch()}
+          />
+        ) : query.isLoading ? (
+          <div className="divide-y divide-(--color-border)">
+            <TaskRowSkeleton />
+            <TaskRowSkeleton />
+            <TaskRowSkeleton />
           </div>
-          <div className="flex-1 overflow-auto">
-            {unsupported ? (
-              <EmptyState
-                icon={<Icon name="Database" size="lg" />}
-                title="Not available for SSH projects"
-                description="Ruflo keeps notes in the project folder, and BeadSpec cannot run Ruflo on another computer."
-              />
-            ) : query.error ? (
-              <ErrorState
-                title="Could not load memory"
-                description={messageFromError(query.error, 'Memory entries could not be loaded.')}
-                retry={() => query.refetch()}
-              />
-            ) : query.isLoading ? (
-              <div className="divide-y divide-(--color-border)">
-                <TaskRowSkeleton />
-                <TaskRowSkeleton />
-                <TaskRowSkeleton />
-              </div>
-            ) : entries.length === 0 ? (
-              <EmptyState
-                icon={<Icon name="Inbox" size="lg" />}
-                title={place === 'project' ? 'No notes in this project' : 'No notes in your home folder'}
-                description={place === 'project'
-                  ? 'Notes appear here when an agent saves them with Ruflo, or when you store one.'
-                  : 'BeadSpec 0.3 and older kept notes there.'}
-              />
-            ) : !namespace ? (
-              <EmptyState
-                icon={<Icon name="Database" size="lg" />}
-                title="Select a namespace"
-                description="Choose a namespace from the sidebar to browse entries."
-              />
-            ) : visible.length === 0 ? (
-              <EmptyState
-                icon={<Icon name="Inbox" size="lg" />}
-                title="No entries"
-                description="This namespace has no memory entries yet."
-              />
-            ) : visible.map(entry => (
-              <Button key={`${entry.namespace} ${entry.key}`} variant="ghost" size="sm" onClick={() => setSelected(entry)} className="grid h-auto w-full grid-cols-[1fr_auto] gap-3 rounded-none border-0 border-b border-(--color-border) px-4 py-2 text-left hover:bg-(--color-surface)/50">
-                <span title={shownKey(entry)} className="truncate font-mono text-xs text-(--color-fg-muted)">{shownKey(entry)}</span>
-                <span className="text-xs text-(--color-fg-subtle)">{entry.updated_at ? formatAbsolute(entry.updated_at, { includeTime: true }) : ''}</span>
-              </Button>
-            ))}
-          </div>
-        </main>
+        ) : all.length === 0 ? (
+          <EmptyState
+            icon={<Icon name="Inbox" size="lg" />}
+            title={place === 'project' ? 'No notes in this project' : 'No notes in your home folder'}
+            description={place === 'project'
+              ? 'Notes appear here when an agent saves them with Ruflo, or when you store one.'
+              : 'BeadSpec 0.3 and older kept notes there.'}
+          />
+        ) : linked.length === 0 ? (
+          <EmptyState
+            icon={<Icon name="Inbox" size="lg" />}
+            title="Nothing noted about this yet"
+            description="The project has other notes."
+            action={<Button variant="secondary" size="sm" onClick={showAll}>Show all notes</Button>}
+          />
+        ) : view.rows.length === 0 ? <NoMatches view={view} /> : <NoteList rows={view.rows} onSelect={setSelected} />}
       </div>
-      {selected && <MemoryDrawer project={project} place={place} entry={selected} shownKey={shownKey(selected)} onClose={() => setSelected(null)} />}
+      {all.length === NOTES_LIMIT && (
+        <p className="shrink-0 border-t border-(--color-border) px-5 py-2 text-xs text-(--color-fg-subtle)">Shows the newest {NOTES_LIMIT} notes.</p>
+      )}
+      {selected && <MemoryDrawer project={project} place={place} note={selected} onClose={() => setSelected(null)} />}
       {storeOpen && <StoreDialog project={project} namespace={namespace} onClose={() => setStoreOpen(false)} />}
     </div>
   )
 }
 
+function linkText(namespace: string, issueTitles: ReadonlyMap<string, string>): string {
+  if (keyParts(namespace).length > 1) return namespace
+  const { issue, openspec, rest } = parseMemoryKey(namespace)
+  if (issue) return issueTitles.get(issue) ?? issue
+  return openspec ?? (rest.session ? `the session ${rest.session}` : namespace)
+}
+
 /** Older versions of BeadSpec kept every note in the home folder. */
 function PlaceChoice({ place, onChange }: { place: NotesPlace; onChange: (place: NotesPlace) => void }) {
   return (
-    <div role="group" aria-label="Notes from" className="mb-3 flex gap-1.5">
+    <div role="group" aria-label="Notes from" className="flex gap-1.5">
       {([['project', 'This project'], ['home', 'Home folder']] as const).map(([value, label]) => (
         <Button
           key={value}
@@ -185,25 +180,63 @@ function PlaceChoice({ place, onChange }: { place: NotesPlace; onChange: (place:
   )
 }
 
-function NamespaceTree({ keys, selected, onSelect }: { keys: string[]; selected: string; onSelect: (ns: string) => void }) {
-  const tree = buildNamespaceTree(keys)
+function NoteList({ rows, onSelect }: { rows: NoteRow[]; onSelect: (note: NoteRow) => void }) {
+  const items = useMemo(() => groupNotes(rows).flatMap(({ notes }): Array<{ heading: NoteRow } | { note: NoteRow; isLast: boolean }> => [
+    { heading: notes[0] },
+    ...notes.map((note, index) => ({ note, isLast: index === notes.length - 1 })),
+  ]), [rows])
   return (
-    <div className="min-h-0 space-y-1 overflow-auto">
-      <Button variant="ghost" size="xs" onClick={() => onSelect('')} className={`h-auto w-full justify-start px-2 py-1 text-left ${selected === '' ? 'bg-(--color-surface-hi) text-(--color-fg)' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>All ({keys.length})</Button>
-      {tree.map(({ path, name, depth, count }) => (
-        <Button key={path} variant="ghost" size="xs" title={path} onClick={() => onSelect(path)} style={{ paddingLeft: `${0.5 + depth * 0.75}rem` }} className={`h-auto w-full justify-start pr-2 py-1 text-left font-mono text-2xs ${selected === path ? 'bg-(--color-accent-subtle) font-medium text-(--color-fg)' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>
-          <span className="truncate">{name}</span> <span className="shrink-0 text-(--color-fg-subtle)">({count})</span>
-        </Button>
-      ))}
+    <VirtualList
+      count={items.length}
+      label="Notes"
+      className="h-full"
+      itemClassName="px-5"
+      estimate={index => 'heading' in items[index] ? 52 : 40}
+      itemKey={index => {
+        const item = items[index]
+        return 'heading' in item ? `about ${item.heading.about}` : `${item.note.entry.namespace} ${item.note.entry.key}`
+      }}
+      render={index => {
+        const item = items[index]
+        return 'heading' in item
+          ? <GroupHeading note={item.heading} />
+          : <NoteButton note={item.note} isLast={item.isLast} onSelect={onSelect} />
+      }}
+    />
+  )
+}
+
+function GroupHeading({ note }: { note: NoteRow }) {
+  return (
+    <div className="mx-auto flex max-w-3xl items-baseline gap-3 px-3 pt-4 pb-2">
+      <h3 className="min-w-0 truncate text-sm font-medium text-(--color-fg)">{note.subject ?? 'Other notes'}</h3>
+      {note.issue && note.issue !== note.subject && <span className="shrink-0 font-mono text-xs text-(--color-fg-subtle)">{note.issue}</span>}
+      {!note.issue && note.plan && <span className="shrink-0 text-xs text-(--color-fg-subtle)">Plan</span>}
     </div>
   )
 }
 
-function MemoryDrawer({ project, place, entry, shownKey, onClose }: { project: string; place: NotesPlace; entry: MemoryEntry; shownKey: string; onClose: () => void }) {
+function NoteButton({ note, isLast, onSelect }: { note: NoteRow; isLast: boolean; onSelect: (note: NoteRow) => void }) {
+  const where = [note.project, note.branch].filter(Boolean).join(' / ')
+  return (
+    <div className={cn('mx-auto max-w-3xl', !isLast && 'border-b border-(--color-border)')}>
+      <Button variant="ghost" onClick={() => onSelect(note)} className="h-auto min-h-10 w-full justify-start gap-3 border-0 px-3 py-2 text-left font-normal">
+        <span className="min-w-0 truncate text-sm text-(--color-fg)">{note.title}</span>
+        {note.outcome && <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-2xs', outcomeChipClass(note.outcome))}>{note.outcome}</span>}
+        <span className="ml-auto flex min-w-0 shrink-0 gap-4 text-xs text-(--color-fg-muted)">
+          {where && <span className="max-w-48 truncate">{where}</span>}
+          <span className="tabular-nums">{note.at === null ? 'No date' : formatAbsolute(note.at, { includeTime: true })}</span>
+        </span>
+      </Button>
+    </div>
+  )
+}
+
+function MemoryDrawer({ project, place, note, onClose }: { project: string; place: NotesPlace; note: NoteRow; onClose: () => void }) {
+  const { entry } = note
   const { openTask } = useOpenTask()
   const queryClient = useQueryClient()
   const { toast } = useToast()
-  const facets = parseMemoryKey(shownKey)
   const list = listKey(project, place)
   const remove = useMutation({
     mutationFn: () => rufloMemoryDelete(project, place, entry),
@@ -226,25 +259,37 @@ function MemoryDrawer({ project, place, entry, shownKey, onClose }: { project: s
       queryClient.invalidateQueries({ queryKey: ['ruflo-memory'] })
     },
   })
+  const facts: Array<[string, string | undefined]> = [
+    ['Issue', note.issue],
+    ['Plan', note.plan],
+    ['Project', note.project],
+    ['Branch', note.branch],
+    ['Outcome', note.outcome],
+    ['Saved', note.at === null ? 'No date' : formatAbsolute(note.at, { includeTime: true })],
+  ]
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose() }}>
-      <Dialog.Content className="left-auto right-0 top-0 h-full max-h-none w-96 max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-4">
-        <Dialog.Header className="sr-only">Memory entry details</Dialog.Header>
-        <Button variant="ghost" size="xs" onClick={onClose} className="-ml-2 mb-4 h-auto self-start border-0 text-(--color-fg-subtle) hover:text-(--color-fg-muted)">Close</Button>
-        <div className="break-all font-mono text-xs text-(--color-fg-muted)">{shownKey}</div>
-        <div className="mt-3 flex flex-wrap gap-1">
-          {Object.entries(facets).filter(([k]) => !['raw', 'rest'].includes(k)).map(([k, v]) => v != null && (
-            <span key={k} className="rounded bg-(--color-surface-hi) px-1.5 py-0.5 text-2xs text-(--color-fg-muted)">{k}: {String(v)}</span>
+      <Dialog.Content
+        aria-describedby={undefined}
+        onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus() }}
+        className="left-auto right-0 top-0 h-full max-h-none w-[28rem] max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-5"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <Dialog.Header className="min-w-0 border-0 p-0"><h2 className="[overflow-wrap:anywhere]">{note.title}</h2></Dialog.Header>
+          <IconButton label="Close" onClick={onClose}><Icon name="X" size="sm" /></IconButton>
+        </div>
+        {note.subject && <p className="mt-1 text-sm text-(--color-fg-muted) [overflow-wrap:anywhere]">{note.subject}</p>}
+        <NoteText note={entry} place={place} className="mt-4 whitespace-pre-wrap font-sans text-sm leading-6 text-(--color-fg) select-text [overflow-wrap:anywhere]" />
+        <dl className="mt-5 divide-y divide-(--color-border) rounded-lg bg-(--color-surface) px-4 text-sm">
+          {facts.map(([name, value]) => value && (
+            <div key={name} className="flex justify-between gap-6 py-2.5">
+              <dt className="shrink-0 text-(--color-fg-muted)">{name}</dt>
+              <dd className="min-w-0 text-right text-(--color-fg) [overflow-wrap:anywhere]">{value}</dd>
+            </div>
           ))}
-          {entry.namespace !== 'default' && (
-            <span className="rounded bg-(--color-surface-hi) px-1.5 py-0.5 text-2xs text-(--color-fg-muted)">namespace: {entry.namespace}</span>
-          )}
-        </div>
-        <div className="mt-4">
-          <NoteText note={entry} place={place} className="whitespace-pre-wrap break-words font-sans text-sm text-(--color-fg-muted) select-text" />
-        </div>
-        <div className="mt-4 flex gap-2">
-          {facets.issue && <Button variant="primary" size="xs" onClick={() => openTask(facets.issue!)}>Open issue</Button>}
+        </dl>
+        <div className="mt-4 flex items-center justify-between gap-2">
+          {note.issue ? <Button variant="primary" onClick={() => openTask(note.issue!)}>Open issue</Button> : <span />}
           <IconButton
             label="Delete entry"
             onClick={() => remove.mutate()}
@@ -254,6 +299,7 @@ function MemoryDrawer({ project, place, entry, shownKey, onClose }: { project: s
             <Icon name="Trash2" size="sm" />
           </IconButton>
         </div>
+        <RawOutput>{`Key: ${note.key}\nNamespace: ${entry.namespace}`}</RawOutput>
       </Dialog.Content>
     </Dialog.Root>
   )

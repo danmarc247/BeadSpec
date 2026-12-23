@@ -203,11 +203,17 @@ export const OUTCOME_PALETTE: Record<string, PaletteClassSet> = {
   complete: TONE_CLASSES.success,
   done:     TONE_CLASSES.success,
   success:  TONE_CLASSES.success,
+  pass:     TONE_CLASSES.success,
   paused:   TONE_CLASSES.neutral,
   blocked:  TONE_CLASSES.warning,
   failed:   TONE_CLASSES.danger,
   error:    TONE_CLASSES.danger,
   unknown:  TONE_CLASSES.neutral,
+}
+
+export function outcomeChipClass(outcome?: string) {
+  const palette = OUTCOME_PALETTE[outcome ?? 'unknown'] ?? OUTCOME_PALETTE.unknown
+  return `${palette.bg} ${palette.text} ${palette.border}`
 }
 
 export const LABEL_CHIP_PALETTE: PaletteClassSet = {

@@ -15,14 +15,16 @@ const ruflo = (notes: { project?: MemoryEntry[]; home?: MemoryEntry[] }, handler
   ruflo_memory_text: ({ key }) => `Text of ${String(key)}`,
   ...handlers,
 })
-const open = (handlers: Handlers, project = PROJECT) => renderApp({
-  hash: { view: 'memory' },
+const open = (handlers: Handlers, project = PROJECT, memoryNamespace?: string) => renderApp({
+  hash: { view: 'memory', memoryNamespace },
   project,
   handlers: {
     connect_project: () => ({ project_path: project, project_id: 'p1', name: 'harbor', prefix: 'harbor', compatible: true, schema_message: '' }),
     ...handlers,
   },
 })
+const noteButtons = () => [...document.querySelectorAll<HTMLButtonElement>('ul[aria-label=Notes] button')]
+const headings = () => [...document.querySelectorAll('ul[aria-label=Notes] h3')].map(heading => heading.textContent)
 const argsOf = (app: Awaited<ReturnType<typeof open>>, command: string) =>
   app.calls.filter(call => call.command === command).map(call => call.args)
 
@@ -30,24 +32,68 @@ describe('Memory', () => {
   it('lists the notes of the open project with their date, and no made-up score or preview', async () => {
     const app = await open(ruflo({ project: [note('type:note,ts:1'), note('type:note|ts:2')] }))
     expect(argsOf(app, 'ruflo_memory_list')).toEqual([{ projectPath: PROJECT, place: 'project', limit: 1000 }])
-    await click(find('button', /^type:note \(2\)/))
-    expect(find('main button', /^type:note,ts:1/).textContent).toMatch(/2026/)
-    expect(text()).not.toMatch(/0\.00|no ts/)
+    expect(noteButtons()).toHaveLength(2)
+    expect(noteButtons()[0].textContent).toMatch(/^Note.*2026/)
+    expect(text()).not.toMatch(/0\.00|no ts|type:note/)
+  })
+
+  it('puts the notes of an issue under its title', async () => {
+    const [first, second] = HARBOR.tasks
+    await open(ruflo({ project: [
+      note(`branch:main|repo:harbor|issue:${first.id}|type:trajectory|outcome:done|ts:1`),
+      note(`issue:${second.id},type:decision`),
+      note(`issue:${first.id},type:decision`),
+    ] }))
+    expect(headings()).toEqual([first.title, second.title])
+    expect(noteButtons()[0].textContent).toMatch(/^Work logdoneharbor \/ main/)
+    await click(noteButtons()[0])
+    await click(find('button', 'Open issue'))
+    expect(JSON.parse(decodeURIComponent(window.location.hash.slice(1))).taskId).toBe(first.id)
+  })
+
+  it('names a plan in words, and other notes as such', async () => {
+    await open(ruflo({ project: [note('openspec:add-berth-reservations,type:review'), note('auto-17')] }))
+    expect(headings()).toEqual(['Add berth reservations', 'Other notes'])
+  })
+
+  it('searches titles and keys, and says when nothing matches', async () => {
+    await open(ruflo({ project: [note(`issue:${HARBOR.tasks[0].id},type:decision`), note('type:note,topic:caching')] }))
+    const search = document.querySelector<HTMLInputElement>('[aria-label="Search notes"]')!
+    await type(search, HARBOR.tasks[0].title.slice(0, 12))
+    expect(noteButtons()).toHaveLength(1)
+    await type(search, 'topic:caching')
+    expect(noteButtons()[0].textContent).toMatch(/^Note: topic caching/)
+    await type(search, 'xyzzy')
+    expect(text()).toContain('Nothing matches these filters')
+  })
+
+  it('shows only the notes of the issue that led here, until all are asked for', async () => {
+    const { id, title } = HARBOR.tasks[0]
+    await open(ruflo({ project: [note(`branch:main,issue:${id},type:decision`), note('type:note')] }), PROJECT, `issue:${id}`)
+    expect(text()).toContain(`Only notes about ${title}`)
+    expect(noteButtons()).toHaveLength(1)
+    await click(find('button', 'Show all notes'))
+    expect(noteButtons()).toHaveLength(2)
+    await closeApp()
+
+    await open(ruflo({ project: [note('type:note')] }), PROJECT, 'session:s1')
+    expect(text()).toContain('Nothing noted about this yet')
   })
 
   it('loads the text when a note is opened, from the namespace of the note', async () => {
     const app = await open(ruflo({ project: [note('type:note,ts:1', { namespace: 'patterns' })] }))
-    await click(find('button', /^type:note \(1\)/))
     expect(argsOf(app, 'ruflo_memory_text')).toEqual([])
-    await click(find('main button', /^type:note,ts:1/))
+    await click(noteButtons()[0])
     expect(find('[role=dialog] pre', 'Text of type:note,ts:1')).toBeTruthy()
+    const raw = document.querySelector<HTMLDetailsElement>('[role=dialog] details')!
+    expect(raw.open).toBe(false)
+    expect(raw.textContent).toContain('Key: type:note,ts:1\nNamespace: patterns')
     expect(argsOf(app, 'ruflo_memory_text')).toEqual([{ projectPath: PROJECT, place: 'project', key: 'type:note,ts:1', namespace: 'patterns' }])
   })
 
   it('says why a text or a list could not be loaded', async () => {
     await open(ruflo({ project: [note('type:note')] }, { ruflo_memory_text: () => { throw 'Ruflo failed: Key not found: type:note' } }))
-    await click(find('button', /^type:note \(1\)/))
-    await click(find('main button', /^type:note/))
+    await click(noteButtons()[0])
     expect(find('[role=alert]', /Key not found/)).toBeTruthy()
     await closeApp()
 
@@ -62,17 +108,15 @@ describe('Memory', () => {
     await click(find('button', 'Home folder'))
     expect(find('button', 'Home folder').getAttribute('aria-pressed')).toBe('true')
     expect(document.querySelector('[aria-label="Store memory entry"]')).toBeNull()
-    await click(find('button', /^branch:main \(1\)/))
-    await click(find('main button', /^branch:main\|/))
+    await click(noteButtons()[0])
     await click(find('button', 'Delete entry'))
     expect(argsOf(app, 'ruflo_memory_delete')).toEqual([{ projectPath: PROJECT, place: 'home', key: old.key, namespace: 'default' }])
     // It leaves the list before Ruflo has answered.
-    expect(find('button', 'All (0)')).toBeTruthy()
+    expect(text()).toContain('No notes in your home folder')
   })
 
   it('stores a note in the project with a key that Ruflo accepts', async () => {
-    const app = await open(ruflo({ project: [note('branch:main|type:note')] }, { ruflo_memory_store: () => null }))
-    await click(find('button', /^branch:main \(1\)/))
+    const app = await open(ruflo({ project: [note('branch:main|type:note')] }, { ruflo_memory_store: () => null }), PROJECT, 'branch:main')
     await click(find('button', 'Store memory entry'))
     const key = document.querySelector<HTMLInputElement>('#memory-key')!
     expect(key.value).toBe('branch:main,')
@@ -99,7 +143,7 @@ describe('Memory', () => {
     expect(text()).toContain('Not available for SSH projects')
     expect(argsOf(app, 'ruflo_memory_list')).toEqual([])
     await click(find('button', 'Home folder'))
-    expect(find('button', /^type:note \(1\)/)).toBeTruthy()
+    expect(noteButtons()).toHaveLength(1)
   })
 
   it('looks for the Ruflo inside WSL for a WSL project', async () => {
@@ -130,7 +174,7 @@ describe('the notes of an issue', () => {
     expect(argsOf(app, 'ruflo_memory_search')[0].projectPath).toBe(PROJECT)
     expect(text()).toContain('Used an...')
     expect(text()).not.toContain('auto-1')
-    await click(find('button', /^type:decision/))
+    await click(find('button', /^Decision/))
     expect(text()).toContain('Text of branch:main,type:decision')
   })
 

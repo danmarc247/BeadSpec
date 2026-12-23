@@ -6,7 +6,7 @@ Agents can save notes with [Ruflo](https://github.com/ruvnet/ruflo), a separate 
 
 ## The Memory view
 
-The list on the left groups the notes by the parts of their keys, such as `branch:main` or `type:decision`. Choose a part to see the notes below it, and a note to read its text. From there you can delete the note or open its issue.
+The list shows the notes of each issue and each plan under its title, with the kind of note, the project, the branch and the date. Search and filter it by kind, by what a note is about, by date or by branch. Select a note to read its text. From there you can open its issue or delete the note. The key that Ruflo uses is under **Technical details**, and the search finds it too.
 
 Select **+** to store a note yourself. Separate the parts of its key with commas, for example `type:decision,issue:harbor-1`. Ruflo refuses some characters in a key, such as `|`. BeadSpec still reads older notes that have it.
 

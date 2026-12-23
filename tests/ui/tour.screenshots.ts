@@ -357,8 +357,7 @@ const VIEWS: Stop[] = [
     name: 'memory',
     prepare: async page => {
       await openView(page, 'Memory')
-      await page.getByRole('button', { name: /^branch:main \(/ }).click()
-      await expect(page.getByRole('button', { name: /^branch:main,.*type:trajectory/ }).first()).toBeVisible()
+      await expect(page.getByRole('list', { name: 'Notes' }).getByRole('button', { name: /^Work log/ }).first()).toBeVisible()
     },
   },
   {
@@ -366,8 +365,7 @@ const VIEWS: Stop[] = [
     prepare: async page => {
       await openView(page, 'Memory')
       await page.getByRole('button', { name: 'Home folder' }).click()
-      await page.getByRole('button', { name: /^branch:main \(/ }).click()
-      await page.getByRole('main').getByRole('button', { name: /type:validate-history/ }).first().click()
+      await page.getByRole('list', { name: 'Notes' }).getByRole('button', { name: /^Check of the plan/ }).first().click()
       await expect(dialog(page).getByText('"valid":true')).toBeVisible()
     },
   },
@@ -385,8 +383,7 @@ const VIEWS: Stop[] = [
     name: 'memory-entry',
     prepare: async page => {
       await openView(page, 'Memory')
-      await page.getByRole('button', { name: /^branch:main \(/ }).click()
-      await page.getByRole('button', { name: /type:trajectory/ }).last().click()
+      await page.getByRole('list', { name: 'Notes' }).getByRole('button', { name: /^Work log/ }).last().click()
       await expect(dialog(page).getByText('Outcome: tests pass.')).toBeVisible()
     },
   },

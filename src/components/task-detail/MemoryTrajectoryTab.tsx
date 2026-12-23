@@ -3,15 +3,10 @@ import { useQuery } from '@tanstack/react-query'
 import { rufloMemoryList } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
 import { formatRelative } from '../../lib/format/date'
-import { OUTCOME_PALETTE } from '../../lib/palettes'
+import { outcomeChipClass } from '../../lib/palettes'
 import { NoteText } from '../memory-browser/NoteText'
 import { parseMemoryKey } from '../memory-browser/parseMemoryKey'
 import { Button } from '../ui/Button'
-
-export function outcomeChipClass(outcome?: string) {
-  const palette = OUTCOME_PALETTE[outcome ?? 'unknown'] ?? OUTCOME_PALETTE.unknown
-  return `${palette.bg} ${palette.text} ${palette.border}`
-}
 
 /** What agents noted about their work on one issue. */
 export function MemoryTrajectoryTab({ taskId }: { taskId: string }) {
