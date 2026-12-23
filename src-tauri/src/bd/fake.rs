@@ -26,7 +26,7 @@ impl FakeBd {
         fake.answer("config-events-journal", &json!({"value": "false"}));
         fake.answer("config-dolt.auto-commit", &json!({"value": "on"}));
         fake.answer("commit", &json!({"branch": "main", "commit": "c1"}));
-        fake.answer("query", &json!([]));
+        fake.answer("count", &json!({"count": 0}));
         fake.answer("list", &json!([]));
         fake
     }

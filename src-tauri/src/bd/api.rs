@@ -1,9 +1,14 @@
 //! Workspace-owned Beads transport. Never retries a dispatched mutation.
+#[path = "api/journal.rs"]
+mod journal;
 #[path = "api/policy.rs"]
 mod policy;
+#[path = "api/store.rs"]
+mod store;
 
 use super::runner::find_bd;
 use crate::ssh::SshWorkspace;
+pub(crate) use journal::JournalCursor;
 use policy::{commit_policy_requires_cli, supported_version};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -14,6 +19,7 @@ use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
+use store::{effect_of, Effect, SnapshotStore};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, RwLock};
@@ -96,6 +102,7 @@ struct Inner {
     enable_gate: Mutex<()>,
     closed: AtomicBool,
     status: RwLock<ProjectBackendStatus>,
+    store: Arc<SnapshotStore>,
 }
 #[derive(Clone)]
 pub struct BeadsDataSource {
@@ -189,18 +196,6 @@ fn field<'a>(value: &'a Value, key: &str) -> &'a str {
     value.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
-/// Beads 1.3.0 and 1.4.1 put `dependencies` in each list row and leave it out for issues
-/// without any. A version that drops the field still counts its edges, which gives it away.
-fn edges_missing_from_rows(issues: &[Value]) -> bool {
-    let counts = |row: &Value, key: &str| row.get(key).and_then(Value::as_i64).unwrap_or(0) > 0;
-    !issues.iter().any(|row| row.get("dependencies").is_some())
-        && issues.iter().any(|row| {
-            !field(row, "parent").is_empty()
-                || counts(row, "dependency_count")
-                || counts(row, "dependent_count")
-        })
-}
-
 fn uses_owned_server(context: &Value) -> bool {
     field(context, "backend") != "http" && field(context, "dolt_mode") != "embedded"
 }
@@ -274,6 +269,7 @@ impl BeadsDataSource {
             .await?;
         }
         let is_remote = remote.is_some();
+        let store = SnapshotStore::for_workspace(gate_key.clone(), field(&context, "database"));
         let client = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
@@ -325,6 +321,7 @@ impl BeadsDataSource {
                         Some("Embedded projects use native Beads commands".into())
                     },
                 }),
+                store,
             }),
         };
         if http {
@@ -403,6 +400,7 @@ impl BeadsDataSource {
         if self.inner.closed.load(Ordering::Acquire) {
             return Err("Project is disconnected".into());
         }
+        let _write = self.inner.store.writing(effect_of(args));
         let _guard = if self.is_http() {
             None
         } else {
@@ -589,81 +587,22 @@ impl BeadsDataSource {
             .await
             .map_err(|e| format!("Beads request failed; mutation outcome may be uncertain: {e}"))
     }
-    async fn json_response(response: reqwest::Response) -> Result<Value, String> {
+    async fn success_text(response: reqwest::Response) -> Result<String, String> {
         let status = response.status();
         let text = response.text().await.map_err(|e| e.to_string())?;
-        let value = parse_json(&text)?;
         if status.is_success() {
-            Ok(value)
+            Ok(text)
         } else {
-            Err(problem_message(status.as_u16(), &value))
+            Err(problem_message(status.as_u16(), &parse_json(&text)?))
         }
+    }
+    async fn json_response(response: reqwest::Response) -> Result<Value, String> {
+        parse_json(&Self::success_text(response).await?)
     }
     async fn get_json(&self, path: &str, query: &[(&str, String)]) -> Result<Value, String> {
         Self::json_response(self.request("GET", path, query, None).await?).await
     }
 
-    async fn list_cli_issues(&self, label: Option<&str>) -> Result<Vec<Value>, String> {
-        let mut args = vec![
-            "list",
-            "--json",
-            "--all",
-            "--limit",
-            "0",
-            "--include-templates",
-            "--include-gates",
-            "--include-infra",
-        ];
-        if let Some(label) = label {
-            args.extend(["--label", label]);
-        }
-        rows(parse_json(&self.run_cli(&args).await?)?)
-    }
-
-    pub(crate) async fn issues_for_change(&self, slug: &str) -> Result<Vec<Value>, String> {
-        // Keep per-card OpenSpec lookups from repeatedly transferring the entire remote ledger.
-        if self.inner.remote.is_some() {
-            return self
-                .list_cli_issues(Some(&format!("openspec:{slug}")))
-                .await;
-        }
-        self.list_issues().await
-    }
-
-    pub async fn list_issues(&self) -> Result<Vec<Value>, String> {
-        if !self.is_http() || !self.has_capability("issues.list").await {
-            return self.list_cli_issues(None).await;
-        }
-        let mut result = Vec::new();
-        let mut cursor = String::new();
-        loop {
-            let mut query = vec![
-                ("all", "true".into()),
-                ("include_templates", "true".into()),
-                ("include_gates", "true".into()),
-                ("include_infra", "true".into()),
-                ("include_ephemeral", "true".into()),
-                ("limit", "0".into()),
-            ];
-            if !cursor.is_empty() {
-                query.push(("cursor", cursor.clone()));
-            }
-            let page = self.get_json("/issues", &query).await?;
-            result.extend(rows(page.clone())?);
-            if !page
-                .get("has_more")
-                .and_then(Value::as_bool)
-                .unwrap_or(false)
-            {
-                return Ok(result);
-            }
-            let next = field(&page, "next_cursor");
-            if next.is_empty() || next == cursor {
-                return Err("Beads returned an invalid paging cursor".into());
-            }
-            cursor = next.into();
-        }
-    }
     pub async fn get_issue(&self, id: &str) -> Result<Value, String> {
         if !self.is_http() || !self.has_capability("issues.get").await {
             let value = parse_json(
@@ -723,23 +662,6 @@ impl BeadsDataSource {
             ))
         });
         Ok(result)
-    }
-    /// Every issue and every edge. List rows carry their own outbound edges, so this is
-    /// one read; asking `bd dep list` instead takes one slow command per 100 issues.
-    pub async fn issues_with_edges(&self) -> Result<(Vec<Value>, Vec<Value>), String> {
-        let issues = self.list_issues().await?;
-        let edges = if edges_missing_from_rows(&issues) {
-            let ids: Vec<_> = issues.iter().map(|row| field(row, "id").into()).collect();
-            self.dependencies(&ids).await?
-        } else {
-            issues
-                .iter()
-                .filter_map(|row| row.get("dependencies")?.as_array())
-                .flatten()
-                .cloned()
-                .collect()
-        };
-        Ok((issues, edges))
     }
     pub async fn ready(&self, epic: Option<&str>) -> Result<Vec<Value>, String> {
         if self.is_http() && self.has_capability("ready.list").await {
@@ -803,6 +725,7 @@ impl BeadsDataSource {
                 object.entry("actor").or_insert(json!(self.actor()));
             }
         }
+        let _write = self.inner.store.writing(Effect::Journaled);
         // No retry/fallback past this dispatch boundary: a lost response may have committed.
         let response = self.request(method, path, &[], Some(&body)).await?;
         let status = response.status();
@@ -1004,7 +927,9 @@ impl BeadsDataSource {
         .map_err(|_| "Beads HTTP server did not become ready within 30 seconds".to_string())?
     }
     pub async fn stop(&self) {
-        self.inner.closed.store(true, Ordering::Release);
+        if !self.inner.closed.swap(true, Ordering::AcqRel) {
+            self.inner.store.close();
+        }
         let _lifecycle = self.inner.lifecycle.lock().await;
         self.stop_server_locked().await;
     }
@@ -1175,6 +1100,7 @@ esac
                     historical_coverage: HISTORY_COVERAGE.into(),
                     reason: None,
                 }),
+                store: Default::default(),
             }),
         };
         let detail = crate::commands::read::load_task_detail(&source, "B-task")

@@ -7,7 +7,7 @@ use tauri::State;
 
 // ── Data types ────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct Task {
     pub id: String,
     pub title: String,
@@ -190,12 +190,8 @@ pub async fn list_tasks(
         .get(&project_path)
         .await
         .map_err(|_| not_connected(&project_path))?;
-    let tasks = source
-        .list_issues()
-        .await?
-        .iter()
-        .map(task_from_issue)
-        .collect();
+    let snapshot = source.snapshot().await?;
+    let tasks = snapshot.rows().map(|row| row.task.clone()).collect();
     Ok(filter_tasks(
         tasks,
         filters,
@@ -294,19 +290,16 @@ fn fuzzy_match(haystack: &str, needle: &str) -> bool {
     true
 }
 
-fn search_issue_values(issues: &[Value], query: &str) -> Vec<SearchResult> {
+fn best_matches<'a>(tasks: impl Iterator<Item = &'a Task>, query: &str) -> Vec<SearchResult> {
     if query.trim().is_empty() {
         return Vec::new();
     }
     let q = query.to_lowercase();
-    let mut results: Vec<_> = issues
-        .iter()
-        .filter(|v| v["status"] != "deleted")
-        .filter_map(|issue| {
-            let id = string_field(issue, "id");
-            let title = string_field(issue, "title");
-            let id_lower = id.to_lowercase();
-            let title_lower = title.to_lowercase();
+    let mut results: Vec<_> = tasks
+        .filter(|task| task.status != "deleted")
+        .filter_map(|task| {
+            let id_lower = task.id.to_lowercase();
+            let title_lower = task.title.to_lowercase();
             let score = if id_lower == q || title_lower == q {
                 100
             } else if id_lower.starts_with(&q) || title_lower.starts_with(&q) {
@@ -319,9 +312,9 @@ fn search_issue_values(issues: &[Value], query: &str) -> Vec<SearchResult> {
                 return None;
             };
             Some(SearchResult {
-                id,
-                title,
-                status: string_field(issue, "status"),
+                id: task.id.clone(),
+                title: task.title.clone(),
+                status: task.status.clone(),
                 score,
             })
         })
@@ -345,7 +338,8 @@ pub async fn search_tasks(
         .get(&project_path)
         .await
         .map_err(|_| not_connected(&project_path))?;
-    Ok(search_issue_values(&source.list_issues().await?, &query))
+    let snapshot = source.snapshot().await?;
+    Ok(best_matches(snapshot.rows().map(|row| &row.task), &query))
 }
 
 fn value_text(value: &Value) -> Option<String> {
@@ -644,13 +638,14 @@ mod tests {
             json!({"id":"B-sub","title":"A needle here","status":"open"}),
             json!({"id":"B-fuzzy","title":"n e e d l e","status":"open"}),
         ]);
-        let results = search_issue_values(&issues, "needle");
+        let tasks: Vec<_> = issues.iter().map(task_from_issue).collect();
+        let results = best_matches(tasks.iter(), "needle");
         assert_eq!(
             results.iter().map(|r| r.score).collect::<Vec<_>>(),
             [100, 80, 60, 40]
         );
         assert_eq!(results[0].status, "closed");
-        assert!(search_issue_values(&issues, "  ").is_empty());
+        assert!(best_matches(tasks.iter(), "  ").is_empty());
     }
 
     #[test]

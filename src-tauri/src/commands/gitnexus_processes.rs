@@ -409,17 +409,14 @@ pub async fn find_issues_touching_process(
         .get(&project_path)
         .await
         .map_err(|_| format!("project_not_connected: '{project_path}'"))?;
-    let issues = source.list_issues().await?;
+    let snapshot = source.snapshot().await?;
 
     let mut matches = Vec::new();
-    for issue in issues.iter().filter(|issue| {
-        issue["status"] != "deleted"
-            && crate::commands::read::issue_labels(issue)
-                .iter()
-                .any(|label| label.starts_with("branch:"))
+    for task in snapshot.rows().map(|row| &row.task).filter(|task| {
+        task.status != "deleted" && task.labels.iter().any(|label| label.starts_with("branch:"))
     }) {
-        let id = crate::commands::read::string_field(issue, "id");
-        let title = crate::commands::read::string_field(issue, "title");
+        let id = task.id.clone();
+        let title = task.title.clone();
         let files = files_for_issue(&project_path, &id).await;
         let overlap = files.intersection(&process_files).count() as u32;
         if overlap > 0 {

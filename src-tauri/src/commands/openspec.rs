@@ -5,8 +5,9 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use crate::bd::api::BeadsDataSource;
+use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::commands::external::CommandOutput;
-use crate::commands::read::{issue_labels, string_field};
+use crate::commands::read::string_field;
 use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::pool::ProjectRegistry;
 use crate::settings::AppSettings;
@@ -482,81 +483,49 @@ pub async fn get_change_beads_progress(
         format!("Project not connected — call connect_project first for '{project_path}'")
     })?;
     Ok(change_beads_progress(
-        &source.issues_for_change(&change_slug).await?,
+        &*source.snapshot().await?,
         &change_slug,
     ))
 }
 
-fn change_beads_progress(issues: &[Value], change_slug: &str) -> ChangeBeadsProgress {
-    let label = format!("openspec:{change_slug}");
+fn change_beads_progress(snapshot: &IssueSnapshot, change_slug: &str) -> ChangeBeadsProgress {
     let mut progress = ChangeBeadsProgress {
         done: 0,
         total: 0,
         epic_id: None,
     };
-    for issue in issues
-        .iter()
-        .filter(|v| v["status"] != "deleted" && issue_labels(v).contains(&label))
-    {
-        if issue["issue_type"] == "epic" || issue["issue_type"] == "feature" {
-            if progress.epic_id.is_none() {
-                progress.epic_id = Some(string_field(issue, "id"));
-            }
+    for row in snapshot.change_issues(change_slug) {
+        if row.is_epic() {
+            progress.epic_id.get_or_insert_with(|| row.task.id.clone());
         } else {
-            progress.total = progress.total.saturating_add(1);
-            if issue["status"] == "closed" {
-                progress.done = progress.done.saturating_add(1);
-            }
+            progress.total += 1;
+            progress.done += u32::from(row.task.status == "closed");
         }
     }
     progress
 }
 
-fn change_dependency_links(issues: &[Value], edges: &[Value], epic_id: &str) -> ChangeDependencies {
-    let links = |upstream: bool| {
-        let mut seen = std::collections::HashSet::new();
-        let mut links = Vec::new();
-        for edge in edges {
-            let (anchor, other) = if upstream {
-                ("issue_id", "depends_on_id")
-            } else {
-                ("depends_on_id", "issue_id")
-            };
-            if edge[anchor] != epic_id {
-                continue;
-            }
-            let Some(id) = edge[other].as_str() else {
-                continue;
-            };
-            if id == epic_id || seen.contains(id) {
-                continue;
-            }
-            let Some(issue) = issues.iter().find(|v| {
-                v["id"] == id
-                    && v["status"] != "deleted"
-                    && (v["issue_type"] == "epic" || v["issue_type"] == "feature")
-            }) else {
-                continue;
-            };
-            let slug = issue_labels(issue).into_iter().find_map(|label| {
-                label
-                    .strip_prefix("openspec:")
-                    .filter(|slug| !slug.is_empty())
-                    .map(ToOwned::to_owned)
-            });
-            if let Some(slug) = slug {
-                seen.insert(id.to_string());
-                links.push(ChangeDepLink {
-                    slug,
-                    epic_id: id.to_string(),
-                });
-            }
-        }
-        links
+/// The changes linked to an epic, through edges between epics in either direction.
+fn change_dependency_links(snapshot: &IssueSnapshot, epic_id: &str) -> ChangeDependencies {
+    let link = |row: &IssueRow| {
+        let other_change = row.task.id != epic_id && row.is_epic() && !row.is_deleted();
+        let slug = row.change_slugs().next().filter(|_| other_change)?;
+        Some(ChangeDepLink {
+            slug: slug.to_owned(),
+            epic_id: row.task.id.clone(),
+        })
     };
     ChangeDependencies {
-        upstream: links(true),
-        downstream: links(false),
+        upstream: snapshot
+            .get(epic_id)
+            .into_iter()
+            .flat_map(|epic| &epic.links)
+            .filter_map(|edge| link(snapshot.get(&edge.target)?))
+            .collect(),
+        downstream: snapshot
+            .dependents(epic_id)
+            .filter_map(|(row, _)| link(row))
+            .collect(),
     }
 }
 
@@ -578,14 +547,14 @@ async fn load_change_dependencies(
     source: &BeadsDataSource,
     change_slug: &str,
 ) -> Result<ChangeDependencies, String> {
-    let (issues, edges) = source.issues_with_edges().await?;
-    let Some(epic_id) = change_beads_progress(&issues, change_slug).epic_id else {
+    let snapshot = source.snapshot().await?;
+    let Some(epic_id) = change_beads_progress(&snapshot, change_slug).epic_id else {
         return Ok(ChangeDependencies {
             upstream: vec![],
             downstream: vec![],
         });
     };
-    Ok(change_dependency_links(&issues, &edges, &epic_id))
+    Ok(change_dependency_links(&snapshot, &epic_id))
 }
 
 fn validate_change_id(change: &str) -> Result<(), String> {
@@ -843,8 +812,8 @@ pub async fn reconcile_tasks_checkboxes(
             .collect(),
     };
 
-    let all_issues = match source.list_issues().await {
-        Ok(issues) => issues,
+    let snapshot = match source.snapshot().await {
+        Ok(snapshot) => snapshot,
         Err(error) => {
             report.errors.push(format!("bd list failed: {error}"));
             return report;
@@ -852,20 +821,12 @@ pub async fn reconcile_tasks_checkboxes(
     };
     for change_id in &change_slugs {
         report.changes_scanned = report.changes_scanned.saturating_add(1);
-        let label = format!("openspec:{change_id}");
-        let issues: Vec<_> = all_issues
-            .iter()
-            .filter(|v| v["status"] != "deleted" && issue_labels(v).contains(&label))
-            .collect();
-
         // Build task_num → is_closed map from issue titles.
         let mut status_map: std::collections::HashMap<String, bool> =
             std::collections::HashMap::new();
-        for issue in &issues {
-            let title = issue["title"].as_str().unwrap_or("");
-            let status = issue["status"].as_str().unwrap_or("");
-            if let Some(num) = extract_task_num(title) {
-                status_map.insert(num, status == "closed");
+        for row in snapshot.change_issues(change_id) {
+            if let Some(num) = extract_task_num(&row.task.title) {
+                status_map.insert(num, row.task.status == "closed");
             } else {
                 report.issues_unmatched = report.issues_unmatched.saturating_add(1);
             }
@@ -1002,7 +963,7 @@ mod tests {
         assert_eq!(
             issues
                 .iter()
-                .filter(|issue| issue_labels(issue)
+                .filter(|issue| crate::commands::read::issue_labels(issue)
                     .iter()
                     .any(|label| label == "openspec:native-ssh-workspaces"))
                 .count(),
@@ -1100,7 +1061,7 @@ mod tests {
             {"id":"B-deleted","issue_type":"task","status":"deleted","labels":["openspec:change"]},
             {"id":"B-other","issue_type":"task","status":"closed","labels":["openspec:other"]}
         ]);
-        let progress = change_beads_progress(issues.as_array().unwrap(), "change");
+        let progress = change_beads_progress(&IssueSnapshot::from_values(issues.as_array().unwrap()), "change");
         assert_eq!(progress.done, 1);
         assert_eq!(progress.total, 2);
         assert_eq!(progress.epic_id.as_deref(), Some("B-epic"));
@@ -1109,24 +1070,16 @@ mod tests {
     #[test]
     fn change_links_preserve_direction_dedup_and_skip_missing_nonchange_or_self_targets() {
         let issues = serde_json::json!([
-            {"id":"B-center","issue_type":"epic","status":"open","labels":["openspec:center"]},
+            {"id":"B-center","issue_type":"epic","status":"open","labels":["openspec:center"],"dependencies":[
+                {"depends_on_id":"B-up"}, {"depends_on_id":"B-up"}, {"depends_on_id":"external:missing"},
+                {"depends_on_id":"B-center"}, {"depends_on_id":"B-task"}]},
             {"id":"B-up","issue_type":"feature","status":"closed","labels":["openspec:up"]},
-            {"id":"B-down","issue_type":"epic","status":"open","labels":["openspec:down"]},
+            {"id":"B-down","issue_type":"epic","status":"open","labels":["openspec:down"],
+                "dependencies":[{"depends_on_id":"B-center"}]},
             {"id":"B-task","issue_type":"task","status":"open","labels":["openspec:task"]}
         ]);
-        let edges = serde_json::json!([
-            {"issue_id":"B-center","depends_on_id":"B-up"},
-            {"issue_id":"B-center","depends_on_id":"B-up"},
-            {"issue_id":"B-down","depends_on_id":"B-center"},
-            {"issue_id":"B-center","depends_on_id":"external:missing"},
-            {"issue_id":"B-center","depends_on_id":"B-center"},
-            {"issue_id":"B-center","depends_on_id":"B-task"}
-        ]);
-        let links = change_dependency_links(
-            issues.as_array().unwrap(),
-            edges.as_array().unwrap(),
-            "B-center",
-        );
+        let snapshot = IssueSnapshot::from_values(issues.as_array().unwrap());
+        let links = change_dependency_links(&snapshot, "B-center");
         assert_eq!(links.upstream.len(), 1);
         assert_eq!(links.upstream[0].slug, "up");
         assert_eq!(links.downstream.len(), 1);
