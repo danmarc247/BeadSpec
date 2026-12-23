@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { readHidden, type TabKey } from '../lib/tabs'
 
 export const MODULE_SETTINGS_STORAGE_KEY = 'beadspec:module-settings'
 
@@ -20,12 +21,16 @@ export interface PersistedModuleSettings {
   preset: WorkspacePreset
   /** Set by choosing a preset, and kept when single modules are switched. */
   role: WorkspaceRole
+  /** Single tabs that were switched off. A tab is on offer when its part is on and it is not listed here. */
+  hidden: TabKey[]
 }
 
 export interface ModuleSettingsState extends PersistedModuleSettings {
   setEnableOpenSpec: (enabled: boolean) => void
   setEnableGasCity: (enabled: boolean) => void
   setEnableGitCodeViews: (enabled: boolean) => void
+  setTabHidden: (tab: TabKey, hidden: boolean) => void
+  /** The usual parts and tabs of a role. */
   applyPreset: (preset: 'pm' | 'developer') => void
   reset: () => void
 }
@@ -36,6 +41,21 @@ export const DEFAULT_MODULE_SETTINGS: PersistedModuleSettings = {
   enableGitCodeViews: true,
   preset: 'developer',
   role: 'developer',
+  hidden: [],
+}
+
+const USUAL: Record<WorkspaceRole, PersistedModuleSettings> = {
+  developer: DEFAULT_MODULE_SETTINGS,
+  manager: { ...DEFAULT_MODULE_SETTINGS, enableGitCodeViews: false, preset: 'pm', role: 'manager' },
+}
+
+function withPreset(settings: PersistedModuleSettings): PersistedModuleSettings {
+  const usual = USUAL[settings.role]
+  const same = settings.hidden.length === 0
+    && settings.enableOpenSpec === usual.enableOpenSpec
+    && settings.enableGasCity === usual.enableGasCity
+    && settings.enableGitCodeViews === usual.enableGitCodeViews
+  return { ...settings, preset: same ? usual.preset : 'custom' }
 }
 
 const GIT_CONTEXT_PREFIXES = new Set(['branch', 'worktree', 'repo'])
@@ -104,6 +124,7 @@ export function readPersistedModuleSettings(
         : DEFAULT_MODULE_SETTINGS.enableGitCodeViews,
       preset,
       role: readRole(preset, record.role),
+      hidden: readHidden(record.hidden),
     }
   } catch {
     return { ...DEFAULT_MODULE_SETTINGS }
@@ -129,6 +150,7 @@ function pickPersisted(state: ModuleSettingsState): PersistedModuleSettings {
     enableGitCodeViews: state.enableGitCodeViews,
     preset: state.preset,
     role: state.role,
+    hidden: state.hidden,
   }
 }
 
@@ -138,35 +160,21 @@ export function createModuleSettingsStore(storageOverride?: StorageLike | null) 
 
   return create<ModuleSettingsState>((set, get) => {
     const commit = (patch: Partial<PersistedModuleSettings>) => {
-      const next: PersistedModuleSettings = { ...pickPersisted(get()), ...patch }
+      const next = withPreset({ ...pickPersisted(get()), ...patch })
       set(next)
       writePersistedModuleSettings(next, resolveStorage())
     }
 
     return {
       ...initial,
-      setEnableOpenSpec: (enabled) => commit({ enableOpenSpec: enabled, preset: 'custom' }),
-      setEnableGasCity: (enabled) => commit({ enableGasCity: enabled, preset: 'custom' }),
-      setEnableGitCodeViews: (enabled) => commit({ enableGitCodeViews: enabled, preset: 'custom' }),
-      applyPreset: (preset) => {
-        if (preset === 'pm') {
-          commit({
-            enableGitCodeViews: false,
-            enableOpenSpec: true,
-            enableGasCity: true,
-            preset: 'pm',
-            role: 'manager',
-          })
-        } else {
-          commit({
-            enableGitCodeViews: true,
-            enableOpenSpec: true,
-            enableGasCity: true,
-            preset: 'developer',
-            role: 'developer',
-          })
-        }
+      setEnableOpenSpec: (enabled) => commit({ enableOpenSpec: enabled }),
+      setEnableGasCity: (enabled) => commit({ enableGasCity: enabled }),
+      setEnableGitCodeViews: (enabled) => commit({ enableGitCodeViews: enabled }),
+      setTabHidden: (tab, hidden) => {
+        const others = get().hidden.filter(key => key !== tab)
+        commit({ hidden: hidden ? [...others, tab] : others })
       },
+      applyPreset: (preset) => commit(USUAL[preset === 'pm' ? 'manager' : 'developer']),
       reset: () => commit({ ...DEFAULT_MODULE_SETTINGS }),
     }
   })

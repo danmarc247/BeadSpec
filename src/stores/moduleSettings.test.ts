@@ -126,6 +126,39 @@ describe('useModuleSettingsStore', () => {
 
   })
 
+  it('shows every tab after an update from a version without tab switches, and keeps what was chosen there', () => {
+    const storage = memoryStorage({
+      [MODULE_SETTINGS_STORAGE_KEY]: JSON.stringify({ enableOpenSpec: true, enableGasCity: false, enableGitCodeViews: false, preset: 'custom', role: 'manager' }),
+    })
+    const store = createModuleSettingsStore(storage)
+    expect(store.getState()).toMatchObject({ enableGasCity: false, enableGitCodeViews: false, preset: 'custom', role: 'manager', hidden: [] })
+    store.getState().setTabHidden('view.focus', true)
+    expect(createModuleSettingsStore(storage).getState()).toMatchObject({ enableGasCity: false, role: 'manager', hidden: ['view.focus'] })
+  })
+
+  it('counts a hidden tab as a change of the usual view, until it is shown again', () => {
+    const store = createModuleSettingsStore(memoryStorage())
+    store.getState().applyPreset('pm')
+    store.getState().setTabHidden('view.ready', true)
+    store.getState().setTabHidden('view.ready', true)
+    expect(store.getState()).toMatchObject({ preset: 'custom', role: 'manager', hidden: ['view.ready'] })
+    store.getState().setTabHidden('view.ready', false)
+    expect(store.getState()).toMatchObject({ preset: 'pm', role: 'manager', hidden: [] })
+    store.getState().setEnableGasCity(false)
+    store.getState().setEnableGasCity(true)
+    expect(store.getState().preset).toBe('pm')
+  })
+
+  it('shows the usual tabs again with a role, and after a reset', () => {
+    const store = createModuleSettingsStore(memoryStorage())
+    store.getState().setTabHidden('health.reviews', true)
+    store.getState().applyPreset('developer')
+    expect(store.getState()).toMatchObject({ preset: 'developer', hidden: [] })
+    store.getState().setTabHidden('issue.impact', true)
+    store.getState().reset()
+    expect(store.getState().hidden).toEqual([])
+  })
+
   it('drops the tracker choice of older versions, which applied to every project and did nothing', () => {
     const old = memoryStorage({
       [MODULE_SETTINGS_STORAGE_KEY]: JSON.stringify({ enableUpstreamTracker: true, upstreamTracker: 'linear' }),

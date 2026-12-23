@@ -1,18 +1,7 @@
+import type { TopLevelView } from '../../lib/tabs'
 import type { WorkspaceRole } from '../../stores/moduleSettings'
 
-export type TopLevelView =
-  | 'needs-you'
-  | 'all'
-  | 'focus'
-  | 'ready'
-  | 'progress'
-  | 'health'
-  | 'changes'
-  | 'activity'
-  | 'processes'
-  | 'memory'
-  | 'gascity'
-  | 'tracker'
+export type { TopLevelView }
 
 export interface ViewCapabilities {
   has_beads: boolean

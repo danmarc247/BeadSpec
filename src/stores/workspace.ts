@@ -12,6 +12,7 @@ import {
   epicTabId,
 } from '../utils/paneTree'
 import type { LeafPane, PaneNode, TabId, DocTab, EpicTab } from '../utils/paneTree'
+import type { IssueTab } from '../lib/tabs'
 
 export type { LeafPane, SplitPane, PaneNode } from '../utils/paneTree'
 
@@ -19,8 +20,7 @@ export type { LeafPane, SplitPane, PaneNode } from '../utils/paneTree'
 
 export type RecentlyClosed = { taskId: string; tab: TabId; paneId: string; index: number; pinned: boolean }
 
-/** Tabs inside an open issue. */
-export type IssueTab = 'details' | 'dependencies' | 'activity' | 'code' | 'impact'
+export type { IssueTab }
 
 export interface WorkspaceState {
   root: PaneNode
@@ -60,6 +60,8 @@ export interface WorkspaceActions {
   updateSplitSizes: (splitId: string, sizes: number[]) => void
   // Inner sub-tab
   setInnerSubTab: (paneId: string, taskId: string, tab: IssueTab) => void
+  /** Every issue that shows this tab goes back to its details. */
+  leaveInnerSubTab: (tab: IssueTab) => void
   // Dirty-tab registry (task 10.1)
   setTabDirty: (paneId: string, taskId: string, dirty: boolean) => void
   isTabDirty: (paneId: string, taskId: string) => boolean
@@ -456,6 +458,12 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
     setInnerSubTab(paneId, taskId, tab) {
       set((s) => ({
         innerSubTab: { ...s.innerSubTab, [`${paneId}:${taskId}`]: tab },
+      }))
+    },
+
+    leaveInnerSubTab(tab) {
+      set((s) => ({
+        innerSubTab: Object.fromEntries(Object.entries(s.innerSubTab).filter(([, open]) => open !== tab)),
       }))
     },
 

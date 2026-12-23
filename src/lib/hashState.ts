@@ -1,6 +1,7 @@
 import type { ActiveFilters } from './filterParser'
+import type { HealthTab, TopLevelView } from './tabs'
 
-export type AppView = 'needs-you' | 'all' | 'focus' | 'ready' | 'progress' | 'health' | 'changes' | 'activity' | 'processes' | 'memory' | 'gascity' | 'tracker'
+export type AppView = TopLevelView
 
 /** What the OpenSpec view shows. */
 export interface OpenSpecState {
@@ -27,7 +28,7 @@ export interface AppHashState {
   impactSymbol?: string
   filters?: Record<string, string[] | string>  // e.g. { branch: ['main', 'fix'], search: 'foo' }
   groupBy?: string | null   // serialized GroupConfig, e.g. "field:status", "label:openspec", null
-  healthTab?: 'checks' | 'findings' | 'formulas' | 'sessions' | 'reviews'  // sub-tab within health view
+  healthTab?: HealthTab  // sub-tab within health view
   openspec?: OpenSpecState
   gasCity?: string    // folder of the selected Gas City
   gasCityTab?: string // tab id from gas-city/tabs.ts
