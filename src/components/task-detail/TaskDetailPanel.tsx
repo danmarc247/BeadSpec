@@ -13,7 +13,7 @@ import { PrioritySelector } from "./PrioritySelector";
 import { AssigneePicker } from "./AssigneePicker";
 import { LabelManager } from "./LabelManager";
 import { OutsideFilterIndicator } from "./OutsideFilterIndicator";
-import { DependencyGraphTab } from "./DependencyGraphTab";
+import { onDemand } from "../onDemand";
 import { DescriptionEditor } from "./DescriptionEditor";
 import { CommentsSection } from "./CommentsSection";
 import { ActivityTimeline } from "./ActivityTimeline";
@@ -42,6 +42,8 @@ import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/IconButton";
 import { Tabs } from "../ui/Tabs";
 import { useToast } from "../ui/useToast";
+
+const DependencyGraphTab = onDemand(async () => (await import("./DependencyGraphTab")).DependencyGraphTab);
 
 interface TaskDetailPanelProps {
   taskId: string;

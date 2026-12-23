@@ -39,7 +39,7 @@ const componentContractFiles = [
 
 const dialogTargets = [
   'src/components/CommandPalette.tsx',
-  'src/components/settings/SettingsDialog.tsx',
+  'src/components/settings/SettingsWindow.tsx',
   'src/components/recovery/RecoveryDialog.tsx',
   'src/components/task-detail/TaskPickerModal.tsx',
   'src/components/memory-browser/MemoryBrowser.tsx',
@@ -51,7 +51,7 @@ const dialogTargets = [
 
 const tabTargets = [
   'src/components/task-detail/TaskDetailPanel.tsx',
-  'src/components/layout/index.tsx',
+  'src/components/health/HealthPanel.tsx',
 ]
 
 const popoverTargets = [

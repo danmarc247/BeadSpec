@@ -4,7 +4,7 @@ import { formatRelative } from '../../lib/format/date'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
 import { Popover } from '../ui/Popover'
-import { AnalyzeButton, AnalyzeFailure, describeStaleness } from './GitnexusSetup'
+import { AnalyzeButton, AnalyzeFailure, describeStaleness } from './AnalyzeButton'
 import { useGitnexusStatus, useGitnexusSync } from './useGitnexus'
 
 interface Summary {

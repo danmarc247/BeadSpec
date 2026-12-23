@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { stepOutOfHelp, useHelpStore } from '../../stores/help'
-import { finishSetup, goToStep, leaveSetup, offerSetup, useOnboarding } from '../../stores/onboarding'
+import { finishSetup, goToStep, leaveSetup, useOnboarding } from '../../stores/onboarding'
 import { HelpSheet } from '../help/HelpSheet'
 import { Button } from '../ui/Button'
 import { useReturnFocus } from '../ui/useReturnFocus'
@@ -13,7 +13,6 @@ import { SETUP_STEPS } from './setupSteps'
 /** The first start: a few calm pages over the whole window. Every one can be skipped. */
 export function Onboarding() {
   const open = useOnboarding(state => state.open)
-  useEffect(() => { void offerSetup() }, [])
   return open ? <Setup /> : null
 }
 

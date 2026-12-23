@@ -152,6 +152,8 @@ export async function renderApp(options: AppOptions = {}) {
   }, { shouldMockEvents: true })
 
   const { default: App } = await import('../App')
+  // In the app these arrive one by one after the start.
+  await (await import('../components/onDemand')).loadAllParts()
   await act(async () => {
     root = createRoot(document.getElementById('root')!)
     root.render(<App />)

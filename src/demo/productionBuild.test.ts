@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../..', import.meta.url))
 
 /** Kilobytes of JavaScript that every start loads. Load what a start does not show on demand before raising this. */
-const FIRST_LOAD_LIMIT = 2_050
+const FIRST_LOAD_LIMIT = 1_000
 
 // Runs the real production config (vite.config.ts) without writing dist/.
 describe('production build', () => {

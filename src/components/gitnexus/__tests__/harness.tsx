@@ -8,6 +8,7 @@ import { vi } from 'vitest'
 import type { GitnexusError, GitnexusStatus } from '../../../bindings'
 import { HashStateProvider } from '../../../contexts/HashStateContext'
 import { useProjectStore } from '../../../hooks/useProject'
+import { loadAllParts } from '../../onDemand'
 import { AppTooltipProvider } from '../../ui/Tooltip'
 
 export const PROJECT = '/work/app'
@@ -66,6 +67,7 @@ export async function renderApp(ui: ReactNode, handlers: Record<string, Handler>
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
+  await loadAllParts()
   const client = new QueryClient()
   await act(async () => {
     root!.render(

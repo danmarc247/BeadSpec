@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import type { GitnexusError, GitnexusState, GitnexusStatus } from '../../bindings'
+import type { GitnexusState, GitnexusStatus } from '../../bindings'
 import { useToolsReport } from '../../hooks/useTools'
 import { HelpLink } from '../help/HelpLink'
 import { openSettingsPage } from '../settings/SettingsDialog'
@@ -10,8 +10,9 @@ import { EmptyState } from '../ui/EmptyState'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { TaskRowSkeleton } from '../ui/Skeleton'
+import { AnalyzeButton, AnalyzeFailure, describeStaleness } from './AnalyzeButton'
 import { asGitnexusError } from './errors'
-import { hasReadableIndex, useGitnexusAnalyze, useGitnexusStatus } from './useGitnexus'
+import { hasReadableIndex, useGitnexusStatus } from './useGitnexus'
 
 /** Shows its children once the project has an index that can be read. */
 export function GitnexusGate({ project, children }: {
@@ -219,43 +220,6 @@ function SetupStep({ number, title, done, children }: {
       </div>
     </li>
   )
-}
-
-export function AnalyzeButton({ project, label, analyzing, rebuild = false, disabled = false }: {
-  project: string
-  label: string
-  analyzing: boolean
-  rebuild?: boolean
-  disabled?: boolean
-}) {
-  const analyze = useGitnexusAnalyze(project)
-  const busy = analyzing || analyze.isPending
-  return (
-    <Button variant="primary" size="sm" loading={busy} disabled={disabled} onClick={() => analyze.mutate({ rebuild })}>
-      {busy ? 'Indexing…' : label}
-    </Button>
-  )
-}
-
-const ADVICE: Partial<Record<GitnexusError['kind'], string>> = {
-  out_of_memory: 'Close other programs and try again. In a large project, list folders that do not matter, such as generated code, in a file .gitnexusignore.',
-  timeout: 'BeadSpec stops it after 30 minutes. List folders that do not matter, such as generated code, in a file .gitnexusignore and try again.',
-}
-
-export function AnalyzeFailure({ error }: { error: GitnexusError | null | undefined }) {
-  if (!error) return null
-  return (
-    <div className="space-y-1 text-xs">
-      <p role="alert" className="text-(--color-danger)">Indexing failed: {error.message} {ADVICE[error.kind]}</p>
-      <HelpLink topic="gitnexus.failed" text="What to do when indexing fails" />
-    </div>
-  )
-}
-
-export function describeStaleness(status: GitnexusStatus): string {
-  const behind = status.commits_behind
-  if (!behind) return 'The index was built from another commit.'
-  return `The index is ${behind} ${behind === 1 ? 'commit' : 'commits'} behind.`
 }
 
 export function StaleIndexBanner({ project, status }: { project: string; status: GitnexusStatus }) {

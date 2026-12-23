@@ -2,6 +2,7 @@ import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { vi } from 'vitest'
+import { loadAllParts } from '../components/onDemand'
 import { TooltipConfigContext } from '../components/ui/tooltipConfig'
 
 // Helpers for component tests. Use them with `// @vitest-environment jsdom`.
@@ -38,11 +39,13 @@ export function mockBackend({ stored = {}, handlers = {} }: { stored?: Record<st
   return stored
 }
 
-export async function render(ui: ReactNode) {
+/** `parts: false` leaves the code that is loaded on demand unloaded. */
+export async function render(ui: ReactNode, { parts = true } = {}) {
   if (!root) {
     document.body.innerHTML = '<div id="root"></div>'
     root = createRoot(document.getElementById('root')!)
   }
+  if (parts) await loadAllParts()
   await act(async () => {
     root!.render(<TooltipConfigContext.Provider value={{ enabled: false, delayMs: 0 }}>{ui}</TooltipConfigContext.Provider>)
   })

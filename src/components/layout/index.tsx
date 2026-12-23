@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, type ComponentType } from 'react'
 import { load } from '@tauri-apps/plugin-store'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { ViewSwitcher } from './ViewSwitcher'
@@ -8,49 +8,34 @@ import { useWorkspaceShortcuts } from '../../hooks/useWorkspaceShortcuts'
 import { initWorkspacePersistence } from '../../stores/workspacePersist'
 import { KpiBar } from '../filters/KpiBar'
 import { usePersistedGroupBy } from '../../hooks/usePersistedGroupBy'
-import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
 import { TaskListPanel } from '../task-list/TaskListPanel'
-import { ChecksTab } from '../health/ChecksTab'
-import { WorkerFindingsPanel } from '../health/WorkerFindingsPanel'
-import { FormulasBrowser } from '../bd-formulas/FormulasBrowser'
-import { NeedsYouView } from '../needs-you/NeedsYouView'
 import { NotificationBell } from '../notifications/NotificationBell'
-import { OpenSpecView } from '../openspec/OpenSpecView'
-import { ActivityFeed } from '../activity-feed/ActivityFeed'
-import { ProcessBrowser } from '../process-browser/ProcessBrowser'
-import { MemoryBrowser } from '../memory-browser/MemoryBrowser'
-import { GasCityView } from '../gas-city/GasCityView'
-import { ProgressView } from '../progress/ProgressView'
-import { TrackerView } from '../trackers/TrackerView'
 import { RigBadge } from '../gas-city/RigBadge'
 import { GitnexusBadge } from '../gitnexus/GitnexusBadge'
-import { SessionsTab } from '../health/SessionsTab'
-import { ReviewsHealthTab } from '../health/ReviewsHealthTab'
 import { RefreshButton } from './RefreshButton'
 import { LiveModeToggle } from './LiveModeToggle'
+import { onDemand } from '../onDemand'
 import { useViews } from './useViews'
 import type { TopLevelView } from './viewSelection'
 import { SettingsButton } from './SettingsButton'
 import { HelpButton } from './HelpButton'
 import { useSettings } from '../../contexts/SettingsContext'
-import { useActiveProject, useHasBeads, useProjectCapabilities, useProjectStore } from '../../hooks/useProject'
+import { useHasBeads, useProjectCapabilities, useProjectStore } from '../../hooks/useProject'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useThemeEffect } from '../../lib/theme'
-import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
-import { Tabs } from '../ui/Tabs'
 
-/** Views that fill the window. The others show the issue list next to the tabs. */
-const PAGES: Partial<Record<TopLevelView, () => React.ReactNode>> = {
-  'needs-you': NeedsYouView,
-  progress: ProgressView,
-  health: HealthPanel,
-  changes: OpenSpecView,
-  activity: ActivityFeed,
-  processes: ProcessBrowser,
-  memory: MemoryBrowser,
-  gascity: GasCityView,
-  tracker: TrackerView,
+/** Views that fill the window. Their code is not in the first load. The others show the issue list next to the tabs. */
+const PAGES: Partial<Record<TopLevelView, ComponentType>> = {
+  'needs-you': onDemand(async () => (await import('../needs-you/NeedsYouView')).NeedsYouView),
+  progress: onDemand(async () => (await import('../progress/ProgressView')).ProgressView),
+  health: onDemand(async () => (await import('../health/HealthPanel')).HealthPanel),
+  changes: onDemand(async () => (await import('../openspec/OpenSpecView')).OpenSpecView),
+  activity: onDemand(async () => (await import('../activity-feed/ActivityFeed')).ActivityFeed),
+  processes: onDemand(async () => (await import('../process-browser/ProcessBrowser')).ProcessBrowser),
+  memory: onDemand(async () => (await import('../memory-browser/MemoryBrowser')).MemoryBrowser),
+  gascity: onDemand(async () => (await import('../gas-city/GasCityView')).GasCityView),
+  tracker: onDemand(async () => (await import('../trackers/TrackerView')).TrackerView),
 }
 
 export function AppLayout() {
@@ -208,59 +193,5 @@ function ResizableDivider({ onMouseDown }: { onMouseDown: () => void }) {
       className="w-1 flex-shrink-0 bg-(--color-surface-hi)/50 hover:bg-(--color-accent)/60 cursor-col-resize transition-colors"
       onMouseDown={onMouseDown}
     />
-  )
-}
-
-type HealthTab = 'checks' | 'findings' | 'formulas' | 'sessions' | 'reviews'
-
-const HEALTH_TABS: { id: HealthTab; label: string }[] = [
-  { id: 'checks',   label: 'Checks' },
-  { id: 'findings', label: 'Worker findings' },
-  { id: 'formulas', label: 'Formulas' },
-  { id: 'sessions', label: 'Sessions' },
-  { id: 'reviews',  label: 'Reviews' },
-]
-
-function HealthPanel() {
-  const setState = useSetAppState()
-  const project = useActiveProject()
-  const activeTab = (useAppStateValue(state => state.healthTab) ?? 'checks') as HealthTab
-
-  return (
-    <div className="h-full flex flex-col overflow-hidden">
-      {/* Tab bar */}
-      <Tabs.Root
-        value={activeTab}
-        onValueChange={(value) => setState({ healthTab: value as HealthTab })}
-        className="h-full flex flex-col overflow-hidden"
-      >
-        <Tabs.List className="flex-shrink-0 gap-0 px-5 pt-1">
-          {HEALTH_TABS.map(tab => (
-            <Tabs.Trigger key={tab.id} value={tab.id} className="px-4 py-2 text-xs font-medium">
-              {tab.label}
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
-
-        {/* Tab content */}
-        <Tabs.Content value="checks" className="flex-1 overflow-hidden">
-          {project
-            ? <ChecksTab key={project} project={project} />
-            : <EmptyState icon={<Icon name="FolderOpen" size="sm" />} title="No project open" description="Open a project to check it." />}
-        </Tabs.Content>
-        <Tabs.Content value="findings" className="flex-1 overflow-hidden">
-          <WorkerFindingsPanel />
-        </Tabs.Content>
-        <Tabs.Content value="formulas" className="flex-1 overflow-hidden">
-          <FormulasBrowser />
-        </Tabs.Content>
-        <Tabs.Content value="sessions" className="flex-1 overflow-hidden">
-          {project && <SessionsTab project={project} />}
-        </Tabs.Content>
-        <Tabs.Content value="reviews" className="flex-1 overflow-hidden">
-          {project && <ReviewsHealthTab project={project} />}
-        </Tabs.Content>
-      </Tabs.Root>
-    </div>
   )
 }

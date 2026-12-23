@@ -2,8 +2,10 @@ import type { ReactNode } from 'react'
 import { closeHelp, openHelp, topicPage, useHelpStore } from '../../stores/help'
 import { useShortcut } from '../shortcuts/useShortcut'
 import { useOnboarding } from '../../stores/onboarding'
-import { HelpSheet } from './HelpSheet'
+import { onDemand } from '../onDemand'
 import { useViewTopic } from './useHelp'
+
+const HelpSheet = onDemand(async () => (await import('./HelpSheet')).HelpSheet)
 
 /** The app with the help next to it. In a narrow window the help lies over the right side. */
 export function HelpDock({ children }: { children: ReactNode }) {

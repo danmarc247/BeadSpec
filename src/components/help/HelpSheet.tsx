@@ -7,10 +7,9 @@ import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { HomePage, TopicPage, WordsPage } from './HelpPages'
 import { HelpResults, pageOfHit } from './HelpResults'
+import { HELP_SHEET_ID } from './helpSheetId'
 import { ShortcutList } from './ShortcutList'
 import { useHelpAudience } from './useHelp'
-
-export const HELP_SHEET_ID = 'help-sheet'
 
 /** Help next to the work, with a way to the topic of the view if there is one. It is no dialog: the rest of the app stays in reach. */
 export function HelpSheet({ viewTopic }: { viewTopic?: TopicId }) {

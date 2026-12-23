@@ -7,23 +7,40 @@ import { ToastContainer } from './components/ui/Toast'
 import { FinishedWorkNotifier } from './components/notifications/FinishedWorkNotifier'
 import { TauriSyncProvider } from './components/TauriSyncProvider'
 import { ActionKeys } from './components/actions/ActionKeys'
-import { ChangeDialog } from './components/actions/ChangeDialog'
-import { NewIssueDialog } from './components/new-issue/NewIssueDialog'
 import { CommandPalette } from './components/CommandPalette'
-import { LearnDialog } from './components/learn/LearnDialog'
 import { AppInit } from './components/AppInit'
 import { TrayPopover } from './components/tray/TrayPopover'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { RecoveryDialog } from './components/recovery/RecoveryDialog'
 import { ConnectingOverlay } from './components/ConnectingOverlay'
 import { SettingsProvider } from './contexts/SettingsContext'
-import { AddProjectDialog } from './components/projects/AddProjectDialog'
-import { Onboarding } from './components/onboarding/Onboarding'
-import { TrackerGuide } from './components/trackers/TrackerGuide'
-import { TrackerSetup } from './components/trackers/TrackerSetup'
 import { SettingsDialog } from './components/settings/SettingsDialog'
 import { TestDataBadge } from './components/TestDataBadge'
 import { AppTooltipProvider } from './components/ui/Tooltip'
+import { onDemand } from './components/onDemand'
+import { useTrackerGuide } from './components/trackers/guideStore'
+import { useTrackerSetup } from './components/trackers/setupStore'
+import { useAddProject } from './stores/addProject'
+import { useChangeDialog } from './stores/changeDialog'
+import { useLearnStore } from './stores/learn'
+import { useNewIssue } from './stores/newIssue'
+import { useOnboarding } from './stores/onboarding'
+
+const ChangeDialog = onDemand(async () => (await import('./components/actions/ChangeDialog')).ChangeDialog,
+  { useWanted: () => useChangeDialog(state => state.request !== null) })
+const NewIssueDialog = onDemand(async () => (await import('./components/new-issue/NewIssueDialog')).NewIssueDialog,
+  { useWanted: () => useNewIssue(state => state.openFor !== null) })
+const LearnDialog = onDemand(async () => (await import('./components/learn/LearnDialog')).LearnDialog,
+  { useWanted: () => useLearnStore(state => state.open) })
+const Onboarding = onDemand(async () => (await import('./components/onboarding/Onboarding')).Onboarding,
+  // The setup covers the window from its first moment.
+  { useWanted: () => useOnboarding(state => state.open), fallback: <div className="fixed inset-0 z-50 bg-(--color-bg)" /> })
+const AddProjectDialog = onDemand(async () => (await import('./components/projects/AddProjectDialog')).AddProjectDialog,
+  { useWanted: () => useAddProject(state => state.open) })
+const TrackerSetup = onDemand(async () => (await import('./components/trackers/TrackerSetup')).TrackerSetup,
+  { useWanted: () => useTrackerSetup(state => state.open) })
+const TrackerGuide = onDemand(async () => (await import('./components/trackers/TrackerGuide')).TrackerGuide,
+  { useWanted: () => useTrackerGuide(state => state.start !== null) })
 
 const queryClient = new QueryClient({
   defaultOptions: {

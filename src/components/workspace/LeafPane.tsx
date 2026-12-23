@@ -6,15 +6,17 @@ import { useTasks } from '../../hooks/useTasks'
 import { useActiveProject } from '../../hooks/useProject'
 import { StartHere } from './StartHere'
 import { TabBar } from './TabBar'
-import { TaskDetailPanel } from '../task-detail/TaskDetailPanel'
-import { OpenSpecDocPanel } from './OpenSpecDocPanel'
-import { EpicDashboard } from '../epic-dashboard/EpicDashboard'
+import { onDemand } from '../onDemand'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { isOpenSpecTab, parseDocTabId, type LeafPane as LeafPaneType, type TabId } from '../../utils/paneTree'
 import { useDroppable } from '@dnd-kit/core'
 import { useDragActive } from './WorkspaceDndProvider'
 import { Icon, type IconName } from '../ui/Icon'
 import { cn } from '../../lib/cn'
+
+const TaskDetailPanel = onDemand(async () => (await import('../task-detail/TaskDetailPanel')).TaskDetailPanel)
+const OpenSpecDocPanel = onDemand(async () => (await import('./OpenSpecDocPanel')).OpenSpecDocPanel)
+const EpicDashboard = onDemand(async () => (await import('../epic-dashboard/EpicDashboard')).EpicDashboard)
 
 interface LeafPaneProps {
   node: LeafPaneType
