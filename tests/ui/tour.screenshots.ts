@@ -110,15 +110,15 @@ const previewCommand = async (page: Page, action: string, tool: string) => {
   await command.scrollIntoViewIfNeeded()
 }
 
-/** Each guide, high enough to show what works and what does not. */
+/** Each guide, scrolled to what works and what does not. */
 const ENVIRONMENTS = ['Herdr', 'OpenChamber', 'T3 Code', 'Paseo', 'Rex', 'Paradev'].map((name): Stop => ({
   name: `environment-${name.toLowerCase().replace(' ', '-')}`,
   query: { environments: 'on' },
-  viewport: { width: 1440, height: 2700 },
   prepare: async page => {
     await openSettings(page, 'Agent environments')
     await dialog(page).getByRole('button', { name: `Guide for ${name}` }).click()
     await expect(dialog(page).getByRole('button', { name: 'Look again' })).toBeAttached()
+    await dialog(page).getByRole('heading', { name: 'What works', exact: true }).evaluate(heading => heading.scrollIntoView())
   },
 }))
 
