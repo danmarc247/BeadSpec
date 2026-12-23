@@ -55,3 +55,26 @@ describe('settingsStore theme settings', () => {
     clearMocks()
   })
 })
+
+describe('settingsStore notification settings', () => {
+  beforeEach(() => { storeState.clear() })
+  const load = async (notificationPrefs?: unknown) => {
+    storeState.set('settings', { density: 'compact', ...(notificationPrefs === undefined ? {} : { notificationPrefs }) })
+    return (await loadSettings()).notificationPrefs
+  }
+
+  it('tells about finished issues and plans unless switched off', async () => {
+    expect(await load()).toEqual({ enabled: true, issues: true, plans: true })
+    expect(await load({ enabled: true, issues: false })).toEqual({ enabled: true, issues: false, plans: true })
+  })
+
+  it('keeps an older global mute and drops the switches that never did anything', async () => {
+    expect(await load({ assignment: true, unblock: false, comment: true, globalMute: true })).toEqual({ enabled: false, issues: true, plans: true })
+    expect(await load({ assignment: false, unblock: false, comment: false, globalMute: false })).toEqual({ enabled: true, issues: true, plans: true })
+  })
+
+  it('survives damaged values', async () => {
+    expect(await load(null)).toEqual({ enabled: true, issues: true, plans: true })
+    expect(await load({ enabled: 'yes', issues: 1 })).toEqual({ enabled: true, issues: true, plans: true })
+  })
+})

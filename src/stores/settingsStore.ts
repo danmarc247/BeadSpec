@@ -6,11 +6,11 @@ const STORE_FILE = 'settings.json'
 const STORE_KEY = 'settings'
 const MODULES_KEY = 'modules'
 
+/** Messages in the app about finished work. They need Live Mode. */
 export interface NotificationPrefs {
-  assignment: boolean
-  unblock: boolean
-  comment: boolean
-  globalMute: boolean
+  enabled: boolean
+  issues: boolean
+  plans: boolean
 }
 
 export interface BinaryPaths {
@@ -55,9 +55,21 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'dark',
   density: 'default',
   zoom: 1.0,
-  notificationPrefs: { assignment: true, unblock: true, comment: true, globalMute: false },
+  notificationPrefs: { enabled: true, issues: true, plans: true },
   tooltips: { enabled: true, delayMs: 500 },
   followMcp: false,
+}
+
+/** Older versions had switches without a function. Only "Global mute" still says something. */
+export function readNotificationPrefs(raw: unknown): NotificationPrefs {
+  const stored = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
+  const defaults = DEFAULT_SETTINGS.notificationPrefs
+  const pick = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
+  return {
+    enabled: pick(stored.enabled, stored.globalMute !== true),
+    issues: pick(stored.issues, defaults.issues),
+    plans: pick(stored.plans, defaults.plans),
+  }
 }
 
 async function getStore() {
@@ -74,7 +86,7 @@ export async function loadSettings(): Promise<AppSettings> {
       ...raw,
       features: { ...DEFAULT_SETTINGS.features, ...raw.features },
       binaryPaths: { ...DEFAULT_SETTINGS.binaryPaths, ...raw.binaryPaths },
-      notificationPrefs: { ...DEFAULT_SETTINGS.notificationPrefs, ...raw.notificationPrefs },
+      notificationPrefs: readNotificationPrefs(raw.notificationPrefs),
       tooltips: { ...DEFAULT_SETTINGS.tooltips, ...raw.tooltips },
     }
   } catch {

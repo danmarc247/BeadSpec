@@ -5,6 +5,7 @@ import { findTopic, type HelpAudience, type TopicId } from './index'
 /** The topic each view opens the help with. A new view does not compile without one. */
 export const VIEW_TOPICS: Record<TopLevelView, TopicId> = {
   all: 'beadspec.issues',
+  'needs-you': 'beadspec.needs-you',
   focus: 'beadspec.focus',
   ready: 'beads.ready',
   progress: 'beadspec.progress',

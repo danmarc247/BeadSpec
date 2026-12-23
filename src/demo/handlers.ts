@@ -4,9 +4,12 @@ import {
   EVENTS, FORMULAS, HOME_MEMORY, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, hoursAgo,
 } from './data'
 import { filterTasks } from './filterTasks'
+import { createFinishedWork } from './finishedWork'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
+import { createAgentsHandlers } from './agents'
 import { createIssueChangeHandlers } from './issueChanges'
+import { createNeedsYouHandlers } from './needsYou'
 import { createToolsHandlers } from './tools'
 import { buildDemoProgressOverview } from './progress'
 import { fail, type CommandHandlers } from './ipc'
@@ -21,7 +24,7 @@ import { createTrackerHandlers } from './trackers'
  * a command that returns nothing.
  */
 export function createHandlers(options: DemoOptions, project: DemoProject): CommandHandlers {
-  const { scenario, gascity, gitnexus, openspec, ruflo } = options
+  const { scenario, gascity, gitnexus, openspec, ruflo, needs } = options
   const never = new Promise<never>(() => {})
   const written = (output = ''): WriteResult => ({ optimistic_id: 'demo', output })
   const needsBd = () => { if (scenario === 'bd-missing') fail('bd CLI not found') }
@@ -33,6 +36,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
   const memory = { project: MEMORY, home: HOME_MEMORY }
   const needsOpenspec = () => { if (openspec === 'off') fail('The OpenSpec command was not found. Install it with “npm install -g @fission-ai/openspec”, or set its path in Settings.') }
   const needsLocal = (path: string) => { if (path.startsWith('ssh://')) fail('This is not available for projects on another computer') }
+
+  const finishWork = createFinishedWork(options, project)
 
   let journal = false
   const backendStatus = (): ProjectBackendStatus => ({
@@ -94,6 +99,11 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     }
   }
 
+  const cityHandlers = createGasCityHandlers(
+    scenario === 'openspec-only' || scenario === 'beads-only' ? 'none' : gascity,
+    project,
+  )
+
   return {
     // Projects
     listProjects: () => (scenario === 'first-run' ? [] : PROJECTS),
@@ -126,9 +136,10 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     }),
 
     // Issues
-    listTasks: (_path, filters, statusFilter, labelFilter, sortCol, sortDir) => {
+    listTasks: async (_path, filters, statusFilter, labelFilter, sortCol, sortDir) => {
       if (scenario === 'loading') return never
       if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
+      await finishWork()
       const tasks = filterTasks(project.tasks.values(), filters, statusFilter, labelFilter, sortCol, sortDir)
       return { tasks: tasks.map(toTask), total_count: tasks.length, revision: project.revision }
     },
@@ -187,7 +198,13 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     },
     bdLint: () => { needsBd(); return fail('2 issues have no acceptance criteria: harbor-4fd, harbor-e8m') },
     bdStale: () => { needsBd(); return '[]' },
-    bdOrphans: () => { needsBd(); return '[]' },
+    bdOrphans: () => {
+      needsBd()
+      const mentioned = [...project.tasks.values()].filter(task => needs !== 'none' && task.id === 'harbor-k4p' && task.status === 'open')
+      return JSON.stringify(mentioned.map(({ id, title, status }) => ({
+        issue_id: id, title, status, latest_commit: '4c1f0aa', latest_commit_message: `Read wind data from the harbor office (${id})`,
+      })))
+    },
     bdFormulaList: () => {
       needsBd()
       return JSON.stringify(scenario === 'empty' ? [] : FORMULAS)
@@ -246,11 +263,10 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ...createGitnexusHandlers(
       scenario === 'openspec-only' || scenario === 'gascity-only' || scenario === 'beads-only' ? 'off' : gitnexus,
     ),
-    ...createGasCityHandlers(
-      scenario === 'openspec-only' || scenario === 'beads-only' ? 'none' : gascity,
-      project,
-    ),
+    ...cityHandlers,
+    ...createNeedsYouHandlers(options, project, cityHandlers),
     ...createToolsHandlers(options.tools, options.gitnexus),
+    ...createAgentsHandlers(options.agents),
 
     // Activity
     listRecentEvents: (_path, limit) => (scenario === 'empty' || limit === 0 ? [] : EVENTS.slice(-limit)),
@@ -266,7 +282,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       return {
         revision: project.revision,
         beads_error: null,
-        changes: project.changes.map(info => {
+        changes: project.changes.filter(info => needs !== 'none' || info.name !== 'board-update-time').map(info => {
           const tasks = info.has_tasks
             ? { state: 'counted' as const, ...project.changeProgress(info.name) }
             : { state: 'missing' as const }

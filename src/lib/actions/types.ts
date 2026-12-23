@@ -3,6 +3,7 @@ import type { IssueInfo } from '../issueChanges'
 import type { ShortcutId } from '../shortcuts'
 import type { IconName } from '../../components/ui/Icon'
 import type { ViewItem } from '../../components/layout/viewSelection'
+import type { SettingsPageId } from '../../components/settings/pages'
 import type { IssueChange } from '../../bindings'
 import type { ProjectRef } from '../../stores/changeHistory'
 
@@ -35,6 +36,7 @@ export interface ActionServices {
   newIssue: (parent?: IssueInfo) => void
   show: (state: Partial<AppHashState>) => void
   openSettings: (section?: string) => void
+  openSettingsPage: (page: SettingsPageId) => void
   openHelp: () => void
   openShortcuts: () => void
   switchProject: () => void

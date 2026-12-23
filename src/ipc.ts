@@ -1,7 +1,8 @@
 // Bridges tauri-specta's typed Result returns to throwing Promises.
 // Import 'commands' from here instead of using raw invoke().
-export { commands } from './bindings'
-import { commands } from './bindings'
+import { commands as generated } from './bindings'
+import { isClosing } from './lib/issueChanges'
+import { ownActions } from './lib/notifications/ownActions'
 import type {
   ActivityEvent,
   ProjectBackendStatus,
@@ -30,6 +31,11 @@ import type {
   TaskFilters,
   TaskSummariesResponse,
   TasksPageResponse,
+  AgentActionKind,
+  AgentActionResult,
+  AgentId,
+  AgentPlan,
+  CodingAgentsReport,
   ToolActionKind,
   ToolActionResult,
   ToolsEnvironmentReport,
@@ -37,6 +43,34 @@ import type {
   ValidationResult,
   WorkerFinding,
 } from './bindings'
+
+/** The generated commands. Those that close something note it, so it is not reported as news. */
+export const commands: typeof generated = {
+  ...generated,
+  changeTaskStatus: (project, id, status, force) => {
+    const send = () => generated.changeTaskStatus(project, id, status, force)
+    return status === 'closed' ? ownActions.during(project, 'issue', id, send) : send()
+  },
+  changeIssues: (project, issues, change) => {
+    const send = () => generated.changeIssues(project, issues, change)
+    if (!isClosing(change)) return send()
+    return ownActions.duringAll(project, 'issue', issues.map(issue => issue.id), send, result =>
+      result.status === 'ok' ? result.data.filter(({ outcome }) => outcome.kind === 'changed').map(({ id }) => id) : [])
+  },
+  // Undoing "reopen" closes the issue again. Undoing "close" also forgets what was noted then.
+  undoIssueChange: (project, change, before, after) => {
+    const send = () => generated.undoIssueChange(project, change, before, after)
+    if (before.status !== 'closed' && !isClosing(change)) return send()
+    return ownActions.duringAll(project, 'issue', [after.id], send, result =>
+      result.status === 'ok' && result.data.kind === 'undone' && result.data.now.status === 'closed' ? [after.id] : [])
+  },
+  bdHumanRespond: (project, id, body) =>
+    ownActions.during(project, 'issue', id, () => generated.bdHumanRespond(project, id, body)),
+  bdHumanDismiss: (project, id) =>
+    ownActions.during(project, 'issue', id, () => generated.bdHumanDismiss(project, id)),
+  archiveChange: (project, change, fingerprint, allowUnfinished) =>
+    ownActions.during(project, 'plan', change, () => generated.archiveChange(project, change, fingerprint, allowUnfinished)),
+}
 
 export async function unwrap<T, E>(
   result: Promise<{ status: 'ok'; data: T } | { status: 'error'; error: E }>
@@ -218,4 +252,27 @@ export function runToolAction(
 
 export function cancelToolAction(): Promise<boolean> {
   return commands.cancelToolAction()
+}
+
+export function inspectCodingAgents(targetPath: string | null): Promise<CodingAgentsReport> {
+  return unwrap(commands.inspectCodingAgents(targetPath))
+}
+
+export function previewCodingAgentChange(
+  targetPath: string | null,
+  agentId: AgentId,
+  action: AgentActionKind,
+  replaceOwn: boolean,
+): Promise<AgentPlan> {
+  return unwrap(commands.previewCodingAgentChange(targetPath, agentId, action, replaceOwn))
+}
+
+export function applyCodingAgentChange(
+  targetPath: string | null,
+  agentId: AgentId,
+  action: AgentActionKind,
+  replaceOwn: boolean,
+  token: string,
+): Promise<AgentActionResult> {
+  return unwrap(commands.applyCodingAgentChange(targetPath, agentId, action, replaceOwn, token))
 }

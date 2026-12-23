@@ -53,6 +53,29 @@ At first the list shows the statuses open and in progress. If an issue seems to 
       source: { label: 'Task list', url: `${GUIDE}/features/task-list` },
     },
     {
+      id: 'beadspec.needs-you',
+      kind: 'explain',
+      title: 'Needs you: what waits for a person',
+      text: {
+        manager: `**Needs you** lists what cannot go on, or cannot be finished, without a person. The number next to its name says how many items there are.
+
+- **Answer** and **Decide**: somebody asked something. Work goes on after your answer.
+- **Repair**: something is stuck or failed.
+- **Close**: the work looks finished, but is still open.
+
+What holds up the most other work comes first. **Put off until** hides an issue until a day you choose, for everybody.`,
+        developer: `**Needs you** collects questions (label \`human\`), replies to your comments, stuck and finished issues, finished plans, and what waits in Gas City. Only the modules that are switched on are asked.
+
+It is sorted by what to do, then by how many issues wait for it. **Put off until** defers an issue with \`bd\`, so nobody gets it as ready work before that day.
+
+Closing, reopening and putting off can be undone like every other change. A sent answer, comment or permission cannot be taken back.`,
+      },
+      keywords: ['inbox', 'waiting', 'stuck', 'decisions', 'questions', 'put off', 'defer', 'later', 'replies', 'permission'],
+      related: ['beadspec.answer-decision', 'beads.decision', 'beads.blocked', 'gas-city.mail'],
+      shortcuts: ['previewNext', 'previewPrevious'],
+      source: { label: 'Needs you', url: `${GUIDE}/features/needs-you` },
+    },
+    {
       id: 'beadspec.focus',
       kind: 'explain',
       title: 'Focus: your own issues',
@@ -134,8 +157,45 @@ It needs a token that may read issues. BeadSpec keeps the token in memory until 
       title: 'Live mode',
       text: 'With Live mode on, BeadSpec looks for changes by itself, so you do not have to press Refresh. You choose how often in the small menu next to the switch. It pauses while the window is hidden and catches up when you come back.',
       keywords: ['refresh', 'auto', 'automatic', 'update', 'sync', 'interval'],
-      related: ['beadspec.not-updating'],
+      related: ['beadspec.not-updating', 'beadspec.notifications'],
       shortcuts: ['refresh'],
+    },
+    {
+      id: 'beadspec.notifications',
+      kind: 'explain',
+      title: 'Messages about finished work',
+      text: `While Live mode is on, a short message tells you when other people or agents finish an issue or a plan. Several at once become one message. What you close yourself in this window is not reported.
+
+The bell at the top keeps the list. Its number counts new messages, and closing the list marks them as read. If the bell is crossed out, Live mode or the messages are switched off. Open it to see which.
+
+Choose in Settings > Notifications whether you hear about issues, plans or nothing. Messages appear only inside BeadSpec.`,
+      keywords: ['notification', 'bell', 'toast', 'alert', 'finished', 'closed', 'done', 'mute', 'silent', 'crossed out', 'unread'],
+      related: ['beadspec.live', 'beadspec.activity', 'beadspec.answer-decision'],
+      shortcuts: ['settings'],
+      source: { label: 'Notifications', url: `${GUIDE}/features/notifications` },
+    },
+    {
+      id: 'beadspec.coding-agents',
+      kind: 'task',
+      title: 'Let a coding agent use BeadSpec',
+      text: {
+        manager: `Your team's coding agents can read the issues and plans you see here, and update them.
+
+1. Open Settings > Coding agents.
+2. Choose **Install** next to an agent.
+3. Read the change, and agree to it.
+
+An agent cannot decide for you: it is told to leave your decisions to you.`,
+        developer: `Settings > Coding agents sets up Claude Code, Codex, OpenCode, Antigravity and Pi. Each gets a skill and the MCP server \`beadspec-mcp\`, for your whole user account.
+
+You see the exact change first. What you wrote or edited yourself stays, unless you choose to replace it. **Remove** takes out only what BeadSpec wrote.
+
+An agent that you start with another settings folder needs a setup of its own.`,
+      },
+      keywords: ['claude code', 'codex', 'opencode', 'antigravity', 'pi', 'mcp', 'skill', 'agent', 't3 code', 'paseo', 'set up'],
+      related: ['beadspec.modules'],
+      shortcuts: ['settings'],
+      source: { label: 'Coding agents', url: `${GUIDE}/coding-agents` },
     },
     {
       id: 'beadspec.modules',
@@ -157,14 +217,14 @@ Switching a module off only hides it. Its tool stays installed and its files sta
       id: 'beadspec.answer-decision',
       kind: 'task',
       title: 'Answer a decision',
-      text: `1. Choose **decisions** at the top of the window. It is there only when something waits for you.
-2. Read the question. **View issue** shows all the details.
-3. Write your answer and send it.
+      text: `1. Open **Needs you**. The number next to its name says how many items wait.
+2. Read the question and choose an option, or write your own answer.
+3. **Answer and close** settles the question. **Answer and hand back** keeps the issue open, so that work on it goes on.
 
-Sending an answer closes the issue. To ask something back, comment on the issue instead.`,
+To decide later, choose **Put off until**. To ask something back, open the issue and write a comment.`,
       keywords: ['human', 'question', 'respond', 'approve', 'reply'],
-      related: ['beads.decision', 'gas-city.mail'],
-      source: { label: 'Human decisions', url: `${GUIDE}/features/human-queue` },
+      related: ['beadspec.needs-you', 'beads.decision', 'gas-city.mail'],
+      source: { label: 'Needs you', url: `${GUIDE}/features/needs-you` },
     },
     {
       id: 'beadspec.find-ready',

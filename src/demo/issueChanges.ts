@@ -3,20 +3,20 @@ import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import type { DemoProject } from './project'
 
-type Extra = Pick<IssueState, 'defer_until' | 'close_reason'>
-
 /** Mirrors src-tauri/src/commands/issue_changes.rs. */
 export function createIssueChangeHandlers(
   { actor }: DemoOptions, project: DemoProject,
 ): Pick<CommandHandlers, 'changeIssues' | 'undoIssueChange' | 'createIssue'> {
-  const extras = new Map<string, Extra>()
+  const closeReasons = new Map<string, string | null>()
 
   const read = (id: string): IssueState | null => {
     const task = project.tasks.get(id)
     if (!task) return null
     const { task_type: issue_type, status, priority, assignee, labels } = task
-    const extra = extras.get(id) ?? { defer_until: null, close_reason: null }
-    return { id, issue_type, status, priority, assignee: assignee || null, labels, ...extra, revision: String(project.version(id)) }
+    return {
+      id, issue_type, status, priority, assignee: assignee || null, labels, revision: String(project.version(id)),
+      defer_until: project.deferUntil.get(id) ?? null, close_reason: closeReasons.get(id) ?? null,
+    }
   }
 
   const write = (id: string, fields: Partial<IssueState>) => {
@@ -25,14 +25,17 @@ export function createIssueChangeHandlers(
     if (task.status !== status) project.setField(id, 'status', status)
     if (task.priority !== priority) project.setField(id, 'priority', String(priority))
     if ((task.assignee || null) !== assignee) project.setField(id, 'assignee', assignee ?? '')
-    extras.set(id, { defer_until, close_reason })
+    if (defer_until) project.deferUntil.set(id, defer_until)
+    else project.deferUntil.delete(id)
+    closeReasons.set(id, close_reason)
   }
 
   const isOutdated = (change: IssueChange, seen: SeenIssue, now: IssueState) => {
     if (change.kind === 'add_label' || change.kind === 'remove_label') return false
     return seen.status !== now.status
       || (change.kind === 'priority' && seen.priority !== now.priority)
-      || (change.kind === 'assignee' && (seen.assignee || null) !== now.assignee)
+      || ((change.kind === 'assignee' || change.kind === 'release') && (seen.assignee || null) !== now.assignee)
+      || (seen.shown?.is_question === true && !now.labels.includes('human'))
   }
 
   const refusal = (id: string) => {
@@ -68,6 +71,9 @@ export function createIssueChangeHandlers(
       case 'remove_label':
         if (!before.labels.includes(change.label)) return { kind: 'unchanged' }
         project.removeLabel(seen.id, change.label)
+        break
+      case 'release':
+        write(seen.id, { status: 'open', assignee: null, defer_until: null })
         break
       case 'put_off':
         write(seen.id, { status: 'deferred', defer_until: `${change.until}T00:00:00Z` })

@@ -21,6 +21,7 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
     ],
   },
   { section: 'Integrations', keywords: '', settings: [{ label: 'Ruflo integration', words: 'memory' }] },
+  { section: 'Agents & Environments', keywords: 'claude codex opencode antigravity pi mcp skill', settings: [] },
   { section: 'Tools & Updates', keywords: 'install version upgrade bd openspec gitnexus', settings: [] },
   { section: 'Binary Paths', keywords: 'bd openspec ruflo gitnexus dolt program command location', settings: [] },
   { section: 'Identity', keywords: '', settings: [{ label: 'Actor (your username)', words: 'name me who' }] },

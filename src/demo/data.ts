@@ -89,3 +89,15 @@ export const REVIEWS: ReviewEntry[] = [
   review('rev-2', 45, 'Webhook key handling', 'main', { kind: 'SecurityReview', kind_raw: 'security-review' }),
   review('rev-3', 68, 'Startup cache', 'perf/cold-start', { kind: 'CodeReview', kind_raw: 'code-review' }),
 ]
+
+/** Somebody answered the demo user, so "Needs you" has a new reply. */
+const spoken = (n: number, actor: string, hours: number, body: string): HistoryEntry => ({
+  id: `harbor-d5x-c${n}`, field: 'comment', old_value: null, new_value: null, actor, timestamp: hoursAgo(hours), entry_type: 'comment', body,
+})
+export const REPLIED = {
+  id: 'harbor-d5x',
+  comments: [
+    spoken(1, 'me', 26, 'Does this also happen with the screen reader on the tablets?'),
+    spoken(2, 'priya', 3, 'Yes, on both tablets. The message is read out only after a reload. Shall I fix it in the same change?'),
+  ],
+}

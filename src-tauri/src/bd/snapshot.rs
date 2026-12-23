@@ -37,6 +37,8 @@ pub struct IssueRow {
     pub openspec_change: Option<String>,
     /// First non-empty line of `description`, used by OpenSpec task linking.
     pub description_first_line: Option<String>,
+    /// The whole `description`, kept only for issues that wait for an answer.
+    pub question: Option<String>,
     /// RFC 3339 timestamp when the issue was closed, if closed.
     pub closed_at: Option<String>,
     /// Reason recorded when the issue was closed, if any.
@@ -112,6 +114,12 @@ impl IssueRow {
             .and_then(|d| d.trim_start().lines().next())
             .filter(|line| !line.is_empty())
             .map(str::to_owned);
+        let task = task_from_issue(value);
+        let question = value["description"]
+            .as_str()
+            .filter(|text| !text.trim().is_empty())
+            .filter(|_| task.status != "closed" && task.labels.iter().any(|l| l == "human"))
+            .map(str::to_owned);
         let closed_at = value["closed_at"]
             .as_str()
             .filter(|s| !s.is_empty())
@@ -145,7 +153,7 @@ impl IssueRow {
                 .hash(&mut hasher);
         }
         Self {
-            task: task_from_issue(value),
+            task,
             parent,
             links,
             spec_id,
@@ -153,6 +161,7 @@ impl IssueRow {
             task_ref,
             openspec_change,
             description_first_line,
+            question,
             closed_at,
             close_reason,
             defer_until,
@@ -172,6 +181,7 @@ impl IssueRow {
             && self.task_ref == other.task_ref
             && self.openspec_change == other.openspec_change
             && self.description_first_line == other.description_first_line
+            && self.question == other.question
             && self.closed_at == other.closed_at
             && self.close_reason == other.close_reason
             && self.defer_until == other.defer_until
@@ -183,6 +193,10 @@ impl IssueRow {
                 || other.comments.is_none())
     }
 
+    /// `None` when a comment came in without a new count.
+    pub fn comment_count(&self) -> Option<i64> {
+        self.comments
+    }
     pub fn is_deleted(&self) -> bool {
         self.task.status == "deleted"
     }

@@ -4,6 +4,7 @@ import { HashStateProvider } from './contexts/HashStateContext'
 import { AppLayout } from './components/layout'
 import { DensityProvider } from './contexts/DensityContext'
 import { ToastContainer } from './components/ui/Toast'
+import { FinishedWorkNotifier } from './components/notifications/FinishedWorkNotifier'
 import { TauriSyncProvider } from './components/TauriSyncProvider'
 import { ActionKeys } from './components/actions/ActionKeys'
 import { ChangeDialog } from './components/actions/ChangeDialog'
@@ -43,6 +44,7 @@ export default function App() {
                 <AppLayout />
               </ErrorBoundary>
             </HelpDock>
+            <FinishedWorkNotifier />
             <ToastContainer />
             <TrayPopover />
             <CommandPalette />

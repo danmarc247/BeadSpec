@@ -3,6 +3,7 @@ import { ISSUE, THEMES, expect, issueRow, mainNav, openTab, openView, test } fro
 
 /** View name in the main navigation, and something only that view shows. */
 const VIEWS: Array<{ name: string; shows: (page: Page) => Promise<void> }> = [
+  { name: 'Needs you', shows: page => expect(page.getByRole('heading', { name: 'Decide' })).toBeVisible() },
   { name: 'All', shows: page => expect(issueRow(page, ISSUE.title)).toBeVisible() },
   { name: 'Focus', shows: page => expect(issueRow(page, 'Cache vessel lookups by MMSI')).toBeVisible() },
   { name: 'Ready', shows: page => expect(issueRow(page, 'Weather provider client with retry and backoff')).toBeVisible() },

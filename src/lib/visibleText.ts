@@ -8,3 +8,11 @@ export function visibleText(text: string): string {
     .replace(HIDDEN, char => `⟨U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}⟩`)
     .replace(/\r/g, '␍')
 }
+
+/** Also what can be right in prose, but makes a command read like another one: joiners, fillers, tags and odd spaces. */
+const HIDDEN_IN_COMMAND = /[\u00a0\u034f\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200f\u3000\u3164\ufe00-\ufe0f\uffa0\u{e0000}-\u{e0fff}]/gu
+
+/** A command that somebody is asked to allow. */
+export function visibleCommand(text: string): string {
+  return visibleText(text.replace(HIDDEN_IN_COMMAND, char => `⟨U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}⟩`))
+}

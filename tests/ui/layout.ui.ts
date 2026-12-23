@@ -120,10 +120,10 @@ for (const width of [1024, 1280, 1440]) {
     await openDemo({ issues: 3000, gitnexus: 'stale' })
     const total = page.getByRole('button', { name: /Clear all filters$/ })
     await expect(total).toContainText('30')
-    const decisions = page.getByRole('button', { name: '2 decisions' })
-    await expect(decisions).toBeVisible()
+    const neighbour = page.getByRole('button', { name: /^GitNexus/ })
+    await expect(neighbour).toBeVisible()
     const counts = page.locator('[data-tour="issue-counts"]').getByRole('button')
-    const other = await box(decisions)
+    const other = await box(neighbour)
     const overlapping = (await counts.all()).map(async count => {
       const { x, y, width: size, height } = await box(count)
       return x < other.x + other.width && other.x < x + size && y < other.y + other.height && other.y < y + height

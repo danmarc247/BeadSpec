@@ -31,6 +31,7 @@ beadspec/
 │   │   │   └── recovery.rs   # Dolt health probe and recovery
 │   │   ├── db/           # Project registry, journal sync and filesystem watchers
 │   │   ├── follow/       # Private channel through which beadspec-mcp asks the window to show something
+│   │   ├── agents/       # Sets up coding agents: skill and MCP entry, with a list of what BeadSpec wrote
 │   │   ├── mcp/          # MCP server for coding agents (the program beadspec-mcp)
 │   │   ├── notifications/ # Notification manager
 │   │   ├── recovery_log.rs # Recovery event log
@@ -90,7 +91,7 @@ Layout is persisted to `layout.json` via `workspacePersist.ts` and restored on b
 - `quickCaptureShortcut` — global shortcut string
 - `density` / `zoom` — appearance
 - `tooltips` — tooltip behavior
-- `notificationPrefs` — notification toggles
+- `notificationPrefs` — which finished work the app tells about
 
 ### Actions
 
