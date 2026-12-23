@@ -7,7 +7,7 @@ pub mod error;
 pub mod flows;
 pub mod impact;
 pub mod index;
-mod runner;
+pub(crate) mod runner;
 pub mod session;
 pub mod symbols;
 

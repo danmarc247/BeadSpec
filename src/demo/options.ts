@@ -17,6 +17,7 @@ const CHOICES = {
   gascity: ['running', 'starting', 'off', 'none', 'not-installed'],
   progress: ['default', 'big', 'first-day', 'all-done', 'no-openspec', 'no-beads', 'beads-error', 'plans-error'],
   ruflo: ['on', 'off'],
+  tools: ['preview', 'failing'],
   shortcut: ['free', 'taken'],
   window: ['main', 'quick-capture'],
 } as const
@@ -64,6 +65,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     gascity: choice('gascity'),
     progress: choice('progress'),
     ruflo: choice('ruflo'),
+    tools: choice('tools'),
     shortcut: choice('shortcut'),
     window: choice('window'),
     actor: params.get('actor') ?? 'me',

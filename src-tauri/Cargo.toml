@@ -62,6 +62,8 @@ dunce = "1"
 sha2 = "0.11"
 # Captures GitNexus output: its CLI cuts JSON written to a pipe at 64 KiB
 tempfile = "3"
+# Removes colour codes and secrets from installer output before it is shown
+regex = "1"
 # Model Context Protocol server (beadspec-mcp), the official SDK
 rmcp = { version = "3.17", default-features = false, features = ["server", "transport-io"] }
 
