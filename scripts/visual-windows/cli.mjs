@@ -50,6 +50,9 @@ function findEdge() {
   return found
 }
 
+/** Test builds are not kept. Windows locks a program for a moment after it ends. */
+const removeBuild = file => rmSync(file, { force: true, maxRetries: 20, retryDelay: 250 })
+
 async function onWindows(options) {
   const root = join(process.env.LOCALAPPDATA, FOLDER)
   const out = resolve(options.out ?? join('build', 'visual-windows', timestamp(new Date())))
@@ -73,7 +76,12 @@ async function onWindows(options) {
     mkdirSync(join(root, 'app'), { recursive: true })
     copyFileSync(options.exe, app)
   }
-  const result = await photographApp({ ...options, exe: app, out, root })
+  let result
+  try {
+    result = await photographApp({ ...options, exe: app, out, root })
+  } finally {
+    removeBuild(app)
+  }
   for (const problem of result.problems) console.log(`- ${problem}`)
   console.log(`${result.shots} images, ${result.problems.length} problems. See index.md beside the images.`)
   if (!result.complete) process.exitCode = 1
@@ -132,6 +140,8 @@ async function fromWsl(options) {
     await run(node, [toWindows(join(runner, 'scripts/visual-windows/cli.mjs')), ...args], { cwd: runner })
   } finally {
     if (existsSync(results)) cpSync(results, out, { recursive: true })
+    rmSync(results, { recursive: true, force: true })
+    removeBuild(join(root, 'app', 'beadspec.exe'))
   }
   console.log(`Images: ${out}`)
 }

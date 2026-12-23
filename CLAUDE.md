@@ -19,7 +19,7 @@ One Rust build takes 10 to 40 GB, and every worktree has its own. On 2026-12-23 
   ```bash
   cargo clean --manifest-path src-tauri/Cargo.toml
   ```
-- **Never keep old builds.** This also covers downloaded test programs, installers and build artifacts on GitHub: delete them after the test. Published releases stay.
+- **Never keep old builds, and always purge old versions.** This also covers downloaded or copied test programs, installers and build artifacts on GitHub: delete them right after the test, and look for leftovers when a new version is built. Published releases stay unless the maintainer says otherwise.
 - Do not clean while a build, test or app from that worktree is running.
 - **After a branch is merged, remove its worktree** with `git worktree remove <path>`. Do not use `--force`: a refusal means there is unsaved work.
 

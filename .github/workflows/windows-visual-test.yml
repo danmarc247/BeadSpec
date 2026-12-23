@@ -38,4 +38,4 @@ jobs:
           name: BeadSpec-Windows-visual-test
           path: src-tauri/target/release/beadspec.exe
           if-no-files-found: error
-          retention-days: 5
+          retention-days: 1
