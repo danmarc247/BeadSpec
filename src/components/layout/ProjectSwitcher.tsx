@@ -7,6 +7,13 @@ import { hasUnsavedDescriptions } from '../../stores/descriptionDrafts'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { writeGroupBy } from '../../stores/layoutStore'
+import {
+  isSshProject,
+  isWslProject,
+  mergeProjects,
+  projectBaseName,
+  projectOriginTag,
+} from '../../lib/projectPath'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 
@@ -42,14 +49,20 @@ export function ProjectSwitcher() {
   const ref = useRef<HTMLDivElement>(null)
 
   const activeName = projects.find(p => p.project_path === activeProject)?.name
-    ?? (activeProject ? activeProject.split('/').pop() : 'No project')
+    ?? (activeProject ? projectBaseName(activeProject) : 'No project')
 
-  // Load projects on mount
+  // Load discovered and saved projects on mount
   useEffect(() => {
     Promise.all([
       unwrap(commands.listProjects()),
-      load('app.json').then(store => store.get<ProjectMeta[]>('ssh-projects')).catch(() => undefined),
-    ]).then(([local, remote]) => setProjects([...local, ...(remote ?? [])])).catch(console.error)
+      load('app.json')
+        .then(async store => {
+          const saved = await store.get<ProjectMeta[]>('saved-projects') ?? []
+          const legacySsh = await store.get<ProjectMeta[]>('ssh-projects') ?? []
+          return mergeProjects(saved, legacySsh)
+        })
+        .catch(() => [] as ProjectMeta[]),
+    ]).then(([discovered, saved]) => setProjects(mergeProjects(discovered, saved))).catch(console.error)
   }, [])
 
   // Close on outside click
@@ -83,15 +96,17 @@ export function ProjectSwitcher() {
         setDiscoveredRigs(null)
         setShowAdd(false)
         setOpen(false)
-        if (meta.project_path.startsWith('ssh://')) {
-          try {
-            const store = await load('app.json')
-            const saved = await store.get<ProjectMeta[]>('ssh-projects') ?? []
-            await store.set('ssh-projects', [...saved.filter(p => p.project_path !== meta.project_path), meta])
-            await store.save()
-          } catch (e) {
-            console.warn('Could not save SSH project', e)
+        try {
+          const store = await load('app.json')
+          const saved = await store.get<ProjectMeta[]>('saved-projects') ?? []
+          await store.set('saved-projects', [...saved.filter(p => p.project_path !== meta.project_path), meta])
+          if (isSshProject(meta.project_path)) {
+            const sshSaved = await store.get<ProjectMeta[]>('ssh-projects') ?? []
+            await store.set('ssh-projects', [...sshSaved.filter(p => p.project_path !== meta.project_path), meta])
           }
+          await store.save()
+        } catch (e) {
+          console.warn('Could not save project', e)
         }
       }
       // Reset all project-scoped UI state
@@ -127,11 +142,15 @@ export function ProjectSwitcher() {
   }
 
   const discoverRigs = async () => {
+    const trimmed = addingPath.trim()
     setConnecting(true)
     setConnectError(null)
     setDiscoveredRigs(null)
     try {
-      setDiscoveredRigs(await unwrap(commands.listSshCityRigs(addingPath.trim())))
+      const rigs = isWslProject(trimmed)
+        ? await unwrap(commands.listWslCityRigs(trimmed))
+        : await unwrap(commands.listSshCityRigs(trimmed))
+      setDiscoveredRigs(rigs)
     } catch (e) {
       setConnectError(parseConnectError(e))
     } finally {
@@ -163,28 +182,39 @@ export function ProjectSwitcher() {
           {projects.length === 0 && (
             <div className="px-3 py-2 text-xs text-(--color-fg-subtle)">No projects found</div>
           )}
-          {projects.map(p => (
-            <Button
-              key={p.project_path}
-              variant="ghost"
-              size="sm"
-              onClick={() => switchProject(p.project_path)}
-              className={[
-                'h-auto w-full justify-between rounded-none px-3 py-2 text-left',
-                p.project_path === activeProject ? 'text-blue-400' : 'text-(--color-fg)',
-              ].join(' ')}
-            >
-              <span>{p.name}</span>
-              {p.project_path === activeProject && (
-                <Icon name="Check" size="sm" />
-              )}
-            </Button>
-          ))}
+          {projects.map(p => {
+            const origin = projectOriginTag(p.project_path)
+            return (
+              <Button
+                key={p.project_path}
+                variant="ghost"
+                size="sm"
+                onClick={() => switchProject(p.project_path)}
+                title={p.project_path}
+                className={[
+                  'h-auto w-full justify-between gap-2 rounded-none px-3 py-2 text-left',
+                  p.project_path === activeProject ? 'text-blue-400' : 'text-(--color-fg)',
+                ].join(' ')}
+              >
+                <span className="truncate">{p.name}</span>
+                <span className="flex items-center gap-1.5 flex-shrink-0">
+                  {origin && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-(--color-surface-hi) text-(--color-fg-subtle)">
+                      {origin}
+                    </span>
+                  )}
+                  {p.project_path === activeProject && (
+                    <Icon name="Check" size="sm" />
+                  )}
+                </span>
+              </Button>
+            )
+          })}
 
           <div className="border-t border-(--color-border) mt-1 pt-1">
             {showAdd ? (
               <div className="px-2 py-1.5 space-y-2">
-                <label htmlFor="project-address" className="block text-xs text-(--color-fg-muted)">Project path or SSH address</label>
+                <label htmlFor="project-address" className="block text-xs text-(--color-fg-muted)">Project path, WSL path, or SSH address</label>
                 <input
                   id="project-address"
                   value={addingPath}
@@ -193,14 +223,14 @@ export function ProjectSwitcher() {
                     if (e.key === 'Enter') addProject()
                     if (e.key === 'Escape') setShowAdd(false)
                   }}
-                  placeholder="ssh://my-host/srv/project"
+                  placeholder="\\wsl.localhost\Ubuntu\home\user\project"
                   className="w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-2 py-1 text-xs text-(--color-fg) outline-none focus:border-blue-500"
                 />
                 <div className="flex flex-wrap gap-1.5">
                   <Button variant="primary" size="xs" onClick={() => addProject()} disabled={connecting || !addingPath.trim()}>
                     Open project
                   </Button>
-                  {addingPath.trim().startsWith('ssh://') && (
+                  {(isSshProject(addingPath.trim()) || isWslProject(addingPath.trim())) && (
                     <Button variant="secondary" size="xs" onClick={discoverRigs} disabled={connecting}>
                       Find Gas City rigs
                     </Button>

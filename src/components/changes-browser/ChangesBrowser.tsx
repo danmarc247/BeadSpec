@@ -7,6 +7,7 @@ import { useTasks } from '../../hooks/useTasks'
 import { ChangeCard } from './ChangeCard'
 import { fuzzyMatch } from '../../lib/fuzzyMatch'
 import type { ChangeInfo, ChangeProgress } from '../../bindings'
+import { isSshProject, isWslProject } from '../../lib/projectPath'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
@@ -280,7 +281,7 @@ export function ChangesBrowser() {
           </div>
           <p className="text-sm font-medium text-(--color-fg-muted)">No OpenSpec changes found</p>
           <p className="text-xs text-(--color-fg-subtle) mt-1">Run <code className="font-mono bg-(--color-surface-hi) px-1 rounded">openspec new change</code> to create one</p>
-          {project.startsWith('ssh://') && <Button size="xs" variant="secondary" onClick={fetchChanges}>Refresh changes</Button>}
+          {(isSshProject(project) || isWslProject(project)) && <Button size="xs" variant="secondary" onClick={fetchChanges}>Refresh changes</Button>}
         </div>
       </div>
     )
@@ -298,7 +299,7 @@ export function ChangesBrowser() {
             {changes.filter(c => !c.is_archived).length} active {changes.filter(c => !c.is_archived).length === 1 ? 'change' : 'changes'}
           </p>
         </div>
-        {project.startsWith('ssh://') ? (
+        {(isSshProject(project) || isWslProject(project)) ? (
           <Button size="xs" variant="secondary" disabled={isLoading} onClick={fetchChanges}>Refresh changes</Button>
         ) : isLoading && (
           <span className="w-4 h-4 rounded-full border-2 border-blue-500 border-t-transparent animate-spin block" />
