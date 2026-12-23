@@ -122,20 +122,33 @@ describe('dates', () => {
     expect(booked({ to: '2026-11-02' })).toEqual(['Pier 2', 'Basin'])
   })
 
+  it('shows a year that is still being typed as typed', () => {
+    const [chip] = activeFilters(definition, withDateRange(DEFAULT_STATE, 'booked', { from: '0020-11-05' }))
+    expect(chip.text).toBe('From Nov 5, 0020')
+  })
+
   it('leaves out rows without a readable date', () => {
     const rows = [{ ...BERTHS[0], booked: 'soon' }, { ...BERTHS[0], booked: NOW - 1 }]
     const state = withDateRange(DEFAULT_STATE, 'booked', { preset: '7d' })
     expect(createRowIndex(rows, definition).filter(state, NOW)).toEqual([rows[1]])
   })
 
-  describe('on the day the clocks change', () => {
+  describe('in other time zones', () => {
     const zone = process.env.TZ
     afterEach(() => {
       if (zone === undefined) delete process.env.TZ
       else process.env.TZ = zone
     })
 
-    it('still ends the day at midnight', () => {
+    it.each(['America/Los_Angeles', 'Pacific/Auckland'])('keeps a date without a time on its own day in %s', zoneName => {
+      process.env.TZ = zoneName
+      const due = { ...BERTHS[0], booked: '2026-11-05' }
+      const on = (day: string) => createRowIndex([due], definition)
+        .filter(withDateRange(DEFAULT_STATE, 'booked', { from: day, to: day }), NOW).length
+      expect([on('2026-11-04'), on('2026-11-05'), on('2026-11-06')]).toEqual([0, 1, 0])
+    })
+
+    it('ends the day at midnight when the clocks change', () => {
       process.env.TZ = 'Europe/Amsterdam'
       expect(new Date(2026, 9, 25, 12).getTimezoneOffset()).not.toBe(new Date(2026, 9, 24, 12).getTimezoneOffset())
       const late = { ...BERTHS[0], booked: new Date(2026, 9, 25, 23, 30).toISOString() }

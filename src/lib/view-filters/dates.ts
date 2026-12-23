@@ -21,16 +21,21 @@ export type DateRange =
 
 export const presetLabel = (preset: DatePreset) => PRESETS[preset].label
 
-/** Midnight at the start of a local day, `offset` days later. */
-function dayStart(date: Date, offset = 0): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset).getTime()
+/** Midnight at the start of a local day. The Date constructor would read year 20 as 1920. */
+function localDay(year: number, month: number, day: number): Date {
+  const date = new Date(2000, 0)
+  date.setFullYear(year, month, day)
+  return date
 }
+
+const dayStart = (date: Date, offset = 0) =>
+  localDay(date.getFullYear(), date.getMonth(), date.getDate() + offset).getTime()
 
 function parseDay(day: string): Date | null {
   const match = /^(\d{4})-(\d\d)-(\d\d)$/.exec(day)
   if (!match) return null
   const [year, month, date] = match.slice(1).map(Number)
-  const parsed = new Date(year, month - 1, date)
+  const parsed = localDay(year, month - 1, date)
   // Rolls over for days that do not exist, such as February 30.
   return parsed.getMonth() === month - 1 && parsed.getDate() === date ? parsed : null
 }
@@ -63,7 +68,11 @@ export function rangeText(range: DateRange): string {
   return from ? `From ${text(from)}` : to ? `Until ${text(to)}` : ''
 }
 
-/** NaN when there is no readable date, which is in no range at all. */
+/**
+ * NaN when there is no readable date, which is in no range at all. A date without a time
+ * is that day here; Date.parse would take midnight in London, which can be the day before.
+ */
 export function toTime(value: DateValue): number {
-  return typeof value === 'number' ? value : value ? Date.parse(value) : NaN
+  if (typeof value === 'number') return value
+  return value ? parseDay(value)?.getTime() ?? Date.parse(value) : NaN
 }
