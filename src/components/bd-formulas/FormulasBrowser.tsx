@@ -2,12 +2,18 @@ import { useState, useCallback, useEffect } from 'react'
 import { commands, unwrap } from '../../ipc'
 import type { CommandOutput } from '../../bindings'
 import { useActiveProject } from '../../hooks/useProject'
+import { useViewFilters } from '../../hooks/useViewFilters'
+import { NoMatches } from '../filters/NoMatches'
+import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { renderWithChips } from '../shared/issueChips'
+import { formulaFacts, formulaFilters } from './formulaFilters'
 import { parseFormulaList } from './types'
 import type { Formula } from './types'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { PourConfirmDialog } from './PourConfirmDialog'
+
+const NOUN = ['formula', 'formulas'] as const
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -34,25 +40,21 @@ function FormulaCard({ formula, isPouring, pourResult, onPour }: FormulaCardProp
     : null
 
   return (
-    <div className="border border-(--color-border) rounded-lg bg-(--color-surface) overflow-hidden">
+    <div data-formula={formula.name} className="border border-(--color-border) rounded-lg bg-(--color-surface) overflow-hidden">
       <div className="px-4 py-3 flex items-start gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-(--color-fg) font-mono">{formula.name}</p>
           {formula.description && (
             <p className="text-xs text-(--color-fg-muted) mt-0.5 leading-4">{formula.description}</p>
           )}
+          <p className="text-xs text-(--color-fg-muted) mt-1.5">{formulaFacts(formula)}</p>
         </div>
         <Button
           variant="secondary"
           size="xs"
           onClick={() => onPour(formula.name)}
           disabled={isPouring}
-          className={[
-            'flex-shrink-0 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors',
-            isPouring
-              ? 'bg-(--color-surface-hi) text-(--color-fg-subtle) border-(--color-border-strong) cursor-not-allowed'
-              : 'bg-blue-900/30 text-blue-300 border-blue-800/40 hover:bg-blue-800/50 hover:text-blue-200',
-          ].join(' ')}
+          className="shrink-0 border-(--color-accent) bg-(--color-accent)/10 px-3 hover:bg-(--color-accent)/20"
         >
           {isPouring && ownResult === null ? 'Waiting…' : 'Pour'}
         </Button>
@@ -97,6 +99,7 @@ export function FormulasBrowser() {
   const [pendingPour, setPendingPour] = useState<string | null>(null)
   const [pourResult, setPourResult] = useState<PourResult | null>(null)
   const [hasLoaded, setHasLoaded] = useState(false)
+  const view = useViewFilters('formulas', formulaFilters, formulas)
 
   const loadFormulas = useCallback(async () => {
     if (!project) return
@@ -107,7 +110,7 @@ export function FormulasBrowser() {
 
     try {
       const stdout = await unwrap(commands.bdFormulaList(project))
-      const { formulas: parsed, parseError: pe } = parseFormulaList(stdout)
+      const { formulas: parsed, parseError: pe } = parseFormulaList(stdout, project)
       setFormulas(parsed)
       if (pe) {
         setRawErrorOutput(stdout || 'Could not parse formula list JSON')
@@ -203,6 +206,8 @@ export function FormulasBrowser() {
         </Button>
       </div>
 
+      <ViewFilterBar view={view} noun={NOUN} />
+
       {/* Body */}
       <div className="flex-1 overflow-y-auto px-5 py-4">
         {isLoading ? (
@@ -238,9 +243,11 @@ export function FormulasBrowser() {
               Formulas will appear here when your project has any configured.
             </p>
           </div>
+        ) : view.rows.length === 0 ? (
+          <NoMatches view={view} noun={NOUN} />
         ) : (
           <div className="space-y-2">
-            {formulas.map(formula => (
+            {view.rows.map(formula => (
               <FormulaCard
                 key={formula.name}
                 formula={formula}

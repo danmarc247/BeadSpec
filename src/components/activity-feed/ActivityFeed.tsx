@@ -1,12 +1,16 @@
 import { useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useActiveProject } from '../../hooks/useProject'
-import { useAppState } from '../../contexts/HashStateContext'
+import { useViewFilters } from '../../hooks/useViewFilters'
 import type { ActivityEvent } from '../../bindings'
 import { useActivityStream } from './useActivityStream'
 import { useAutoFollow } from './useAutoFollow'
-import { ActivityFilters } from './ActivityFilters'
+import { ACTIVITY_LIMIT } from './activityCache'
+import { activityFilters } from './activityFilters'
 import { ActivityRow } from './ActivityRow'
+import { countText } from '../filters/countText'
+import { NoMatches } from '../filters/NoMatches'
+import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { PanelHeader } from '../shared/PanelHeader'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
@@ -14,21 +18,24 @@ import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { TaskRowSkeleton } from '../ui/Skeleton'
 
+const NOUN = ['event', 'events'] as const
+const NO_EVENTS: ActivityEvent[] = []
+
 export function ActivityFeed() {
   const project = useActiveProject()
-  const { state, setState } = useAppState()
   const [autoFollow, setAutoFollow] = useState(true)
   const scrollRef = useRef<HTMLDivElement>(null)
   const query = useActivityStream(project)
 
-  const activeKinds = state.activityKinds ? state.activityKinds.split(',').filter(Boolean) : []
-  const range = state.activityRange ?? 'today'
-  const filtered = filterEvents(query.data ?? [], activeKinds, range)
+  const view = useViewFilters('activity', activityFilters, query.data ?? NO_EVENTS)
+  const filtered = view.rows
   const virtualizer = useVirtualizer({
     count: filtered.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => 58,
     overscan: 8,
+    // By event, so that filtering does not mix up the measured heights.
+    getItemKey: index => filtered[index].id,
   })
   const { onScroll, scrollToBottom } = useAutoFollow(scrollRef, autoFollow, filtered.length, () => setAutoFollow(false))
 
@@ -45,19 +52,12 @@ export function ActivityFeed() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <PanelHeader
-        title="Activity Feed"
-        description="Recent workflow events"
-        filters={(
-          <ActivityFilters
-            activeKinds={activeKinds}
-            range={range}
-            onKindsChange={next => setState({ activityKinds: next.join(',') })}
-            onRangeChange={next => setState({ activityRange: next })}
-          />
-        )}
-      />
-      <p className="px-4 py-2 text-xs text-(--color-fg-subtle)">Recent activity may exclude events from before live updates were enabled or outside retained history.</p>
+      <PanelHeader title="Activity Feed" description="Recent workflow events" />
+      <ViewFilterBar view={view} noun={NOUN} />
+      <p className="px-5 py-2 text-xs text-(--color-fg-muted)">
+        {view.total >= ACTIVITY_LIMIT && `Only the newest ${countText(ACTIVITY_LIMIT, NOUN)} are listed. `}
+        Recent activity may exclude events from before live updates were enabled or outside retained history.
+      </p>
       <div
         ref={scrollRef}
         onScroll={onScroll}
@@ -75,12 +75,14 @@ export function ActivityFeed() {
             <TaskRowSkeleton />
             <TaskRowSkeleton />
           </div>
-        ) : filtered.length === 0 ? (
+        ) : view.total === 0 ? (
           <EmptyState
-            icon={<Icon name={query.data?.length ? 'Filter' : 'Activity'} size="lg" />}
-            title={query.data?.length ? 'No matching events' : 'No activity yet'}
-            description={query.data?.length ? 'Try adjusting your filters.' : 'Events appear here as your team works.'}
+            icon={<Icon name="Activity" size="lg" />}
+            title="No activity yet"
+            description="Events appear here as your team works."
           />
+        ) : filtered.length === 0 ? (
+          <NoMatches view={view} noun={NOUN} />
         ) : (
           <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
             {virtualizer.getVirtualItems().map(item => (
@@ -109,17 +111,4 @@ export function ActivityFeed() {
       </div>
     </div>
   )
-}
-
-function filterEvents(events: ActivityEvent[], activeKinds: string[], range: 'hour' | 'today' | 'week') {
-  const now = Date.now()
-  const min = range === 'hour'
-    ? now - 60 * 60 * 1000
-    : range === 'week'
-      ? now - 7 * 24 * 60 * 60 * 1000
-      : new Date().setHours(0, 0, 0, 0)
-  return events.filter(event => {
-    if (activeKinds.length && !activeKinds.includes(event.source)) return false
-    return Date.parse(event.ts) >= min
-  })
 }

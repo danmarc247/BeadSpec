@@ -32,7 +32,7 @@ export function ViewFilterBar<T>({ view, noun }: ViewFilterBarProps<T>) {
   return (
     <div data-tour="view-filters" className="shrink-0 space-y-2 border-b border-(--color-border) px-5 py-2.5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <div className="relative min-w-0 grow basis-48">
+        <div className="relative min-w-0 max-w-md grow basis-48">
           <Icon name="Search" size="sm" className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-(--color-fg-muted)" />
           <input
             ref={searchRef}
