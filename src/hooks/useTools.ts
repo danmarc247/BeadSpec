@@ -13,8 +13,17 @@ export function useToolsReport(targetPath: string | null) {
 
   const query = useQuery<ToolsEnvironmentReport, unknown>({
     queryKey: key,
-    queryFn: () => inspectTools(targetPath, true),
-    staleTime: 60_000,
+    // Only "Check for updates" contacts the internet. After that, a new look keeps
+    // comparing versions until the wizard closes and this entry is dropped.
+    queryFn: () =>
+      inspectTools(
+        targetPath,
+        queryClient.getQueryData<ToolsEnvironmentReport>(key)?.latest_checked ?? false,
+      ),
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     retry: false,
   })
 

@@ -1,5 +1,6 @@
-import type { ToolsEnvironmentReport } from '../bindings'
+import type { ToolActionKind, ToolActionResult, ToolsEnvironmentReport } from '../bindings'
 import { fail } from './ipc'
+import type { DemoOptions } from './options'
 
 function demoEnvironmentLabel(targetPath: string | null): string {
   if (targetPath?.startsWith('ssh://')) {
@@ -34,10 +35,10 @@ export function buildDemoToolsReport(
         id: 'bd',
         name: 'Beads',
         binary: 'bd',
-        description: 'Issue tracker CLI and local Dolt database engine (required, v1.3+).',
+        description: 'Stores your issues and their history. BeadSpec needs it to show them.',
         homepage: 'https://github.com/gastownhall/beads',
         installed: true,
-        status: 'up_to_date',
+        status: checkLatest ? 'up_to_date' : 'installed',
         resolved_path: '/opt/homebrew/bin/bd',
         installed_version: '1.4.2',
         latest_version: checkLatest ? '1.4.2' : null,
@@ -51,7 +52,7 @@ export function buildDemoToolsReport(
             supported: true,
             method: 'homebrew',
             method_label: 'Homebrew',
-            command_preview: 'brew install bd',
+            command_preview: 'brew install beads',
             notes: [],
           },
           update: {
@@ -59,9 +60,9 @@ export function buildDemoToolsReport(
             supported: true,
             method: 'homebrew',
             method_label: 'Homebrew',
-            command_preview: 'brew upgrade bd',
+            command_preview: 'brew upgrade beads',
             notes: [
-              'Reconnect your project or restart BeadSpec after updating bd if a local Dolt server is active.',
+              'Back up important projects first: a new version can change how issues are stored. Reopen your project afterwards.',
             ],
           },
           uninstall: {
@@ -69,9 +70,10 @@ export function buildDemoToolsReport(
             supported: true,
             method: 'homebrew',
             method_label: 'Homebrew',
-            command_preview: 'brew uninstall bd',
+            command_preview: 'brew uninstall beads',
             notes: [
-              'Reconnect your project or restart BeadSpec after updating bd if a local Dolt server is active.',
+              'This removes only the program. Your projects, issues, plans and settings stay.',
+              'Homebrew also removes programs that it installed only for this one, which can include Beads (bd) and Dolt.',
             ],
           },
         },
@@ -80,13 +82,13 @@ export function buildDemoToolsReport(
         id: 'openspec',
         name: 'OpenSpec',
         binary: 'openspec',
-        description: 'Spec-driven change proposals, validation, and archiving.',
+        description: 'Keeps written plans for changes, and checks them. Needed to review and create plans.',
         homepage: 'https://github.com/Fission-AI/OpenSpec',
         installed: true,
-        status: checkLatest ? 'update_available' : 'up_to_date',
+        status: checkLatest ? 'update_available' : 'installed',
         resolved_path: '/opt/homebrew/bin/openspec',
-        installed_version: '0.12.0',
-        latest_version: checkLatest ? '0.14.1' : null,
+        installed_version: '2.4.1',
+        latest_version: checkLatest ? '2.4.2' : null,
         min_supported_version: null,
         install_method: 'npm',
         latest_check_error: null,
@@ -97,8 +99,10 @@ export function buildDemoToolsReport(
             supported: true,
             method: 'npm',
             method_label: 'npm',
-            command_preview: 'npm install -g @fission-ai/openspec',
-            notes: [],
+            command_preview: 'npm install -g @fission-ai/openspec@latest',
+            notes: [
+              'Needs Node.js 22.20 or newer.',
+            ],
           },
           update: {
             action: 'update',
@@ -106,7 +110,9 @@ export function buildDemoToolsReport(
             method: 'npm',
             method_label: 'npm',
             command_preview: 'npm install -g @fission-ai/openspec@latest',
-            notes: [],
+            notes: [
+              'Needs Node.js 22.20 or newer.',
+            ],
           },
           uninstall: {
             action: 'uninstall',
@@ -114,7 +120,9 @@ export function buildDemoToolsReport(
             method: 'npm',
             method_label: 'npm',
             command_preview: 'npm uninstall -g @fission-ai/openspec',
-            notes: [],
+            notes: [
+              'This removes only the program. Your projects, issues, plans and settings stay.',
+            ],
           },
         },
       },
@@ -122,10 +130,10 @@ export function buildDemoToolsReport(
         id: 'gc',
         name: 'Gas City',
         binary: 'gc',
-        description: 'Multi-agent city supervisor, convoys, rigs, and orders.',
+        description: 'Runs coding agents that work on your issues. Optional.',
         homepage: 'https://github.com/gastownhall/gascity',
         installed: true,
-        status: 'up_to_date',
+        status: checkLatest ? 'up_to_date' : 'installed',
         resolved_path: '/opt/homebrew/bin/gc',
         installed_version: '1.5.3',
         latest_version: checkLatest ? '1.5.3' : null,
@@ -148,7 +156,9 @@ export function buildDemoToolsReport(
             method: 'homebrew',
             method_label: 'Homebrew',
             command_preview: 'brew upgrade gascity',
-            notes: [],
+            notes: [
+              'Homebrew also updates Beads (bd) when needed. Run `gc start` for each city afterwards.',
+            ],
           },
           uninstall: {
             action: 'uninstall',
@@ -156,7 +166,11 @@ export function buildDemoToolsReport(
             method: 'homebrew',
             method_label: 'Homebrew',
             command_preview: 'brew uninstall gascity',
-            notes: [],
+            notes: [
+              'First stop your cities with `gc stop`, then run `gc supervisor uninstall`. Otherwise its background service stays behind.',
+              'This removes only the program. Your projects, issues, plans and settings stay.',
+              'Homebrew also removes programs that it installed only for this one, which can include Beads (bd) and Dolt.',
+            ],
           },
         },
       },
@@ -164,13 +178,13 @@ export function buildDemoToolsReport(
         id: 'gitnexus',
         name: 'GitNexus',
         binary: 'gitnexus',
-        description: 'Codebase symbol graph, execution flows, and impact analysis.',
-        homepage: 'https://www.npmjs.com/package/gitnexus',
+        description: 'Maps your code, to show what a change can affect. Optional.',
+        homepage: 'https://github.com/abhigyanpatwari/GitNexus',
         installed: false,
         status: 'missing',
         resolved_path: null,
         installed_version: null,
-        latest_version: checkLatest ? '0.4.0' : null,
+        latest_version: checkLatest ? '1.6.12' : null,
         min_supported_version: null,
         install_method: 'unknown',
         latest_check_error: null,
@@ -181,8 +195,10 @@ export function buildDemoToolsReport(
             supported: true,
             method: 'npm',
             method_label: 'npm',
-            command_preview: 'npm install -g gitnexus',
-            notes: [],
+            command_preview: 'npm install -g gitnexus@latest',
+            notes: [
+              'Uses about 1.9 GB of disk space and needs Node.js 22.18 or 24.11 and newer.',
+            ],
           },
           update: {
             action: 'update',
@@ -190,7 +206,9 @@ export function buildDemoToolsReport(
             method: 'npm',
             method_label: 'npm',
             command_preview: 'npm install -g gitnexus@latest',
-            notes: [],
+            notes: [
+              'Uses about 1.9 GB of disk space and needs Node.js 22.18 or 24.11 and newer.',
+            ],
           },
           uninstall: {
             action: 'uninstall',
@@ -198,7 +216,9 @@ export function buildDemoToolsReport(
             method: 'npm',
             method_label: 'npm',
             command_preview: 'npm uninstall -g gitnexus',
-            notes: [],
+            notes: [
+              'This removes only the program. Your projects, issues, plans and settings stay.',
+            ],
           },
         },
       },
@@ -206,12 +226,41 @@ export function buildDemoToolsReport(
   }
 }
 
-export function createToolsHandlers() {
+/** `failing` pretends to run a command, to show what a failed run looks like. */
+export function createToolsHandlers(mode: DemoOptions['tools'] = 'preview') {
+  const report = (targetPath: string | null, checkLatest: boolean): ToolsEnvironmentReport => {
+    const preview = buildDemoToolsReport(targetPath, checkLatest)
+    return mode === 'preview'
+      ? preview
+      : { ...preview, read_only: false, environment_label: 'Demo (nothing is really run)' }
+  }
   return {
-    inspectTools: (targetPath: string | null, checkLatest: boolean) =>
-      buildDemoToolsReport(targetPath, checkLatest),
+    inspectTools: report,
     cancelToolAction: () => false,
-    runToolAction: () =>
-      fail('Demo mode is read-only. Tool actions are shown as previews and are not executed.'),
+    runToolAction: (
+      targetPath: string | null,
+      toolId: string,
+      action: ToolActionKind,
+      confirmedCommand: string,
+    ): ToolActionResult => {
+      if (mode === 'preview') return fail('This is the demo. Commands are shown but not run.')
+      return {
+        tool_id: toolId,
+        action,
+        outcome: 'failed',
+        message: 'The command failed with exit code 243.',
+        environment_label: report(targetPath, false).environment_label,
+        command_preview: confirmedCommand,
+        output: [
+          'npm error code EACCES',
+          'npm error syscall mkdir',
+          'npm error path /usr/local/lib/node_modules/@fission-ai',
+          'npm error errno -13',
+          "npm error Error: EACCES: permission denied, mkdir '/usr/local/lib/node_modules/@fission-ai'",
+          'npm error The operation was rejected by your operating system.',
+        ].join('\n'),
+        truncated: false,
+      }
+    },
   }
 }

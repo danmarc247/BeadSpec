@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type {
   EnvironmentKind,
   InstallMethod,
@@ -12,6 +12,7 @@ import type {
 } from '../../bindings'
 import { useActiveProject } from '../../hooks/useProject'
 import { useRunToolAction, useToolsReport } from '../../hooks/useTools'
+import { cancelToolAction } from '../../ipc'
 import { Badge, type BadgeVariant } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
@@ -28,7 +29,7 @@ const STATUS_BADGE: Record<ToolStatusKind, { variant: BadgeVariant; label: strin
   up_to_date: { variant: 'success', label: 'Up to date' },
   update_available: { variant: 'warning', label: 'Update available' },
   missing: { variant: 'muted', label: 'Not installed' },
-  outdated_unsupported: { variant: 'danger', label: 'Unsupported version' },
+  outdated_unsupported: { variant: 'danger', label: 'Too old for BeadSpec' },
 }
 
 const OUTCOME_BADGE: Record<ToolActionOutcome, { variant: BadgeVariant; label: string }> = {
@@ -43,8 +44,8 @@ const METHOD_LABELS: Record<InstallMethod, string> = {
   winget: 'winget',
   scoop: 'Scoop',
   go: 'Go',
-  binary: 'Binary',
-  unknown: 'Unknown',
+  binary: 'direct download',
+  unknown: 'unknown',
 }
 
 const ACTION_LABELS: Record<ToolActionKind, string> = {
@@ -85,7 +86,7 @@ function summarizeReport(report: ToolsEnvironmentReport): string {
 
   const parts = [`${installed} of ${total} installed`]
   if (unsupported > 0) {
-    parts.push(`${unsupported} unsupported`)
+    parts.push(`${unsupported} too old`)
   }
   if (updates > 0) {
     parts.push(`${updates} ${updates === 1 ? 'update' : 'updates'} available`)
@@ -98,11 +99,23 @@ function summarizeReport(report: ToolsEnvironmentReport): string {
 export function ToolManager({ targetPath: explicitTarget }: { targetPath?: string | null }) {
   const activeProject = useActiveProject()
   const targetPath = explicitTarget !== undefined ? explicitTarget : activeProject
+  // A confirmation or result belongs to one computer, so another project starts afresh.
+  return <ToolList key={targetPath ?? ''} targetPath={targetPath} />
+}
 
-  const { data: report, isLoading, isFetching, error, checkForUpdates } = useToolsReport(targetPath)
+function ToolList({ targetPath }: { targetPath: string | null }) {
+  const { data: report, isLoading, isFetching, error, refetch, checkForUpdates } = useToolsReport(targetPath)
   const mutation = useRunToolAction(targetPath)
 
   const [checking, setChecking] = useState(false)
+  const [stopping, setStopping] = useState(false)
+  const running = useRef(false)
+  useEffect(
+    () => () => {
+      if (running.current) void cancelToolAction()
+    },
+    [],
+  )
   const [pending, setPending] = useState<PendingAction | null>(null)
   const [resultsByTool, setResultsByTool] = useState<Record<string, ToolActionResult>>({})
   const [errorByTool, setErrorByTool] = useState<Record<string, string>>({})
@@ -111,6 +124,8 @@ export function ToolManager({ targetPath: explicitTarget }: { targetPath?: strin
     setChecking(true)
     try {
       await checkForUpdates()
+    } catch {
+      // The query keeps the error, and it is shown below.
     } finally {
       setChecking(false)
     }
@@ -123,6 +138,8 @@ export function ToolManager({ targetPath: explicitTarget }: { targetPath?: strin
       delete next[tool.id]
       return next
     })
+    dismissResult(tool.id)
+    running.current = true
     try {
       const res = await mutation.mutateAsync({
         toolId: tool.id,
@@ -133,7 +150,22 @@ export function ToolManager({ targetPath: explicitTarget }: { targetPath?: strin
       setPending(null)
     } catch (err) {
       setErrorByTool((prev) => ({ ...prev, [tool.id]: String(err) }))
+    } finally {
+      running.current = false
+      setStopping(false)
     }
+  }
+
+  const dismissResult = (toolId: string) =>
+    setResultsByTool((prev) => {
+      const next = { ...prev }
+      delete next[toolId]
+      return next
+    })
+
+  const handleStop = () => {
+    setStopping(true)
+    void cancelToolAction()
   }
 
   if (isLoading) {
@@ -156,11 +188,11 @@ export function ToolManager({ targetPath: explicitTarget }: { targetPath?: strin
     return (
       <div className="px-6 py-4">
         <ErrorState
-          title="Could not inspect CLI tools"
-          description="BeadSpec could not probe companion tools for the active environment."
+          title="Could not look for the tools"
+          description="BeadSpec could not find out which tools are installed where this project lives."
           details={error ? String(error) : undefined}
           retry={() => {
-            void handleCheckUpdates()
+            void refetch()
           }}
         />
       </div>
@@ -170,7 +202,12 @@ export function ToolManager({ targetPath: explicitTarget }: { targetPath?: strin
   const envBadgeVariant: BadgeVariant = report.read_only ? 'info' : 'default'
 
   return (
-    <div className="@container flex flex-col gap-3 px-6 py-4">
+    <div className="@container flex flex-col gap-3 px-6 py-4" data-tour="tools">
+      <p className="text-xs text-(--color-fg-muted)">
+        BeadSpec works with these programs. They must be installed where the open project lives.
+        Nothing is changed before you have seen the command and agreed to it. “Check for updates”
+        asks GitHub and npm for the newest versions.
+      </p>
       <div className="flex flex-col gap-2 @md:flex-row @md:items-center @md:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={envBadgeVariant} className="gap-1.5" data-testid="tools-env-badge">
@@ -225,8 +262,8 @@ export function ToolManager({ targetPath: explicitTarget }: { targetPath?: strin
 
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-(--color-fg-subtle)">
                     <VersionMeta tool={tool} />
-                    {tool.installed && tool.install_method !== 'unknown' && (
-                      <span>via {METHOD_LABELS[tool.install_method]}</span>
+                    {tool.installed && !['unknown', 'binary'].includes(tool.install_method) && (
+                      <span>installed with {METHOD_LABELS[tool.install_method]}</span>
                     )}
                     {tool.resolved_path && (
                       <span
@@ -240,7 +277,7 @@ export function ToolManager({ targetPath: explicitTarget }: { targetPath?: strin
 
                   {tool.latest_check_error && (
                     <p className="text-2xs text-(--color-fg-subtle)">
-                      Latest release check: {tool.latest_check_error}
+                      Newest version unknown: {tool.latest_check_error}
                     </p>
                   )}
 
@@ -299,26 +336,26 @@ export function ToolManager({ targetPath: explicitTarget }: { targetPath?: strin
                     <div className="flex items-center gap-1.5 text-xs font-medium text-(--color-fg)">
                       <Icon name="Terminal" size="sm" className="text-(--color-fg-muted)" />
                       <span>
-                        Confirm {ACTION_LABELS[pending.action]} · {tool.name}
+                        {ACTION_LABELS[pending.action]} {tool.name}?
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 text-2xs text-(--color-fg-subtle)">
-                      <span>Target: {report.environment_label}</span>
+                      <span>Runs on: {report.environment_label}</span>
                       <span>·</span>
-                      <span>Method: {activePlan.method_label}</span>
+                      <span>With: {activePlan.method_label}</span>
                     </div>
                   </div>
 
                   {activePlan.command_preview ? (
                     <pre
                       data-testid={`tool-command-preview-${tool.id}`}
-                      className="overflow-x-auto rounded-sm border border-(--color-border) bg-(--color-surface) px-2.5 py-2 font-mono text-xs text-(--color-fg)"
+                      className="whitespace-pre-wrap break-all rounded-sm border border-(--color-border) bg-(--color-surface) px-2.5 py-2 font-mono text-xs text-(--color-fg)"
                     >
                       {activePlan.command_preview}
                     </pre>
                   ) : (
                     <p className="text-xs text-(--color-fg-muted)">
-                      No automatic command is available for this environment.
+                      BeadSpec has no command for this here.
                     </p>
                   )}
 
@@ -337,20 +374,28 @@ export function ToolManager({ targetPath: explicitTarget }: { targetPath?: strin
                     >
                       <Icon name="Info" size="sm" className="shrink-0" />
                       <span>
-                        Demo mode is read-only — preview only; this command will not be executed.
+                        This is the demo. The command is only shown and cannot be run.
                       </span>
                     </div>
                   )}
 
                   <div className="flex items-center justify-end gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={isRunningThis}
-                      onClick={() => setPending(null)}
-                    >
-                      Cancel
-                    </Button>
+                    {isRunningThis ? (
+                      <>
+                        <span role="status" className="mr-auto text-xs text-(--color-fg-muted)">
+                          {stopping
+                            ? 'Stopping…'
+                            : 'Running. This can take some minutes. Closing Settings stops the command.'}
+                        </span>
+                        <Button variant="secondary" size="sm" disabled={stopping} onClick={handleStop}>
+                          Stop
+                        </Button>
+                      </>
+                    ) : (
+                      <Button variant="secondary" size="sm" onClick={() => setPending(null)}>
+                        Cancel
+                      </Button>
+                    )}
                     <Button
                       variant={pending.action === 'uninstall' ? 'danger' : 'primary'}
                       size="sm"
@@ -360,7 +405,7 @@ export function ToolManager({ targetPath: explicitTarget }: { targetPath?: strin
                         void handleConfirmRun(tool, pending.action)
                       }}
                     >
-                      Confirm & Run
+                      Run this command
                     </Button>
                   </div>
                 </div>
@@ -392,13 +437,7 @@ export function ToolManager({ targetPath: explicitTarget }: { targetPath?: strin
               {lastResult && (
                 <ActionOutputPanel
                   result={lastResult}
-                  onDismiss={() =>
-                    setResultsByTool((prev) => {
-                      const next = { ...prev }
-                      delete next[tool.id]
-                      return next
-                    })
-                  }
+                  onDismiss={() => dismissResult(tool.id)}
                 />
               )}
             </div>
@@ -413,7 +452,7 @@ function VersionMeta({ tool }: { tool: ToolStatus }) {
   if (!tool.installed) {
     return (
       <span>
-        {tool.latest_version ? `Latest v${tool.latest_version}` : 'Not installed'}
+        {tool.latest_version ? `Newest version: ${tool.latest_version}` : ''}
       </span>
     )
   }
@@ -448,6 +487,7 @@ function ActionOutputPanel({
 }) {
   return (
     <div
+      role={result.outcome === 'succeeded' ? 'status' : 'alert'}
       data-testid={`tool-result-${result.tool_id}`}
       className="flex flex-col gap-2 rounded-md border border-(--color-border) bg-(--color-bg) p-3"
     >
@@ -457,6 +497,9 @@ function ActionOutputPanel({
             {OUTCOME_BADGE[result.outcome].label}
           </Badge>
           <span className="text-xs text-(--color-fg)">{result.message}</span>
+          <code className="w-full break-all font-mono text-2xs text-(--color-fg-muted)">
+            {result.environment_label}: {result.command_preview}
+          </code>
         </div>
         <Button variant="ghost" size="xs" aria-label="Dismiss output" onClick={onDismiss}>
           <Icon name="X" size="sm" />
@@ -469,7 +512,7 @@ function ActionOutputPanel({
         </pre>
       )}
       {result.truncated && (
-        <span className="text-2xs text-(--color-fg-subtle)">Output was truncated.</span>
+        <span className="text-2xs text-(--color-fg-subtle)">Only the end of the output is shown.</span>
       )}
     </div>
   )

@@ -14,6 +14,9 @@ test('Settings → Tools & Updates shows all 4 tools, update badge, and read-onl
   await expect(dialog.getByRole('heading', { name: 'Tools & Updates' })).toBeVisible()
   await expect(dialog.getByTestId('tools-env-badge')).toContainText('Demo (read-only)')
   await expect(dialog.getByTestId('tools-summary')).toContainText('3 of 4 installed')
+  // Opening Settings compares nothing with the internet
+  await expect(dialog.getByTestId('tool-row-bd')).not.toContainText('Up to date')
+  await dialog.getByRole('button', { name: 'Check for updates' }).click()
   await expect(dialog.getByTestId('tools-summary')).toContainText('1 update available')
 
   // All 4 companion tools are listed with clear status badges
@@ -22,8 +25,8 @@ test('Settings → Tools & Updates shows all 4 tools, update badge, and read-onl
 
   await expect(dialog.getByTestId('tool-row-openspec')).toContainText('OpenSpec')
   await expect(dialog.getByTestId('tool-row-openspec')).toContainText('Update available')
-  await expect(dialog.getByTestId('tool-row-openspec')).toContainText('v0.12.0')
-  await expect(dialog.getByTestId('tool-row-openspec')).toContainText('v0.14.1')
+  await expect(dialog.getByTestId('tool-row-openspec')).toContainText('v2.4.1')
+  await expect(dialog.getByTestId('tool-row-openspec')).toContainText('v2.4.2')
 
   await expect(dialog.getByTestId('tool-row-gc')).toContainText('Gas City')
   await expect(dialog.getByTestId('tool-row-gc')).toContainText('Up to date')
@@ -36,12 +39,27 @@ test('Settings → Tools & Updates shows all 4 tools, update badge, and read-onl
   const confirm = dialog.getByTestId('tool-confirm-gitnexus')
   await expect(confirm).toBeVisible()
   await expect(dialog.getByTestId('tool-command-preview-gitnexus')).toHaveText(
-    'npm install -g gitnexus',
+    'npm install -g gitnexus@latest',
   )
   await expect(dialog.getByTestId('tools-demo-readonly-notice')).toBeVisible()
-  await expect(confirm.getByRole('button', { name: 'Confirm & Run' })).toBeDisabled()
+  await expect(confirm.getByRole('button', { name: 'Run this command' })).toBeDisabled()
 
   // Cancel closes the confirmation preview
   await confirm.getByRole('button', { name: 'Cancel' }).click()
   await expect(confirm).toBeHidden()
+})
+
+test('a failed tool run says so and shows the output', async ({ page, openDemo }) => {
+  await openDemo({ tools: 'failing' })
+  await expect(issueRow(page, ISSUE.title)).toBeVisible()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Check for updates' }).click()
+  await dialog.getByRole('button', { name: 'Update OpenSpec' }).click()
+  await dialog.getByRole('button', { name: 'Run this command' }).click()
+
+  const result = dialog.getByTestId('tool-result-openspec')
+  await expect(result).toContainText('Failed')
+  await expect(result).toContainText('exit code 243')
+  await expect(result).toContainText('EACCES')
 })
