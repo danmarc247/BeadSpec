@@ -6,8 +6,12 @@ import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { runManagedChild, type ShutdownSignal } from './process.ts'
+import { findProgram } from './tools.ts'
 
 const PROCESS_MODULE = resolve(import.meta.dirname, 'process.ts')
+const TS_RUNTIME = 'typescript' in process.features && process.features.typescript
+  ? process.execPath
+  : (findProgram('bun') ?? process.execPath)
 
 let folder: string
 const spawnedPids = new Set<number>()
@@ -165,7 +169,7 @@ try {
   writeFileSync(${JSON.stringify(cleanedFlag)}, 'done')
 }
 `)
-      const parent = spawn(process.execPath, [wrapper], { stdio: 'ignore' })
+      const parent = spawn(TS_RUNTIME, [wrapper], { stdio: 'ignore' })
       if (parent.pid) spawnedPids.add(parent.pid)
 
       const { child, grandchild }: { child: number; grandchild: number } = JSON.parse(

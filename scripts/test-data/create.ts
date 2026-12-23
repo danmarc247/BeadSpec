@@ -70,6 +70,13 @@ export function isolatedEnv(home: string, base: NodeJS.ProcessEnv = process.env)
 const isCreatedHere = (folder: string) =>
   existsSync(join(folder, MARKER)) && readdirSync(folder).every(name => CONTENT.has(name))
 
+/** Disables Dolt telemetry metrics so `dolt send-metrics` does not spawn or linger. */
+export function writeDoltConfig(home: string) {
+  const doltDir = join(home, '.dolt')
+  mkdirSync(doltDir, { recursive: true })
+  writeFileSync(join(doltDir, 'config_global.json'), `${JSON.stringify({ 'metrics.disabled': 'true' })}\n`)
+}
+
 /** Creates a disposable project with real Beads issues and OpenSpec files. */
 export function createTestData(options: TestDataOptions = {}): TestData {
   const { issues = 0, changes = 0, backend = 'embedded', force = false } = options
@@ -94,6 +101,7 @@ export function createTestData(options: TestDataOptions = {}): TestData {
   writeFileSync(join(folder, MARKER), `${JSON.stringify({ backend, issues, changes, created: new Date().toISOString() }, null, 2)}\n`)
   try {
     mkdirSync(project, { recursive: true })
+    writeDoltConfig(home)
     // The steps are explained in test-data/harbor/README.md.
     const seed: SeedProject = JSON.parse(readFileSync(join(SAMPLE, 'project.json'), 'utf8'))
     const now = Date.now()
@@ -160,18 +168,25 @@ function writeFiles(project: string, seed: SeedProject, changes: number, now: nu
 export function stopServer(folder: string) {
   const { home, project } = paths(folder)
   const { backend }: { backend: Backend } = JSON.parse(readFileSync(join(folder, MARKER), 'utf8'))
-  if (backend === 'server' && existsSync(join(project, '.beads', 'dolt-server.pid'))) {
-    const options = { cwd: project, env: isolatedEnv(home) }
-    run(requireProgram('bd', 'https://github.com/gastownhall/beads'), ['dolt', 'stop'], options)
+  try {
+    if (backend === 'server' && existsSync(join(project, '.beads', 'dolt-server.pid'))) {
+      const options = { cwd: project, env: isolatedEnv(home) }
+      run(requireProgram('bd', 'https://github.com/gastownhall/beads'), ['dolt', 'stop'], options)
+    }
+  } finally {
+    stopProxy(project)
   }
+}
 
+function stopProxy(project: string) {
   // `bd serve` also starts a proxy that never ends by itself. bd 1.4.1 does not stop it
   // with the server, and deletes this file when the proxy ends normally.
   const record = join(project, '.beads', 'dolt', 'proxy.pid')
   if (!existsSync(record)) return
   const { pid, port }: { pid: number; port: number } = JSON.parse(readFileSync(record, 'utf8'))
+  if (!Number.isInteger(pid) || pid <= 0 || !Number.isInteger(port) || port <= 0) return
   // After a crash another program can have this process ID, but it would not use this port.
-  const probe = `require('net').connect(${Number(port)}, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))`
+  const probe = `require('net').connect(${port}, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))`
   if (spawnSync(process.execPath, ['-e', probe], { timeout: 10_000 }).status === 0) {
     try {
       process.kill(pid)

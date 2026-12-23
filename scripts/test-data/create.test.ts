@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createTestData, isolatedEnv, removeTestData, stopServer } from './create.ts'
+import { createTestData, isolatedEnv, removeTestData, stopServer, writeDoltConfig } from './create.ts'
 import { findProgram } from './tools.ts'
 
 let folder: string
@@ -80,6 +80,26 @@ describe('stopServer', () => {
         try { process.kill(proxy.pid, 'SIGKILL') } catch {}
       }
     }
+  })
+
+  it('ignores non-positive pids in proxy.pid without signalling process groups', () => {
+    const doltDir = join(folder, 'home', 'code', 'harbor', '.beads', 'dolt')
+    mkdirSync(doltDir, { recursive: true })
+    writeFileSync(join(folder, '.beadspec-test-data.json'), '{"backend":"embedded"}')
+    writeFileSync(join(doltDir, 'proxy.pid'), JSON.stringify({ pid: 0, port: 80 }))
+    expect(() => stopServer(folder)).not.toThrow()
+    writeFileSync(join(doltDir, 'proxy.pid'), JSON.stringify({ pid: -1, port: 80 }))
+    expect(() => stopServer(folder)).not.toThrow()
+  })
+})
+
+describe('writeDoltConfig', () => {
+  it('disables Dolt telemetry metrics in the isolated home folder', () => {
+    const home = join(folder, 'home')
+    writeDoltConfig(home)
+    const configPath = join(home, '.dolt', 'config_global.json')
+    expect(existsSync(configPath)).toBe(true)
+    expect(JSON.parse(readFileSync(configPath, 'utf8'))).toEqual({ 'metrics.disabled': 'true' })
   })
 })
 
