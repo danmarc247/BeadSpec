@@ -81,6 +81,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `ruflo` | `on`, `off` |
+| `tools` | `preview`, `failing` (Settings > Tools & Updates pretends to run a command that fails) |
 | `actor` | Name used by the Focus view (`me`) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |
 | `window` | `main`, `quick-capture` |

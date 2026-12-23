@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { commands, unwrap } from '../../ipc'
 import { useSettings } from '../../contexts/SettingsContext'
 import { NotificationPrefsPanel } from '../notifications/NotificationPrefs'
+import { ToolManager } from '../tools/ToolManager'
 import type { AppSettings } from '../../stores/settingsStore'
 import {
   useGitViews,
@@ -59,6 +60,7 @@ function SettingsContent({ onClose }: { onClose: () => void }) {
 
       <ModulesAndWorkspaceModeSection settings={settings} updateSettings={updateSettings} />
       <FeaturesSection settings={settings} updateSettings={updateSettings} />
+      <ToolsSection />
       <BinaryPathsSection settings={settings} updateSettings={updateSettings} />
       <IdentitySection settings={settings} updateSettings={updateSettings} />
       <QuickCaptureSection settings={settings} updateSettings={updateSettings} />
@@ -512,6 +514,15 @@ function TooltipsSection({ settings, updateSettings }: SectionProps) {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+function ToolsSection() {
+  return (
+    <div>
+      <SectionHeader title="Tools & Updates" />
+      <ToolManager />
     </div>
   )
 }
