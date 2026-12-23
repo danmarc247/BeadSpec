@@ -95,3 +95,29 @@ jobs:
       - name: Build VitePress site
         run: bun run docs:build
         working-directory: docs-site
+
+  ui:
+    name: UI tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Chromium
+        run: bunx playwright install --with-deps --only-shell chromium
+
+      - name: UI tests
+        run: bun run test:ui
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ui-test-report
+          path: build/ui-tests
+          retention-days: 7
