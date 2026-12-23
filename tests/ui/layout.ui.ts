@@ -81,3 +81,9 @@ test('Progress counts one and several items in proper sentences', async ({ page,
   await expect(page.locator('[data-tour="progress-plans"]')).toContainText('1 waiting for its turn')
   await expect(page.locator('[data-tour="progress-plans"]')).toContainText('2 waiting for their turn')
 })
+
+test('Quick Capture uses the font of the app', async ({ page, openDemo }) => {
+  await openDemo({ window: 'quick-capture' })
+  await expect(page.getByRole('textbox')).toBeFocused()
+  expect(await page.evaluate(() => [...document.fonts].some(font => font.family.includes('Inter Variable')))).toBe(true)
+})
