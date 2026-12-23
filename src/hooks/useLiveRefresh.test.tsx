@@ -1,0 +1,257 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useLiveModeStore } from '../stores/liveModeStore'
+import { cleanUp, render, unmount } from '../test/render'
+import { useLiveRefresh } from './useLiveRefresh'
+
+const PROJECT = '/projects/harbor'
+const OTHER_PROJECT = '/projects/tidepool'
+
+function setVisibilityState(state: DocumentVisibilityState) {
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => state,
+  })
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
+function Harness({ project }: { project?: string }) {
+  useLiveRefresh(project)
+  return null
+}
+
+function renderWithClient(client: QueryClient, ui: React.ReactNode) {
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
+
+describe('useLiveRefresh', () => {
+  let client: QueryClient
+
+  beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-23T12:00:00Z'))
+    useLiveModeStore.getState().reset()
+    setVisibilityState('visible')
+    client = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+      },
+    })
+  })
+
+  afterEach(async () => {
+    setVisibilityState('visible')
+    client.clear()
+    await cleanUp()
+  })
+
+  it('does not invalidate queries while disabled or without an active project', async () => {
+    client.setQueryData(['tasks', PROJECT], 'cached')
+    client.setQueryData(['openspec-changes', PROJECT], 'cached')
+
+    await renderWithClient(client, <Harness project={PROJECT} />)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000)
+    })
+
+    expect(client.getQueryState(['tasks', PROJECT])?.isInvalidated).toBe(false)
+    expect(client.getQueryState(['openspec-changes', PROJECT])?.isInvalidated).toBe(false)
+    expect(useLiveModeStore.getState().lastSyncedAt).toBeNull()
+
+    // Enabling without an active project also does nothing.
+    await renderWithClient(client, <Harness project={undefined} />)
+    await act(async () => {
+      useLiveModeStore.getState().setEnabled(true)
+      await vi.advanceTimersByTimeAsync(15_000)
+    })
+    expect(client.getQueryState(['tasks', PROJECT])?.isInvalidated).toBe(false)
+    expect(useLiveModeStore.getState().lastSyncedAt).toBeNull()
+  })
+
+  it('immediately invalidates Beads and OpenSpec queries when toggled ON and ticks at intervalMs', async () => {
+    const tasksSpy = vi.fn(async () => ['task-1'])
+    const changesSpy = vi.fn(async () => ['change-1'])
+    const specsSpy = vi.fn(async () => ['spec-1'])
+    const otherSpy = vi.fn(async () => ['other'])
+
+    function Observers() {
+      useLiveRefresh(PROJECT)
+      useQuery({ queryKey: ['tasks', PROJECT], queryFn: tasksSpy })
+      useQuery({ queryKey: ['openspec-changes', PROJECT], queryFn: changesSpy })
+      useQuery({ queryKey: ['openspec-specs', PROJECT], queryFn: specsSpy })
+      useQuery({ queryKey: ['tasks', OTHER_PROJECT], queryFn: otherSpy })
+      return null
+    }
+
+    await renderWithClient(client, <Observers />)
+    // Initial mount fetches each query once.
+    expect(tasksSpy).toHaveBeenCalledTimes(1)
+    expect(changesSpy).toHaveBeenCalledTimes(1)
+    expect(specsSpy).toHaveBeenCalledTimes(1)
+    expect(otherSpy).toHaveBeenCalledTimes(1)
+
+    // Toggle OFF -> ON triggers an immediate refresh.
+    await act(async () => {
+      useLiveModeStore.getState().toggle()
+      await Promise.resolve()
+    })
+
+    expect(tasksSpy).toHaveBeenCalledTimes(2)
+    expect(changesSpy).toHaveBeenCalledTimes(2)
+    expect(specsSpy).toHaveBeenCalledTimes(2)
+    expect(otherSpy).toHaveBeenCalledTimes(1)
+    expect(useLiveModeStore.getState().lastSyncedAt).toBe(Date.now())
+
+    // Next tick at 5s refreshes again.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000)
+    })
+
+    expect(tasksSpy).toHaveBeenCalledTimes(3)
+    expect(changesSpy).toHaveBeenCalledTimes(3)
+    expect(specsSpy).toHaveBeenCalledTimes(3)
+    expect(otherSpy).toHaveBeenCalledTimes(1)
+
+    // Changing cadence to 15s pauses ticks until 15s elapses.
+    await act(async () => {
+      useLiveModeStore.getState().setIntervalMs(15_000)
+      await vi.advanceTimersByTimeAsync(10_000)
+    })
+    expect(tasksSpy).toHaveBeenCalledTimes(3)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000)
+    })
+    expect(tasksSpy).toHaveBeenCalledTimes(4)
+  })
+
+  it('skips an interval tick when queries are already fetching (overlap guard)', async () => {
+    let resolvePending: ((value: string[]) => void) | null = null
+    let callCount = 0
+    const slowTasksSpy = vi.fn(() => {
+      callCount += 1
+      if (callCount === 2) {
+        return new Promise<string[]>((resolve) => {
+          resolvePending = resolve
+        })
+      }
+      return Promise.resolve(['ok'])
+    })
+
+    function Observers() {
+      useLiveRefresh(PROJECT)
+      useQuery({ queryKey: ['tasks', PROJECT], queryFn: slowTasksSpy })
+      return null
+    }
+
+    await renderWithClient(client, <Observers />)
+    expect(slowTasksSpy).toHaveBeenCalledTimes(1)
+
+    // Toggle ON starts call #2 which stays pending.
+    await act(async () => {
+      useLiveModeStore.getState().setEnabled(true)
+      await Promise.resolve()
+    })
+    expect(slowTasksSpy).toHaveBeenCalledTimes(2)
+    expect(client.isFetching()).toBeGreaterThan(0)
+
+    // Advance across two intervals while call #2 is still in flight — both ticks must be skipped.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000)
+    })
+    expect(slowTasksSpy).toHaveBeenCalledTimes(2)
+
+    // Finish call #2, then advance one interval — next tick runs normally.
+    await act(async () => {
+      resolvePending?.(['done'])
+      await Promise.resolve()
+    })
+    expect(client.isFetching()).toBe(0)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000)
+    })
+    expect(slowTasksSpy).toHaveBeenCalledTimes(3)
+  })
+
+  it('pauses while hidden and immediately refreshes when visible again', async () => {
+    const tasksSpy = vi.fn(async () => ['task-1'])
+
+    function Observers() {
+      useLiveRefresh(PROJECT)
+      useQuery({ queryKey: ['tasks', PROJECT], queryFn: tasksSpy })
+      return null
+    }
+
+    await renderWithClient(client, <Observers />)
+    await act(async () => {
+      useLiveModeStore.getState().setEnabled(true)
+      await Promise.resolve()
+    })
+    expect(tasksSpy).toHaveBeenCalledTimes(2)
+    expect(useLiveModeStore.getState().isPausedHidden).toBe(false)
+
+    // Hide document — no ticks should run even after 20s.
+    await act(async () => {
+      setVisibilityState('hidden')
+      await vi.advanceTimersByTimeAsync(20_000)
+    })
+    expect(useLiveModeStore.getState().isPausedHidden).toBe(true)
+    expect(tasksSpy).toHaveBeenCalledTimes(2)
+
+    // Become visible again — refreshes immediately and resumes interval.
+    await act(async () => {
+      setVisibilityState('visible')
+      await Promise.resolve()
+    })
+    expect(useLiveModeStore.getState().isPausedHidden).toBe(false)
+    expect(tasksSpy).toHaveBeenCalledTimes(3)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000)
+    })
+    expect(tasksSpy).toHaveBeenCalledTimes(4)
+  })
+
+  it('clears isPausedHidden when disabled while hidden', async () => {
+    await renderWithClient(client, <Harness project={PROJECT} />)
+    await act(async () => {
+      useLiveModeStore.getState().setEnabled(true)
+      setVisibilityState('hidden')
+    })
+    expect(useLiveModeStore.getState().isPausedHidden).toBe(true)
+
+    await act(async () => {
+      useLiveModeStore.getState().setEnabled(false)
+    })
+    expect(useLiveModeStore.getState().isPausedHidden).toBe(false)
+  })
+
+  it('stops polling and removes visibility listeners on unmount', async () => {
+    const tasksSpy = vi.fn(async () => ['task-1'])
+
+    function Observers() {
+      useLiveRefresh(PROJECT)
+      useQuery({ queryKey: ['tasks', PROJECT], queryFn: tasksSpy })
+      return null
+    }
+
+    await renderWithClient(client, <Observers />)
+    await act(async () => {
+      useLiveModeStore.getState().setEnabled(true)
+      await Promise.resolve()
+    })
+    expect(tasksSpy).toHaveBeenCalledTimes(2)
+
+    await unmount()
+    await act(async () => {
+      setVisibilityState('hidden')
+      setVisibilityState('visible')
+      await vi.advanceTimersByTimeAsync(20_000)
+    })
+    expect(tasksSpy).toHaveBeenCalledTimes(2)
+  })
+})
