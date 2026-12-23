@@ -7,7 +7,7 @@ use specta::Type;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum BeadLink {
+pub enum OutsideLink {
     None,
     /// An issue of the connected project, with the key it has in `OutsideIssue`.
     Issue {
@@ -27,16 +27,16 @@ impl TrackerConnection {
 }
 
 impl References {
-    pub fn link(&self, reference: Option<&str>) -> BeadLink {
+    pub fn link(&self, reference: Option<&str>) -> OutsideLink {
         let Some(reference) = reference.map(str::trim).filter(|text| !text.is_empty()) else {
-            return BeadLink::None;
+            return OutsideLink::None;
         };
         let key = match Url::parse(reference) {
             Ok(url) if url.has_host() => self.key_in_url(&url),
             // "linear:HAR-42" is an address too, but one without a host.
             _ => self.key_in_text(reference),
         };
-        key.map_or(BeadLink::Elsewhere, |key| BeadLink::Issue { key })
+        key.map_or(OutsideLink::Elsewhere, |key| OutsideLink::Issue { key })
     }
 
     fn is_numbered(&self) -> bool {

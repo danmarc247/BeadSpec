@@ -17,7 +17,7 @@ mod tests;
 pub use client::Limits;
 pub use connection::{TrackerConnection, TrackerKind};
 pub use credentials::{CredentialSource, Token, TrackerCredentials};
-pub use reference::BeadLink;
+pub use reference::OutsideLink;
 
 use client::Client;
 use serde::Serialize;

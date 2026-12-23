@@ -224,9 +224,9 @@ fn finds_the_issue_that_a_reference_means() {
         .unwrap()
         .link(Some(text))
     {
-        BeadLink::Issue { key } => key,
-        BeadLink::Elsewhere => "elsewhere".into(),
-        BeadLink::None => "none".into(),
+        OutsideLink::Issue { key } => key,
+        OutsideLink::Elsewhere => "elsewhere".into(),
+        OutsideLink::None => "none".into(),
     };
     let linear = at(TrackerKind::Linear, "", "HAR");
     let jira = at(TrackerKind::Jira, "https://example.com/jira", "HRB");
@@ -303,7 +303,7 @@ fn finds_the_issue_that_a_reference_means() {
     ] {
         assert_eq!(link(connection, text), expected, "{text}");
     }
-    assert_eq!(linear.references().unwrap().link(None), BeadLink::None);
+    assert_eq!(linear.references().unwrap().link(None), OutsideLink::None);
 }
 
 #[test]

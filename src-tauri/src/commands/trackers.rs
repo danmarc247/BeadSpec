@@ -4,8 +4,8 @@
 use crate::bd::snapshot::IssueSnapshot;
 use crate::db::pool::ProjectRegistry;
 use crate::trackers::{
-    read_issues, BeadLink, CredentialSource, Limits, Token, TrackerConnection, TrackerCredentials,
-    TrackerError, TrackerReading,
+    read_issues, CredentialSource, Limits, OutsideLink, Token, TrackerConnection,
+    TrackerCredentials, TrackerError, TrackerReading,
 };
 use serde::Serialize;
 use specta::Type;
@@ -37,7 +37,7 @@ pub struct TrackerBead {
     /// The OpenSpec changes it belongs to.
     pub changes: Vec<String>,
     pub external_ref: Option<String>,
-    pub link: BeadLink,
+    pub link: OutsideLink,
 }
 
 fn variable(name: &str) -> Option<String> {
@@ -192,8 +192,8 @@ mod tests {
         assert_eq!(
             links,
             [
-                ("x-1", &BeadLink::Issue { key: "#112".into() }),
-                ("x-2", &BeadLink::None)
+                ("x-1", &OutsideLink::Issue { key: "#112".into() }),
+                ("x-2", &OutsideLink::None)
             ]
         );
         assert_eq!(beads[0].changes, ["add-x"]);

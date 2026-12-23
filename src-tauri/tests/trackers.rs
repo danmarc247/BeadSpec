@@ -1,7 +1,7 @@
 //! Reads the mock trackers of `scripts/trackers`. `bun run test:trackers` starts them and
 //! runs these tests one after the other. They contact 127.0.0.1 only.
 use beadspec_lib::trackers::{
-    read_issues, BeadLink, Limits, OutsideState, Token, TrackerConnection, TrackerError,
+    read_issues, Limits, OutsideLink, OutsideState, Token, TrackerConnection, TrackerError,
     TrackerErrorKind, TrackerKind, TrackerReading,
 };
 use serde_json::{json, Value};
@@ -104,7 +104,7 @@ async fn reads_every_issue_of_each_tracker_and_changes_nothing() {
             let url = found.url.as_deref().unwrap();
             assert_eq!(
                 references.link(Some(url)),
-                BeadLink::Issue {
+                OutsideLink::Issue {
                     key: found.key.clone()
                 }
             );
