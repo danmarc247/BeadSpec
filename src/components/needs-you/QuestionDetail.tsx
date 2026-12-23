@@ -109,7 +109,7 @@ export function QuestionDetail({ item, project, actions }: DetailProps<NeedItem 
 function Choice({ name, label, detail, checked, onChoose }: { name: string; label: string; detail?: string; checked: boolean; onChoose: () => void }) {
   return (
     <label className={cn(
-      'flex cursor-pointer items-baseline gap-2 rounded-md border px-2.5 py-1.5 text-sm transition-colors',
+      'flex cursor-pointer items-baseline gap-2 rounded-md border px-3 py-2 text-sm transition-colors',
       checked ? 'border-(--color-accent-border) bg-(--color-accent-subtle)' : 'border-(--color-border) hover:bg-(--color-surface-hi)',
     )}>
       <input type="radio" name={`choice ${name}`} checked={checked} onChange={onChoose} className="translate-y-0.5 accent-(--color-accent)" />

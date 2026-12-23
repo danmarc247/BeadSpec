@@ -144,7 +144,7 @@ function ProjectNeeds({ needs, project }: { needs: NeedsYouList; project: string
               : null}
           </NeedList>
         </section>
-        {isWide && detail && <section aria-label="Selected item" className="min-w-0 flex-1">{detail}</section>}
+        {isWide && detail && <section aria-label="Selected item" className="min-w-0 flex-1 bg-(--color-surface)">{detail}</section>}
       </div>
       {!isWide && (
         <Dialog.Root open={shown !== null} onOpenChange={open => { if (!open) select(null) }}>

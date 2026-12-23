@@ -126,7 +126,7 @@ function Column({ title, functions, changed = false }: { title: string; function
       <p className="mb-1.5 text-xs text-(--color-fg-muted)">{title}</p>
       <ul className="space-y-2">
         {functions.map(({ name, file }) => (
-          <li key={name} className={`rounded-md border bg-(--color-surface) px-3 py-2 ${changed ? 'border-(--color-accent)' : 'border-(--color-border)'}`}>
+          <li key={name} className={`rounded-md border bg-(--color-surface) shadow-(--shadow-panel) px-3 py-2 ${changed ? 'border-(--color-accent)' : 'border-transparent'}`}>
             <span className="block truncate font-mono text-sm" title={name}>{name}</span>
             <span className="block truncate font-mono text-2xs text-(--color-fg-muted)" title={file}>{file}</span>
           </li>

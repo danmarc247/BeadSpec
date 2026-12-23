@@ -62,7 +62,7 @@ export function DraftForm({ id, label, placeholder, saveLabel, onSave, className
           }
         }}
         className={cn(
-          'block w-full resize-y rounded-md border border-(--color-border-strong) bg-(--color-bg) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)',
+          'block w-full resize-y rounded-md border border-(--color-border-control) bg-(--color-bg) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent)',
           className,
         )}

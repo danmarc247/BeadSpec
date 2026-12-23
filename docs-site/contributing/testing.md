@@ -158,6 +158,8 @@ To test two worktrees at the same time, give one another port: `DEMO_PORT=5300 b
 
 To take only some, add a filter: `bun run screenshots -g "task-list|settings"`. The list of screenshots is in `tests/ui/docs.screenshots.ts`.
 
+`bun run screenshots:tour` takes a larger set for reviewing the app as a whole: every view with an entry opened, and every dialog, in the dark theme at 1280 x 800. It writes numbered PNG files to `build/tour/`, or to `SCREENSHOT_DIR`. Pictures of a feature that this version does not have are skipped with a message. The list is in `tests/ui/tour.screenshots.ts`; add an entry when you add a view or a dialog.
+
 ## Test data and integration tests
 
 The browser demo, docs screenshots, disposable test projects, and backend integration tests all share one fictional sample project in `test-data/harbor/` (see `test-data/harbor/README.md`). All scripts run on Node only so they work on Linux, macOS, and Windows.

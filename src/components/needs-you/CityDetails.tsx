@@ -147,7 +147,7 @@ export function CityProblemDetail({ item, actions }: DetailProps<NeedItem & { ki
       {item.kind === 'failed' && item.step.reason && (
         <div>
           <p className="mb-1 text-xs font-medium text-(--color-fg-muted)">What Gas City reports</p>
-          <p className="select-text whitespace-pre-wrap rounded-md border border-(--color-border) px-3 py-2 [overflow-wrap:anywhere]">{item.step.reason}</p>
+          <p className="select-text whitespace-pre-wrap rounded-md border border-transparent bg-(--color-bg) px-3 py-2 [overflow-wrap:anywhere]">{item.step.reason}</p>
         </div>
       )}
       {item.kind === 'stuck' && item.attention.bead?.title && <p><span className="font-mono text-xs">{item.attention.bead.id}</span> {item.attention.bead.title}</p>}

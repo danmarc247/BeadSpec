@@ -108,6 +108,8 @@ pub struct CloseRefusal {
     pub held_by: Option<String>,
 }
 
+// A handful of these live at a time, so a box would only add noise.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ChangeOutcome {

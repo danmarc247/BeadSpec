@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useNeedsYou } from '../../hooks/useNeedsYou'
-import { useActiveProject, useHasBeads } from '../../hooks/useProject'
+import { useActiveProject, useHasBeads, useProjectStore } from '../../hooks/useProject'
 import { useReadyIssues, useTasks } from '../../hooks/useTasks'
 import { cn } from '../../lib/cn'
 import { formatRelative } from '../../lib/format/date'
@@ -15,7 +15,7 @@ import { Kbd } from '../ui/Kbd'
 import { suggest, type Reason, type Suggestion } from './startSuggestions'
 
 const REASONS: Record<Reason, { icon: IconName; tone: Tone; action: string; why: (when: string) => string }> = {
-  decision: { icon: 'MessageCircleQuestionMark', tone: 'warning', action: 'Decide', why: () => 'Waits for a decision' },
+  decision: { icon: 'MessageCircleQuestionMark', tone: 'warning', action: 'Answer', why: () => 'Waits for your answer' },
   mine: { icon: 'CircleDot', tone: 'info', action: 'Continue', why: when => `You are working on this, last changed ${when}` },
   ready: { icon: 'Circle', tone: 'neutral', action: 'Look at it', why: () => 'Ready to start, nobody has taken it' },
 }
@@ -24,12 +24,13 @@ const REASONS: Record<Reason, { icon: IconName; tone: Tone; action: string; why:
 export function StartHere({ paneId, isRoot }: { paneId: string; isRoot: boolean }) {
   const closePane = useWorkspaceStore(s => s.closePane)
   const project = useActiveProject()
+  const connecting = useProjectStore(s => s.connecting !== null)
   const hasBeads = useHasBeads()
 
   return (
     <div className="@container h-full overflow-y-auto" data-tour="start-here">
       <div className="mx-auto flex max-w-xl flex-col items-start gap-5 px-6 py-8 @regular:pt-16">
-        {!project ? (
+        {!project ? !connecting && (
           <Heading title="No project is open" text="Pick a project at the top to see its work." />
         ) : hasBeads ? (
           <Work paneId={paneId} />

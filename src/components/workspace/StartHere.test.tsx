@@ -34,13 +34,19 @@ describe('the start page of an empty pane', () => {
     const rows = [...pane().querySelectorAll('li')]
     expect(rows).toHaveLength(1)
     expect(rows[0].textContent).toContain(second.title)
-    expect(rows[0].textContent).toContain('Waits for a decision')
+    expect(rows[0].textContent).toContain('Waits for your answer')
   })
 
   it('has no suggestions for a project without issues', async () => {
     await renderApp({ tasks: [], handlers: { list_ready_issues: () => [] } })
     expect(pane().textContent).toContain('Nothing here yet')
     expect(pane().querySelector('li')).toBeNull()
+  })
+
+  it('does not claim that no project is open while one is being opened', async () => {
+    await renderApp({ handlers: { connect_project: () => new Promise(() => {}) } })
+    expect(document.body.textContent).toContain('Connecting to harbor')
+    expect(pane().textContent).not.toContain('No project is open')
   })
 
   it('marks the active pane only when there are several', async () => {

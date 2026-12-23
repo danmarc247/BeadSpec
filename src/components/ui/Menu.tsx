@@ -89,7 +89,7 @@ export function Menu({ open, onOpenChange, label, trigger, point, align = 'start
           onKeyDown={onKeyDown}
           onContextMenu={event => event.preventDefault()}
           className={cn(
-            'z-50 max-h-[min(26rem,var(--radix-popover-content-available-height))] w-64 overflow-y-auto rounded-lg border border-(--color-border) bg-(--color-surface-raised) p-1 text-(--color-fg) shadow-(--shadow-popover)',
+            'raised z-50 max-h-[min(26rem,var(--radix-popover-content-available-height))] w-64 overflow-y-auto rounded-lg border border-transparent bg-(--color-surface-raised) p-1 text-(--color-fg) shadow-(--shadow-popover)',
             'data-[state=open]:animate-in data-[state=open]:fade-in-0 duration-(--dur-1) motion-reduce:animate-none',
           )}
         >

@@ -63,6 +63,17 @@ describe('one issue', () => {
     expect(text()).toContain(`Undone: ${B}.`)
   })
 
+  it('takes the offer to undo away once the keyboard has undone it', async () => {
+    await start()
+    await click(row(B))
+    await click(find('button', 'Priority: High'))
+    await click(find('button', /Backlog$/, document.querySelector('[data-radix-popper-content-wrapper]')!))
+    await undoKey()
+    await settle(30)
+    expect(text()).toContain(`Undone: ${B}.`)
+    expect(text()).not.toContain('priority is now P4 Backlog')
+  })
+
   it('shows the new value before bd has answered, and the old one again when it fails', async () => {
     let answer = () => {}
     const waiting = new Promise<void>(resolve => { answer = resolve })

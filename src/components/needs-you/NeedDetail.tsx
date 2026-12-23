@@ -72,7 +72,7 @@ export function DetailLayout({ children, footer }: { children: ReactNode; footer
       {/* It can hold text only, and must scroll with the keyboard too. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
       <div tabIndex={0} role="region" aria-label="Details" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 text-sm text-(--color-fg) -outline-offset-2">{children}</div>
-      <footer data-tour="needs-you-actions" className="max-h-[65%] shrink-0 space-y-3 overflow-y-auto border-t border-(--color-border) bg-(--color-surface) px-5 py-3">{footer}</footer>
+      <footer data-tour="needs-you-actions" className="max-h-[65%] shrink-0 space-y-3 overflow-y-auto border-t border-(--color-border) px-5 py-3">{footer}</footer>
     </>
   )
 }
@@ -107,7 +107,7 @@ function Gone({ item, project }: { item: NeedItem; project: string }) {
       {draft && (
         <div>
           <p className="mb-1 text-xs font-medium text-(--color-fg-muted)">Your unsent text</p>
-          <p className="select-text whitespace-pre-wrap rounded-md border border-(--color-border) px-3 py-2">{draft}</p>
+          <p className="select-text whitespace-pre-wrap rounded-md border border-transparent bg-(--color-bg) px-3 py-2">{draft}</p>
         </div>
       )}
       {item.kind === 'question' && item.issue.text && <MarkdownView source={item.issue.text} project={project} />}

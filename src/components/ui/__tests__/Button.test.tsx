@@ -63,9 +63,11 @@ describe('Button', () => {
     expect(buttons[0].getAttribute('data-variant')).toBe('primary')
     expect(buttons[0].className).toContain('bg-(--color-accent)')
     expect(buttons[0].className).toContain('hover:bg-(--color-accent-hover)')
-    expect(buttons[1].className).toContain('hover:bg-(--color-surface-active)')
+    // Dialogs and menus set these two, so that the button shows on every plane.
+    expect(buttons[1].className).toContain('bg-(--fill)')
+    expect(buttons[1].className).toContain('hover:bg-(--fill-hover)')
     expect(buttons[3].className).toContain('bg-(--color-danger-solid)')
-    expect(buttons[3].className).toContain('text-(--color-accent-fg)')
+    expect(buttons[3].className).toContain('text-(--color-danger-solid-fg)')
     expect(buttons[4].className).toContain('text-(--color-accent-text)')
     for (const btn of buttons) {
       expect(btn.className).not.toContain('hover:bg-blue-')

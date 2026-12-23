@@ -97,7 +97,7 @@ export function MemoryBrowser() {
                 retry={() => query.refetch()}
               />
             ) : query.isLoading ? (
-              <div className="divide-y divide-neutral-800/50">
+              <div className="divide-y divide-(--color-border)">
                 <TaskRowSkeleton />
                 <TaskRowSkeleton />
                 <TaskRowSkeleton />
@@ -136,9 +136,9 @@ function NamespaceTree({ keys, selected, onSelect }: { keys: string[]; selected:
   return (
     <div className="space-y-1 overflow-auto">
       <Button variant="ghost" size="xs" onClick={() => onSelect('')} className={`h-auto w-full justify-start px-2 py-1 text-left ${selected === '' ? 'bg-(--color-surface-hi) text-(--color-fg)' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>All ({keys.length})</Button>
-      {tree.map(([path, count]) => (
-        <Button key={path} variant="ghost" size="xs" onClick={() => onSelect(path)} className={`h-auto w-full justify-start px-2 py-1 text-left font-mono text-[10px] ${selected === path ? 'bg-blue-950/40 text-blue-300' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>
-          {path} <span className="text-neutral-700">({count})</span>
+      {tree.map(({ path, name, depth, count }) => (
+        <Button key={path} variant="ghost" size="xs" title={path} onClick={() => onSelect(path)} style={{ paddingLeft: `${0.5 + depth * 0.75}rem` }} className={`h-auto w-full justify-start pr-2 py-1 text-left font-mono text-2xs ${selected === path ? 'bg-(--color-accent-subtle) font-medium text-(--color-fg)' : 'text-(--color-fg-subtle) hover:bg-(--color-surface)'}`}>
+          <span className="truncate">{name}</span> <span className="shrink-0 text-(--color-fg-subtle)">({count})</span>
         </Button>
       ))}
     </div>
@@ -181,13 +181,13 @@ function MemoryDrawer({ entry, shownKey, namespace, onClose }: { entry: MemoryEn
   })
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose() }}>
-      <Dialog.Content className="left-auto right-0 top-0 h-full w-96 max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-4">
+      <Dialog.Content className="left-auto right-0 top-0 h-full max-h-none w-96 max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-4">
         <Dialog.Header className="sr-only">Memory entry details</Dialog.Header>
-        <Button variant="ghost" size="xs" onClick={onClose} className="mb-4 h-auto border-0 text-(--color-fg-subtle) hover:text-(--color-fg-muted)">Close</Button>
+        <Button variant="ghost" size="xs" onClick={onClose} className="-ml-2 mb-4 h-auto self-start border-0 text-(--color-fg-subtle) hover:text-(--color-fg-muted)">Close</Button>
         <div className="break-all font-mono text-xs text-(--color-fg-muted)">{shownKey}</div>
         <div className="mt-3 flex flex-wrap gap-1">
           {Object.entries(facets).filter(([k]) => !['raw', 'rest'].includes(k)).map(([k, v]) => v != null && (
-            <span key={k} className="rounded bg-(--color-surface-hi) px-1.5 py-0.5 text-[10px] text-(--color-fg-muted)">{k}: {String(v)}</span>
+            <span key={k} className="rounded bg-(--color-surface-hi) px-1.5 py-0.5 text-2xs text-(--color-fg-muted)">{k}: {String(v)}</span>
           ))}
         </div>
         <pre className="mt-4 whitespace-pre-wrap text-sm text-(--color-fg-muted) select-text">{entry.body}</pre>
@@ -197,7 +197,7 @@ function MemoryDrawer({ entry, shownKey, namespace, onClose }: { entry: MemoryEn
             label="Delete entry"
             onClick={() => remove.mutate()}
             disabled={remove.isPending}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-900/60 bg-red-950/50 text-red-100 hover:bg-red-900/60"
+            className="text-(--color-danger-fg) hover:bg-(--color-danger-subtle) hover:text-(--color-danger-fg)"
           >
             <Icon name="Trash2" size="sm" />
           </IconButton>
@@ -226,9 +226,9 @@ function StoreDialog({ namespace, onClose }: { namespace: string; onClose: () =>
       <Dialog.Content className="w-[520px] rounded-lg bg-(--color-bg) p-4">
         <Dialog.Header className="border-0 px-0 py-0 mb-3 text-sm">Store memory</Dialog.Header>
         <label className="sr-only" htmlFor="memory-key">Key</label>
-        <input id="memory-key" value={key} onChange={e => setKey(e.target.value)} className="mb-2 w-full rounded border border-(--color-border) bg-(--color-surface) px-3 py-2 font-mono text-xs" placeholder="key" />
+        <input id="memory-key" value={key} onChange={e => setKey(e.target.value)} className="mb-2 w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 font-mono text-xs" placeholder="key" />
         <label className="sr-only" htmlFor="memory-value">Value</label>
-        <textarea id="memory-value" value={value} onChange={e => setValue(e.target.value)} className="h-40 w-full rounded border border-(--color-border) bg-(--color-surface) px-3 py-2 text-sm" placeholder="value" />
+        <textarea id="memory-value" value={value} onChange={e => setValue(e.target.value)} className="h-40 w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 text-sm" placeholder="value" />
         <div className="mt-3 flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
           <Button variant="primary" size="sm" onClick={() => store.mutate()} disabled={!key || !value}>Store</Button>

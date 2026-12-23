@@ -179,7 +179,7 @@ function ItemRow({ row: { item, isNew }, position, rows, opened, selected, onSel
         </span>
       </span>
       {isNew && !opened.has(item.key) && (
-        <span className="shrink-0 rounded-sm border border-(--color-accent-border) px-1.5 text-xs text-(--color-accent-text)">New</span>
+        <span className="shrink-0 rounded-sm border border-transparent bg-(--color-accent-subtle) px-1.5 text-xs text-(--color-accent-text)">New</span>
       )}
       <span className="sr-only">, {position} of {rows.length}</span>
     </PlainButton>

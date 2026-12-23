@@ -36,7 +36,7 @@ export function TextBox({ label, value, readOnly, onChange, onSend, sends, rows 
       <textarea
         ref={field} id={id} rows={rows} value={value} readOnly={readOnly} aria-describedby={`${id}-hint`}
         onChange={event => onChange(event.target.value)} onKeyDown={onKeyDown}
-        className="block max-h-60 w-full resize-none rounded-md border border-(--color-border-control) bg-(--color-bg) px-2.5 py-1.5 text-sm text-(--color-fg)"
+        className="block max-h-60 w-full resize-none rounded-md border border-(--color-border-control) bg-(--color-bg) px-3 py-2 text-sm text-(--color-fg)"
       />
       <p id={`${id}-hint`} className="mt-1 text-xs text-(--color-fg-muted)">{formatCombo('mod+enter', isMac())}: {sends}</p>
     </div>

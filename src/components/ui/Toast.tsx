@@ -18,7 +18,7 @@ export function ToastContainer() {
           aria-live="polite"
           className={clsx(
             'pointer-events-auto flex items-center gap-3',
-            'rounded-lg border border-(--color-border) bg-(--color-surface-raised) px-3.5 py-2.5 text-sm text-(--color-fg) shadow-(--shadow-popover)',
+            'raised rounded-lg border border-transparent bg-(--color-surface-raised) px-3.5 py-2.5 text-sm text-(--color-fg) shadow-(--shadow-popover)',
             'transition-all motion-reduce:animate-none motion-reduce:transition-none',
             t.dismissing
               ? 'animate-out slide-out-to-bottom-2 fade-out-0 duration-(--dur-2)'

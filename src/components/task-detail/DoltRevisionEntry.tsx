@@ -33,34 +33,26 @@ function deriveFieldDiffs(revision: DoltRevision): FieldDiff[] {
   return diffs
 }
 
-/** Abbreviated commit-like label derived from diff_type and ID fields. */
-function revisionLabel(revision: DoltRevision): string {
-  const id = revision.to_id ?? revision.from_id ?? ''
-  // Take first 7 chars as a pseudo-hash
-  return id.slice(0, 7) || revision.diff_type
-}
-
 function NullableValue({ value, variant }: { value: string | null; variant: 'from' | 'to' }) {
   if (value === null || value === undefined) {
     return <span className="text-(--color-fg-subtle) italic">—</span>
   }
   if (variant === 'from') {
-    return <span className="text-red-400 line-through">{value}</span>
+    return <span className="text-(--color-danger-fg) line-through">{value}</span>
   }
-  return <span className="text-green-400">{value}</span>
+  return <span className="text-(--color-success-fg)">{value}</span>
 }
 
 export function DoltRevisionEntry({ revision }: Props) {
   const [expanded, setExpanded] = useState(false)
   const fieldDiffs = deriveFieldDiffs(revision)
-  const label = revisionLabel(revision)
 
   return (
     <div className="flex gap-3">
       {/* Timeline dot — violet for Dolt */}
       <div className="relative flex flex-col items-center">
-        <div className="w-6 h-6 rounded-full bg-violet-900/40 border border-violet-700/50 flex items-center justify-center flex-shrink-0">
-          <Icon name="Info" size="sm" className="h-3 w-3 text-violet-400" />
+        <div className="w-6 h-6 rounded-full bg-(--color-surface-hi) border border-(--color-border-strong) flex items-center justify-center flex-shrink-0">
+          <Icon name="Info" size="sm" className="h-3 w-3 text-(--color-fg-muted)" />
         </div>
       </div>
 
@@ -69,17 +61,12 @@ export function DoltRevisionEntry({ revision }: Props) {
         {/* Header row */}
         <div className="flex items-baseline gap-2 flex-wrap">
           {/* Source badge */}
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs bg-violet-900/30 text-violet-400 border border-violet-800/40 font-medium">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs bg-(--color-surface-hi) text-(--color-fg-muted) border border-(--color-border-strong) font-medium">
             Dolt
           </span>
 
           {/* Diff type */}
           <span className="text-xs text-(--color-fg-subtle) capitalize">{revision.diff_type}</span>
-
-          {/* Pseudo-hash */}
-          {label && (
-            <span className="text-xs font-mono text-(--color-fg-subtle)">{label}</span>
-          )}
 
           {/* Expand toggle */}
           {fieldDiffs.length > 0 && (
