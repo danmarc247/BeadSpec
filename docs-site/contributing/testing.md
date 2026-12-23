@@ -27,6 +27,9 @@ bun run test:ui
 # Rust integration tests against real bd, dolt, and openspec projects
 bun run test:integration
 
+# Real bd against mock issue trackers
+bun run test:trackers
+
 # Full frontend build smoke test
 bun run build
 ```
@@ -44,7 +47,7 @@ Every PR must pass the CI workflow (`.github/workflows/ci.yml`) which runs:
 
 across macOS, Windows, and Ubuntu.
 
-The integration workflow (`.github/workflows/integration.yml`) also installs pinned releases of `bd`, `dolt`, and `openspec` and runs `bun run test:integration` on Linux and Windows (plus `bun run screenshots` on Windows).
+The integration workflow (`.github/workflows/integration.yml`) also installs pinned releases of `bd`, `dolt`, and `openspec` and runs `bun run test:integration` and `bun run test:trackers` on Linux and Windows (plus `bun run screenshots` on Windows).
 
 ## Writing tests
 
@@ -59,6 +62,10 @@ Use `tempfile` (already a dev dependency) for filesystem fixtures.
 Tests use [Vitest](https://vitest.dev/) and live in `src/**/__tests__/` or alongside their component as `*.test.ts` / `*.test.tsx`.
 
 Use real Tauri IPC where possible rather than mocking `invoke()`. For pure React component tests, mocking the data layer is fine.
+
+### Issue trackers
+
+`bun run mock:trackers` starts local stand-ins for Linear, Jira, GitHub Issues and GitLab Issues with a connected test project. See [Mock issue trackers](https://github.com/boardthatpowder/BeadSpec/blob/main/docs/developers/tracker-mocks.md).
 
 ## Browser demo
 

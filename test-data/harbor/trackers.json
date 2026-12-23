@@ -1,0 +1,515 @@
+{
+  "people": {
+    "maya": { "name": "Maya", "email": "maya@harbor.example" },
+    "priya": { "name": "Priya", "email": "priya@harbor.example" },
+    "jonas": { "name": "Jonas", "email": "jonas@harbor.example" }
+  },
+  "trackers": {
+    "linear": {
+      "name": "Linear",
+      "web": "https://linear.example/harbor",
+      "project": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "key": "HAR",
+        "name": "Harbor"
+      },
+      "lastSync": "2025-12-31T06:00:00Z",
+      "states": [
+        { "name": "Backlog", "status": "open" },
+        { "name": "Todo", "status": "open" },
+        { "name": "In Progress", "status": "in_progress" },
+        { "name": "Done", "status": "closed" },
+        { "name": "Canceled", "status": "closed" }
+      ],
+      "labels": ["epic", "task", "bug", "feature", "area:web", "area:api"],
+      "issues": [
+        {
+          "number": 38,
+          "title": "Paginate the vessel history page",
+          "description": "",
+          "type": "feature",
+          "state": "Done",
+          "priority": 2,
+          "labels": ["feature", "area:web"],
+          "assignee": "jonas",
+          "createdAt": "2025-12-07T20:00:00Z",
+          "updatedAt": "2025-12-29T11:00:00Z",
+          "closedAt": "2025-12-29T11:00:00Z",
+          "bead": "harbor-p5y",
+          "change": null,
+          "pullRequest": {
+            "number": 119,
+            "title": "Paginate the vessel history page",
+            "state": "merged",
+            "branch": "feat/history-pages"
+          }
+        },
+        {
+          "number": 41,
+          "title": "Berth reservations v2",
+          "description": "",
+          "type": "epic",
+          "state": "In Progress",
+          "priority": 1,
+          "labels": ["epic"],
+          "assignee": "maya",
+          "createdAt": "2025-12-12T00:00:00Z",
+          "updatedAt": "2025-12-30T09:00:00Z",
+          "bead": "harbor-9k2",
+          "change": "add-berth-reservations",
+          "comments": [
+            {
+              "author": "jonas",
+              "text": "The harbour office wants to try this on pier 3 first.",
+              "createdAt": "2025-12-30T09:00:00Z"
+            }
+          ]
+        },
+        {
+          "number": 42,
+          "title": "Reject overlapping reservations, also for the same skipper",
+          "description": "## Problem\n\nTwo clerks can reserve the same berth for overlapping times. The check runs in the browser only.\n\n## Approach\n\nAdd an exclusion constraint on `berth_id` and the time range, and map the database error to a `409` in `createReservation`.\n\n- [x] Constraint added in the migration\n- [ ] Handler returns `409` with the conflicting reservation\n- [ ] Regression test for touching ranges\n\n```sql\nALTER TABLE reservation ADD CONSTRAINT no_overlap\n  EXCLUDE USING gist (berth_id WITH =, during WITH &&);\n```\n\n> Touching ranges are allowed: 10:00-12:00 and 12:00-14:00 do not conflict.",
+          "type": "task",
+          "state": "In Progress",
+          "priority": 0,
+          "labels": ["task", "area:api"],
+          "assignee": "maya",
+          "createdAt": "2025-12-11T14:00:00Z",
+          "updatedAt": "2025-12-31T15:30:00Z",
+          "bead": "harbor-9k2.2",
+          "change": "add-berth-reservations",
+          "pullRequest": {
+            "number": 128,
+            "title": "Reject overlapping reservations",
+            "state": "open",
+            "branch": "feat/reservations"
+          },
+          "comments": [
+            {
+              "author": "priya",
+              "text": "Please cover two bookings by the same skipper as well.",
+              "createdAt": "2025-12-31T15:30:00Z"
+            }
+          ]
+        },
+        {
+          "number": 43,
+          "title": "Reservation calendar view",
+          "description": "",
+          "type": "task",
+          "state": "Todo",
+          "priority": 2,
+          "labels": ["task", "area:web"],
+          "assignee": null,
+          "createdAt": "2025-12-11T04:00:00Z",
+          "updatedAt": "2025-12-29T10:00:00Z",
+          "bead": "harbor-9k2.4",
+          "change": "add-berth-reservations"
+        },
+        {
+          "number": 44,
+          "title": "Show wind warnings on the arrivals board",
+          "description": "",
+          "type": "feature",
+          "state": "Done",
+          "priority": 2,
+          "labels": ["feature", "area:web"],
+          "assignee": "priya",
+          "createdAt": "2025-12-08T16:00:00Z",
+          "updatedAt": "2025-12-31T09:15:00Z",
+          "closedAt": "2025-12-31T09:15:00Z",
+          "bead": "harbor-j7n",
+          "change": "wind-warnings",
+          "pullRequest": {
+            "number": 131,
+            "title": "Show wind warnings on the arrivals board",
+            "state": "merged",
+            "branch": "feat/wind-warnings"
+          },
+          "comments": [
+            {
+              "author": "priya",
+              "text": "Merged. Closing this one.",
+              "createdAt": "2025-12-31T09:15:00Z"
+            }
+          ]
+        },
+        {
+          "number": 45,
+          "title": "埠頭の予約画面で日本語の船名が途中で切れて表示され、同じ船会社の船を区別できない（第三埠頭のタブレットでのみ確認、横向きにすると正しく表示される）",
+          "description": "第三埠頭のタブレットで予約画面を開くと、長い船名の後半が表示されません。\n\n1. 予約一覧を開く\n2. 「さくら丸・第二十八号」を探す\n3. 「さくら丸・第…」としか表示されない\n\n画面を横向きにすると正しく表示されます。",
+          "type": "bug",
+          "state": "Backlog",
+          "priority": 3,
+          "labels": ["bug", "area:web"],
+          "assignee": null,
+          "createdAt": "2025-12-30T01:20:00Z",
+          "updatedAt": "2025-12-30T01:20:00Z",
+          "bead": null,
+          "change": null
+        }
+      ]
+    },
+    "jira": {
+      "name": "Jira",
+      "web": "https://harbor.jira.example",
+      "project": {
+        "id": "10010",
+        "key": "HRB",
+        "name": "Harbor operations"
+      },
+      "lastSync": "2025-12-31T06:00:00Z",
+      "states": [
+        { "name": "To Do", "status": "open" },
+        { "name": "In Progress", "status": "in_progress" },
+        { "name": "Blocked", "status": "blocked" },
+        { "name": "Done", "status": "closed" }
+      ],
+      "labels": [],
+      "issues": [
+        {
+          "number": 97,
+          "title": "Remove the legacy SOAP endpoint",
+          "description": "",
+          "type": "chore",
+          "state": "Done",
+          "priority": 3,
+          "labels": ["api"],
+          "assignee": "maya",
+          "createdAt": "2025-12-08T06:00:00Z",
+          "updatedAt": "2025-12-29T17:00:00Z",
+          "closedAt": "2025-12-29T17:00:00Z",
+          "bead": "harbor-m9s",
+          "change": null
+        },
+        {
+          "number": 101,
+          "title": "Email the skipper and the agent when a berth is reassigned",
+          "description": "",
+          "type": "task",
+          "state": "In Progress",
+          "priority": 2,
+          "labels": ["notifications"],
+          "assignee": "jonas",
+          "createdAt": "2025-12-10T23:00:00Z",
+          "updatedAt": "2025-12-31T07:45:00Z",
+          "bead": "harbor-9k2.5",
+          "change": "add-berth-reservations",
+          "comments": [
+            {
+              "author": "jonas",
+              "text": "The shipping agent needs the same email.",
+              "createdAt": "2025-12-31T07:45:00Z"
+            }
+          ]
+        },
+        {
+          "number": 102,
+          "title": "Upgrade to Postgres 18",
+          "description": "Paused: waiting for the extension vendor to publish a Postgres 18 build",
+          "type": "chore",
+          "state": "Blocked",
+          "priority": 2,
+          "labels": ["database"],
+          "assignee": "jonas",
+          "createdAt": "2025-12-09T22:00:00Z",
+          "updatedAt": "2025-12-30T12:00:00Z",
+          "bead": "harbor-c0e",
+          "change": "upgrade-postgres",
+          "pullRequest": {
+            "number": 132,
+            "title": "Prepare the upgrade to Postgres 18",
+            "state": "open",
+            "branch": "chore/postgres-18"
+          },
+          "comments": [
+            {
+              "author": "jonas",
+              "text": "Waiting for the maintenance window of the port authority.",
+              "createdAt": "2025-12-30T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "number": 103,
+          "title": "Decide the retention period for vessel positions before the storage migration starts, because it changes the partition scheme",
+          "description": "Options: 30 days, 90 days, or 13 months. Longer retention needs monthly partitions.",
+          "type": "task",
+          "state": "To Do",
+          "priority": 1,
+          "labels": ["database"],
+          "assignee": null,
+          "createdAt": "2025-12-08T01:00:00Z",
+          "updatedAt": "2025-12-29T09:00:00Z",
+          "bead": "harbor-n3v",
+          "change": null
+        },
+        {
+          "number": 104,
+          "title": "Cache vessel lookups by MMSI",
+          "description": "",
+          "type": "feature",
+          "state": "Done",
+          "priority": 2,
+          "labels": ["api"],
+          "assignee": "maya",
+          "createdAt": "2025-12-10T03:00:00Z",
+          "updatedAt": "2025-12-31T10:00:00Z",
+          "closedAt": "2025-12-31T10:00:00Z",
+          "bead": "harbor-b31",
+          "change": null
+        },
+        {
+          "number": 105,
+          "title": "Aanlegplaats 14 blijft als “bezet” op het scherm staan nadat het schip is vertrokken, waardoor de havendienst nieuwe reserveringen voor dezelfde dag onterecht weigert",
+          "description": "Het schip vertrok om 09:40 uur. Om 11:15 uur stond ligplaats 14 nog steeds op “bezet”.\n\nVerwacht: de ligplaats is vrij zodra het vertrek is geregistreerd.\n\nTijdelijke oplossing: de pagina opnieuw laden op de werkplek van de havenmeester.",
+          "type": "bug",
+          "state": "To Do",
+          "priority": 1,
+          "labels": ["berths"],
+          "assignee": null,
+          "createdAt": "2025-12-31T11:20:00Z",
+          "updatedAt": "2025-12-31T11:20:00Z",
+          "bead": null,
+          "change": null
+        }
+      ]
+    },
+    "github": {
+      "name": "GitHub Issues",
+      "web": "https://github.example/harbor-example/harbor",
+      "project": {
+        "id": "730001",
+        "key": "harbor-example/harbor",
+        "name": "harbor"
+      },
+      "lastSync": "2025-12-30T12:00:00Z",
+      "states": [
+        { "name": "open", "status": "open" },
+        { "name": "closed", "status": "closed" }
+      ],
+      "labels": ["type::bug", "type::task", "priority::critical", "priority::high", "priority::medium", "priority::low", "status::in_progress", "status::blocked", "a11y", "i18n", "docs"],
+      "issues": [
+        {
+          "number": 109,
+          "title": "Say \"berth\" instead of \"mooring\" in the public API docs",
+          "description": "",
+          "type": "task",
+          "state": "closed",
+          "priority": 3,
+          "labels": ["type::task", "priority::low", "docs"],
+          "assignee": "priya",
+          "createdAt": "2025-12-07T00:00:00Z",
+          "updatedAt": "2025-12-28T23:00:00Z",
+          "closedAt": "2025-12-28T23:00:00Z",
+          "bead": "harbor-t3c",
+          "change": null
+        },
+        {
+          "number": 112,
+          "title": "Login redirect loops when the session cookie is expired (Firefox too)",
+          "description": "",
+          "type": "bug",
+          "state": "open",
+          "priority": 0,
+          "labels": ["type::bug", "priority::critical", "status::in_progress"],
+          "assignee": "priya",
+          "createdAt": "2025-12-10T08:00:00Z",
+          "updatedAt": "2025-12-30T21:00:00Z",
+          "bead": "harbor-7qa",
+          "change": null,
+          "pullRequest": {
+            "number": 129,
+            "title": "Stop the login redirect loop",
+            "state": "open",
+            "branch": "fix/login-loop"
+          },
+          "comments": [
+            {
+              "author": "maya",
+              "text": "Firefox does the same. I changed the title.",
+              "createdAt": "2025-12-30T21:00:00Z"
+            }
+          ]
+        },
+        {
+          "number": 113,
+          "title": "Berth map is unreadable on high-contrast displays",
+          "description": "",
+          "type": "bug",
+          "state": "open",
+          "priority": 1,
+          "labels": ["type::bug", "priority::high", "a11y"],
+          "assignee": null,
+          "createdAt": "2025-12-09T17:00:00Z",
+          "updatedAt": "2025-12-30T10:00:00Z",
+          "bead": "harbor-d5x",
+          "change": null
+        },
+        {
+          "number": 114,
+          "title": "Arrivals board loses its scroll position on refresh",
+          "description": "",
+          "type": "bug",
+          "state": "closed",
+          "priority": 3,
+          "labels": ["type::bug", "priority::low"],
+          "assignee": "jonas",
+          "createdAt": "2025-12-06T09:00:00Z",
+          "updatedAt": "2025-12-31T08:00:00Z",
+          "closedAt": "2025-12-31T08:00:00Z",
+          "bead": "harbor-w8e",
+          "change": null,
+          "pullRequest": {
+            "number": 130,
+            "title": "Keep the scroll position of the arrivals board",
+            "state": "merged",
+            "branch": "fix/arrivals-scroll"
+          }
+        },
+        {
+          "number": 115,
+          "title": "Typo in the Dutch translation of \"berth\"",
+          "description": "",
+          "type": "bug",
+          "state": "open",
+          "priority": 4,
+          "labels": ["type::bug", "priority::none", "i18n"],
+          "assignee": null,
+          "createdAt": "2025-12-07T10:00:00Z",
+          "updatedAt": "2025-12-29T04:00:00Z",
+          "bead": "harbor-r2k",
+          "change": null
+        },
+        {
+          "number": 116,
+          "title": "Die Gezeitentabelle zeigt für Häfen mit Umlauten im Namen (zum Beispiel „Mövenhafen Süd“) keine Werte an, obwohl der Import ohne Fehlermeldung durchgelaufen ist",
+          "description": "**Schritte**\n\n1. Gezeitendatei mit `Mövenhafen Süd` importieren\n2. Hafen in der Karte öffnen\n\nDie Tabelle bleibt leer. Bei `Musterhafen` funktioniert es. 🌊\n\n```\nport=M%C3%B6venhafen%20S%C3%BCd rows=0\n```",
+          "type": "bug",
+          "state": "open",
+          "priority": 2,
+          "labels": ["type::bug"],
+          "assignee": null,
+          "createdAt": "2025-12-30T18:00:00Z",
+          "updatedAt": "2025-12-30T18:30:00Z",
+          "bead": null,
+          "change": null,
+          "comments": [
+            {
+              "author": "priya",
+              "text": "Thank you, I can reproduce it.",
+              "createdAt": "2025-12-30T18:30:00Z"
+            }
+          ]
+        }
+      ]
+    },
+    "gitlab": {
+      "name": "GitLab Issues",
+      "web": "https://gitlab.example/harbor-example/harbor",
+      "project": {
+        "id": "4201",
+        "key": "harbor-example/harbor",
+        "name": "harbor"
+      },
+      "lastSync": "2025-12-30T06:00:00Z",
+      "states": [
+        { "name": "opened", "status": "open" },
+        { "name": "closed", "status": "closed" }
+      ],
+      "labels": ["type::bug", "type::task", "priority::critical", "priority::high", "priority::medium", "status::in_progress", "security"],
+      "issues": [
+        {
+          "number": 21,
+          "title": "Rotate the webhook signing key without downtime for partners",
+          "description": "",
+          "type": "task",
+          "state": "opened",
+          "priority": 1,
+          "labels": ["type::task", "priority::high", "security"],
+          "assignee": "priya",
+          "createdAt": "2025-12-09T07:00:00Z",
+          "updatedAt": "2025-12-30T07:30:00Z",
+          "bead": "harbor-f2t",
+          "change": "rotate-webhook-keys",
+          "pullRequest": {
+            "number": 17,
+            "title": "Accept two webhook keys during rotation",
+            "state": "open",
+            "branch": "feat/webhook-keys"
+          },
+          "comments": [
+            {
+              "author": "maya",
+              "text": "Partners must keep working with the old key for 24 hours.",
+              "createdAt": "2025-12-30T07:30:00Z"
+            }
+          ]
+        },
+        {
+          "number": 22,
+          "title": "Outdated image decoder has a known vulnerability",
+          "description": "",
+          "type": "bug",
+          "state": "opened",
+          "priority": 0,
+          "labels": ["type::bug", "priority::critical", "security"],
+          "assignee": null,
+          "createdAt": "2025-12-08T21:00:00Z",
+          "updatedAt": "2025-12-29T22:00:00Z",
+          "bead": "harbor-h1w",
+          "change": null
+        },
+        {
+          "number": 23,
+          "title": "Weather provider client with retry and backoff",
+          "description": "",
+          "type": "task",
+          "state": "opened",
+          "priority": 2,
+          "labels": ["type::task", "priority::medium"],
+          "assignee": null,
+          "createdAt": "2025-12-08T11:00:00Z",
+          "updatedAt": "2025-12-29T12:00:00Z",
+          "bead": "harbor-k4p",
+          "change": "wind-warnings"
+        },
+        {
+          "number": 24,
+          "title": "Flaky test: arrivals feed reconnects twice",
+          "description": "",
+          "type": "bug",
+          "state": "closed",
+          "priority": 2,
+          "labels": ["type::bug", "priority::medium"],
+          "assignee": "jonas",
+          "createdAt": "2025-12-09T02:00:00Z",
+          "updatedAt": "2025-12-30T16:00:00Z",
+          "closedAt": "2025-12-30T16:00:00Z",
+          "bead": "harbor-g6r",
+          "change": null,
+          "pullRequest": {
+            "number": 16,
+            "title": "Wait for the feed before the reconnect test",
+            "state": "merged",
+            "branch": "fix/flaky-feed"
+          }
+        },
+        {
+          "number": 25,
+          "title": "La sauvegarde nocturne s’arrête sans avertissement lorsque l’espace disque passe sous 5 %, et le tableau de bord continue d’afficher « Dernière sauvegarde réussie »",
+          "description": "Constaté trois nuits de suite. La tâche se termine avec le code 0, mais aucun fichier n’est créé.\n\nAttendu : une alerte et la vraie date de la dernière sauvegarde.",
+          "type": "bug",
+          "state": "opened",
+          "priority": 1,
+          "labels": ["type::bug", "priority::high"],
+          "assignee": null,
+          "createdAt": "2025-12-30T05:10:00Z",
+          "updatedAt": "2025-12-30T05:10:00Z",
+          "bead": null,
+          "change": null
+        }
+      ]
+    }
+  }
+}
