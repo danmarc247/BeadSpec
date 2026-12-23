@@ -179,6 +179,18 @@ impl City {
         }
     }
 
+    /// Asks again whether the city runs, because `state` can be some seconds old.
+    async fn still_runs(&self) -> bool {
+        let Some((api, name)) = &self.api else {
+            return false;
+        };
+        api.get(&["v0", "cities"], &[]).await.is_ok_and(|cities| {
+            api::parse_cities(&cities)
+                .iter()
+                .any(|city| city.running && city.name == *name)
+        })
+    }
+
     /// The API when it answers, else gc. When the city is not known to run, gc
     /// would start database servers, so it needs the user's consent.
     async fn live(
@@ -199,6 +211,9 @@ impl City {
             };
         }
         match self.api(path, query).await {
+            // A city that just stopped fails here too, and gc would start its
+            // databases again.
+            Answer::Failed(problem) if !self.still_runs().await => Answer::Failed(problem),
             Answer::Failed(problem) => match self.quiet(args).await {
                 Answer::Cli(value) => Answer::Cli(value),
                 _ => Answer::Failed(problem),
@@ -256,7 +271,10 @@ impl GasCity {
                 }
             }
         }
-        *cached = Some((candidates, install.clone()));
+        // A gc that did not answer may only have been slow, or be replaced soon.
+        if install.found {
+            *cached = Some((candidates, install.clone()));
+        }
         install
     }
 
@@ -500,7 +518,7 @@ impl GasCity {
         );
         let status = gather.take(status).unwrap_or_default();
         let mail = gather.take(mail);
-        let sessions = gather.take(sessions).unwrap_or_default();
+        let sessions = gather.take(sessions);
         let mut optional = |answer: Option<Answer>| {
             answer
                 .and_then(|answer| gather.take(answer))
@@ -510,19 +528,13 @@ impl GasCity {
         let (runs, stalled) = (optional(runs), optional(stalled));
 
         let reader = city.reader();
-        let session_key = if sessions.get("items").is_some() {
-            "items"
-        } else {
-            "sessions"
-        };
-        let sessions = reader.sessions(
-            list(&sessions, session_key),
-            list(&pending, "items"),
-            &HashMap::new(),
-        );
+        let sessions = sessions.map(|sessions| {
+            let rows = [list(&sessions, "items"), list(&sessions, "sessions")].concat();
+            reader.sessions(&rows, list(&pending, "items"), &HashMap::new())
+        });
         let working = reader.working(
             list(&beads, "items"),
-            &sessions,
+            sessions.as_deref(),
             read::status_agents(&status),
         );
         let messages = mail.as_ref().map(|mail| {
@@ -544,7 +556,10 @@ impl GasCity {
             })
         });
 
-        let needs_you = needs_you(&sessions, messages.as_deref().unwrap_or_default());
+        let needs_you = needs_you(
+            sessions.as_deref().unwrap_or_default(),
+            messages.as_deref().unwrap_or_default(),
+        );
         let stuck = stuck(&StuckInput {
             city: &city,
             status: &status,
@@ -669,6 +684,10 @@ impl GasCity {
         );
         let status = gather.take(status);
         let counts = status.as_ref().map(read::agents_by_rig);
+        // A rig without agents and a rig that was left out look the same then.
+        let partial = status
+            .as_ref()
+            .is_some_and(|status| flag(status, "partial"));
         let suspended: HashMap<String, bool> = status
             .iter()
             .flat_map(|status| [list(status, "rig_details"), list(status, "rigs")].concat())
@@ -696,7 +715,10 @@ impl GasCity {
         let rigs = city.files.rigs.iter().map(|rig| {
             let agents = counts
                 .as_ref()
-                .map(|counts| counts.get(&rig.name).copied().unwrap_or_default());
+                .and_then(|counts| match counts.get(&rig.name) {
+                    None if partial => None,
+                    counts => Some(counts.copied().unwrap_or_default()),
+                });
             RigRow {
                 name: rig.name.clone(),
                 path: rig.path.as_deref().map(|path| city.host.address(path)),
@@ -1012,7 +1034,7 @@ impl City {
             .collect();
         let files: Vec<String> = names
             .iter()
-            .map(|name| format!("{}/orders/{name}.toml", self.files.path))
+            .map(|name| detect::join(&self.files.path, &format!("orders/{name}.toml")))
             .collect();
         let found = self.host.read_files(&files).await.unwrap_or_default();
         names
@@ -1024,7 +1046,7 @@ impl City {
 
     /// The end of the city's own event log. It needs no running process.
     async fn event_log(&self) -> Vec<Value> {
-        let path = format!("{}/.gc/events.jsonl", self.files.path);
+        let path = detect::join(&self.files.path, ".gc/events.jsonl");
         let tail = self.host.read_tail(&path, EVENT_LOG_TAIL).await;
         tail.unwrap_or_default()
             .lines()
@@ -1078,7 +1100,8 @@ fn stuck(input: &StuckInput<'_>) -> Vec<AttentionItem> {
         target: None,
     };
     let mut stuck = Vec::new();
-    let is_stalled = |claim: &&WorkingItem| claim.live && input.stalled.contains(&claim.bead.id);
+    let is_stalled =
+        |claim: &&WorkingItem| claim.live == Some(true) && input.stalled.contains(&claim.bead.id);
     for claim in input.working.iter().filter(is_stalled) {
         let agent = claim.agent_name.as_deref().unwrap_or(&claim.assignee);
         stuck.push(AttentionItem {
@@ -1090,7 +1113,7 @@ fn stuck(input: &StuckInput<'_>) -> Vec<AttentionItem> {
             )
         });
     }
-    for claim in input.working.iter().filter(|claim| !claim.live) {
+    for claim in input.working.iter().filter(|c| c.live == Some(false)) {
         // Somebody outside the city may hold the issue. That is not a fault.
         let Some(agent) = &claim.agent_name else {
             continue;

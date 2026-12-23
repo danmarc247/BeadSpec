@@ -150,8 +150,9 @@ pub struct WorkingItem {
     pub bead: BeadLink,
     pub assignee: String,
     pub agent_name: Option<String>,
-    /// The assignee matches a session that is running now.
-    pub live: bool,
+    /// Whether the assignee is a session that runs now. `None` when the sessions
+    /// could not be read.
+    pub live: Option<bool>,
     pub updated_at: Option<String>,
 }
 

@@ -47,7 +47,7 @@ pub(crate) struct Detection {
     pub problems: Vec<String>,
 }
 
-fn join(folder: &str, name: &str) -> String {
+pub(crate) fn join(folder: &str, name: &str) -> String {
     // Remote paths are always POSIX paths, whatever this machine uses.
     if folder.starts_with('/') {
         format!("{}/{name}", folder.trim_end_matches('/'))

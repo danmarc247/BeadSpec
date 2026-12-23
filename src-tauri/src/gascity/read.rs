@@ -240,10 +240,11 @@ impl Reader<'_> {
         (agents, free.into_iter().flatten().collect())
     }
 
+    /// `sessions` is `None` when they could not be read.
     pub(crate) fn working(
         &self,
         beads: &[Value],
-        sessions: &[SessionRow],
+        sessions: Option<&[SessionRow]>,
         agents: &[Value],
     ) -> Vec<WorkingItem> {
         beads
@@ -251,7 +252,7 @@ impl Reader<'_> {
             .filter(|bead| !is_bookkeeping(bead))
             .filter_map(|bead| {
                 let assignee = text(bead, "assignee")?;
-                let session = sessions.iter().find(|session| {
+                let session = sessions.unwrap_or_default().iter().find(|session| {
                     session.id == assignee
                         || [&session.session_name, &session.alias, &session.agent]
                             .into_iter()
@@ -274,7 +275,7 @@ impl Reader<'_> {
                             s.alias.clone().or(title).or_else(|| s.agent.clone())
                         })
                         .or_else(known_agent),
-                    live: session.is_some_and(|session| session.live),
+                    live: sessions.map(|_| session.is_some_and(|session| session.live)),
                     updated_at: time(bead, "updated_at"),
                     bead: self.bead_from(bead)?,
                     assignee,

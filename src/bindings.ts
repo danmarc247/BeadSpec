@@ -1025,8 +1025,11 @@ export type WorkingItem = {
 	bead: BeadLink,
 	assignee: string,
 	agent_name: string | null,
-	/**  The assignee matches a session that is running now. */
-	live: boolean,
+	/**
+	 *  Whether the assignee is a session that runs now. `None` when the sessions
+	 *  could not be read.
+	 */
+	live: boolean | null,
 	updated_at: string | null,
 };
 

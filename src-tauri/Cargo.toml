@@ -47,6 +47,8 @@ notify = "8"
 sysinfo = "0.39"
 # Gas City settings (city.toml, site.toml, cities.toml)
 toml = "1"
+# Real paths without the \\?\ prefix that Windows adds
+dunce = "1"
 # SHA-256 for opaque project_id derivation
 sha2 = "0.11"
 # Captures GitNexus output: its CLI cuts JSON written to a pipe at 64 KiB

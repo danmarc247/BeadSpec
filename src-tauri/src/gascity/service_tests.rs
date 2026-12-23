@@ -7,6 +7,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 struct FakeSupervisor {
     port: u16,
     requests: Arc<SyncMutex<Vec<String>>>,
+    /// Answers like a supervisor after `gc stop`: it no longer knows the city.
+    city_stopped: Arc<SyncMutex<bool>>,
 }
 
 type Routes = Vec<(&'static str, u16, String)>;
@@ -17,10 +19,13 @@ impl FakeSupervisor {
         let port = listener.local_addr().unwrap().port();
         let requests = Arc::new(SyncMutex::new(Vec::new()));
         let seen = requests.clone();
+        let city_stopped = Arc::new(SyncMutex::new(false));
+        let stopped = city_stopped.clone();
         let routes = Arc::new(routes);
         tokio::spawn(async move {
             while let Ok((mut stream, _)) = listener.accept().await {
                 let (routes, seen) = (routes.clone(), seen.clone());
+                let stopped = stopped.clone();
                 tokio::spawn(async move {
                     let mut buffer = Vec::new();
                     let mut chunk = [0; 1024];
@@ -35,10 +40,19 @@ impl FakeSupervisor {
                     let target = line.split(' ').nth(1).unwrap_or_default();
                     seen.lock().unwrap().push(target.to_owned());
                     let path = target.split('?').next().unwrap_or_default();
+                    let gone = *stopped.lock().unwrap();
                     let (status, body) = routes
                         .iter()
                         .find(|(route, ..)| *route == target || *route == path)
                         .map_or((404, "{}"), |(_, status, body)| (*status, body.as_str()));
+                    let (status, body) = match path {
+                        "/v0/cities" if gone => (200, r#"{"items":[],"total":0}"#),
+                        path if gone && path.starts_with("/v0/city/") => (
+                            404,
+                            include_str!("../../tests/fixtures/gascity/api/unknown-city.json"),
+                        ),
+                        _ => (status, body),
+                    };
                     let answer = format!(
                         "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
                         body.len()
@@ -47,7 +61,11 @@ impl FakeSupervisor {
                 });
             }
         });
-        Self { port, requests }
+        Self {
+            port,
+            requests,
+            city_stopped,
+        }
     }
 }
 
@@ -267,6 +285,9 @@ async fn a_running_city_is_read_through_the_api_alone() {
     assert!(!list.gc.found);
     assert_eq!(list.cities[0].state, CityState::Running);
     assert!(list.supervisor.dashboard_url.is_some());
+    let orders = gas.orders(&machine.city(), true).await.unwrap().orders;
+    let own: Vec<_> = orders.iter().filter(|order| !order.from_pack).collect();
+    assert_eq!(own.len(), 1, "orders/hello.toml is the city's own");
     let usage = gas.usage(&machine.city()).await.unwrap();
     assert!(usage.available && usage.today.is_some());
 }
@@ -294,6 +315,97 @@ async fn a_failed_part_leaves_the_rest_usable() {
         .iter()
         .any(|p| p.contains("store is locked")));
     assert!(overview.agents.is_some());
+}
+
+#[tokio::test]
+async fn unreadable_sessions_do_not_make_claims_look_stuck() {
+    let mut routes = running_city();
+    routes.retain(|(path, ..)| !path.ends_with("/sessions") && !path.contains("stalled"));
+    let (machine, _server) = live_machine(routes).await;
+    let overview = machine
+        .gas_city()
+        .overview(&machine.city(), false)
+        .await
+        .unwrap();
+    assert_eq!(overview.working.len(), 2);
+    assert!(overview.working.iter().all(|item| item.live.is_none()));
+    assert!(
+        !overview
+            .stuck
+            .iter()
+            .any(|item| item.kind == AttentionKind::Claim),
+        "whether an agent runs is unknown: {:?}",
+        overview.stuck
+    );
+}
+
+#[tokio::test]
+async fn an_incomplete_status_does_not_turn_unknown_agents_into_none() {
+    let mut status: Value = serde_json::from_str(&api!("status.json")).unwrap();
+    assert!(flag(&status, "partial"));
+    status["agent_details"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|agent| !text(agent, "qualified_name").unwrap().starts_with("beta/"));
+    for (partial, expected) in [(true, None), (false, Some(0))] {
+        status["partial"] = partial.into();
+        let mut routes = running_city();
+        routes.retain(|(path, ..)| !path.ends_with("/status"));
+        routes.push(("/v0/city/demo-city/status", 200, status.to_string()));
+        let (machine, _server) = live_machine(routes).await;
+        let rigs = machine.gas_city().rigs(&machine.city(), false).await;
+        let rigs = rigs.unwrap().rigs;
+        assert_eq!(rigs[1].agents_running, Some(3));
+        assert_eq!(
+            (rigs[2].agents_running, rigs[2].agents_total),
+            (expected, expected)
+        );
+    }
+}
+
+/// What was learned about a running city is up to five seconds old. When the
+/// city stops in that time, gc would start its databases again.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_city_that_stops_between_two_reads_is_not_read_with_gc() {
+    let (machine, server) = live_machine(running_city()).await;
+    machine.install_gc("supervisor-status");
+    let gas = machine.gas_city();
+    gas.overview(&machine.city(), false).await.unwrap();
+    let harmless = machine.gc_calls().len();
+    *server.city_stopped.lock().unwrap() = true;
+    let overview = gas.overview(&machine.city(), false).await.unwrap();
+    assert!(overview.info.partial);
+    assert_eq!(machine.gc_calls()[harmless..], [] as [String; 0]);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_broken_answer_of_a_running_city_is_read_with_gc() {
+    let mut routes = running_city();
+    routes.retain(|(path, ..)| !path.ends_with("/mail"));
+    let (machine, _server) = live_machine(routes).await;
+    machine.install_gc("supervisor-status-running");
+    let mail = machine
+        .gas_city()
+        .mail(&machine.city(), false)
+        .await
+        .unwrap();
+    assert_eq!(mail.info.source, CitySource::Cli);
+    assert!(mail.only_yours && !mail.messages.is_empty());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn gc_is_found_again_after_one_failed_answer() {
+    use std::os::unix::fs::PermissionsExt;
+    let machine = Machine::new(1, true);
+    machine.write("gc", "#!/bin/sh\nexit 1\n");
+    fs::set_permissions(machine.root.join("gc"), fs::Permissions::from_mode(0o755)).unwrap();
+    let gas = machine.gas_city();
+    assert!(!gas.cities(None).await.unwrap().gc.found);
+    machine.install_gc("supervisor-status");
+    assert!(gas.cities(None).await.unwrap().gc.found);
 }
 
 #[tokio::test]

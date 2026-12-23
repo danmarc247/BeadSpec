@@ -202,16 +202,16 @@ fn claims_separate_running_agents_from_people() {
             serde_json::json!({"id":"al-1","title":"Dead","status":"in_progress",
             "assignee":"worker-old","metadata":{"gc.session_name":"worker-old"}}),
         );
-        let working = reader.working(&beads, &sessions, status_agents(&status));
+        let working = reader.working(&beads, Some(&sessions), status_agents(&status));
         let by_id = |id: &str| working.iter().find(|item| item.bead.id == id).unwrap();
-        assert!(by_id("al-di9").live);
+        assert_eq!(by_id("al-di9").live, Some(true));
         assert_eq!(
             by_id("al-di9").agent_name.as_deref(),
             Some("alpha/worker-1")
         );
         // Not an agent of this city, so it may be a person.
         assert_eq!(by_id("al-j91").agent_name, None);
-        assert!(!by_id("al-1").live);
+        assert_eq!(by_id("al-1").live, Some(false));
         assert_eq!(by_id("al-1").agent_name.as_deref(), Some("worker-old"));
     });
 }

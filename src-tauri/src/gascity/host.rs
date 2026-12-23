@@ -159,7 +159,8 @@ impl Host {
         Ok(String::from_utf8_lossy(&tail[cut..]).into_owned())
     }
 
-    /// The real path of each folder, or `None` where it does not exist.
+    /// The real path of each folder, or `None` where it does not exist. On
+    /// Windows it has no `\\?\` prefix: gc, shells and people do not expect one.
     pub(crate) async fn canonical(&self, paths: &[String]) -> Result<Vec<Option<String>>, String> {
         if paths.is_empty() {
             return Ok(Vec::new());
@@ -170,7 +171,7 @@ impl Host {
                 paths
                     .iter()
                     .map(|path| {
-                        std::fs::canonicalize(path)
+                        dunce::canonicalize(path)
                             .ok()
                             .filter(|path| path.is_dir())
                             .map(|path| path.to_string_lossy().into_owned())
@@ -417,6 +418,20 @@ mod tests {
         assert_eq!(files, vec![Some("a\nb".into()), None, Some(String::new())]);
         assert!(parse_framed(b"F 30\nshort\n", 1).is_err());
         assert!(parse_framed(b"Welcome to my-host\n", 1).is_err());
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn windows_folders_have_no_verbatim_prefix() {
+        let temp = tempfile::tempdir().unwrap();
+        let verbatim = std::fs::canonicalize(temp.path()).unwrap();
+        let path = verbatim.to_string_lossy().into_owned();
+        let found = Host::Local(LocalTools::default())
+            .canonical(&[path])
+            .await
+            .unwrap();
+        let found = found[0].as_deref().unwrap();
+        assert!(!found.starts_with(r"\\?\"), "{found}");
     }
 
     #[cfg(unix)]
