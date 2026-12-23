@@ -241,6 +241,16 @@ impl Client {
     /// Close the input, as a client does at the end, and wait for the program to stop.
     pub fn close(mut self) -> std::process::ExitStatus {
         drop(self.stdin.take());
+        self.wait()
+    }
+
+    #[cfg(unix)]
+    pub fn id(&self) -> u32 {
+        self.child.id()
+    }
+
+    /// Wait for the program to stop.
+    pub fn wait(mut self) -> std::process::ExitStatus {
         let started = std::time::Instant::now();
         loop {
             if let Some(status) = self.child.try_wait().unwrap() {

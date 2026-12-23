@@ -5,11 +5,13 @@ use super::reply::{clip, compact, Problem, Reply};
 use super::Server;
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::commands::external::{human_respond_args, is_valid_issue_id};
+use crate::commands::project::owns_beads;
 use crate::commands::read::{ready_issues, task_from_issue, Task};
 use crate::db::pool::BeadsDataSource;
 use rmcp::schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::path::Path;
 
 /// Characters of one text when several are shown together.
 const PREVIEW: usize = 2_000;
@@ -20,11 +22,19 @@ const MANY: usize = 50;
 
 pub(super) async fn source(server: &Server, project: &Project) -> Result<BeadsDataSource, Problem> {
     let bd = server.settings().settings.binary_paths.bd;
-    server
+    let source = server
         .registry
         .get_or_connect(&project.path, &bd, &server.actor)
         .await
-        .map_err(Problem::from_tool)
+        .map_err(Problem::from_tool)?;
+    if !project.is_remote() && !owns_beads(Path::new(&project.path), source.beads_dir()) {
+        return Err(Problem::new(
+            "other_project",
+            "The Beads data of this folder belongs to another project. Nothing was read or written.",
+        )
+        .hint("Choose that project instead, or ask the person."));
+    }
+    Ok(source)
 }
 
 fn invalid(message: impl Into<String>) -> Problem {
@@ -109,20 +119,32 @@ pub(super) async fn read(source: &BeadsDataSource, id: &str) -> Result<Value, Pr
     check_id(id)?;
     let issue = source.get_issue(id).await.map_err(Problem::from_tool)?;
     match issue["id"].as_str() {
-        Some(_) => Ok(issue),
+        // Beads completes the start of an id, which could be some other issue.
+        Some(found) if found == id => Ok(issue),
+        Some(_) => Err(
+            Problem::new("not_found", "There is no issue with exactly this id.")
+                .hint("Use the whole id from issue_list."),
+        ),
         None => Err(Problem::from_tool("issue not found".into())),
     }
 }
 
 pub(super) fn row(task: &Task) -> Value {
+    let labels: Vec<_> = task
+        .labels
+        .iter()
+        .take(MANY)
+        .map(|l| clip(l, 200))
+        .collect();
     compact(json!({
         "id": task.id,
         "title": clip(&task.title, 200),
-        "status": task.status,
+        "status": clip(&task.status, 100),
         "priority": task.priority,
-        "type": task.task_type,
-        "assignee": task.assignee,
-        "labels": task.labels,
+        "type": clip(&task.task_type, 100),
+        "assignee": task.assignee.as_deref().map(|who| clip(who, 200)),
+        "labels": labels,
+        "labels_total": (task.labels.len() > MANY).then_some(task.labels.len()),
         "updated_at": task.updated_at,
     }))
 }
@@ -272,15 +294,17 @@ pub enum Field {
     Design,
     AcceptanceCriteria,
     Notes,
+    CloseReason,
     Comments,
 }
 
 impl Field {
-    const TEXTS: [(Self, &'static str); 4] = [
+    const TEXTS: [(Self, &'static str); 5] = [
         (Self::Description, "description"),
         (Self::Design, "design"),
         (Self::AcceptanceCriteria, "acceptance_criteria"),
         (Self::Notes, "notes"),
+        (Self::CloseReason, "close_reason"),
     ];
 
     fn read(self, issue: &Value) -> String {
@@ -336,15 +360,8 @@ pub async fn show(server: &Server, project: &Project, args: ShowArgs) -> Result<
     }
 
     let mut shown = row(&task_from_issue(&issue));
-    shown["title"] = issue["title"].clone();
-    for name in [
-        "created_at",
-        "closed_at",
-        "close_reason",
-        "defer_until",
-        "due_at",
-        "parent",
-    ] {
+    shown["title"] = clip(issue["title"].as_str().unwrap_or_default(), PREVIEW).into();
+    for name in ["created_at", "closed_at", "defer_until", "due_at", "parent"] {
         shown[name] = issue[name].clone();
     }
     let mut cut = Vec::new();
@@ -365,7 +382,7 @@ pub async fn show(server: &Server, project: &Project, args: ShowArgs) -> Result<
                 cut.push("comments");
             }
             json!({
-                "author": comment["author"],
+                "author": clip(comment["author"].as_str().unwrap_or_default(), 200),
                 "created_at": comment["created_at"],
                 "text": clip(text, 500),
             })
@@ -460,6 +477,9 @@ pub async fn create(
         command.push(format!("--labels={}", args.labels.join(",")));
     }
     let source = source(server, project).await?;
+    if let Some(parent) = &args.parent {
+        read(&source, parent).await?;
+    }
     let output = run(&source, &command).await?;
     let created: Value = serde_json::from_str(&output).unwrap_or_default();
     let created = created.get(0).unwrap_or(&created);
@@ -756,6 +776,9 @@ pub async fn link(server: &Server, project: &Project, args: LinkArgs) -> Result<
     check_id(&args.id)?;
     check_id(&args.depends_on)?;
     let source = source(server, project).await?;
+    for id in [&args.id, &args.depends_on] {
+        read(&source, id).await?;
+    }
     let command = [
         "dep".into(),
         "add".into(),
