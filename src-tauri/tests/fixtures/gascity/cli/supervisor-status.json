@@ -1,0 +1,10 @@
+{
+ "checked_paths": [
+  "/home/dev/.gc/supervisor.sock"
+ ],
+ "ok": true,
+ "pid": 0,
+ "running": false,
+ "schema_version": "1",
+ "socket_path": ""
+}

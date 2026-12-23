@@ -2,36 +2,24 @@ import { useState, useEffect, useRef } from 'react'
 import { load } from '@tauri-apps/plugin-store'
 import { commands, unwrap } from '../../ipc'
 import type { ProjectMeta } from '../../bindings'
-import { useProjectStore, connectProjectWithContext } from '../../hooks/useProject'
-import { hasUnsavedDescriptions } from '../../stores/descriptionDrafts'
-import { useAppState } from '../../contexts/HashStateContext'
-import { useWorkspaceStore } from '../../stores/workspace'
-import { writeGroupBy } from '../../stores/layoutStore'
+import { useActiveProject } from '../../hooks/useProject'
+import { useSwitchProject } from '../../hooks/useSwitchProject'
+import { LocalCityProjects } from '../gas-city/LocalCityProjects'
+import {
+  isSshProject,
+  isWslProject,
+  mergeProjects,
+  projectBaseName,
+  projectOriginTag,
+} from '../../lib/projectPath'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 
-function parseConnectError(e: unknown): string {
-  const raw = typeof e === 'string' ? e : null
-  if (raw) {
-    if (raw.startsWith('port_not_configured')) {
-      return 'No Dolt port configured — start the server with `bd dolt-start`'
-    }
-    if (raw.startsWith('server_not_running:')) {
-      const port = raw.slice('server_not_running:'.length)
-      return `Dolt server not running on port ${port} — run \`bd dolt-start\``
-    }
-    if (raw.startsWith('connection_failed:')) {
-      const reason = raw.slice('connection_failed:'.length)
-      return `Cannot connect to Dolt: ${reason}`
-    }
-    return raw
-  }
-  return 'Failed to connect to project'
-}
+const errorText = (e: unknown) => e instanceof Error ? e.message : String(e)
 
 export function ProjectSwitcher() {
-  const { activeProject, activeProjectId, setActiveProject } = useProjectStore()
-  const { setState: setHashState } = useAppState()
+  const activeProject = useActiveProject()
+  const openProject = useSwitchProject()
   const [open, setOpen] = useState(false)
   const [projects, setProjects] = useState<ProjectMeta[]>([])
   const [connecting, setConnecting] = useState(false)
@@ -42,14 +30,20 @@ export function ProjectSwitcher() {
   const ref = useRef<HTMLDivElement>(null)
 
   const activeName = projects.find(p => p.project_path === activeProject)?.name
-    ?? (activeProject ? activeProject.split('/').pop() : 'No project')
+    ?? (activeProject ? projectBaseName(activeProject) : 'No project')
 
-  // Load projects on mount
+  // Load discovered and saved projects on mount
   useEffect(() => {
     Promise.all([
       unwrap(commands.listProjects()),
-      load('app.json').then(store => store.get<ProjectMeta[]>('ssh-projects')).catch(() => undefined),
-    ]).then(([local, remote]) => setProjects([...local, ...(remote ?? [])])).catch(console.error)
+      load('app.json')
+        .then(async store => {
+          const saved = await store.get<ProjectMeta[]>('saved-projects') ?? []
+          const legacySsh = await store.get<ProjectMeta[]>('ssh-projects') ?? []
+          return mergeProjects(saved, legacySsh)
+        })
+        .catch(() => [] as ProjectMeta[]),
+    ]).then(([discovered, saved]) => setProjects(mergeProjects(discovered, saved))).catch(console.error)
   }, [])
 
   // Close on outside click
@@ -62,61 +56,31 @@ export function ProjectSwitcher() {
   }, [])
 
   const switchProject = async (path: string, adding = false) => {
-    if (hasUnsavedDescriptions(activeProject)) {
-      const ok = window.confirm('A description in this project has unsaved changes. They are kept as a draft on that issue. Switch project anyway?')
-      if (!ok) return
-    }
     setConnectError(null)
     setConnecting(true)
     if (!adding) setOpen(false)
-
-    // Clear active project and workspace context BEFORE awaiting connect so React Query
-    // hooks stop firing queries against the old pool (prevents connection contention).
-    const previous = activeProject
-    setActiveProject(null)
-
     try {
-      const meta = await connectProjectWithContext(path)
-      if (adding) {
-        setProjects(prev => [...prev.filter(p => p.project_path !== meta.project_path), meta])
-        setAddingPath('')
-        setDiscoveredRigs(null)
-        setShowAdd(false)
-        setOpen(false)
-        if (meta.project_path.startsWith('ssh://')) {
-          try {
-            const store = await load('app.json')
-            const saved = await store.get<ProjectMeta[]>('ssh-projects') ?? []
-            await store.set('ssh-projects', [...saved.filter(p => p.project_path !== meta.project_path), meta])
-            await store.save()
-          } catch (e) {
-            console.warn('Could not save SSH project', e)
-          }
+      const meta = await openProject(path)
+      if (!meta || !adding) return
+      setProjects(prev => [...prev.filter(p => p.project_path !== meta.project_path), meta])
+      setAddingPath('')
+      setDiscoveredRigs(null)
+      setShowAdd(false)
+      setOpen(false)
+      try {
+        const store = await load('app.json')
+        const saved = await store.get<ProjectMeta[]>('saved-projects') ?? []
+        await store.set('saved-projects', [...saved.filter(p => p.project_path !== meta.project_path), meta])
+        if (isSshProject(meta.project_path)) {
+          const sshSaved = await store.get<ProjectMeta[]>('ssh-projects') ?? []
+          await store.set('ssh-projects', [...sshSaved.filter(p => p.project_path !== meta.project_path), meta])
         }
-      }
-      // Reset all project-scoped UI state
-      setHashState({
-        view: undefined,
-        taskId: undefined,
-        processId: undefined,
-        symbolId: undefined,
-        impactSymbol: undefined,
-        filters: { status: ['open', 'in_progress'] },
-        groupBy: null,
-        healthTab: undefined,
-        workspaceScope: undefined,
-      })
-      useWorkspaceStore.getState().resetAll()
-      writeGroupBy(null)
-      // Release the previous project's pool; fire-and-forget
-      if (previous && previous !== meta.project_path) {
-        commands.disconnectProject(previous)
+        await store.save()
+      } catch (e) {
+        console.warn('Could not save project', e)
       }
     } catch (e) {
-      console.error('Failed to connect:', e)
-      setConnectError(parseConnectError(e))
-      // Restore previous project so the user is not stranded
-      setActiveProject(previous, activeProjectId)
+      setConnectError(errorText(e))
     } finally {
       setConnecting(false)
     }
@@ -127,13 +91,17 @@ export function ProjectSwitcher() {
   }
 
   const discoverRigs = async () => {
+    const trimmed = addingPath.trim()
     setConnecting(true)
     setConnectError(null)
     setDiscoveredRigs(null)
     try {
-      setDiscoveredRigs(await unwrap(commands.listSshCityRigs(addingPath.trim())))
+      const rigs = isWslProject(trimmed)
+        ? await unwrap(commands.listWslCityRigs(trimmed))
+        : await unwrap(commands.listSshCityRigs(trimmed))
+      setDiscoveredRigs(rigs)
     } catch (e) {
-      setConnectError(parseConnectError(e))
+      setConnectError(errorText(e))
     } finally {
       setConnecting(false)
     }
@@ -163,28 +131,44 @@ export function ProjectSwitcher() {
           {projects.length === 0 && (
             <div className="px-3 py-2 text-xs text-(--color-fg-subtle)">No projects found</div>
           )}
-          {projects.map(p => (
-            <Button
-              key={p.project_path}
-              variant="ghost"
-              size="sm"
-              onClick={() => switchProject(p.project_path)}
-              className={[
-                'h-auto w-full justify-between rounded-none px-3 py-2 text-left',
-                p.project_path === activeProject ? 'text-blue-400' : 'text-(--color-fg)',
-              ].join(' ')}
-            >
-              <span>{p.name}</span>
-              {p.project_path === activeProject && (
-                <Icon name="Check" size="sm" />
-              )}
-            </Button>
-          ))}
+          {projects.map(p => {
+            const origin = projectOriginTag(p.project_path)
+            return (
+              <Button
+                key={p.project_path}
+                variant="ghost"
+                size="sm"
+                onClick={() => switchProject(p.project_path)}
+                title={p.project_path}
+                className={[
+                  'h-auto w-full justify-between gap-2 rounded-none px-3 py-2 text-left',
+                  p.project_path === activeProject ? 'text-blue-400' : 'text-(--color-fg)',
+                ].join(' ')}
+              >
+                <span className="truncate">{p.name}</span>
+                <span className="flex items-center gap-1.5 flex-shrink-0">
+                  {origin && (
+                    <span className="text-2xs px-1.5 py-0.5 rounded bg-(--color-surface-hi) text-(--color-fg-subtle)">
+                      {origin}
+                    </span>
+                  )}
+                  {p.project_path === activeProject && (
+                    <Icon name="Check" size="sm" />
+                  )}
+                </span>
+              </Button>
+            )
+          })}
+
+          <LocalCityProjects
+            known={projects.map(p => p.project_path)}
+            onOpen={path => void switchProject(path, true)}
+          />
 
           <div className="border-t border-(--color-border) mt-1 pt-1">
             {showAdd ? (
               <div className="px-2 py-1.5 space-y-2">
-                <label htmlFor="project-address" className="block text-xs text-(--color-fg-muted)">Project path or SSH address</label>
+                <label htmlFor="project-address" className="block text-xs text-(--color-fg-muted)">Project path, WSL path, or SSH address</label>
                 <input
                   id="project-address"
                   value={addingPath}
@@ -193,14 +177,14 @@ export function ProjectSwitcher() {
                     if (e.key === 'Enter') addProject()
                     if (e.key === 'Escape') setShowAdd(false)
                   }}
-                  placeholder="ssh://my-host/srv/project"
+                  placeholder="\\wsl.localhost\Ubuntu\home\user\project"
                   className="w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-2 py-1 text-xs text-(--color-fg) outline-none focus:border-blue-500"
                 />
                 <div className="flex flex-wrap gap-1.5">
                   <Button variant="primary" size="xs" onClick={() => addProject()} disabled={connecting || !addingPath.trim()}>
                     Open project
                   </Button>
-                  {addingPath.trim().startsWith('ssh://') && (
+                  {(isSshProject(addingPath.trim()) || isWslProject(addingPath.trim())) && (
                     <Button variant="secondary" size="xs" onClick={discoverRigs} disabled={connecting}>
                       Find Gas City rigs
                     </Button>

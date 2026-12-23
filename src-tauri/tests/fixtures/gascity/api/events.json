@@ -1,0 +1,889 @@
+{
+ "items": [
+  {
+   "seq": 675,
+   "type": "order.completed",
+   "ts": "2026-12-23T08:14:36.997554751+01:00",
+   "actor": "controller",
+   "subject": "order-tracking-sweep",
+   "payload": {}
+  },
+  {
+   "seq": 674,
+   "type": "order.completed",
+   "ts": "2026-12-23T08:14:34.948564953+01:00",
+   "actor": "controller",
+   "subject": "beads-health",
+   "payload": {}
+  },
+  {
+   "seq": 672,
+   "type": "order.fired",
+   "ts": "2026-12-23T08:14:32.896489869+01:00",
+   "actor": "controller",
+   "subject": "gate-sweep",
+   "payload": {}
+  },
+  {
+   "seq": 670,
+   "type": "order.fired",
+   "ts": "2026-12-23T08:14:31.458222396+01:00",
+   "actor": "controller",
+   "subject": "beads-health",
+   "payload": {}
+  },
+  {
+   "seq": 663,
+   "type": "order.skipped",
+   "ts": "2026-12-23T08:13:57.9502944+01:00",
+   "actor": "controller",
+   "subject": "orphan-sweep",
+   "message": "partial: protected 1 claim(s) held by identities this city could not vouch for; each scope names the identity and why; not run: worker-gone (1 claim(s) kept: al-j91 (absent_from_roster))",
+   "payload": {
+    "order_name": "orphan-sweep",
+    "outcome": "partial",
+    "reason": "protected 1 claim(s) held by identities this city could not vouch for; each scope names the identity and why",
+    "scopes": [
+     {
+      "scope": "worker-gone",
+      "reason": "1 claim(s) kept: al-j91 (absent_from_roster)"
+     }
+    ]
+   }
+  },
+  {
+   "seq": 653,
+   "type": "bead.updated",
+   "ts": "2026-12-23T08:13:50.488968496+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-wisp-jd97",
+   "payload": {
+    "bead": {
+     "id": "dc-wisp-jd97",
+     "title": "core.control-dispatcher",
+     "status": "open",
+     "issue_type": "session",
+     "priority": 2,
+     "created_at": "2026-12-23T07:13:35Z",
+     "updated_at": "2026-12-23T07:13:50Z",
+     "labels": [
+      "agent:core.control-dispatcher",
+      "gc:session"
+     ],
+     "metadata": {
+      "agent_name": "core.control-dispatcher",
+      "alias": "core.control-dispatcher",
+      "awake_started_at": "2026-12-23T07:13:43.556400714Z",
+      "canonical_instance_name": "core.control-dispatcher",
+      "command": "sh -c 'export GC_WORKFLOW_TRACE=\"${GC_WORKFLOW_TRACE:-${GC_CONTROL_DISPATCHER_TRACE_DEFAULT:-${GC_CITY}/.gc/runtime/control-dispatcher-trace.log}}\"; trace_dir=\"${GC_WORKFLOW_TRACE%/*}\"; if [ \"$trace_dir\" = \"$GC_WORKFLOW_TRACE\" ]; then trace_dir=\".\"; elif [ -z \"$trace_dir\" ]; then trace_dir=\"/\"; fi; mkdir -p \"$trace_dir\"; exec \"${GC_BIN:-gc}\" convoy control --serve --follow core.control-dispatcher'",
+      "continuation_epoch": "1",
+      "continuation_reset_pending": "",
+      "core_hash_breakdown": "{\"version\":\"v6\",\"fields\":{\"AcceptStartupDialogs\":\"38482e6af46cf75b\",\"Command\":\"e02226d9b105f04b\",\"CopyFiles\":\"6ad977aa5ac230cd\",\"Env\":\"65f2906d452bda99\",\"FPExtra\":\"730fa5bc1a6062f2\",\"Lifecycle\":\"e3b0c44298fc1c14\",\"MCPServers\":\"e3b0c44298fc1c14\",\"MouseOn\":\"b1865da277ec01c2\",\"OverlayDir\":\"e3b0c44298fc1c14\",\"OverlayProviders\":\"e3b0c44298fc1c14\",\"PreStart\":\"e3b0c44298fc1c14\",\"SessionSetup\":\"e3b0c44298fc1c14\",\"SessionSetupScript\":\"e3b0c44298fc1c14\"},\"copy_files\":[{\"rel_dst\":\".gc/settings.json\",\"src\":\"/work/demo-city/.gc/settings.json\",\"probed\":false}]}",
+      "creation_complete_at": "2026-12-23T07:13:43Z",
+      "detached_at": "",
+      "effective_sleep_after_idle": "off",
+      "generation": "2",
+      "instance_token": "091afff2debd8a19611f92742e4e6cc9",
+      "last_woke_at": "2026-12-23T07:13:42Z",
+      "live_hash": "v6:4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+      "pending_create_claim": "",
+      "pending_create_started_at": "",
+      "pool_managed": "true",
+      "requested_sleep_after_idle": "off",
+      "reset_committed_at": "",
+      "session_name": "core__control-dispatcher-dc-wisp-jd97",
+      "session_origin": "ephemeral",
+      "sleep_capability": "full",
+      "sleep_intent": "",
+      "sleep_policy_fingerprint": "value=off|class=interactive_resume|source=legacy_off|wake=resume|cap=full|deps=|template=core.control-dispatcher",
+      "sleep_policy_source": "legacy_off",
+      "sleep_reason": "",
+      "started_config_hash": "v6:309e63b0bd236f0b1ad19907e3707618cd7d700dcc36dd1afd2f85967ef262c8",
+      "started_launch_hash": "v6:a7879408b2ee2eb6a168930363f7cdef22738e9bd96dfad464b4e9a55bd9df41",
+      "started_live_hash": "v6:4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+      "started_provision_hash": "v6:dacceefb384f201480d439318b5e54f2985df59fc05bc7df3c77249883a431fd",
+      "state": "awake",
+      "state_reason": "creation_complete",
+      "synced_at": "2026-12-23T07:13:35Z",
+      "template": "core.control-dispatcher",
+      "wake_request": "",
+      "wake_requested_at": "",
+      "work_dir": "/work/demo-city"
+     },
+     "no_history": true
+    }
+   },
+   "run_id": "dc-wisp-jd97"
+  },
+  {
+   "seq": 652,
+   "type": "bead.closed",
+   "ts": "2026-12-23T08:13:50.215811673+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-wisp-vcj",
+   "payload": {
+    "bead": {
+     "id": "dc-wisp-vcj",
+     "title": "order:jsonl-export",
+     "status": "closed",
+     "issue_type": "task",
+     "priority": 2,
+     "created_at": "2026-12-23T07:13:11Z",
+     "updated_at": "2026-12-23T07:13:17Z",
+     "labels": [
+      "exec",
+      "order-run:jsonl-export",
+      "order-tracking"
+     ],
+     "metadata": {
+      "close_reason": "order dispatch completed: tracking bead lifecycle finished"
+     },
+     "no_history": true
+    }
+   },
+   "run_id": "dc-wisp-vcj"
+  },
+  {
+   "seq": 651,
+   "type": "bead.closed",
+   "ts": "2026-12-23T08:13:50.215732691+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-wisp-6xo",
+   "payload": {
+    "bead": {
+     "id": "dc-wisp-6xo",
+     "title": "order:cascade-nudge-on-blocker-close",
+     "status": "closed",
+     "issue_type": "task",
+     "priority": 2,
+     "created_at": "2026-12-23T07:13:10Z",
+     "updated_at": "2026-12-23T07:13:16Z",
+     "labels": [
+      "exec",
+      "order-run:cascade-nudge-on-blocker-close",
+      "order-tracking",
+      "order:cascade-nudge-on-blocker-close",
+      "seq:584"
+     ],
+     "metadata": {
+      "close_reason": "order dispatch completed: tracking bead lifecycle finished"
+     },
+     "no_history": true
+    }
+   },
+   "run_id": "dc-wisp-6xo"
+  },
+  {
+   "seq": 650,
+   "type": "bead.updated",
+   "ts": "2026-12-23T08:13:50.104105063+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-wisp-rf78",
+   "payload": {
+    "bead": {
+     "id": "dc-wisp-rf78",
+     "title": "alpha/worker-2",
+     "status": "open",
+     "issue_type": "session",
+     "priority": 2,
+     "created_at": "2026-12-23T07:13:33Z",
+     "updated_at": "2026-12-23T07:13:50Z",
+     "labels": [
+      "agent:alpha/worker-2",
+      "gc:session"
+     ],
+     "metadata": {
+      "agent_name": "alpha/worker-2",
+      "awake_started_at": "2026-12-23T07:13:44.06256464Z",
+      "canonical_instance_name": "alpha/worker-2",
+      "canonical_pool_slot": "2",
+      "command": "/scripts/fake-agent.sh",
+      "continuation_epoch": "1",
+      "continuation_reset_pending": "",
+      "core_hash_breakdown": "{\"version\":\"v6\",\"fields\":{\"AcceptStartupDialogs\":\"e3b0c44298fc1c14\",\"Command\":\"be24d8d678d673de\",\"CopyFiles\":\"6ad977aa5ac230cd\",\"Env\":\"a6e4c19d91088510\",\"FPExtra\":\"e32d096fc526665d\",\"Lifecycle\":\"e3b0c44298fc1c14\",\"MCPServers\":\"e3b0c44298fc1c14\",\"MouseOn\":\"b1865da277ec01c2\",\"OverlayDir\":\"e3b0c44298fc1c14\",\"OverlayProviders\":\"ac950c260fe90faa\",\"PreStart\":\"e3b0c44298fc1c14\",\"SessionSetup\":\"e3b0c44298fc1c14\",\"SessionSetupScript\":\"e3b0c44298fc1c14\"},\"copy_files\":[{\"rel_dst\":\".gc/settings.json\",\"src\":\"/work/demo-city/.gc/settings.json\",\"probed\":false}]}",
+      "creation_complete_at": "2026-12-23T07:13:44Z",
+      "detached_at": "",
+      "effective_sleep_after_idle": "off",
+      "gc.trigger_bead_id": "al-ss7",
+      "gc.trigger_bead_store_ref": "rig:alpha",
+      "gc.work_dir": "/work/alpha",
+      "generation": "2",
+      "idle_claim_nudge_at": "2026-12-23T07:13:43Z",
+      "idle_claim_nudge_count": "0",
+      "idle_claim_nudge_trigger": "al-ss7",
+      "instance_token": "3478efb0c0d91fd814ffb311002af7e1",
+      "last_woke_at": "2026-12-23T07:13:40Z",
+      "live_hash": "v6:4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+      "pending_create_claim": "",
+      "pending_create_started_at": "",
+      "pool_managed": "true",
+      "pool_slot": "2",
+      "primed_at": "2026-12-23T07:13:44Z",
+      "prompt_hash": "1759953cef8557f9cb00b0de7864fc035cbc95676cbe4a3f47a15c5e7128dc97",
+      "provider": "fakeai",
+      "requested_sleep_after_idle": "off",
+      "reset_committed_at": "",
+      "session_name": "worker-dc-wisp-rf78",
+      "session_origin": "ephemeral",
+      "sleep_capability": "full",
+      "sleep_intent": "",
+      "sleep_policy_fingerprint": "value=off|class=interactive_resume|source=legacy_off|wake=resume|cap=full|deps=|template=alpha/worker",
+      "sleep_policy_source": "legacy_off",
+      "sleep_reason": "",
+      "started_config_hash": "v6:2365ee1bb47f085e8d7a613b84873957445943674a9a8ede7e7c8f35f8055351",
+      "started_launch_hash": "v6:dc740f2bd8ed25d9682829a7adb5f9769cba44a1e925faa5bc0c1daf170855aa",
+      "started_live_hash": "v6:4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+      "started_provision_hash": "v6:e475f203d0e9bec159d85632002e7bf49086739e0343dd63177d8b0901cb863d",
+      "state": "awake",
+      "state_reason": "creation_complete",
+      "synced_at": "2026-12-23T07:13:35Z",
+      "template": "alpha/worker",
+      "wake_request": "",
+      "wake_requested_at": "",
+      "work_dir": "/work/alpha"
+     },
+     "no_history": true
+    }
+   },
+   "run_id": "dc-wisp-rf78"
+  },
+  {
+   "seq": 639,
+   "type": "session.woke",
+   "ts": "2026-12-23T08:13:44.589036387+01:00",
+   "actor": "gc",
+   "subject": "alpha/worker-1",
+   "payload": {},
+   "session_id": "dc-wisp-ola"
+  },
+  {
+   "seq": 637,
+   "type": "session.woke",
+   "ts": "2026-12-23T08:13:44.531906521+01:00",
+   "actor": "gc",
+   "subject": "alpha/worker-2",
+   "payload": {},
+   "session_id": "dc-wisp-rf78"
+  },
+  {
+   "seq": 634,
+   "type": "worker.operation",
+   "ts": "2026-12-23T08:13:44.056534267+01:00",
+   "actor": "worker",
+   "subject": "dc-wisp-ola",
+   "payload": {
+    "op_id": "349a494f3f177afd",
+    "operation": "start_resolved",
+    "result": "succeeded",
+    "session_id": "dc-wisp-ola",
+    "session_name": "worker-dc-wisp-ola",
+    "provider": "fakeai",
+    "template": "alpha/worker",
+    "started_at": "2026-12-23T07:13:42.284713371Z",
+    "finished_at": "2026-12-23T07:13:44.020958388Z",
+    "duration_ms": 1736,
+    "agent_name": "alpha/worker-1",
+    "run_id": "dc-wisp-ola"
+   }
+  },
+  {
+   "seq": 633,
+   "type": "worker.operation",
+   "ts": "2026-12-23T08:13:44.037612457+01:00",
+   "actor": "worker",
+   "subject": "dc-wisp-rf78",
+   "payload": {
+    "op_id": "53f9f4abe30ac891",
+    "operation": "start_resolved",
+    "result": "succeeded",
+    "session_id": "dc-wisp-rf78",
+    "session_name": "worker-dc-wisp-rf78",
+    "provider": "fakeai",
+    "template": "alpha/worker",
+    "started_at": "2026-12-23T07:13:42.282234957Z",
+    "finished_at": "2026-12-23T07:13:44.037207878Z",
+    "duration_ms": 1754,
+    "agent_name": "alpha/worker-2",
+    "run_id": "dc-wisp-rf78"
+   }
+  },
+  {
+   "seq": 613,
+   "type": "bead.created",
+   "ts": "2026-12-23T08:13:35.489283852+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-wisp-jd97",
+   "payload": {
+    "bead": {
+     "id": "dc-wisp-jd97",
+     "title": "core.control-dispatcher",
+     "status": "open",
+     "issue_type": "session",
+     "priority": 2,
+     "created_at": "2026-12-23T07:13:35Z",
+     "updated_at": "2026-12-23T07:13:35Z",
+     "labels": [
+      "agent:core.control-dispatcher",
+      "gc:session"
+     ],
+     "metadata": {
+      "agent_name": "core.control-dispatcher",
+      "alias": "core.control-dispatcher",
+      "canonical_instance_name": "core.control-dispatcher",
+      "continuation_epoch": "1",
+      "generation": "1",
+      "instance_token": "d95c634aa207f940cc593e0c334837ef",
+      "pending_create_claim": "true",
+      "pending_create_started_at": "2026-12-23T07:13:34Z",
+      "pool_managed": "true",
+      "session_name": "core__control-dispatcher-pending-d95c634aa207f940cc593e0c334837ef",
+      "session_origin": "ephemeral",
+      "state": "start-pending",
+      "template": "core.control-dispatcher"
+     },
+     "no_history": true
+    }
+   },
+   "run_id": "dc-wisp-jd97"
+  },
+  {
+   "seq": 610,
+   "type": "bead.created",
+   "ts": "2026-12-23T08:13:32.908269343+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-wisp-rf78",
+   "payload": {
+    "bead": {
+     "id": "dc-wisp-rf78",
+     "title": "alpha/worker-2",
+     "status": "open",
+     "issue_type": "session",
+     "priority": 2,
+     "created_at": "2026-12-23T07:13:33Z",
+     "updated_at": "2026-12-23T07:13:33Z",
+     "labels": [
+      "agent:alpha/worker-2",
+      "gc:session"
+     ],
+     "metadata": {
+      "agent_name": "alpha/worker-2",
+      "canonical_instance_name": "alpha/worker-2",
+      "canonical_pool_slot": "2",
+      "continuation_epoch": "1",
+      "gc.trigger_bead_id": "al-ss7",
+      "gc.trigger_bead_store_ref": "rig:alpha",
+      "gc.work_dir": "/work/alpha",
+      "generation": "1",
+      "instance_token": "ded81db6dd8be683fe1e8568cb9c3b0d",
+      "pending_create_claim": "true",
+      "pending_create_started_at": "2026-12-23T07:13:30Z",
+      "pool_managed": "true",
+      "pool_slot": "2",
+      "session_name": "worker-pending-ded81db6dd8be683fe1e8568cb9c3b0d",
+      "session_origin": "ephemeral",
+      "state": "start-pending",
+      "template": "alpha/worker",
+      "work_dir": "/work/alpha"
+     },
+     "no_history": true
+    }
+   },
+   "run_id": "dc-wisp-rf78"
+  },
+  {
+   "seq": 606,
+   "type": "bead.updated",
+   "ts": "2026-12-23T08:13:26.267629691+01:00",
+   "actor": "cache-reconcile",
+   "subject": "al-di9",
+   "payload": {
+    "bead": {
+     "id": "al-di9",
+     "title": "Refactor session store",
+     "status": "in_progress",
+     "issue_type": "feature",
+     "priority": 2,
+     "created_at": "2026-12-23T06:49:55Z",
+     "updated_at": "2026-12-23T07:13:26Z",
+     "assignee": "worker-dc-wisp-ola",
+     "labels": [
+      "frontend"
+     ],
+     "metadata": {
+      "gc.session_name": "worker-dc-wisp-ola"
+     }
+    }
+   },
+   "run_id": "al-di9"
+  },
+  {
+   "seq": 594,
+   "type": "bead.closed",
+   "ts": "2026-12-23T08:13:20.403582031+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-wisp-zp2",
+   "payload": {
+    "bead": {
+     "id": "dc-wisp-zp2",
+     "title": "alpha/core.control-dispatcher",
+     "status": "closed",
+     "issue_type": "session",
+     "priority": 2,
+     "created_at": "2026-12-23T06:57:54Z",
+     "updated_at": "2026-12-23T07:13:19Z",
+     "labels": [
+      "agent:alpha/core.control-dispatcher",
+      "gc:session"
+     ],
+     "metadata": {
+      "agent_name": "alpha/core.control-dispatcher",
+      "alias": "alpha/core.control-dispatcher",
+      "awake_started_at": "2026-12-23T06:58:02.869895914Z",
+      "canonical_instance_name": "alpha/core.control-dispatcher",
+      "close_reason": "session swept: no assigned work in any rig",
+      "closed_at": "2026-12-23T07:13:18Z",
+      "command": "sh -c 'export GC_WORKFLOW_TRACE=\"${GC_WORKFLOW_TRACE:-${GC_CONTROL_DISPATCHER_TRACE_DEFAULT:-${GC_CITY}/.gc/runtime/control-dispatcher-trace.log}}\"; trace_dir=\"${GC_WORKFLOW_TRACE%/*}\"; if [ \"$trace_dir\" = \"$GC_WORKFLOW_TRACE\" ]; then trace_dir=\".\"; elif [ -z \"$trace_dir\" ]; then trace_dir=\"/\"; fi; mkdir -p \"$trace_dir\"; exec \"${GC_BIN:-gc}\" convoy control --serve --follow alpha/core.control-dispatcher'",
+      "continuation_epoch": "1",
+      "continuation_reset_pending": "",
+      "core_hash_breakdown": "{\"version\":\"v6\",\"fields\":{\"AcceptStartupDialogs\":\"38482e6af46cf75b\",\"Command\":\"91b292fe17254ce8\",\"CopyFiles\":\"6ad977aa5ac230cd\",\"Env\":\"1ed747ca1f838d6d\",\"FPExtra\":\"730fa5bc1a6062f2\",\"Lifecycle\":\"e3b0c44298fc1c14\",\"MCPServers\":\"e3b0c44298fc1c14\",\"MouseOn\":\"b1865da277ec01c2\",\"OverlayDir\":\"e3b0c44298fc1c14\",\"OverlayProviders\":\"e3b0c44298fc1c14\",\"PreStart\":\"e3b0c44298fc1c14\",\"SessionSetup\":\"e3b0c44298fc1c14\",\"SessionSetupScript\":\"e3b0c44298fc1c14\"},\"copy_files\":[{\"rel_dst\":\".gc/settings.json\",\"src\":\"/work/demo-city/.gc/settings.json\",\"probed\":false}]}",
+      "creation_complete_at": "2026-12-23T06:58:02Z",
+      "detached_at": "",
+      "effective_sleep_after_idle": "off",
+      "generation": "2",
+      "instance_token": "7cd471eee7854560ce7208fabd47f8a1",
+      "last_woke_at": "",
+      "live_hash": "v6:4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+      "pending_create_claim": "",
+      "pending_create_started_at": "",
+      "pool_managed": "true",
+      "requested_sleep_after_idle": "off",
+      "reset_committed_at": "",
+      "session_name": "core__control-dispatcher-dc-wisp-zp2",
+      "session_origin": "ephemeral",
+      "sleep_capability": "full",
+      "sleep_intent": "",
+      "sleep_policy_fingerprint": "value=off|class=interactive_resume|source=legacy_off|wake=resume|cap=full|deps=|template=alpha/core.control-dispatcher",
+      "sleep_policy_source": "legacy_off",
+      "sleep_reason": "city-stop",
+      "slept_at": "2026-12-23T07:03:47Z",
+      "started_config_hash": "v6:8871769d19d6a4f09d46a779785dc1fe41b00364d9ff87d238ec171458147d07",
+      "started_launch_hash": "v6:4e8b0d01c04ddc8beb5c1307e343c7595e1ae98c182e0691ab9d069c9076cffc",
+      "started_live_hash": "v6:4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+      "started_provision_hash": "v6:5b02b9c5147ce831af4273412c135ae582ccdf17cec36ab3f400d9d1c35d7c12",
+      "state": "gc_swept",
+      "state_reason": "",
+      "suspended_at": "",
+      "synced_at": "2026-12-23T07:13:18Z",
+      "template": "alpha/core.control-dispatcher",
+      "usage_compute_emitted_at": "2026-12-23T06:58:02.869895914Z",
+      "usage_model_swept_at": "2026-12-23T06:58:02.869895914Z",
+      "wake_request": "",
+      "wake_requested_at": "",
+      "work_dir": "/work/alpha"
+     },
+     "no_history": true
+    }
+   },
+   "run_id": "dc-wisp-zp2"
+  },
+  {
+   "seq": 593,
+   "type": "bead.closed",
+   "ts": "2026-12-23T08:13:18.380434061+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-wisp-818",
+   "payload": {
+    "bead": {
+     "id": "dc-wisp-818",
+     "title": "core.control-dispatcher",
+     "status": "closed",
+     "issue_type": "session",
+     "priority": 2,
+     "created_at": "2026-12-23T06:57:59Z",
+     "updated_at": "2026-12-23T07:13:17Z",
+     "labels": [
+      "agent:core.control-dispatcher",
+      "gc:session"
+     ],
+     "metadata": {
+      "agent_name": "core.control-dispatcher",
+      "alias": "core.control-dispatcher",
+      "awake_started_at": "2026-12-23T06:58:03.507422612Z",
+      "canonical_instance_name": "core.control-dispatcher",
+      "close_reason": "session swept: no assigned work in any rig",
+      "closed_at": "2026-12-23T07:13:15Z",
+      "command": "sh -c 'export GC_WORKFLOW_TRACE=\"${GC_WORKFLOW_TRACE:-${GC_CONTROL_DISPATCHER_TRACE_DEFAULT:-${GC_CITY}/.gc/runtime/control-dispatcher-trace.log}}\"; trace_dir=\"${GC_WORKFLOW_TRACE%/*}\"; if [ \"$trace_dir\" = \"$GC_WORKFLOW_TRACE\" ]; then trace_dir=\".\"; elif [ -z \"$trace_dir\" ]; then trace_dir=\"/\"; fi; mkdir -p \"$trace_dir\"; exec \"${GC_BIN:-gc}\" convoy control --serve --follow core.control-dispatcher'",
+      "continuation_epoch": "1",
+      "continuation_reset_pending": "",
+      "core_hash_breakdown": "{\"version\":\"v6\",\"fields\":{\"AcceptStartupDialogs\":\"38482e6af46cf75b\",\"Command\":\"e02226d9b105f04b\",\"CopyFiles\":\"6ad977aa5ac230cd\",\"Env\":\"65f2906d452bda99\",\"FPExtra\":\"730fa5bc1a6062f2\",\"Lifecycle\":\"e3b0c44298fc1c14\",\"MCPServers\":\"e3b0c44298fc1c14\",\"MouseOn\":\"b1865da277ec01c2\",\"OverlayDir\":\"e3b0c44298fc1c14\",\"OverlayProviders\":\"e3b0c44298fc1c14\",\"PreStart\":\"e3b0c44298fc1c14\",\"SessionSetup\":\"e3b0c44298fc1c14\",\"SessionSetupScript\":\"e3b0c44298fc1c14\"},\"copy_files\":[{\"rel_dst\":\".gc/settings.json\",\"src\":\"/work/demo-city/.gc/settings.json\",\"probed\":false}]}",
+      "creation_complete_at": "2026-12-23T06:58:03Z",
+      "detached_at": "",
+      "effective_sleep_after_idle": "off",
+      "generation": "2",
+      "instance_token": "7d9e3709d5bc9ad1433a625208e67368",
+      "last_woke_at": "",
+      "live_hash": "v6:4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+      "pending_create_claim": "",
+      "pending_create_started_at": "",
+      "pool_managed": "true",
+      "requested_sleep_after_idle": "off",
+      "reset_committed_at": "",
+      "session_name": "core__control-dispatcher-dc-wisp-818",
+      "session_origin": "ephemeral",
+      "sleep_capability": "full",
+      "sleep_intent": "",
+      "sleep_policy_fingerprint": "value=off|class=interactive_resume|source=legacy_off|wake=resume|cap=full|deps=|template=core.control-dispatcher",
+      "sleep_policy_source": "legacy_off",
+      "sleep_reason": "city-stop",
+      "slept_at": "2026-12-23T07:03:47Z",
+      "started_config_hash": "v6:309e63b0bd236f0b1ad19907e3707618cd7d700dcc36dd1afd2f85967ef262c8",
+      "started_launch_hash": "v6:a7879408b2ee2eb6a168930363f7cdef22738e9bd96dfad464b4e9a55bd9df41",
+      "started_live_hash": "v6:4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+      "started_provision_hash": "v6:dacceefb384f201480d439318b5e54f2985df59fc05bc7df3c77249883a431fd",
+      "state": "gc_swept",
+      "state_reason": "",
+      "suspended_at": "",
+      "synced_at": "2026-12-23T07:13:15Z",
+      "template": "core.control-dispatcher",
+      "usage_compute_emitted_at": "2026-12-23T06:58:03.507422612Z",
+      "usage_model_swept_at": "2026-12-23T06:58:03.507422612Z",
+      "wake_request": "",
+      "wake_requested_at": "",
+      "work_dir": "/work/demo-city"
+     },
+     "no_history": true
+    }
+   },
+   "run_id": "dc-wisp-818"
+  },
+  {
+   "seq": 542,
+   "type": "controller.started",
+   "ts": "2026-12-23T08:12:46.111847038+01:00",
+   "actor": "gc",
+   "payload": {}
+  },
+  {
+   "seq": 541,
+   "type": "storage.binding.not_configured",
+   "ts": "2026-12-23T08:12:40.103965335+01:00",
+   "actor": "gc",
+   "payload": {
+    "binding": "",
+    "database": "",
+    "outcome": "not-configured",
+    "proven_beads": 0,
+    "invariant": ""
+   }
+  },
+  {
+   "seq": 540,
+   "type": "session.stopped",
+   "ts": "2026-12-23T08:03:48.39397852+01:00",
+   "actor": "gc",
+   "subject": "alpha/worker-1",
+   "payload": {
+    "session_id": "dc-wisp-ola",
+    "template": "alpha/worker",
+    "reason": "exited gracefully"
+   }
+  },
+  {
+   "seq": 538,
+   "type": "session.stopped",
+   "ts": "2026-12-23T08:03:48.173632139+01:00",
+   "actor": "gc",
+   "subject": "alpha/worker-2",
+   "payload": {
+    "session_id": "dc-wisp-h7c",
+    "template": "alpha/worker",
+    "reason": "exited gracefully"
+   }
+  },
+  {
+   "seq": 518,
+   "type": "order.failed",
+   "ts": "2026-12-23T08:03:42.42188188+01:00",
+   "actor": "controller",
+   "subject": "order-tracking-sweep",
+   "message": "context canceled",
+   "payload": {}
+  },
+  {
+   "seq": 502,
+   "type": "bead.created",
+   "ts": "2026-12-23T08:03:17.504144501+01:00",
+   "actor": "cache-reconcile",
+   "subject": "al-7ww",
+   "payload": {
+    "bead": {
+     "id": "al-7ww",
+     "title": "Probe 3 via gc bd",
+     "status": "open",
+     "issue_type": "task",
+     "priority": 2,
+     "created_at": "2026-12-23T07:02:48Z",
+     "updated_at": "2026-12-23T07:02:48Z",
+     "is_blocked": false
+    }
+   },
+   "run_id": "al-7ww"
+  },
+  {
+   "seq": 501,
+   "type": "order.suppressed",
+   "ts": "2026-12-23T08:03:11.540928886+01:00",
+   "actor": "controller",
+   "subject": "mol-dog-stale-db",
+   "message": "open-work gate has suppressed this order for 20 consecutive dispatch checks since 2026-12-23T07:00:01Z",
+   "payload": {
+    "order_name": "mol-dog-stale-db",
+    "consecutive": 20,
+    "first_suppressed": "2026-12-23T07:00:01Z",
+    "suppressed_for_ms": 190000
+   }
+  },
+  {
+   "seq": 494,
+   "type": "bead.created",
+   "ts": "2026-12-23T08:02:47.290660706+01:00",
+   "actor": "cache-reconcile",
+   "subject": "al-dr1",
+   "payload": {
+    "bead": {
+     "id": "al-dr1",
+     "title": "Probe 2",
+     "status": "open",
+     "issue_type": "task",
+     "priority": 2,
+     "created_at": "2026-12-23T07:02:17Z",
+     "updated_at": "2026-12-23T07:02:17Z",
+     "is_blocked": false
+    }
+   },
+   "run_id": "al-dr1"
+  },
+  {
+   "seq": 441,
+   "type": "bead.created",
+   "ts": "2026-12-23T08:00:02.900218195+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-wisp-ca2",
+   "payload": {
+    "bead": {
+     "id": "dc-wisp-ca2",
+     "title": "order:gate-sweep",
+     "status": "open",
+     "issue_type": "task",
+     "priority": 2,
+     "created_at": "2026-12-23T07:00:02Z",
+     "updated_at": "2026-12-23T07:00:02Z",
+     "labels": [
+      "order-run:gate-sweep",
+      "order-tracking"
+     ],
+     "no_history": true,
+     "is_blocked": false
+    }
+   },
+   "run_id": "dc-wisp-ca2"
+  },
+  {
+   "seq": 440,
+   "type": "bead.created",
+   "ts": "2026-12-23T08:00:02.900139913+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-wisp-cco",
+   "payload": {
+    "bead": {
+     "id": "dc-wisp-cco",
+     "title": "order:beads-health",
+     "status": "open",
+     "issue_type": "task",
+     "priority": 2,
+     "created_at": "2026-12-23T07:00:02Z",
+     "updated_at": "2026-12-23T07:00:02Z",
+     "labels": [
+      "order-run:beads-health",
+      "order-tracking"
+     ],
+     "no_history": true,
+     "is_blocked": false
+    }
+   },
+   "run_id": "dc-wisp-cco"
+  },
+  {
+   "seq": 391,
+   "type": "bead.closed",
+   "ts": "2026-12-23T07:58:15.08587468+01:00",
+   "actor": "cache-reconcile",
+   "subject": "al-2rg",
+   "payload": {
+    "bead": {
+     "id": "al-2rg",
+     "title": "Add tests for login",
+     "status": "closed",
+     "issue_type": "task",
+     "priority": 2,
+     "created_at": "2026-12-23T06:49:55Z",
+     "updated_at": "2026-12-23T06:58:02Z",
+     "dependencies": [
+      {
+       "issue_id": "al-2rg",
+       "depends_on_id": "al-ss7",
+       "type": "blocks"
+      }
+     ]
+    }
+   },
+   "run_id": "al-2rg"
+  },
+  {
+   "seq": 278,
+   "type": "controller.started",
+   "ts": "2026-12-23T07:57:29.424038887+01:00",
+   "actor": "gc",
+   "payload": {}
+  },
+  {
+   "seq": 277,
+   "type": "storage.binding.not_configured",
+   "ts": "2026-12-23T07:57:27.06055471+01:00",
+   "actor": "gc",
+   "payload": {
+    "binding": "",
+    "database": "",
+    "outcome": "not-configured",
+    "proven_beads": 0,
+    "invariant": ""
+   }
+  },
+  {
+   "seq": 201,
+   "type": "bead.updated",
+   "ts": "2026-12-23T07:52:10.199334591+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-ss3",
+   "payload": {
+    "bead": {
+     "id": "dc-ss3",
+     "title": "Finalize workflow",
+     "status": "open",
+     "issue_type": "task",
+     "priority": 2,
+     "created_at": "2026-12-23T06:49:49Z",
+     "updated_at": "2026-12-23T06:49:51Z",
+     "metadata": {
+      "gc.execution_rig_context": "alpha",
+      "gc.execution_routed_to": "alpha/worker",
+      "gc.kind": "workflow-finalize",
+      "gc.native_step_dependencies.v1": "[\"tiny.two\"]",
+      "gc.root_bead_id": "dc-9wc",
+      "gc.root_store_ref": "city:demo-city",
+      "gc.routed_to": "core.control-dispatcher",
+      "gc.step_defined_emitted": "2026-12-23T06:49:50Z",
+      "gc.step_id": "tiny.workflow-finalize",
+      "gc.step_ref": "tiny.workflow-finalize"
+     },
+     "dependencies": [
+      {
+       "issue_id": "dc-ss3",
+       "depends_on_id": "dc-iri",
+       "type": "blocks"
+      },
+      {
+       "issue_id": "dc-ss3",
+       "depends_on_id": "dc-9wc",
+       "type": "tracks"
+      }
+     ],
+     "is_blocked": true
+    }
+   },
+   "run_id": "dc-9wc",
+   "step_id": "tiny.workflow-finalize",
+   "depends_on_step_ids": [
+    "tiny.two"
+   ]
+  },
+  {
+   "seq": 200,
+   "type": "bead.updated",
+   "ts": "2026-12-23T07:52:10.19928412+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-9wc",
+   "payload": {
+    "bead": {
+     "id": "dc-9wc",
+     "title": "tiny",
+     "status": "open",
+     "issue_type": "task",
+     "priority": 2,
+     "created_at": "2026-12-23T06:49:49Z",
+     "updated_at": "2026-12-23T06:49:49Z",
+     "description": "Tiny two step formula",
+     "labels": [
+      "order-run:nightly"
+     ],
+     "metadata": {
+      "gc.formula_contract": "graph.v2",
+      "gc.formula_hash": "1804fcb6a4ba2ae0914bfc0d06ea843d1061b03c01f9eea4fea6d89a5e659893",
+      "gc.formula_name": "tiny",
+      "gc.formula_source": "/work/demo-city/formulas/tiny.toml",
+      "gc.kind": "workflow",
+      "gc.native_step_dependencies.v1": "[\"tiny.workflow-finalize\"]",
+      "gc.root_store_ref": "city:demo-city",
+      "gc.routed_to": "alpha/worker",
+      "gc.scope_kind": "city",
+      "gc.scope_ref": "demo-city",
+      "gc.step_id": "tiny",
+      "gc.workflow_expanded": "true"
+     },
+     "dependencies": [
+      {
+       "issue_id": "dc-9wc",
+       "depends_on_id": "dc-ss3",
+       "type": "tracks"
+      }
+     ],
+     "is_blocked": false
+    }
+   },
+   "run_id": "dc-9wc",
+   "step_id": "tiny",
+   "depends_on_step_ids": [
+    "tiny.workflow-finalize"
+   ]
+  },
+  {
+   "seq": 198,
+   "type": "bead.updated",
+   "ts": "2026-12-23T07:52:10.199168447+01:00",
+   "actor": "cache-reconcile",
+   "subject": "dc-uc9",
+   "payload": {
+    "bead": {
+     "id": "dc-uc9",
+     "title": "HQ convoy",
+     "status": "open",
+     "issue_type": "convoy",
+     "priority": 2,
+     "created_at": "2026-12-23T06:49:58Z",
+     "updated_at": "2026-12-23T06:49:58Z",
+     "dependencies": [
+      {
+       "issue_id": "dc-uc9",
+       "depends_on_id": "dc-duw",
+       "type": "tracks"
+      }
+     ],
+     "is_blocked": false
+    }
+   },
+   "run_id": "dc-uc9"
+  }
+ ],
+ "total": 675,
+ "next_cursor": "v1:eyJrIjoic3EiLCJzIjoxNzZ9"
+}

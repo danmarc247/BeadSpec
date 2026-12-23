@@ -1,0 +1,100 @@
+{
+ "schema_version": "1",
+ "ok": true,
+ "city_name": "demo-city",
+ "workspace": {
+  "name": "demo-city",
+  "path": "/work/demo-city"
+ },
+ "city_path": "/work/demo-city",
+ "controller": {
+  "running": false,
+  "mode": "supervisor"
+ },
+ "running": false,
+ "suspended": false,
+ "health": {
+  "usable": false,
+  "degraded": true,
+  "signals": [
+   "controller_not_running",
+   "no_agents_running"
+  ]
+ },
+ "beads": {
+  "beads_store": "BdStore",
+  "native_store_eligible": false,
+  "preflight_gate": "proxied_provider",
+  "preflight_reason": "proxied-server mode is owned by the bd provider"
+ },
+ "agents": [
+  {
+   "name": "bd.dog-1",
+   "qualified_name": "bd.dog-1",
+   "scope": "city",
+   "running": false,
+   "suspended": false
+  },
+  {
+   "name": "bd.dog-2",
+   "qualified_name": "bd.dog-2",
+   "scope": "city",
+   "running": false,
+   "suspended": false
+  },
+  {
+   "name": "control-dispatcher",
+   "qualified_name": "core.control-dispatcher",
+   "scope": "city",
+   "running": false,
+   "suspended": false
+  },
+  {
+   "name": "control-dispatcher",
+   "qualified_name": "alpha/core.control-dispatcher",
+   "scope": "rig",
+   "running": false,
+   "suspended": false
+  },
+  {
+   "name": "control-dispatcher",
+   "qualified_name": "beta/core.control-dispatcher",
+   "scope": "rig",
+   "running": false,
+   "suspended": false
+  },
+  {
+   "name": "worker-1",
+   "qualified_name": "alpha/worker-1",
+   "scope": "rig",
+   "running": false,
+   "suspended": false
+  },
+  {
+   "name": "worker-2",
+   "qualified_name": "alpha/worker-2",
+   "scope": "rig",
+   "running": false,
+   "suspended": false
+  }
+ ],
+ "rigs": [
+  {
+   "name": "alpha",
+   "path": "/work/alpha",
+   "prefix": "al",
+   "suspended": false
+  },
+  {
+   "name": "beta",
+   "path": "/work/beta",
+   "prefix": "bt",
+   "suspended": false
+  }
+ ],
+ "summary": {
+  "total_agents": 7,
+  "running_agents": 0,
+  "active_sessions": 2
+ }
+}

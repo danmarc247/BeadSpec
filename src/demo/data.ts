@@ -20,6 +20,7 @@ export const PROJECTS = [
   project('/home/dev/code/tidepool', 'tidepool', 'tide', 'b1b2c3d4e5f60718'),
 ]
 export const REMOTE_PROJECT = project('ssh://build-box/srv/city/lighthouse', 'lighthouse', 'lh', 'c1b2c3d4e5f60718')
+export const WSL_PROJECT = project('\\\\wsl.localhost\\Ubuntu\\home\\dev\\code\\breakwater', 'breakwater', 'bw', 'd1b2c3d4e5f60718')
 
 export const CONTEXT_LABELS = ['branch:main', 'repo:harbor', 'worktree:harbor']
 
@@ -50,6 +51,10 @@ const rows: Row[] = [
   ['harbor-q8c', 'Backlog: offline mode for harbour staff tablets', 'open', 4, 'feature', null, ['area:web']],
   ['harbor-r2k', 'Typo in the Dutch translation of "berth"', 'open', 4, 'bug', null, ['i18n']],
   ['harbor-s6j', 'Investigate slow startup on cold cache', 'in_progress', 2, 'task', 'me', ['area:performance', 'branch:perf/cold-start']],
+  // Held by the agents of the invented city in gascity.ts
+  ['harbor-t1a', 'Show the berth number in the reservation email', 'in_progress', 2, 'task', 'harbor/coder-1', ['area:notifications']],
+  ['harbor-t2b', 'Report files the tide importer could not read', 'in_progress', 2, 'task', 'harbor/coder-2', ['area:importer']],
+  ['harbor-t3c', 'Say why a reservation was refused', 'open', 2, 'task', null, ['area:web']],
 ]
 const DESC: Record<string, string> = {
   'harbor-9k2.2': '## Problem\n\nTwo clerks can reserve the same berth for overlapping times. The check runs in the browser only.\n\n## Approach\n\nAdd an exclusion constraint on `berth_id` and the time range, and map the database error to a `409` in `createReservation`.\n\n- [x] Constraint added in the migration\n- [ ] Handler returns `409` with the conflicting reservation\n- [ ] Regression test for touching ranges\n\n```sql\nALTER TABLE reservation ADD CONSTRAINT no_overlap\n  EXCLUDE USING gist (berth_id WITH =, during WITH &&);\n```\n\n> Touching ranges are allowed: 10:00-12:00 and 12:00-14:00 do not conflict.',

@@ -132,6 +132,13 @@ pub async fn list_session_snapshots(
     project_path: String,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<Vec<SessionSnapshot>, String> {
+    if let Some(wsl) = crate::wsl::WslWorkspace::parse(&project_path)? {
+        let out = wsl.run(&["ruflo", "session", "list", "--json"]).await?;
+        if out.exit_code != Some(0) {
+            return Err(String::from_utf8_lossy(&out.stderr).to_string());
+        }
+        return parse_session_snapshots(&String::from_utf8_lossy(&out.stdout));
+    }
     let settings_path = settings.lock().unwrap().binary_paths.ruflo.clone();
     let ruflo = find_ruflo_with_override(&settings_path).ok_or("ruflo CLI not found")?;
     let out = spawn_managed(

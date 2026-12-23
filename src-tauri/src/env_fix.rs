@@ -122,8 +122,8 @@ fn fallback_dirs() -> Vec<&'static str> {
 }
 
 fn expand_tilde(raw: &str) -> PathBuf {
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
-    expand_tilde_with_home(raw, home.as_deref())
+    let home = crate::paths::home_dir();
+    expand_tilde_with_home(raw, home.as_deref().map(std::path::Path::as_os_str))
 }
 
 fn expand_tilde_with_home(raw: &str, home: Option<&std::ffi::OsStr>) -> PathBuf {

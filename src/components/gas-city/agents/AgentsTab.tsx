@@ -1,0 +1,126 @@
+import { useState } from 'react'
+import type { AgentRow, CityAgents, SessionRow } from '../../../bindings'
+import { formatRelative } from '../../../lib/format/date'
+import { Icon } from '../../ui/Icon'
+import { shortName } from '../overview/cityMapModel'
+import { BeadButton } from '../shared/BeadButton'
+import { CitySection, Truncated } from '../shared/CitySection'
+import { CopyCommand } from '../shared/CopyCommand'
+import { gcCommand } from '../shared/commands'
+import { matches } from '../shared/matches'
+import { Fold, Nothing, Panel } from '../shared/Panel'
+import { SearchField } from '../shared/SearchField'
+import { AgentStatePill, Pill } from '../shared/StatePill'
+import { Term } from '../shared/Term'
+import { useCity } from '../shared/cityContext'
+import { useAgents } from '../useGasCity'
+import { setUpAs, sizeText } from './agentText'
+
+export function AgentsTab() {
+  const [search, setSearch] = useState('')
+  const query = useAgents()
+  return (
+    <CitySection query={query} needs="city" what="agents">
+      {data => <AgentList data={data} search={search} onSearch={setSearch} />}
+    </CitySection>
+  )
+}
+
+function AgentList({ data, search, onSearch }: { data: CityAgents; search: string; onSearch: (value: string) => void }) {
+  const found = data.agents.filter(agent => matches(search, agent.name, agent.provider, agent.description, agent.session?.active_bead?.title, agent.session?.active_bead?.id))
+  const own = found.filter(agent => !agent.housekeeping)
+  const helpers = found.filter(agent => agent.housekeeping)
+  const places = [...new Set(own.map(agent => agent.rig))].sort((a, b) => (a ?? '').localeCompare(b ?? ''))
+  const known = !data.info.needs_details
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-(--color-fg-muted)">
+          An <Term id="agent">agent</Term> is a worker you set up. While it works, it has a <Term id="session">session</Term>.
+        </p>
+        <SearchField label="Search agents" value={search} onChange={onSearch} />
+      </div>
+      <Truncated shown={data.agents.length} total={data.total} what="agents" />
+      {own.length === 0 && (
+        <Panel title="Agents">
+          <Nothing icon="Bot">{search ? 'No agent matches your search.' : 'This city has no agents of its own yet. Add one in its agents folder, or with a pack.'}</Nothing>
+        </Panel>
+      )}
+      {places.map(rig => (
+        <Panel key={rig ?? ''} icon={rig ? 'Building' : 'Landmark'} title={rig ? <>Rig {rig}</> : <><Term id="hq">HQ</Term>, for the whole city</>}>
+          <AgentRows agents={own.filter(agent => agent.rig === rig)} known={known} />
+        </Panel>
+      ))}
+      {data.other_sessions.length > 0 && (
+        <Panel title="Other sessions" icon="SquareTerminal">
+          <ul className="divide-y divide-(--color-border)">
+            {data.other_sessions.map(session => (
+              <li key={session.id} className="px-4 py-3 text-sm">
+                <p className="font-medium">{session.title ?? session.id}</p>
+                <SessionFacts session={session} />
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      {helpers.length > 0 && (
+        <Fold open={search !== ''} summary={`${helpers.length} built-in helpers that keep the city healthy`}>
+          <AgentRows agents={helpers} known={known} />
+        </Fold>
+      )}
+    </>
+  )
+}
+
+function AgentRows({ agents, known }: { agents: AgentRow[]; known: boolean }) {
+  return (
+    <ul className="divide-y divide-(--color-border)">
+      {agents.map(agent => (
+        <li key={agent.name} className="px-4 py-3 text-sm">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="truncate font-medium" title={agent.name}>{shortName(agent)}</p>
+              <p className="mt-0.5 text-(--color-fg-muted)">
+                {[agent.description, setUpAs(agent), agent.provider && `Uses ${agent.provider}`, sizeText(agent.scale)].filter(Boolean).join('. ') || 'No description'}
+              </p>
+            </div>
+            {known ? <AgentStatePill state={agent.state} /> : <Pill tone="neutral">State not known</Pill>}
+          </div>
+          {agent.session && <SessionFacts session={agent.session} />}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function SessionFacts({ session }: { session: SessionRow }) {
+  const { city } = useCity()
+  return (
+    <>
+      {session.waiting_for && (
+        <p className="mt-2 flex items-center gap-2 font-medium">
+          <Icon name="MessageCircleQuestion" size="sm" className="text-(--color-warning)" />
+          Waiting for your answer: {session.waiting_for.replace(/[-_]/g, ' ')}
+        </p>
+      )}
+      {session.active_bead && (
+        <p className="mt-2 flex min-w-0 items-center gap-2">
+          <Icon name="CircleDot" size="sm" className="shrink-0 text-(--color-info)" />
+          <BeadButton bead={session.active_bead} />
+        </p>
+      )}
+      <details className="group mt-2">
+        <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-xs text-(--color-fg-muted) hover:text-(--color-fg)">
+          <Icon name="ChevronRight" size="sm" className="transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+          Session {session.id}, {session.live ? 'running' : session.state}
+          {session.last_active && `, last active ${formatRelative(session.last_active)}`}
+          {session.attached && ', open in a terminal'}
+        </summary>
+        <div className="mt-2 space-y-3">
+          <CopyCommand label="Read the last lines of its terminal" command={gcCommand(city.path, 'session', 'peek', session.id)} />
+          <CopyCommand label="Join its terminal (starts it if it is asleep)" command={gcCommand(city.path, 'session', 'attach', session.id)} />
+        </div>
+      </details>
+    </>
+  )
+}

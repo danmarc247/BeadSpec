@@ -170,10 +170,7 @@ pub fn emit_bd_event(
 }
 
 pub fn start_all_sources(handle: AppHandle, project_dir: String) {
-    let project_dir = match std::fs::canonicalize(&project_dir) {
-        Ok(path) => path.to_string_lossy().into_owned(),
-        Err(_) => project_dir,
-    };
+    let project_dir = crate::db::pool::canonical_path(&project_dir).unwrap_or(project_dir);
     let started = STARTED_PROJECTS.get_or_init(|| Mutex::new(HashSet::new()));
     {
         let mut guard = started.lock().unwrap();
@@ -225,7 +222,8 @@ async fn start_ruflo_memory_source(handle: AppHandle) {
 
 /// Report index builds, including those started in a terminal.
 async fn start_gitnexus_source(handle: AppHandle, project_dir: PathBuf) {
-    if project_dir.starts_with("ssh:") {
+    let text = project_dir.to_string_lossy();
+    if text.starts_with("ssh://") || crate::wsl::WslWorkspace::is_wsl_path(&text) {
         return;
     }
     let mut seen = None::<SystemTime>;

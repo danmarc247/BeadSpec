@@ -19,6 +19,8 @@ import { OpenSpecView } from '../openspec/OpenSpecView'
 import { ActivityFeed } from '../activity-feed/ActivityFeed'
 import { ProcessBrowser } from '../process-browser/ProcessBrowser'
 import { MemoryBrowser } from '../memory-browser/MemoryBrowser'
+import { GasCityView } from '../gas-city/GasCityView'
+import { RigBadge } from '../gas-city/RigBadge'
 import { GitnexusBadge } from '../gitnexus/GitnexusBadge'
 import { SessionsTab } from '../health/SessionsTab'
 import { ReviewsHealthTab } from '../health/ReviewsHealthTab'
@@ -84,6 +86,7 @@ export function AppLayout() {
   const isActivityView = state.view === 'activity'
   const isProcessesView = state.view === 'processes'
   const isMemoryView = state.view === 'memory'
+  const isGasCityView = state.view === 'gascity'
 
   if (!isLoaded) return <div className="h-screen w-screen bg-(--color-bg)" />
 
@@ -113,6 +116,10 @@ export function AppLayout() {
         ) : isMemoryView ? (
           <div className="flex-1 overflow-hidden">
             <MemoryBrowser />
+          </div>
+        ) : isGasCityView ? (
+          <div className="flex-1 overflow-hidden">
+            <GasCityView />
           </div>
         ) : (
           <div className="flex flex-1 overflow-hidden">
@@ -154,6 +161,7 @@ function TopBar() {
           </div>
           <div className="w-px h-5 bg-(--color-surface-hi)" />
           <ProjectSwitcher />
+          <RigBadge />
         </div>
 
         {/* KpiBar — fills middle */}

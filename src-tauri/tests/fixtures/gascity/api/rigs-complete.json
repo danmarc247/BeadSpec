@@ -1,0 +1,23 @@
+{
+ "items": [
+  {
+   "name": "alpha",
+   "path": "/work/alpha",
+   "suspended": false,
+   "default_branch": "main",
+   "agent_count": 3,
+   "running_count": 3,
+   "last_activity": "2026-12-23T08:03:25+01:00"
+  },
+  {
+   "name": "beta",
+   "path": "/work/beta",
+   "suspended": false,
+   "prefix": "bt",
+   "default_branch": "main",
+   "agent_count": 1,
+   "running_count": 0
+  }
+ ],
+ "total": 2
+}

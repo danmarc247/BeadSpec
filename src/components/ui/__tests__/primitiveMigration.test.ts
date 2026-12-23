@@ -22,6 +22,9 @@ const rawPrimitiveExceptions = new Set([
   'src/components/ui/BdAutocomplete.tsx',
 ])
 
+// Drawings of data, which no icon can replace.
+const drawings = new Set(['src/components/gas-city/shared/CitySkyline.tsx'])
+
 const componentContractFiles = [
   ...filesUnder('src/components'),
   'src/QuickCaptureApp.tsx',
@@ -81,7 +84,7 @@ describe('primitive migration contract', () => {
     for (const file of componentContractFiles) {
       const contents = source(file)
 
-      expect(contents, file).not.toMatch(/<svg\b/)
+      if (!drawings.has(file)) expect(contents, file).not.toMatch(/<svg\b/)
       expect(contents, file).not.toMatch(/[↗✓✗⚠↑↓↕🔗✕]/u)
     }
   })
