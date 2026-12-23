@@ -1,0 +1,97 @@
+import type { Page } from '@playwright/test'
+import { ISSUE, THEMES, expect, issueRow, mainNav, openTab, openView, test } from './demo'
+
+/** View name in the main navigation, and something only that view shows. */
+const VIEWS: Array<{ name: string; shows: (page: Page) => Promise<void> }> = [
+  { name: 'All', shows: page => expect(issueRow(page, ISSUE.title)).toBeVisible() },
+  { name: 'Focus', shows: page => expect(issueRow(page, 'Cache vessel lookups by MMSI')).toBeVisible() },
+  { name: 'Ready', shows: page => expect(issueRow(page, 'Weather provider client with retry and backoff')).toBeVisible() },
+  { name: 'Health', shows: page => expect(page.getByRole('heading', { name: 'Beads connection' })).toBeVisible() },
+  {
+    name: 'Activity',
+    shows: async page => {
+      // The default range starts at midnight, so its content depends on the time of day.
+      await page.getByRole('button', { name: 'Week' }).click()
+      await expect(page.getByText('GitNexus index refreshed').first()).toBeVisible()
+    },
+  },
+  { name: 'Code flows', shows: page => expect(page.getByText('ImportTides').first()).toBeVisible() },
+  {
+    name: 'Memory',
+    shows: async page => {
+      await page.getByRole('button', { name: /^branch:main \(/ }).click()
+      await expect(page.getByText('exclusion constraint').first()).toBeVisible()
+    },
+  },
+  { name: 'Gas City', shows: page => expect(page.getByText('2 agents are working on a bead')).toBeVisible() },
+  { name: 'OpenSpec', shows: page => expect(page.getByText('add-berth-reservations').first()).toBeVisible() },
+]
+
+for (const theme of THEMES) {
+  test.describe(`${theme} theme`, () => {
+    test.beforeEach(async ({ page, openDemo }) => {
+      await openDemo({ theme })
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    })
+
+    for (const { name, shows } of VIEWS) {
+      test(`${name} view shows its content`, async ({ page }) => {
+        await openView(page, name)
+        await shows(page)
+      })
+    }
+
+    // Covers views that are added later and have no entry above yet.
+    test('every item in the main navigation opens', async ({ page }) => {
+      const items = mainNav(page).getByRole('button')
+      await expect(items.filter({ hasText: 'Memory' })).toBeVisible()
+      for (const name of await items.allTextContents()) {
+        await openView(page, name)
+        // A view that crashes takes the navigation down with it.
+        await expect(mainNav(page)).toBeVisible()
+      }
+    })
+
+    test('Health tabs show their content', async ({ page }) => {
+      await openView(page, 'Health')
+      for (const [tab, text] of [['Formulas', 'release-checklist'], ['Sessions', 'nightly audit'], ['Reviews', 'Startup cache']]) {
+        await openTab(page, tab)
+        await expect(page.getByText(text).first()).toBeVisible()
+      }
+    })
+
+    test('issue details show every tab', async ({ page }) => {
+      await issueRow(page, ISSUE.title).click()
+      await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
+      await openTab(page, 'Dependencies')
+      await expect(page.locator('.react-flow__node').first()).toBeVisible()
+      await openTab(page, 'Activity')
+      await expect(page.getByText('I reproduced this with two browsers').first()).toBeVisible()
+      await openTab(page, 'Impact')
+      await expect(page.getByText('createReservation').first()).toBeVisible()
+    })
+
+    test('an OpenSpec document opens in a tab', async ({ page }) => {
+      await openView(page, 'OpenSpec')
+      await page.getByRole('button', { name: 'proposal' }).first().click()
+      await expect(page.getByText('Clerks reserve berths by phone')).toBeVisible()
+    })
+  })
+
+  test(`quick capture window renders in ${theme} theme`, async ({ page, openDemo }) => {
+    await openDemo({ theme, window: 'quick-capture' })
+    await expect(page.getByRole('textbox')).toBeFocused()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+  })
+}
+
+for (const scenario of [
+  'no-project', 'first-run', 'empty', 'unlabelled', 'loading',
+  'connecting', 'error', 'connect-error', 'recovery', 'bd-missing',
+]) {
+  test(`starts in the ${scenario} scenario`, async ({ page, openDemo }) => {
+    await openDemo({ scenario })
+    // A modal dialog hides the page behind it from the accessibility tree.
+    await expect(page.getByLabel('Main views').or(page.getByRole('dialog')).first()).toBeAttached()
+  })
+}

@@ -104,7 +104,7 @@ export const commands = {
 	bdFormulaPour: (projectId: string, formulaName: string) => typedError<string, string>(__TAURI_INVOKE("bd_formula_pour", { projectId, formulaName })),
 	/**  Run `bd human list --json` in the given project. Read op — 10s timeout. */
 	bdHumanList: (projectId: string) => typedError<string, string>(__TAURI_INVOKE("bd_human_list", { projectId })),
-	/**  Run `bd human respond <issue_id> <text>` in the given project. Write op — 30s timeout. */
+	/**  Run `bd human respond <issue_id> --response=<text>` in the given project. Write op — 30s timeout. */
 	bdHumanRespond: (projectId: string, issueId: string, text: string) => typedError<string, string>(__TAURI_INVOKE("bd_human_respond", { projectId, issueId, text })),
 	/**  Run `bd human dismiss <issue_id>` in the given project. Write op — 30s timeout. */
 	bdHumanDismiss: (projectId: string, issueId: string) => typedError<string, string>(__TAURI_INVOKE("bd_human_dismiss", { projectId, issueId })),
@@ -124,16 +124,19 @@ export const commands = {
 	/**  Find git commits and branches that mention a given issue ID. */
 	getGitRefsForIssue: (projectPath: string, issueId: string) => typedError<GitRefs, string>(__TAURI_INVOKE("get_git_refs_for_issue", { projectPath, issueId })),
 	getDoltHistoryForIssue: (projectPath: string, issueId: string) => typedError<DoltRevision[], string>(__TAURI_INVOKE("get_dolt_history_for_issue", { projectPath, issueId })),
-	runGitnexusImpact: (projectPath: string, symbol: string) => typedError<GitnexusImpactReport, string>(__TAURI_INVOKE("run_gitnexus_impact", { projectPath, symbol })),
-	lookupSymbols: (projectPath: string, names: string[]) => typedError<(SymbolHit | null)[], string>(__TAURI_INVOKE("lookup_symbols", { projectPath, names })),
-	getGitnexusStatus: (projectPath: string) => typedError<GitnexusStatus, string>(__TAURI_INVOKE("get_gitnexus_status", { projectPath })),
-	runGitnexusAnalyze: (projectPath: string) => typedError<GitnexusAnalyzeHandle, string>(__TAURI_INVOKE("run_gitnexus_analyze", { projectPath })),
-	listGitnexusProcesses: (projectPath: string) => typedError<ProcessSummary[], string>(__TAURI_INVOKE("list_gitnexus_processes", { projectPath })),
-	getGitnexusProcess: (projectPath: string, name: string) => typedError<ProcessDetail, string>(__TAURI_INVOKE("get_gitnexus_process", { projectPath, name })),
-	listGitnexusClusters: (projectPath: string) => typedError<Cluster[], string>(__TAURI_INVOKE("list_gitnexus_clusters", { projectPath })),
-	findIssuesTouchingProcess: (projectPath: string, processName: string) => typedError<IssueMatch[], string>(__TAURI_INVOKE("find_issues_touching_process", { projectPath, processName })),
-	getGitnexusIndexStatus: (projectPath: string) => typedError<IndexStatus, string>(__TAURI_INVOKE("get_gitnexus_index_status", { projectPath })),
-	triggerGitnexusReanalyze: (projectPath: string) => typedError<ReanalyzeHandle, string>(__TAURI_INVOKE("trigger_gitnexus_reanalyze", { projectPath })),
+	getGitnexusStatus: (projectPath: string) => typedError<GitnexusStatus, GitnexusError>(__TAURI_INVOKE("get_gitnexus_status", { projectPath })),
+	/**
+	 *  Start indexing in the background. `gitnexus_analyze_progress` events report
+	 *  the start and the end; the returned payload is the one for the start.
+	 */
+	runGitnexusAnalyze: (projectPath: string, rebuild: boolean) => typedError<GitnexusAnalyzeProgress, GitnexusError>(__TAURI_INVOKE("run_gitnexus_analyze", { projectPath, rebuild })),
+	listGitnexusProcesses: (projectPath: string) => typedError<ProcessSummary[], GitnexusError>(__TAURI_INVOKE("list_gitnexus_processes", { projectPath })),
+	getGitnexusProcess: (projectPath: string, processId: string) => typedError<ProcessDetail, GitnexusError>(__TAURI_INVOKE("get_gitnexus_process", { projectPath, processId })),
+	findIssuesTouchingProcess: (projectPath: string, processId: string) => typedError<IssueMatch[], GitnexusError>(__TAURI_INVOKE("find_issues_touching_process", { projectPath, processId })),
+	getGitnexusSymbol: (projectPath: string, symbolId: string) => typedError<SymbolDetail, GitnexusError>(__TAURI_INVOKE("get_gitnexus_symbol", { projectPath, symbolId })),
+	/**  `symbol_id` picks one symbol when several share the name. */
+	runGitnexusImpact: (projectPath: string, symbol: string, symbolId: string | null) => typedError<GitnexusImpact, GitnexusError>(__TAURI_INVOKE("run_gitnexus_impact", { projectPath, symbol, symbolId })),
+	lookupSymbols: (projectPath: string, names: string[]) => typedError<(SymbolHit | null)[], GitnexusError>(__TAURI_INVOKE("lookup_symbols", { projectPath, names })),
 	listRecentEvents: (projectPath: string, limit: number, sinceTs: string | null) => typedError<ActivityEvent[], string>(__TAURI_INVOKE("list_recent_events", { projectPath, limit, sinceTs })),
 	/**  Which city a project belongs to. Reads files and starts nothing. */
 	getGasCityContext: (projectPath: string) => typedError<GasCityContext, string>(__TAURI_INVOKE("get_gas_city_context", { projectPath })),
@@ -271,11 +274,6 @@ export type BlockerLink = {
 	blocker_id: string,
 	blocker_title: string,
 	blocker_status: string,
-};
-
-export type CallerRef = {
-	name: string,
-	qualified_path: string,
 };
 
 /**
@@ -469,11 +467,6 @@ export type CityUsage = {
 	last_24h: UsageWindow | null,
 };
 
-export type Cluster = {
-	name: string,
-	process_count: number,
-};
-
 /**  Generic output from a shelled-out CLI command. */
 export type CommandOutput = {
 	stdout: string,
@@ -565,39 +558,53 @@ export type GitRefs = {
 	diff: string,
 };
 
-export type GitnexusAnalyzeHandle = {
-	started: boolean,
+/**  Payload of `gitnexus_analyze_progress`. */
+export type GitnexusAnalyzeProgress = {
+	project_path: string,
+	stage: GitnexusAnalyzeStage,
+	error: GitnexusError | null,
 };
 
-export type GitnexusCaller = {
-	name: string,
-	location: string,
+export type GitnexusAnalyzeStage = "started" | "finished" | "failed";
+
+export type GitnexusError = {
+	kind: GitnexusErrorKind,
+	message: string,
 };
 
-export type GitnexusImpactReport = {
-	symbol: string,
-	risk: GitnexusRisk,
-	upstream_by_process: GitnexusProcessGroup[],
-	downstream: GitnexusCaller[],
-	affected_processes: string[],
-	index_status: GitnexusIndexStatus,
-};
+export type GitnexusErrorKind = "not_installed" | "not_a_repository" | "not_indexed" | 
+/**  An index exists but cannot be read; only a forced rebuild repairs it. */
+"unreadable" | 
+/**  GitNexus runs on this computer only, not on an SSH host. */
+"remote" | 
+/**  The symbol or flow is not in the index. */
+"not_found" | 
+/**  This project is already being indexed. */
+"busy" | "timeout" | "other";
 
-export type GitnexusIndexStatus = "Fresh" | "Stale" | "Unknown";
+export type GitnexusImpact = { status: "found"; symbol: SymbolRef; upstream: ImpactDirection; downstream: ImpactDirection } | 
+/**  Several symbols share the name; ask again with one id. */
+{ status: "ambiguous"; total: number; candidates: SymbolCandidate[] };
 
-export type GitnexusProcessGroup = {
-	process: string,
-	callers: GitnexusCaller[],
-};
+export type GitnexusRisk = "low" | "medium" | "high" | "critical" | "unknown";
 
-export type GitnexusRisk = "Low" | "Medium" | "High" | "Critical" | "Unknown";
+export type GitnexusState = "not_installed" | "remote" | "not_a_repository" | "not_indexed" | "unreadable" | 
+/**  The index was built from another commit than the one checked out. */
+"stale" | "fresh";
 
 export type GitnexusStatus = {
-	available: boolean,
-	last_indexed_at: string | null,
-	age_seconds: number,
-	stale: boolean,
-	message: string,
+	state: GitnexusState,
+	repo_root: string | null,
+	/**  A linked git worktree, which needs an index of its own. */
+	worktree: boolean,
+	indexed_at: string | null,
+	/**  Commits made since the index. None when git cannot relate the two. */
+	commits_behind: number | null,
+	symbols: number | null,
+	flows: number | null,
+	analyzing: boolean,
+	/**  Why the last indexing run in this session failed. */
+	analyze_error: GitnexusError | null,
 };
 
 /**  Full diagnostic report returned to the frontend on project open. */
@@ -619,15 +626,42 @@ export type HistoryEntry = {
 	body: string | null,
 };
 
-export type IndexStatus = {
-	last_indexed_at: string | null,
-	age_seconds: number,
-	stale: boolean,
+export type ImpactArea = {
+	name: string,
+	symbol_count: number,
+	direct: boolean,
+};
+
+export type ImpactDepth = {
+	depth: number,
+	total: number,
+	/**  Up to 100 of them. */
+	symbols: SymbolRef[],
+};
+
+export type ImpactDirection = {
+	total: number,
+	risk: GitnexusRisk,
+	/**  Why GitNexus withheld a verdict. */
+	risk_note: string | null,
+	/**  Part of the analysis failed, so the numbers are a lower bound. */
+	partial: boolean,
+	depths: ImpactDepth[],
+	flows: ImpactFlowGroup[],
+	areas: ImpactArea[],
+};
+
+export type ImpactFlowGroup = {
+	/**  The symbol the flows start from. */
+	entry: string,
+	file: string,
+	flow_count: number,
 };
 
 export type IssueMatch = {
 	id: string,
 	title: string,
+	/**  How many files of the flow the issue's commits changed. */
 	overlap_count: number,
 };
 
@@ -686,22 +720,33 @@ export type OrphanInfo = {
 };
 
 export type ProcessDetail = {
+	id: string,
 	name: string,
-	cluster: string,
+	cluster: string | null,
+	crosses_clusters: boolean,
 	steps: ProcessStep[],
 };
 
 export type ProcessStep = {
+	step: number,
+	symbol_id: string,
 	symbol: string,
+	kind: string,
 	file: string,
-	line: number,
-	snippet: string | null,
+	/**  1-based, or None when the index has no position. */
+	start_line: number | null,
+	end_line: number | null,
+	cluster: string | null,
 };
 
 export type ProcessSummary = {
+	/**  Unique. Names are not: many flows can share a start and an end. */
+	id: string,
 	name: string,
-	cluster: string,
+	cluster: string | null,
+	crosses_clusters: boolean,
 	step_count: number,
+	entry_file: string,
 };
 
 export type ProjectBackendStatus = {
@@ -731,10 +776,6 @@ export type ProjectMeta = {
 export type ProjectRole = "city" | 
 /**  A folder inside a city that is not one of its rigs. */
 "inside_city" | "rig" | "none";
-
-export type ReanalyzeHandle = {
-	started: boolean,
-};
 
 /**  Result of an attempted recovery operation. */
 export type RecoveryResult = { outcome: "success"; port: number } | { outcome: "still_unsafe"; reason: string } | { outcome: "error"; message: string };
@@ -769,8 +810,6 @@ export type RigRow = {
 	agents_total: number | null,
 	also_in: string[],
 };
-
-export type RiskLevel = "Low" | "Medium" | "High" | "Critical" | "Unknown";
 
 export type RunRow = {
 	bead: BeadLink,
@@ -846,13 +885,43 @@ export type SupervisorInfo = {
 	dashboard_url: string | null,
 };
 
-export type SymbolHit = {
+export type SymbolCandidate = {
+	symbol: SymbolRef,
+	line: number | null,
+	impacted: number | null,
+};
+
+export type SymbolDetail = {
+	symbol: SymbolRef,
+	start_line: number | null,
+	end_line: number | null,
+	callers: SymbolRef[],
+	callers_incomplete: boolean,
+	callees: SymbolRef[],
+	callees_incomplete: boolean,
+	flows: SymbolFlow[],
+};
+
+export type SymbolFlow = {
+	id: string,
 	name: string,
-	qualified_path: string,
+	step: number,
+	step_count: number,
+};
+
+/**  A name found in issue text. */
+export type SymbolHit = {
+	/**  The symbol with the most callers when several share the name. */
+	symbol: SymbolRef,
+	callers: number,
+	same_name_count: number,
+};
+
+export type SymbolRef = {
+	id: string,
+	name: string,
 	kind: string,
-	one_line_description: string,
-	risk_level: RiskLevel,
-	top_upstream_callers: CallerRef[],
+	file: string,
 };
 
 /**  Report returned by `reconcile_openspec_checkboxes`. */

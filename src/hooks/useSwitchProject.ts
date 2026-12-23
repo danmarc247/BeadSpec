@@ -2,10 +2,10 @@ import { useCallback } from 'react'
 import { commands } from '../ipc'
 import type { ProjectMeta } from '../bindings'
 import { useAppState } from '../contexts/HashStateContext'
+import { hasUnsavedDescriptions } from '../stores/descriptionDrafts'
 import { useWorkspaceStore } from '../stores/workspace'
 import { writeGroupBy } from '../stores/layoutStore'
 import { connectProjectWithContext, useProjectStore } from './useProject'
-import { usePendingEdits } from './usePendingEdits'
 
 function connectError(e: unknown): Error {
   if (typeof e !== 'string') return new Error('Failed to connect to project')
@@ -24,19 +24,18 @@ function connectError(e: unknown): Error {
 
 /**
  * Returns a function that opens another project and clears everything that
- * belonged to the previous one. It resolves to null when the user keeps their
- * unsaved changes, and rejects with a readable Error when connecting fails.
+ * belonged to the previous one. It resolves to null when the user decides to
+ * stay, and rejects with a readable Error when connecting fails.
  */
 export function useSwitchProject() {
   const { setState } = useAppState()
 
   return useCallback(async (path: string): Promise<ProjectMeta | null> => {
-    const pending = usePendingEdits.getState()
-    if (pending.hasPendingEdits) {
-      if (!window.confirm('You have unsaved changes. Discard and switch project?')) return null
-      pending.setHasPendingEdits(false)
-    }
     const { activeProject: previous, activeProjectId, setActiveProject } = useProjectStore.getState()
+    if (hasUnsavedDescriptions(previous)) {
+      const message = 'A description in this project has unsaved changes. They are kept as a draft on that issue. Switch project anyway?'
+      if (!window.confirm(message)) return null
+    }
     // Clear the active project before connecting, so React Query stops asking the
     // old pool (prevents connection contention).
     setActiveProject(null)
@@ -45,6 +44,9 @@ export function useSwitchProject() {
       setState({
         view: undefined,
         taskId: undefined,
+        processId: undefined,
+        symbolId: undefined,
+        impactSymbol: undefined,
         filters: { status: ['open', 'in_progress'] },
         groupBy: null,
         healthTab: undefined,

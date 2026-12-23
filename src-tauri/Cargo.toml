@@ -49,9 +49,12 @@ sysinfo = "0.39"
 toml = "1"
 # SHA-256 for opaque project_id derivation
 sha2 = "0.11"
-
-[dev-dependencies]
+# Captures GitNexus output: its CLI cuts JSON written to a pipe at 64 KiB
 tempfile = "3"
+
+[target.'cfg(unix)'.dependencies]
+# Ends a timed-out tool together with the workers it started
+libc = "0.2"
 
 
 [patch.crates-io]

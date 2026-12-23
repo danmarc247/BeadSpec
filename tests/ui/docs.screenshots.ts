@@ -1,0 +1,213 @@
+import { writeFile, mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { Page } from '@playwright/test'
+import { ISSUE, THEMES, expect, issueRow, openTab, openView, test, workspaceTabs, type DemoQuery } from './demo'
+
+// Documentation images, one per theme: <name>-dark.webp and <name>-light.webp.
+// Names match docs-site/public/screenshots where the image has the same subject.
+const OUTPUT_DIR = process.env.SCREENSHOT_DIR ?? 'build/screenshots'
+const FORMAT = process.env.SCREENSHOT_FORMAT === 'png' ? 'png' : 'webp'
+const WIDTH = 1600
+
+interface Shot {
+  name: string
+  query?: DemoQuery
+  viewport?: { width: number; height: number }
+  /** Bring the page into the state to capture, and wait until it shows. */
+  prepare: (page: Page) => Promise<void>
+}
+
+const openIssue = async (page: Page) => {
+  await issueRow(page, ISSUE.title).click()
+  await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
+}
+
+const SHOTS: Shot[] = [
+  { name: 'task-list', prepare: page => expect(issueRow(page, ISSUE.title)).toBeVisible() },
+  { name: 'task-detail', prepare: openIssue },
+  {
+    name: 'task-activity',
+    prepare: async page => {
+      await openIssue(page)
+      await openTab(page, 'Activity')
+      await expect(page.getByText('I reproduced this with two browsers').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'dependency-graph',
+    prepare: async page => {
+      await openIssue(page)
+      await openTab(page, 'Dependencies')
+      await expect(page.locator('.react-flow__node').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'workspace-split',
+    prepare: async page => {
+      await openIssue(page)
+      await workspaceTabs(page).click({ button: 'right' })
+      await page.getByRole('button', { name: 'Split Right' }).click()
+      await page.getByText('Select a task to open').click()
+      await issueRow(page, 'Berth reservations v2').click()
+      await expect(page.getByRole('tab', { name: 'Dependencies' })).toHaveCount(2)
+    },
+  },
+  {
+    name: 'ready',
+    prepare: async page => {
+      await openView(page, 'Ready')
+      await expect(page.getByText('Unblocks:').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-browser',
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await expect(page.getByText('add-berth-reservations').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'health-checks',
+    prepare: async page => {
+      await openView(page, 'Health')
+      await expect(page.getByRole('heading', { name: 'Beads connection' })).toBeVisible()
+    },
+  },
+  {
+    name: 'activity-feed',
+    prepare: async page => {
+      await openView(page, 'Activity')
+      await page.getByRole('button', { name: 'Week' }).click()
+      await expect(page.getByText('GitNexus index refreshed').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'process-browser',
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await page.getByText('CreateReservation').first().click()
+      await expect(page.getByText('mapConstraintError').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'symbol-page',
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await page.getByRole('button', { name: /^CreateReservation → FormatRange/ }).click()
+      await page.getByRole('button', { name: /^createReservation/ }).click()
+      await expect(page.getByRole('heading', { name: 'Callers (2)' })).toBeVisible()
+    },
+  },
+  {
+    name: 'gitnexus-setup',
+    query: { gitnexus: 'off' },
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await expect(page.getByText('npm install -g gitnexus')).toBeVisible()
+    },
+  },
+  {
+    name: 'task-impact',
+    prepare: async page => {
+      await openIssue(page)
+      await openTab(page, 'Impact')
+      await page.getByRole('button', { name: 'mapConstraintError', exact: true }).click()
+      await expect(page.getByRole('region', { name: 'Used by' })).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await expect(page.getByText('2 agents are working on a bead')).toBeVisible()
+      await expect(page.getByText('Order refresh-tide-tables did not succeed')).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city-explained',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await openTab(page, 'What is Gas City?')
+      await expect(page.getByText('How the parts fit together')).toBeVisible()
+    },
+  },
+  {
+    name: 'memory-browser',
+    prepare: async page => {
+      await openView(page, 'Memory')
+      await page.getByRole('button', { name: /^branch:main \(/ }).click()
+      await expect(page.getByText('exclusion constraint').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'human-queue',
+    prepare: async page => {
+      await page.getByRole('button', { name: /decision/ }).click()
+      await expect(page.getByText('Options: 30 days, 90 days, or 13 months')).toBeVisible()
+    },
+  },
+  {
+    name: 'command-palette',
+    prepare: async page => {
+      await expect(issueRow(page, ISSUE.title)).toBeVisible()
+      await page.keyboard.press('ControlOrMeta+k')
+      const palette = page.getByRole('dialog', { name: 'Command palette' })
+      await expect(palette.getByRole('textbox')).toBeFocused()
+      await page.keyboard.type('berth')
+      await expect(palette.getByText('Berth reservations v2')).toBeVisible()
+    },
+  },
+  {
+    name: 'settings',
+    prepare: async page => {
+      await expect(issueRow(page, ISSUE.title)).toBeVisible()
+      await page.getByRole('button', { name: 'Settings' }).click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+    },
+  },
+  {
+    name: 'quick-capture',
+    query: { window: 'quick-capture' },
+    viewport: { width: 560, height: 220 },
+    prepare: async page => {
+      await expect(page.getByText('branch:main')).toBeVisible()
+      await page.getByRole('textbox').fill('Show tide times on the berth map')
+    },
+  },
+]
+
+/** Scale a PNG to at most WIDTH pixels and encode it, with the browser's own codecs. */
+async function convert(page: Page, png: Buffer): Promise<Buffer> {
+  const converter = await page.context().newPage()
+  const base64 = await converter.evaluate(async ({ source, width, type }) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${source}`
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.min(width, image.width)
+    canvas.height = Math.round((image.height * canvas.width) / image.width)
+    const context = canvas.getContext('2d')!
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL(type, 0.9).split(',')[1]
+  }, { source: png.toString('base64'), width: WIDTH, type: `image/${FORMAT}` })
+  await converter.close()
+  return Buffer.from(base64, 'base64')
+}
+
+for (const theme of THEMES) {
+  for (const { name, query, viewport, prepare } of SHOTS) {
+    test(`${name}-${theme}`, async ({ page, openDemo }) => {
+      if (viewport) await page.setViewportSize(viewport)
+      // A fixed clock keeps dates in the images the same from run to run.
+      await page.clock.setFixedTime('2026-11-05T14:00:00Z')
+      await openDemo({ theme, ...query })
+      await prepare(page)
+      await page.mouse.move(0, 0)
+
+      const png = await page.screenshot({ animations: 'disabled', caret: 'hide' })
+      await mkdir(OUTPUT_DIR, { recursive: true })
+      await writeFile(join(OUTPUT_DIR, `${name}-${theme}.${FORMAT}`), await convert(page, png))
+    })
+  }
+}

@@ -6,7 +6,7 @@ Click any issue in the task list to open its detail panel as a tab. The panel ha
 
 ## Details tab
 
-All fields can be edited inline — no save button needed. Changes are sent to `bd` immediately.
+Fields are edited in place and sent to `bd` right away. The description is saved when you leave it.
 
 | Field | How to edit |
 |---|---|
@@ -15,14 +15,20 @@ All fields can be edited inline — no save button needed. Changes are sent to `
 | Priority | Click the priority indicator → pick P0–P4 |
 | Assignee | Click the assignee field → type a username |
 | Labels | Click **+** next to labels to add; click a label chip to remove |
-| Description | Full rich-text Markdown editor (see below) |
+| Description | Click **Edit** (see below) |
 
-### Description editor
+### Description
 
-The description field is a full **Markdown editor** powered by TipTap. It supports:
-- Headings, bold, italic, code, code blocks, lists, blockquotes
-- **Slash commands**: type `/` to open a command menu with formatting shortcuts
-- **Task references**: type `#` or use the slash menu to embed a link to another Beads issue
+Descriptions are shown as rendered Markdown, including tables, checklists and code blocks. Click **Edit** to change the Markdown source.
+
+- **Your text is not rewritten.** Only what you type changes. Text such as `Vec<String>` or `<id>` stays as it is.
+- **Save** by leaving the editor, with `⌘Enter` / `Ctrl+Enter`, or with **Save**. `Esc` cancels, and the message that appears can undo that.
+- **Preview** shows the result without saving.
+- The buttons insert a heading, checklist, quote or code block, and **Link an issue** inserts a link to another issue.
+- **If saving fails**, your text stays in the editor. Unsaved text is also kept when you close the tab or the app.
+- **If the description changed somewhere else** while you were editing, nothing is overwritten. You see the other version and decide which one to keep.
+
+HTML is shown as text. Images from the web are not loaded; click their name to open them in your browser.
 
 ### Human decision flag
 
@@ -51,4 +57,4 @@ A chronological log of all changes to the issue:
 
 ### Adding a comment
 
-Type in the comment box at the bottom of the Activity tab and press `Enter` (or click **Add**). Comments are written via `bd` and appear in the activity timeline immediately.
+Type in the comment box at the bottom of the **Details** tab and press `⌘Enter` / `Ctrl+Enter`, or click **Send**. The comment is stored exactly as typed. A comment you have not sent is kept when you close the tab.

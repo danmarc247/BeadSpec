@@ -1,0 +1,247 @@
+{
+  "downstream": {
+    "areas": [
+      {
+        "direct": true,
+        "name": "Bd",
+        "symbol_count": 14
+      },
+      {
+        "direct": true,
+        "name": "Commands",
+        "symbol_count": 3
+      }
+    ],
+    "depths": [
+      {
+        "depth": 1,
+        "symbols": [
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.dependencies#1",
+            "kind": "Function",
+            "name": "dependencies"
+          },
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.get_issue#1",
+            "kind": "Function",
+            "name": "get_issue"
+          },
+          {
+            "file": "src-tauri/src/commands/read.rs",
+            "id": "Function:src-tauri/src/commands/read.rs:dependency_ids",
+            "kind": "Function",
+            "name": "dependency_ids"
+          },
+          {
+            "file": "src-tauri/src/commands/read.rs",
+            "id": "Function:src-tauri/src/commands/read.rs:task_from_issue",
+            "kind": "Function",
+            "name": "task_from_issue"
+          },
+          {
+            "file": "src-tauri/src/commands/read.rs",
+            "id": "Struct:src-tauri/src/commands/read.rs:TaskDetail",
+            "kind": "Struct",
+            "name": "TaskDetail"
+          }
+        ],
+        "total": 5
+      },
+      {
+        "depth": 2,
+        "symbols": [
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.get_json#2",
+            "kind": "Function",
+            "name": "get_json"
+          },
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.has_capability#1",
+            "kind": "Function",
+            "name": "has_capability"
+          },
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.is_http#0",
+            "kind": "Function",
+            "name": "is_http"
+          },
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.run_cli#1",
+            "kind": "Function",
+            "name": "run_cli"
+          },
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:field",
+            "kind": "Function",
+            "name": "field"
+          },
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:parse_json",
+            "kind": "Function",
+            "name": "parse_json"
+          },
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:rows",
+            "kind": "Function",
+            "name": "rows"
+          },
+          {
+            "file": "src-tauri/src/commands/read.rs",
+            "id": "Function:src-tauri/src/commands/read.rs:issue_labels",
+            "kind": "Function",
+            "name": "issue_labels"
+          },
+          {
+            "file": "src-tauri/src/commands/read.rs",
+            "id": "Function:src-tauri/src/commands/read.rs:string_field",
+            "kind": "Function",
+            "name": "string_field"
+          },
+          {
+            "file": "src-tauri/src/commands/read.rs",
+            "id": "Struct:src-tauri/src/commands/read.rs:Task",
+            "kind": "Struct",
+            "name": "Task"
+          }
+        ],
+        "total": 10
+      },
+      {
+        "depth": 3,
+        "symbols": [
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.json_response#1",
+            "kind": "Function",
+            "name": "json_response"
+          },
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:BeadsDataSource.request#4",
+            "kind": "Function",
+            "name": "request"
+          },
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:run_bd",
+            "kind": "Function",
+            "name": "run_bd"
+          },
+          {
+            "file": "src-tauri/src/bd/api.rs",
+            "id": "Function:src-tauri/src/bd/api.rs:uses_owned_server",
+            "kind": "Function",
+            "name": "uses_owned_server"
+          }
+        ],
+        "total": 4
+      }
+    ],
+    "flows": [
+      {
+        "entry": "get_task",
+        "file": "src-tauri/src/commands/read.rs",
+        "flow_count": 6
+      },
+      {
+        "entry": "dependencies",
+        "file": "src-tauri/src/bd/api.rs",
+        "flow_count": 5
+      },
+      {
+        "entry": "ssh_city_rig_beads_and_openspec_round_trip",
+        "file": "src-tauri/src/commands/openspec.rs",
+        "flow_count": 7
+      },
+      {
+        "entry": "ready",
+        "file": "src-tauri/src/bd/api.rs",
+        "flow_count": 5
+      },
+      {
+        "entry": "connect_impl",
+        "file": "src-tauri/src/bd/api.rs",
+        "flow_count": 4
+      },
+      {
+        "entry": "enable_journal",
+        "file": "src-tauri/src/bd/api.rs",
+        "flow_count": 4
+      },
+      {
+        "entry": "issues_for_change",
+        "file": "src-tauri/src/bd/api.rs",
+        "flow_count": 5
+      },
+      {
+        "entry": "real_beads_transport_round_trip",
+        "file": "src-tauri/src/bd/api/tests.rs",
+        "flow_count": 4
+      },
+      {
+        "entry": "bootstrap",
+        "file": "src-tauri/src/db/poller.rs",
+        "flow_count": 4
+      },
+      {
+        "entry": "start",
+        "file": "src-tauri/src/db/poller.rs",
+        "flow_count": 4
+      },
+      {
+        "entry": "get_task_history",
+        "file": "src-tauri/src/commands/read.rs",
+        "flow_count": 3
+      },
+      {
+        "entry": "open_event_stream",
+        "file": "src-tauri/src/bd/api.rs",
+        "flow_count": 3
+      },
+      {
+        "entry": "get_epic_ready_snapshot",
+        "file": "src-tauri/src/commands/bd_mol.rs",
+        "flow_count": 2
+      },
+      {
+        "entry": "get_change_dependencies",
+        "file": "src-tauri/src/commands/openspec.rs",
+        "flow_count": 2
+      },
+      {
+        "entry": "search_tasks",
+        "file": "src-tauri/src/commands/read.rs",
+        "flow_count": 1
+      }
+    ],
+    "partial": false,
+    "risk": "critical",
+    "risk_note": null,
+    "total": 19
+  },
+  "status": "found",
+  "symbol": {
+    "file": "src-tauri/src/commands/gitnexus_status.rs",
+    "id": "Function:src-tauri/src/commands/gitnexus_status.rs:get_gitnexus_status",
+    "kind": "Function",
+    "name": "get_gitnexus_status"
+  },
+  "upstream": {
+    "areas": [],
+    "depths": [],
+    "flows": [],
+    "partial": false,
+    "risk": "unknown",
+    "risk_note": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+    "total": 0
+  }
+}

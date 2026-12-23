@@ -149,7 +149,7 @@ BeadSpec is a frontend. The `bd` CLI remains the source of truth — BeadSpec us
 | Human decision queue | Flag and respond to issues requiring human decisions |
 | Quick capture | Global shortcut opens a floating issue-creation window |
 | System tray | Create issues from the menu bar without opening the app |
-| Rich description editor | TipTap Markdown editor with slash commands and task references |
+| Markdown descriptions | Read them rendered, edit the source with a preview. Saving changes only what you typed |
 | Real-time sync | Journal updates with a 30-second full refresh, plus focus and manual refresh |
 | Multi-project | Switch between Beads repos; each gets its own isolated connection |
 | SSH projects | Open a Beads checkout or Gas City rig on a remote host |

@@ -4,6 +4,7 @@ pub mod db;
 pub mod env_fix;
 pub mod events;
 pub mod gascity;
+pub mod gitnexus;
 pub mod notifications;
 pub mod recovery_log;
 pub mod settings;
@@ -90,16 +91,14 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::external::get_workspace_context,
         commands::external::get_git_refs_for_issue,
         commands::external::get_dolt_history_for_issue,
+        commands::gitnexus::get_gitnexus_status,
+        commands::gitnexus::run_gitnexus_analyze,
+        commands::gitnexus::list_gitnexus_processes,
+        commands::gitnexus::get_gitnexus_process,
+        commands::gitnexus::find_issues_touching_process,
+        commands::gitnexus::get_gitnexus_symbol,
         commands::gitnexus::run_gitnexus_impact,
-        commands::gitnexus_symbols::lookup_symbols,
-        commands::gitnexus_status::get_gitnexus_status,
-        commands::gitnexus_status::run_gitnexus_analyze,
-        commands::gitnexus_processes::list_gitnexus_processes,
-        commands::gitnexus_processes::get_gitnexus_process,
-        commands::gitnexus_processes::list_gitnexus_clusters,
-        commands::gitnexus_processes::find_issues_touching_process,
-        commands::gitnexus_processes::get_gitnexus_index_status,
-        commands::gitnexus_processes::trigger_gitnexus_reanalyze,
+        commands::gitnexus::lookup_symbols,
         events::activity::list_recent_events,
         commands::gascity::get_gas_city_context,
         commands::gascity::list_gas_cities,
