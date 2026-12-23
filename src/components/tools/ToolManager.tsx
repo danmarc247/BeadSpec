@@ -491,8 +491,8 @@ function ActionOutputPanel({
       data-testid={`tool-result-${result.tool_id}`}
       className="flex flex-col gap-2 rounded-md border border-(--color-border) bg-(--color-bg) p-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <Badge variant={OUTCOME_BADGE[result.outcome].variant}>
             {OUTCOME_BADGE[result.outcome].label}
           </Badge>
@@ -507,7 +507,7 @@ function ActionOutputPanel({
       </div>
 
       {result.output && (
-        <pre className="max-h-36 overflow-auto rounded-sm border border-(--color-border) bg-(--color-surface) p-2 font-mono text-2xs text-(--color-fg-muted)">
+        <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-sm border border-(--color-border) bg-(--color-surface) p-2 font-mono text-2xs text-(--color-fg-muted)">
           {result.output}
         </pre>
       )}
