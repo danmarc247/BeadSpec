@@ -33,7 +33,7 @@ function DistrictCard({ place, known }: { place: District; known: boolean }) {
   const open = path !== null && isOpen(path, place.rig)
   return (
     <article className={cn('flex flex-col rounded-lg border bg-(--color-surface)', place.exists ? 'border-(--color-border)' : 'border-dashed border-(--color-border-strong)')}>
-      <header className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
+      <header className="flex min-h-12 items-center justify-between gap-2 px-4 pb-2 pt-3">
         <h4 className="flex min-w-0 items-center gap-2 text-sm font-medium">
           <Icon name={place.rig === null ? 'Landmark' : 'Building'} size="sm" className="shrink-0 text-(--color-fg-subtle)" />
           <span className="truncate">{place.rig ?? 'HQ'}</span>

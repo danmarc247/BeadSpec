@@ -75,7 +75,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
 
   return (
     <CityContext.Provider value={{ city, dashboardUrl, project, consent, allow, openTab }}>
-      <Tabs.Root value={active.id} onValueChange={openTab} className="flex h-full flex-col overflow-hidden">
+      <Tabs.Root value={active.id} onValueChange={openTab} data-tour="gas-city" className="flex h-full flex-col overflow-hidden">
         <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 pt-4">
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2.5">
@@ -91,7 +91,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
             <Button size="sm" variant="ghost" leadingIcon={<Icon name="RefreshCw" size="sm" />} onClick={() => void queryClient.invalidateQueries({ queryKey: [GAS_CITY_KEY] })}>Refresh</Button>
             <Commands city={city} />
             {dashboardUrl && (
-              <Button size="sm" trailingIcon={<Icon name="ExternalLink" size="sm" />} onClick={() => void openUrl(dashboardUrl)}>Open dashboard</Button>
+              <Button size="sm" data-tour="gas-city-dashboard" trailingIcon={<Icon name="ExternalLink" size="sm" />} onClick={() => void openUrl(dashboardUrl)}>Open dashboard</Button>
             )}
           </div>
         </header>
@@ -104,7 +104,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
           ))}
         </Tabs.List>
         {CITY_TABS.map(({ id, Component }) => (
-          <Tabs.Content key={id} value={id} className="min-h-0 flex-1 overflow-y-auto">
+          <Tabs.Content key={id} value={id} data-tour={`gas-city-${id}`} className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto max-w-6xl space-y-4 p-5">
               {id !== 'about' && <CityBanner />}
               {(city.state !== 'missing' || id === 'about') && <Component />}
