@@ -34,6 +34,24 @@ describe('AgentsPage', () => {
     expect(host.textContent).toContain('T3 Code and Paseo')
   })
 
+  it('says when the tools are switched off, and does not count them as ready', async () => {
+    const report = local()
+    const agents = report.agents.map(agent => agent.id !== 'codex' ? agent : {
+      ...agent,
+      parts: agent.parts.map(part => part.kind === 'server' ? { ...part, off: true } : part),
+    })
+    const { host } = await renderApp(<AgentsPage />, { inspect_coding_agents: () => ({ ...report, agents }) })
+    expect(host.textContent).toContain('0 ready')
+    expect(row('codex').textContent).toContain('Switched off')
+  })
+
+  it('does not count an agent as ready that cannot use its setup', async () => {
+    const report = local()
+    const agents = report.agents.map(agent => agent.id === 'codex' ? { ...agent, blocked: 'Too old.' } : agent)
+    const { host } = await renderApp(<AgentsPage />, { inspect_coding_agents: () => ({ ...report, agents }) })
+    expect(host.textContent).toContain('0 ready')
+  })
+
   it('changes nothing before the shown change is agreed to', async () => {
     const { argsOf } = await renderApp(<AgentsPage />, {
       inspect_coding_agents: () => local(),
