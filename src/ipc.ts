@@ -9,6 +9,7 @@ import type {
   ChangeDependencies,
   ChangeInfo,
   ChangeProgress,
+  ChangeSummariesResponse,
   CommandOutput,
   EpicReadySnapshot,
   GitnexusAnalyzeProgress,
@@ -21,8 +22,13 @@ import type {
   ReviewEntry,
   ReviewScope,
   SessionSnapshot,
+  StoreHealth,
   SymbolDetail,
   Task,
+  TaskCounts,
+  TaskFilters,
+  TaskSummariesResponse,
+  TasksPageResponse,
   ValidationHistoryEntry,
   ValidationResult,
   WorkerFinding,
@@ -39,6 +45,41 @@ export async function unwrap<T, E>(
 // Typed OpenSpec IPC helpers
 export function listChanges(projectPath: string): Promise<ChangeInfo[]> {
   return unwrap(commands.listChanges(projectPath))
+}
+
+export function listChangeSummaries(projectPath: string): Promise<ChangeSummariesResponse> {
+  return unwrap(commands.listChangeSummaries(projectPath))
+}
+
+export function listTasksPage(
+  projectPath: string,
+  filters: TaskFilters | null,
+  statusFilter: string[] | null,
+  labelFilter: string[] | null,
+  sortCol: string | null,
+  sortDir: string | null,
+  offset: number,
+  limit: number,
+): Promise<TasksPageResponse> {
+  return unwrap(
+    commands.listTasksPage(projectPath, filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit),
+  )
+}
+
+export function getTaskSummaries(projectPath: string, ids: string[]): Promise<TaskSummariesResponse> {
+  return unwrap(commands.getTaskSummaries(projectPath, ids))
+}
+
+export function getTaskCounts(projectPath: string, labels: string[] | null = null): Promise<TaskCounts> {
+  return unwrap(commands.getTaskCounts(projectPath, labels))
+}
+
+export function getIssueRevision(projectPath: string): Promise<number> {
+  return unwrap(commands.getIssueRevision(projectPath))
+}
+
+export function getStoreHealth(projectPath: string): Promise<StoreHealth> {
+  return unwrap(commands.getStoreHealth(projectPath))
 }
 
 export function readChangeArtifact(projectPath: string, change: string, artifact: string): Promise<string> {

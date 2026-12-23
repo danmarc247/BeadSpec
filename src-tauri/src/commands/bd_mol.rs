@@ -1,9 +1,11 @@
-use crate::commands::read::{issue_labels, string_field, task_from_issue};
+use crate::bd::api::BeadsDataSource;
+use crate::bd::snapshot::{IssueRow, IssueSnapshot};
+use crate::commands::read::task_from_issue;
 use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::pool::ProjectRegistry;
 use crate::settings::AppSettings;
 use serde_json::Value;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 use tauri::State;
 
@@ -104,63 +106,44 @@ pub(crate) fn parse_bd_ready(raw: &str) -> Option<EpicReadySnapshot> {
     })
 }
 
-fn child_ids(issues: &[Value], edges: &[Value], epic_id: &str) -> Vec<String> {
-    let label = issues.iter().find(|v| v["id"] == epic_id).and_then(|v| {
-        issue_labels(v)
-            .into_iter()
-            .find(|label| label.starts_with("openspec:"))
-    });
-    issues
-        .iter()
-        .filter(|issue| {
-            let id = issue["id"].as_str().unwrap_or_default();
-            if let Some(label) = &label {
-                id != epic_id
-                    && issue["status"] != "deleted"
-                    && issue["issue_type"] != "epic"
-                    && issue["issue_type"] != "feature"
-                    && issue_labels(issue).contains(label)
-            } else {
-                edges
-                    .iter()
-                    .any(|edge| edge["issue_id"] == id && edge["depends_on_id"] == epic_id)
-            }
-        })
-        .filter_map(|v| v["id"].as_str().map(ToOwned::to_owned))
-        .collect()
+/// The tasks of an epic: the issues of its OpenSpec change, or else everything linked to it.
+fn epic_children<'a>(snapshot: &'a IssueSnapshot, epic_id: &str) -> Vec<&'a IssueRow> {
+    let slug = snapshot
+        .get(epic_id)
+        .and_then(|epic| epic.change_slugs().next());
+    match slug {
+        Some(slug) => snapshot
+            .change_issues(slug)
+            .filter(|row| row.task.id != epic_id && !row.is_epic())
+            .collect(),
+        None => snapshot.dependents(epic_id).map(|(row, _)| row).collect(),
+    }
 }
 
 fn snapshot_from_ready(
-    issues: &[Value],
-    edges: &[Value],
+    snapshot: &IssueSnapshot,
     epic_id: &str,
     ready_ids: &[String],
     source: SnapshotSource,
 ) -> EpicReadySnapshot {
-    let children = child_ids(issues, edges, epic_id);
-    let by_id: HashMap<_, _> = issues
-        .iter()
-        .filter_map(|issue| Some((issue["id"].as_str()?, issue)))
-        .collect();
+    let ready_ids: HashSet<&str> = ready_ids.iter().map(String::as_str).collect();
     let mut total_open = 0;
     let mut total_in_progress = 0;
     let mut ready = Vec::new();
     let mut paused_task_ids = Vec::new();
     let mut first_blocked_child = None;
-    for id in &children {
-        let Some(issue) = by_id.get(id.as_str()) else {
-            continue;
-        };
-        if issue_labels(issue).iter().any(|l| l == "openspec:paused") {
-            paused_task_ids.push(id.clone());
+    for child in epic_children(snapshot, epic_id) {
+        let task = &child.task;
+        if task.labels.iter().any(|label| label == "openspec:paused") {
+            paused_task_ids.push(task.id.clone());
         }
-        match issue["status"].as_str().unwrap_or_default() {
+        match task.status.as_str() {
             "open" => {
                 total_open += 1;
-                if ready_ids.contains(id) {
-                    ready.push(id.clone());
+                if ready_ids.contains(task.id.as_str()) {
+                    ready.push(task.id.clone());
                 } else if first_blocked_child.is_none() {
-                    first_blocked_child = Some(id);
+                    first_blocked_child = Some(child);
                 }
             }
             "in_progress" => total_in_progress += 1,
@@ -168,34 +151,21 @@ fn snapshot_from_ready(
         }
     }
     let blocked = first_blocked_child
-        .map(|child| {
-            edges
-                .iter()
-                .filter(|edge| edge["issue_id"] == child.as_str())
-                .filter_map(|edge| {
-                    let id = edge["depends_on_id"].as_str()?;
-                    let kind = edge["type"].as_str().unwrap_or("blocks");
-                    let issue = by_id.get(id);
-                    let status = issue
-                        .map(|v| string_field(v, "status"))
-                        .unwrap_or_else(|| "unknown".to_string());
-                    let blocking = (kind == "blocks" && status != "closed")
-                        || (kind == "parent-child" && status == "closed");
-                    if !blocking {
-                        return None;
-                    }
-                    Some(BlockerLink {
-                        blocker_id: id.to_string(),
-                        blocker_title: issue
-                            .map(|v| string_field(v, "title"))
-                            .unwrap_or_else(|| id.to_string()),
-                        blocker_status: status,
-                    })
-                })
-                .take(5)
-                .collect()
+        .into_iter()
+        .flat_map(|child| &child.links)
+        .filter_map(|link| {
+            let blocker = snapshot.get(&link.target).map(|row| &row.task);
+            let status = blocker.map_or("unknown", |task| task.status.as_str());
+            let blocking = (link.kind == "blocks" && status != "closed")
+                || (link.kind == "parent-child" && status == "closed");
+            blocking.then(|| BlockerLink {
+                blocker_id: link.target.clone(),
+                blocker_title: blocker.map_or(&link.target, |task| &task.title).clone(),
+                blocker_status: status.to_string(),
+            })
         })
-        .unwrap_or_default();
+        .take(5)
+        .collect();
     EpicReadySnapshot {
         ready,
         blocked,
@@ -219,43 +189,46 @@ pub async fn get_epic_ready_snapshot(
         .get(&project_path)
         .await
         .map_err(|_| format!("project_not_connected: '{project_path}'"))?;
-    let issues = source.list_issues().await?;
-    let ids: Vec<_> = issues
-        .iter()
-        .filter_map(|v| v["id"].as_str().map(ToOwned::to_owned))
+    load_epic_ready_snapshot(&source, &epic_id).await
+}
+
+async fn load_epic_ready_snapshot(
+    source: &BeadsDataSource,
+    epic_id: &str,
+) -> Result<EpicReadySnapshot, String> {
+    let snapshot = source.snapshot().await?;
+    let children: HashSet<_> = epic_children(&snapshot, epic_id)
+        .into_iter()
+        .map(|row| row.task.id.as_str())
         .collect();
-    let edges = source.dependencies(&ids).await?;
-    let children: HashSet<_> = child_ids(&issues, &edges, &epic_id).into_iter().collect();
-    let parent_children: HashSet<_> = edges
-        .iter()
-        .filter(|v| v["depends_on_id"] == epic_id && v["type"] == "parent-child")
-        .filter_map(|v| v["issue_id"].as_str().map(ToOwned::to_owned))
+    let parent_children: HashSet<_> = snapshot
+        .dependents(epic_id)
+        .filter(|(_, kind)| *kind == "parent-child")
+        .map(|(row, _)| row.task.id.as_str())
         .collect();
     if source.is_http() && children == parent_children {
         let ready: Vec<_> = source
-            .ready(Some(&epic_id))
+            .ready(Some(epic_id))
             .await?
             .iter()
             .filter_map(id_from_value)
             .collect();
         return Ok(snapshot_from_ready(
-            &issues,
-            &edges,
-            &epic_id,
+            &snapshot,
+            epic_id,
             &ready,
             SnapshotSource::Http,
         ));
     }
     let raw = source
-        .run_cli(&["ready", "--mol", &epic_id, "--json"])
+        .run_cli(&["ready", "--mol", epic_id, "--json"])
         .await?;
-    let snapshot =
+    let molecule =
         parse_bd_ready(&raw).ok_or_else(|| "Invalid bd molecule-ready JSON".to_string())?;
     Ok(snapshot_from_ready(
-        &issues,
-        &edges,
-        &epic_id,
-        &snapshot.ready,
+        &snapshot,
+        epic_id,
+        &molecule.ready,
         SnapshotSource::BdCli,
     ))
 }
@@ -314,20 +287,18 @@ mod tests {
     fn http_snapshot_uses_authoritative_ready_ids_and_preserves_counts_paused_and_typed_blockers() {
         let issues = serde_json::json!([
             {"id":"B-epic","issue_type":"epic","status":"open","labels":["openspec:change"]},
-            {"id":"B-blocked","issue_type":"task","status":"open","labels":["openspec:change","openspec:paused"]},
+            {"id":"B-blocked","issue_type":"task","status":"open","labels":["openspec:change","openspec:paused"],
+                "dependencies":[
+                    {"issue_id":"B-blocked","depends_on_id":"B-epic","type":"parent-child"},
+                    {"issue_id":"B-blocked","depends_on_id":"B-related","type":"related"},
+                    {"issue_id":"B-blocked","depends_on_id":"other:missing","type":"blocks"}]},
             {"id":"B-ready","issue_type":"gate","status":"open","labels":["openspec:change"]},
             {"id":"B-active","issue_type":"bug","status":"in_progress","labels":["openspec:change"]},
             {"id":"B-closed","issue_type":"task","status":"closed","labels":["openspec:change"]},
             {"id":"B-related","title":"Related work","status":"open"}
         ]);
-        let edges = serde_json::json!([
-            {"issue_id":"B-blocked","depends_on_id":"B-epic","type":"parent-child"},
-            {"issue_id":"B-blocked","depends_on_id":"B-related","type":"related"},
-            {"issue_id":"B-blocked","depends_on_id":"other:missing","type":"blocks"}
-        ]);
         let snapshot = snapshot_from_ready(
-            issues.as_array().unwrap(),
-            edges.as_array().unwrap(),
+            &IssueSnapshot::from_values(issues.as_array().unwrap()),
             "B-epic",
             &["B-ready".into()],
             SnapshotSource::Http,
@@ -340,5 +311,30 @@ mod tests {
         assert_eq!(snapshot.blocked[0].blocker_id, "other:missing");
         assert_eq!(snapshot.blocked[0].blocker_status, "unknown");
         assert_eq!(snapshot.source, SnapshotSource::Http);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn epic_board_takes_the_edges_from_the_list() {
+        let fake = crate::bd::fake::FakeBd::new();
+        fake.answer(
+            "list",
+            &serde_json::json!([
+                {"id":"T-e","title":"Epic","issue_type":"epic","status":"open"},
+                {"id":"T-1","title":"One","status":"open","parent":"T-e",
+                    "dependencies":[{"issue_id":"T-1","depends_on_id":"T-e","type":"parent-child"}]},
+                {"id":"T-2","title":"Two","status":"open","parent":"T-e","dependencies":[
+                    {"issue_id":"T-2","depends_on_id":"T-e","type":"parent-child"},
+                    {"issue_id":"T-2","depends_on_id":"T-1","type":"blocks"}]}
+            ]),
+        );
+        fake.write("ready", r#"{"steps":[{"issue":{"id":"T-1"}}]}"#);
+        let source = fake.connect().await;
+        let board = load_epic_ready_snapshot(&source, "T-e").await.unwrap();
+        assert_eq!(board.ready, ["T-1"]);
+        assert_eq!(board.total_open, 2);
+        assert_eq!(board.blocked[0].blocker_id, "T-1");
+        assert_eq!((fake.count("list"), fake.count("ready")), (1, 1));
+        assert_eq!(fake.count("dep list"), 0);
     }
 }

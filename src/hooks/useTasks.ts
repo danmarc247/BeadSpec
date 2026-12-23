@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { commands, unwrap } from '../ipc'
 import { useActiveProject, useWorkspaceContext } from './useProject'
@@ -27,59 +28,57 @@ export function buildTaskQueryKey(projectId: string, params: TaskQueryParams) {
   ] as const
 }
 
+const UNFILTERED_PARAMS: TaskQueryParams = {
+  statusFilter: null,
+  labelFilter: null,
+  sortCol: null,
+  sortDir: null,
+}
+
+const EMPTY_TASKS: Task[] = []
+const EMPTY_FILTERS: Record<string, string[] | string> = {}
+
 export function useTasks() {
   const project = useActiveProject()
   const { state } = useAppState()
-  const activeFilters: Record<string, string[] | string> = state.filters ?? {}
+  const activeFilters: Record<string, string[] | string> = state.filters ?? EMPTY_FILTERS
   const workspaceContext = useWorkspaceContext()
 
-  // Extract server-side filter/sort params from hash state filters
-  const statusFilter = Array.isArray(activeFilters.status) ? (activeFilters.status as string[]) : null
-  const labelFilter = Array.isArray(activeFilters.label) ? (activeFilters.label as string[]) : null
-
-  const queryParams: TaskQueryParams = {
-    statusFilter,
-    labelFilter,
-    sortCol: null,
-    sortDir: null,
-  }
-
-  const queryKey = project ? buildTaskQueryKey(project, queryParams) : ['tasks', null]
+  // Fetch all tasks once per project from the shared Rust snapshot so faceted counts
+  // (e.g. Closed, Blocked, Deferred) stay accurate under any active filter and toggling
+  // status/label filters requires zero extra backend calls.
+  const queryKey = project ? buildTaskQueryKey(project, UNFILTERED_PARAMS) : ['tasks', null]
 
   const { data, isLoading, error } = useQuery({
     queryKey,
-    queryFn: async () => {
-      const response = await unwrap(
-        commands.listTasks(
-          project!,
-          null,
-          queryParams.statusFilter ?? null,
-          queryParams.labelFilter ?? null,
-          queryParams.sortCol ?? null,
-          queryParams.sortDir ?? null,
-        ),
-      )
-      return response
-    },
+    queryFn: () => unwrap(commands.listTasks(project!, null, null, null, null, null)),
     enabled: !!project,
     staleTime: 30_000,
   })
 
-  const allTasks: Task[] = data?.tasks ?? []
+  const allTasks: Task[] = data?.tasks ?? EMPTY_TASKS
   const totalCount: number = data?.total_count ?? allTasks.length
+  const revision: number = data?.revision ?? 0
 
   // Build workspace filter: scope is 'on' unless explicitly set to 'off' in hash
   const workspaceScope = state.workspaceScope === 'off' ? 'off' : 'on'
-  const workspaceLabels = workspaceContext
-    ? [workspaceContext.label_worktree, workspaceContext.label_repo]
-    : []
+  const worktreeLabel = workspaceContext?.label_worktree ?? null
+  const repoLabel = workspaceContext?.label_repo ?? null
+  const workspaceLabels = useMemo(
+    () => (worktreeLabel && repoLabel ? [worktreeLabel, repoLabel] : []),
+    [worktreeLabel, repoLabel],
+  )
 
-  const filteredTasks = applyFilters(allTasks, activeFilters, {
-    labels: workspaceLabels,
-    enabled: workspaceScope === 'on' && workspaceLabels.length > 0,
-  })
+  const filteredTasks = useMemo(
+    () =>
+      applyFilters(allTasks, activeFilters, {
+        labels: workspaceLabels,
+        enabled: workspaceScope === 'on' && workspaceLabels.length > 0,
+      }),
+    [allTasks, activeFilters, workspaceLabels, workspaceScope],
+  )
 
-  return { allTasks, filteredTasks, isLoading, error, activeFilters, totalCount }
+  return { allTasks, filteredTasks, isLoading, error, activeFilters, totalCount, revision }
 }
 
 /**

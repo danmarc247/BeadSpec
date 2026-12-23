@@ -22,18 +22,23 @@ export function KpiBar() {
   const { state, setState } = useAppState()
   const activeFilters = state.filters ?? {}
 
-  const whatIfCounts = useMemo(() => {
-    const byStatus: Record<string, number> = {}
-    STATUS_KEYS.forEach(key => {
-      byStatus[key] = applyFilters(allTasks, { ...activeFilters, status: [key] }).length
-    })
-    return byStatus
+  const { whatIfCounts, pausedCount } = useMemo(() => {
+    const { status: _omitStatus, ...withoutStatus } = activeFilters
+    const matching = applyFilters(allTasks, withoutStatus)
+    const byStatus: Record<string, number> = { open: 0, in_progress: 0, blocked: 0, closed: 0 }
+    for (const task of matching) {
+      byStatus[task.status] = (byStatus[task.status] ?? 0) + 1
+    }
+    let paused = 0
+    for (const task of allTasks) {
+      if (task.labels.includes('openspec:paused')) paused += 1
+    }
+    return { whatIfCounts: byStatus, pausedCount: paused }
   }, [allTasks, activeFilters])
 
   const total = totalCount ?? filteredTasks.length
   const activeStatusList: string[] = Array.isArray(activeFilters.status) ? activeFilters.status : []
   const activeOpenSpecList: string[] = Array.isArray(activeFilters.openspec) ? activeFilters.openspec : []
-  const pausedCount = allTasks.filter(t => t.labels.includes('openspec:paused')).length
   const pausedActive = activeOpenSpecList.includes('paused')
 
   const toggleStatus = (status: string) => {

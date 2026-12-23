@@ -1,7 +1,7 @@
 import { useNavigationHistory } from '../../hooks/useNavigationHistory'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useQuery } from '@tanstack/react-query'
-import { commands, unwrap } from '../../ipc'
+import { getTaskSummaries } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
 import { useBackNavigation } from '../../hooks/useBackNavigation'
 import { Button } from '../ui/Button'
@@ -13,19 +13,14 @@ export function BreadcrumbBar() {
   const project = useActiveProject()
   const { goBack, canGoBack } = useBackNavigation()
 
-  // Fetch titles for all history items
+  // Fetch titles for all history items in a single batched snapshot read
   const { data: metas = {} } = useQuery<Record<string, string>>({
     queryKey: ['breadcrumb-titles', project, history.join(',')],
     queryFn: async () => {
       if (!project || !history.length) return {}
-      const results = await Promise.all(
-        history.map(id =>
-          unwrap(commands.getTask(project, id))
-            .then(t => [id, t.title] as [string, string])
-            .catch(() => [id, id] as [string, string])
-        )
-      )
-      return Object.fromEntries(results)
+      const response = await getTaskSummaries(project, history)
+      const entries: Array<[string, string]> = response.tasks.map(t => [t.id, t.title])
+      return Object.fromEntries(entries)
     },
     enabled: !!project && history.length > 0,
     staleTime: 60_000,
