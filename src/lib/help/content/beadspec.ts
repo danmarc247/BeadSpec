@@ -185,7 +185,7 @@ An agent that you start with another settings folder needs a setup of its own.`,
     {
       id: 'beadspec.agent-environments',
       kind: 'explain',
-      title: 'T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber',
+      title: 'Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev',
       text: {
         manager: `These programs run coding agents, often several at once. You don't need any of them to use BeadSpec.
 

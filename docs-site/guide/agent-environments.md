@@ -1,6 +1,6 @@
 # Agent environments
 
-T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber are programs that run coding agents, often several at once. BeadSpec needs none of them. If you use one, BeadSpec tells you what works with it and can open your work in it.
+Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev are programs that run coding agents, often several at once. BeadSpec needs none of them. If you use one, BeadSpec tells you what works with it and can open your work in it.
 
 Open **Settings → Agent environments** and choose a program. Its page says:
 

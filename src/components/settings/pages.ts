@@ -21,7 +21,7 @@ export const SETTINGS_PAGES = {
   },
   environments: {
     title: 'Agent environments',
-    summary: 'What works with T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber, and how to set it up. Optional',
+    summary: 'What works with Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev, and how to set it up. Optional',
     open: 'Guides',
     Page: AgentEnvironmentsPage,
   },
