@@ -56,16 +56,59 @@ pub struct ChangeBeadsProgress {
 
 /// One end of an inter-change dependency edge, identified by the related
 /// change's slug and the Beads epic ID that backs it.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct ChangeDepLink {
     pub slug: String,
     pub epic_id: String,
 }
 
+/// Progress of `tasks.md` for a single change.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum TaskProgressState {
+    Missing,
+    Counted { done: u32, total: u32 },
+    Unreadable { error: String },
+}
+
+/// Beads import state for a single change. A failed Beads read is always
+/// reported as `Unknown`, never as `NotImported`.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum BeadsChangeState {
+    NotImported,
+    Imported {
+        done: u32,
+        total: u32,
+        epic_id: Option<String>,
+        upstream: Vec<ChangeDepLink>,
+        downstream: Vec<ChangeDepLink>,
+    },
+    Unknown {
+        error: String,
+    },
+}
+
+/// Combined summary for one OpenSpec change, computed in one backend pass.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct ChangeSummary {
+    pub info: ChangeInfo,
+    pub tasks: TaskProgressState,
+    pub beads: BeadsChangeState,
+}
+
+/// Batched response for `list_change_summaries`.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct ChangeSummariesResponse {
+    pub revision: u32,
+    pub beads_error: Option<String>,
+    pub changes: Vec<ChangeSummary>,
+}
+
 /// Upstream and downstream inter-change dependency lists for a single change.
 /// `upstream` = changes this one is blocked by; `downstream` = changes that
 /// depend on this one.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct ChangeDependencies {
     pub upstream: Vec<ChangeDepLink>,
     pub downstream: Vec<ChangeDepLink>,
@@ -533,6 +576,123 @@ fn change_dependency_links(snapshot: &IssueSnapshot, epic_id: &str) -> ChangeDep
             .filter_map(|(row, _)| link(row))
             .collect(),
     }
+}
+
+/// List every OpenSpec change with its `tasks.md` progress, Beads progress,
+/// and inter-change links in one backend pass using the shared snapshot.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_change_summaries(
+    project_path: String,
+    registry: tauri::State<'_, Arc<ProjectRegistry>>,
+) -> Result<ChangeSummariesResponse, String> {
+    let source = registry.get(&project_path).await.map_err(|_| {
+        format!("Project not connected — call connect_project first for '{project_path}'")
+    })?;
+    load_change_summaries(&project_path, &source).await
+}
+
+async fn load_change_summaries(
+    project_path: &str,
+    source: &BeadsDataSource,
+) -> Result<ChangeSummariesResponse, String> {
+    let changes = list_changes(project_path.to_owned()).await?;
+    let snapshot_result = source.snapshot().await;
+    let (revision, beads_error, snapshot) = match snapshot_result {
+        Ok(snapshot) => (snapshot.revision, None, Some(snapshot)),
+        Err(error) => (0, Some(error), None),
+    };
+
+    let is_remote = SshWorkspace::parse(project_path)?.is_some();
+    let project_root = Path::new(project_path);
+    let active_base = changes_dir(project_path);
+    let archive_base = archive_dir(project_path);
+
+    let mut summaries = Vec::with_capacity(changes.len());
+    for info in changes {
+        let tasks = if !info.has_tasks {
+            TaskProgressState::Missing
+        } else if is_remote {
+            match read_change_artifact(
+                project_path.to_owned(),
+                info.name.clone(),
+                "tasks.md".into(),
+            )
+            .await
+            {
+                Ok(content) => {
+                    let progress = parse_progress(&content);
+                    TaskProgressState::Counted {
+                        done: progress.done,
+                        total: progress.total,
+                    }
+                }
+                Err(error) => TaskProgressState::Unreadable { error },
+            }
+        } else {
+            let dir = if info.is_archived {
+                archive_base.join(&info.name)
+            } else {
+                active_base.join(&info.name)
+            };
+            let tasks_path = dir.join("tasks.md");
+            match resolve_inside_project(project_root, &tasks_path) {
+                Ok(Some(resolved)) => match std::fs::read_to_string(&resolved) {
+                    Ok(content) => {
+                        let progress = parse_progress(&content);
+                        TaskProgressState::Counted {
+                            done: progress.done,
+                            total: progress.total,
+                        }
+                    }
+                    Err(error) => TaskProgressState::Unreadable {
+                        error: format!("Failed to read tasks.md: {error}"),
+                    },
+                },
+                Ok(None) => TaskProgressState::Missing,
+                Err(error) => TaskProgressState::Unreadable { error },
+            }
+        };
+
+        let beads = match (&snapshot, &beads_error) {
+            (Some(snapshot), _) => {
+                let progress = change_beads_progress(snapshot, &info.slug);
+                if progress.epic_id.is_some() || progress.total > 0 {
+                    let links = progress
+                        .epic_id
+                        .as_deref()
+                        .map(|epic_id| change_dependency_links(snapshot, epic_id))
+                        .unwrap_or(ChangeDependencies {
+                            upstream: Vec::new(),
+                            downstream: Vec::new(),
+                        });
+                    BeadsChangeState::Imported {
+                        done: progress.done,
+                        total: progress.total,
+                        epic_id: progress.epic_id,
+                        upstream: links.upstream,
+                        downstream: links.downstream,
+                    }
+                } else {
+                    BeadsChangeState::NotImported
+                }
+            }
+            (None, Some(error)) => BeadsChangeState::Unknown {
+                error: error.clone(),
+            },
+            (None, None) => BeadsChangeState::Unknown {
+                error: "Beads snapshot unavailable".into(),
+            },
+        };
+
+        summaries.push(ChangeSummary { info, tasks, beads });
+    }
+
+    Ok(ChangeSummariesResponse {
+        revision,
+        beads_error,
+        changes: summaries,
+    })
 }
 
 /// Resolve direct upstream and downstream OpenSpec epics from raw Beads edges.

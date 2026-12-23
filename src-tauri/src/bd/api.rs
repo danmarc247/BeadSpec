@@ -356,6 +356,9 @@ impl BeadsDataSource {
     pub(crate) fn database_name(&self) -> &str {
         field(&self.inner.context, "database")
     }
+    pub(crate) fn beads_dir(&self) -> &Path {
+        &self.inner.beads_dir
+    }
     pub fn actor(&self) -> &str {
         &self.inner.actor
     }

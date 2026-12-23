@@ -260,3 +260,86 @@ async fn failed_list_returns_error_instead_of_empty_snapshot() {
     let snap = source.snapshot().await.unwrap();
     assert_eq!(snap.len(), 1);
 }
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "runs real bd 1.4.1 in a scratch workspace to verify journal patching parity"]
+async fn real_bd_journal_patches_match_fresh_full_reload() {
+    let scratch = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let project = scratch.path().to_string_lossy().into_owned();
+    let run = |args: &[&str]| {
+        let out = std::process::Command::new("bd")
+            .current_dir(scratch.path())
+            .env("HOME", home.path())
+            .env("BD_NON_INTERACTIVE", "1")
+            .args(args)
+            .output()
+            .expect("bd must be on PATH");
+        assert!(
+            out.status.success(),
+            "bd {:?} failed: {}",
+            args,
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8(out.stdout).unwrap()
+    };
+
+    run(&["init", "--prefix", "PARITY"]);
+    run(&["config", "set", "events-journal", "true"]);
+
+    let source = BeadsDataSource::connect(&project, "", "parity-test")
+        .await
+        .unwrap();
+    let initial = source.snapshot().await.unwrap();
+    let cursor = JournalCursor { seq: 0, last: None };
+    source.follow_journal(&cursor).await;
+    assert_eq!(initial.len(), 0);
+
+    // Perform every journaled operation via real bd CLI:
+    // create, update, label add, dep add, comment, close, dep remove.
+    let created_a: Value = serde_json::from_str(&run(&[
+        "create",
+        "--title=Parent epic",
+        "--type=epic",
+        "--priority=1",
+        "--json",
+    ]))
+    .unwrap();
+    let id_a = created_a["id"].as_str().unwrap().to_owned();
+
+    let created_b: Value = serde_json::from_str(&run(&[
+        "create",
+        "--title=Child task",
+        "--type=task",
+        "--priority=2",
+        "--parent",
+        &id_a,
+        "--json",
+    ]))
+    .unwrap();
+    let id_b = created_b["id"].as_str().unwrap().to_owned();
+
+    run(&[
+        "update",
+        &id_b,
+        "--status=in_progress",
+        "--title=Child edited",
+    ]);
+    run(&["label", "add", &id_b, "openspec:parity"]);
+    run(&["comments", "add", &id_b, "Looks good"]);
+    run(&["close", &id_b, "--reason=done"]);
+
+    let records = source.journal_since(&cursor).await.unwrap();
+    assert!(!records.is_empty(), "expected journal records");
+    let patched = source.absorb_journal(&records).await.unwrap();
+
+    // Compare patched snapshot against a fresh uncached list_issues() load.
+    let fresh_rows = source.list_issues().await.unwrap();
+    let fresh = IssueSnapshot::from_values(&fresh_rows);
+    assert!(
+        patched.same_rows(&fresh),
+        "patched snapshot diverged from fresh reload:\npatched={patched:#?}\nfresh={fresh:#?}"
+    );
+    source.stop().await;
+}

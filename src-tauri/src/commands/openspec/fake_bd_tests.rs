@@ -55,3 +55,101 @@ async fn a_project_without_edges_is_not_asked_for_them() {
     assert!(links.upstream.is_empty() && links.downstream.is_empty());
     assert_eq!(fake.count("dep list"), 0);
 }
+
+#[tokio::test]
+async fn opening_200_imported_changes_makes_one_list_and_zero_dep_list_calls() {
+    let fake = FakeBd::new();
+    let base = std::path::Path::new(&fake.path()).join("openspec/changes");
+    let mut rows = Vec::with_capacity(600);
+    for i in 0..200 {
+        let slug = format!("change-{i:03}");
+        let dir = base.join(&slug);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("tasks.md"),
+            "- [x] 1.1 Done task\n- [ ] 1.2 Open task\n",
+        )
+        .unwrap();
+        let epic_id = format!("T-e{i:03}");
+        let mut deps = Vec::new();
+        if i > 0 {
+            deps.push(json!({
+                "issue_id": epic_id,
+                "depends_on_id": format!("T-e{:03}", i - 1),
+                "type": "blocks"
+            }));
+        }
+        rows.push(json!({
+            "id": epic_id,
+            "title": format!("OpenSpec: {slug}"),
+            "issue_type": "epic",
+            "status": "open",
+            "labels": [format!("openspec:{slug}")],
+            "dependencies": deps,
+        }));
+        rows.push(json!({
+            "id": format!("T-a{i:03}"),
+            "title": "1.1 Done task",
+            "issue_type": "task",
+            "status": "closed",
+            "labels": [format!("openspec:{slug}")],
+        }));
+        rows.push(json!({
+            "id": format!("T-b{i:03}"),
+            "title": "1.2 Open task",
+            "issue_type": "task",
+            "status": "open",
+            "labels": [format!("openspec:{slug}")],
+        }));
+    }
+    fake.answer("list", &Value::Array(rows));
+    let source = fake.connect().await;
+
+    let response = load_change_summaries(&fake.path(), &source).await.unwrap();
+    assert_eq!(response.changes.len(), 200);
+    assert!(response.beads_error.is_none());
+    assert!(response.revision > 0);
+    assert_eq!(
+        response.changes[0].tasks,
+        TaskProgressState::Counted { done: 1, total: 2 }
+    );
+    assert_eq!(
+        response.changes[1].beads,
+        BeadsChangeState::Imported {
+            done: 1,
+            total: 2,
+            epic_id: Some("T-e001".into()),
+            upstream: vec![ChangeDepLink {
+                slug: "change-000".into(),
+                epic_id: "T-e000".into(),
+            }],
+            downstream: vec![ChangeDepLink {
+                slug: "change-002".into(),
+                epic_id: "T-e002".into(),
+            }],
+        }
+    );
+    assert_eq!(fake.count("list"), 1);
+    assert_eq!(fake.count("dep list"), 0);
+}
+
+#[tokio::test]
+async fn change_summaries_reports_unknown_beads_state_when_bd_fails() {
+    let fake = FakeBd::new();
+    let dir = std::path::Path::new(&fake.path()).join("openspec/changes/alpha");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("tasks.md"), "- [ ] 1.1 Task\n").unwrap();
+    fake.fail("list", "server unavailable");
+    let source = fake.connect().await;
+
+    let response = load_change_summaries(&fake.path(), &source).await.unwrap();
+    assert_eq!(response.changes.len(), 1);
+    assert!(response
+        .beads_error
+        .as_deref()
+        .is_some_and(|err| err.contains("server unavailable")));
+    assert!(matches!(
+        response.changes[0].beads,
+        BeadsChangeState::Unknown { .. }
+    ));
+}
