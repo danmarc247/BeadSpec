@@ -27,7 +27,7 @@ export const VIEWS = [
     ['ready', 'Ready'],
     ['health', 'Health'],
     ['activity', 'Activity'],
-    ['processes', 'Processes'],
+    ['processes', 'Code flows'],
     ['memory', 'Memory'],
     ['openspec', 'OpenSpec'],
   ].map(([id, nav]) => ({ id, nav, open: fromNav(nav) })),

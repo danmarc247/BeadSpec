@@ -1,5 +1,5 @@
 // `bun run visual:windows`. See HELP in plan.mjs.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { release } from 'node:os'
@@ -7,7 +7,19 @@ import { join, resolve } from 'node:path'
 import { FOLDER, HELP, newestVersion, readOptions, timestamp } from './plan.mjs'
 
 const repo = join(import.meta.dirname, '..', '..')
-const run = (file, args, options) => execFileSync(file, args, { stdio: 'inherit', ...options })
+function run(file, args, options) {
+  return new Promise((resolvePromise, reject) => {
+    // Piped stdio avoids WSL hanging when a Windows binary inherits a Linux PTY.
+    const child = spawn(file, args, { stdio: ['ignore', 'pipe', 'pipe'], ...options })
+    child.stdout.pipe(process.stdout)
+    child.stderr.pipe(process.stderr)
+    child.on('error', reject)
+    child.on('close', (code, signal) => {
+      if (code === 0) resolvePromise()
+      else reject(new Error(`${file} exited with ${signal ? `signal ${signal}` : `code ${code}`}`))
+    })
+  })
+}
 
 /** Node.js for Windows, used from WSL only. Update both lines together, from nodejs.org/dist. */
 const NODE_VERSION = 'v26.15.1'
@@ -45,7 +57,7 @@ async function onWindows(options) {
     if (!existsSync(join(repo, 'build/demo/demo.html'))) throw new Error('build/demo is missing')
     const temporary = join(root, 'temp')
     mkdirSync(temporary, { recursive: true })
-    run(process.execPath, [join(repo, 'node_modules/@playwright/test/cli.js'), 'test', '--config', 'playwright.windows.config.ts'], {
+    await run(process.execPath, [join(repo, 'node_modules/@playwright/test/cli.js'), 'test', '--config', 'playwright.windows.config.ts'], {
       cwd: repo,
       env: {
         ...process.env,
@@ -71,7 +83,7 @@ async function onWindows(options) {
 async function fromWsl(options) {
   const toWindows = path => execFileSync('wslpath', ['-w', path], { encoding: 'utf8' }).trim()
   const localAppData = execFileSync(
-    '/mnt/c/Windows/System32/cmd.exe', ['/d', '/c', 'echo %LOCALAPPDATA%'], { cwd: '/mnt/c', encoding: 'utf8' },
+    '/mnt/c/Windows/System32/cmd.exe', ['/d', '/c', 'echo %LOCALAPPDATA%'], { cwd: '/mnt/c', encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
   ).trim()
   const root = join(execFileSync('wslpath', ['-u', localAppData], { encoding: 'utf8' }).trim(), FOLDER)
   const runner = join(root, 'runner')
@@ -117,7 +129,7 @@ async function fromWsl(options) {
 
   const out = resolve(options.out ?? join(repo, 'build', 'visual-windows', timestampOf(results)))
   try {
-    run(node, [toWindows(join(runner, 'scripts/visual-windows/cli.mjs')), ...args], { cwd: runner })
+    await run(node, [toWindows(join(runner, 'scripts/visual-windows/cli.mjs')), ...args], { cwd: runner })
   } finally {
     if (existsSync(results)) cpSync(results, out, { recursive: true })
   }

@@ -46,9 +46,11 @@ const killTree = pid => {
 function endLeftover(pidFile, exe) {
   if (!existsSync(pidFile)) return
   const pid = Number(readFileSync(pidFile, 'utf8'))
-  const path = powershell(['-Command', `(Get-Process -Id ${pid} -ErrorAction SilentlyContinue).Path`])
-  if (path.toLowerCase() === exe.toLowerCase()) killTree(pid)
-  rmSync(pidFile)
+  if (Number.isInteger(pid) && pid > 0) {
+    const path = powershell(['-Command', `(Get-Process -Id ${pid} -ErrorAction SilentlyContinue).Path`])
+    if (path.toLowerCase() === exe.toLowerCase()) killTree(pid)
+  }
+  rmSync(pidFile, { force: true })
 }
 
 async function connect(port, child) {
@@ -114,7 +116,7 @@ export async function photographApp({ exe, out, root, scales, project, home, too
     run.child = spawn(exe, [], { cwd: root, env: appEnvironment(process.env, { port, profile, home, tools }), stdio: 'ignore' })
     // Without a listener, an executable that cannot start would end this script.
     run.child.on('error', error => problems.push(`The app did not start: ${error.message}`))
-    writeFileSync(pidFile, String(run.child.pid))
+    if (run.child.pid) writeFileSync(pidFile, String(run.child.pid))
     run.browser = await connect(port, run.child)
     browserVersion = run.browser.version()
     run.pages = await findPages(run.browser)
