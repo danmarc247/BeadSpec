@@ -5,6 +5,7 @@ import { useActiveProject } from '../../hooks/useProject'
 import { isRemote, useSpecEvents } from '../../hooks/useSpecReview'
 import { cn } from '../../lib/cn'
 import { ChangesBrowser } from '../changes-browser/ChangesBrowser'
+import { LearnButton } from '../learn/LearnButton'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Tabs } from '../ui/Tabs'
@@ -42,6 +43,7 @@ function ProjectOpenSpec({ project }: { project: string }) {
             <Tabs.Trigger value="changes">Changes</Tabs.Trigger>
             <Tabs.Trigger value="specs" data-tour="openspec-specs-tab">Specs</Tabs.Trigger>
           </Tabs.List>
+          <LearnButton id="openspec" />
           <Button variant="ghost" size="xs" data-tour="openspec-validate-all" leadingIcon={<Icon name="ListChecks" size="sm" />} onClick={() => setDialog('validate')}>Check all</Button>
           {!isRemote(project) && (
             <Button size="xs" data-tour="openspec-new-change" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setDialog('new')}>New change</Button>

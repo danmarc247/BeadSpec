@@ -2,12 +2,15 @@ import { useState, type ReactNode } from 'react'
 import { wordingFor, type HelpAudience, type Wording } from '../../lib/help'
 import {
   forReader, GAPS, INTRO, SETUPS, STEPS, STORY, storyText, TOOLS, TOOLS_CHECKED,
-  type Keeper, type Setup, type StoryStep, type ToolFacts, type ToolId,
+  type Keeper, type Setup, type StoryStep, type ToolFacts,
 } from '../../lib/toolFacts'
 import { cn } from '../../lib/cn'
 import { MarkdownView } from '../markdown/MarkdownView'
+import { openIntroduction } from '../../stores/learn'
+import { INTRODUCTIONS } from '../../lib/learn'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
+import { TOOL_ICONS } from './toolIcons'
 import { ToolsPicture } from './ToolsPicture'
 
 const SECTIONS = [
@@ -71,17 +74,13 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 function Text({ children, className, strong = false }: { children: string; className?: string; strong?: boolean }) {
-  return <MarkdownView source={children} project={null} className={cn('leading-6', !strong && 'text-(--color-fg-muted)', className)} />
-}
-
-const TOOL_ICONS: Record<ToolId, IconName> = {
-  beads: 'ListTodo', openspec: 'FileText', agents: 'Bot', 'gas-city': 'Building2', gitnexus: 'Waypoints', ruflo: 'NotebookText',
-  trackers: 'ArrowLeftRight', environments: 'AppWindow', beadspec: 'PanelsTopLeft', mcp: 'Plug',
+  return <MarkdownView source={children} project={null} className={cn('learn-text leading-6', !strong && 'text-(--color-fg-muted)', className)} />
 }
 
 /** The short answer for every tool at a glance; the details open below it. */
 function ToolRow({ tool, read }: { tool: ToolFacts; read: (text: Wording) => string }) {
   const { use, example, limits, need, missing } = tool.details
+  const intro = INTRODUCTIONS.find(entry => entry.tool === tool.id)
   return (
     <li>
       <details className="group">
@@ -102,6 +101,7 @@ function ToolRow({ tool, read }: { tool: ToolFacts; read: (text: Wording) => str
           <Fact name="What it does not do">{read(limits)}</Fact>
           <Fact name="Do you need it?">{read(need)}</Fact>
           <Fact name="If it is missing">{read(missing)}</Fact>
+          {intro && <div className="content-end"><Button size="sm" leadingIcon={<Icon name="GraduationCap" size="sm" />} onClick={() => openIntroduction(intro.id)}>Try it step by step</Button></div>}
         </dl>
       </details>
     </li>

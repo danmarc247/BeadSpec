@@ -482,3 +482,15 @@
     break-inside: avoid;
   }
 }
+
+/* The Learn page lays out short texts itself, so the paragraphs bring no space of their own. */
+.markdown.learn-text { line-height: 1.6; }
+.markdown.learn-text > :first-child { margin-top: 0; }
+.markdown.learn-text > :last-child { margin-bottom: 0; }
+
+/* Only in the sample app: the part that a step of an introduction talks about. */
+[data-learn-mark] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
+}

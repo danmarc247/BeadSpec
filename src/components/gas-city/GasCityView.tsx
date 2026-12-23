@@ -4,6 +4,7 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import type { CitySummary, GasCityContext, GasCityList } from '../../bindings'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useActiveProject } from '../../hooks/useProject'
+import { LearnButton } from '../learn/LearnButton'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
@@ -93,6 +94,7 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
               Updated {new Date(updatedAt).toLocaleTimeString()}
             </span>
             <Button size="sm" variant="ghost" leadingIcon={<Icon name="RefreshCw" size="sm" />} onClick={() => void queryClient.invalidateQueries({ queryKey: [GAS_CITY_KEY] })}>Refresh</Button>
+            <LearnButton id="gas-city" />
             <Commands city={city} />
             {dashboardUrl && (
               <Button size="sm" data-tour="gas-city-dashboard" trailingIcon={<Icon name="ExternalLink" size="sm" />} onClick={() => void openUrl(dashboardUrl)}>Open dashboard</Button>
