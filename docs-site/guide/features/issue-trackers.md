@@ -41,6 +41,8 @@ The links are already in your beads, in the field `external_ref`. BeadSpec shows
 
 To compare both sides, select **Read from Linear** (or your tracker). BeadSpec asks only when you select this button, and never by itself. The page then says how many issues it read, from where and when. This is kept until you close the app.
 
+A long reading can be ended with **Stop reading**. It also ends when you switch the module off, disconnect, or forget the token.
+
 ## The mapping
 
 The view has the name of your tracker. Issues are on the left and beads on the right.
@@ -53,7 +55,7 @@ The view has the name of your tracker. Issues are on the left and beads on the r
 | Only in the tracker | No bead names this issue |
 | Only in this project | The bead names no issue |
 | Not found | The bead names an issue that the tracker did not list. It may be moved, deleted, or hidden from your token |
-| Linked to another place | The bead names something that is not an issue of this project |
+| Linked to another place | The bead names something that is not an issue of this project, such as a pull request |
 
 The list starts with unfinished work. Remove the filter to see everything. Use the arrow keys, `Home` and `End` to move through it.
 

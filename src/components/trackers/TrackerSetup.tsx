@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
-import { useTracker } from '../../hooks/useTracker'
+import { useTracker, useTrackerInfo } from '../../hooks/useTracker'
 import { TRACKERS } from '../../lib/trackers/trackers'
 import { useReading } from '../../stores/trackerReadings'
 import { useTrackerSettingsStore, type TrackerChoice } from '../../stores/trackerSettings'
@@ -33,6 +33,7 @@ function Steps({ close }: { close: () => void }) {
   // Whoever chose a tracker already came here to finish or correct the rest.
   const [step, setStep] = useState<Step>(settings.enabled && settings.tracker !== 'none' ? 'place' : 'tracker')
   const { reading } = useReading(connection)
+  const host = useTrackerInfo(connection).data?.host
   const facts = choice === 'none' ? null : TRACKERS[choice]
   const number = STEPS.indexOf(step) + 1
 
@@ -63,6 +64,7 @@ function Steps({ close }: { close: () => void }) {
             <p>
               BeadSpec asks {facts.name} for the titles, states, priorities, labels and assignees of {connection.project}.
               It sends nothing about your beads. It asks only when you press this button, never by itself.
+              {host && ` The token is sent only to ${host}.`}
             </p>
             <p role="status">{reading && <ReadingSummary facts={facts} connection={connection} />}</p>
             <ReadingProblem connection={connection} />

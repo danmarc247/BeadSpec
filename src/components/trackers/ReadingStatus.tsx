@@ -1,7 +1,7 @@
 import type { TrackerConnection } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
 import type { TrackerFacts } from '../../lib/trackers/trackers'
-import { readTracker, useReading } from '../../stores/trackerReadings'
+import { readTracker, stopReading, useReading } from '../../stores/trackerReadings'
 import { useTrackerInfo } from '../../hooks/useTracker'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -27,14 +27,17 @@ export function ReadingSummary({ facts, connection }: { facts: TrackerFacts; con
 export function ReadButton({ facts, connection, variant }: { facts: TrackerFacts; connection: TrackerConnection; variant?: 'primary' | 'secondary' }) {
   const { reading, isReading } = useReading(connection)
   return (
-    <Button
-      variant={variant ?? (reading ? 'secondary' : 'primary')}
-      loading={isReading}
-      leadingIcon={<Icon name="Download" size="sm" />}
-      onClick={() => void readTracker(connection)}
-    >
-      {reading ? 'Read again' : `Read from ${facts.name}`}
-    </Button>
+    <>
+      <Button
+        variant={variant ?? (reading ? 'secondary' : 'primary')}
+        loading={isReading}
+        leadingIcon={<Icon name="Download" size="sm" />}
+        onClick={() => void readTracker(connection)}
+      >
+        {reading ? 'Read again' : `Read from ${facts.name}`}
+      </Button>
+      {isReading && <Button variant="ghost" onClick={() => stopReading(connection)}>Stop reading</Button>}
+    </>
   )
 }
 

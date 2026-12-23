@@ -31,7 +31,7 @@ const issue: OutsideIssue = {
   key: 'HAR-1', title: 'Another <b>title</b>\u202e', state: 'open', state_name: 'Todo', priority: null, assignee: 'Maya',
   labels: [], updated_at: '2026-01-05T10:00:00Z', url: 'https://tracker.example/1',
 }
-const TRACKER_COMMANDS = ['inspect_tracker_connection', 'save_tracker_token', 'forget_tracker_token', 'list_tracker_beads', 'read_tracker_issues']
+const TRACKER_COMMANDS = ['inspect_tracker_connection', 'save_tracker_token', 'forget_tracker_token', 'list_tracker_beads', 'read_tracker_issues', 'stop_tracker_reading']
 
 interface Setup extends AppOptions {
   tracker?: Kind | 'none'
@@ -55,8 +55,9 @@ async function open({ tracker, place = true, failure, handlers, ...options }: Se
       list_tracker_beads: () => [bead],
       read_tracker_issues: () => {
         if (failure) throw { kind: 'unexpected', message: 'It failed.', detail: null, retry_after_seconds: null, ...failure }
-        return { issues: [issue, { ...issue, key: 'HAR-2', title: 'Not here yet' }], read_at: '2026-01-05T10:00:00Z', capped: false, requests: 1 }
+        return { issues: [issue, { ...issue, key: 'HAR-2', title: 'Not here yet' }], read_at: '2026-01-05T10:00:00Z', capped: false, pull_requests: [], requests: 1 }
       },
+      stop_tracker_reading: () => null,
       get_progress_overview: () => overview,
       ...handlers,
     },
@@ -114,7 +115,7 @@ describe('the mapping', () => {
   it('has no link for an address that is not https', async () => {
     await open({
       tracker: 'linear', hash: { view: 'tracker', trackerRow: `bead:${task.id}` },
-      handlers: { read_tracker_issues: () => ({ issues: [{ ...issue, url: 'javascript:alert(1)' }], read_at: '2026-01-05T10:00:00Z', capped: false, requests: 1 }) },
+      handlers: { read_tracker_issues: () => ({ issues: [{ ...issue, url: 'javascript:alert(1)' }], read_at: '2026-01-05T10:00:00Z', capped: false, pull_requests: [], requests: 1 }) },
     })
     await click(find('button', 'Read from Linear'))
     expect(() => find('button', 'Open in Linear')).toThrow()
@@ -157,7 +158,7 @@ describe('the mapping', () => {
       handlers: {
         read_tracker_issues: () => {
           if (isBroken) throw { kind: 'offline', message: 'Offline.', detail: null, retry_after_seconds: null }
-          return { issues: [issue], read_at: '2026-01-05T10:00:00Z', capped: false, requests: 1 }
+          return { issues: [issue], read_at: '2026-01-05T10:00:00Z', capped: false, pull_requests: [], requests: 1 }
         },
       },
     })
@@ -167,6 +168,52 @@ describe('the mapping', () => {
     expect(text()).toContain('You still see what was read before.')
     expect(text()).toContain('Read 1 issue of')
   })
+})
+
+describe('a reading that takes long', () => {
+  const forever = { read_tracker_issues: () => new Promise(() => {}) }
+
+  it('can be stopped, and read again', async () => {
+    const { asked } = await open({ tracker: 'linear', hash: { view: 'tracker' }, handlers: forever })
+    await click(find('button', 'Read from Linear'))
+    await click(find('button', 'Stop reading'))
+    expect(asked('stop_tracker_reading')).toBe(1)
+    expect(text()).toContain('Nothing was read from Linear yet')
+    await click(find('button', 'Read from Linear'))
+    expect(asked('read_tracker_issues')).toBe(2)
+  })
+
+  it('ends when the module is switched off', async () => {
+    const { asked } = await open({ tracker: 'linear', hash: { view: 'tracker' }, handlers: forever })
+    await click(find('button', 'Read from Linear'))
+    await click(find('button', 'Settings'))
+    await click(find('[role=switch]', 'Issue tracker'))
+    expect(asked('stop_tracker_reading')).toBe(1)
+  })
+
+  it('does not bring its issues back after the tracker was disconnected', async () => {
+    let answer = (_: unknown) => {}
+    await open({ tracker: 'linear', hash: { view: 'tracker' }, handlers: { read_tracker_issues: () => new Promise(done => { answer = done }) } })
+    await click(find('button', 'Read from Linear'))
+    await click(find('button', 'Settings'))
+    await click(find('button', 'Disconnect'))
+    answer({ issues: [issue], read_at: '2026-01-05T10:00:00Z', capped: false, pull_requests: [], requests: 1 })
+    await settle(20)
+    const { useTrackerReadings } = await import('../../stores/trackerReadings')
+    expect(Object.values(useTrackerReadings.getState().readings).some(({ reading }) => reading)).toBe(false)
+  })
+})
+
+it('shows hidden characters in names that can be filtered', async () => {
+  const names = [{ ...issue, assignee: 'Ma\u202eya' }, { ...issue, key: 'HAR-2', assignee: null }]
+  await open({
+    tracker: 'linear', hash: { view: 'tracker' },
+    handlers: { read_tracker_issues: () => ({ issues: names, read_at: '2026-01-05T10:00:00Z', capped: false, pull_requests: [], requests: 1 }) },
+  })
+  await click(find('button', 'Read from Linear'))
+  await click(find('button', /^Assignee in Linear/))
+  expect(document.body.textContent).toContain('Ma⟨U+202E⟩ya')
+  expect(document.body.innerHTML).not.toContain('\u202e')
 })
 
 describe('next to a bead', () => {
@@ -199,6 +246,7 @@ describe('the setup', () => {
     await click(find('button', 'Continue', dialog()))
     expect(calls.filter(call => call.command === 'save_tracker_token')).toHaveLength(1)
     expect(calls.some(call => call.command === 'read_tracker_issues')).toBe(false)
+    expect(dialog().textContent).toContain('The token is sent only to tracker.example.')
     await click(find('button', 'Read from Linear', dialog()))
     await click(find('button', 'Show the mapping', dialog()))
     expect(document.querySelector('[data-tour=tracker-main]')).not.toBeNull()

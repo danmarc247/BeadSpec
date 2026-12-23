@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { TrackerConnection, TrackerError, TrackerReading } from '../bindings'
 import { commands, unwrap } from '../ipc'
+import { connectionOf, useTrackerSettingsStore } from './trackerSettings'
 
 /** What was last read from one tracker. Kept in memory only. */
 export interface ReadingState {
@@ -29,6 +30,9 @@ const patch = (key: string, change: Partial<ReadingState>) => useTrackerReadings
   readings: { ...readings, [key]: { ...(readings[key] ?? NOT_READ), ...change } },
 }))
 
+/** The readings that are going on. An answer counts only while its reading is still here. */
+const running = new Map<string, TrackerConnection>()
+
 export function useReading(connection: TrackerConnection | null): ReadingState {
   return useTrackerReadings(({ readings }) => (connection && readings[keyOf(connection)]) || NOT_READ)
 }
@@ -36,15 +40,39 @@ export function useReading(connection: TrackerConnection | null): ReadingState {
 /** Asks the tracker for its issues. A second call waits for nothing and sends nothing. */
 export async function readTracker(connection: TrackerConnection): Promise<void> {
   const key = keyOf(connection)
-  if (useTrackerReadings.getState().readings[key]?.isReading) return
+  if (running.has(key)) return
+  const own = { ...connection }
+  running.set(key, own)
   patch(key, { isReading: true })
+  const finish = (change: Partial<ReadingState>) => {
+    if (running.get(key) !== own) return
+    running.delete(key)
+    patch(key, { ...change, isReading: false })
+  }
   try {
-    patch(key, { isReading: false, error: null, reading: await unwrap(commands.readTrackerIssues(connection)) })
+    finish({ error: null, reading: await unwrap(commands.readTrackerIssues(connection)) })
   } catch (error) {
-    patch(key, { isReading: false, error: asTrackerError(error) })
+    finish({ error: asTrackerError(error) })
   }
 }
 
+/** Ends a reading. What was read before stays. */
+export function stopReading(connection: TrackerConnection) {
+  const key = keyOf(connection)
+  if (!running.delete(key)) return
+  patch(key, { isReading: false })
+  // The answer does not matter: whatever still arrives is ignored.
+  void commands.stopTrackerReading(connection).catch(() => {})
+}
+
+// Nothing is read for a tracker that is switched off, disconnected or replaced.
+useTrackerSettingsStore.subscribe(({ projects }) => {
+  if (running.size === 0) return
+  const wanted = new Set(Object.values(projects).map(connectionOf).map(connection => connection && keyOf(connection)))
+  for (const [key, connection] of [...running]) if (!wanted.has(key)) stopReading(connection)
+})
+
 export function forgetReading(connection: TrackerConnection) {
+  stopReading(connection)
   useTrackerReadings.setState(({ readings: { [keyOf(connection)]: _forgotten, ...readings } }) => ({ readings }))
 }
