@@ -3,7 +3,7 @@
 > A native desktop GUI for the [Beads](https://github.com/gastownhall/beads) issue tracker — visualize dependencies, manage issues, and browse OpenSpec changes, on your computer or over SSH.
 
 [![CI](https://github.com/danmarc247/BeadSpec/actions/workflows/ci.yml/badge.svg)](https://github.com/danmarc247/BeadSpec/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.2.0-blue)](#whats-new-in-020)
+[![Version](https://img.shields.io/badge/version-0.3.0-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](#install)
 [![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%202-24C8DB)](https://tauri.app/)
@@ -12,7 +12,7 @@
 
 ---
 
-**Version 0.2.0** adds SSH projects, Gas City rigs, and support for current Beads and OpenSpec. [See what changed](#whats-new-in-020).
+**Version 0.3.0** adds a Gas City view, a Progress view, OpenSpec review, Live Mode and projects inside WSL, and is much faster with large projects. [See what changed](CHANGELOG.md).
 
 **Contents:** [What's new](#whats-new-in-020) · [Why BeadSpec?](#why-beadspec) · [Features](#features) · [Install](#install) · [Quick start](#quick-start) · [SSH projects](#open-a-remote-project-over-ssh) · [Building from source](#building-from-source) · [Contributing](#contributing)
 
@@ -186,7 +186,7 @@ When `openspec` is installed, BeadSpec gains a dedicated **OpenSpec tab** and se
 
 ## Install
 
-### Get BeadSpec 0.2.0
+### Get BeadSpec 0.3.0
 
 Download the installer from the [Releases page](https://github.com/danmarc247/BeadSpec/releases):
 
@@ -279,7 +279,7 @@ See [Relationship with bd](https://boardthatpowder.github.io/BeadSpec/guide/rela
 
 ## Documentation
 
-The upstream documentation is at **[boardthatpowder.github.io/BeadSpec](https://boardthatpowder.github.io/BeadSpec)**. It may not cover everything in 0.2.0. It includes:
+The upstream documentation is at **[boardthatpowder.github.io/BeadSpec](https://boardthatpowder.github.io/BeadSpec)**. It may not cover everything in 0.3.0. It includes:
 
 - [Installation guide](https://boardthatpowder.github.io/BeadSpec/guide/installation) — platform-specific notes
 - [Quick start](https://boardthatpowder.github.io/BeadSpec/guide/quick-start)
