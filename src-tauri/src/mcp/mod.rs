@@ -6,6 +6,7 @@
 //! person knows, in BeadSpec or at the start of this program, can be reached.
 mod beads;
 mod changes;
+mod focus;
 mod insight;
 mod page;
 mod projects;
@@ -83,6 +84,13 @@ fn parse_options(args: impl IntoIterator<Item = String>) -> Result<Start, String
         }
     }
     Ok(Start::Serve(options))
+}
+
+/// Whether the person has this project in BeadSpec, or keeps it where BeadSpec looks.
+pub(crate) async fn is_known_project(path: &str, data_dir: &std::path::Path) -> bool {
+    // Looking for projects can take seconds with WSL, and most are saved.
+    Known::saved(data_dir).find(path).is_ok()
+        || Known::load(&[], Some(data_dir)).await.find(path).is_ok()
 }
 
 /// Everything the tools share.

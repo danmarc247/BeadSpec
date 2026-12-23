@@ -700,6 +700,17 @@ export type EpicReadySnapshot = {
 	source: SnapshotSource,
 };
 
+/**  What the window should show. Also the payload of [`FOCUS_EVENT`]. */
+export type FocusRequest = {
+	project_path: string,
+	target: FocusTarget,
+};
+
+export type FocusTarget = { kind: "issue"; id: string } | { kind: "change"; name: string } | { kind: "view"; view: FocusView };
+
+/**  Views a client can name. The window maps them to its own. */
+export type FocusView = "issues" | "in_progress" | "ready" | "progress" | "openspec" | "gas_city" | "code_flows" | "activity" | "health";
+
 export type GasCityContext = {
 	project_path: string,
 	remote: boolean,

@@ -1,7 +1,7 @@
 //! The tools: names, descriptions, what they need and who answers them.
-use super::projects::{Module, Modules, Presence, Project};
+use super::projects::{Module, Modules, Project};
 use super::reply::{Problem, Reply};
-use super::{beads, changes, insight, projects, Server};
+use super::{beads, changes, focus, insight, projects, Server};
 use rmcp::handler::server::common::schema_for_input;
 use rmcp::model::{JsonObject, Tool, ToolAnnotations};
 use rmcp::schemars::JsonSchema;
@@ -18,13 +18,21 @@ enum Effect {
     Add,
     /// Replaces or removes something.
     Change,
-    /// Changes only what this program works with.
+    /// Changes only what this program works with, or what the window shows.
     Session,
+}
+
+/// What a project must have.
+#[derive(Clone, Copy)]
+enum Need {
+    Nothing,
+    AnyProject,
+    One(Module),
 }
 
 pub struct Spec {
     pub name: &'static str,
-    module: Option<Module>,
+    need: Need,
     effect: Effect,
     description: &'static str,
     schema: fn() -> Result<Arc<JsonObject>, String>,
@@ -36,10 +44,10 @@ pub struct Spec {
 struct NoArgs {}
 
 macro_rules! tools {
-    ($($name:literal $module:expr, $effect:ident, $args:ty, $description:literal;)*) => {
+    ($($name:literal $need:expr, $effect:ident, $args:ty, $description:literal;)*) => {
         &[$(Spec {
             name: $name,
-            module: $module,
+            need: $need,
             effect: Effect::$effect,
             description: $description,
             schema: schema_for_input::<$args>,
@@ -47,16 +55,16 @@ macro_rules! tools {
     };
 }
 
-const BEADS: Option<Module> = Some(Module::Beads);
-const OPENSPEC: Option<Module> = Some(Module::OpenSpec);
+const BEADS: Need = Need::One(Module::Beads);
+const OPENSPEC: Need = Need::One(Module::OpenSpec);
 
 #[rustfmt::skip]
 static TOOLS: &[Spec] = tools! {
-    "project_list" None, Read, projects::ListArgs,
+    "project_list" Need::Nothing, Read, projects::ListArgs,
         "List the projects BeadSpec knows, with the modules of each.";
-    "project_current" None, Read, NoArgs,
+    "project_current" Need::Nothing, Read, NoArgs,
         "Show the project that calls without `project` use, and its modules.";
-    "project_select" None, Session, projects::SelectArgs,
+    "project_select" Need::Nothing, Session, projects::SelectArgs,
         "Choose the project for later calls. The offered tools change with it.";
     "issue_list" BEADS, Read, beads::ListArgs,
         "List issues, most urgent first. Leaves out closed issues unless `status` asks for them.";
@@ -88,10 +96,16 @@ static TOOLS: &[Spec] = tools! {
         "List the issues that belong to an OpenSpec change.";
     "change_link_issue" BEADS, Add, changes::LinkArgs,
         "Mark an issue as part of an OpenSpec change.";
-    "city_overview" Some(Module::GasCity), Read, insight::CityArgs,
+    "city_overview" Need::One(Module::GasCity), Read, insight::CityArgs,
         "Show the Gas City of the project: agents, work, and what waits for a person or is stuck.";
-    "code_impact" Some(Module::Code), Read, insight::ImpactArgs,
+    "code_impact" Need::One(Module::Code), Read, insight::ImpactArgs,
         "Show what a change to a function, class or other symbol can affect, from the GitNexus index.";
+    "focus_issue" BEADS, Session, focus::IssueArgs,
+        "Show an issue in the BeadSpec window, if the person lets it follow you.";
+    "focus_change" OPENSPEC, Session, focus::ChangeArgs,
+        "Show an OpenSpec change in the BeadSpec window, if the person lets it follow you.";
+    "focus_view" Need::AnyProject, Session, focus::ViewArgs,
+        "Show a view of the project in the BeadSpec window, if the person lets it follow you.";
 };
 
 /// Tools about the issues of a change need both modules.
@@ -105,7 +119,7 @@ impl Spec {
         let mut schema = (self.schema)()
             .map(|schema| (*schema).clone())
             .unwrap_or_default();
-        if self.module.is_some() {
+        if !matches!(self.need, Need::Nothing) {
             let project = json!({
                 "type": "string",
                 "description": "Id, name or path of another project than the current one.",
@@ -131,31 +145,17 @@ impl Spec {
     }
 
     fn check(&self, modules: &Modules) -> Result<(), Problem> {
+        let own = match self.need {
+            Need::One(module) => Some(module),
+            _ => None,
+        };
         let also = needs_openspec(self).then_some(Module::OpenSpec);
-        for module in self.module.into_iter().chain(also) {
-            let name = module.name();
-            match modules.get(module) {
-                Presence::On => {}
-                Presence::Off => {
-                    return Err(Problem::new(
-                        "module_off",
-                        format!("The person switched {name} off in BeadSpec."),
-                    )
-                    .hint("Work without it, or ask the person to switch it on in the settings."))
-                }
-                Presence::Absent => {
-                    return Err(Problem::new(
-                        "module_absent",
-                        format!("This project has no {name}."),
-                    )
-                    .hint("project_current shows what the project has."))
-                }
-            }
+        for module in own.into_iter().chain(also) {
+            modules.require(module)?;
         }
         Ok(())
     }
 }
-
 pub fn find(name: &str) -> Option<&'static Spec> {
     TOOLS.iter().find(|spec| spec.name == name)
 }
@@ -169,10 +169,10 @@ pub async fn offered(server: &Server) -> Vec<Tool> {
     TOOLS
         .iter()
         .filter(|spec| !(server.read_only && spec.changes_projects()))
-        .filter(|spec| match (&modules, spec.module) {
-            (_, None) => true,
-            (Some(modules), Some(_)) => spec.check(modules).is_ok(),
-            (None, Some(_)) => false,
+        .filter(|spec| match (&modules, spec.need) {
+            (_, Need::Nothing) => true,
+            (Some(modules), _) => spec.check(modules).is_ok(),
+            (None, _) => false,
         })
         .map(Spec::tool)
         .collect()
@@ -246,6 +246,9 @@ async fn answer(
         "change_link_issue" => run!(changes::link_issue),
         "city_overview" => run!(insight::city),
         "code_impact" => run!(insight::impact),
+        "focus_issue" => run!(focus::issue),
+        "focus_change" => run!(focus::change),
+        "focus_view" => run!(focus::view),
         _ => Err(Problem::new("failed", "This tool is not finished.")),
     }
 }

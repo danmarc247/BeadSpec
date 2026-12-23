@@ -88,17 +88,20 @@ pub fn enclosing(folder: &Path, home: Option<&Path>) -> Option<PathBuf> {
 pub struct Known(Vec<Project>);
 
 impl Known {
+    pub fn saved(data_dir: &Path) -> Self {
+        let saved = saved_projects(data_dir);
+        let projects = saved
+            .iter()
+            .filter_map(|(path, name)| Project::at(path, Some(name)));
+        Self(projects.collect())
+    }
+
     pub async fn load(named: &[Project], data_dir: Option<&Path>) -> Self {
         let found = crate::commands::project::list_projects()
             .await
             .unwrap_or_default();
-        let saved = data_dir.map(saved_projects).unwrap_or_default();
         let mut projects = named.to_vec();
-        projects.extend(
-            saved
-                .iter()
-                .filter_map(|(path, name)| Project::at(path, Some(name))),
-        );
+        projects.extend(data_dir.into_iter().flat_map(|dir| Self::saved(dir).0));
         projects.extend(
             found
                 .iter()
@@ -222,6 +225,23 @@ impl Modules {
 
     pub fn get(&self, module: Module) -> Presence {
         self.0[module as usize]
+    }
+
+    pub fn require(&self, module: Module) -> Result<(), Problem> {
+        let name = module.name();
+        match self.get(module) {
+            Presence::On => Ok(()),
+            Presence::Off => Err(Problem::new(
+                "module_off",
+                format!("The person switched {name} off in BeadSpec."),
+            )
+            .hint("Work without it, or ask the person to switch it on in the settings.")),
+            Presence::Absent => Err(Problem::new(
+                "module_absent",
+                format!("This project has no {name}."),
+            )
+            .hint("project_current shows what the project has.")),
+        }
     }
 
     fn describe(&self) -> Value {

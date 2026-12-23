@@ -105,7 +105,7 @@ async fn run(source: &BeadsDataSource, args: &[String]) -> Result<String, Proble
     source.run_cli(&args).await.map_err(Problem::from_tool)
 }
 
-async fn read(source: &BeadsDataSource, id: &str) -> Result<Value, Problem> {
+pub(super) async fn read(source: &BeadsDataSource, id: &str) -> Result<Value, Problem> {
     check_id(id)?;
     let issue = source.get_issue(id).await.map_err(Problem::from_tool)?;
     match issue["id"].as_str() {

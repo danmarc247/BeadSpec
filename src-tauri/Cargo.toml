@@ -65,6 +65,11 @@ tempfile = "3"
 # Model Context Protocol server (beadspec-mcp), the official SDK
 rmcp = { version = "3.17", default-features = false, features = ["server", "transport-io"] }
 
+[target.'cfg(windows)'.dependencies]
+# The follow channel: a named pipe with a random name that only its owner can open
+uuid = { version = "1", features = ["v4"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization"] }
+
 [target.'cfg(unix)'.dependencies]
 # Ends a timed-out tool together with the workers it started
 libc = "0.2"

@@ -151,6 +151,9 @@ fn every_tool_is_described_and_marked_correctly() {
         "issue_comment",
         "issue_link",
         "change_link_issue",
+        "focus_issue",
+        "focus_change",
+        "focus_view",
     ];
     assert_eq!(names("add"), add);
     let change = ["issue_update", "issue_unlink", "decision_answer"];
@@ -176,8 +179,13 @@ fn a_read_only_server_offers_and_runs_no_change() {
     }
     let mut client = home.start(&project, &["--read-only"]);
     for tool in client.tools() {
-        let read = tool["annotations"]["readOnlyHint"] == true;
-        assert!(read || tool["name"] == "project_select", "{tool}");
+        // These choose what is shown and leave the project alone.
+        let name = tool["name"].as_str().unwrap();
+        let shows = name == "project_select" || name.starts_with("focus_");
+        assert!(
+            shows || tool["annotations"]["readOnlyHint"] == true,
+            "{tool}"
+        );
     }
     for name in [
         "issue_create",

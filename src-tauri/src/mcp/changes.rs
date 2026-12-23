@@ -18,7 +18,7 @@ fn failed(error: String) -> Problem {
 }
 
 /// The change with this name. Only names from the list are used, so a name is never a path.
-async fn find(project: &Project, wanted: &str) -> Result<ChangeInfo, Problem> {
+pub(super) async fn find(project: &Project, wanted: &str) -> Result<ChangeInfo, Problem> {
     let changes = list_changes(project.path.clone()).await.map_err(failed)?;
     changes
         .into_iter()
