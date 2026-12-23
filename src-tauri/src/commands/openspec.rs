@@ -698,7 +698,7 @@ pub async fn list_change_summaries(
     load_change_summaries(&project_path, source.as_ref()).await
 }
 
-async fn load_change_summaries(
+pub(crate) async fn load_change_summaries(
     project_path: &str,
     source: Option<&BeadsDataSource>,
 ) -> Result<ChangeSummariesResponse, String> {
@@ -892,7 +892,7 @@ pub async fn validate_open_spec(
     validate_open_spec_with_path(project_path, change, "").await
 }
 
-async fn validate_open_spec_with_path(
+pub(crate) async fn validate_open_spec_with_path(
     project_path: &str,
     change: &str,
     openspec_path: &str,

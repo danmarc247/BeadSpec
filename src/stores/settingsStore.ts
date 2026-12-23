@@ -1,8 +1,10 @@
 import { emit } from '@tauri-apps/api/event'
 import { load } from '@tauri-apps/plugin-store'
+import type { PersistedModuleSettings } from './moduleSettings'
 
 const STORE_FILE = 'settings.json'
 const STORE_KEY = 'settings'
+const MODULES_KEY = 'modules'
 
 /** Messages in the app about finished work. They need Live Mode. */
 export interface NotificationPrefs {
@@ -41,6 +43,8 @@ export interface AppSettings {
   zoom: number
   notificationPrefs: NotificationPrefs
   tooltips: TooltipPrefs
+  /** Whether an MCP client may choose what the window shows. */
+  followMcp: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -53,6 +57,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   zoom: 1.0,
   notificationPrefs: { enabled: true, issues: true, plans: true },
   tooltips: { enabled: true, delayMs: 500 },
+  followMcp: false,
 }
 
 /** Older versions had switches without a function. Only "Global mute" still says something. */
@@ -98,5 +103,20 @@ export async function saveSettings(settings: AppSettings): Promise<void> {
     await emit('settings-changed')
   } catch (e) {
     console.warn('[settingsStore] saveSettings failed:', e)
+  }
+}
+
+export type ModuleSwitches = Pick<PersistedModuleSettings, 'enableOpenSpec' | 'enableGasCity' | 'enableGitCodeViews'>
+
+/** Keeps a copy of the module switches where programs without a window find it, such as beadspec-mcp. */
+export async function saveModuleSwitches(switches: ModuleSwitches): Promise<void> {
+  try {
+    const store = await getStore()
+    const saved = await store.get<ModuleSwitches>(MODULES_KEY)
+    if (JSON.stringify(saved ?? null) === JSON.stringify(switches)) return
+    await store.set(MODULES_KEY, switches)
+    await store.save()
+  } catch (e) {
+    console.warn('[settingsStore] saveModuleSwitches failed:', e)
   }
 }

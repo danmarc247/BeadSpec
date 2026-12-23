@@ -331,7 +331,7 @@ pub async fn bd_human_list(
 /// The answer goes in `--response=` so that text starting with a dash stays text. As a plain
 /// argument, "- yes" failed as an unknown flag, and "--help" reported success without
 /// recording an answer.
-fn human_respond_args(issue_id: &str, text: &str) -> [String; 4] {
+pub(crate) fn human_respond_args(issue_id: &str, text: &str) -> [String; 4] {
     [
         "human".into(),
         "respond".into(),

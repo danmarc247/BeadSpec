@@ -1,24 +1,28 @@
-// `bun run test:integration`: creates real projects and runs src-tauri/tests/integration.rs on them.
+// `bun run test:integration`: creates real projects and runs src-tauri/tests/integration.rs
+// and the ignored tests of src-tauri/tests/mcp on them.
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { createTestData, removeTestData, type Backend } from './create.ts'
 import { UserError, findProgram, requireProgram, runCli } from './tools.ts'
 
 const RUST_DIR = resolve(import.meta.dirname, '../../src-tauri')
+const TESTS = ['integration', 'mcp']
 const BACKENDS: Backend[] = ['embedded', 'server']
 
-/** Compiles the tests with the user's own environment and returns the test program. */
-function buildTests(): string {
+/** Compiles the tests with the user's own environment and returns the test programs. */
+function buildTests(): string[] {
   const cargo = requireProgram('cargo', 'https://rustup.rs')
   const { status, stdout } = spawnSync(
-    cargo, ['test', '--test', 'integration', '--no-run', '--message-format=json-render-diagnostics'],
+    cargo, ['test', ...TESTS.flatMap(name => ['--test', name]), '--no-run', '--message-format=json-render-diagnostics'],
     { cwd: RUST_DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 256 * 1024 * 1024 },
   )
   if (status !== 0) throw new UserError('The integration tests did not compile.')
   const artifacts = stdout.split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line))
-  const executable = artifacts.find(({ reason, target }) => reason === 'compiler-artifact' && target.name === 'integration')?.executable
-  if (typeof executable !== 'string') throw new Error('cargo did not report the test program.')
-  return executable
+  return TESTS.map(name => {
+    const executable = artifacts.find(({ reason, target }) => reason === 'compiler-artifact' && target.name === name)?.executable
+    if (typeof executable !== 'string') throw new Error(`cargo did not report the test program ${name}.`)
+    return executable
+  })
 }
 
 await runCli(() => {
@@ -29,18 +33,18 @@ await runCli(() => {
     return console.log(`Integration tests skipped. ${message}`)
   }
 
-  const program = buildTests()
+  const programs = buildTests()
   const failed = BACKENDS.filter(backend => {
     console.log(`\nIntegration tests with the ${backend} backend`)
     const { folder, project, env } = createTestData({ backend })
     try {
       // The tests share one project, so they run one after the other.
-      const { status } = spawnSync(program, ['--ignored', '--test-threads=1', ...process.argv.slice(2)], {
+      const results = programs.map(program => spawnSync(program, ['--ignored', '--test-threads=1', ...process.argv.slice(2)], {
         cwd: RUST_DIR,
         env: { ...env, BEADSPEC_TEST_PROJECT: project, BEADSPEC_TEST_BACKEND: backend },
         stdio: 'inherit',
-      })
-      return status !== 0
+      }))
+      return results.some(({ status }) => status !== 0)
     } finally {
       removeTestData(folder)
     }

@@ -421,7 +421,7 @@ pub async fn list_tasks_page(
     ))
 }
 
-fn ready_issues(ready: &[Value], blocked: &[Value]) -> Vec<ReadyIssue> {
+pub(crate) fn ready_issues(ready: &[Value], blocked: &[Value]) -> Vec<ReadyIssue> {
     let mut unblocks: HashMap<&str, Vec<String>> = HashMap::new();
     for issue in blocked {
         for blocker in issue["blocked_by"].as_array().into_iter().flatten() {
