@@ -72,12 +72,10 @@ export async function walkSetup(page: Page, role: SetupRole, until: string | Reg
   const heading = setup(page).getByRole('heading', { level: 1 })
   await expect(heading).toHaveText('How will you use BeadSpec?')
   await setup(page).getByRole('radio', { name: ROLE_TITLES[role] }).check({ force: true })
-  if (project) {
-    await setup(page).getByRole('button', { name: 'Continue' }).click()
-    await setup(page).getByRole('radio', { name: /^harbor/ }).check({ force: true })
-  }
-  for (let pages = 0; pages < 6; pages++) {
+  for (let pages = 0; pages < 7; pages++) {
     const title = await heading.innerText()
+    const harbor = setup(page).getByRole('radio', { name: /^harbor/ })
+    if (project && /project/.test(title) && pages < 3) await harbor.check({ force: true })
     if (typeof until === 'string' ? title === until : until.test(title)) return
     await setup(page).locator('footer [data-variant=primary]').click()
     await expect(heading).not.toHaveText(title)

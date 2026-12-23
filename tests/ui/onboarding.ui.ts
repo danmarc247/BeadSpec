@@ -40,6 +40,10 @@ test('a developer gets through with the keyboard alone', async ({ page, openDemo
   await expect(setup(page).getByRole('radio', { name: /I write code/ })).toBeChecked()
   await tabTo(page, /^Continue$/)
   await page.keyboard.press('Enter')
+  await expect(heading(page)).toHaveText('How these fit together')
+  await expect(heading(page)).toBeFocused()
+  await tabTo(page, /^Continue$/)
+  await page.keyboard.press('Enter')
   await expect(heading(page)).toHaveText('Open a project')
   await expect(heading(page)).toBeFocused()
   await tabTo(page, /^harbor/)
@@ -47,6 +51,13 @@ test('a developer gets through with the keyboard alone', async ({ page, openDemo
   await tabTo(page, /^Open harbor$/)
   await page.keyboard.press('Enter')
   await expect(heading(page)).toHaveText('Tools for this project')
+  await tabTo(page, /^More about Beads$/)
+  await page.keyboard.press('Enter')
+  const help = setup(page).getByRole('complementary', { name: 'Help' })
+  await expect(help.getByRole('heading', { name: 'What is Beads?' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(help).toHaveCount(0)
+  await expect(setup(page).getByRole('button', { name: 'More about Beads' })).toBeFocused()
   await tabTo(page, /^Continue$/)
   await page.keyboard.press('Enter')
   await tabTo(page, /^Gas City$/)
@@ -138,8 +149,8 @@ for (const theme of THEMES) {
   test(`every page has readable text and fits 720 pixels (${theme})`, async ({ page, openDemo }) => {
     await page.setViewportSize({ width: 720, height: 600 })
     const pages = {
-      manager: ['How will you use BeadSpec?', 'Which project do you want to follow?', 'One thing is missing', 'What do you want to see?', 'You are ready'],
-      developer: ['Open a project', 'Tools on this computer', 'What do you want to use?', 'You are ready'],
+      manager: ['How will you use BeadSpec?', 'How the work moves', 'Which project do you want to follow?', 'One thing is missing', 'What do you want to see?', 'You are ready'],
+      developer: ['How these fit together', 'Open a project', 'Tools on this computer', 'What do you want to use?', 'You are ready'],
     } as const
     for (const role of ['manager', 'developer'] as const) {
       await page.context().clearCookies()

@@ -1,7 +1,13 @@
-import { aboutTool, toolFacts } from '../../toolFacts'
-import type { ProductHelp } from '../types'
+import { aboutTool, GAPS, toolFacts } from '../../toolFacts'
+import { wordingFor, type HelpAudience, type ProductHelp } from '../types'
 
 const GUIDE = 'https://boardthatpowder.github.io/BeadSpec/guide'
+
+const together = (audience: HelpAudience) => [
+  'Each tool keeps its own data and knows little about the others.',
+  ...GAPS.filter(({ id }) => ['one-way', 'plan-edit', 'merge'].includes(id))
+    .map(({ title, text }) => `**${wordingFor(title, audience)}.** ${wordingFor(text, audience)}`),
+].join('\n\n')
 
 export const BEADSPEC_HELP = {
   id: 'beadspec',
@@ -19,6 +25,14 @@ export const BEADSPEC_HELP = {
       text: aboutTool('beadspec'),
       keywords: ['start', 'overview', 'introduction', 'about'],
       related: ['beads.what', 'openspec.what', 'gas-city.what', 'gitnexus.what', 'beadspec.modules'],
+    },
+    {
+      id: 'beadspec.together',
+      kind: 'explain',
+      title: 'What does not happen by itself?',
+      text: { manager: together('manager'), developer: together('developer') },
+      keywords: ['work together', 'workflow', 'sync', 'overview', 'tick', 'import', 'steps'],
+      related: ['beadspec.what', 'beads.what', 'openspec.what', 'gas-city.what', 'gitnexus.what'],
     },
     {
       id: 'beadspec.issues',
@@ -181,10 +195,10 @@ If the list is empty, everything is taken or blocked. Then **Progress** shows wh
       kind: 'task',
       title: 'Go through the setup again',
       text: {
-        manager: `The setup asks a few things, one page each: how you work, which project you follow, whether anything is missing, and what you want to see.
+        manager: `The setup asks a few things, one page each: how you work, how the work moves, which project you follow, whether anything is missing, and what you want to see.
 
 You can skip it at any time. It goes on where you stopped. It also is in Settings > Modules & Workspace Mode, and in the command palette as **Set up BeadSpec**.`,
-        developer: `The setup goes through your view, project, tools and optional parts, one page each. Nothing is installed or changed before you have seen the command.
+        developer: `The setup goes through your view, how the tools fit together, project, tools and optional parts, one page each. Nothing is installed or changed before you have seen the command.
 
 You can skip it at any time. It goes on where you stopped. It also is in Settings > Modules & Workspace Mode, and in the command palette as **Set up BeadSpec**.`,
       },

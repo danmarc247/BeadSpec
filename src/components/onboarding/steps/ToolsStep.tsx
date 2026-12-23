@@ -2,7 +2,10 @@ import { useState } from 'react'
 import type { ProjectCapabilities, ToolStatus } from '../../../bindings'
 import { useActiveProject, useProjectCapabilities } from '../../../hooks/useProject'
 import { useToolsReport } from '../../../hooks/useTools'
+import { wordingFor, type TopicId, type Wording } from '../../../lib/help'
+import { toolFacts, type ToolId } from '../../../lib/toolFacts'
 import type { WorkspaceRole } from '../../../stores/moduleSettings'
+import { HelpLink } from '../../help/HelpLink'
 import { Notice } from '../../projects/Problem'
 import { ToolManager } from '../../tools/ToolManager'
 import { Button } from '../../ui/Button'
@@ -11,21 +14,28 @@ import { Skeleton } from '../../ui/Skeleton'
 import { StepPage } from '../StepPage'
 import { useSetup } from '../setupContext'
 
-interface ToolRow { id: string; name: string; text: string; needed?: boolean; usedBy: (project: ProjectCapabilities) => boolean }
+interface ToolRow { id: string; facts: ToolId; topic: TopicId; terms?: string; usedBy: (project: ProjectCapabilities) => boolean }
 
-const ROWS: Record<WorkspaceRole, readonly ToolRow[]> = {
-  manager: [
-    { id: 'bd', name: 'Work items', text: 'Tasks, bugs and questions, and who has them', needed: true, usedBy: project => project.has_beads },
-    { id: 'openspec', name: 'Plans', text: 'What was written down before building, and how far it is', usedBy: project => project.has_openspec },
-    { id: 'gc', name: 'Agent teams', text: 'What AI workers are doing for your team', usedBy: project => project.has_gas_city },
-  ],
-  developer: [
-    { id: 'bd', name: 'Beads', text: 'Stores issues and their history', needed: true, usedBy: project => project.has_beads },
-    { id: 'openspec', name: 'OpenSpec', text: 'Keeps written plans for changes, and checks them', usedBy: project => project.has_openspec },
-    { id: 'gc', name: 'Gas City', text: 'Runs teams of coding agents', usedBy: project => project.has_gas_city },
-    { id: 'gitnexus', name: 'GitNexus', text: 'Shows which code an issue touches. Free for non-commercial use', usedBy: project => project.has_gitnexus },
-  ],
-}
+const ROWS: readonly ToolRow[] = [
+  { id: 'bd', facts: 'beads', topic: 'beads.what', usedBy: project => project.has_beads },
+  { id: 'openspec', facts: 'openspec', topic: 'openspec.what', usedBy: project => project.has_openspec },
+  { id: 'gc', facts: 'gas-city', topic: 'gas-city.what', usedBy: project => project.has_gas_city },
+  { id: 'gitnexus', facts: 'gitnexus', topic: 'gitnexus.what', terms: 'Noncommercial use only', usedBy: project => project.has_gitnexus },
+]
+
+/** Managers read what a tool gives them, as in the rest of the app. */
+const MANAGER_NAMES: Partial<Record<ToolId, string>> = { beads: 'Work items', openspec: 'Plans', 'gas-city': 'Agent teams' }
+
+const rowsFor = (role: WorkspaceRole) => ROWS
+  .filter(row => role === 'developer' || !toolFacts(row.facts).developerOnly)
+  .map(row => {
+    const { name, summary, stores, needed } = toolFacts(row.facts)
+    const read = (text: Wording) => wordingFor(text, role)
+    return { ...row, name: (role === 'manager' && MANAGER_NAMES[row.facts]) || read(name), summary: read(summary), stores: firstSentence(read(stores)), needed }
+  })
+
+/** The rest is one click away, in the help. */
+const firstSentence = (text: string) => text.split(/(?<=\.)\s/)[0]
 
 const showWhole = (panel: HTMLElement | null) => panel?.scrollIntoView({ block: 'nearest' })
 
@@ -36,6 +46,7 @@ export function ToolsStep() {
   const { data: report, error, refetch } = useToolsReport(project)
   const [open, setOpen] = useState<{ id: string; action: 'install' | 'update' } | null>(null)
 
+  const rows = rowsFor(role)
   const here = !report || report.environment_kind === 'local' || (report.environment_kind === 'demo' && !project?.match(/^(ssh:|\\\\|wsl:)/))
   const beads = report?.tools.find(tool => tool.id === 'bd')
   const missing = beads !== undefined && !beads.installed
@@ -50,14 +61,14 @@ export function ToolsStep() {
           </Notice>
         )
         : !report
-          ? <div aria-busy="true" role="status" aria-label="Looking for the tools" className="flex flex-col gap-3 rounded-xl bg-(--color-surface) p-5">{ROWS[role].map(row => <Skeleton key={row.id} className="h-10 w-full rounded-md" />)}</div>
+          ? <div aria-busy="true" role="status" aria-label="Looking for the tools" className="flex flex-col gap-3 rounded-xl bg-(--color-surface) p-5">{rows.map(row => <Skeleton key={row.id} className="h-10 w-full rounded-md" />)}</div>
           : (
             <ul className="divide-y divide-(--color-border) rounded-xl bg-(--color-surface) px-5 py-1">
-              {ROWS[role].map(row => {
+              {rows.map(row => {
                 const tool = report.tools.find(entry => entry.id === row.id)
                 if (!tool) return null
                 return (
-                  <li key={row.id} className="py-3.5">
+                  <li key={row.id} className="py-3">
                     {open?.id === row.id
                       ? (
                         <div ref={showWhole} className="flex flex-col items-end gap-2">
@@ -71,7 +82,7 @@ export function ToolsStep() {
               })}
             </ul>
           )}
-      {report && ROWS[role].some(row => report.tools.some(tool => tool.id === row.id && !tool.installed)) && (
+      {report && rows.some(row => report.tools.some(tool => tool.id === row.id && !tool.installed)) && (
         <p className="mt-3 flex items-start gap-2 px-1 text-xs text-(--color-fg-subtle)">
           <Icon name="ShieldCheck" size="sm" className="mt-0.5 shrink-0" />
           “Add” shows the exact command first. Nothing runs until you agree.
@@ -101,7 +112,7 @@ function developerText(project: boolean, here: boolean) {
   }
 }
 
-interface RowProps { row: ToolRow; tool: ToolStatus; role: WorkspaceRole; used: boolean; onOpen: (action: 'install' | 'update') => void }
+interface RowProps { row: ReturnType<typeof rowsFor>[number]; tool: ToolStatus; role: WorkspaceRole; used: boolean; onOpen: (action: 'install' | 'update') => void }
 
 function Row({ row, tool, role, used, onOpen }: RowProps) {
   const tooOld = tool.status === 'outdated_unsupported'
@@ -117,9 +128,13 @@ function Row({ row, tool, role, used, onOpen }: RowProps) {
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
           <span className="font-medium">{row.name}</span>
-          <span className="text-xs text-(--color-fg-subtle)">{row.needed ? 'Needed' : used ? 'Used by this project' : 'Optional'}</span>
+          <span className="text-xs text-(--color-fg-subtle)">{[row.needed ? 'Needed' : used ? 'Used by this project' : 'Optional', row.terms].filter(Boolean).join(' · ')}</span>
         </p>
-        <p className="text-sm text-(--color-fg-muted)">{row.text}</p>
+        <p className="text-sm text-(--color-fg-muted)">{row.summary}</p>
+        <p className="mt-0.5 text-xs text-(--color-fg-subtle)">
+          <span className="sr-only">Stores: </span><InlineCode text={row.stores} />{' '}
+          <HelpLink topic={row.topic} text="More" label={`More about ${row.name}`} />
+        </p>
       </div>
       {!tool.installed
         ? <Button variant={row.needed ? 'primary' : 'secondary'} leadingIcon={<Icon name="Plus" size="sm" />} aria-label={`Add ${row.name}`} onClick={() => onOpen('install')}>Add</Button>
@@ -128,4 +143,9 @@ function Row({ row, tool, role, used, onOpen }: RowProps) {
           : role === 'developer' && <span className="shrink-0 text-xs text-(--color-fg-subtle) tabular-nums">{tool.installed_version ?? 'Installed'}</span>}
     </div>
   )
+}
+
+/** The texts mark names of files with backticks. */
+function InlineCode({ text }: { text: string }) {
+  return text.split('`').map((part, index) => index % 2 ? <code key={index} className="font-mono">{part}</code> : part)
 }

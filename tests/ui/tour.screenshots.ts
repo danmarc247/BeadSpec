@@ -452,18 +452,19 @@ const setupOf = (role: SetupRole): Stop[] => {
     query: { scenario: 'first-run', gitnexus: 'off', ...options.query },
     prepare: async window => { await walkSetup(window, role, title, options.project); await settled(window) },
   })
-  const [project, tools, parts] = role === 'manager'
-    ? ['Which project do you want to follow?', 'This computer has what you need', 'What do you want to see?']
-    : ['Open a project', 'Tools for this project', 'What do you want to use?']
+  const [together, project, tools, parts] = role === 'manager'
+    ? ['How the work moves', 'Which project do you want to follow?', 'This computer has what you need', 'What do you want to see?']
+    : ['How these fit together', 'Open a project', 'Tools for this project', 'What do you want to use?']
   return [
     page('1-role', 'How will you use BeadSpec?', { project: false }),
-    page('2-project', project),
-    page('2-project-none', project, { query: { found: 'none', gascity: 'none' }, project: false }),
-    page('3-tools', tools),
-    page('3-tools-missing', role === 'manager' ? 'One thing is missing' : 'Tools on this computer', { query: { tools: 'missing' }, project: false }),
-    page('4-parts', parts),
-    page('5-finish', 'You are ready'),
-    page('5-finish-no-project', 'You are ready', { project: false }),
+    page('2-together', together, { project: false }),
+    page('3-project', project),
+    page('3-project-none', project, { query: { found: 'none', gascity: 'none' }, project: false }),
+    page('4-tools', tools),
+    page('4-tools-missing', role === 'manager' ? 'One thing is missing' : 'Tools on this computer', { query: { tools: 'missing' }, project: false }),
+    page('5-parts', parts),
+    page('6-finish', 'You are ready'),
+    page('6-finish-no-project', 'You are ready', { project: false }),
   ]
 }
 
@@ -478,13 +479,21 @@ const SETUP: Stop[] = [
   ...setupOf('manager'),
   ...setupOf('developer'),
   {
-    name: 'onboarding-developer-3-tools-command', query: { scenario: 'first-run', gitnexus: 'off' },
+    name: 'onboarding-developer-4-tools-command', query: { scenario: 'first-run', gitnexus: 'off' },
     prepare: async page => {
       await walkSetup(page, 'developer', 'Tools for this project')
       await setup(page).getByRole('button', { name: 'Add GitNexus' }).click()
       await expect(setup(page).getByTestId('tool-command-preview-gitnexus')).toBeVisible()
     },
   },
+  ...(['manager', 'developer'] as const).map((role): Stop => ({
+    name: `onboarding-${role}-4-tools-help`, query: { scenario: 'first-run', gitnexus: 'off' },
+    prepare: async page => {
+      await walkSetup(page, role, role === 'manager' ? 'This computer has what you need' : 'Tools for this project')
+      await setup(page).getByRole('button', { name: role === 'manager' ? 'More about Plans' : 'More about OpenSpec' }).click()
+      await expect(setup(page).getByRole('heading', { name: 'What is OpenSpec?' })).toBeVisible()
+    },
+  })),
   {
     name: 'onboarding-add-local',
     prepare: async page => { await checkLocal(page, '/home/dev/code/tidepool'); await expect(addProject(page).getByRole('button', { name: 'Open tidepool' })).toBeVisible() },
@@ -536,7 +545,7 @@ const SETUP: Stop[] = [
   problem('ssh-missing', /not installed/, testSsh),
   problem('distribution-missing', /not installed/, findWsl),
   ...[{ width: 720, height: 600 }].flatMap((viewport): Stop[] => [
-    ...setupOf('manager').slice(0, 2), ...setupOf('developer').slice(3, 6),
+    ...setupOf('manager').slice(0, 3), ...setupOf('developer').slice(1, 2), ...setupOf('developer').slice(4, 7),
   ].map(stop => ({ ...stop, name: `${stop.name}-narrow`, viewport }))),
   { name: 'onboarding-add-ssh-narrow', viewport: { width: 720, height: 600 }, prepare: testSsh },
 ]

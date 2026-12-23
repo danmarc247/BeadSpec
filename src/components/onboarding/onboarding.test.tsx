@@ -3,6 +3,7 @@ import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ToolsEnvironmentReport } from '../../bindings'
 import { buildDemoToolsReport } from '../../demo/tools'
+import { CODE_WORDS } from '../../lib/toolFacts/managerWords'
 import { PROJECT, click, closeApp, find, press, renderApp, settle, text, type AppOptions } from '../../test/app'
 
 afterEach(closeApp)
@@ -43,7 +44,7 @@ describe('who sees the setup', () => {
     expect(heading()).toBe('How will you use BeadSpec?')
     expect(document.activeElement?.tagName).toBe('H1')
     expect(setup()!.querySelectorAll('input:checked')).toHaveLength(0)
-    expect(find('[role=img]', 'Step 1 of 5')).toBeTruthy()
+    expect(find('[role=img]', 'Step 1 of 6')).toBeTruthy()
   })
 
   it.each<[string, AppOptions]>([
@@ -75,6 +76,10 @@ describe('the way through the setup', () => {
     await pick('manager')
     expect(modules()).toMatchObject({ role: 'manager', preset: 'pm', enableGitCodeViews: false })
     await next()
+    expect(heading()).toBe('How the work moves')
+    expect(setup()!.querySelectorAll('ol > li')).toHaveLength(6)
+    expect(setup()!.textContent).not.toMatch(CODE_WORDS)
+    await next()
     expect(heading()).toBe('Which project do you want to follow?')
     expect(text()).not.toMatch(/\bgit\b|gitnexus|branch/i)
     await pick(PROJECT)
@@ -98,6 +103,7 @@ describe('the way through the setup', () => {
     await start()
     await pick('developer')
     await next()
+    await next()
     expect(heading()).toBe('Open a project')
     await pick(PROJECT)
     await next(/^Open harbor/)
@@ -113,6 +119,7 @@ describe('the way through the setup', () => {
   it('can be walked through without a project, and then offers to add one', async () => {
     await start()
     await pick('developer')
+    await next()
     await next()
     await next('Continue without a project')
     expect(heading()).toBe('Tools on this computer')
@@ -134,7 +141,7 @@ describe('the way through the setup', () => {
   it('switches parts on and off, and keeps the role', async () => {
     await start()
     await pick('manager')
-    for (const name of ['Continue', 'Continue without a project', 'Continue']) await next(name)
+    for (const name of ['Continue', 'Continue', 'Continue without a project', 'Continue']) await next(name)
     await click(find('[role=switch]', 'Agent teams'))
     expect(modules()).toMatchObject({ enableGasCity: false, role: 'manager' })
     await pick('jira')
@@ -148,6 +155,7 @@ describe('leaving and coming back', () => {
     await start()
     await pick('manager')
     await next()
+    await next()
     await next('Skip setup')
     expect(setup()).toBeNull()
     expect(saved()).toMatchObject({ skipped: true, step: 'project' })
@@ -159,6 +167,7 @@ describe('leaving and coming back', () => {
   it('goes on after a restart in the middle', async () => {
     await start()
     await pick('developer')
+    await next()
     await next()
     const state = window.localStorage.getItem('beadspec:onboarding')!
     await closeApp()
@@ -190,6 +199,7 @@ describe('tools', () => {
     const app = await start({ handlers: { inspect_tools: () => report } })
     await pick(role)
     await next()
+    await next()
     await next('Continue without a project')
     return app
   }
@@ -213,10 +223,36 @@ describe('tools', () => {
     const app = await start({ handlers: { inspect_tools: () => { throw 'no shell' } } })
     await pick('developer')
     await next()
+    await next()
     await next('Continue without a project')
     expect(find('[role=alert]', /Could not look for the tools/)).toBeTruthy()
     await next()
     expect(heading()).toBe('What do you want to use?')
     expect(app.calls.some(call => call.command === 'run_tool_action')).toBe(false)
+  })
+
+  it('says what each tool stores, and opens the details in the help next to the page', async () => {
+    await toTools('developer', without('gitnexus'))
+    expect(setup()!.textContent).toContain('Noncommercial use only')
+    expect(setup()!.textContent).toContain('Tracks issues, also called beads')
+    expect(setup()!.textContent).toContain('A Dolt database, normally in the project’s .beads folder.')
+    const more = find('button', 'More about Beads', setup()!)
+    more.focus()
+    await click(more)
+    const help = find('aside', 'Help', setup()!)
+    expect(help.textContent).toContain('What is Beads?')
+    expect(help.contains(document.activeElement)).toBe(true)
+    await press({ key: 'Escape' }, document.activeElement!)
+    expect(setup()).not.toBeNull()
+    expect(setup()!.querySelector('aside')).toBeNull()
+    expect(document.activeElement).toBe(more)
+  })
+
+  it('takes the help away with the setup', async () => {
+    await toTools('manager', without('bd'))
+    expect(setup()!.textContent).not.toMatch(CODE_WORDS)
+    await click(find('button', 'More about Plans', setup()!))
+    await next('Skip setup')
+    expect(document.querySelector('aside[aria-label=Help]')).toBeNull()
   })
 })

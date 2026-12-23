@@ -36,9 +36,9 @@ function TopicLink({ id, title }: { id: string; title: string }) {
   )
 }
 
-export function HomePage({ audience, viewTopic }: { audience: HelpAudience; viewTopic: TopicId }) {
+export function HomePage({ audience, viewTopic }: { audience: HelpAudience; viewTopic?: TopicId }) {
   const { isOn } = useHelpModules()
-  const current = findTopic(viewTopic, audience)?.product.id
+  const current = viewTopic && findTopic(viewTopic, audience)?.product.id
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">

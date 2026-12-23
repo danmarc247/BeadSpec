@@ -25,8 +25,9 @@ export function StepPage({ title, lead, children, note, primary, secondary }: Pr
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[42.5rem] px-6 pt-[clamp(0.5rem,calc((100vh-35rem)*0.35),5rem)] pb-4 animate-in fade-in-0 duration-(--dur-2) motion-reduce:animate-none">
+      {/* The fade says that a long page goes on below. */}
+      <div className="min-h-0 flex-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,black_calc(100%-1.25rem),transparent)]">
+        <div className="mx-auto w-full max-w-[42.5rem] px-6 pt-[clamp(0.5rem,calc((100vh-35rem)*0.35),5rem)] pb-6 animate-in fade-in-0 duration-(--dur-2) motion-reduce:animate-none">
           <DialogPrimitive.Title asChild>
             <h1 ref={heading} tabIndex={-1} className="text-2xl font-medium tracking-tight text-balance text-(--color-fg) outline-none">{title}</h1>
           </DialogPrimitive.Title>

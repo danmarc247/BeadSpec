@@ -1,6 +1,8 @@
 import { useModules } from '../../../hooks/useModules'
 import { TASK_SOURCES, taskSourceNote } from '../../../lib/taskSources'
+import type { TopicId } from '../../../lib/help'
 import { useModuleSettingsStore } from '../../../stores/moduleSettings'
+import { HelpLink } from '../../help/HelpLink'
 import { Choice } from '../../ui/Choice'
 import { Icon, type IconName } from '../../ui/Icon'
 import { Switch } from '../../ui/Switch'
@@ -20,9 +22,9 @@ export function PartsStep() {
     >
       <div className="flex flex-col gap-6">
         <ul className="divide-y divide-(--color-border) rounded-xl bg-(--color-surface) px-5 py-1">
-          <Part icon="FileText" name={manager ? 'Plans' : 'OpenSpec'} checked={openspec} onChange={setOpenSpec}
+          <Part icon="FileText" topic="openspec.what" name={manager ? 'Plans' : 'OpenSpec'} checked={openspec} onChange={setOpenSpec}
             text={manager ? 'What was agreed before the work started, and how far each plan is.' : 'Written plans and requirements next to the work that follows from them.'} />
-          <Part icon="Building2" name={manager ? 'Agent teams' : 'Gas City'} checked={enableGasCity} onChange={setEnableGasCity}
+          <Part icon="Building2" topic="gas-city.what" name={manager ? 'Agent teams' : 'Gas City'} checked={enableGasCity} onChange={setEnableGasCity}
             text={manager ? 'What AI workers are doing, and which of them need an answer.' : 'Teams of coding agents: who works on what, and who is stuck.'} />
           {!manager && (
             <Part icon="GitBranch" name="Git and code" checked={enableGitCodeViews} onChange={setEnableGitCodeViews}
@@ -47,13 +49,13 @@ export function PartsStep() {
   )
 }
 
-function Part({ icon, name, text, checked, onChange }: { icon: IconName; name: string; text: string; checked: boolean; onChange: (on: boolean) => void }) {
+function Part({ icon, name, text, topic, checked, onChange }: { icon: IconName; name: string; text: string; topic?: TopicId; checked: boolean; onChange: (on: boolean) => void }) {
   return (
     <li className="flex items-center gap-3.5 py-3.5">
       <Icon name={icon} size="lg" className="shrink-0 text-(--color-fg-muted)" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">{name}</p>
-        <p className="text-sm text-(--color-fg-muted)">{text}</p>
+        <p className="text-sm text-(--color-fg-muted)">{text}{topic && <>{' '}<HelpLink topic={topic} text="More" label={`More about ${name}`} /></>}</p>
       </div>
       <Switch label={name} checked={checked} onChange={onChange} />
     </li>

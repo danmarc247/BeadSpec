@@ -1,7 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
+import { stepOutOfHelp, useHelpStore } from '../../stores/help'
 import { finishSetup, goToStep, leaveSetup, offerSetup, useOnboarding } from '../../stores/onboarding'
+import { HelpSheet } from '../help/HelpSheet'
 import { Button } from '../ui/Button'
 import { useReturnFocus } from '../ui/useReturnFocus'
 import { cn } from '../../lib/cn'
@@ -24,6 +26,14 @@ function Setup() {
   const index = Math.max(0, steps.findIndex(step => step.id === saved))
   const { id, Component } = steps[index]
 
+  const help = useHelpStore(state => state.open)
+  // Help that belongs to a setup page ends with it, and help about a view does not cover the setup.
+  useEffect(() => {
+    const close = () => useHelpStore.setState({ open: false })
+    close()
+    return close
+  }, [])
+
   const { remember, giveBack } = useReturnFocus()
 
   const navigation = useMemo<SetupNavigation>(() => ({
@@ -39,20 +49,26 @@ function Setup() {
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
           data-tour="setup"
-          className="fixed inset-0 z-50 flex flex-col bg-(--color-bg) text-(--color-fg) outline-none"
+          className="@container fixed inset-0 z-50 flex bg-(--color-bg) text-(--color-fg) outline-none"
           // The page puts the focus on its heading.
           onOpenAutoFocus={event => { remember(); event.preventDefault() }}
           onCloseAutoFocus={giveBack}
           // A key pressed by accident should not end the very first setup.
-          onEscapeKeyDown={event => { if (first) event.preventDefault() }}
+          onEscapeKeyDown={event => {
+            if (first || help) event.preventDefault()
+            if (help) stepOutOfHelp(event.target)
+          }}
           onInteractOutside={event => event.preventDefault()}
         >
-          <header className="grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-6">
-            <span className="text-sm font-semibold">BeadSpec</span>
-            <Progress current={index + 1} total={steps.length} />
-            <Button variant="ghost" className="-mr-3 justify-self-end" onClick={leaveSetup}>{first ? 'Skip setup' : 'Close'}</Button>
-          </header>
-          <SetupContext.Provider value={navigation}><Component key={id} /></SetupContext.Provider>
+          <div className="flex h-full min-w-0 flex-1 flex-col">
+            <header className="grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-6">
+              <span className="text-sm font-semibold">BeadSpec</span>
+              <Progress current={index + 1} total={steps.length} />
+              <Button variant="ghost" className="-mr-3 justify-self-end" onClick={leaveSetup}>{first ? 'Skip setup' : 'Close'}</Button>
+            </header>
+            <SetupContext.Provider value={navigation}><Component key={id} /></SetupContext.Provider>
+          </div>
+          {help && <HelpSheet />}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
