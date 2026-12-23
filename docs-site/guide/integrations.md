@@ -51,6 +51,10 @@ If the `ruflo` binary is not found, the panel hides silently. No error is shown 
 
 To install Ruflo, see the [Ruflo project](https://github.com/gastownhall/ruflo).
 
+## Coding agents
+
+BeadSpec comes with an MCP server, so that coding agents can work with the same issues and changes. See [MCP server](/guide/mcp-server).
+
 ## Feature degradation summary
 
 | Scenario | Behavior |

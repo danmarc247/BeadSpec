@@ -90,7 +90,7 @@ jobs:
         run: cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
 
       - name: Test
-        run: cargo test --manifest-path src-tauri/Cargo.toml --lib --test spawn_managed_test --test config_security_test
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib --test spawn_managed_test --test config_security_test --test mcp
         timeout-minutes: 25
 
       - name: Test bindings (needs WebView2/WebKit — skip on Windows)

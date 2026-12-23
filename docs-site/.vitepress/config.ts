@@ -53,6 +53,7 @@ export default defineConfig({
           { text: 'Integrations Overview', link: '/guide/integrations' },
           { text: 'OpenSpec Browser', link: '/guide/features/openspec-browser' },
           { text: 'Ruflo Memory', link: '/guide/features/ruflo-memory' },
+          { text: 'MCP Server', link: '/guide/mcp-server' },
         ],
       },
       {
