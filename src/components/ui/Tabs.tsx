@@ -10,7 +10,8 @@ const List = forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
-    className={cn('flex items-center gap-5 border-b border-(--color-border) overflow-x-auto', className)}
+    // Sideways only: with overflow-y left out it is auto too, and Windows shows a scrollbar for one pixel.
+    className={cn('flex items-center gap-5 border-b border-(--color-border) overflow-x-auto overflow-y-hidden', className)}
     {...props}
   />
 ))

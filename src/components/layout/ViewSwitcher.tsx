@@ -19,7 +19,7 @@ export function ViewSwitcher() {
   }, [requested, activeView, setState])
 
   return (
-    <nav aria-label="Main views" className="min-w-0 overflow-x-auto">
+    <nav aria-label="Main views" className="min-w-0 overflow-x-auto overflow-y-hidden">
       <div className="flex w-max items-center gap-1 rounded-lg bg-(--color-surface)/70 p-0.5">
         {views.map(v => (
           <Tooltip key={v.id} label={v.label} description={v.description}>

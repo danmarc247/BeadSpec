@@ -59,7 +59,8 @@ export function TabBar({ paneId, tabs, tasks }: TabBarProps) {
   return (
     <div
       ref={setBarRef}
-      className={`flex overflow-x-auto border-b border-(--color-border) bg-(--color-bg) shrink-0 relative transition-colors
+      data-scroll-row
+      className={`flex overflow-x-auto overflow-y-hidden border-b border-(--color-border) bg-(--color-bg) shrink-0 relative transition-colors
         ${isBarOver ? 'ring-1 ring-(--color-accent-border) bg-(--color-accent-subtle)' : ''}`}
     >
       <SortableContext items={tabs.map((t) => t.id)} strategy={horizontalListSortingStrategy}>
