@@ -41,7 +41,7 @@ bun run tauri dev
 
 ## Contribution workflow
 
-1. Fork and create a branch from `main`
+1. Fork and create a branch from `main` (maintainers commit to `main` directly)
 2. For behavior changes: check `openspec/specs/<feature>/spec.md` before coding — see [OpenSpec Workflow](/contributing/openspec-workflow)
 3. Make your change with small, atomic commits
 4. Run the full test suite (see [Testing](/contributing/testing))

@@ -32,6 +32,7 @@
     "tauri": "tauri",
     "gen-bindings": "cd src-tauri && cargo test --test bindings",
     "typecheck": "tsc --noEmit",
+    "check": "bun run typecheck && bun run lint && bun run test:unit",
     "test:unit": "vitest run",
     "test:ui": "playwright test",
     "screenshots": "playwright test --config playwright.screenshots.config.ts",

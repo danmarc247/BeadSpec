@@ -129,7 +129,10 @@ Key directories: `src/` (React), `src-tauri/src/` (Rust), `openspec/` (specs + c
 - **State:** TanStack Query (server state) + Zustand (UI state) + Tauri events (cross-window)
 - **IPC:** specta + tauri-specta auto-generate TypeScript bindings from Rust — never hand-write command types
 - **Label parsing:** Split on first colon only (e.g. `openspec:change-id` not `a:b:c`)
-- **Feature branches:** Always open a PR; never push directly to `main`
+- **Trunk only:** Commit small, finished steps straight to `main`. No feature branches and no PRs for our own work; hide unfinished parts instead of keeping them on a branch
+- **Before each push to `main`:** `git pull --rebase`, `bun run check`, the browser test files you touched, and `cargo test` plus bindings when Rust changed. Never force-push `main`
+- **Red `main`:** GitHub runs every check after the push. Fix or revert a failure before anything else
+- **Worktrees:** Parallel agents still use their own worktree, on a detached `origin/main`, and push with `git push origin HEAD:main`
 - **Issue tracking:** All follow-up work goes to Beads (`bd create`) — no ad-hoc TODO comments
 
 ## OpenSpec CLI

@@ -8,6 +8,7 @@ BeadSpec is a Tauri 2.0 desktop application (Rust + React/TypeScript) for managi
 - After edits, run `cargo test` (Rust) or `bun run test:unit` (frontend) or explain why no tests apply.
 - Ask before adding production dependencies or changing public APIs.
 - Prefer small commits and tight diffs.
+- Trunk only: commit finished steps straight to `main`, without feature branches or PRs. Before each push run `git pull --rebase`, `bun run check`, the browser test files you touched, and `cargo test` when Rust changed. If a check fails on `main` afterwards, fix or revert it first. Never force-push `main`.
 - If scope grows, use `openspec-beads-followup` or `openspec-beads-scope-change` — never silently expand a claimed issue.
 
 ## Disk Space: delete build output

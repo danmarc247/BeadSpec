@@ -115,6 +115,8 @@ When contributing externally (i.e., you do not have `bd` workflow set up), you c
 
 ## Making Changes
 
+Maintainers work on `main` directly, in small commits, and run `bun run check` before each push. The steps below are for contributions from a fork.
+
 1. Fork the repository and create a feature branch from `main`.
 2. For behavior changes, check `openspec/specs/<feature>/spec.md` to understand the intended behavior before writing code.
 3. Implement your change. Keep commits small and atomic.
