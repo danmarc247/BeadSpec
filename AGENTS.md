@@ -5,7 +5,7 @@ BeadSpec is a Tauri 2.0 desktop application (Rust + React/TypeScript) for managi
 ## Working Agreements
 
 - Always propose a short plan before editing.
-- After edits, run `cargo test` (Rust) or `bun test` (frontend) or explain why no tests apply.
+- After edits, run `cargo test` (Rust) or `bun run test:unit` (frontend) or explain why no tests apply.
 - Ask before adding production dependencies or changing public APIs.
 - Prefer small commits and tight diffs.
 - If scope grows, use `openspec-beads-followup` or `openspec-beads-scope-change` — never silently expand a claimed issue.
