@@ -14,7 +14,7 @@ describe('accessibility pass contract', () => {
     const tabs = read('src/components/ui/Tabs.tsx')
 
     expect(indexCss).toContain('*:focus-visible')
-    expect(indexCss).toContain('outline: 2px solid var(--color-accent)')
+    expect(indexCss).toContain('outline: 2px solid var(--color-accent-text)')
     expect(indexCss).toContain('outline-offset: 2px')
     for (const source of [button, iconButton, tabs]) {
       expect(source).toContain('focus-visible:ring-2')
