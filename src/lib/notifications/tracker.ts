@@ -1,4 +1,4 @@
-import type { ChangeInfo, ChangeSummariesResponse, ProgressOverview, Task } from '../../bindings'
+import type { ChangeSummariesResponse, ProgressOverview, Task } from '../../bindings'
 import type { FinishedKind, OwnActions } from './ownActions'
 
 /** Closed again this soon after it was reopened counts as the same finish. */
@@ -71,11 +71,6 @@ export function plansFromProgress({ pieces, closed_plans, items_error, plans_err
   return [...plans, ...closed_plans.map((plan): PlanSnapshotEntry => ({ slug: plan.slug, folder: plan.folder, title: plan.name, state: 'closed' }))]
 }
 
-/** This list knows only which plans are archived. */
-export function plansFromChanges(changes: ChangeInfo[]): PlanSnapshotEntry[] {
-  return changes.map(({ slug, name, is_archived }) => ({ slug, folder: name, title: planTitle(slug), state: is_archived ? 'closed' : 'open' }))
-}
-
 const planOf = (task: Task) =>
   task.labels.find(label => label.startsWith(PLAN_LABEL) && label !== PAUSED_LABEL)?.slice(PLAN_LABEL.length) || null
 
@@ -95,7 +90,8 @@ export function createFinishedTracker(project: string, own: OwnActions) {
   const ownFinish = new Map<string, boolean>()
 
   const planLists = new Map<string, Map<string, PlanState>>()
-  const reportedPlans = new Map<string, { state: PlanState; at: number }>()
+  /** Another list may show the same news much later, so it stays known until the plan is open again. */
+  const reportedPlans = new Map<string, { state: PlanState; at: number; reopened: boolean }>()
 
   /** The plans of own closings that no issue snapshot has shown yet. */
   const hasPendingOwnIssue = (slug: string) =>
@@ -180,11 +176,12 @@ export function createFinishedTracker(project: string, own: OwnActions) {
         const before = previous?.get(slug)
         next.set(slug, state)
         const wasOwn = state === 'closed' && own.take(project, 'plan', slug)
+        const reported = reportedPlans.get(slug)
+        if (reported && state === 'open' && before !== undefined && before !== 'open') reported.reopened = true
         if (before === undefined || before === state || before === 'closed' || state === 'open') continue
 
-        const reported = reportedPlans.get(slug)
-        const isRepeat = reported !== undefined && now - reported.at <= FLAP_WINDOW_MS && (reported.state === state || reported.state === 'closed')
-        reportedPlans.set(slug, { state, at: now })
+        const isRepeat = reported !== undefined && (!reported.reopened || now - reported.at <= FLAP_WINDOW_MS) && (reported.state === state || reported.state === 'closed')
+        reportedPlans.set(slug, { state, at: now, reopened: false })
         if (wasOwn || isRepeat) continue
         if (state === 'finished' && (ownFinish.get(slug) || hasPendingOwnIssue(slug))) continue
         items.push({ kind: 'plan', id: slug, title, how: state, plan: null, folder })

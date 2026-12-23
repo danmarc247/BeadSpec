@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChangeSummariesResponse, ChangeSummary, Task } from '../../bindings'
-import { FLAP_WINDOW_MS, createFinishedTracker, plansFromChanges, plansFromSummaries } from './tracker'
+import { FLAP_WINDOW_MS, createFinishedTracker, plansFromSummaries } from './tracker'
 import { createOwnActions } from './ownActions'
 
 const PROJECT = '/projects/harbor'
@@ -193,15 +193,20 @@ describe('plans', () => {
     expect(tracker.observePlans('summaries', summaries(change('tides', 2, 2), change('empty', 0, 0)), T0 + 2).map(item => item.id)).toEqual(['tides'])
   })
 
-  it('reports a plan once when two lists of plans show it, and not when it bounces', () => {
+  it('reports a plan once when two lists show it, however late the second one is, and not when it bounces', () => {
     const { tracker } = setup()
-    const archived = (is_archived: boolean) => plansFromChanges([{ ...change('tides', 0, 0).info, is_archived }])
-    tracker.observePlans('summaries', summaries(change('tides', 1, 2)), T0)
-    tracker.observePlans('changes', archived(false), T0)
-    expect(tracker.observePlans('changes', archived(true), T0 + 1)).toHaveLength(1)
-    expect(tracker.observePlans('summaries', summaries(change('tides', 2, 2, { is_archived: true })), T0 + 2)).toEqual([])
-    tracker.observePlans('changes', archived(false), T0 + 3)
-    expect(tracker.observePlans('changes', archived(true), T0 + 4)).toEqual([])
+    const see = (list: string, done: number, at: number) => tracker.observePlans(list, summaries(change('tides', done, 2)), T0 + at)
+    const later = 2 * FLAP_WINDOW_MS
+    see('summaries', 1, 0)
+    see('progress', 1, 0)
+    expect(see('summaries', 2, 1)).toHaveLength(1)
+    expect(see('summaries', 1, 2)).toEqual([])
+    expect(see('summaries', 2, 3)).toEqual([])
+    // Progress was closed all this time.
+    expect(see('progress', 2, later)).toEqual([])
+    // Open again for long, and finished once more: that is news.
+    see('summaries', 1, later + 1)
+    expect(see('summaries', 2, 2 * later)).toHaveLength(1)
   })
 
   it('leaves out a plan archived in this window', async () => {

@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { listen } from '@tauri-apps/api/event'
 import { useQueryClient } from '@tanstack/react-query'
-import type { ActivityEvent, ChangeInfo, ChangeSummariesResponse, ProgressOverview, TasksResponse } from '../bindings'
+import type { ActivityEvent, ChangeSummariesResponse, ProgressOverview, TasksResponse } from '../bindings'
 import { activityChannel } from '../components/activity-feed/activityCache'
 import { ownActions } from '../lib/notifications/ownActions'
 import {
-  createFinishedTracker, plansFromChanges, plansFromProgress, plansFromSummaries, type FinishedItem, type PlanSnapshotEntry,
+  createFinishedTracker, plansFromProgress, plansFromSummaries, type FinishedItem, type PlanSnapshotEntry,
 } from '../lib/notifications/tracker'
 import type { FinishedNews } from '../components/notifications/finishedMessages'
 import { useLiveModeStore } from '../stores/liveModeStore'
+import { usePlanRefresh } from './usePlanRefresh'
 
 /** Lists of one refresh arrive one after the other. Wait for the rest, so they become one message. */
 export const COLLECT_MS = 500
@@ -21,6 +22,8 @@ interface Options {
   project: string | null
   hasBeads: boolean
   hasPlans: boolean
+  /** Whether news about plans is wanted. Only then is the list of plans kept fresh. */
+  watchPlans: boolean
   onNews: (news: FinishedNews) => void
 }
 
@@ -28,7 +31,6 @@ interface Options {
 function plansIn(queryKey: readonly unknown[], data: unknown): PlanSnapshotEntry[] | null {
   switch (queryKey[0]) {
     case 'openspec-change-summaries': return plansFromSummaries(data as ChangeSummariesResponse)
-    case 'openspec-changes': return plansFromChanges(data as ChangeInfo[])
     // Without plans, this overview guesses them from issue labels.
     case 'progress': return queryKey[3] === true ? plansFromProgress(data as ProgressOverview) : null
     default: return null
@@ -47,14 +49,16 @@ function closerIn(event: ActivityEvent): { id: string; actor: string } | null {
 }
 
 /**
- * While Live Mode is on, reports what was finished in the project. It only looks at lists
- * that arrive in the query cache for the views on screen and never asks for data itself.
+ * While Live Mode is on, reports what was finished in the project. It looks at lists that
+ * arrive in the query cache. Issues are always among them; `usePlanRefresh` adds the plans.
  */
-export function useFinishedWork({ project, hasBeads, hasPlans, onNews }: Options) {
+export function useFinishedWork({ project, hasBeads, hasPlans, watchPlans, onNews }: Options) {
   const client = useQueryClient()
   const live = useLiveModeStore(s => s.enabled)
   const report = useRef(onNews)
   useEffect(() => { report.current = onNews })
+  const plansWatched = hasPlans && watchPlans
+  usePlanRefresh(project, plansWatched)
 
   useEffect(() => {
     if (!live || !project) return
@@ -88,14 +92,17 @@ export function useFinishedWork({ project, hasBeads, hasPlans, onNews }: Options
       const { queryKey, state } = event.query
       if (queryKey[1] !== project) return
       const isIssues = queryKey[0] === 'tasks' && queryKey.length === 2
-      const plans = isIssues || !hasPlans ? null : plansIn(queryKey, state.data)
+      const plans = isIssues || !plansWatched ? null : plansIn(queryKey, state.data)
       if (!(isIssues && hasBeads) && plans === null) return
       // Live Mode rests while hidden. The first list after that is compared with the last one seen.
       if (document.visibilityState === 'hidden') return
 
       const now = Date.now()
-      if (now - lastSeen > PAUSE_MS) catchUpUntil = now + CATCH_UP_MS
-      lastSeen = now
+      // Plans can arrive while Beads cannot be read, and rarely when the project is slow.
+      if (isIssues || !hasBeads) {
+        if (now - lastSeen > PAUSE_MS) catchUpUntil = now + CATCH_UP_MS
+        lastSeen = now
+      }
       const away = now < catchUpUntil
       if (plans) {
         collect(tracker.observePlans(String(queryKey[0]), plans, now), [], away)
@@ -116,5 +123,5 @@ export function useFinishedWork({ project, hasBeads, hasPlans, onNews }: Options
       flush()
       void listener.then(unlisten => unlisten()).catch(() => {})
     }
-  }, [client, project, live, hasBeads, hasPlans])
+  }, [client, project, live, hasBeads, hasPlans, plansWatched])
 }

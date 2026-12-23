@@ -47,18 +47,23 @@ test('bundles a finished plan, and lists every issue for the keyboard', async ({
   await expect(bell(page)).toHaveAccessibleName('Notifications')
 })
 
-test('tells about a plan that is archived while OpenSpec is open', async ({ page, openDemo }) => {
-  await openDemo({ finished: 'history' })
-  await openView(page, 'OpenSpec')
-  await expect(page.getByText('wind-warnings').first()).toBeVisible()
-  await page.evaluate(() => {
-    const plan = window.__DEMO__!.project.changes.find(change => change.name === 'wind-warnings')!
-    plan.is_archived = true
+for (const view of ['All', 'OpenSpec']) {
+  test(`tells about a plan that is archived while ${view} is open`, async ({ page, openDemo }) => {
+    await openDemo({ finished: 'history' })
+    if (view === 'OpenSpec') await openView(page, view)
+    else await expect(issueRow(page, ISSUE.title)).toBeVisible()
+    const loads = () => page.evaluate(() => window.__DEMO__!.calls.filter(call => call.command === 'list_change_summaries').length)
+    // What is there first is not news.
+    await expect.poll(loads, waitForLive).toBeGreaterThan(0)
+    await page.waitForTimeout(500)
+    await page.evaluate(() => {
+      const plan = window.__DEMO__!.project.changes.find(change => change.name === 'wind-warnings')!
+      plan.is_archived = true
+    })
+    await expect(message(page)).toContainText('Wind warnings', { timeout: 30_000 })
+    await expect(message(page)).toContainText('Plan closed')
   })
-  // The first refresh may still have been the baseline.
-  await expect(message(page)).toContainText('Wind warnings', waitForLive)
-  await expect(message(page)).toContainText('Plan closed')
-})
+}
 
 test('says nothing about issues closed in this window', async ({ page, openDemo }) => {
   await openDemo({ finished: 'history' })

@@ -26,7 +26,7 @@ The message says who closed an issue only if the Beads journal is on for the pro
 - Records that Beads and Gas City keep for themselves
 - Plans, if OpenSpec is switched off
 
-BeadSpec compares the lists that Live loads anyway and asks for nothing extra. Issues are always among them. Plans are loaded only while **Progress** or **OpenSpec** is open, so you hear about a plan the next time you open one of those views. For a plan with linked issues, you are told in any view when its last issue is finished.
+You hear about issues and plans in every view. For issues, BeadSpec compares the lists that Live loads anyway. For plans, it also loads the list of OpenSpec changes after a Live refresh: at most once every 15 seconds, less often if your project answers slowly, and not while **Progress** or **OpenSpec** is open, because Live refreshes them already. This stops while Live is off, the window is hidden, OpenSpec is switched off, or messages about plans are off.
 
 ## The bell
 

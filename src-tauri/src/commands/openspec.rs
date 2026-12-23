@@ -1,6 +1,7 @@
 /// Commands for browsing and interacting with OpenSpec change artifacts.
 ///
 /// All paths are resolved relative to the project root stored in `project_path`.
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -380,6 +381,75 @@ printf 'Remote OpenSpec artifact not found\n' >&2
 exit 1
 "#;
 
+/// Counts the tasks of every change with one command: a WSL or SSH project would otherwise
+/// start one process per change. Prints the readable files, each followed by NUL, and then
+/// one line `done total` per file in the same order. The pattern matches [`parse_task_line`].
+const REMOTE_TASK_COUNTS: &str = r#"
+[ ! -L openspec ] && [ ! -L openspec/changes ] || exit 1
+set --
+for root in openspec/changes openspec/changes/archive; do
+    [ ! -L "$root" ] || continue
+    for dir in "$root"/*; do
+        file=$dir/tasks.md
+        [ ! -L "$dir" ] && [ ! -L "$file" ] && [ -f "$file" ] && [ -r "$file" ] || continue
+        set -- "$@" "$file"
+    done
+done
+[ "$#" -gt 0 ] || exit 0
+printf '%s\000' "$@"
+LC_ALL=C exec awk '
+    FNR == 1 { i++; while (i < ARGC && ARGV[i] != FILENAME) i++ }
+    { sub(/\r$/, "") }
+    /^[ \t]*- \[[ xX]\] [0-9]+(\.[0-9]+)+( |$)/ {
+        total[i]++
+        if ($0 !~ /^[ \t]*- \[ \]/) done[i]++
+    }
+    END { for (i = 1; i < ARGC; i++) print done[i] + 0, total[i] + 0 }
+' "$@"
+"#;
+
+/// Task counts by path, such as `openspec/changes/alpha/tasks.md`.
+fn parse_remote_task_counts(output: &str) -> Result<HashMap<String, ChangeProgress>, String> {
+    let invalid = || "Incomplete remote OpenSpec task counts".to_string();
+    if output.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let (files, counts) = output.rsplit_once('\0').ok_or_else(invalid)?;
+    let files: Vec<&str> = files.split('\0').collect();
+    let counts: Vec<ChangeProgress> = counts
+        .lines()
+        .map(|line| {
+            let (done, total) = line.split_once(' ')?;
+            Some(ChangeProgress {
+                done: done.parse().ok()?,
+                total: total.parse().ok()?,
+            })
+        })
+        .collect::<Option<_>>()
+        .ok_or_else(invalid)?;
+    if files.len() != counts.len() {
+        return Err(invalid());
+    }
+    Ok(files.into_iter().map(str::to_owned).zip(counts).collect())
+}
+
+/// The task counts of a WSL or SSH project, or `None` for a local one.
+async fn remote_task_counts(
+    project_path: &str,
+) -> Result<Option<Result<HashMap<String, ChangeProgress>, String>>, String> {
+    let args = ["sh", "-c", REMOTE_TASK_COUNTS];
+    let output = if let Some(remote) = SshWorkspace::parse(project_path)? {
+        remote.text(&args).await
+    } else if let Some(wsl) = WslWorkspace::parse(project_path)? {
+        wsl.text(&args).await
+    } else {
+        return Ok(None);
+    };
+    Ok(Some(
+        output.and_then(|text| parse_remote_task_counts(&text)),
+    ))
+}
+
 fn check_remote_artifact(change: &str, artifact: &str) -> Result<(), String> {
     validate_change_id(change)?;
     let supported = matches!(artifact, "proposal.md" | "design.md" | "tasks.md")
@@ -641,8 +711,11 @@ async fn load_change_summaries(
         None => (0, None, None),
     };
 
-    let is_remote = SshWorkspace::parse(project_path)?.is_some()
-        || WslWorkspace::parse(project_path)?.is_some();
+    let remote_counts = if changes.iter().any(|info| info.has_tasks) {
+        remote_task_counts(project_path).await?
+    } else {
+        None
+    };
     let project_root = Path::new(project_path);
     let active_base = changes_dir(project_path);
     let archive_base = archive_dir(project_path);
@@ -651,22 +724,24 @@ async fn load_change_summaries(
     for info in changes {
         let tasks = if !info.has_tasks {
             TaskProgressState::Missing
-        } else if is_remote {
-            match read_change_artifact(
-                project_path.to_owned(),
-                info.name.clone(),
-                "tasks.md".into(),
-            )
-            .await
-            {
-                Ok(content) => {
-                    let progress = parse_progress(&content);
-                    TaskProgressState::Counted {
-                        done: progress.done,
-                        total: progress.total,
-                    }
-                }
-                Err(error) => TaskProgressState::Unreadable { error },
+        } else if let Some(counts) = &remote_counts {
+            let root = if info.is_archived {
+                "openspec/changes/archive"
+            } else {
+                "openspec/changes"
+            };
+            let path = format!("{root}/{}/tasks.md", info.name);
+            match counts.as_ref().map(|counts| counts.get(&path)) {
+                Ok(Some(progress)) => TaskProgressState::Counted {
+                    done: progress.done,
+                    total: progress.total,
+                },
+                Ok(None) => TaskProgressState::Unreadable {
+                    error: "Failed to read tasks.md".into(),
+                },
+                Err(error) => TaskProgressState::Unreadable {
+                    error: error.clone(),
+                },
             }
         } else {
             let dir = if info.is_archived {
@@ -1490,6 +1565,73 @@ mod tests {
         assert!(read.status.success());
         assert_eq!(read.stdout, b"archived tasks");
         assert!(!run("active-only").status.success());
+    }
+
+    #[test]
+    fn remote_task_counts_need_one_line_per_file() {
+        assert!(parse_remote_task_counts("").unwrap().is_empty());
+        let counts = parse_remote_task_counts("a/tasks.md\0b/tasks.md\x001 2\n0 0\n").unwrap();
+        assert_eq!(
+            (counts["a/tasks.md"].done, counts["a/tasks.md"].total),
+            (1, 2)
+        );
+        assert_eq!(counts["b/tasks.md"].total, 0);
+        for broken in ["a/tasks.md", "a\0b\x001 2\n", "a\x001\n", "a\0x 2\n"] {
+            assert!(parse_remote_task_counts(broken).is_err(), "{broken:?}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn remote_task_script_counts_like_the_local_parser_in_one_run() {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = tmp.path().join("openspec/changes");
+        let texts = [
+            (
+                "alpha",
+                "# Tasks\n- [x] 1.1 Done\n  - [X] 1.2.3 Also\n\t- [ ] 2.1 Open\n",
+            ),
+            ("archive/2026-01-02-alpha", "- [x] 1.1 Done"),
+            ("empty", ""),
+            (
+                "not tasks",
+                "- [ ] no number\n- [ ] 1 one\n- [ ] 1. dot\n* [ ] 1.1 star\n- [x]1.1 x\n",
+            ),
+            (
+                "quote's $(x)=1",
+                "- [ ] 1.1\n- [ ] 1.2x no\n- [x] 1.3 yes - [ ] 1.4\n",
+            ),
+            ("windows", "- [x] 1.1 Done\r\n- [ ] 1.2\r\n"),
+        ];
+        for (name, text) in texts {
+            std::fs::create_dir_all(base.join(name)).unwrap();
+            std::fs::write(base.join(name).join("tasks.md"), text).unwrap();
+        }
+        std::fs::create_dir_all(base.join("linked")).unwrap();
+        std::os::unix::fs::symlink(base.join("alpha/tasks.md"), base.join("linked/tasks.md"))
+            .unwrap();
+        let run = || {
+            let output = std::process::Command::new("sh")
+                .current_dir(tmp.path())
+                .args(["-c", REMOTE_TASK_COUNTS])
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            parse_remote_task_counts(&String::from_utf8(output.stdout).unwrap()).unwrap()
+        };
+        let counts = run();
+        assert_eq!(counts.len(), texts.len());
+        for (name, text) in texts {
+            let expected = parse_progress(text);
+            let actual = &counts[&format!("openspec/changes/{name}/tasks.md")];
+            assert_eq!(
+                (actual.done, actual.total),
+                (expected.done, expected.total),
+                "{name}"
+            );
+        }
+        std::fs::remove_dir_all(&base).unwrap();
+        assert!(run().is_empty());
     }
 
     #[test]

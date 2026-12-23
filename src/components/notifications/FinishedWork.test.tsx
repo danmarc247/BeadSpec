@@ -58,7 +58,9 @@ function Views({ withPlans }: { withPlans: boolean }) {
   return null
 }
 
-async function start({ prefs = {}, withPlans = true, live = true }: { prefs?: Partial<NotificationPrefs>; withPlans?: boolean; live?: boolean } = {}) {
+async function start({ prefs = {}, withPlans = true, live = true, onPlans }: {
+  prefs?: Partial<NotificationPrefs>; withPlans?: boolean; live?: boolean; onPlans?: () => void | Promise<void>
+} = {}) {
   mockBackend({
     stored: { settings: { ...DEFAULT_SETTINGS, notificationPrefs: { ...DEFAULT_SETTINGS.notificationPrefs, ...prefs } } },
     handlers: {
@@ -68,7 +70,7 @@ async function start({ prefs = {}, withPlans = true, live = true }: { prefs?: Pa
         const tasks = structuredClone(issues[String(projectPath)])
         return { tasks, total_count: tasks.length, revision: 1 }
       },
-      list_change_summaries: () => { calls.push('list_change_summaries'); return { revision: 1, beads_error: null, changes: structuredClone(plans) } },
+      list_change_summaries: async () => { calls.push('list_change_summaries'); await onPlans?.(); return { revision: 1, beads_error: null, changes: structuredClone(plans) } },
       change_task_status: args => {
         close(String(args.issueId))
         return { optimistic_id: 'x', output: '' }
@@ -208,17 +210,98 @@ describe('news while Live Mode is on', () => {
     expect(decodeHash(window.location.hash).state).toMatchObject({ view: 'changes', openspec: { change: '2026-12-23-tides' } })
   })
 
-  it('asks the backend for nothing more than Live Mode does', async () => {
-    await start({ prefs: { enabled: false } })
-    for (let i = 0; i < 4; i++) await refresh()
-    const without = calls.length
+})
+
+describe('plans while no view shows them', () => {
+  const planCalls = () => calls.filter(call => call === 'list_change_summaries').length
+
+  it('reports a finished and then an archived plan', async () => {
+    await start({ withPlans: false })
+    await refresh()
+    plans = [plan('wind-warnings', 4, 4), plan('tides', 4, 4)]
+    await pass(21_000)
+    expect(toastText()).toEqual(['Wind warningsPlan finished: all tasks are done'])
+    plans = [plan('wind-warnings', 4, 4), plan('tides', 4, 4, true)]
+    await pass(21_000)
+    expect(history().flatMap(note => note.items.map(item => [item.id, item.how])))
+      .toEqual(expect.arrayContaining([['tides', 'closed'], ['wind-warnings', 'finished']]))
+  })
+
+  it.each([[5_000, 9], [15_000, 9], [30_000, 5]] as const)('with Live at %i ms asks at least %i times in 3 minutes, 15 seconds apart', async (interval, atLeast) => {
+    useLiveModeStore.getState().setIntervalMs(interval)
+    const times: number[] = []
+    await start({ withPlans: false, onPlans: () => { times.push(Date.now()) } })
+    await pass(180_000)
+    expect(times.length).toBeGreaterThanOrEqual(atLeast)
+    for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeGreaterThanOrEqual(15_000)
+  })
+
+  it('asks a slow project less often and never twice at once', async () => {
+    let running = 0
+    let most = 0
+    const times: number[] = []
+    await start({ withPlans: false, onPlans: async () => {
+      times.push(Date.now())
+      most = Math.max(most, ++running)
+      await new Promise(resolve => setTimeout(resolve, 6_000))
+      running--
+    } })
+    await pass(150_000)
+    expect(most).toBe(1)
+    expect(times.length).toBeGreaterThan(1)
+    for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeGreaterThanOrEqual(60_000)
+  })
+
+  it('goes on after an error', async () => {
+    let fails = true
+    await start({ withPlans: false, onPlans: () => { if (fails) throw 'connection refused' } })
+    await pass(30_000)
+    fails = false
+    await pass(21_000)
+    plans = [plan('wind-warnings', 4, 4)]
+    await pass(21_000)
+    expect(toastText()).toEqual(['Wind warningsPlan finished: all tasks are done'])
+  })
+
+  it('does not ask while Live, OpenSpec, or messages about plans are off, or the window is hidden', async () => {
+    const isSilent = async () => {
+      const before = planCalls()
+      await pass(60_000)
+      expect(planCalls()).toBe(before)
+    }
+    await start({ withPlans: false, live: false })
+    await isSilent()
+    await act(async () => useLiveModeStore.getState().setEnabled(true))
+    await refresh()
+    expect(planCalls()).toBe(1)
+    await setVisibility('hidden')
+    await isSilent()
+    await setVisibility('visible')
+    await refresh()
+    expect(planCalls()).toBe(2)
+    await act(async () => useModuleSettingsStore.getState().setEnableOpenSpec(false))
+    await isSilent()
     await cleanUp()
     vi.useFakeTimers()
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    calls = []
-    await start()
-    for (let i = 0; i < 4; i++) { close(['a', 'b', 'c', 'd'][i]); await refresh() }
-    expect(calls).toHaveLength(without)
+    for (const prefs of [{ plans: false }, { enabled: false }]) {
+      await start({ withPlans: false, prefs })
+      await isSilent()
+      await cleanUp()
+      vi.useFakeTimers()
+    }
+  })
+
+  it('leaves it to Live Mode while a view shows the plans', async () => {
+    const count = async (prefs: Partial<NotificationPrefs>) => {
+      client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      calls = []
+      await start({ prefs })
+      await pass(62_000)
+      await cleanUp()
+      vi.useFakeTimers()
+      return calls.length
+    }
+    expect(await count({})).toBe(await count({ enabled: false }))
   })
 })
 

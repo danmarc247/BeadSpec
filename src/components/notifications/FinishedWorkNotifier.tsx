@@ -20,7 +20,7 @@ export function FinishedWorkNotifier() {
     deliver({ ...news, items }, stillOpen, openItem)
   }, [enabled, issues, plans, openItem])
 
-  useFinishedWork({ project, hasBeads: useHasBeads(), hasPlans: useHasPlans(), onNews })
+  useFinishedWork({ project, hasBeads: useHasBeads(), hasPlans: useHasPlans(), watchPlans: enabled && plans, onNews })
   useEffect(() => withdrawMessage, [project])
   return null
 }
