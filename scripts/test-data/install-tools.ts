@@ -21,30 +21,30 @@ const github = (path: string) => `https://github.com/${path}`
 const TOOLS: Tool[] = [
   {
     name: 'bd',
-    version: '1.4.1',
+    version: '1.4.2',
     archives: {
       'linux-x64': {
-        url: github('gastownhall/beads/releases/download/v1.4.1/beads_1.4.1_linux_amd64.tar.gz'),
-        sha256: '52198be6685886f30a0f05d2888f1c5731c500ae3fb48f330f53ddb98a979160',
+        url: github('gastownhall/beads/releases/download/v1.4.2/beads_1.4.2_linux_amd64.tar.gz'),
+        sha256: '14b7d8edd3c45a1799f45bdfdfcf1a57dd85a83ec05432d9bcc8f4eb434d676b',
       },
       'win32-x64': {
-        url: github('gastownhall/beads/releases/download/v1.4.1/beads_1.4.1_windows_amd64.zip'),
-        sha256: '8948e26ecfce22377f80acdb38e0ccba8800edb5b70189dce321c0c31b7f1768',
+        url: github('gastownhall/beads/releases/download/v1.4.2/beads_1.4.2_windows_amd64.zip'),
+        sha256: 'fe4598ffe48559523331ba009cf19eb35b88867e342e9706cce393d519349b6d',
       },
     },
     bin: { 'linux-x64': '.', 'win32-x64': '.' },
   },
   {
     name: 'dolt',
-    version: '2.8.6',
+    version: '2.9.0',
     archives: {
       'linux-x64': {
-        url: github('dolthub/dolt/releases/download/v2.8.6/dolt-linux-amd64.tar.gz'),
-        sha256: '869924ec6a47681cef5d722015cb11e89582909fae6ea5b7403d445eadcd56d8',
+        url: github('dolthub/dolt/releases/download/v2.9.0/dolt-linux-amd64.tar.gz'),
+        sha256: '1d0fe270b6f923f8fdee6b6f1bea3ab1da1bfed0c924e1ea04f30b86b53d96c5',
       },
       'win32-x64': {
-        url: github('dolthub/dolt/releases/download/v2.8.6/dolt-windows-amd64.zip'),
-        sha256: '9d23c09d2a81afbe49b68dbe046f0721c93d013c7acf981a2a62dd68cd4f0480',
+        url: github('dolthub/dolt/releases/download/v2.9.0/dolt-windows-amd64.zip'),
+        sha256: '13e364dd76d8ba5c35990f5308b704daff5eb6705d4bbfdd536c5777f4173f32',
       },
     },
     bin: { 'linux-x64': 'dolt-linux-amd64/bin', 'win32-x64': 'dolt-windows-amd64/bin' },

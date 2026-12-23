@@ -24,7 +24,7 @@ Together: OpenSpec owns **scope** → Beads owns **execution** → Ruflo owns **
 
 | Tool | Verified release | Installation |
 |---|---|---|
-| Beads | [1.4.1](https://github.com/gastownhall/beads/releases/tag/v1.4.1) | `brew install beads` |
+| Beads | [1.4.2](https://github.com/gastownhall/beads/releases/tag/v1.4.2) | `brew install beads` |
 | OpenSpec | [2.4.2](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2) | `npm install -g @fission-ai/openspec@2.4.2` |
 | Gas City (optional) | [1.5.3](https://github.com/gastownhall/gascity/releases/tag/v1.5.3) | Follow the Gas City release instructions |
 | jq | | `brew install jq` |

@@ -25,7 +25,7 @@ All times are relative to `referenceTime` in `project.json` (`2026-01-01T00:00:0
 
 ## Turn it into a project
 
-Tested with bd 1.4.1. `bun run test-data` runs these steps, see `scripts/test-data/create.ts`.
+Tested with bd 1.4.2. `bun run test-data` runs these steps, see `scripts/test-data/create.ts`.
 
 Name the project folder `harbor`. BeadSpec filters issues by the labels `repo:harbor` and `worktree:harbor`, which come from the folder name.
 
