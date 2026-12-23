@@ -86,6 +86,17 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'tools-updates',
+    prepare: async page => {
+      await page.getByRole('button', { name: 'Settings', exact: true }).click()
+      const settings = page.getByRole('dialog')
+      await settings.getByRole('button', { name: 'Tools & Updates', exact: true }).click()
+      await settings.getByRole('button', { name: 'Check for updates' }).click()
+      await expect(settings.getByRole('button', { name: 'Update all…' })).toBeVisible()
+      await expect(settings.getByTestId('app-release')).toContainText('is available')
+    },
+  },
+  {
     name: 'code-changes',
     prepare: async page => {
       await openIssue(page)

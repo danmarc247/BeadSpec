@@ -36,8 +36,9 @@ export function UpdateAll({ report, targetPath, onRunning, onClose }: Props) {
   const refresh = useRefreshTools(targetPath)
 
   useEffect(() => () => {
+    if (!running.current) return
     stopped.current = true
-    if (running.current) void cancelToolAction()
+    void cancelToolAction()
   }, [])
 
   const toggle = (id: string) => setSelected(old => {
