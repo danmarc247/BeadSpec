@@ -311,14 +311,14 @@ describe('useLiveRefresh', () => {
 
   it('does not skip ticks when an unrelated non-project query is fetching', async () => {
     const tasksSpy = vi.fn(async () => ['task-1'])
-    let resolveUnrelated: ((value: string) => void) | null = null
+    const pending: { resolve?: (value: string) => void } = {}
 
     function Observers() {
       useLiveRefresh(PROJECT)
       useQuery({ queryKey: ['tasks', PROJECT], queryFn: tasksSpy })
       useQuery({
         queryKey: ['ruflo-memory'],
-        queryFn: () => new Promise<string>((resolve) => { resolveUnrelated = resolve }),
+        queryFn: () => new Promise<string>((resolve) => { pending.resolve = resolve }),
       })
       return null
     }
@@ -338,7 +338,7 @@ describe('useLiveRefresh', () => {
     })
     expect(tasksSpy).toHaveBeenCalledTimes(3)
 
-    resolveUnrelated?.('done')
+    pending.resolve?.('done')
   })
 
   it('clears isPausedHidden when unmounted while hidden', async () => {
