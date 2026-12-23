@@ -3,7 +3,8 @@ import { useQueries } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { useTasks } from '../../hooks/useTasks'
-import { useActiveProject, useHasBeads } from '../../hooks/useProject'
+import { useActiveProject } from '../../hooks/useProject'
+import { StartHere } from './StartHere'
 import { TabBar } from './TabBar'
 import { TaskDetailPanel } from '../task-detail/TaskDetailPanel'
 import { OpenSpecDocPanel } from './OpenSpecDocPanel'
@@ -12,8 +13,8 @@ import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { isOpenSpecTab, parseDocTabId, type LeafPane as LeafPaneType, type TabId } from '../../utils/paneTree'
 import { useDroppable } from '@dnd-kit/core'
 import { useDragActive } from './WorkspaceDndProvider'
-import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
+import { cn } from '../../lib/cn'
 
 interface LeafPaneProps {
   node: LeafPaneType
@@ -34,13 +35,17 @@ export function LeafPane({ node, isRoot = false }: LeafPaneProps) {
 
   return (
     <div
-      onClick={() => setActivePane(node.id)}
-      className={[
-        'relative h-full flex flex-col overflow-hidden',
-        // 2px accent border on the active pane.
-        isActive ? 'ring-2 ring-inset ring-blue-600/50' : '',
-      ].join(' ')}
+      // Also when keyboard focus moves in, so the next item opens where the user is.
+      onPointerDown={() => setActivePane(node.id)}
+      onFocus={() => setActivePane(node.id)}
+      role="group"
+      aria-label={isRoot ? 'Open items' : isActive ? 'Active pane' : 'Pane'}
+      className="relative h-full flex flex-col overflow-hidden"
     >
+      {/* Only a split needs to say which pane the next item opens in. */}
+      {!isRoot && (
+        <div aria-hidden className={cn('h-0.5 shrink-0', isActive && 'bg-(--color-accent-text)')} />
+      )}
       <EdgeDropZone paneId={node.id} edge="left" />
       <EdgeDropZone paneId={node.id} edge="right" />
       <EdgeDropZone paneId={node.id} edge="top" />
@@ -52,7 +57,7 @@ export function LeafPane({ node, isRoot = false }: LeafPaneProps) {
         {activeTab ? (
           <ActiveTab tab={activeTab} paneId={node.id} />
         ) : (
-          <EmptyPlaceholder paneId={node.id} isRoot={isRoot} />
+          <StartHere paneId={node.id} isRoot={isRoot} />
         )}
       </div>
     </div>
@@ -88,31 +93,11 @@ function EdgeDropZone({ paneId, edge }: { paneId: string; edge: EdgeSide }) {
         posClass[edge],
         isDragging ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none',
         isOver
-          ? 'bg-blue-600/30 border border-blue-400'
-          : 'bg-blue-900/20 border border-dashed border-blue-700/40',
+          ? 'bg-(--color-accent)/30 border border-(--color-accent-text)'
+          : 'bg-(--color-accent)/10 border border-dashed border-(--color-accent-border)',
       ].join(' ')}
     >
-      {isDragging && <Icon name={arrow[edge]} size="sm" className="select-none text-blue-300" />}
-    </div>
-  )
-}
-
-export function EmptyPlaceholder({ paneId, isRoot }: { paneId: string; isRoot: boolean }) {
-  const { closePane } = useWorkspaceStore()
-  const hasBeads = useHasBeads()
-  return (
-    <div className="h-full flex flex-col items-center justify-center gap-3 text-(--color-fg-subtle)">
-      <span className="text-sm">{hasBeads ? 'Select a task to open' : 'Open a document from OpenSpec'}</span>
-      {!isRoot && (
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={(e) => { e.stopPropagation(); closePane(paneId) }}
-          className="border-(--color-border) text-(--color-fg-subtle) hover:text-(--color-fg-muted)"
-        >
-          Close pane
-        </Button>
-      )}
+      {isDragging && <Icon name={arrow[edge]} size="sm" className="select-none text-(--color-accent-text)" />}
     </div>
   )
 }

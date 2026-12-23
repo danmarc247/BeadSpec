@@ -102,8 +102,6 @@ const LEGACY_ALLOW_LIST: Record<string, number> = {
   'src/components/task-list/BulkActionToolbar.tsx': 4,
   'src/components/task-list/TaskList.tsx': 8,
   'src/components/tray/TrayPopover.tsx': 5,
-  'src/components/workspace/LeafPane.tsx': 6,
-  'src/components/workspace/SplitContainer.tsx': 1,
   'src/components/workspace/TabBar.tsx': 3,
   'src/components/workspace/TabContextMenu.tsx': 1,
 }

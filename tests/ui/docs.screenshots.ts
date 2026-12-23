@@ -25,6 +25,12 @@ const openIssue = async (page: Page) => {
 
 const SHOTS: Shot[] = [
   { name: 'task-list', prepare: page => expect(issueRow(page, ISSUE.title)).toBeVisible() },
+  {
+    name: 'start-here',
+    prepare: async page => {
+      await expect(page.getByRole('list', { name: 'Suggestions' }).getByRole('button')).toHaveCount(3)
+    },
+  },
   { name: 'task-detail', prepare: openIssue },
   {
     name: 'task-activity',
@@ -57,7 +63,7 @@ const SHOTS: Shot[] = [
       await openIssue(page)
       await workspaceTabs(page).click({ button: 'right' })
       await page.getByRole('button', { name: 'Split Right' }).click()
-      await page.getByText('Select a task to open').click()
+      await page.getByText('Where do you want to start?').click()
       await issueRow(page, 'Berth reservations v2').click()
       await expect(page.getByRole('tab', { name: 'Dependencies' })).toHaveCount(2)
     },

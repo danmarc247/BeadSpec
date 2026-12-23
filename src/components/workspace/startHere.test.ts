@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest'
+import type { Task } from '../../bindings'
+import { suggest } from './startHere'
+
+const task = (id: string, patch: Partial<Task> = {}): Task => ({
+  id, title: id, status: 'open', priority: 2, task_type: 'task', assignee: null, labels: [], worker_provenance: null,
+  is_system: false, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', ...patch,
+})
+const pick = (tasks: Task[], ready = tasks) => suggest(tasks, ready, 'me').map(({ task: { id }, reason }) => `${reason} ${id}`)
+
+describe('suggestions for an empty pane', () => {
+  it('offers a decision, your own work and the most urgent free work', () => {
+    const tasks = [
+      task('free-low'), task('free-high', { priority: 0 }), task('taken', { priority: 0, assignee: 'maya' }),
+      task('mine', { status: 'in_progress', assignee: 'me' }), task('theirs', { status: 'in_progress', assignee: 'maya' }),
+      task('question', { labels: ['human'] }),
+    ]
+    expect(pick(tasks)).toEqual(['decision question', 'mine mine', 'ready free-high'])
+  })
+
+  it('fills free places with ready work and never names an item twice', () => {
+    const question = task('question', { labels: ['human'], priority: 0 })
+    expect(pick([question, task('a'), task('b'), task('c')])).toEqual(['decision question', 'ready a', 'ready b'])
+  })
+
+  it('leaves out closed and internal items, and what Beads does not call ready', () => {
+    const tasks = [task('done', { status: 'closed', labels: ['human'] }), task('system', { is_system: true, labels: ['human'] }), task('waiting')]
+    expect(pick(tasks, [])).toEqual([])
+  })
+})
