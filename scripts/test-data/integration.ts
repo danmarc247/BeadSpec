@@ -2,7 +2,7 @@
 // and the ignored tests of src-tauri/tests/mcp on them.
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
-import { createTestData, removeTestData, type Backend } from './create.ts'
+import { createTestData, leftoverProcesses, removeTestData, type Backend } from './create.ts'
 import { UserError, findProgram, requireProgram, runCli } from './tools.ts'
 
 const RUST_DIR = resolve(import.meta.dirname, '../../src-tauri')
@@ -25,7 +25,7 @@ function buildTests(): string[] {
   })
 }
 
-await runCli(() => {
+await runCli(async () => {
   const missing = ['bd', 'openspec', 'dolt'].filter(name => !findProgram(name))
   if (missing.length > 0) {
     const message = `These programs are not on the PATH: ${missing.join(', ')}. See docs-site/contributing/testing.md.`
@@ -34,7 +34,8 @@ await runCli(() => {
   }
 
   const programs = buildTests()
-  const failed = BACKENDS.filter(backend => {
+  const failed: string[] = []
+  for (const backend of BACKENDS) {
     console.log(`\nIntegration tests with the ${backend} backend`)
     const { folder, project, env } = createTestData({ backend })
     try {
@@ -44,10 +45,15 @@ await runCli(() => {
         env: { ...env, BEADSPEC_TEST_PROJECT: project, BEADSPEC_TEST_BACKEND: backend },
         stdio: 'inherit',
       }))
-      return results.some(({ status }) => status !== 0)
+      if (results.some(({ status }) => status !== 0)) failed.push(backend)
+      const left = await leftoverProcesses(folder)
+      if (left.length > 0) {
+        console.error(`These programs outlived the tests:\n${left.join('\n')}`)
+        failed.push(`${backend} (programs left behind)`)
+      }
     } finally {
       removeTestData(folder)
     }
-  })
+  }
   if (failed.length > 0) throw new UserError(`Integration tests failed: ${failed.join(', ')}`)
 })

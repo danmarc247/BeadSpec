@@ -32,6 +32,19 @@ export function requireProgram(name: string, url: string): string {
   return findProgram(name) ?? (() => { throw new UserError(`${name} was not found on the PATH. Install it first: ${url}`) })()
 }
 
+/** Running programs with `text` in their command line, as "ID command line". */
+export function processesWith(text: string): string[] {
+  const windows = process.platform === 'win32'
+  const list = 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }'
+  const { stdout, error } = windows
+    ? spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', list], { encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 })
+    : spawnSync('ps', ['-A', '-ww', '-o', 'pid=,args='], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  if (error) throw error
+  const plain = (value: string) => (windows ? value.toLowerCase().replace(/\//g, '\\') : value)
+  return stdout.split('\n').map(line => line.trim())
+    .filter(line => plain(line).includes(plain(text)) && Number.parseInt(line, 10) !== process.pid)
+}
+
 interface RunOptions {
   cwd: string
   env: NodeJS.ProcessEnv
