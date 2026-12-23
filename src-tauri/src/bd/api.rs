@@ -618,6 +618,29 @@ impl BeadsDataSource {
         if self.inner.closed.load(Ordering::Acquire) {
             return Err("Project is disconnected".into());
         }
+        {
+            let mut session = self.inner.session.lock().await;
+            let alive = if let Some(server) = session.as_mut() {
+                server
+                    .child
+                    .try_wait()
+                    .map_err(|e| e.to_string())?
+                    .is_none()
+            } else {
+                false
+            };
+            if alive {
+                if let Some(server) = session.as_ref() {
+                    return Ok(server.base.clone());
+                }
+            }
+        }
+        // Serialize reaping + detached Dolt proxy cleanup with server startup/stop
+        // so an exited session cannot clean up a newly spawned server's `proxy.pid`.
+        let _lifecycle = self.inner.lifecycle.lock().await;
+        if self.inner.closed.load(Ordering::Acquire) {
+            return Err("Project is disconnected".into());
+        }
         let reaped = {
             let mut session = self.inner.session.lock().await;
             let exited = if let Some(server) = session.as_mut() {
@@ -650,7 +673,7 @@ impl BeadsDataSource {
             Some("Restarting the owned Beads HTTP server".into()),
         )
         .await;
-        self.start_server().await?;
+        self.start_server_locked().await?;
         self.inner
             .session
             .lock()
@@ -1555,5 +1578,148 @@ esac
             .expect("port-verified proxy process should terminate after SIGTERM")
             .unwrap();
         assert!(!exited.success());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn base_serializes_proxy_cleanup_before_restarting_server() {
+        use std::os::unix::fs::PermissionsExt;
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let dir = tempfile::tempdir().unwrap();
+        let beads_dir = dir.path().join(".beads");
+        let dolt_dir = beads_dir.join("dolt");
+        std::fs::create_dir_all(&dolt_dir).unwrap();
+
+        let old_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let old_port = old_listener.local_addr().unwrap().port();
+        let mut old_proxy = Command::new("sleep")
+            .arg("60")
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        std::fs::write(
+            dolt_dir.join("proxy.pid"),
+            format!(
+                r#"{{"pid": {}, "port": {old_port}}}"#,
+                old_proxy.id().unwrap()
+            ),
+        )
+        .unwrap();
+
+        let new_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let new_port = new_listener.local_addr().unwrap().port();
+        let mut new_proxy = Command::new("sleep")
+            .arg("60")
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+
+        let http_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let http_port = http_listener.local_addr().unwrap().port();
+        let canonical_beads_dir = beads_dir.canonicalize().unwrap();
+        let beads_json = serde_json::to_string(&canonical_beads_dir).unwrap();
+        let server_task = tokio::spawn(async move {
+            for _ in 0..4 {
+                let Ok((mut stream, _)) = http_listener.accept().await else {
+                    break;
+                };
+                let mut buf = [0u8; 1024];
+                let n = stream.read(&mut buf).await.unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let body = if req.contains("/v0/beads/context") {
+                    format!(
+                        r#"{{"api_version":"v0","bd_version":"1.4.1","project_id":"p1","database":"db","backend":"dolt","dolt_mode":"server","beads_dir":{beads_json},"capabilities":[]}}"#
+                    )
+                } else {
+                    "[]".to_string()
+                };
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                );
+                let _ = stream.write_all(resp.as_bytes()).await;
+            }
+        });
+
+        let fake_bd = dir.path().join("fake-bd.sh");
+        let new_proxy_pid = new_proxy.id().unwrap();
+        let script = format!(
+            "#!/bin/sh\n\
+             printf '{{\"pid\": {new_proxy_pid}, \"port\": {new_port}}}\\n' > '{}/proxy.pid'\n\
+             printf 'bd serve: listening on http://127.0.0.1:{http_port}\\n'\n\
+             sleep 60\n",
+            dolt_dir.display()
+        );
+        std::fs::write(&fake_bd, script).unwrap();
+        std::fs::set_permissions(&fake_bd, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let mut exited_child = Command::new("/bin/sh")
+            .args(["-c", "exit 1"])
+            .spawn()
+            .unwrap();
+        let _ = exited_child.wait().await;
+
+        let project_path = dir.path().to_string_lossy().into_owned();
+        let source = BeadsDataSource {
+            project_path: project_path.clone(),
+            inner: Arc::new(Inner {
+                target: WorkspaceTarget::Local,
+                binary: fake_bd,
+                beads_dir,
+                context: json!({
+                    "project_id": "p1",
+                    "database": "db",
+                    "backend": "dolt",
+                    "dolt_mode": "server",
+                    "beads_dir": canonical_beads_dir
+                }),
+                actor: "test".into(),
+                client: reqwest::Client::builder().no_proxy().build().unwrap(),
+                token: None,
+                cli_gate: workspace_gate(dir.path()),
+                session: Mutex::new(Some(HttpSession {
+                    base: "http://127.0.0.1:1".into(),
+                    child: exited_child,
+                    _tether: None,
+                    capabilities: HashSet::new(),
+                })),
+                lifecycle: Mutex::new(()),
+                enable_gate: Mutex::new(()),
+                http_fallback: AtomicBool::new(false),
+                closed: AtomicBool::new(false),
+                status: RwLock::new(ProjectBackendStatus {
+                    project_path,
+                    read_transport: Transport::Http,
+                    write_transport: Transport::Cli,
+                    live_update_mode: LiveUpdateMode::Reconnecting,
+                    journal_enabled: false,
+                    historical_coverage: HISTORY_COVERAGE.into(),
+                    reason: None,
+                }),
+                store: Default::default(),
+            }),
+        };
+
+        let expected_base = format!("http://127.0.0.1:{http_port}");
+        let (first, second) = tokio::join!(source.base(), source.base());
+        assert_eq!(first.unwrap(), expected_base);
+        assert_eq!(second.unwrap(), expected_base);
+
+        let old_exited = tokio::time::timeout(Duration::from_secs(2), old_proxy.wait())
+            .await
+            .expect("detached proxy from exited server should be terminated")
+            .unwrap();
+        assert!(!old_exited.success());
+        assert!(
+            new_proxy.try_wait().unwrap().is_none(),
+            "restarting server's new proxy must not be killed by stale reap cleanup"
+        );
+
+        source.stop().await;
+        let _ = new_proxy.kill().await;
+        let _ = new_proxy.wait().await;
+        server_task.abort();
     }
 }

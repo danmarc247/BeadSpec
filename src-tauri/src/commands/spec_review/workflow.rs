@@ -103,6 +103,7 @@ const OUTPUT_LIMIT: usize = 64 * 1024 * 1024;
 /// The path from Settings, or the first `openspec` on PATH. npm installs a `.cmd` file on
 /// Windows, which the operating system does not find by its bare name.
 pub(crate) fn find_openspec(configured: &str) -> Option<PathBuf> {
+    let configured = configured.trim();
     if !configured.is_empty() {
         return Some(configured.into()).filter(|path: &PathBuf| path.is_file());
     }
@@ -996,5 +997,18 @@ mod tests {
             std::fs::read_to_string(root.join("openspec/specs/auth/spec.md")).unwrap(),
             after
         );
+    }
+
+    #[test]
+    fn find_openspec_trims_configured_path_and_treats_whitespace_as_unset() {
+        let dir = tempfile::tempdir().unwrap();
+        let custom = dir.path().join("openspec-custom");
+        std::fs::write(&custom, "").unwrap();
+
+        assert_eq!(
+            find_openspec(&format!("  {}  ", custom.display())),
+            Some(custom)
+        );
+        assert_eq!(find_openspec("   "), find_openspec(""));
     }
 }
