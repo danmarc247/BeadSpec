@@ -39,13 +39,13 @@ impl WslDistro {
     pub(crate) fn is_running(&self) -> bool {
         self.state.eq_ignore_ascii_case("running")
     }
+}
 
-    pub(crate) fn is_user_distro(&self) -> bool {
-        !matches!(
-            self.name.to_ascii_lowercase().as_str(),
-            "docker-desktop" | "docker-desktop-data"
-        )
-    }
+pub(crate) fn is_user_distro_name(name: &str) -> bool {
+    !matches!(
+        name.to_ascii_lowercase().as_str(),
+        "docker-desktop" | "docker-desktop-data"
+    )
 }
 
 impl WslWorkspace {
@@ -128,6 +128,19 @@ impl WslWorkspace {
     ) -> Result<ManagedOutput, String> {
         let login_path = resolve_distro_path(&self.distro).await;
         let script = wsl_shell_script(&self.linux_path, env, args, login_path.as_deref())?;
+        self.run_script_bytes(script.as_bytes(), timeout, limit)
+            .await
+    }
+
+    pub(crate) async fn run_via_tempfile(
+        &self,
+        args: &[&str],
+        env: &[(&str, &str)],
+        timeout: Duration,
+        limit: usize,
+    ) -> Result<ManagedOutput, String> {
+        let login_path = resolve_distro_path(&self.distro).await;
+        let script = wsl_capture_stdout_script(&self.linux_path, env, args, login_path.as_deref())?;
         self.run_script_bytes(script.as_bytes(), timeout, limit)
             .await
     }
@@ -340,7 +353,8 @@ fn strip_wsl_host_prefix(raw: &str) -> Option<&str> {
 
 fn validate_distro(distro: &str) -> Result<(), String> {
     if distro.is_empty()
-        || distro.starts_with('-')
+        || !distro.as_bytes()[0].is_ascii_alphanumeric()
+        || distro.ends_with('.')
         || !distro
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
@@ -416,7 +430,11 @@ pub(crate) fn wsl_shell_script(
     login_path: Option<&str>,
 ) -> Result<String, String> {
     let normalized = normalize_linux_path(linux_path)?;
-    if args.is_empty() || args.iter().any(|arg| arg.contains('\0')) {
+    if args.is_empty()
+        || args[0].is_empty()
+        || args[0].starts_with('-')
+        || args.iter().any(|arg| arg.contains('\0'))
+    {
         return Err("Invalid WSL command arguments".into());
     }
     let mut script = String::from("{\n");
@@ -453,6 +471,68 @@ pub(crate) fn wsl_shell_script(
     Ok(script)
 }
 
+/// Build a braced POSIX `/bin/sh` script that captures stdout into a temporary
+/// file inside WSL before streaming it back via `cat`. This avoids 64 KiB pipe
+/// truncation from CLIs (like Node's `gitnexus`) that emit large JSON payloads
+/// with a single `writeSync`.
+pub(crate) fn wsl_capture_stdout_script(
+    linux_path: &str,
+    env: &[(&str, &str)],
+    args: &[&str],
+    login_path: Option<&str>,
+) -> Result<String, String> {
+    let normalized = normalize_linux_path(linux_path)?;
+    if args.is_empty()
+        || args[0].is_empty()
+        || args[0].starts_with('-')
+        || args.iter().any(|arg| arg.contains('\0'))
+    {
+        return Err("Invalid WSL command arguments".into());
+    }
+    let mut script = String::from("{\n");
+    script.push_str(&format!(
+        "cd {} 2>/dev/null || {{ printf 'WSL directory not found: %s\\n' {} >&2; exit {EXIT_MISSING_DIR}; }}\n",
+        quote_posix(&normalized),
+        quote_posix(&normalized),
+    ));
+    match login_path.filter(|path| !path.is_empty() && !path.contains('\0')) {
+        Some(path) => {
+            script.push_str(&format!(
+                "PATH={}:\"{LINUX_FALLBACK_PATH}:$PATH\"\nexport PATH\n",
+                quote_posix(path)
+            ));
+        }
+        None => {
+            script.push_str(&format!(
+                "PATH=\"{LINUX_FALLBACK_PATH}:$PATH\"\nexport PATH\n"
+            ));
+        }
+    }
+    for (key, value) in env {
+        if !is_valid_env_key(key) || value.contains('\0') {
+            return Err(format!("Invalid WSL environment variable '{key}'"));
+        }
+        script.push_str(&format!("{key}={}\nexport {key}\n", quote_posix(value)));
+    }
+    let quoted_args = args
+        .iter()
+        .map(|arg| quote_posix(arg))
+        .collect::<Vec<_>>()
+        .join(" ");
+    script.push_str(
+        "tmp=$(mktemp) || exit 1\n\
+         trap 'rm -f -- \"$tmp\"' EXIT TERM INT\n",
+    );
+    script.push_str(&format!("{quoted_args} </dev/null >\"$tmp\"\n"));
+    script.push_str(
+        "st=$?\n\
+         cat -- \"$tmp\"\n\
+         exit \"$st\"\n\
+         }\n",
+    );
+    Ok(script)
+}
+
 pub(crate) fn wsl_tethered_serve_script(
     linux_path: &str,
     login_path: Option<&str>,
@@ -468,8 +548,14 @@ pub(crate) fn wsl_tethered_serve_script(
     Ok(format!(
         "cd {} 2>/dev/null || {{ printf 'WSL directory not found: %s\\n' {} >&2; exit {EXIT_MISSING_DIR}; }}; \
          {path_line}; BD_NON_INTERACTIVE=1; export BD_NON_INTERACTIVE; \
-         bd serve --addr 127.0.0.1:0 </dev/null & p=$!; \
-         cat >/dev/null; kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true",
+         exec 3<&0; \
+         bd serve --addr 127.0.0.1:0 </dev/null 3<&- & p=$!; \
+         ( trap 'kill \"$c\" 2>/dev/null || true; exit 0' TERM INT; cat <&3 >/dev/null & c=$!; wait \"$c\" 2>/dev/null || true; kill \"$p\" 2>/dev/null || true ) </dev/null >/dev/null 2>&1 & t=$!; \
+         exec 3<&-; \
+         wait \"$p\"; st=$?; \
+         kill \"$t\" 2>/dev/null || true; \
+         wait \"$t\" 2>/dev/null || true; \
+         exit \"$st\"",
         quote_posix(&normalized),
         quote_posix(&normalized),
     ))
@@ -479,14 +565,14 @@ pub(crate) fn wsl_watch_script(linux_path: &str) -> Result<String, String> {
     let normalized = normalize_linux_path(linux_path)?;
     Ok(format!(
         "cd {} 2>/dev/null || exit {EXIT_MISSING_DIR}; \
-         (old=; while :; do \
+         (old=; s=; trap 'kill \"$s\" 2>/dev/null || true; exit 0' TERM INT; while :; do \
            if [ -d openspec/changes ]; then \
              new=$(find openspec/changes -maxdepth 4 \\( -type d -o -name '*.md' \\) -exec stat -c '%n %s %Y %i' {{}} + 2>/dev/null | sort | cksum); \
            else \
              new=missing; \
            fi; \
            if [ -n \"$old\" ] && [ \"$new\" != \"$old\" ]; then printf 'changed\\n'; fi; \
-           old=$new; sleep 2; \
+           old=$new; sleep 2 & s=$!; wait \"$s\" 2>/dev/null || true; \
          done) & p=$!; \
          cat >/dev/null; kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true",
         quote_posix(&normalized),
@@ -515,21 +601,27 @@ pub(crate) fn wsl_atomic_write_script(
     let tmp_path = format!("{relative_path}.tmp");
     Ok(format!(
         "{{\ncd {} 2>/dev/null || {{ printf 'WSL directory not found: %s\\n' {} >&2; exit {EXIT_MISSING_DIR}; }}\n\
-         printf '%s' {} > {} && mv -f {} {}\n}}\n",
+         if printf '%s' {} > {} && mv -f -- {} {}; then :; else rm -f -- {}; exit 1; fi\n}}\n",
         quote_posix(&normalized),
         quote_posix(&normalized),
         quote_posix(content),
         quote_posix(&tmp_path),
         quote_posix(&tmp_path),
         quote_posix(relative_path),
+        quote_posix(&tmp_path),
     ))
 }
 
 /// Decode `wsl.exe` output, handling both UTF-8 (`WSL_UTF8=1`) and legacy UTF-16LE.
 pub(crate) fn decode_wsl_output(bytes: &[u8]) -> String {
     let is_utf16_bom = bytes.starts_with(&[0xFF, 0xFE]);
-    let looks_utf16_le =
-        is_utf16_bom || (bytes.len() >= 2 && bytes.len().is_multiple_of(2) && bytes.contains(&0));
+    let looks_utf16_le = is_utf16_bom
+        || (bytes.len() >= 2 && bytes.len().is_multiple_of(2) && {
+            let units = bytes.len() / 2;
+            let odd_nuls = bytes.iter().skip(1).step_by(2).filter(|&&b| b == 0).count();
+            let even_nuls = bytes.iter().step_by(2).filter(|&&b| b == 0).count();
+            odd_nuls > even_nuls && odd_nuls * 4 >= units
+        });
     if looks_utf16_le {
         let slice = if is_utf16_bom { &bytes[2..] } else { bytes };
         let units: Vec<u16> = slice
@@ -582,7 +674,6 @@ pub(crate) fn parse_distro_list_verbose(text: &str) -> Vec<WslDistro> {
 }
 
 /// Parse `wsl.exe --list --quiet` output.
-#[allow(dead_code)]
 pub(crate) fn parse_distro_list_quiet(text: &str) -> Vec<String> {
     text.lines()
         .map(|line| line.trim_end_matches('\r').trim())
@@ -599,6 +690,29 @@ pub(crate) fn extract_delimited_path(bytes: &[u8]) -> Option<String> {
     let end = rest.iter().position(|b| *b == 0)?;
     let path = std::str::from_utf8(&rest[..end]).ok()?.trim();
     (!path.is_empty()).then(|| path.to_owned())
+}
+
+/// List currently running WSL distributions using locale-independent
+/// `wsl.exe --list --running --quiet`. Returns empty on non-Windows.
+pub(crate) async fn list_running_distros() -> Result<Vec<String>, String> {
+    if !cfg!(windows) {
+        return Ok(Vec::new());
+    }
+    let output = spawn_managed_full(
+        "wsl.exe",
+        &["--list", "--running", "--quiet"],
+        &std::env::temp_dir(),
+        Duration::from_secs(5),
+        &[("WSL_UTF8", "1")],
+        256 * 1024,
+        None,
+    )
+    .await
+    .map_err(|error| format!("Cannot list running WSL distributions: {error}"))?;
+    if output.exit_code != Some(0) {
+        return Err("wsl.exe --list --running --quiet failed".into());
+    }
+    Ok(parse_distro_list_quiet(&decode_wsl_output(&output.stdout)))
 }
 
 /// List installed WSL distributions on Windows. Returns empty on non-Windows.
@@ -738,16 +852,23 @@ pub(crate) async fn discover_wsl_projects() -> Vec<ProjectMeta> {
     if !cfg!(windows) {
         return Vec::new();
     }
-    let Ok(distros) = list_distros().await else {
-        return Vec::new();
+    let running_names = match list_running_distros().await {
+        Ok(names) => names,
+        Err(_) => list_distros()
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .filter(WslDistro::is_running)
+            .map(|d| d.name)
+            .collect(),
     };
     let mut discovered = Vec::new();
-    for distro in distros
+    for distro_name in running_names
         .into_iter()
-        .filter(|d| d.is_running() && d.is_user_distro())
+        .filter(|name| is_user_distro_name(name))
     {
         let root = WslWorkspace {
-            distro: distro.name.clone(),
+            distro: distro_name.clone(),
             linux_path: "/".into(),
         };
         if let Ok(output) = root
@@ -761,7 +882,7 @@ pub(crate) async fn discover_wsl_projects() -> Vec<ProjectMeta> {
         {
             if output.exit_code == Some(0) {
                 let text = String::from_utf8_lossy(&output.stdout);
-                discovered.extend(parse_wsl_discovered_projects(&distro.name, &text));
+                discovered.extend(parse_wsl_discovered_projects(&distro_name, &text));
             }
         }
     }
@@ -865,7 +986,15 @@ mod tests {
             r"\\?\UNC\wsl.localhost",
             "wsl://",
             r"\\wsl.localhost\-evil\home\alice",
+            r"\\wsl.localhost\.\home\alice",
+            r"\\wsl.localhost\..\home\alice",
+            r"\\wsl.localhost\...\home\alice",
+            r"\\wsl.localhost\.hidden\home\alice",
+            r"\\wsl.localhost\Ubuntu.\home\alice",
             r"\\wsl.localhost\Ubuntu;id\home\alice",
+            r"\\wsl.localhost\Ubuntu$(id)\home\alice",
+            r"\\wsl.localhost\Ubuntu`id`\home\alice",
+            r"\\wsl.localhost\Ubuntu bad\home\alice",
             r"\\wsl.localhost\Ubuntu\home\..\etc\passwd",
             r"\\wsl.localhost\Ubuntu\home\.\alice",
             "\\\\wsl.localhost\\Ubuntu\\home\\bad\nline",
@@ -898,6 +1027,10 @@ mod tests {
 
         let utf8_bom = b"\xEF\xBB\xBFUbuntu\r\n";
         assert_eq!(decode_wsl_output(utf8_bom), "Ubuntu\r\n");
+
+        // Even-length UTF-8 containing an embedded NUL must not be misdecoded as UTF-16LE.
+        let utf8_with_nul = b"error: bad\0arg\0!";
+        assert_eq!(decode_wsl_output(utf8_with_nul), "error: bad\0arg\0!");
     }
 
     #[test]
@@ -913,16 +1046,16 @@ mod tests {
         assert_eq!(distros[0].name, "Ubuntu");
         assert!(distros[0].is_default);
         assert!(distros[0].is_running());
-        assert!(distros[0].is_user_distro());
+        assert!(is_user_distro_name(&distros[0].name));
         assert_eq!(distros[0].version, 2);
 
         assert_eq!(distros[1].name, "Debian");
         assert!(!distros[1].is_default);
         assert!(!distros[1].is_running());
-        assert!(distros[1].is_user_distro());
+        assert!(is_user_distro_name(&distros[1].name));
 
-        assert!(!distros[2].is_user_distro());
-        assert!(!distros[3].is_user_distro());
+        assert!(!is_user_distro_name(&distros[2].name));
+        assert!(!is_user_distro_name(&distros[3].name));
 
         let quiet = parse_distro_list_quiet("Ubuntu\r\ndocker-desktop\r\n");
         assert_eq!(quiet, vec!["Ubuntu", "docker-desktop"]);
@@ -964,10 +1097,12 @@ mod tests {
         assert!(script.contains("NOTE='it'\\''s $(id)'"));
         assert!(script.contains("exec 'bd' 'create' '--title' 'a; rm -rf /' </dev/null"));
 
-        // Invalid env keys and NUL bytes must be rejected.
+        // Invalid env keys, leading-dash program names, and NUL bytes must be rejected.
         assert!(wsl_shell_script("/home/alice", &[("BAD=KEY", "1")], &["bd"], None).is_err());
         assert!(wsl_shell_script("/home/alice", &[("1BAD", "1")], &["bd"], None).is_err());
         assert!(wsl_shell_script("/home/alice", &[], &[], None).is_err());
+        assert!(wsl_shell_script("/home/alice", &[], &[""], None).is_err());
+        assert!(wsl_shell_script("/home/alice", &[], &["-c", "id"], None).is_err());
 
         let serve_script = wsl_tethered_serve_script(
             "/home/alice/my repo",
@@ -975,8 +1110,9 @@ mod tests {
         )
         .unwrap();
         assert!(serve_script.contains("cd '/home/alice/my repo'"));
-        assert!(serve_script.contains("bd serve --addr 127.0.0.1:0 </dev/null &"));
-        assert!(serve_script.contains("cat >/dev/null; kill \"$p\""));
+        assert!(serve_script.contains("bd serve --addr 127.0.0.1:0 </dev/null 3<&- &"));
+        assert!(serve_script.contains("cat <&3 >/dev/null"));
+        assert!(serve_script.contains("kill \"$p\""));
 
         let watch_script = wsl_watch_script("/home/alice/my repo").unwrap();
         assert!(watch_script.contains("cd '/home/alice/my repo'"));
@@ -1132,6 +1268,216 @@ mod tests {
                 .path()
                 .join("openspec/changes/demo/tasks.md.tmp")
                 .exists());
+
+            // Leading dash in relative path must not be parsed as a flag by `mv`.
+            let dash_script =
+                wsl_atomic_write_script(tmp.path().to_str().unwrap(), "-dash.md", "ok\n").unwrap();
+            let dash_out = std::process::Command::new("/bin/sh")
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::piped())
+                .spawn()
+                .and_then(|mut child| {
+                    use std::io::Write;
+                    child
+                        .stdin
+                        .take()
+                        .unwrap()
+                        .write_all(dash_script.as_bytes())
+                        .unwrap();
+                    child.wait_with_output()
+                })
+                .unwrap();
+            assert!(
+                dash_out.status.success(),
+                "stderr={}",
+                String::from_utf8_lossy(&dash_out.stderr)
+            );
+            assert_eq!(
+                std::fs::read_to_string(tmp.path().join("-dash.md")).unwrap(),
+                "ok\n"
+            );
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn tethered_serve_script_exits_fast_when_bd_fails_even_while_stdin_is_open() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bin = tmp.path().join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        let fake_bd = bin.join("bd");
+        std::fs::write(&fake_bd, "#!/bin/sh\necho 'bd boom' >&2\nexit 17\n").unwrap();
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&fake_bd, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let script =
+            wsl_tethered_serve_script(tmp.path().to_str().unwrap(), Some(bin.to_str().unwrap()))
+                .unwrap();
+        let mut child = std::process::Command::new("/bin/sh")
+            .args(["-c", &script])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        // Keep stdin open to simulate start_server_locked waiting for `bd serve: listening on ...`
+        let _keep_stdin_open = child.stdin.take().unwrap();
+        let start = std::time::Instant::now();
+        let status = loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                break Some(status);
+            }
+            if start.elapsed() > Duration::from_secs(2) {
+                let _ = child.kill();
+                let _ = child.wait();
+                break None;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        assert!(
+            status.is_some(),
+            "tethered serve script hung waiting for stdin EOF after bd exited immediately"
+        );
+        assert_eq!(status.unwrap().code(), Some(17));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn tethered_serve_script_stops_child_cleanly_on_stdin_eof() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bin = tmp.path().join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        let fake_bd = bin.join("bd");
+        let pid_file = tmp.path().join("bd.pid");
+        std::fs::write(
+            &fake_bd,
+            format!(
+                "#!/bin/sh\necho $$ > '{}'\necho 'bd serve: listening on http://127.0.0.1:41234'\nexec sleep 60\n",
+                pid_file.display()
+            ),
+        )
+        .unwrap();
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&fake_bd, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let script =
+            wsl_tethered_serve_script(tmp.path().to_str().unwrap(), Some(bin.to_str().unwrap()))
+                .unwrap();
+        let mut child = std::process::Command::new("/bin/sh")
+            .args(["-c", &script])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let tether = child.stdin.take().unwrap();
+        let stdout = child.stdout.take().unwrap();
+        let mut line = String::new();
+        {
+            use std::io::BufRead;
+            std::io::BufReader::new(stdout)
+                .read_line(&mut line)
+                .unwrap();
+        }
+        assert!(line.contains("bd serve: listening on"), "line={line:?}");
+        let bd_pid: i32 = std::fs::read_to_string(&pid_file)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+
+        // Drop tether (stdin EOF): wrapper must terminate bd_pid and exit cleanly.
+        drop(tether);
+        let start = std::time::Instant::now();
+        let exited = loop {
+            if child.try_wait().unwrap().is_some() {
+                break true;
+            }
+            if start.elapsed() > Duration::from_secs(3) {
+                let _ = child.kill();
+                let _ = child.wait();
+                break false;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        assert!(
+            exited,
+            "tethered serve wrapper did not exit after stdin EOF"
+        );
+        // Verify bd process is actually gone (no orphan!).
+        let alive = unsafe { libc::kill(bd_pid, 0) } == 0;
+        assert!(
+            !alive,
+            "bd process {bd_pid} was left orphaned after tether closed"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn capture_stdout_script_preserves_large_output_and_exit_code() {
+        let tmp = tempfile::tempdir().unwrap();
+        let script = wsl_capture_stdout_script(
+            tmp.path().to_str().unwrap(),
+            &[("TEST_ENV", "ok")],
+            &[
+                "/bin/sh",
+                "-c",
+                "head -c 200000 /dev/zero; echo err >&2; exit 7",
+            ],
+            None,
+        )
+        .unwrap();
+        let out = std::process::Command::new("/bin/sh")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .and_then(|mut child| {
+                use std::io::Write;
+                child
+                    .stdin
+                    .take()
+                    .unwrap()
+                    .write_all(script.as_bytes())
+                    .unwrap();
+                child.wait_with_output()
+            })
+            .unwrap();
+        assert_eq!(out.status.code(), Some(7));
+        assert_eq!(out.stdout.len(), 200_000);
+        assert_eq!(String::from_utf8_lossy(&out.stderr), "err\n");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn watch_script_exits_promptly_on_stdin_eof() {
+        let tmp = tempfile::tempdir().unwrap();
+        let script = wsl_watch_script(tmp.path().to_str().unwrap()).unwrap();
+        let mut child = std::process::Command::new("/bin/sh")
+            .args(["-c", &script])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let tether = child.stdin.take().unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        drop(tether);
+        let start = std::time::Instant::now();
+        let exited = loop {
+            if child.try_wait().unwrap().is_some() {
+                break true;
+            }
+            if start.elapsed() > Duration::from_secs(2) {
+                let _ = child.kill();
+                let _ = child.wait();
+                break false;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        assert!(exited, "watch script did not exit promptly after stdin EOF");
     }
 }

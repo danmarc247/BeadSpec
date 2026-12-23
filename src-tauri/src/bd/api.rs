@@ -946,28 +946,35 @@ impl BeadsDataSource {
         if self.inner.session.lock().await.is_some() {
             return Ok(());
         }
-        tokio::time::timeout(Duration::from_secs(30), async {
-            let (mut child, tether) = match &self.inner.target {
-                WorkspaceTarget::Wsl(wsl) => {
-                    let (child, tether) = wsl.spawn_tethered_bd_serve().await?;
-                    (child, Some(tether))
-                }
-                _ => {
-                    let mut command = Command::new(&self.inner.binary);
-                    apply_no_window(&mut command);
-                    let child = command
-                        .current_dir(&self.project_path)
-                        .args(["-C", &self.project_path, "serve", "--addr", "127.0.0.1:0"])
-                        .env("BD_NON_INTERACTIVE", "1")
-                        .stdin(Stdio::null())
-                        .stdout(Stdio::piped())
-                        .stderr(Stdio::piped())
-                        .kill_on_drop(true)
-                        .spawn()
-                        .map_err(|e| format!("Cannot start Beads HTTP server: {e}"))?;
-                    (child, None)
-                }
-            };
+        let (mut child, tether) = match &self.inner.target {
+            WorkspaceTarget::Wsl(wsl) => {
+                let (child, tether) = wsl.spawn_tethered_bd_serve().await?;
+                (child, Some(tether))
+            }
+            _ => {
+                let mut command = Command::new(&self.inner.binary);
+                apply_no_window(&mut command);
+                let child = command
+                    .current_dir(&self.project_path)
+                    .args(["-C", &self.project_path, "serve", "--addr", "127.0.0.1:0"])
+                    .env("BD_NON_INTERACTIVE", "1")
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .kill_on_drop(true)
+                    .spawn()
+                    .map_err(|e| format!("Cannot start Beads HTTP server: {e}"))?;
+                (child, None)
+            }
+        };
+        // Give WSL startup a tighter budget than connect()'s 30s timeout so that
+        // disabled WSL localhost forwarding falls back cleanly to WSL CLI mode.
+        let startup_timeout = if self.inner.target.is_wsl() {
+            Duration::from_secs(12)
+        } else {
+            Duration::from_secs(30)
+        };
+        let ready = tokio::time::timeout(startup_timeout, async {
             let stderr = child.stderr.take().expect("stderr piped");
             let diagnostics = Arc::new(Mutex::new(String::new()));
             let diagnostic_copy = diagnostics.clone();
@@ -1047,13 +1054,7 @@ impl BeadsDataSource {
                                 if self.inner.closed.load(Ordering::Acquire) {
                                     return Err("Project is disconnected".into());
                                 }
-                                *self.inner.session.lock().await = Some(HttpSession {
-                                    base,
-                                    child,
-                                    _tether: tether,
-                                    capabilities,
-                                });
-                                return Ok(());
+                                return Ok((base, capabilities));
                             }
                             "Beads data readiness check failed".to_string()
                         }
@@ -1067,8 +1068,29 @@ impl BeadsDataSource {
                 }
             }
         })
-        .await
-        .map_err(|_| "Beads HTTP server did not become ready within 30 seconds".to_string())?
+        .await;
+        match ready {
+            Ok(Ok((base, capabilities))) => {
+                *self.inner.session.lock().await = Some(HttpSession {
+                    base,
+                    child,
+                    _tether: tether,
+                    capabilities,
+                });
+                Ok(())
+            }
+            Ok(Err(error)) => {
+                shutdown_server_child(child, tether).await;
+                Err(error)
+            }
+            Err(_) => {
+                shutdown_server_child(child, tether).await;
+                Err(format!(
+                    "Beads HTTP server did not become ready within {} seconds",
+                    startup_timeout.as_secs()
+                ))
+            }
+        }
     }
     pub async fn stop(&self) {
         self.inner.closed.store(true, Ordering::Release);
@@ -1077,10 +1099,7 @@ impl BeadsDataSource {
     }
     async fn stop_server_locked(&self) {
         if let Some(mut session) = self.inner.session.lock().await.take() {
-            // Drop stdin tether first so WSL `bd serve` receives EOF and shuts down gracefully.
-            drop(session._tether.take());
-            let _ = session.child.kill().await;
-            let _ = session.child.wait().await;
+            shutdown_server_child(session.child, session._tether.take()).await;
         }
     }
     pub async fn enable_journal(&self) -> Result<ProjectBackendStatus, String> {
@@ -1117,6 +1136,24 @@ impl BeadsDataSource {
         };
         Ok(status.clone())
     }
+}
+
+/// Shut down an owned `bd serve` child process.
+/// When a stdin tether is present (WSL), close stdin first and allow a brief
+/// grace window so the Linux wrapper receives EOF and terminates `bd serve`
+/// cleanly before we fall back to forceful termination.
+async fn shutdown_server_child(mut child: Child, tether: Option<tokio::process::ChildStdin>) {
+    if let Some(tether) = tether {
+        drop(tether);
+        if tokio::time::timeout(Duration::from_secs(3), child.wait())
+            .await
+            .is_ok()
+        {
+            return;
+        }
+    }
+    let _ = child.kill().await;
+    let _ = child.wait().await;
 }
 
 pub(crate) fn encode_segment(segment: &str) -> String {
@@ -1326,5 +1363,29 @@ esac
     #[test]
     fn encodes_issue_id_as_one_path_segment() {
         assert_eq!(encode_segment("a/b?x"), "a%2Fb%3Fx");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn shutdown_server_child_waits_for_tethered_eof_cleanup_before_killing() {
+        let dir = tempfile::tempdir().unwrap();
+        let marker = dir.path().join("cleaned-up");
+        let mut child = Command::new("/bin/sh")
+            .args([
+                "-c",
+                &format!("cat >/dev/null; sleep 0.05; touch '{}'", marker.display()),
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        let tether = child.stdin.take();
+        shutdown_server_child(child, tether).await;
+        assert!(
+            marker.exists(),
+            "tethered child was killed before stdin EOF cleanup could finish"
+        );
     }
 }

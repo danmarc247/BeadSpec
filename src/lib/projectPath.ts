@@ -15,6 +15,8 @@ export interface ParsedWslPath {
   linuxPath: string
 }
 
+const VALID_WSL_DISTRO = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+
 /**
  * Parse a WSL UNC path (`\\wsl.localhost\<distro>\...`, `\\wsl$\<distro>\...`,
  * forward-slash or `\\?\UNC\` variants) or `wsl://<distro>/...` URI.
@@ -29,7 +31,7 @@ export function parseWslPath(raw: string): ParsedWslPath | null {
 
   const sepIdx = remainder.search(/[\\/]/)
   const distro = sepIdx === -1 ? remainder : remainder.slice(0, sepIdx)
-  if (!distro || distro.startsWith('-')) return null
+  if (!VALID_WSL_DISTRO.test(distro) || distro.endsWith('.')) return null
 
   const rest = sepIdx === -1 ? '' : remainder.slice(sepIdx + 1).replace(/\\/g, '/')
   const parts = rest.split('/').filter(Boolean)

@@ -87,9 +87,21 @@ impl OpenSpecWatcher {
                         }
                     }
                     // Closing stdin tells the WSL watcher loop to kill its child and exit.
+                    // Wait briefly for clean Linux teardown before force-killing wsl.exe.
                     drop(tether);
-                    let _ = child.kill();
-                    let _ = child.wait();
+                    let deadline = std::time::Instant::now() + Duration::from_secs(2);
+                    let mut exited = false;
+                    while std::time::Instant::now() < deadline {
+                        if matches!(child.try_wait(), Ok(Some(_)) | Err(_)) {
+                            exited = true;
+                            break;
+                        }
+                        std::thread::sleep(Duration::from_millis(50));
+                    }
+                    if !exited {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                    }
                     let _ = reader.join();
                     if running_watch.load(Ordering::SeqCst) {
                         std::thread::sleep(Duration::from_secs(3));

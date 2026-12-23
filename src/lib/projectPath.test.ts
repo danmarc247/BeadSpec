@@ -47,6 +47,10 @@ describe('projectPath helpers', () => {
     expect(parseWslPath('ssh://box/srv/harbor')).toBeNull()
     expect(parseWslPath('\\\\fileserver\\share\\harbor')).toBeNull()
     expect(parseWslPath('\\\\wsl.localhost')).toBeNull()
+    expect(parseWslPath('\\\\wsl.localhost\\..\\etc\\passwd')).toBeNull()
+    expect(parseWslPath('\\\\wsl.localhost\\.\\home\\alice')).toBeNull()
+    expect(parseWslPath('\\\\wsl.localhost\\Ubuntu;id\\home\\alice')).toBeNull()
+    expect(parseWslPath('\\\\wsl.localhost\\Ubuntu.\\home\\alice')).toBeNull()
 
     expect(isWslProject('C:\\Users\\alice\\harbor')).toBe(false)
     expect(isSshProject('ssh://box/srv/harbor')).toBe(true)

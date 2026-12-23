@@ -92,7 +92,7 @@ pub(super) async fn run_for_repo(
         command.push(bin_str.as_ref());
         command.extend_from_slice(args);
         let out = wsl
-            .run_with_options(
+            .run_via_tempfile(
                 &command,
                 &[("GITNEXUS_NO_UPDATE_NOTIFIER", "1")],
                 limit,
