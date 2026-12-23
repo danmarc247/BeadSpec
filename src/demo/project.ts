@@ -273,7 +273,7 @@ export class DemoProject {
   /** Ticked tasks whose issue is not closed. The app links them by number and ID; here the titles are enough. */
   planDifferences(change: string): TaskDifference[] {
     const issues = this.labelled(`openspec:${change}`)
-    return this.document(change, 'tasks.md').split('\n').flatMap((text, i) => {
+    return this.document(change, 'tasks.md').split(/\r?\n/).flatMap((text, i) => {
       const [, task, title] = /^- \[x\] ([\d.]+ (.+))$/i.exec(text) ?? []
       const open = issues.filter(issue => issue.title === title && issue.status !== 'closed')
       return open.length > 0
