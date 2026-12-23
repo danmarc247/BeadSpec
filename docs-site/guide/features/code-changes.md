@@ -33,7 +33,7 @@ If `gh` is missing, signed out or offline, the tab says so and still shows the c
 
 BeadSpec uses the repository of the `origin` remote. If it is a fork, the tab says so and does not show pull requests of the original repository.
 
-BeadSpec asks GitHub only when you open the tab. It sends only what it searches for to the GitHub host of your own remote: issue IDs, change names, branch names and commit hashes.
+BeadSpec asks GitHub only when you open the tab. It sends only what it searches for to the GitHub host of your own remote: issue IDs, change names, branch names, commit hashes and the external reference of the issue. An external reference to a commit or to a pull request of another repository is not sent.
 
 ## Read a change
 
