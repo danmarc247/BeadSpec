@@ -59,7 +59,7 @@ describe('isolation', () => {
   it('starts hidden, muted, and without the usual shortcut', () => {
     const files = appDataFiles({ theme: 'light' })
     expect(files['.window-state.json'].main.visible).toBe(false)
-    expect(files['settings.json'].settings).toMatchObject({ theme: 'light', notificationPrefs: { globalMute: true } })
+    expect(files['settings.json'].settings).toMatchObject({ theme: 'light', notificationPrefs: { enabled: false } })
     expect(files['settings.json'].settings.quickCaptureShortcut).toMatch(/F24$/)
     expect(files['app.json']).toEqual({})
     expect(appDataFiles({ theme: 'dark', project: 'C:\\p' })['app.json']).toEqual({ 'last-active-project': 'C:\\p' })

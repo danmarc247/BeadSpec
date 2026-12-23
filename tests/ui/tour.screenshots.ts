@@ -34,12 +34,6 @@ const needs = async (page: Page, part: Locator, name: string) => {
   test.skip(!exists, `${name} is not part of this version yet`)
 }
 
-/** Reloads with an option that only versions with this feature know. */
-const reopenWith = async (page: Page, option: string) => {
-  await page.goto(`${page.url()}&${option}`)
-  await expect(mainNav(page)).toBeVisible()
-}
-
 const dialog = (page: Page) => page.getByRole('dialog')
 
 const selectTwo = async (page: Page) => {
@@ -753,12 +747,10 @@ const DIALOGS: Stop[] = [
   },
   {
     name: 'notifications',
+    query: { finished: 'history' },
     prepare: async page => {
-      const bell = page.getByRole('button', { name: /^Notifications/ })
-      await needs(page, bell, 'The notification bell')
-      await reopenWith(page, 'finished=history')
       await openIssue(page)
-      await bell.click()
+      await page.getByRole('button', { name: /^Notifications/ }).click()
       await page.getByRole('button', { name: /^3 issues finished/ }).click()
       await expect(page.getByRole('list', { name: /^3 issues finished/ })).toBeVisible()
     },

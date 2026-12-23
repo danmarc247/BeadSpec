@@ -12,6 +12,7 @@ import { TaskListPanel } from '../task-list/TaskListPanel'
 import { BdHealthPanel } from '../health/BdHealthPanel'
 import { FormulasBrowser } from '../bd-formulas/FormulasBrowser'
 import { BdHumanQueueChip } from '../notifications/BdHumanQueue'
+import { NotificationBell } from '../notifications/NotificationBell'
 import { OpenSpecView } from '../openspec/OpenSpecView'
 import { ActivityFeed } from '../activity-feed/ActivityFeed'
 import { ProcessBrowser } from '../process-browser/ProcessBrowser'
@@ -146,7 +147,7 @@ function TopBar() {
 
   return (
     <div className="flex-shrink-0 border-b border-(--color-border)/80 bg-(--color-bg)">
-      <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2">
+      <div className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1.5 px-4 py-2">
         {/* Brand + project */}
         <div className="flex min-w-0 items-center gap-3 flex-shrink-0">
           <div className="flex items-center gap-2">
@@ -166,13 +167,16 @@ function TopBar() {
         </div>
 
         {/* Human queue chip + live mode + refresh + settings */}
-        <div className="flex flex-shrink-0 flex-wrap items-center gap-2 max-w-full">
+        <div className="ml-auto flex flex-shrink-0 flex-wrap items-center gap-1 max-w-full">
           {hasBeads && <BdHumanQueueChip />}
           {showGitnexusBadge && <GitnexusBadge />}
           <LiveModeToggle />
-          <RefreshButton />
-          <HelpButton />
-          <SettingsButton />
+          <div className="flex items-center">
+            <NotificationBell />
+            <RefreshButton />
+            <HelpButton />
+            <SettingsButton />
+          </div>
         </div>
       </div>
       <div className="border-t border-(--color-border) px-4 py-1.5">

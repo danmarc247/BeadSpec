@@ -56,6 +56,7 @@ export default defineConfig({
           { text: 'Issue Trackers', link: '/guide/features/issue-trackers' },
           { text: 'OpenSpec Browser', link: '/guide/features/openspec-browser' },
           { text: 'Ruflo Memory', link: '/guide/features/ruflo-memory' },
+          { text: 'Coding Agents', link: '/guide/coding-agents' },
           { text: 'MCP Server', link: '/guide/mcp-server' },
         ],
       },

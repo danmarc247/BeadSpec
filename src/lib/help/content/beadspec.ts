@@ -134,8 +134,45 @@ It needs a token that may read issues. BeadSpec keeps the token in memory until 
       title: 'Live mode',
       text: 'With Live mode on, BeadSpec looks for changes by itself, so you do not have to press Refresh. You choose how often in the small menu next to the switch. It pauses while the window is hidden and catches up when you come back.',
       keywords: ['refresh', 'auto', 'automatic', 'update', 'sync', 'interval'],
-      related: ['beadspec.not-updating'],
+      related: ['beadspec.not-updating', 'beadspec.notifications'],
       shortcuts: ['refresh'],
+    },
+    {
+      id: 'beadspec.notifications',
+      kind: 'explain',
+      title: 'Messages about finished work',
+      text: `While Live mode is on, a short message tells you when other people or agents finish an issue or a plan. Several at once become one message. What you close yourself in this window is not reported.
+
+The bell at the top keeps the list. Its number counts new messages, and closing the list marks them as read. If the bell is crossed out, Live mode or the messages are switched off. Open it to see which.
+
+Choose in Settings > Notifications whether you hear about issues, plans or nothing. Messages appear only inside BeadSpec.`,
+      keywords: ['notification', 'bell', 'toast', 'alert', 'finished', 'closed', 'done', 'mute', 'silent', 'crossed out', 'unread'],
+      related: ['beadspec.live', 'beadspec.activity', 'beadspec.answer-decision'],
+      shortcuts: ['settings'],
+      source: { label: 'Notifications', url: `${GUIDE}/features/notifications` },
+    },
+    {
+      id: 'beadspec.coding-agents',
+      kind: 'task',
+      title: 'Let a coding agent use BeadSpec',
+      text: {
+        manager: `Your team's coding agents can read the issues and plans you see here, and update them.
+
+1. Open Settings > Coding agents.
+2. Choose **Install** next to an agent.
+3. Read the change, and agree to it.
+
+An agent cannot decide for you: it is told to leave your decisions to you.`,
+        developer: `Settings > Coding agents sets up Claude Code, Codex, OpenCode, Antigravity and Pi. Each gets a skill and the MCP server \`beadspec-mcp\`, for your whole user account.
+
+You see the exact change first. What you wrote or edited yourself stays, unless you choose to replace it. **Remove** takes out only what BeadSpec wrote.
+
+An agent that you start with another settings folder needs a setup of its own.`,
+      },
+      keywords: ['claude code', 'codex', 'opencode', 'antigravity', 'pi', 'mcp', 'skill', 'agent', 't3 code', 'paseo', 'set up'],
+      related: ['beadspec.modules'],
+      shortcuts: ['settings'],
+      source: { label: 'Coding agents', url: `${GUIDE}/coding-agents` },
     },
     {
       id: 'beadspec.modules',

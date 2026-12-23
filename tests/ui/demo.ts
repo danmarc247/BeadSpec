@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { expect, test as base, type Page } from '@playwright/test'
+import { expect, test as base, type Locator, type Page } from '@playwright/test'
 
 export type DemoQuery = Record<string, string | number>
 
@@ -62,3 +62,54 @@ export const openTab = (page: Page, name: string) => page.getByRole('tab', { nam
 /** Tabs of the workspace, as opposed to the tabs inside an open issue. */
 export const workspaceTabs = (page: Page) =>
   page.getByRole('tab').filter({ has: page.getByRole('button', { name: 'Close tab' }) })
+
+/** Computes WCAG 2.1 contrast ratio between a control's foreground color and its effective background. */
+export async function measureContrast(locator: Locator): Promise<number> {
+  return locator.evaluate((el) => {
+    const parseColor = (raw: string): [number, number, number, number] => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1
+      canvas.height = 1
+      const ctx = canvas.getContext('2d')!
+      ctx.clearRect(0, 0, 1, 1)
+      ctx.fillStyle = raw
+      ctx.fillRect(0, 0, 1, 1)
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+      return [r, g, b, a / 255]
+    }
+    const composite = (
+      fg: [number, number, number, number],
+      bg: [number, number, number, number],
+    ): [number, number, number, number] => {
+      const a = fg[3]
+      return [
+        Math.round(fg[0] * a + bg[0] * (1 - a)),
+        Math.round(fg[1] * a + bg[1] * (1 - a)),
+        Math.round(fg[2] * a + bg[2] * (1 - a)),
+        1,
+      ]
+    }
+    const chain: Element[] = []
+    let cur: Element | null = el
+    while (cur) {
+      chain.unshift(cur)
+      cur = cur.parentElement
+    }
+    let effectiveBg: [number, number, number, number] = [255, 255, 255, 1]
+    for (const node of chain) {
+      const bg = parseColor(getComputedStyle(node).backgroundColor)
+      if (bg[3] > 0) effectiveBg = composite(bg, effectiveBg)
+    }
+    const fg = composite(parseColor(getComputedStyle(el).color), effectiveBg)
+    const lum = ([r, g, b]: [number, number, number, number]) => {
+      const channel = (c: number) => {
+        const s = c / 255
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+      }
+      return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    }
+    const l1 = lum(fg)
+    const l2 = lum(effectiveBg)
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+  })
+}

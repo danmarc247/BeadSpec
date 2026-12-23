@@ -35,7 +35,7 @@ export function withChange(issue: IssueInfo, change: IssueChange): IssueInfo {
   }
 }
 
-const isClosing = (change: IssueChange) => change.kind === 'close' || (change.kind === 'status' && change.status === 'closed')
+export const isClosing = (change: IssueChange) => change.kind === 'close' || (change.kind === 'status' && change.status === 'closed')
 
 /** "Set status to Blocked", for buttons and headings. */
 export function describeChange(change: IssueChange): string {

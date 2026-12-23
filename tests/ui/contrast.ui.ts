@@ -45,6 +45,21 @@ for (const theme of THEMES) {
       ).toEqual([])
     })
 
+    test('renders the coding agents and a change with accessible contrast', async ({ page, openDemo }) => {
+      for (const agents of ['mixed', 'no-server']) {
+        await openDemo({ theme, agents })
+        await page.getByRole('button', { name: 'Settings' }).click()
+        await page.getByRole('button', { name: 'Set up: Coding agents' }).click()
+        for (const details of await page.getByText(/^What works/).all()) await details.click()
+        const change = agents === 'mixed' ? 'Update for OpenCode' : 'Remove BeadSpec from Codex'
+        await page.getByRole('button', { name: change }).click()
+        await expect(page.getByRole('region', { name: /\?$/ })).toContainText('MCP server')
+        const { checked, failures } = await auditRegionContrast(page, '[data-tour=coding-agents]')
+        expect(checked).toBeGreaterThan(20)
+        expect(failures).toEqual([])
+      }
+    })
+
     test('renders the help and the GitNexus pages with accessible contrast', async ({ page, openDemo }) => {
       await openDemo({ theme, gitnexus: 'too-large' })
       await openView(page, 'Code flows')

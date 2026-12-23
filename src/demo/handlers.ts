@@ -4,8 +4,10 @@ import {
   EVENTS, FORMULAS, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, hoursAgo,
 } from './data'
 import { filterTasks } from './filterTasks'
+import { createFinishedWork } from './finishedWork'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
+import { createAgentsHandlers } from './agents'
 import { createIssueChangeHandlers } from './issueChanges'
 import { createToolsHandlers } from './tools'
 import { buildDemoProgressOverview } from './progress'
@@ -28,6 +30,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
   const needsRuflo = () => { if (ruflo === 'off') fail('ruflo CLI not found') }
   const needsOpenspec = () => { if (openspec === 'off') fail('The OpenSpec command was not found. Install it with “npm install -g @fission-ai/openspec”, or set its path in Settings.') }
   const needsLocal = (path: string) => { if (path.startsWith('ssh://')) fail('This is not available for projects on another computer') }
+
+  const finishWork = createFinishedWork(options, project)
 
   let journal = false
   const backendStatus = (): ProjectBackendStatus => ({
@@ -121,9 +125,10 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     }),
 
     // Issues
-    listTasks: (_path, filters, statusFilter, labelFilter, sortCol, sortDir) => {
+    listTasks: async (_path, filters, statusFilter, labelFilter, sortCol, sortDir) => {
       if (scenario === 'loading') return never
       if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
+      await finishWork()
       const tasks = filterTasks(project.tasks.values(), filters, statusFilter, labelFilter, sortCol, sortDir)
       return { tasks: tasks.map(toTask), total_count: tasks.length, revision: project.revision }
     },
@@ -233,6 +238,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       project,
     ),
     ...createToolsHandlers(options.tools, options.gitnexus),
+    ...createAgentsHandlers(options.agents),
 
     // Activity
     listRecentEvents: (_path, limit) => (scenario === 'empty' || limit === 0 ? [] : EVENTS.slice(-limit)),

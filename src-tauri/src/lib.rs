@@ -1,3 +1,4 @@
+pub mod agents;
 pub mod bd;
 pub mod commands;
 pub mod db;
@@ -186,6 +187,9 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::app::get_shortcut_status,
         commands::app::register_quick_capture_shortcut,
         commands::app::validate_binary_path,
+        commands::agents::inspect_coding_agents,
+        commands::agents::preview_coding_agent_change,
+        commands::agents::apply_coding_agent_change,
         commands::tools::inspect_tools,
         commands::tools::run_tool_action,
         commands::tools::cancel_tool_action,

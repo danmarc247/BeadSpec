@@ -22,6 +22,8 @@ const CHOICES = {
   tracker: ['off', 'none', 'unfinished', 'linear', 'jira', 'github', 'gitlab'],
   trackerState: ['ready', 'no-token', 'wrong-token', 'offline', 'rate-limited'],
   tools: ['preview', 'failing'],
+  finished: ['none', 'single', 'bundle', 'history'],
+  agents: ['mixed', 'no-server'],
   shortcut: ['free', 'taken'],
   window: ['main', 'quick-capture'],
 } as const
@@ -78,6 +80,8 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     tracker: choice('tracker'),
     trackerState: choice('trackerState'),
     tools: choice('tools'),
+    finished: choice('finished'),
+    agents: choice('agents'),
     shortcut: choice('shortcut'),
     window: choice('window'),
     actor: params.get('actor') ?? 'me',

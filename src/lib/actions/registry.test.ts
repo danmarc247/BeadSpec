@@ -12,7 +12,7 @@ const issue = (id: string, more: Partial<IssueInfo> = {}): IssueInfo =>
 
 const services = (): ActionServices => ({
   apply: vi.fn(), review: vi.fn(), claim: vi.fn(), undo: vi.fn(), openIssue: vi.fn(), editDescription: vi.fn(),
-  writeComment: vi.fn(), toggleSelected: vi.fn(), copy: vi.fn(), newIssue: vi.fn(), show: vi.fn(), openSettings: vi.fn(),
+  writeComment: vi.fn(), toggleSelected: vi.fn(), copy: vi.fn(), newIssue: vi.fn(), show: vi.fn(), openSettings: vi.fn(), openSettingsPage: vi.fn(),
   openHelp: vi.fn(), openShortcuts: vi.fn(), switchProject: vi.fn(), refresh: vi.fn(),
 })
 
