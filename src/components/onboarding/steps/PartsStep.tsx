@@ -44,11 +44,11 @@ export function PartsStep() {
             <Row icon="Link" name={facts ? facts.name : 'Linear, Jira, GitHub or GitLab'} topic="beadspec.tracker"
               text={!project || !hasBeads
                 ? 'Connect it later in Settings, for each project that has a work list.'
-                : `BeadSpec shows those issues next to ${manager ? 'your work items' : 'your beads'}. It only reads them.`}>
+                : `See those issues next to ${manager ? 'your work items' : 'your beads'}. Read only.`}>
               {project && hasBeads && <Button onClick={() => setTrackerSetup(true)} aria-label={`${connection ? 'Change' : 'Connect'} the issue tracker`}>{connection ? 'Change' : 'Connect'}</Button>}
             </Row>
             {!manager && (
-              <Row icon="Bot" name="Coding agents" topic="beadspec.coding-agents" text="Let Claude Code, Codex and others work with your issues and plans.">
+              <Row icon="Bot" name="Coding agents" topic="beadspec.coding-agents" text="Let Claude Code, Codex and others use your issues.">
                 <Button aria-label="Set up coding agents" onClick={() => openSettingsPage('agents')}>Set up</Button>
               </Row>
             )}

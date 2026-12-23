@@ -5,6 +5,8 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- **First setup** for project managers and for developers: your role, how the tools work together, a project, the tools it needs and the parts you want. Every step can be skipped, and you find it again in Settings, the help and the command palette. If you used BeadSpec before, it does not open by itself
+- **Add a project** in one dialog: from this computer, WSL, SSH or Gas City. BeadSpec looks before it opens, says in plain words what is wrong and what to do, and can set up Beads in an empty folder after showing the command. It never accepts an unknown SSH host for you and never asks for a password
 - **Two more themes:** OLED black (the dark theme on pure black) and Cream (light, on a warm background)
 - **New issue form** in the main window, with description, type, priority, assignee, labels, parent and OpenSpec change. Drafts are kept, and issues with a similar title are shown
 - **Command palette:** reaches every view, setting and issue action, shows what you used last, and says why something is unavailable

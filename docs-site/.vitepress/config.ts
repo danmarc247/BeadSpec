@@ -26,6 +26,7 @@ export default defineConfig({
         items: [
           { text: 'Installation', link: '/guide/installation' },
           { text: 'Quick Start', link: '/guide/quick-start' },
+          { text: 'How the Tools Fit', link: '/guide/how-the-tools-fit' },
           { text: 'Relationship with bd', link: '/guide/relationship-with-bd' },
         ],
       },
