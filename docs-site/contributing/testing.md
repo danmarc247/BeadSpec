@@ -80,6 +80,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `gitnexus` | `fresh`, `stale`, `off` (not installed), `unindexed`, `broken` (index needs a rebuild) |
 | `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
+| `needs` | `default`, `none`, `failing`: what waits in **Needs you** |
 | `ruflo` | `on`, `off` |
 | `actor` | Name used by the Focus view (`me`) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |

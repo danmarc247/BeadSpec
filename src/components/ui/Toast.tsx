@@ -1,14 +1,16 @@
 import { clsx } from 'clsx'
-import { useToastStore } from './useToast'
+import { useToastStore, type Toast } from './useToast'
 import { Button } from './Button'
 import { Icon } from './Icon'
 
 export function ToastContainer() {
   const toasts = useToastStore(s => s.toasts)
   const remove = useToastStore(s => s.remove)
+  const actionOf = ({ undoFn, action }: Toast) => action ?? (undoFn && { label: 'Undo', run: undoFn })
 
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-88 max-w-[calc(100vw-2rem)] flex-col gap-2">
+    // `aria-live` keeps an open dialog from hiding the messages in here from screen readers.
+    <div aria-live="off" className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-88 max-w-[calc(100vw-2rem)] flex-col gap-2">
       {toasts.map(t => (
         <div
           key={t.id}
@@ -24,14 +26,14 @@ export function ToastContainer() {
           )}
         >
           <span className="flex-1">{t.message}</span>
-          {t.undoFn && (
+          {actionOf(t) && (
             <Button
               variant="link"
               size="xs"
-              className="h-auto"
-              onClick={() => { t.undoFn?.(); remove(t.id) }}
+              className="h-6"
+              onClick={() => { actionOf(t)?.run(); remove(t.id) }}
             >
-              Undo
+              {actionOf(t)?.label}
             </Button>
           )}
           <Button

@@ -4,6 +4,8 @@ export interface Toast {
   id: string
   message: string
   undoFn?: () => void
+  /** For a step that is not an undo, such as opening something again. Say what it does. */
+  action?: { label: string; run: () => void }
   duration?: number
   dismissing?: boolean
 }
@@ -43,7 +45,7 @@ export const useToastStore = create<ToastStore>((set) => ({
 export function useToast() {
   const { add, remove } = useToastStore()
   return {
-    toast: (message: string, opts?: { undoFn?: () => void; duration?: number }) =>
+    toast: (message: string, opts?: Pick<Toast, 'undoFn' | 'action' | 'duration'>) =>
       add({ message, ...opts }),
     dismiss: remove,
   }

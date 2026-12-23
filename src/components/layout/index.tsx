@@ -11,7 +11,7 @@ import { useAppState } from '../../contexts/HashStateContext'
 import { TaskListPanel } from '../task-list/TaskListPanel'
 import { BdHealthPanel } from '../health/BdHealthPanel'
 import { FormulasBrowser } from '../bd-formulas/FormulasBrowser'
-import { BdHumanQueueChip } from '../notifications/BdHumanQueue'
+import { NeedsYouView } from '../needs-you/NeedsYouView'
 import { OpenSpecView } from '../openspec/OpenSpecView'
 import { ActivityFeed } from '../activity-feed/ActivityFeed'
 import { ProcessBrowser } from '../process-browser/ProcessBrowser'
@@ -37,6 +37,7 @@ import { Tabs } from '../ui/Tabs'
 
 /** Views that fill the window. The others show the issue list next to the tabs. */
 const PAGES: Partial<Record<TopLevelView, () => React.ReactNode>> = {
+  'needs-you': NeedsYouView,
   progress: ProgressView,
   health: HealthPanel,
   changes: OpenSpecView,
@@ -163,9 +164,8 @@ function TopBar() {
           {hasBeads && <KpiBar />}
         </div>
 
-        {/* Human queue chip + live mode + refresh + settings */}
+        {/* Live mode + refresh + settings */}
         <div className="flex flex-shrink-0 flex-wrap items-center gap-2 max-w-full">
-          {hasBeads && <BdHumanQueueChip />}
           {showGitnexusBadge && <GitnexusBadge />}
           <LiveModeToggle />
           <RefreshButton />

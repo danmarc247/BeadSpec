@@ -49,14 +49,14 @@ describe('accessibility pass contract', () => {
     const statusDropdown = read('src/components/task-detail/StatusDropdown.tsx')
     const openSpecPanel = read('src/components/task-detail/OpenSpecPanel.tsx')
     const impactPanel = read('src/components/task-detail/ImpactPanel.tsx')
-    const bdHumanQueue = read('src/components/notifications/BdHumanQueue.tsx')
+    const viewSwitcher = read('src/components/layout/ViewSwitcher.tsx')
 
     expect(statusDropdown).toContain('STATUS_ICONS')
     expect(statusDropdown).toContain("name={STATUS_ICONS[s]}")
     expect(openSpecPanel).toContain('aria-label={result.valid ? \'passed\' : \'failed\'}')
     expect(impactPanel).toContain('aria-label={`risk: ${report.risk}`}')
-    expect(bdHumanQueue).toContain('aria-live="polite"')
-    expect(bdHumanQueue).toContain('aria-label={`${items.length} issues awaiting human review`}')
+    // The dot next to "Needs you" always comes with the number, also for screen readers.
+    expect(viewSwitcher).toContain("`${v.label}, ${waiting} ${waiting === 1 ? 'item' : 'items'}`")
   })
 
   it('configures jsx-a11y rules at warning level', () => {

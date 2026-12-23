@@ -71,6 +71,7 @@ export function CommandPalette() {
   const { views: visibleViews } = useViews()
 
   const viewLabels: Record<string, string> = {
+    'needs-you': 'Needs you — questions, decisions, and stuck work',
     all: hasBeads ? 'All tasks' : 'Documents — open plan documents',
     focus: 'Focus view — my urgent tasks',
     ready: 'Ready to Start view',

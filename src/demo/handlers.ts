@@ -6,6 +6,7 @@ import {
 import { filterTasks } from './filterTasks'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
+import { createNeedsYouHandlers } from './needsYou'
 import { buildDemoProgressOverview } from './progress'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
@@ -84,6 +85,11 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       detected_trackers: ['beads'],
     }
   }
+
+  const cityHandlers = createGasCityHandlers(
+    scenario === 'openspec-only' || scenario === 'beads-only' ? 'none' : gascity,
+    project,
+  )
 
   return {
     // Projects
@@ -178,7 +184,13 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     },
     bdLint: () => { needsBd(); return fail('2 issues have no acceptance criteria: harbor-4fd, harbor-e8m') },
     bdStale: () => { needsBd(); return '[]' },
-    bdOrphans: () => { needsBd(); return '[]' },
+    bdOrphans: () => {
+      needsBd()
+      const mentioned = [...project.tasks.values()].filter(task => task.id === 'harbor-k4p' && task.status === 'open')
+      return JSON.stringify(mentioned.map(({ id, title, status }) => ({
+        issue_id: id, title, status, latest_commit: '4c1f0aa', latest_commit_message: `Read wind data from the harbor office (${id})`,
+      })))
+    },
     bdFormulaList: () => {
       needsBd()
       return JSON.stringify(scenario === 'empty' ? [] : FORMULAS)
@@ -227,10 +239,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ...createGitnexusHandlers(
       scenario === 'openspec-only' || scenario === 'gascity-only' || scenario === 'beads-only' ? 'off' : gitnexus,
     ),
-    ...createGasCityHandlers(
-      scenario === 'openspec-only' || scenario === 'beads-only' ? 'none' : gascity,
-      project,
-    ),
+    ...cityHandlers,
+    ...createNeedsYouHandlers(options, project, cityHandlers),
 
     // Activity
     listRecentEvents: (_path, limit) => (scenario === 'empty' || limit === 0 ? [] : EVENTS.slice(-limit)),
