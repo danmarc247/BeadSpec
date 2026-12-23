@@ -856,7 +856,6 @@ mod tests {
     /// Stands in for the CLI: answers with recorded output and logs its arguments.
     #[cfg(unix)]
     fn fake_openspec(project: &Path, first: &str, confirmed: &str) -> (OpenSpec, PathBuf) {
-        use std::os::unix::fs::PermissionsExt;
         let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/openspec");
         let log = project.join("calls.log");
         let program = project.join("openspec-fake");
@@ -865,8 +864,7 @@ mod tests {
             log.display(),
             fixtures.display(),
         );
-        std::fs::write(&program, script).unwrap();
-        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::test_programs::write_program(&program, script);
         let dir = project.to_owned();
         (OpenSpec::Local { program, dir }, log)
     }

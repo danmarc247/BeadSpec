@@ -65,8 +65,7 @@ impl Repo {
 
     fn script(&self, name: &str, body: &str) -> String {
         let path = self.dir.path().join(name);
-        std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::test_programs::write_program(&path, format!("#!/bin/sh\n{body}\n"));
         path.to_str().unwrap().to_owned()
     }
 

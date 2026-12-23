@@ -10,17 +10,18 @@ async fn mock_source(
     tempfile::TempDir,
     tokio::task::JoinHandle<String>,
 ) {
-    use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let binary = dir.path().join("bd");
-    std::fs::write(&binary, r#"#!/bin/sh
+    crate::test_programs::write_program(
+        &binary,
+        r#"#!/bin/sh
 case "$6" in
 show) echo '[{"key":"dolt.auto-commit","value":"on"},{"key":"export.auto","value":"false"},{"key":"dolt.auto-push","value":"false"},{"key":"dolt.local-only","value":"false"}]' ;;
 get) echo '{"value":"false"}' ;;
 *) echo unexpected-command >&2; exit 1 ;;
 esac
-"#).unwrap();
-    std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o700)).unwrap();
+"#,
+    );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let task = tokio::spawn(async move {

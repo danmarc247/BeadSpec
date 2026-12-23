@@ -1,5 +1,6 @@
 //! Gas City and GitNexus, with stand-ins that replay recorded answers.
 use crate::client::{git, write, Client, Home};
+use crate::test_programs::write_program;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -11,9 +12,7 @@ fn fixture(name: &str) -> String {
 }
 
 fn install(home: &Home, name: &str, script: &str) {
-    use std::os::unix::fs::PermissionsExt;
-    let path = write(&home.tools, name, script);
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    write_program(&home.tools.join(name), script);
 }
 
 /// A stopped city whose `gc` logs what it is asked.

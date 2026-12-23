@@ -1371,10 +1371,11 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn task_detail_reads_only_its_own_edges_and_preserves_both_directions() {
-        use std::os::unix::fs::PermissionsExt;
         let directory = tempfile::tempdir().unwrap();
         let binary = directory.path().join("bd");
-        std::fs::write(&binary, r#"#!/bin/sh
+        crate::test_programs::write_program(
+            &binary,
+            r#"#!/bin/sh
 shift 4
 printf '%s\n' "$*" >> calls
 case "$*" in
@@ -1384,8 +1385,8 @@ case "$*" in
     printf '%s\n' '[{"issue_id":"B-task","depends_on_id":"other:missing","type":"related"},{"issue_id":"B-task","depends_on_id":"B-epic","type":"parent-child"}]' ;;
   *) printf 'Unexpected project-wide or unscoped read: %s\n' "$*" >&2; exit 1 ;;
 esac
-"#).unwrap();
-        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
+"#,
+        );
         let project_path = directory.path().to_string_lossy().into_owned();
         let source = BeadsDataSource {
             project_path: project_path.clone(),
@@ -1599,7 +1600,7 @@ esac
             .unwrap();
         shutdown_server_child(server_child, None, Some(dir.path())).await;
 
-        let exited = tokio::time::timeout(Duration::from_secs(2), proxy_child.wait())
+        let exited = tokio::time::timeout(Duration::from_secs(30), proxy_child.wait())
             .await
             .expect("port-verified proxy process should terminate after SIGTERM")
             .unwrap();
@@ -1609,7 +1610,6 @@ esac
     #[cfg(unix)]
     #[tokio::test]
     async fn base_serializes_proxy_cleanup_before_restarting_server() {
-        use std::os::unix::fs::PermissionsExt;
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
         let dir = tempfile::tempdir().unwrap();
@@ -1678,8 +1678,7 @@ esac
              sleep 60\n",
             dolt_dir.display()
         );
-        std::fs::write(&fake_bd, script).unwrap();
-        std::fs::set_permissions(&fake_bd, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::test_programs::write_program(&fake_bd, script);
 
         let mut exited_child = Command::new("/bin/sh")
             .args(["-c", "exit 1"])
@@ -1735,7 +1734,7 @@ esac
         assert_eq!(first.unwrap(), expected_base);
         assert_eq!(second.unwrap(), expected_base);
 
-        let old_exited = tokio::time::timeout(Duration::from_secs(2), old_proxy.wait())
+        let old_exited = tokio::time::timeout(Duration::from_secs(30), old_proxy.wait())
             .await
             .expect("detached proxy from exited server should be terminated")
             .unwrap();

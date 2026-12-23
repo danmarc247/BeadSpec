@@ -526,7 +526,6 @@ mod tests {
         before: &Value,
         after: Option<&Value>,
     ) -> (tempfile::TempDir, BeadsDataSource) {
-        use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
         let context = json!({"beads_dir":dir.path(),"dolt_mode":"embedded"});
         for (name, value) in [("context", Some(&context)), ("before", Some(before))] {
@@ -536,7 +535,7 @@ mod tests {
             std::fs::write(dir.path().join("after"), after.to_string()).unwrap();
         }
         let binary = dir.path().join("bd");
-        std::fs::write(
+        crate::test_programs::write_program(
             &binary,
             r#"#!/bin/sh
 case "$3" in
@@ -550,9 +549,7 @@ show) if [ -e writes ]; then cat after; else cat before; fi ;;
 *) echo "$*" >> writes ;;
 esac
 "#,
-        )
-        .unwrap();
-        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o700)).unwrap();
+        );
         let path = |path: &std::path::Path| path.to_string_lossy().into_owned();
         let source = BeadsDataSource::connect(&path(dir.path()), &path(&binary), "me")
             .await

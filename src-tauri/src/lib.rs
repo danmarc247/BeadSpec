@@ -19,6 +19,8 @@ pub mod recovery_log;
 pub mod ruflo;
 pub mod settings;
 mod ssh;
+#[cfg(all(test, unix))]
+mod test_programs;
 pub mod tools;
 pub mod traceability;
 pub mod trackers;

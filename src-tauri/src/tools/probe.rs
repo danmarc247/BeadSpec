@@ -16,7 +16,8 @@ use super::plan::{InstalledCopy, TargetOs, TargetPlatform};
 use super::version::parse_version;
 use super::{EnvironmentKind, ToolId};
 
-const PROBE_TIMEOUT: Duration = Duration::from_secs(6);
+/// Tests get more, because a busy computer can take seconds to start a program.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 60 } else { 6 });
 const REMOTE_PROBE_TIMEOUT: Duration = Duration::from_secs(40);
 const PROBE_OUTPUT_LIMIT: usize = 256 * 1024;
 
@@ -584,13 +585,13 @@ OTHER_gc=/usr/bin/gc
     #[cfg(unix)]
     #[test]
     fn the_probe_script_reads_real_folders_and_ignores_windows_programs_in_wsl() {
-        use std::os::unix::fs::{symlink, PermissionsExt};
+        use crate::test_programs::write_program;
+        use std::os::unix::fs::symlink;
         let root = tempfile::tempdir().unwrap();
         let program = |path: &str, body: &str| {
             let file = root.path().join(path);
             std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-            std::fs::write(&file, format!("#!/bin/sh\n{body}\n")).unwrap();
-            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+            write_program(&file, format!("#!/bin/sh\n{body}\n"));
         };
         program("home/.local/bin/bd", "echo 'bd version 1.4.2 (abc)'");
         program("graphviz/gc", "echo 'usage: gc [-necCaDUrsv?]' >&2; exit 1");

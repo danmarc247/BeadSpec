@@ -4,6 +4,8 @@ use super::machine::tests::machines;
 use super::names::{SERVER_NAME, SKILL_NAME};
 use super::AgentPartState::*;
 use super::*;
+#[cfg(unix)]
+use crate::test_programs::write_program;
 
 const SECRET: &str = "s3cret-token";
 /// The agents whose files BeadSpec writes itself.
@@ -25,23 +27,18 @@ fn program(root: &Path, name: &str, version: &str) -> PathBuf {
     let bin = root.join("bin");
     std::fs::create_dir_all(&bin).unwrap();
     #[cfg(windows)]
-    let (path, text) = (
-        bin.join(format!("{name}.cmd")),
-        format!("@echo {version}\r\n"),
-    );
-    #[cfg(not(windows))]
-    let (path, text) = (bin.join(name), format!("#!/bin/sh\necho '{version}'\n"));
-    std::fs::write(&path, text).unwrap();
-    make_runnable(&path);
-    path
-}
-
-fn make_runnable(_path: &Path) {
+    let path = {
+        let path = bin.join(format!("{name}.cmd"));
+        std::fs::write(&path, format!("@echo {version}\r\n")).unwrap();
+        path
+    };
     #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(_path, std::fs::Permissions::from_mode(0o755)).unwrap();
-    }
+    let path = {
+        let path = bin.join(name);
+        write_program(&path, format!("#!/bin/sh\necho '{version}'\n"));
+        path
+    };
+    path
 }
 
 /// The same computer twice: reached directly, and through the scripts for WSL and SSH.
@@ -751,8 +748,7 @@ case "$2" in
 esac
 mv "$file.new" "$file"
 "#;
-        std::fs::write(&path, script).unwrap();
-        make_runnable(&path);
+        write_program(&path, script);
     }
 
     #[tokio::test]

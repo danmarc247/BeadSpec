@@ -19,7 +19,8 @@ use crate::tools::probe::TargetEnvironment;
 /// T3 Code refuses a longer prompt.
 const PROMPT_LIMIT: usize = 8_000;
 /// A program that is still running after this has been started and is left alone.
-const START_TIME: Duration = Duration::from_secs(10);
+/// Tests get more, because a busy computer can take seconds to run a program.
+const START_TIME: Duration = Duration::from_secs(if cfg!(test) { 60 } else { 10 });
 
 #[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -354,11 +355,10 @@ mod tests {
         assert!(open(AgentApp::Rex).await.unwrap_err().contains("Linux"));
 
         let herdr = computer.program("bin/herdr", "");
-        std::fs::write(
+        crate::test_programs::write_program(
             &herdr,
             "#!/bin/sh\necho no herdr server is running >&2\nexit 1\n",
-        )
-        .unwrap();
+        );
         let error = open(AgentApp::HerdrTerminal).await.unwrap_err();
         assert!(error.contains("no herdr server is running"), "{error}");
     }

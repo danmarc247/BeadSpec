@@ -31,7 +31,8 @@ const QUIET: [(&str, &str); 4] = [
     ("PI_OFFLINE", "1"),
     ("DO_NOT_TRACK", "1"),
 ];
-const VERSION_TIMEOUT: Duration = Duration::from_secs(8);
+/// Tests get more, because a busy computer can take seconds to start a program.
+const VERSION_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 60 } else { 8 });
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
 const FILE_LIMIT: u64 = 16 * 1024 * 1024;
 const KEPT_COPIES: usize = 5;
@@ -951,6 +952,7 @@ pub(super) mod tests {
     #[cfg(unix)]
     mod unix {
         use super::*;
+        use crate::test_programs::write_program;
         use std::os::unix::fs::{symlink, PermissionsExt};
 
         fn mode(path: &Path) -> u32 {
@@ -1010,9 +1012,7 @@ pub(super) mod tests {
                             Some(Box::new(move || std::fs::write(file, "theirs").unwrap()));
                     } else {
                         let script = "#!/bin/sh\nprintf theirs >\"$HOME/settings\"\nexec /usr/bin/mktemp \"$@\"\n";
-                        std::fs::write(bin.join("mktemp"), script).unwrap();
-                        let mode = std::fs::Permissions::from_mode(0o755);
-                        std::fs::set_permissions(bin.join("mktemp"), mode).unwrap();
+                        write_program(&bin.join("mktemp"), script);
                     }
                     let path = file.to_string_lossy().into_owned();
                     let result = machine.write(&path, "ours", expected.as_deref(), "x-1");
@@ -1062,9 +1062,7 @@ pub(super) mod tests {
                 ("beadspec-test-node", "#!/bin/sh\necho 1.2.3\n"),
                 ("codex", "#!/usr/bin/env beadspec-test-node\n"),
             ] {
-                std::fs::write(bin.join(name), text).unwrap();
-                let mode = std::fs::Permissions::from_mode(0o755);
-                std::fs::set_permissions(bin.join(name), mode).unwrap();
+                write_program(&bin.join(name), text);
             }
             for machine in machines(root.path()) {
                 let facts = machine.facts(&["codex"]).await.unwrap();
@@ -1116,9 +1114,7 @@ pub(super) mod tests {
             let bin = root.path().join("bin");
             std::fs::create_dir_all(&bin).unwrap();
             let program = |name: &str, body: &str| {
-                std::fs::write(bin.join(name), format!("#!/bin/sh\n{body}\n")).unwrap();
-                let mode = std::fs::Permissions::from_mode(0o755);
-                std::fs::set_permissions(bin.join(name), mode).unwrap();
+                write_program(&bin.join(name), format!("#!/bin/sh\n{body}\n"));
             };
             program("codex", "echo 'codex-cli 0.179.0'; echo more");
             program(

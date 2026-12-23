@@ -32,7 +32,6 @@ struct Project {
 
 impl Project {
     async fn new(eol: &'static str) -> Self {
-        use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
         let change = dir.path().join("openspec/changes").join(CHANGE);
         std::fs::create_dir_all(change.join("specs/greeting")).unwrap();
@@ -51,8 +50,7 @@ impl Project {
             &["init", "--prefix", "t", "--non-interactive"],
         );
         let bd = dir.path().join("bd-with-hook.sh");
-        std::fs::write(&bd, BD_WITH_HOOK).unwrap();
-        std::fs::set_permissions(&bd, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::test_programs::write_program(&bd, BD_WITH_HOOK);
         let path = dir.path().to_str().unwrap();
         let source = BeadsDataSource::connect(path, bd.to_str().unwrap(), "tester")
             .await

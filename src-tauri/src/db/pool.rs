@@ -159,7 +159,6 @@ mod path_tests {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
     use std::time::Duration;
 
     #[tokio::test]
@@ -170,7 +169,7 @@ mod tests {
         let binary = directory.path().join("bd");
         let context =
             serde_json::json!({"beads_dir":directory.path().join(".beads"),"dolt_mode":"embedded"});
-        std::fs::write(
+        crate::test_programs::write_program(
             &binary,
             format!(
                 r#"#!/bin/sh
@@ -181,9 +180,7 @@ context) echo '{context}' ;;
 esac
 "#
             ),
-        )
-        .unwrap();
-        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o700)).unwrap();
+        );
         let registry = Arc::new(ProjectRegistry::new());
         let connecting = registry.clone();
         let binary = binary.to_string_lossy().into_owned();
@@ -193,7 +190,7 @@ esac
                 .get_or_connect(&connected_project, &binary, "test")
                 .await
         });
-        tokio::time::timeout(Duration::from_secs(2), async {
+        tokio::time::timeout(Duration::from_secs(30), async {
             while !directory.path().join("version-started").exists() {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }

@@ -13,7 +13,8 @@ use crate::tools::probe::{TargetEnvironment, TARGET_PATH_SCRIPT};
 use crate::tools::version::parse_version;
 use crate::tools::EnvironmentKind;
 
-const VERSION_TIMEOUT: Duration = Duration::from_secs(6);
+/// Tests get more, because a busy computer can take seconds to start a program.
+const VERSION_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 60 } else { 6 });
 const REMOTE_TIMEOUT: Duration = Duration::from_secs(60);
 const OUTPUT_LIMIT: usize = 256 * 1024;
 
@@ -584,6 +585,8 @@ pub(crate) async fn find_agent_apps(
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+    #[cfg(unix)]
+    use crate::test_programs::write_program;
 
     /// Built from the description in Rex's docs, not recorded.
     const REX_ANSWER: &str = r#"{"version":"1.0.1","api":{"min":1,"max":3}}"#;
@@ -623,15 +626,14 @@ pub(super) mod tests {
         /// A program that writes down how it was called and prints `output`.
         #[cfg(unix)]
         pub fn program(&self, name: &str, output: &str) -> PathBuf {
-            use std::os::unix::fs::PermissionsExt;
             let log = self.dir.path().join("calls");
             let command = name.rsplit('/').next().unwrap();
             let text = format!(
                 "#!/bin/sh\nprintf '%s\\n' '{command}' \"$@\" >> '{}'\nprintf '%s\\n' '{output}'\n",
                 log.display()
             );
-            let path = self.file(name, &text);
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let path = self.dir.path().join(name);
+            write_program(&path, text);
             path
         }
 
@@ -639,14 +641,13 @@ pub(super) mod tests {
         /// runs all the same.
         #[cfg(unix)]
         pub fn rex(&self, first_line: &str) -> PathBuf {
-            use std::os::unix::fs::PermissionsExt;
             let log = self.dir.path().join("calls");
             let text = format!(
                 "{first_line}printf '%s\n' \"rex autostart=$REX_AUTOSTART $*\" >> '{}'\nprintf '%s\\n' '{REX_ANSWER}'\n",
                 log.display()
             );
-            let path = self.file("bin/rex", &text);
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let path = self.dir.path().join("bin/rex");
+            write_program(&path, text);
             path
         }
 

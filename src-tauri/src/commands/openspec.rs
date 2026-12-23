@@ -1959,8 +1959,6 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn reconcile_tasks_checkboxes_failed_list_writes_nothing() {
-        use std::os::unix::fs::PermissionsExt;
-
         let dir = tempfile::tempdir().unwrap();
         let beads_dir = dir.path().join(".beads");
         let change_dir = dir.path().join("openspec/changes/add-greeting");
@@ -1981,8 +1979,7 @@ mod tests {
              esac\n",
             beads_dir.display()
         );
-        std::fs::write(&fake_bd, script).unwrap();
-        std::fs::set_permissions(&fake_bd, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::test_programs::write_program(&fake_bd, script);
 
         let project = dir.path().to_str().unwrap();
         let source = BeadsDataSource::connect(project, fake_bd.to_str().unwrap(), "tester")
@@ -2029,8 +2026,6 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn import_refuses_escaping_symlink() {
-        use std::os::unix::fs::PermissionsExt;
-
         let outside = tempfile::tempdir().unwrap();
         let secret = outside.path().join("secret.md");
         std::fs::write(&secret, b"- [ ] 1.1 Outside task\n").unwrap();
@@ -2052,8 +2047,7 @@ mod tests {
              esac\n",
             beads_dir.display()
         );
-        std::fs::write(&fake_bd, script).unwrap();
-        std::fs::set_permissions(&fake_bd, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::test_programs::write_program(&fake_bd, script);
 
         let project = dir.path().to_str().unwrap();
         let source = BeadsDataSource::connect(project, fake_bd.to_str().unwrap(), "tester")
@@ -2088,8 +2082,6 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn validate_open_spec_honors_custom_binary_path() {
-        use std::os::unix::fs::PermissionsExt;
-
         let dir = tempfile::tempdir().unwrap();
         let fake_openspec = dir.path().join("custom-openspec.sh");
         let marker = dir.path().join("invoked-args");
@@ -2099,8 +2091,7 @@ mod tests {
              printf '{{\"items\":[{{\"valid\":true,\"issues\":[]}}]}}\\n'\n",
             marker.display()
         );
-        std::fs::write(&fake_openspec, script).unwrap();
-        std::fs::set_permissions(&fake_openspec, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::test_programs::write_program(&fake_openspec, script);
 
         let result = validate_open_spec_with_path(
             dir.path().to_str().unwrap(),

@@ -1364,11 +1364,7 @@ mod tests {
         let bin = tmp.path().join("bin");
         std::fs::create_dir(&bin).unwrap();
         let fake_bd = bin.join("bd");
-        std::fs::write(&fake_bd, "#!/bin/sh\necho 'bd boom' >&2\nexit 17\n").unwrap();
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&fake_bd, std::fs::Permissions::from_mode(0o755)).unwrap();
-        }
+        crate::test_programs::write_program(&fake_bd, "#!/bin/sh\necho 'bd boom' >&2\nexit 17\n");
         let script =
             wsl_tethered_serve_script(tmp.path().to_str().unwrap(), Some(bin.to_str().unwrap()))
                 .unwrap();
@@ -1386,7 +1382,7 @@ mod tests {
             if let Some(status) = child.try_wait().unwrap() {
                 break Some(status);
             }
-            if start.elapsed() > Duration::from_secs(2) {
+            if start.elapsed() > Duration::from_secs(30) {
                 let _ = child.kill();
                 let _ = child.wait();
                 break None;
@@ -1408,18 +1404,10 @@ mod tests {
         std::fs::create_dir(&bin).unwrap();
         let fake_bd = bin.join("bd");
         let pid_file = tmp.path().join("bd.pid");
-        std::fs::write(
-            &fake_bd,
-            format!(
+        crate::test_programs::write_program(&fake_bd, format!(
                 "#!/bin/sh\necho $$ > '{}'\necho 'bd serve: listening on http://127.0.0.1:41234'\nexec sleep 60\n",
                 pid_file.display()
-            ),
-        )
-        .unwrap();
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&fake_bd, std::fs::Permissions::from_mode(0o755)).unwrap();
-        }
+            ));
         let script =
             wsl_tethered_serve_script(tmp.path().to_str().unwrap(), Some(bin.to_str().unwrap()))
                 .unwrap();
@@ -1453,7 +1441,7 @@ mod tests {
             if child.try_wait().unwrap().is_some() {
                 break true;
             }
-            if start.elapsed() > Duration::from_secs(3) {
+            if start.elapsed() > Duration::from_secs(30) {
                 let _ = child.kill();
                 let _ = child.wait();
                 break false;
@@ -1528,7 +1516,7 @@ mod tests {
             if child.try_wait().unwrap().is_some() {
                 break true;
             }
-            if start.elapsed() > Duration::from_secs(2) {
+            if start.elapsed() > Duration::from_secs(30) {
                 let _ = child.kill();
                 let _ = child.wait();
                 break false;

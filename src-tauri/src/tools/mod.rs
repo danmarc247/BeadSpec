@@ -476,15 +476,13 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn runs_only_the_confirmed_command() {
-        use std::os::unix::fs::PermissionsExt;
         let _turn = exec::tests::TURN.lock().await;
         let home = tempfile::tempdir().unwrap();
         let folder = home.path().join(".local/bin");
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::create_dir_all(home.path().join("project/.beads")).unwrap();
         let bd = folder.join("bd");
-        std::fs::write(&bd, "#!/bin/sh\necho bd version 1.4.1\n").unwrap();
-        std::fs::set_permissions(&bd, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::test_programs::write_program(&bd, "#!/bin/sh\necho bd version 1.4.1\n");
         let paths = BinaryPaths {
             bd: bd.display().to_string(),
             ..BinaryPaths::default()

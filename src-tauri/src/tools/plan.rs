@@ -734,11 +734,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_failed_script_download_is_a_failure() {
-        use std::os::unix::fs::PermissionsExt;
         let folder = tempfile::tempdir().unwrap();
         let curl = folder.path().join("curl");
-        std::fs::write(&curl, "#!/bin/sh\nexit 22\n").unwrap();
-        std::fs::set_permissions(&curl, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::test_programs::write_program(&curl, "#!/bin/sh\nexit 22\n");
         let path = format!("{}:/usr/bin:/bin", folder.path().display());
         let status = std::process::Command::new("bash")
             .args(["-c", BEADS_INSTALL_SCRIPT])

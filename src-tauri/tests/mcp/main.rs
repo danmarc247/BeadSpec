@@ -9,3 +9,6 @@ mod insight;
 mod projects;
 mod protocol;
 mod real;
+#[cfg(unix)]
+#[path = "../../src/test_programs.rs"]
+mod test_programs;

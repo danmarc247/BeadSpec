@@ -1,6 +1,7 @@
 //! Safety around `bd`, with a stand-in that logs how it is called and replays answers of the
 //! same shape as Beads 1.4.
 use crate::client::{git, write, Client, Home};
+use crate::test_programs::write_program;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -8,7 +9,6 @@ use std::time::{Duration, Instant};
 
 /// `bd` finds its data in `beads_dir`, and `show` always gives the issue a-90j.
 fn install(home: &Home, beads_dir: &Path, first: &str) {
-    use std::os::unix::fs::PermissionsExt;
     let context = json!({"backend": "dolt", "beads_dir": beads_dir, "database": "a", "dolt_mode": "embedded"});
     let issue = json!([{
         "id": "a-90j", "title": "Real", "status": "open", "priority": 2, "issue_type": "task",
@@ -26,8 +26,7 @@ fn install(home: &Home, beads_dir: &Path, first: &str) {
          list|dep) echo '[]';;\n*) echo '{{}}';;\nesac\n",
         home = home.path().display()
     );
-    let path = write(&home.tools, "bd", &script);
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    write_program(&home.tools.join("bd"), script);
 }
 
 fn project(home: &Home) -> PathBuf {

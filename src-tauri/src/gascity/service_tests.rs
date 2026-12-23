@@ -1,4 +1,6 @@
 use super::*;
+#[cfg(unix)]
+use crate::test_programs::write_program;
 use std::fs;
 use std::sync::{Arc, Mutex as SyncMutex};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -164,11 +166,10 @@ impl Machine {
     /// A `gc` that logs its arguments and prints recorded answers.
     #[cfg(unix)]
     fn install_gc(&self, supervisor: &str) {
-        use std::os::unix::fs::PermissionsExt;
         let cli = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/gascity/cli");
-        self.write(
-            "gc",
-            &format!(
+        write_program(
+            &self.root.join("gc"),
+            format!(
                 r#"#!/bin/sh
 echo "$DO_NOT_TRACK $GC_HOME $*" >> '{log}'
 [ "$1" = --city ] && shift 2
@@ -188,8 +189,6 @@ esac
                 log = self.path("gc.log"),
             ),
         );
-        let gc = self.root.join("gc");
-        fs::set_permissions(gc, fs::Permissions::from_mode(0o755)).unwrap();
     }
     #[cfg(unix)]
     fn gc_calls(&self) -> Vec<String> {
@@ -423,10 +422,8 @@ async fn a_broken_answer_of_a_running_city_is_read_with_gc() {
 #[cfg(unix)]
 #[tokio::test]
 async fn gc_is_found_again_after_one_failed_answer() {
-    use std::os::unix::fs::PermissionsExt;
     let machine = Machine::new(1, true);
-    machine.write("gc", "#!/bin/sh\nexit 1\n");
-    fs::set_permissions(machine.root.join("gc"), fs::Permissions::from_mode(0o755)).unwrap();
+    write_program(&machine.root.join("gc"), "#!/bin/sh\nexit 1\n");
     let gas = machine.gas_city();
     assert!(!gas.cities(None).await.unwrap().gc.found);
     machine.install_gc("supervisor-status");
@@ -549,10 +546,8 @@ async fn supervisor_states_are_told_apart() {
 #[cfg(unix)]
 #[tokio::test]
 async fn another_program_named_gc_is_not_gas_city() {
-    use std::os::unix::fs::PermissionsExt;
     let machine = Machine::new(1, true);
-    machine.write("gc", "#!/bin/sh\necho '  12 nodes'\n");
-    fs::set_permissions(machine.root.join("gc"), fs::Permissions::from_mode(0o755)).unwrap();
+    write_program(&machine.root.join("gc"), "#!/bin/sh\necho '  12 nodes'\n");
     let list = machine.gas_city().cities(None).await.unwrap();
     assert!(!list.gc.found);
     assert!(list.gc.note.unwrap().contains("Graphviz"));
