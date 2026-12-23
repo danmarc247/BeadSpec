@@ -16,6 +16,15 @@ interface AuditSummary {
 
 /** Text below the WCAG AA contrast, in the element with this selector or in the parts of the page every view has. */
 export async function auditRegionContrast(page: Page, rootSelector?: string): Promise<AuditSummary> {
+  // After a change of theme the colours are still on their way for a moment. One transition
+  // can start the next, in an element that inherits the colour, so wait for a few quiet frames.
+  await page.evaluate(async () => {
+    for (let quiet = 0; quiet < 3;) {
+      await new Promise(requestAnimationFrame)
+      const isMoving = document.getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running')
+      quiet = isMoving ? 0 : quiet + 1
+    }
+  })
   return page.evaluate((selectorArg): AuditSummary => {
     type RGBA = [number, number, number, number]
 

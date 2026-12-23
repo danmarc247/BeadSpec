@@ -100,7 +100,8 @@ export function SessionsTab({ project }: { project: string }) {
           <Dialog.Content
             aria-describedby={undefined}
             onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus() }}
-            className="left-auto right-0 top-0 h-full max-h-none w-96 max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-5">
+            className="left-auto right-0 top-0 h-full max-h-none w-96 max-w-full translate-x-0 translate-y-0 overflow-auto rounded-none border-y-0 border-r-0 bg-(--color-bg) p-5"
+          >
             <div className="flex items-start justify-between gap-3">
               <Dialog.Header className="min-w-0 border-0 p-0"><h2 className="[overflow-wrap:anywhere]">{selected.name}</h2></Dialog.Header>
               <IconButton label="Close" onClick={() => setSelected(null)}><Icon name="X" size="sm" /></IconButton>
