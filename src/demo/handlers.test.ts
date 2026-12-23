@@ -81,6 +81,16 @@ describe('writes', () => {
     expect((await handlers.getTask(PATH, 'harbor-e8m')).dependencies).toEqual([])
   })
 
+  it('lists decisions the way bd does and closes them when answered', async () => {
+    const { handlers } = setup()
+    const waiting = async () => JSON.parse(await handlers.bdHumanList(PATH)) as { id: string; description: string }[]
+    const [first] = await waiting()
+    expect(first.description).toBe((await handlers.getTask(PATH, first.id)).description)
+    await handlers.bdHumanRespond(PATH, first.id, 'Use the north pier')
+    expect((await handlers.getTask(PATH, first.id)).status).toBe('closed')
+    expect((await waiting()).map(item => item.id)).not.toContain(first.id)
+  })
+
   it('records comments in the history', async () => {
     const { handlers } = setup()
     await handlers.addComment(PATH, 'harbor-9k2.2', 'Ready for review')

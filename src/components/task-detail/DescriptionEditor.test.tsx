@@ -1,0 +1,347 @@
+// @vitest-environment jsdom
+import { QueryClient, useQuery } from '@tanstack/react-query'
+import { act } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { TaskDetail } from '../../bindings'
+import { commands, unwrap } from '../../ipc'
+import { draftKey, editDraft, getDraft, saveDraft, SAVED_NOTE_MS, startDraft, useDescriptionDrafts } from '../../stores/descriptionDrafts'
+import { blur, button, cleanupApps, click, findButton, mockCommands, press, renderApp, settle, textarea, type } from '../../test/renderApp'
+import { useToastStore } from '../ui/useToast'
+import { DescriptionEditor } from './DescriptionEditor'
+
+const PROJECT = '/repo'
+const ID = 'demo-app-19c'
+const KEY = draftKey(PROJECT, ID)
+
+/** Stands in for Beads: one stored description, reachable only through IPC commands. */
+let stored: string | null
+let failWith: string | null
+let calls: ReturnType<typeof mockCommands>
+
+/** The panel around the editor, with the query it uses in the app. */
+function Panel() {
+  const { data } = useQuery<TaskDetail>({
+    queryKey: ['task', PROJECT, ID],
+    queryFn: () => unwrap(commands.getTask(PROJECT, ID)),
+  })
+  return data ? <DescriptionEditor taskId={ID} project={PROJECT} description={data.description} /> : null
+}
+
+async function open(description: string | null) {
+  stored = description
+  const app = await renderApp(<><Panel /><input aria-label="elsewhere" /></>)
+  await settle()
+  return app
+}
+
+async function openForEditing(description: string) {
+  const app = await open(description)
+  await click(button('Edit'))
+  return app
+}
+
+const writes = () => calls.filter(call => call.command === 'update_task_field')
+const status = (host: Element) => host.querySelector('[role="status"]')?.textContent
+const alertText = (host: Element) => host.querySelector('[role="alert"]')?.textContent ?? ''
+
+/** What a live update does in the app: Beads changed, so the issue is fetched again. */
+async function changeElsewhere(client: { invalidateQueries: () => Promise<void> }, description: string) {
+  stored = description
+  await act(async () => client.invalidateQueries())
+  await settle()
+}
+
+beforeEach(() => {
+  failWith = null
+  localStorage.clear()
+  useDescriptionDrafts.setState({ drafts: {}, justSaved: null })
+  useToastStore.setState({ toasts: [] })
+  calls = mockCommands({
+    get_task: (): TaskDetail => ({
+      id: ID, title: 'Pick an overlap rule', status: 'open', priority: 2, task_type: 'task', assignee: null,
+      description: stored, labels: [], dependencies: [], dependents: [], created_at: '', updated_at: '',
+    }),
+    update_task_field: ({ field, value }) => {
+      if (failWith) throw failWith
+      expect(field).toBe('description')
+      stored = value as string
+      return { optimistic_id: 'opt-1', output: '' }
+    },
+    lookup_symbols: () => { throw 'gitnexus not found' },
+  })
+})
+
+afterEach(cleanupApps)
+
+describe('round trip', () => {
+  // Every row of the audit table that the rich text editor damaged, plus other text it rewrote.
+  it.each([
+    ['generics in inline code', '`Option<Task>`'],
+    ['placeholders and generics in prose', 'Run bd show <id> then Vec<String> works.'],
+    ['generics in a code block', '```rust\nfn f() -> Result<Vec<Task>, String> {}\n```'],
+    ['a table', '| Field | Rule |\n|---|---|\n| berth_id | equality |\n| during | overlap |'],
+    ['an image', '![img](https://example.com/img.png)'],
+    ['a comment', '<!-- note -->'],
+    ['HTML', '<details>\n<summary>Log</summary>\n\nline\n</details>\n<script>alert(1)</script>'],
+    ['entities and escapes', 'a &lt; b &amp; c \\* not a list \\_'],
+    ['its own list and emphasis style', '* one\n+ two\n  1) three\n\n__bold__ _it_\n***\nTitle\n====='],
+    ['white space', '\n  lead  \n\n\n\ttabbed\n\n'],
+    ['Windows line endings', 'one\r\ntwo\r\n\r\nthree\r\n'],
+  ])('keeps %s byte for byte', async (_name, source) => {
+    await openForEditing(source)
+    const field = textarea()
+
+    // Opening and leaving writes nothing.
+    await blur(field)
+    expect(writes()).toEqual([])
+    expect(stored).toBe(source)
+
+    // Typing at the start adds exactly what was typed.
+    await click(button('Edit'))
+    await type(textarea(), `X ${textarea().value}`)
+    await blur(textarea())
+    expect(stored).toBe(`X ${source}`)
+    expect(writes()).toHaveLength(1)
+
+    // Deleting it again restores the original.
+    await click(button('Edit'))
+    await type(textarea(), textarea().value.slice(2))
+    await blur(textarea())
+    expect(stored).toBe(source)
+  })
+})
+
+describe('saving', () => {
+  it('saves with the keyboard, shows it, and returns focus to Edit', async () => {
+    const { host } = await openForEditing('before')
+    expect(document.activeElement).toBe(textarea())
+    await type(textarea(), 'after')
+    expect(status(host)).toBe('Unsaved changes')
+    await press(textarea(), 'Enter', { ctrlKey: true })
+    expect(stored).toBe('after')
+    expect(status(host)).toBe('Saved')
+    expect(host.querySelector('.markdown')?.textContent).toBe('after')
+    expect(document.activeElement).toBe(button('Edit'))
+  })
+
+  it('shows "Saved" for its full time after a second save', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      stored = 'one'
+      const client = new QueryClient()
+      const saveText = async (text: string) => {
+        startDraft(KEY, stored ?? '')
+        editDraft(KEY, text)
+        const saving = saveDraft(client, PROJECT, ID, { close: true })
+        await vi.advanceTimersByTimeAsync(1)
+        expect(await saving).toBe('saved')
+      }
+      const noted = () => useDescriptionDrafts.getState().justSaved === KEY
+
+      await saveText('two')
+      await vi.advanceTimersByTimeAsync(SAVED_NOTE_MS - 100)
+      await saveText('three')
+      await vi.advanceTimersByTimeAsync(SAVED_NOTE_MS - 100)
+      expect(noted()).toBe(true)
+      await vi.advanceTimersByTimeAsync(100)
+      expect(noted()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps the draft when a save fails, and saves it on retry', async () => {
+    const { host } = await openForEditing('before')
+    failWith = 'bd exited 1: database is locked'
+    await type(textarea(), 'my long text')
+    await blur(textarea())
+    expect(textarea().value).toBe('my long text')
+    expect(status(host)).toBe('Not saved')
+    expect(alertText(host)).toContain('database is locked')
+    expect(stored).toBe('before')
+
+    failWith = null
+    await click(button('Try again'))
+    expect(stored).toBe('my long text')
+    expect(host.querySelector('textarea')).toBeNull()
+  })
+
+  it('keeps the draft when the editor closes before the save fails', async () => {
+    const app = await openForEditing('before')
+    failWith = 'connection refused'
+    await type(textarea(), 'my long text')
+    await app.unmount()
+    await settle()
+    expect(useToastStore.getState().toasts[0]?.message).toContain(`${ID} was not saved`)
+
+    await renderApp(<Panel />, app.client)
+    await settle()
+    expect(textarea().value).toBe('my long text')
+  })
+
+  it('stores unsaved text so that it survives a restart', async () => {
+    await openForEditing('before')
+    await type(textarea(), 'half a sentence')
+    const persisted = localStorage.getItem('beadspec-description-drafts')
+    useDescriptionDrafts.setState({ drafts: {} })
+    localStorage.setItem('beadspec-description-drafts', persisted!)
+    await act(async () => { await useDescriptionDrafts.persist.rehydrate() })
+    expect(getDraft(draftKey(PROJECT, ID))).toMatchObject({ text: 'half a sentence', base: 'before', status: 'editing' })
+  })
+
+  it('keeps text typed while a save is running', async () => {
+    await openForEditing('before')
+    await type(textarea(), 'first')
+    await act(async () => {
+      textarea().dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }))
+    })
+    await type(textarea(), 'first and more')
+    await settle()
+    expect(stored).toBe('first')
+    expect(textarea().value).toBe('first and more')
+    await blur(textarea())
+    expect(stored).toBe('first and more')
+  })
+})
+
+describe('changes made elsewhere', () => {
+  it('follows them while nothing was typed', async () => {
+    const { client } = await openForEditing('before')
+    await changeElsewhere(client, 'from bd')
+    expect(textarea().value).toBe('from bd')
+  })
+
+  it('keeps the draft, does not overwrite, and lets the user decide', async () => {
+    const { client, host } = await openForEditing('before')
+    await type(textarea(), 'mine')
+    await changeElsewhere(client, 'from an agent')
+    expect(textarea().value).toBe('mine')
+    expect(alertText(host)).toContain('changed somewhere else')
+    expect(alertText(host)).toContain('from an agent')
+
+    await blur(textarea())
+    expect(writes()).toEqual([])
+
+    await click(button('Replace it with mine'))
+    expect(stored).toBe('mine')
+  })
+
+  it('notices a change even when no live update arrived', async () => {
+    const { host } = await openForEditing('before')
+    await type(textarea(), 'mine')
+    stored = 'from an agent'
+    await blur(textarea())
+    expect(writes()).toEqual([])
+    expect(stored).toBe('from an agent')
+    expect(textarea().value).toBe('mine')
+    expect(alertText(host)).toContain('changed somewhere else')
+  })
+})
+
+describe('cancelling', () => {
+  it('Escape drops the changes without saving, and can be undone', async () => {
+    const { host } = await openForEditing('before')
+    await type(textarea(), 'after')
+    await press(textarea(), 'Escape')
+    expect(host.querySelector('textarea')).toBeNull()
+    expect(writes()).toEqual([])
+    const [toast] = useToastStore.getState().toasts
+    await act(async () => toast.undoFn!())
+    expect(textarea().value).toBe('after')
+  })
+
+  it('undoing it never overwrites text that was saved afterwards', async () => {
+    const { host } = await openForEditing('before')
+    await type(textarea(), 'discarded')
+    await press(textarea(), 'Escape')
+    const [toast] = useToastStore.getState().toasts
+    await click(button('Edit'))
+    await type(textarea(), 'newer')
+
+    // Clicking Undo in the toast also takes the focus, which saves the newer text.
+    await act(async () => { textarea().blur(); toast.undoFn!() })
+    await settle()
+    expect(stored).toBe('newer')
+    expect(textarea().value).toBe('discarded')
+    expect(alertText(host)).toContain('changed somewhere else')
+    await blur(textarea())
+    expect(stored).toBe('newer')
+  })
+
+  it('undoing it does not replace a newer draft that could not be saved', async () => {
+    await openForEditing('before')
+    await type(textarea(), 'discarded')
+    await press(textarea(), 'Escape')
+    const [toast] = useToastStore.getState().toasts
+    await click(button('Edit'))
+    await type(textarea(), 'newer')
+    failWith = 'database is locked'
+    await act(async () => { textarea().blur(); toast.undoFn!() })
+    await settle()
+    expect(textarea().value).toBe('newer')
+
+    // The discarded text is still on offer once the newer draft is out of the way.
+    failWith = null
+    await click(button('Try again'))
+    const [offeredAgain] = useToastStore.getState().toasts.slice(-1)
+    await act(async () => offeredAgain.undoFn!())
+    await settle()
+    expect(textarea().value).toBe('discarded')
+  })
+})
+
+describe('tools', () => {
+  it('previews the source without saving it', async () => {
+    const { host } = await openForEditing('a **bold** <id>')
+    await click(button('Preview'))
+    expect(host.querySelector('textarea')).toBeNull()
+    expect(host.querySelector('.markdown strong')?.textContent).toBe('bold')
+    await click(button('Preview'))
+    expect(textarea().value).toBe('a **bold** <id>')
+    expect(writes()).toEqual([])
+  })
+
+  it('stays open while the summary of a symbol has the focus', async () => {
+    mockCommands({ lookup_symbols: ({ names }) => (names as string[]).map(name => ({
+      name, qualified_path: name, kind: 'Function', one_line_description: 'Finds symbols', risk_level: 'Low', top_upstream_callers: [],
+    })) })
+    useDescriptionDrafts.setState({ drafts: {
+      [draftKey(PROJECT, ID)]: { text: 'Call lookupSymbols', base: 'before', status: 'editing' },
+    } })
+    await renderApp(<DescriptionEditor taskId={ID} project={PROJECT} description="before" onOpenImpact={() => {}} />)
+    await click(button('Preview'))
+    const mention = button('lookupSymbols')
+    await act(async () => mention.focus())
+    await press(mention, 'Enter')
+    expect(document.activeElement).toBe(button('Open full impact'))
+    expect(findButton('Preview')).toBeDefined()
+    expect(getDraft(draftKey(PROJECT, ID))?.status).toBe('editing')
+  })
+
+  it('returns to the text when the issue picker is cancelled', async () => {
+    await openForEditing('text')
+    await click(button('Link an issue'))
+    expect(document.activeElement).not.toBe(textarea())
+    await press(document.activeElement!, 'Escape')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.activeElement).toBe(textarea())
+    expect(textarea().value).toBe('text')
+    expect(writes()).toEqual([])
+  })
+
+  it('formats the source around the caret only', async () => {
+    await openForEditing('Vec<String>\nsecond')
+    textarea().setSelectionRange(0, 0)
+    await click(button('Checklist'))
+    expect(textarea().value).toBe('- [ ] Vec<String>\nsecond')
+  })
+
+  it('starts an empty description', async () => {
+    await open(null)
+    await click(button('Add a description'))
+    await type(textarea(), 'First')
+    await blur(textarea())
+    expect(stored).toBe('First')
+    expect(findButton('Edit')).toBeDefined()
+  })
+})
