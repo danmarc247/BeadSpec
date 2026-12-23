@@ -1,0 +1,32 @@
+{
+  "about": "Rules of list_tasks. Checked against filter_tasks() in src-tauri/src/commands/read.rs and filterTasks() in src/demo/filterTasks.ts.",
+  "issues": [
+    { "id": "t-1", "title": "Alpha pier", "status": "open", "priority": 1, "labels": ["branch:main", "area:web"], "created_at": "2026-01-03T00:00:00Z" },
+    { "id": "t-2", "title": "beta Pier", "status": "closed", "priority": 1, "labels": ["branch:main"], "created_at": "2026-01-05T00:00:00Z" },
+    { "id": "t-3", "title": "Gamma", "status": "blocked", "priority": 0, "labels": ["branch:main", "area:web"], "created_at": "2026-01-01T00:00:00Z" },
+    { "id": "t-4", "title": "delta", "status": "open", "priority": 4, "labels": ["area:web"], "created_at": "2026-01-02T00:00:00Z" },
+    { "id": "t-5", "title": "Éclair PIER", "status": "in_progress", "priority": 1, "labels": [], "created_at": "2026-01-03T00:00:00Z" },
+    { "id": "t-6", "title": "Deleted pier", "status": "deleted", "priority": 4, "labels": ["branch:main"], "created_at": "2026-01-06T00:00:00Z" },
+    { "id": "t-7", "title": "Zone offset", "status": "deferred", "priority": 1, "labels": ["openspec:a:b"], "created_at": "2026-01-03T01:30:00+02:00" },
+    { "id": "t-8", "title": "Fraction", "status": "open", "priority": 1, "labels": [], "created_at": "2026-01-03T00:00:00.500Z" }
+  ],
+  "cases": [
+    { "name": "no filter hides deleted issues and sorts by priority descending, newest first, then ID", "expected": ["t-4", "t-2", "t-8", "t-1", "t-5", "t-7", "t-3"] },
+    { "name": "empty lists do not filter", "filters": { "status": [], "priority": [], "labels": [], "search": null }, "statusFilter": [], "labelFilter": [], "expected": ["t-4", "t-2", "t-8", "t-1", "t-5", "t-7", "t-3"] },
+    { "name": "any of the statuses matches", "statusFilter": ["open", "blocked"], "expected": ["t-4", "t-8", "t-1", "t-3"] },
+    { "name": "deleted issues stay hidden when asked for", "statusFilter": ["deleted"], "expected": [] },
+    { "name": "every label must match", "labelFilter": ["branch:main", "area:web"], "expected": ["t-1", "t-3"] },
+    { "name": "labels match as a whole, including later colons", "labelFilter": ["openspec:a"], "expected": [] },
+    { "name": "both ways to pass a filter are combined", "filters": { "status": ["closed"], "priority": [], "labels": ["branch:main"], "search": null }, "statusFilter": ["open"], "labelFilter": [], "expected": ["t-2", "t-1"] },
+    { "name": "any of the priorities matches", "filters": { "status": [], "priority": [0, 4], "labels": [], "search": null }, "expected": ["t-4", "t-3"] },
+    { "name": "search ignores case in titles", "filters": { "status": [], "priority": [], "labels": [], "search": "PIER" }, "expected": ["t-2", "t-1", "t-5"] },
+    { "name": "search ignores case outside ASCII", "filters": { "status": [], "priority": [], "labels": [], "search": "éclair" }, "expected": ["t-5"] },
+    { "name": "search covers IDs", "filters": { "status": [], "priority": [], "labels": [], "search": "T-4" }, "expected": ["t-4"] },
+    { "name": "an empty search matches everything", "filters": { "status": [], "priority": [4], "labels": [], "search": "" }, "expected": ["t-4"] },
+    { "name": "priority ascending still puts the newest first", "sortDir": "ASC", "expected": ["t-3", "t-2", "t-8", "t-1", "t-5", "t-7", "t-4"] },
+    { "name": "title ascending ignores case", "sortCol": "title", "sortDir": "asc", "expected": ["t-1", "t-2", "t-4", "t-8", "t-3", "t-7", "t-5"] },
+    { "name": "status descending", "sortCol": "status", "sortDir": "desc", "expected": ["t-8", "t-1", "t-4", "t-5", "t-7", "t-2", "t-3"] },
+    { "name": "creation time compares points in time, not text", "sortCol": "created_at", "sortDir": "asc", "expected": ["t-3", "t-4", "t-7", "t-1", "t-5", "t-8", "t-2"] },
+    { "name": "an unknown column sorts by priority", "sortCol": "assignee", "sortDir": "asc", "expected": ["t-3", "t-2", "t-8", "t-1", "t-5", "t-7", "t-4"] }
+  ]
+}

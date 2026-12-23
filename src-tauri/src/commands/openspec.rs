@@ -781,8 +781,10 @@ pub async fn run_openspec_validate(
     validate_open_spec_with_path(&project_path, &change, &openspec_path).await
 }
 
-#[allow(dead_code)]
-async fn validate_open_spec(project_path: &str, change: &str) -> Result<ValidationResult, String> {
+pub async fn validate_open_spec(
+    project_path: &str,
+    change: &str,
+) -> Result<ValidationResult, String> {
     validate_open_spec_with_path(project_path, change, "").await
 }
 
@@ -859,7 +861,7 @@ pub async fn import_change_to_beads(
     import_open_spec_tasks(&source, &change).await
 }
 
-pub(crate) async fn import_open_spec_tasks(
+pub async fn import_open_spec_tasks(
     source: &BeadsDataSource,
     change: &str,
 ) -> Result<CommandOutput, String> {
