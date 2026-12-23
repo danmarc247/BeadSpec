@@ -112,7 +112,7 @@ function NewIssueForm({ project }: { project: string }) {
         <form className="flex min-h-0 flex-1 flex-col" noValidate onSubmit={event => void save(event)}>
           <fieldset disabled={form.saving} className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
             {form.failure && (
-              <div role="alert" className="flex gap-2 rounded-md border border-(--color-danger) px-3 py-2 text-sm text-(--color-fg)">
+              <div role="alert" className="flex gap-2 rounded-md border border-(--color-danger)/40 bg-(--color-danger-subtle) px-3 py-2 text-sm text-(--color-fg)">
                 <Icon name="CircleX" size="sm" className="mt-0.5 shrink-0 text-(--color-danger)" />
                 <span className="min-w-0 break-words">{describeSaveProblem(form.failure)}</span>
               </div>
@@ -126,7 +126,7 @@ function NewIssueForm({ project }: { project: string }) {
               />
             </Field>
             {similar.length > 0 && (
-              <div role="status" className="rounded-md border border-(--color-border) bg-(--color-surface) px-3 py-2 text-sm">
+              <div role="status" className="rounded-md bg-(--color-bg) px-3 py-2 text-sm">
                 <p className="text-xs text-(--color-fg-muted)">Maybe this exists already:</p>
                 <ul>
                   {similar.map(issue => (
