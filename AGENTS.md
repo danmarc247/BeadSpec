@@ -10,6 +10,18 @@ BeadSpec is a Tauri 2.0 desktop application (Rust + React/TypeScript) for managi
 - Prefer small commits and tight diffs.
 - If scope grows, use `openspec-beads-followup` or `openspec-beads-scope-change` — never silently expand a claimed issue.
 
+## Disk Space: delete build output
+
+One Rust build takes 10 to 40 GB, and every worktree has its own. On 2026-12-23 they had filled 489 GB.
+
+- **After every build or Rust test run, delete the output** once you have checked the results and need no further run right away. Do it at the latest before you end your turn:
+  ```bash
+  cargo clean --manifest-path src-tauri/Cargo.toml
+  ```
+- Copy a program or installer you want to keep out of `src-tauri/target` first.
+- Do not clean while a build, test or app from that worktree is running.
+- **After a branch is merged, remove its worktree** with `git worktree remove <path>`. Do not use `--force`: a refusal means there is unsaved work.
+
 ## Stack
 
 | Layer | Technology |

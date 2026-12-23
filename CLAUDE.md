@@ -11,6 +11,18 @@ This file provides instructions and context for AI coding agents working on this
 5. **No brute force** — Use appropriate data structures and algorithms; don't brute-force what has a known better solution.
 6. **Include implied requirements** — If something requested requires error handling or validation to work reliably, include it without asking.
 
+## Disk Space: delete build output
+
+One Rust build takes 10 to 40 GB, and every worktree has its own. On 2026-12-23 they had filled 489 GB.
+
+- **After every build or Rust test run, delete the output** once you have checked the results and need no further run right away. Do it at the latest before you end your turn:
+  ```bash
+  cargo clean --manifest-path src-tauri/Cargo.toml
+  ```
+- Copy a program or installer you want to keep out of `src-tauri/target` first.
+- Do not clean while a build, test or app from that worktree is running.
+- **After a branch is merged, remove its worktree** with `git worktree remove <path>`. Do not use `--force`: a refusal means there is unsaved work.
+
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ca08a54f -->
 
 ## Beads Issue Tracker
