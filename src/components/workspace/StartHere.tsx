@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
-import { useActiveProject, useHasBeads } from '../../hooks/useProject'
+import { useActiveProject, useHasBeads, useProjectStore } from '../../hooks/useProject'
 import { useReadyIssues, useTasks } from '../../hooks/useTasks'
 import { cn } from '../../lib/cn'
 import { formatRelative } from '../../lib/format/date'
@@ -23,12 +23,13 @@ const REASONS: Record<Reason, { icon: IconName; tone: Tone; action: string; why:
 export function StartHere({ paneId, isRoot }: { paneId: string; isRoot: boolean }) {
   const closePane = useWorkspaceStore(s => s.closePane)
   const project = useActiveProject()
+  const connecting = useProjectStore(s => s.connecting !== null)
   const hasBeads = useHasBeads()
 
   return (
     <div className="@container h-full overflow-y-auto" data-tour="start-here">
       <div className="mx-auto flex max-w-xl flex-col items-start gap-5 px-6 py-8 @regular:pt-16">
-        {!project ? (
+        {!project ? !connecting && (
           <Heading title="No project is open" text="Pick a project at the top to see its work." />
         ) : hasBeads ? (
           <Work paneId={paneId} />
