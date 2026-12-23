@@ -9,8 +9,6 @@ export type DemoQuery = Record<string, string | number>
 const KNOWN_ERRORS = [
   // CommandPalette has an aria-label but no Dialog title.
   /^`DialogContent` requires a `DialogTitle`/,
-  // Arrow keys in TaskList open the preview from inside a state updater.
-  /^Cannot update a component .* TaskList/s,
   // SplitContainer renders its panes in fragments without a key.
   /^Each child in a list should have a unique "key" prop.*SplitContainer/s,
 ]

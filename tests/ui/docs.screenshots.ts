@@ -56,7 +56,7 @@ const SHOTS: Shot[] = [
     name: 'ready',
     prepare: async page => {
       await openView(page, 'Ready')
-      await expect(page.getByText('Unblocks:').first()).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Unblocks/ }).first()).toBeVisible()
     },
   },
   {
