@@ -1,6 +1,6 @@
-//! Read-only client for the Gas City supervisor's HTTP API.
+//! Client for the Gas City supervisor's HTTP API.
 use super::host::LocalTools;
-use reqwest::Url;
+use reqwest::{Method, Request, Url};
 use serde_json::Value;
 use std::time::Duration;
 
@@ -29,6 +29,18 @@ impl Api {
     /// One GET. Each one adds a line to the supervisor's event log, so callers
     /// ask only for what a visible view needs.
     pub(crate) async fn get(&self, path: &[&str], query: &[(&str, &str)]) -> Result<Value, String> {
+        let what = path.last().copied().unwrap_or("supervisor");
+        self.send(what, self.request(Method::GET, path, query, None)?)
+            .await
+    }
+
+    fn request(
+        &self,
+        method: Method,
+        path: &[&str],
+        query: &[(&str, &str)],
+        body: Option<&Value>,
+    ) -> Result<Request, String> {
         let mut url = self.base.clone();
         url.path_segments_mut()
             .map_err(|()| "Invalid supervisor address")?
@@ -37,8 +49,23 @@ impl Api {
         if !query.is_empty() {
             url.query_pairs_mut().extend_pairs(query);
         }
-        let what = path.last().copied().unwrap_or("supervisor");
-        let mut response = self.client.get(url).send().await.map_err(|error| {
+        let changes = method != Method::GET;
+        let mut request = self.client.request(method, url);
+        if changes {
+            // The supervisor answers 403 to a change without this header.
+            request = request.header("X-GC-Request", "beadspec");
+        }
+        if let Some(body) = body {
+            request = request.json(body);
+        }
+        request
+            .build()
+            .map_err(|error| format!("Invalid supervisor request: {error}"))
+    }
+
+    /// Sends a request and reads the answer or the reason in its Problem Details.
+    async fn send(&self, what: &str, request: Request) -> Result<Value, String> {
+        let mut response = self.client.execute(request).await.map_err(|error| {
             if error.is_timeout() {
                 format!("{what}: the supervisor took too long to answer")
             } else {
@@ -154,6 +181,22 @@ pub(crate) fn parse_cities(value: &Value) -> Vec<ApiCity> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_changes_carry_the_header_that_allows_them() {
+        let api = Api::new(client(), parse_base_url("").unwrap());
+        let body = serde_json::json!({ "body": "hi" });
+        let path = ["v0", "city", "my city", "mail"];
+        let change = api.request(Method::POST, &path, &[], Some(&body)).unwrap();
+        assert_eq!(change.url().path(), "/v0/city/my%20city/mail");
+        assert_eq!(change.headers()["X-GC-Request"], "beadspec");
+        assert_eq!(change.headers()["content-type"], "application/json");
+        let read = api
+            .request(Method::GET, &path, &[("limit", "5")], None)
+            .unwrap();
+        assert_eq!(read.url().query(), Some("limit=5"));
+        assert!(!read.headers().contains_key("X-GC-Request"));
+    }
 
     #[test]
     fn address_follows_supervisor_settings() {
