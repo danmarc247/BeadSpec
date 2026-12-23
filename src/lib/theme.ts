@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { AppSettings } from '../stores/settingsStore'
 
-export type ResolvedTheme = 'dark' | 'light'
+export type ResolvedTheme = Exclude<AppSettings['theme'], 'system'>
 
 const THEME_QUERY = '(prefers-color-scheme: dark)'
 

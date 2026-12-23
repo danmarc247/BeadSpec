@@ -10,7 +10,7 @@ const CHOICES = {
     'connecting', 'error', 'connect-error', 'recovery', 'bd-missing',
     'openspec-only', 'gascity-only', 'beads-only',
   ],
-  theme: ['dark', 'light', 'system'],
+  theme: ['dark', 'oled', 'light', 'cream', 'system'],
   density: ['default', 'compact', 'comfortable'],
   gitnexus: ['fresh', 'stale', 'off', 'unindexed', 'broken', 'outdated', 'too-large'],
   git: ['on', 'none'],

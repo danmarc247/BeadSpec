@@ -90,8 +90,10 @@ describe('theme utilities', () => {
     renderTheme('light')
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
 
-    renderTheme('dark')
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    for (const theme of ['dark', 'oled', 'cream'] as const) {
+      renderTheme(theme)
+      expect(document.documentElement.getAttribute('data-theme')).toBe(theme)
+    }
   })
 
   it('updates system theme when the OS preference changes', () => {
