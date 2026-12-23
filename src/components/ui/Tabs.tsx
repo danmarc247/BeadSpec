@@ -10,7 +10,7 @@ const List = forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
-    className={cn('flex items-center gap-3 border-b border-(--color-border)', className)}
+    className={cn('flex items-center gap-4 border-b border-(--color-border) overflow-x-auto', className)}
     {...props}
   />
 ))
@@ -23,9 +23,10 @@ const Trigger = forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'border-b-2 border-transparent px-1 pb-2 pt-1 text-sm text-(--color-fg-muted) transition-colors',
+      '-mb-px inline-flex h-8 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-1 text-sm font-medium whitespace-nowrap text-(--color-fg-muted) transition-colors duration-(--dur-1)',
+      'hover:text-(--color-fg)',
       'data-[state=active]:border-(--color-accent) data-[state=active]:text-(--color-fg)',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent) focus-visible:ring-offset-1 focus-visible:ring-offset-(--color-bg)',
+      'focus-visible:outline-offset-[-2px]',
       className,
     )}
     {...props}
@@ -39,7 +40,7 @@ const Content = forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.Content
     ref={ref}
-    className={cn('focus-visible:outline-none', className)}
+    className={cn('focus-visible:outline-offset-[-2px]', className)}
     {...props}
   />
 ))

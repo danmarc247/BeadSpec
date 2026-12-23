@@ -1,6 +1,8 @@
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_notification::NotificationExt;
 
+use crate::process::HideConsole;
+
 /// User notification preferences — stored via Tauri store (wired in 17.6)
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct NotificationPrefs {
@@ -112,6 +114,7 @@ pub fn current_actor() -> String {
         .or_else(|_| {
             std::process::Command::new("git")
                 .args(["config", "user.name"])
+                .hide_console()
                 .output()
                 .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
         })

@@ -88,7 +88,7 @@ export function KpiBar() {
                 className={[
                   'h-full rounded-none border-0 p-0 transition-all duration-150 hover:brightness-125 motion-reduce:transition-none flex-shrink-0',
                   palette.dot,
-                  isActive ? 'ring-2 ring-inset ring-white/30' : '',
+                  isActive ? 'ring-1 ring-inset ring-(--color-fg)' : '',
                 ].join(' ')}
               />
             </Tooltip>
@@ -134,8 +134,8 @@ export function KpiBar() {
           className={[
             'h-auto gap-1.5 border-0 px-2 py-1 text-xs transition-colors',
             pausedActive
-              ? 'bg-violet-950/60 text-violet-300'
-              : 'text-violet-400/80 hover:bg-(--color-surface-hi)/40',
+              ? 'bg-(--color-warning-subtle) text-(--color-warning-fg)'
+              : 'text-(--color-warning-fg) hover:bg-(--color-surface-hi)',
           ].join(' ')}
         >
           <Icon name="Pause" size="sm" className="w-3 h-3" />
