@@ -1,4 +1,5 @@
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
+import { prepareFinishedWork } from './finishedWork'
 import { createHandlers } from './handlers'
 import { createDispatcher } from './ipc'
 import type { DemoOptions } from './options'
@@ -22,6 +23,7 @@ declare global {
 export function installDemo(options: DemoOptions) {
   const demo: DemoInspector = { calls: [], unmocked: [], project: new DemoProject(options) }
   window.__DEMO__ = demo
+  prepareFinishedWork(options)
 
   const dispatch = createDispatcher(
     createHandlers(options, demo.project),

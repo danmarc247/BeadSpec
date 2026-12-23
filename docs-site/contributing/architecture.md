@@ -88,7 +88,7 @@ Layout is persisted to `layout.json` via `workspacePersist.ts` and restored on b
 - `quickCaptureShortcut` — global shortcut string
 - `density` / `zoom` — appearance
 - `tooltips` — tooltip behavior
-- `notificationPrefs` — notification toggles
+- `notificationPrefs` — which finished work the app tells about
 
 ### Keyboard shortcuts
 
