@@ -64,7 +64,7 @@ export function BdAutocomplete({ inputRef, onSelect }: Props) {
 
   return (
     <div
-      className="fixed z-50 bg-(--color-surface) border border-(--color-border-strong) rounded-lg shadow-xl py-1 w-64"
+      className="fixed z-50 w-64 rounded-lg border border-(--color-border) bg-(--color-surface-raised) py-1 shadow-(--shadow-popover)"
       style={{ top: position.top, left: position.left }}
     >
       {filtered.map(t => (
@@ -72,10 +72,10 @@ export function BdAutocomplete({ inputRef, onSelect }: Props) {
           key={t.id}
           type="button"
           onClick={() => { onSelect(t); setQuery(null) }}
-          className="w-full text-left px-3 py-2 hover:bg-(--color-surface-hi) transition-colors flex items-center gap-2"
+          className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors duration-(--dur-1) hover:bg-(--color-surface-hi)"
         >
-          <span className="text-xs font-mono text-(--color-fg-subtle) flex-shrink-0">{t.id}</span>
-          <span className="text-sm text-(--color-fg-muted) truncate">{t.title}</span>
+          <span className="shrink-0 font-mono text-xs text-(--color-fg-subtle)">{t.id}</span>
+          <span className="truncate text-sm text-(--color-fg-muted)">{t.title}</span>
         </button>
       ))}
     </div>

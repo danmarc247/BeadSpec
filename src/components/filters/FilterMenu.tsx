@@ -30,7 +30,7 @@ export function FilterMenu({ label, selected = 0, icon, className, children }: F
           trailingIcon={<Icon name="ChevronDown" size="sm" className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-180')} />}
           className={cn(
             'max-w-full border-(--color-border-strong) bg-(--color-surface) hover:bg-(--color-surface-hi)',
-            selected > 0 && 'border-(--color-accent) bg-(--color-accent)/10',
+            selected > 0 && 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text) hover:bg-(--color-accent-subtle)',
             className,
           )}
         >
@@ -125,13 +125,13 @@ export function OptionList({ label, options, selected, multiple = false, onSelec
               onFocus={() => setCurrent(option.value)}
               onKeyDown={moveFocus}
               onClick={() => onSelect(option.value)}
-              className="h-auto min-h-7 w-full justify-start gap-2 rounded px-2 py-1 text-left font-normal text-(--color-fg) focus-visible:ring-inset"
+              className="h-auto min-h-7 w-full justify-start gap-2 rounded px-2 py-1 text-left font-normal text-(--color-fg) focus-visible:outline-offset-[-2px]"
             >
               <span
                 className={cn(
                   'flex h-3.5 w-3.5 shrink-0 items-center justify-center border',
                   multiple ? 'rounded' : 'rounded-full',
-                  isOn ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-fg-subtle)',
+                  isOn ? 'border-(--color-accent) bg-(--color-accent) text-(--color-accent-fg)' : 'border-(--color-border-control)',
                 )}
               >
                 {isOn && (multiple
