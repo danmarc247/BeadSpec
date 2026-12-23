@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  ACTIVE_FILTER_PALETTE,
+  LABEL_CHIP_PALETTE,
   OUTCOME_PALETTE,
   PRIORITY_DOT,
   PRIORITY_PALETTE,
@@ -8,6 +12,7 @@ import {
   TONE_CLASSES,
   resolveStatus,
   toneOf,
+  type PaletteClassSet,
   type StatusGlyphName,
   type Tone,
 } from '../palettes'
@@ -15,6 +20,54 @@ import { PRIORITY_SPECS, getPrioritySpec } from '../priority'
 
 const RAW_TAILWIND_COLOR =
   /\b(?:bg|text|border|ring|fill|stroke)-(?:neutral|gray|zinc|slate|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+/
+
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5]
+    .map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255)
+    .map((channel) =>
+      channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4),
+    )
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrastRatio(a: string, b: string): number {
+  const la = relativeLuminance(a)
+  const lb = relativeLuminance(b)
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+}
+
+function parseThemeTokens(css: string, selector: string): Record<string, string> {
+  const idx = css.indexOf(selector)
+  const start = css.indexOf('{', idx)
+  let depth = 0
+  let end = css.length
+  for (let i = start; i < css.length; i++) {
+    if (css[i] === '{') depth++
+    else if (css[i] === '}') {
+      depth--
+      if (depth === 0) {
+        end = i
+        break
+      }
+    }
+  }
+  const block = css.slice(start + 1, end)
+  const tokens: Record<string, string> = {}
+  const pattern = /--color-([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(block)) !== null) {
+    tokens[match[1]] = match[2].toLowerCase()
+  }
+  return tokens
+}
+
+function extractColorToken(utilityClass: string, prefix: 'bg' | 'text'): string {
+  const match = utilityClass.match(new RegExp(`${prefix}-\\(--color-([a-z0-9-]+)\\)`))
+  if (!match) {
+    throw new Error(`Expected ${prefix}-(--color-*) token in "${utilityClass}"`)
+  }
+  return match[1]
+}
 
 describe('semantic palettes and tone mapping', () => {
   it.each<[string, Tone, StatusGlyphName, string]>([
@@ -65,12 +118,14 @@ describe('semantic palettes and tone mapping', () => {
   })
 
   it('uses CSS custom property tokens with zero raw Tailwind colour classes', () => {
-    const classSets = [
+    const classSets: PaletteClassSet[] = [
       ...Object.values(TONE_CLASSES),
       ...Object.values(STATUS_PALETTE),
       ...Object.values(PRIORITY_PALETTE),
       ...Object.values(RISK_PALETTE),
       ...Object.values(OUTCOME_PALETTE),
+      LABEL_CHIP_PALETTE,
+      ACTIVE_FILTER_PALETTE,
     ]
 
     for (const set of classSets) {
@@ -84,6 +139,48 @@ describe('semantic palettes and tone mapping', () => {
     for (const dotClass of Object.values(PRIORITY_DOT)) {
       expect(dotClass).not.toMatch(RAW_TAILWIND_COLOR)
     }
+  })
+
+  it('achieves WCAG AA >= 4.5:1 text contrast for EVERY status, label, priority, risk, outcome, and filter palette in BOTH light and dark themes', () => {
+    const css = readFileSync(join(process.cwd(), 'src/index.css'), 'utf8')
+    const themes = {
+      dark: parseThemeTokens(css, '@theme'),
+      light: parseThemeTokens(css, '[data-theme="light"]'),
+    } as const
+
+    const namedPalettes: Array<[string, Record<string, PaletteClassSet>]> = [
+      ['TONE_CLASSES', TONE_CLASSES],
+      ['STATUS_PALETTE', STATUS_PALETTE],
+      ['PRIORITY_PALETTE', PRIORITY_PALETTE],
+      ['RISK_PALETTE', RISK_PALETTE],
+      ['OUTCOME_PALETTE', OUTCOME_PALETTE],
+      ['CHIP_PALETTES', { label: LABEL_CHIP_PALETTE, activeFilter: ACTIVE_FILTER_PALETTE }],
+    ]
+
+    const failures: string[] = []
+    for (const themeName of ['light', 'dark'] as const) {
+      const tokens = themes[themeName]
+      for (const [group, entries] of namedPalettes) {
+        for (const [key, set] of Object.entries(entries)) {
+          const textToken = extractColorToken(set.text, 'text')
+          const bgToken = extractColorToken(set.bg, 'bg')
+          const textHex = tokens[textToken]
+          const bgHex = tokens[bgToken]
+          if (!textHex || !bgHex) {
+            failures.push(`${themeName} ${group}.${key}: missing hex for ${textToken} or ${bgToken}`)
+            continue
+          }
+          const ratio = contrastRatio(textHex, bgHex)
+          if (ratio < 4.5) {
+            failures.push(
+              `${themeName} ${group}.${key}: ${textToken} (${textHex}) on ${bgToken} (${bgHex}) = ${ratio.toFixed(2)}:1 (< 4.5:1)`,
+            )
+          }
+        }
+      }
+    }
+
+    expect(failures, failures.join('\n')).toEqual([])
   })
 
   it('keeps legacy STATUS_PALETTE, PRIORITY_PALETTE, RISK_PALETTE, and OUTCOME_PALETTE keys intact', () => {
