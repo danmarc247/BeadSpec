@@ -103,7 +103,7 @@ export function runBd({ project, env, guard }: BdProject, args: string[], { extr
   return new Promise((done, failed) => {
     const child = spawn(bd, args, {
       cwd: project, env: { ...guardedEnv(env, guard), ...extra }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout,
-      // `bd github` and `bd gitlab` ignore SIGTERM while they wait for an answer, for up to 3 minutes.
+      // `bd github` and `bd gitlab` ignore SIGTERM while they wait for an answer. That can take minutes.
       killSignal: 'SIGKILL',
     })
     let [stdout, stderr] = ['', '']
@@ -121,6 +121,15 @@ export async function connect(target: BdProject, mock: Pick<TrackerMock, 'id' | 
   for (const [key, value] of Object.entries(bdSettings(mock.id, mock.endpoint).config)) {
     const { code, stderr } = await runBd(target, ['config', 'set', key, value])
     if (code !== 0) throw new Error(`bd config set ${key} failed: ${stderr}`)
+  }
+}
+
+/** Links the beads of the sample project to their issues, as if they had been synced before. */
+export async function linkBeads(target: BdProject, mock: Pick<TrackerMock, 'issues' | 'urlOf'>, extraArgs: string[] = []) {
+  for (const { bead, number } of mock.issues()) {
+    if (!bead) continue
+    const { code, stderr } = await runBd(target, ['update', bead, '--external-ref', mock.urlOf(number), ...extraArgs])
+    if (code !== 0) throw new Error(`bd update ${bead} failed: ${stderr}`)
   }
 }
 

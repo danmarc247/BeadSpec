@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { SeedIssue } from '../../test-data/seed.ts'
 import { createTestData, isolatedEnv, removeTestData, type TestData } from '../test-data/create.ts'
 import { findProgram } from '../test-data/tools.ts'
-import { connect, guardedEnv, runBd, runTracker, startNetworkGuard, type BdProject, type BdResult, type NetworkGuard } from './bd.ts'
+import { connect, guardedEnv, linkBeads, runBd, runTracker, startNetworkGuard, type BdProject, type BdResult, type NetworkGuard } from './bd.ts'
 import { MOCK_TOKEN, TRACKER_IDS, startMock, type TrackerId, type TrackerMock } from './mock.ts'
 
 // vitest.integration.config.ts explains a skipped run, and refuses one in CI.
@@ -39,11 +39,7 @@ class Harness {
     this.mock = await startMock(this.id, { pageSize: 4, ...options })
     const target: BdProject = { ...this.template, guard }
     await connect(target, this.mock)
-    for (const { bead, number } of this.mock.issues()) {
-      if (!bead) continue
-      const { code, stderr } = await runBd(target, ['update', bead, '--external-ref', this.mock.urlOf(number), '--set-metadata', `gc.routed_to=${ROUTE['gc.routed_to']}`])
-      if (code !== 0) throw new Error(stderr)
-    }
+    await linkBeads(target, this.mock, ['--set-metadata', `gc.routed_to=${ROUTE['gc.routed_to']}`])
   }
 
   async stop() {
