@@ -56,6 +56,8 @@ esac
                     .spawn()
                     .unwrap(),
                 _tether: None,
+                #[cfg(windows)]
+                _leash: None,
                 capabilities: ["issues.create", "issues.list"]
                     .into_iter()
                     .map(str::to_owned)

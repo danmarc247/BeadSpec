@@ -291,6 +291,12 @@ function FeaturesSection({ settings, updateSettings }: SectionProps) {
         checked={settings.features.ruflo}
         onChange={v => updateSettings({ features: { ...settings.features, ruflo: v } })}
       />
+      <ToggleRow
+        label="Follow MCP context"
+        description="Let a coding agent on this computer choose which issue, change or view this window shows"
+        checked={settings.followMcp}
+        onChange={v => updateSettings({ followMcp: v })}
+      />
     </div>
   )
 }

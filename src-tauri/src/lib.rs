@@ -3,8 +3,10 @@ pub mod commands;
 pub mod db;
 pub mod env_fix;
 pub mod events;
+pub mod follow;
 pub mod gascity;
 pub mod gitnexus;
+pub mod mcp;
 pub mod notifications;
 pub mod openspec_tasks;
 pub mod paths;
@@ -62,7 +64,8 @@ pub struct ShortcutStatus {
 }
 
 pub fn make_specta_builder() -> Builder<tauri::Wry> {
-    Builder::<tauri::Wry>::new().commands(tauri_specta::collect_commands![
+    let builder = Builder::<tauri::Wry>::new().typ::<follow::FocusRequest>();
+    builder.commands(tauri_specta::collect_commands![
         commands::write::create_task,
         commands::write::update_task_field,
         commands::write::change_task_status,
@@ -211,6 +214,7 @@ pub fn run() {
         .manage(app_state.clone())
         .manage(settings_state.clone())
         .manage(Arc::new(gascity::GasCity::default()))
+        .manage(follow::window::Follow::default())
         .setup(move |app| {
             builder.mount_events(app);
 
@@ -273,9 +277,10 @@ pub fn run() {
                 let handle = app.handle().clone();
                 app.listen("settings-changed", move |_event| {
                     let reloaded = crate::settings::load_settings(&handle);
-                    let mut s = state_clone.lock().unwrap();
-                    *s = reloaded;
+                    *state_clone.lock().unwrap() = reloaded;
+                    follow::window::apply_settings(&handle);
                 });
+                follow::window::apply_settings(app.handle());
             }
 
             // Register global shortcut for quick capture.
@@ -323,11 +328,12 @@ pub fn run() {
         .invoke_handler(make_specta_builder().invoke_handler())
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
-        .run(move |_app_handle, event| {
+        .run(move |app, event| {
             if let tauri::RunEvent::Exit = event {
                 let sr = server_registry.clone();
                 let registry = registry.clone();
                 tauri::async_runtime::block_on(async move {
+                    follow::window::stop(app).await;
                     crate::tools::exec::stop_running().await;
                     registry.stop_all().await;
                     sr.stop_all().await;

@@ -3,10 +3,12 @@ import { listen } from '@tauri-apps/api/event'
 import { useProjectStore, restoreLastProject, connectProjectWithContext } from '../hooks/useProject'
 import { connectError } from '../hooks/useSwitchProject'
 import { useToast } from './ui/useToast'
+import { useFollowMcp } from '../hooks/useFollowMcp'
 import { useZoom } from '../hooks/useZoom'
 
 export function AppInit() {
   useZoom()
+  useFollowMcp()
   const { setActiveProject } = useProjectStore()
   const { toast } = useToast()
 
