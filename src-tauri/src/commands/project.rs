@@ -222,54 +222,26 @@ pub async fn disconnect_project(
     Ok(())
 }
 
-/// Discover a remote city's Beads workspaces using the installed gc.
+/// Discover a remote city's Beads workspaces from the city's own files.
+/// Refuses a folder without `city.toml`.
 #[tauri::command]
 #[specta::specta]
-pub async fn list_ssh_city_rigs(city_address: String) -> Result<Vec<ProjectMeta>, String> {
-    let city = crate::ssh::SshWorkspace::parse(&city_address)?
-        .ok_or("Enter an SSH address for the Gas City directory")?;
-    let result = city
-        .text(&["gc", "--city", &city.path, "rig", "list", "--json"])
-        .await?;
-    parse_ssh_city_rigs(&city, &result)
-}
-
-fn parse_ssh_city_rigs(
-    city: &crate::ssh::SshWorkspace,
-    result: &str,
+pub async fn list_ssh_city_rigs(
+    city_address: String,
+    gas: State<'_, Arc<crate::gascity::GasCity>>,
 ) -> Result<Vec<ProjectMeta>, String> {
-    #[derive(serde::Deserialize)]
-    struct Rig {
-        name: String,
-        path: String,
-        #[serde(default)]
-        prefix: String,
-        beads: String,
-    }
-
-    #[derive(serde::Deserialize)]
-    struct RigList {
-        rigs: Vec<Rig>,
-    }
-
-    let result: RigList = serde_json::from_str(result)
-        .map_err(|error| format!("Gas City did not return a rig list: {error}"))?;
-    result
-        .rigs
+    let rigs = gas.remote_rigs(&city_address).await?;
+    Ok(rigs
         .into_iter()
-        .filter(|rig| rig.beads == "initialized")
-        .map(|rig| {
-            let project_path = city.with_path(&rig.path)?.to_string();
-            Ok(ProjectMeta {
-                project_id: project_id_from_path(&project_path),
-                project_path,
-                name: rig.name,
-                prefix: rig.prefix,
-                compatible: false,
-                schema_message: "SSH rig discovered".into(),
-            })
+        .map(|rig| ProjectMeta {
+            project_id: project_id_from_path(&rig.project_path),
+            project_path: rig.project_path,
+            name: rig.name,
+            prefix: rig.prefix,
+            compatible: false,
+            schema_message: "SSH rig discovered".into(),
         })
-        .collect()
+        .collect())
 }
 
 #[tauri::command]
@@ -356,23 +328,4 @@ pub async fn enable_project_journal(
         app.emit("project_backend_status_changed", status).ok();
     }
     result
-}
-
-#[cfg(test)]
-mod ssh_tests {
-    use super::*;
-
-    #[test]
-    fn rig_list_keeps_remote_host_and_port_and_filters_uninitialized_rigs() {
-        let city = crate::ssh::SshWorkspace::parse("ssh://dev@host:2222/srv/city")
-            .unwrap()
-            .unwrap();
-        let data = r#"{"ok":true,"rigs":[{"name":"web","path":"/srv/web checkout","prefix":"web","beads":"initialized"},
-            {"name":"queued","path":"/srv/queued","beads":"missing"}]}"#;
-        let rigs = parse_ssh_city_rigs(&city, data).unwrap();
-        assert_eq!(rigs.len(), 1);
-        assert_eq!(rigs[0].project_path, "ssh://dev@host:2222/srv/web checkout");
-        assert_eq!(rigs[0].prefix, "web");
-        assert!(parse_ssh_city_rigs(&city, r#"{"ok":false}"#).is_err());
-    }
 }
