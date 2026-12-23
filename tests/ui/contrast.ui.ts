@@ -172,9 +172,14 @@ for (const [theme, label, scheme] of [['oled', 'OLED black', 'dark'], ['cream', 
 
     await issueRow(page, ISSUE.title).click()
     await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
-    for (const view of [null, 'Progress', 'Gas City']) {
+    for (const [view, content, region] of [
+      [null, 'Two clerks can reserve the same berth', undefined],
+      ['Progress', '35 of 77 items done', '[data-tour=progress-main]'],
+      ['Gas City', '1 agent is working on a bead, 1 is stuck', '[data-tour=gas-city]'],
+    ] as const) {
       if (view) await openView(page, view)
-      const { checked, failures } = await auditRegionContrast(page)
+      await expect(page.getByText(content)).toBeVisible()
+      const { checked, failures } = await auditRegionContrast(page, region)
       expect(checked).toBeGreaterThan(10)
       expect(failures, view ?? 'All issues').toEqual([])
     }
