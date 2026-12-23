@@ -10,6 +10,7 @@ export default defineConfig({
   // Not *.test.ts or *.spec.ts: Vitest would pick those up.
   testMatch: "*.ui.ts",
   outputDir: "build/ui-tests/results",
+  globalSetup: "./tests/ui/warmup.ts",
   reporter: ci ? [["github"], ["html", { outputFolder: "build/ui-tests/report", open: "never" }]] : "list",
   forbidOnly: ci,
   retries: ci ? 1 : 0,
