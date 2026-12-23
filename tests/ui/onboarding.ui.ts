@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { auditRegionContrast } from './contrast'
-import { addProject, expect, mainNav, openAddProject, setup, test, THEMES, walkSetup } from './demo'
+import { addProject, expect, mainNav, openAddProject, setup, test, walkSetup } from './demo'
 
 const FIRST = { scenario: 'first-run', gitnexus: 'off' }
 const heading = (page: Page) => setup(page).getByRole('heading', { level: 1 })
@@ -145,7 +145,7 @@ test('stands still with reduced motion', async ({ page, openDemo }) => {
   expect(await setup(page).evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0)
 })
 
-for (const theme of THEMES) {
+for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
   test(`every page has readable text and fits 720 pixels (${theme})`, async ({ page, openDemo }) => {
     await page.setViewportSize({ width: 720, height: 600 })
     const pages = {
