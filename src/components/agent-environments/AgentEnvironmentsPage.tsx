@@ -1,5 +1,5 @@
-import { cn } from '../../lib/cn'
 import { ENVIRONMENTS } from '../../lib/agentEnvironments/facts'
+import { Button } from '../ui/Button'
 import { EnvironmentPage } from './EnvironmentPage'
 import { useGuideStore } from './guideState'
 import { useEnvironmentSwitches } from './useEnvironments'
@@ -18,21 +18,16 @@ export function AgentEnvironmentsPage() {
       </p>
       <nav aria-label="Agent environments" className="flex flex-wrap gap-0.5 border-b border-(--color-border) px-4 py-3">
         {ENVIRONMENTS.map(({ id, name }) => (
-          <button
+          <Button
             key={id}
-            type="button"
+            variant="ghost"
             aria-current={id === environment.id ? 'page' : undefined}
             onClick={() => useGuideStore.setState({ page: id })}
-            className={cn(
-              'flex h-8 items-center gap-2 rounded-md px-2.5 text-sm',
-              id === environment.id
-                ? 'bg-(--color-accent-subtle) font-medium text-(--color-fg)'
-                : 'text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg)',
-            )}
+            className={id === environment.id ? 'bg-(--color-accent-subtle) text-(--color-fg)' : 'font-normal'}
           >
             <span><span className="sr-only">Guide for </span>{name}</span>
             {on.includes(id) && <span className="text-2xs text-(--color-fg-muted)"><span className="sr-only">, switched </span>On</span>}
-          </button>
+          </Button>
         ))}
       </nav>
       <div className="px-6 py-5">
