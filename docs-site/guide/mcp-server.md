@@ -88,6 +88,7 @@ This works between programs of the same user on the same system. An agent inside
 |---|---|
 | `no_project` | Start the agent in the project folder, or let it call `project_list` and `project_select` |
 | `unknown_project` | Open the project in BeadSpec once, or start the server with `--project` |
+| `other_project` | The `.beads` folder leads to the data of another project. Choose that project instead |
 | `tool_missing` | Install `bd`, or set its path in **Settings → Binary Paths** |
 | `module_off` | You switched this module off in BeadSpec |
 | `conflict` | Someone changed the issue. The agent should read it again |
