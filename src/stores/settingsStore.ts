@@ -1,3 +1,4 @@
+import { emit } from '@tauri-apps/api/event'
 import { load } from '@tauri-apps/plugin-store'
 
 const STORE_FILE = 'settings.json'
@@ -80,6 +81,8 @@ export async function saveSettings(settings: AppSettings): Promise<void> {
     const store = await getStore()
     await store.set(STORE_KEY, settings)
     await store.save()
+    // The backend reads the file again, for example to use a new tool path.
+    await emit('settings-changed')
   } catch (e) {
     console.warn('[settingsStore] saveSettings failed:', e)
   }
