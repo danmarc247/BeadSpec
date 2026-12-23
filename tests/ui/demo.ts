@@ -7,10 +7,7 @@ export type DemoQuery = Record<string, string | number>
  * Errors that React and Radix log on current main. Delete an entry when its cause is
  * fixed, and do not add new ones for new code.
  */
-const KNOWN_ERRORS = [
-  // CommandPalette has an aria-label but no Dialog title.
-  /^`DialogContent` requires a `DialogTitle`/,
-]
+const KNOWN_ERRORS: RegExp[] = []
 
 interface DemoFixtures {
   /**

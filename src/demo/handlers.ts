@@ -8,6 +8,7 @@ import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
 import { createAgentAppHandlers } from './agentApps'
 import { createAgentsHandlers } from './agents'
+import { createIssueChangeHandlers } from './issueChanges'
 import { createToolsHandlers } from './tools'
 import { buildDemoProgressOverview } from './progress'
 import { fail, type CommandHandlers } from './ipc'
@@ -223,6 +224,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       from_title: 'Reject overlaps', to_title: project.get(id).title, from_status: 'open', to_status: 'in_progress',
     }],
 
+    ...createIssueChangeHandlers(options, project),
     ...createTraceHandlers(options, project),
     ...createGitnexusHandlers(
       scenario === 'openspec-only' || scenario === 'gascity-only' || scenario === 'beads-only' ? 'off' : gitnexus,

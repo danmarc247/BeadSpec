@@ -97,7 +97,7 @@ function ArtifactLink({
   if (!exists) {
     return (
       <span className="flex items-center gap-1.5 text-xs text-(--color-fg-subtle) cursor-not-allowed">
-        <span className="text-neutral-700">○</span>
+        <span className="text-(--color-fg-faint)">○</span>
         <span className={archived ? 'opacity-50' : ''}>{label}</span>
       </span>
     )
@@ -113,7 +113,7 @@ function ArtifactLink({
           'h-auto justify-start gap-1.5 text-left',
           archived
             ? 'text-(--color-fg-subtle) opacity-50 hover:opacity-75 hover:text-(--color-fg-muted)'
-            : 'text-blue-400 hover:text-blue-300',
+            : 'text-(--color-accent-text)',
         ].join(' ')}
       >
         <Icon name="ExternalLink" size="sm" className="text-(--color-fg-subtle)" />
@@ -142,7 +142,7 @@ function ProgressBar({
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between text-xs">
         <span className="text-(--color-fg-muted)">Progress</span>
-        <span className={allDone ? 'text-green-400' : 'text-(--color-fg-muted)'}>
+        <span className={allDone ? 'text-(--color-success-fg)' : 'text-(--color-fg-muted)'}>
           {done} / {total} ({pct}%)
         </span>
       </div>
@@ -150,7 +150,7 @@ function ProgressBar({
         <div
           className={[
             'h-full rounded-full transition-all',
-            allDone ? 'bg-green-500' : 'bg-blue-500',
+            allDone ? 'bg-(--color-success)' : 'bg-(--color-accent)',
           ].join(' ')}
           style={{ width: `${pct}%` }}
         />
@@ -215,7 +215,7 @@ function ValidateSection({
       </div>
 
       {err && (
-        <div className="text-xs text-red-400 bg-red-950/30 border border-red-900/40 rounded px-2 py-1">
+        <div className="text-xs text-(--color-danger-fg) bg-(--color-danger-subtle) border border-(--color-danger)/40 rounded px-2 py-1">
           {err}
         </div>
       )}
@@ -228,7 +228,7 @@ function ValidateSection({
         <div className="text-xs flex flex-col gap-1">
           <div className="flex items-center gap-1.5">
             <span
-              className={result.valid ? 'text-green-400' : 'text-red-400'}
+              className={result.valid ? 'text-(--color-success-fg)' : 'text-(--color-danger-fg)'}
             >
               <span role="img" aria-label={result.valid ? 'passed' : 'failed'}>
                 <Icon name={result.valid ? 'Check' : 'X'} size="sm" className="inline-block" />
@@ -240,7 +240,7 @@ function ValidateSection({
             )}
           </div>
           {!result.valid && result.errors.length > 0 && (
-            <ul className="mt-1 space-y-0.5 pl-3 text-red-300">
+            <ul className="mt-1 space-y-0.5 pl-3 text-(--color-danger-fg)">
               {result.errors.map((e, i) => (
                 <li key={i} className="list-disc list-outside">
                   {e}
@@ -292,15 +292,15 @@ function ValidationHistory({ projectRoot, changeName }: { projectRoot: string; c
             })} className="block h-auto w-full rounded-none border-0 border-b border-(--color-border)/40 px-2 py-2 text-left text-xs">
               <div className="flex items-center gap-2">
                 <span title={entry.ts_iso} className="text-(--color-fg-subtle)">{new Date(entry.ts_iso).toLocaleString()}</span>
-                <span aria-label={entry.valid ? 'passed' : 'failed'} className={entry.valid ? 'text-green-400' : 'text-red-400'}>{entry.valid ? 'pass' : 'fail'}</span>
+                <span aria-label={entry.valid ? 'passed' : 'failed'} className={entry.valid ? 'text-(--color-success-fg)' : 'text-(--color-danger-fg)'}>{entry.valid ? 'pass' : 'fail'}</span>
                 <span className="truncate text-(--color-fg-subtle)">{entry.valid ? 'No errors' : entry.errors[0]}</span>
               </div>
-              {open && !entry.valid && <ul className="mt-1 list-disc pl-4 text-red-300">{entry.errors.map(e => <li key={e}>{e}</li>)}</ul>}
+              {open && !entry.valid && <ul className="mt-1 list-disc pl-4 text-(--color-danger-fg)">{entry.errors.map(e => <li key={e}>{e}</li>)}</ul>}
             </Button>
           )
         })}
         {entries.length > 5 && (
-          <Button variant="link" size="xs" onClick={() => setShowAll(v => !v)} className="h-auto px-2 py-2 text-blue-400">{showAll ? 'Show fewer' : `Showing 5 of ${entries.length} · Show all`}</Button>
+          <Button variant="link" size="xs" onClick={() => setShowAll(v => !v)} className="h-auto px-2 py-2 text-(--color-accent-text)">{showAll ? 'Show fewer' : `Showing 5 of ${entries.length} · Show all`}</Button>
         )}
       </div>
     </details>
@@ -312,19 +312,19 @@ function PausedBanner({ taskId, labels, notes, scopeChangeChild }: { taskId?: st
   if (!labels.includes('openspec:paused')) return null
   const reason = parsePausedNote(notes) ?? '(no reason recorded)'
   return (
-    <div className="rounded border border-violet-800/40 bg-violet-950/30 px-2 py-1.5 text-xs text-violet-300">
+    <div className="rounded border border-(--color-border-strong) bg-(--color-surface-hi) px-2 py-1.5 text-xs text-(--color-fg-muted)">
       <div>Paused: {reason}</div>
       {scopeChangeChild ? (
         <Button
           variant="link"
           size="xs"
           onClick={() => openTask(scopeChangeChild.id, { from: taskId })}
-          className="mt-1 h-auto justify-start text-left text-violet-200 decoration-violet-600"
+          className="mt-1 h-auto justify-start text-left text-(--color-fg-muted)"
         >
           Resolves: {scopeChangeChild.id} — {scopeChangeChild.title}
         </Button>
       ) : (
-        <div className="mt-1 text-violet-400/60">No scope-change child detected yet</div>
+        <div className="mt-1 text-(--color-fg-muted)">No scope-change child detected yet</div>
       )}
     </div>
   )
@@ -408,7 +408,7 @@ function OpenSpecPanelBody({
       <div className="flex items-center gap-2">
         <span className="text-xs font-mono text-(--color-fg-muted)">{changeName}</span>
         {archived && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-(--color-surface-hi) text-(--color-fg-muted) uppercase tracking-wide">
+          <span className="text-2xs px-1.5 py-0.5 rounded-full bg-(--color-surface-hi) text-(--color-fg-muted) uppercase tracking-wide">
             archived
           </span>
         )}
@@ -451,7 +451,7 @@ function OpenSpecPanelBody({
               variant="link"
               size="xs"
               onClick={() => openDocTab(changeName, `specs/${specId}/spec.md`)}
-              className="block h-auto justify-start truncate text-purple-400 hover:text-purple-200"
+              className="block h-auto justify-start truncate text-(--color-fg-muted)"
             >
               {specId}/spec.md
             </Button>

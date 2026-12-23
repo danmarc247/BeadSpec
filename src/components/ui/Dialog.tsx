@@ -33,7 +33,7 @@ const Content = forwardRef<
       className={cn(
         'fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden',
         SIZE_CLASSES[size],
-        'rounded-xl border border-(--color-border) bg-(--color-surface-raised) text-(--color-fg) shadow-(--shadow-dialog)',
+        'raised rounded-xl border border-transparent bg-(--color-surface-raised) text-(--color-fg) shadow-(--shadow-dialog)',
         'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98',
         'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98',
         'duration-(--dur-3) motion-reduce:animate-none motion-reduce:transition-none',

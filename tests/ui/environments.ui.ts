@@ -45,6 +45,15 @@ test('an issue gets "Open in" only after an environment is switched on', async (
   await expect(page.getByText('This is the demo. Nothing is opened.')).toBeVisible()
 })
 
+test('the command palette finds an environment by its name', async ({ page, openDemo }) => {
+  await openDemo()
+  await expect(issueRow(page, ISSUE.title)).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('paseo')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Agent environments' })).toBeVisible()
+})
+
 for (const width of [520, 1280]) {
   test(`the guides fit a window of ${width} pixels`, async ({ page, openDemo }) => {
     await openDemo()

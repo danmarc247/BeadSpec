@@ -11,7 +11,7 @@ const RULES: Rule[] = [
   {
     name: 'raw-tailwind-color',
     pattern:
-      /\b(?:bg|text|border|ring|fill|stroke|from|to|via)-(?:neutral|gray|zinc|slate|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+\b/g,
+      /\b(?:bg|text|border|ring|fill|stroke|from|to|via|divide|accent|shadow|placeholder|outline|caret|decoration)-(?:neutral|gray|zinc|slate|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+\b/g,
   },
   {
     name: 'text-white-or-bg-black',
@@ -31,7 +31,7 @@ const RULES: Rule[] = [
   },
   {
     name: 'raw-shadow',
-    pattern: /\bshadow-(?!\(--shadow-(?:popover|dialog)\))/g,
+    pattern: /(?<!--)\bshadow-(?!\(--shadow-(?:panel|popover|dialog)\))/g,
   },
   {
     name: 'backdrop-or-gradient',
@@ -57,44 +57,17 @@ const SHADOW_ALLOWED_FILES = new Set([
  * New files and every file under `src/components/ui/*` must have 0 violations.
  */
 const LEGACY_ALLOW_LIST: Record<string, number> = {
-  'src/components/CommandPalette.tsx': 2,
   'src/components/ConnectingOverlay.tsx': 2,
-  'src/components/ErrorBoundary.tsx': 1,
   'src/components/activity-feed/ActivityFeed.tsx': 1,
-  'src/components/bd-formulas/FormulasBrowser.tsx': 13,
-  'src/components/changes-browser/ChangeCard.tsx': 3,
-  'src/components/changes-browser/ImportModal.tsx': 7,
-  'src/components/common/TaskLinkChip.tsx': 2,
-  'src/components/epic-dashboard/EpicDashboard.tsx': 11,
-  'src/components/health/BdHealthPanel.tsx': 13,
-  'src/components/health/ProjectBackendPanel.tsx': 1,
-  'src/components/health/ReviewsHealthTab.tsx': 3,
-  'src/components/health/WorkerFindingsPanel.tsx': 6,
-  'src/components/layout/ProjectSwitcher.tsx': 6,
-  'src/components/layout/index.tsx': 5,
+  'src/components/layout/ProjectSwitcher.tsx': 1,
+  'src/components/layout/index.tsx': 4,
   'src/components/markdown/SymbolMentionPopover.tsx': 1,
-  'src/components/memory-browser/MemoryBrowser.tsx': 9,
-  'src/components/notifications/NotificationPrefs.tsx': 1,
-  'src/components/recovery/RecoveryDialog.tsx': 5,
-  'src/components/settings/SettingsDialog.tsx': 15,
-  'src/components/shared/ViewHelpHeader.tsx': 1,
-  'src/components/task-detail/ActivityTimeline.tsx': 8,
-  'src/components/task-detail/AssigneePicker.tsx': 1,
-  'src/components/task-detail/CommentsSection.tsx': 3,
-  'src/components/task-detail/DescriptionEditor.tsx': 1,
-  'src/components/task-detail/DoltRevisionEntry.tsx': 8,
-  'src/components/task-detail/InlineTitle.tsx': 1,
-  'src/components/task-detail/MemoryTrajectoryTab.tsx': 2,
-  'src/components/task-detail/MismatchChips.tsx': 1,
-  'src/components/task-detail/OpenSpecPanel.tsx': 24,
-  'src/components/task-detail/RufloMemoryPanel.tsx': 6,
-  'src/components/task-detail/TaskDetailPanel.tsx': 7,
-  'src/components/task-list/BulkActionToolbar.tsx': 4,
-  'src/components/task-list/TaskList.tsx': 8,
-  'src/components/tray/TrayPopover.tsx': 5,
-  'src/components/workspace/TabBar.tsx': 3,
+  'src/components/tray/TrayPopover.tsx': 1,
   'src/components/workspace/TabContextMenu.tsx': 1,
 }
+
+/** An edge that is too faint for a control, with or without opacity. */
+const WEAK_EDGE = /(?<![:\w-])border-\(--color-border(?:-strong)?\)/
 
 const repoRoot = process.cwd()
 
@@ -127,7 +100,7 @@ function scanFile(relPath: string): Array<{ rule: string; count: number }> {
 }
 
 describe('design system token ratchet (FOUNDATIONS 11.2)', () => {
-  const files = [...collectSourceFiles(join(repoRoot, 'src/components')), 'src/lib/palettes.ts'].sort()
+  const files = [...collectSourceFiles(join(repoRoot, 'src/components')), 'src/App.tsx', 'src/QuickCaptureApp.tsx', 'src/lib/palettes.ts'].sort()
 
   it('enforces zero raw colours, arbitrary px sizes, bold, shadows, gradients, or window variants in ui/* and palettes.ts', () => {
     const strictFiles = files.filter(
@@ -155,5 +128,20 @@ describe('design system token ratchet (FOUNDATIONS 11.2)', () => {
       }
     }
     expect(regressions, regressions.join('\n')).toEqual([])
+  })
+
+  it('gives every text field and select an edge that is visible enough (WCAG 1.4.11)', () => {
+    const weak: string[] = []
+    for (const file of files) {
+      const contents = readFileSync(join(repoRoot, file), 'utf8')
+      for (const [element] of contents.matchAll(/<(?:input|textarea|select)\b[\s\S]*?(?=<[A-Za-z/])/g)) {
+        if (WEAK_EDGE.test(element)) weak.push(`${file}: ${element.split('\n')[0].trim()}`)
+      }
+      // The class can also be in a constant, or on a box around a field without an edge.
+      for (const [line] of contents.matchAll(/^const (?:INPUT|FIELD)\w* = .*$|^.*\bfocus-within:border-.*$/gm)) {
+        if (WEAK_EDGE.test(line)) weak.push(`${file}: ${line.trim()}`)
+      }
+    }
+    expect(weak, weak.join('\n')).toEqual([])
   })
 })

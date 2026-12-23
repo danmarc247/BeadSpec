@@ -64,14 +64,14 @@ function Toggle({ label, description, checked, onChange }: {
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={[
-          'w-10 h-6 rounded-full transition-colors flex-shrink-0',
-          checked ? 'bg-blue-500' : 'bg-(--color-surface-hi)',
+          'w-10 h-6 justify-start rounded-full p-0 transition-colors flex-shrink-0',
+          checked ? 'border-(--color-accent) bg-(--color-accent) hover:bg-(--color-accent-hover)' : 'border-(--color-border-control)',
         ].join(' ')}
       >
         <span
           className={[
-            'block w-4 h-4 rounded-full bg-white mx-1 transition-transform',
-            checked ? 'translate-x-4' : 'translate-x-0',
+            'block w-4 h-4 rounded-full mx-0.5 transition-transform motion-reduce:transition-none',
+            checked ? 'translate-x-4 bg-(--color-accent-fg)' : 'translate-x-0 bg-(--color-fg-subtle)',
           ].join(' ')}
         />
       </Button>

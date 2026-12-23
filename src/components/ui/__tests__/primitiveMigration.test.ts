@@ -45,7 +45,7 @@ const dialogTargets = [
   'src/components/memory-browser/MemoryBrowser.tsx',
   'src/components/changes-browser/ImportModal.tsx',
   'src/components/bd-formulas/PourConfirmDialog.tsx',
-  'src/components/task-detail/StatusDropdown.tsx',
+  'src/components/actions/ChangeDialog.tsx',
   'src/components/health/SessionsTab.tsx',
 ]
 

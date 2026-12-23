@@ -1,32 +1,31 @@
 # Command Palette
 
-The command palette gives you keyboard-first access to tasks, views, and actions from anywhere in the app.
+The command palette gives you keyboard-first access to issues, views, settings, and actions from anywhere in the app.
 
 ![Command palette with fuzzy search results](/screenshots/command-palette.png)
 
 ## Opening
 
-Press `⌘K` (macOS) or `Ctrl+K` (Windows/Linux) from anywhere in the app. No input field needs to be focused.
+Press `⌘K` (macOS) or `Ctrl+K` (Windows/Linux) from anywhere in the app. It also works while you type in a field.
 
 ## What you can do
 
-Type to fuzzy-search across three categories:
+- **Change the current issue**, or all selected ones: status, priority, assignee, labels, put it off, close it with a reason. Actions that need a value show the values next.
+- **Create an issue.**
+- **Go to any view**, its pages, and any single setting.
+- **Find an issue** by its ID or title. Beads does the search, so this also works in projects with thousands of issues.
 
-**Tasks** — searches issue titles and IDs. Select a result to open that issue's detail tab.
+Without a search, the palette starts with what you used last. An action that cannot be used now says why.
 
-**Views** — jump directly to All tasks, Focus view, or Ready to Start.
+Start with `>` to see actions only, or with `#` to see issues only.
 
-**Actions** — run app-level actions:
-- **Refresh** — invalidate all cached data and re-fetch from Dolt
-
-> **Note**: The "Create new task" action is listed but is not yet wired up. Use the `N` shortcut or the `+` button in the task list to create issues.
+Changes to several issues, and changes that cannot be undone, open a preview first. The palette never skips it.
 
 ## Navigating results
 
 | Key | Action |
 |---|---|
 | `↑` / `↓` | Move through results |
-| `Enter` | Run selected item |
-| `Escape` | Close palette |
-
-Results update as you type. Task search is live — queries are sent to the Beads data source as you type (debounced).
+| `Enter` | Choose |
+| `Backspace` | Back from the values of an action, when nothing is typed |
+| `Escape` | Close |

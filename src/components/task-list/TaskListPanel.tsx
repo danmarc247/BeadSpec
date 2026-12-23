@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useSettings } from '../../contexts/SettingsContext'
-import { useProjectStore } from '../../hooks/useProject'
+import { useActiveProject, useProjectStore } from '../../hooks/useProject'
 import { useTaskView } from '../../hooks/useTasks'
 import { hasActiveFilters } from '../../lib/filterParser'
 import { formatCombo, isMac } from '../../lib/shortcuts'
 import { readyNote, type ListState } from '../../lib/taskView'
+import { openNewIssue } from '../../stores/newIssue'
+import { useSelectedIds, useSelection } from '../../stores/selection'
 import { FilterBar } from '../filters/FilterBar'
 import { openSettingsDialog } from '../settings/SettingsDialog'
 import { useShortcut } from '../shortcuts/useShortcut'
@@ -45,7 +47,7 @@ export function TaskListPanel() {
 }
 
 function SelectableTaskList({ view }: { view: View }) {
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const selectedIds = useSelectedIds()
   const { mode, readyIssues, projectTasks, visible } = view
 
   const readyNotes = useMemo(() => {
@@ -56,9 +58,9 @@ function SelectableTaskList({ view }: { view: View }) {
 
   return (
     <>
-      <BulkActionToolbar selectedIds={selectedIds} onClear={() => setSelectedIds([])} />
-      <TaskList tasks={visible} selectedIds={selectedIds} onSelectionChange={setSelectedIds} readyNotes={readyNotes} />
-      <ClearSelectionOnEscape enabled={selectedIds.length > 0} onClear={() => setSelectedIds([])} />
+      <BulkActionToolbar visible={visible} />
+      <TaskList tasks={visible} readyNotes={readyNotes} />
+      <ClearSelectionOnEscape enabled={selectedIds.size > 0} onClear={useSelection.getState().clear} />
     </>
   )
 }
@@ -73,6 +75,7 @@ function ListPlaceholder({ state, view }: { state: Exclude<ListState, 'list'>; v
   const { setState } = useAppState()
   const { settings } = useSettings()
   const setSwitcherOpen = useProjectStore(s => s.setSwitcherOpen)
+  const project = useActiveProject()
 
   switch (state) {
     case 'loading':
@@ -100,7 +103,8 @@ function ListPlaceholder({ state, view }: { state: Exclude<ListState, 'list'>; v
         <EmptyState
           icon={<Icon name="Inbox" size="sm" />}
           title="No issues yet"
-          description={`Press ${formatCombo(settings.quickCaptureShortcut, isMac())} to add the first one, or run bd create in the project folder.`}
+          description={`Add the first one here, or from anywhere with ${formatCombo(settings.quickCaptureShortcut, isMac())}.`}
+          action={<Button variant="primary" size="sm" onClick={() => openNewIssue(project)}>New issue</Button>}
         />
       )
     case 'nothing-ready':

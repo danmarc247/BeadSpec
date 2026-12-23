@@ -1,7 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { commands, unwrap } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
-import { useToast } from '../ui/useToast'
+import { useIssueChanges } from '../../hooks/useIssueChanges'
+import { HUMAN_LABEL } from '../../lib/actions/issueActions'
 import { Tooltip } from '../ui/Tooltip'
 import { Button } from '../ui/Button'
 
@@ -11,30 +10,10 @@ interface Props {
 }
 
 export function HumanQueueToggle({ task, project }: Props) {
-  const queryClient = useQueryClient()
-  const { toast } = useToast()
-  const isHuman = (task.labels ?? []).includes('human')
+  const { apply } = useIssueChanges()
+  const isHuman = (task.labels ?? []).includes(HUMAN_LABEL)
 
-  const toggle = async () => {
-    const previous = queryClient.getQueryData(['task', project, task.id])
-    queryClient.setQueryData(['task', project, task.id], (old: any) => ({
-      ...old,
-      labels: isHuman
-        ? (old.labels ?? []).filter((l: string) => l !== 'human')
-        : [...(old.labels ?? []), 'human'],
-    }))
-
-    try {
-      if (isHuman) {
-        await unwrap(commands.removeLabel(project, task.id, 'human'))
-      } else {
-        await unwrap(commands.addLabel(project, task.id, 'human'))
-      }
-    } catch (err) {
-      queryClient.setQueryData(['task', project, task.id], previous)
-      toast(`Failed to ${isHuman ? 'remove' : 'add'} human flag: ${String(err)}`)
-    }
-  }
+  const toggle = () => void apply(project, [task], { kind: isHuman ? 'remove_label' : 'add_label', label: HUMAN_LABEL })
 
   if (isHuman) {
     return (

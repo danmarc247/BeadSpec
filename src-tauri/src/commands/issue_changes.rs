@@ -1,0 +1,764 @@
+//! Changes to issues that can be checked and undone, one by one, and creating issues.
+//!
+//! Every change reads the issue first, writes only if it is still that version, and reads it
+//! again: bd also reports success for changes it did not make. Labels do not move an issue's
+//! revision, so for them the label itself is compared.
+
+use crate::bd::api::{encode_segment, BeadsDataSource};
+use crate::commands::external::is_valid_issue_id;
+use crate::commands::read::issue_labels;
+use crate::db::pool::ProjectRegistry;
+use serde_json::{json, Map, Value};
+use sqlx::types::chrono::{Local, NaiveDate};
+use std::sync::Arc;
+use tauri::State;
+
+/// The longest title bd accepts.
+const MAX_TITLE: usize = 500;
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum IssueChange {
+    Status {
+        status: String,
+    },
+    Priority {
+        priority: u8,
+    },
+    /// `None` takes the assignee away.
+    Assignee {
+        assignee: Option<String>,
+    },
+    AddLabel {
+        label: String,
+    },
+    RemoveLabel {
+        label: String,
+    },
+    /// `until` is a day in local time, as YYYY-MM-DD.
+    PutOff {
+        until: String,
+    },
+    /// `force` also closes an issue that is blocked, has open children or is held by somebody else.
+    Close {
+        reason: Option<String>,
+        force: bool,
+    },
+}
+
+/// Everything a change here can touch, and the version it was read at.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct IssueState {
+    pub id: String,
+    pub issue_type: String,
+    pub status: String,
+    pub priority: i32,
+    pub assignee: Option<String>,
+    pub labels: Vec<String>,
+    pub defer_until: Option<String>,
+    pub close_reason: Option<String>,
+    /// `None` before bd 1.4, which has no guard against a write in between.
+    pub revision: Option<String>,
+}
+
+/// The issue as the person saw it when they chose the change.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct SeenIssue {
+    pub id: String,
+    pub status: String,
+    pub priority: i32,
+    pub assignee: Option<String>,
+}
+
+/// Everything that stands in the way of closing, because `force` overrides all of it at once.
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct CloseRefusal {
+    pub blockers: Vec<String>,
+    pub open_children: Vec<String>,
+    pub held_by: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ChangeOutcome {
+    Changed {
+        before: IssueState,
+        after: IssueState,
+    },
+    /// It already was like that. Nothing was written, so there is nothing to undo.
+    Unchanged,
+    /// Somebody else changed it first. Nothing was written.
+    Conflict { now: Option<IssueState> },
+    Failed {
+        error: String,
+        refusal: Option<CloseRefusal>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct ChangeResult {
+    pub id: String,
+    pub outcome: ChangeOutcome,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum UndoOutcome {
+    Undone {
+        now: IssueState,
+    },
+    /// The issue is not as the change left it. Nothing was written.
+    ChangedSince {
+        now: Option<IssueState>,
+    },
+    Failed {
+        error: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct NewIssue {
+    pub title: String,
+    pub description: Option<String>,
+    pub issue_type: String,
+    pub priority: u8,
+    pub assignee: Option<String>,
+    pub labels: Vec<String>,
+    pub parent: Option<String>,
+}
+
+impl IssueState {
+    fn of(issue: &Value) -> Self {
+        let text = |key: &str| {
+            let value = issue[key].as_str().filter(|value| !value.is_empty());
+            value.map(str::to_owned)
+        };
+        Self {
+            id: text("id").unwrap_or_default(),
+            issue_type: text("issue_type").unwrap_or_else(|| "task".into()),
+            status: text("status").unwrap_or_default(),
+            priority: issue["priority"].as_i64().unwrap_or(2) as i32,
+            assignee: text("assignee"),
+            labels: issue_labels(issue),
+            defer_until: text("defer_until"),
+            close_reason: text("close_reason"),
+            revision: match &issue["revision"] {
+                Value::String(revision) => Some(revision.clone()),
+                Value::Number(revision) => Some(revision.to_string()),
+                _ => None,
+            },
+        }
+    }
+    fn has_label(&self, label: &str) -> bool {
+        self.labels.iter().any(|own| own == label)
+    }
+    fn same_fields(&self, other: &Self) -> bool {
+        self.status == other.status
+            && self.priority == other.priority
+            && self.assignee == other.assignee
+            && self.defer_until == other.defer_until
+    }
+}
+
+impl IssueChange {
+    fn check(&self, today: NaiveDate) -> Result<(), String> {
+        match self {
+            Self::Status { status } if !is_word(status) => {
+                Err(format!("'{status}' is not a status"))
+            }
+            Self::Priority { priority } if *priority > 4 => {
+                Err(format!("'{priority}' is not a priority from 0 to 4"))
+            }
+            Self::Assignee {
+                assignee: Some(name),
+            } if name.trim().is_empty() => Err("Enter a name".into()),
+            Self::AddLabel { label } | Self::RemoveLabel { label } => check_label(label),
+            Self::PutOff { until } => {
+                let day = NaiveDate::parse_from_str(until, "%Y-%m-%d")
+                    .map_err(|_| format!("'{until}' is not a date"))?;
+                if day <= today {
+                    return Err("Choose a day after today".into());
+                }
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    fn is_done(&self, issue: &IssueState) -> bool {
+        match self {
+            // Open with a date in the future would still stay out of the ready list.
+            Self::Status { status } if status == "open" => {
+                issue.status == "open" && issue.defer_until.is_none()
+            }
+            Self::Status { status } => issue.status == *status,
+            Self::Priority { priority } => issue.priority == i32::from(*priority),
+            Self::Assignee { assignee } => issue.assignee == *assignee,
+            Self::AddLabel { label } => issue.has_label(label),
+            Self::RemoveLabel { label } => !issue.has_label(label),
+            Self::PutOff { .. } => issue.status == "deferred" && issue.defer_until.is_some(),
+            Self::Close { .. } => issue.status == "closed",
+        }
+    }
+
+    /// A new date can still replace an old one.
+    fn is_done_before(&self, issue: &IssueState) -> bool {
+        !matches!(self, Self::PutOff { .. }) && self.is_done(issue)
+    }
+
+    /// Whether something the person based this change on is different now.
+    fn is_outdated(&self, seen: &SeenIssue, now: &IssueState) -> bool {
+        // A label can be added or removed whatever else happened to the issue.
+        !matches!(self, Self::AddLabel { .. } | Self::RemoveLabel { .. })
+            && seen.status != now.status
+            || matches!(self, Self::Priority { .. }) && seen.priority != now.priority
+            || matches!(self, Self::Assignee { .. }) && seen.assignee != now.assignee
+    }
+
+    fn write(&self, issue: &IssueState) -> Write {
+        let id = &issue.id;
+        let write = match self {
+            Self::Status { status } if status == "closed" => Write::close(id, None, false),
+            Self::Close { reason, force } => Write::close(id, reason.as_deref(), *force),
+            Self::Status { status } if status == "open" && issue.status == "closed" => {
+                Write::reopen(id)
+            }
+            Self::Status { status } => {
+                let mut write = Write::update(id).text("status", "status", status);
+                if status == "open" && issue.defer_until.is_some() {
+                    write = write.native("--defer=".into());
+                }
+                write
+            }
+            Self::Priority { priority } => Write::update(id).priority(i32::from(*priority)),
+            Self::Assignee { assignee } => {
+                Write::update(id).text("assignee", "assignee", assignee.as_deref().unwrap_or(""))
+            }
+            Self::AddLabel { label } => return Write::label(id, label, true),
+            Self::RemoveLabel { label } => return Write::label(id, label, false),
+            Self::PutOff { until } => Write::update(id)
+                .text("status", "status", "deferred")
+                .native(format!("--defer={until}")),
+        };
+        write.guarded(issue.revision.as_deref())
+    }
+}
+
+/// One write, as a bd command and, where Beads' HTTP API can do the same, as a request.
+struct Write {
+    args: Vec<String>,
+    request: Option<(&'static str, &'static str, String, Map<String, Value>)>,
+}
+
+impl Write {
+    fn new(
+        command: &str,
+        id: &str,
+        capability: &'static str,
+        method: &'static str,
+        action: &str,
+    ) -> Self {
+        let path = format!("/issues/{}{action}", encode_segment(id));
+        Self {
+            args: vec![command.into(), id.into()],
+            request: Some((capability, method, path, Map::new())),
+        }
+    }
+    fn update(id: &str) -> Self {
+        let mut write = Self::new("update", id, "issues.update", "PATCH", "");
+        write.body("patch", json!({}));
+        write
+    }
+    fn close(id: &str, reason: Option<&str>, force: bool) -> Self {
+        let mut write = Self::new("close", id, "issues.close", "POST", ":close");
+        if let Some(reason) = reason.filter(|reason| !reason.trim().is_empty()) {
+            write.args.push(format!("--reason={reason}"));
+            write.body("reason", json!(reason));
+        }
+        if force {
+            write.args.push("--force".into());
+            write.body("force", json!(true));
+        }
+        write
+    }
+    fn reopen(id: &str) -> Self {
+        Self::new("reopen", id, "issues.reopen", "POST", ":reopen")
+    }
+    fn label(id: &str, label: &str, add: bool) -> Self {
+        let mut write = Self::update(id);
+        let (flag, key) = if add {
+            ("--add-label", "add_labels")
+        } else {
+            ("--remove-label", "remove_labels")
+        };
+        write.args.push(format!("{flag}={}", list_value(label)));
+        write.patch(key, json!([label]));
+        write
+    }
+    fn body(&mut self, key: &str, value: Value) {
+        if let Some((_, _, _, body)) = &mut self.request {
+            body.insert(key.into(), value);
+        }
+    }
+    fn patch(&mut self, key: &str, value: Value) {
+        if let Some((_, _, _, body)) = &mut self.request {
+            body["patch"][key] = value;
+        }
+    }
+    fn text(mut self, flag: &str, key: &str, value: &str) -> Self {
+        self.args.push(format!("--{flag}={value}"));
+        self.patch(key, json!(value));
+        self
+    }
+    fn priority(mut self, priority: i32) -> Self {
+        self.args.push(format!("--priority={priority}"));
+        self.patch("priority", json!(priority));
+        self
+    }
+    /// Something only the bd command can do.
+    fn native(mut self, arg: String) -> Self {
+        self.args.push(arg);
+        self.request = None;
+        self
+    }
+    fn guarded(mut self, revision: Option<&str>) -> Self {
+        if let Some(revision) = revision {
+            self.args.push(format!("--if-revision={revision}"));
+            self.body("expected_version", json!(revision));
+        }
+        self
+    }
+    async fn send(self, source: &BeadsDataSource) -> Result<String, String> {
+        let args: Vec<&str> = self.args.iter().map(String::as_str).collect();
+        match self.request {
+            Some((capability, method, path, body)) => {
+                source
+                    .write(&args, capability, method, &path, Value::Object(body))
+                    .await
+            }
+            None => source.run_cli(&args).await,
+        }
+    }
+}
+
+/// bd reads its label flags as a list of comma separated values.
+fn list_value(value: &str) -> String {
+    if value.contains([',', '"']) {
+        format!("\"{}\"", value.replace('"', "\"\""))
+    } else {
+        value.to_owned()
+    }
+}
+
+fn is_word(text: &str) -> bool {
+    text.starts_with(|c: char| c.is_alphanumeric())
+        && text
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
+}
+
+fn check_label(label: &str) -> Result<(), String> {
+    if label.trim().is_empty() {
+        return Err("Enter a label".into());
+    }
+    if label.trim() != label || label.chars().any(char::is_control) {
+        return Err(format!("'{}' cannot be used as a label", label.trim()));
+    }
+    Ok(())
+}
+
+fn check_id(id: &str) -> Result<(), String> {
+    if is_valid_issue_id(id) {
+        Ok(())
+    } else {
+        Err(format!("'{id}' is not an issue ID"))
+    }
+}
+
+fn is_stale(error: &str) -> bool {
+    error.contains("precondition failed") || error.contains("precondition guard did not match")
+}
+
+fn is_missing(error: &str) -> bool {
+    let error = error.to_lowercase();
+    error.contains("not found")
+        || error.contains("no issue found")
+        || error.contains("no issue or wisp")
+}
+
+async fn read_issue(source: &BeadsDataSource, id: &str) -> Result<Option<Value>, String> {
+    match source.get_issue(id).await {
+        Ok(issue) => Ok(Some(issue)),
+        Err(error) if is_missing(&error) => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+async fn read_state(source: &BeadsDataSource, id: &str) -> Result<Option<IssueState>, String> {
+    let issue = read_issue(source, id).await?;
+    Ok(issue.as_ref().map(IssueState::of))
+}
+
+/// One bd command for all of them where every command costs a process.
+async fn read_states(
+    source: &BeadsDataSource,
+    ids: &[&str],
+) -> Result<Vec<Option<IssueState>>, String> {
+    if ids.len() > 1 && !source.is_http() {
+        let args = [&["show"], ids, &["--json"]].concat();
+        // bd leaves out the ones it does not know, unless it knows none.
+        if let Ok(text) = source.run_cli(&args).await {
+            let rows: Vec<Value> = serde_json::from_str(&text)
+                .map_err(|error| format!("Invalid Beads JSON: {error}"))?;
+            let find = |id: &&str| rows.iter().find(|row| row["id"] == **id);
+            return Ok(ids.iter().map(|id| find(id).map(IssueState::of)).collect());
+        }
+    }
+    let mut states = Vec::with_capacity(ids.len());
+    for id in ids {
+        states.push(read_state(source, id).await?);
+    }
+    Ok(states)
+}
+
+async fn close_refusal(source: &BeadsDataSource, id: &str, error: &str) -> Option<CloseRefusal> {
+    let refused = [
+        "blocked",
+        "open child",
+        "assignee is",
+        "assigned to another",
+        "pinned",
+    ];
+    if !refused.iter().any(|reason| error.contains(reason)) {
+        return None;
+    }
+    let issue = source.get_issue(id).await.ok()?;
+    let is_open_child =
+        |child: &&Value| child["dependency_type"] == "parent-child" && child["status"] != "closed";
+    let children = issue["dependents"].as_array().into_iter().flatten();
+    let state = IssueState::of(&issue);
+    Some(CloseRefusal {
+        blockers: source.open_blockers(id).await.unwrap_or_default(),
+        open_children: children
+            .filter(is_open_child)
+            .filter_map(|child| child["id"].as_str().map(str::to_owned))
+            .collect(),
+        held_by: state
+            .assignee
+            .filter(|name| state.status == "in_progress" && name != source.actor()),
+    })
+}
+
+/// Write one change. `None` when it was written and still has to be read back.
+async fn write_change(
+    source: &BeadsDataSource,
+    seen: &SeenIssue,
+    before: Option<&IssueState>,
+    change: &IssueChange,
+) -> Option<ChangeOutcome> {
+    let Some(before) = before else {
+        return Some(ChangeOutcome::Conflict { now: None });
+    };
+    if change.is_done_before(before) {
+        return Some(ChangeOutcome::Unchanged);
+    }
+    if change.is_outdated(seen, before) {
+        return Some(ChangeOutcome::Conflict {
+            now: Some(before.clone()),
+        });
+    }
+    let error = change.write(before).send(source).await.err()?;
+    if is_stale(&error) {
+        return Some(match read_state(source, &seen.id).await {
+            Ok(now) => ChangeOutcome::Conflict { now },
+            Err(_) => ChangeOutcome::Conflict { now: None },
+        });
+    }
+    let closes = matches!(change, IssueChange::Close { .. })
+        || matches!(change, IssueChange::Status { status } if status == "closed");
+    let refusal = if closes {
+        close_refusal(source, &seen.id, &error).await
+    } else {
+        None
+    };
+    Some(ChangeOutcome::Failed { error, refusal })
+}
+
+/// Apply one change to several issues, one after another. An issue that fails does not stop
+/// the others, and nothing is tried twice.
+pub async fn change_all(
+    source: &BeadsDataSource,
+    issues: &[SeenIssue],
+    change: &IssueChange,
+    today: NaiveDate,
+) -> Result<Vec<ChangeResult>, String> {
+    change.check(today)?;
+    for issue in issues {
+        check_id(&issue.id)?;
+    }
+    if issues.is_empty() {
+        return Ok(Vec::new());
+    }
+    let ids: Vec<&str> = issues.iter().map(|issue| issue.id.as_str()).collect();
+    let before = read_states(source, &ids).await?;
+    let mut outcomes = Vec::with_capacity(issues.len());
+    for (issue, before) in issues.iter().zip(&before) {
+        outcomes.push(write_change(source, issue, before.as_ref(), change).await);
+    }
+
+    let written: Vec<&str> = ids
+        .iter()
+        .zip(&outcomes)
+        .filter(|(_, outcome)| outcome.is_none())
+        .map(|(id, _)| *id)
+        .collect();
+    let mut after = if written.is_empty() {
+        Ok(Vec::new())
+    } else {
+        read_states(source, &written).await
+    }
+    .map(Vec::into_iter);
+    let results = issues.iter().zip(before).zip(outcomes);
+    Ok(results
+        .map(|((issue, before), outcome)| ChangeResult {
+            id: issue.id.clone(),
+            outcome: outcome.unwrap_or_else(|| match &mut after {
+                Ok(states) => confirmed(change, before, states.next().flatten()),
+                Err(error) => failed(format!(
+                    "The change was sent, but it could not be confirmed: {error}"
+                )),
+            }),
+        })
+        .collect())
+}
+
+fn failed(error: String) -> ChangeOutcome {
+    ChangeOutcome::Failed {
+        error,
+        refusal: None,
+    }
+}
+
+fn confirmed(
+    change: &IssueChange,
+    before: Option<IssueState>,
+    after: Option<IssueState>,
+) -> ChangeOutcome {
+    match (before, after) {
+        (Some(before), Some(after)) if change.is_done(&after) => {
+            ChangeOutcome::Changed { before, after }
+        }
+        (_, Some(after)) => failed(format!(
+            "bd accepted the change, but {} is still {}",
+            after.id, after.status
+        )),
+        _ => failed("The change was sent, but the issue is gone".into()),
+    }
+}
+
+/// Put an issue back to `before`, unless it is not as this change left it any more.
+pub async fn undo(
+    source: &BeadsDataSource,
+    change: &IssueChange,
+    before: &IssueState,
+    after: &IssueState,
+) -> Result<UndoOutcome, String> {
+    check_id(&after.id)?;
+    if before.id != after.id {
+        return Err("These are two different issues".into());
+    }
+    if before.issue_type == "gate" && after.status == "closed" {
+        return Err(
+            "Closing a gate cannot be undone: it already released the work behind it".into(),
+        );
+    }
+    let Some(now) = read_state(source, &after.id).await? else {
+        return Ok(UndoOutcome::ChangedSince { now: None });
+    };
+    let write = match change {
+        IssueChange::AddLabel { label } if now.has_label(label) => {
+            Write::label(&now.id, label, false)
+        }
+        IssueChange::RemoveLabel { label } if !now.has_label(label) => {
+            Write::label(&now.id, label, true)
+        }
+        IssueChange::AddLabel { .. } | IssueChange::RemoveLabel { .. } => {
+            return Ok(UndoOutcome::ChangedSince { now: Some(now) });
+        }
+        _ if now.revision != after.revision || !now.same_fields(after) => {
+            return Ok(UndoOutcome::ChangedSince { now: Some(now) });
+        }
+        _ => restore(before, after).guarded(now.revision.as_deref()),
+    };
+    if let Err(error) = write.send(source).await {
+        return Ok(if is_stale(&error) {
+            let now = read_state(source, &after.id).await.ok().flatten();
+            UndoOutcome::ChangedSince { now }
+        } else {
+            UndoOutcome::Failed { error }
+        });
+    }
+    let now = read_state(source, &after.id)
+        .await
+        .map_err(|error| format!("The undo was sent, but it could not be confirmed: {error}"))?;
+    let is_back = |now: &IssueState| match change {
+        IssueChange::AddLabel { label } => !now.has_label(label),
+        IssueChange::RemoveLabel { label } => now.has_label(label),
+        // Opening a closed issue also removed a date that no longer meant anything.
+        _ if before.status == "closed" => now.status == "closed",
+        _ => now.same_fields(before),
+    };
+    Ok(match now {
+        Some(now) if is_back(&now) => UndoOutcome::Undone { now },
+        _ => UndoOutcome::Failed {
+            error: format!(
+                "bd accepted the undo, but {} is not as it was before",
+                after.id
+            ),
+        },
+    })
+}
+
+fn restore(before: &IssueState, after: &IssueState) -> Write {
+    if before.status == "closed" {
+        return Write::close(&before.id, before.close_reason.as_deref(), false);
+    }
+    let mut write = Write::update(&before.id);
+    if before.status != after.status {
+        write = write.text("status", "status", &before.status);
+    }
+    if before.priority != after.priority {
+        write = write.priority(before.priority);
+    }
+    if before.assignee != after.assignee {
+        let assignee = before.assignee.as_deref().unwrap_or("");
+        write = write.text("assignee", "assignee", assignee);
+        // bd protects somebody's running work. This takes back what we just gave them, so
+        // naming them is enough and nothing has to be forced.
+        if let Some(holder) = after.assignee.as_deref() {
+            write.args.push(format!("--if-assignee={holder}"));
+            write.body("expected_assignee", json!(holder));
+        }
+    }
+    if before.defer_until != after.defer_until {
+        let until = before.defer_until.as_deref().unwrap_or("");
+        write = write.native(format!("--defer={until}"));
+    }
+    write
+}
+
+impl NewIssue {
+    fn check(&self) -> Result<(), String> {
+        if self.title.trim().is_empty() {
+            return Err("Enter a title".into());
+        }
+        if self.title.chars().count() > MAX_TITLE {
+            return Err(format!("The title is longer than {MAX_TITLE} characters"));
+        }
+        if !is_word(&self.issue_type) {
+            return Err(format!("'{}' is not an issue type", self.issue_type));
+        }
+        if self.priority > 4 {
+            return Err(format!("'{}' is not a priority from 0 to 4", self.priority));
+        }
+        self.labels
+            .iter()
+            .try_for_each(|label| check_label(label))?;
+        self.parent.as_deref().map_or(Ok(()), check_id)
+    }
+
+    fn write(&self) -> (Vec<String>, Value) {
+        let title = self.title.trim();
+        let mut args = vec![
+            "create".into(),
+            "--json".into(),
+            format!("--title={title}"),
+            format!("--type={}", self.issue_type),
+            format!("--priority={}", self.priority),
+        ];
+        let mut body = json!({
+            "title": title, "issue_type": self.issue_type, "priority": self.priority,
+        });
+        let filled = |text: &Option<String>| text.clone().filter(|text| !text.trim().is_empty());
+        if let Some(description) = filled(&self.description) {
+            args.push(format!("--description={description}"));
+            body["description"] = json!(description);
+        }
+        if let Some(assignee) = filled(&self.assignee) {
+            args.push(format!("--assignee={}", assignee.trim()));
+            body["assignee"] = json!(assignee.trim());
+        }
+        if !self.labels.is_empty() {
+            let labels: Vec<_> = self.labels.iter().map(|label| list_value(label)).collect();
+            args.push(format!("--labels={}", labels.join(",")));
+            body["labels"] = json!(self.labels);
+        }
+        if let Some(parent) = &self.parent {
+            args.push(format!("--parent={parent}"));
+            body["parent_id"] = json!(parent);
+        }
+        (args, body)
+    }
+}
+
+/// Create an issue and return its ID. Never tried twice: after a lost reply the issue may exist.
+pub async fn create(source: &BeadsDataSource, issue: &NewIssue) -> Result<String, String> {
+    issue.check()?;
+    let (args, body) = issue.write();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let output = source
+        .write(&args, "issues.create", "POST", "/issues", body)
+        .await?;
+    created_id(&output).ok_or_else(|| {
+        "bd created an issue but did not say which; its outcome may be uncertain".into()
+    })
+}
+
+/// From `bd create --json`, or from the line the HTTP transport returns.
+fn created_id(output: &str) -> Option<String> {
+    let id = match serde_json::from_str::<Value>(output) {
+        Ok(value) => value["id"].as_str()?.to_owned(),
+        Err(_) => output.trim().strip_prefix("Created issue: ")?.to_owned(),
+    };
+    is_valid_issue_id(&id).then_some(id)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn change_issues(
+    project_path: String,
+    issues: Vec<SeenIssue>,
+    change: IssueChange,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<Vec<ChangeResult>, String> {
+    let source = registry.get(&project_path).await?;
+    change_all(&source, &issues, &change, Local::now().date_naive()).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn undo_issue_change(
+    project_path: String,
+    change: IssueChange,
+    before: IssueState,
+    after: IssueState,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<UndoOutcome, String> {
+    let source = registry.get(&project_path).await?;
+    undo(&source, &change, &before, &after).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn create_issue(
+    project_path: String,
+    issue: NewIssue,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<String, String> {
+    let source = registry.get(&project_path).await?;
+    create(&source, &issue).await
+}
+
+#[cfg(test)]
+#[path = "issue_changes_tests.rs"]
+mod tests;

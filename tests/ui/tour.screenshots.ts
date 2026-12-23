@@ -1,0 +1,793 @@
+import { join } from 'node:path'
+import type { Locator, Page } from '@playwright/test'
+import { ISSUE, expect, issueRow, mainNav, openTab, openView, test, workspaceTabs, type DemoQuery } from './demo'
+
+// A tour of the app: every view with an entry opened, and every dialog. The pictures are
+// for looking at the app as a whole, not for the docs (see docs.screenshots.ts for those).
+// The number in a file name is the position in the list below.
+const OUTPUT_DIR = process.env.SCREENSHOT_DIR ?? 'build/tour'
+
+interface Stop {
+  name: string
+  query?: DemoQuery
+  viewport?: { width: number; height: number }
+  /** Module preset of the Settings dialog. Managers get no Git views. */
+  preset?: 'pm'
+  /** Bring the page into the state to capture, and wait until it shows. */
+  prepare: (page: Page) => Promise<void>
+}
+
+const loaded = (page: Page) => expect(issueRow(page, ISSUE.title)).toBeVisible()
+
+const openIssue = async (page: Page) => {
+  await issueRow(page, ISSUE.title).click()
+  await expect(page.getByText('Two clerks can reserve the same berth')).toBeVisible()
+}
+
+/** Leaves out a picture of something this version of the app does not have. */
+const needs = async (page: Page, part: Locator, name: string) => {
+  // An open dialog hides the page behind it from roles, but not from labels.
+  await expect(page.getByLabel('Main views')).toBeAttached()
+  // The top bar can fill in after the navigation shows.
+  const exists = await part.first().waitFor({ timeout: 3000 }).then(() => true, () => false)
+  test.skip(!exists, `${name} is not part of this version yet`)
+}
+
+/** Reloads with an option that only versions with this feature know. */
+const reopenWith = async (page: Page, option: string) => {
+  await page.goto(`${page.url()}&${option}`)
+  await expect(mainNav(page)).toBeVisible()
+}
+
+const dialog = (page: Page) => page.getByRole('dialog')
+
+const selectTwo = async (page: Page) => {
+  await issueRow(page, ISSUE.title).click({ modifiers: ['ControlOrMeta'] })
+  await issueRow(page, 'Tide table import drops the last row').click({ modifiers: ['ControlOrMeta'] })
+  await expect(page.locator('[data-tour="bulk-actions"]')).toContainText('2 selected')
+}
+
+const previewPriority = async (page: Page) => {
+  await selectTwo(page)
+  await page.keyboard.press('p')
+  await page.keyboard.type('p1')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: /^Set priority to/ })).toContainText('2 issues will change')
+}
+
+const openSettings = async (page: Page, section?: string) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(dialog(page)).toBeVisible()
+  // The first section shows without scrolling, below the title of the dialog.
+  if (section && section !== SETTINGS[0]) {
+    const heading = dialog(page).getByRole('heading', { name: section, exact: true }).first()
+    await heading.evaluate(element => element.scrollIntoView({ block: 'start' }))
+  }
+}
+
+const openCityTab = async (page: Page, tab: string) => {
+  await openView(page, 'Gas City')
+  await openTab(page, tab)
+}
+
+const openHealthTab = async (page: Page, tab: string) => {
+  await openView(page, 'Health')
+  await openTab(page, tab)
+}
+
+const openChange = async (page: Page, change: string, tab?: string) => {
+  await openView(page, 'OpenSpec')
+  await page.getByRole('button', { name: `Review ${change}` }).click()
+  await expect(page.locator('[data-tour="openspec-requirement-review"]')).toBeVisible()
+  if (tab) await openTab(page, tab)
+}
+
+const typeAddress = async (page: Page, address: string) => {
+  await page.getByRole('button', { name: 'Project: harbor' }).click()
+  await page.getByRole('button', { name: '+ Add project…' }).click()
+  await page.getByLabel('Project path, WSL path, or SSH address').fill(address)
+}
+
+const findRigs = async (page: Page, address: string, rig: string) => {
+  await typeAddress(page, address)
+  await page.getByRole('button', { name: 'Find Gas City rigs' }).click()
+  await expect(page.getByRole('button', { name: rig })).toBeVisible()
+}
+
+/** The tools of a project in another environment: Settings names where each command would run. */
+const toolsOf = async (page: Page, address: string, rig: string) => {
+  await findRigs(page, address, rig)
+  await page.getByRole('button', { name: rig }).click()
+  await expect(page.getByRole('button', { name: `Project: ${rig}` })).toBeVisible()
+  await openSettings(page, 'Tools & Updates')
+  await expect(dialog(page).getByTestId('tool-row-bd')).toBeVisible()
+}
+
+const previewCommand = async (page: Page, action: string, tool: string) => {
+  await openSettings(page, 'Tools & Updates')
+  await dialog(page).getByRole('button', { name: 'Check for updates' }).click()
+  await dialog(page).getByRole('button', { name: action }).click()
+  const command = dialog(page).getByTestId(`tool-command-preview-${tool}`)
+  await expect(command).toBeVisible()
+  await command.scrollIntoViewIfNeeded()
+}
+
+const WSL = '\\\\wsl.localhost\\Ubuntu\\home\\dev\\code\\breakwater'
+const SSH = 'ssh://build-box/srv/city/lighthouse'
+const SETTINGS = [
+  'Modules & Workspace Mode', 'Integrations', 'Agents & Environments', 'Binary Paths', 'Identity', 'Quick Capture',
+  'Appearance', 'Tooltips', 'Tools & Updates', 'Notifications',
+]
+
+const VIEWS: Stop[] = [
+  {
+    name: 'all-start',
+    prepare: page => expect(page.getByRole('list', { name: 'Suggestions' }).getByRole('button')).toHaveCount(3),
+  },
+  { name: 'all-details', prepare: openIssue },
+  {
+    name: 'all-dependencies',
+    prepare: async page => {
+      await openIssue(page)
+      await openTab(page, 'Dependencies')
+      await expect(page.locator('.react-flow__node').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'all-activity',
+    prepare: async page => {
+      await openIssue(page)
+      await openTab(page, 'Activity')
+      await expect(page.getByText('I reproduced this with two browsers').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'all-code-changes',
+    prepare: async page => {
+      await openIssue(page)
+      await openTab(page, 'Code changes')
+      await page.getByRole('region', { name: 'Commits' }).getByRole('button', { name: 'Reject overlapping reservations', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Impact of createReservation' })).toBeVisible()
+    },
+  },
+  {
+    name: 'all-impact',
+    prepare: async page => {
+      await openIssue(page)
+      await openTab(page, 'Impact')
+      await page.getByRole('button', { name: 'mapConstraintError', exact: true }).click()
+      await expect(page.getByRole('region', { name: 'Used by' })).toBeVisible()
+    },
+  },
+  {
+    name: 'all-epic',
+    prepare: async page => {
+      await issueRow(page, 'Berth reservations v2').click()
+      await expect(page.getByRole('heading', { name: 'Berth reservations v2' })).toBeVisible()
+    },
+  },
+  {
+    name: 'all-split',
+    prepare: async page => {
+      await openIssue(page)
+      await workspaceTabs(page).click({ button: 'right' })
+      await page.getByRole('button', { name: 'Split Right' }).click()
+      await page.getByText('Where do you want to start?').click()
+      await issueRow(page, 'Berth reservations v2').click()
+      await expect(page.getByRole('tab', { name: 'Dependencies' })).toHaveCount(2)
+    },
+  },
+  {
+    name: 'focus',
+    prepare: async page => {
+      await openView(page, 'Focus')
+      await issueRow(page, 'Cache vessel lookups by MMSI').click()
+      await expect(page.getByRole('heading', { name: 'Cache vessel lookups by MMSI' })).toBeVisible()
+    },
+  },
+  {
+    name: 'ready',
+    prepare: async page => {
+      await openView(page, 'Ready')
+      await issueRow(page, 'Expose reservation search endpoint').click()
+      await expect(page.getByRole('heading', { name: 'Expose reservation search endpoint' })).toBeVisible()
+    },
+  },
+  {
+    name: 'needs-you',
+    prepare: async page => {
+      await needs(page, mainNav(page).getByRole('button', { name: /^Needs you/ }), 'The Needs you view')
+      await mainNav(page).getByRole('button', { name: /^Needs you/ }).click()
+      await page.getByRole('button', { name: /Decide the retention period/ }).click()
+      await expect(page.getByRole('group', { name: 'Your choice' })).toBeVisible()
+    },
+  },
+  {
+    name: 'progress',
+    prepare: async page => {
+      await openView(page, 'Progress')
+      await expect(page.getByRole('region', { name: 'Working on now' })).toBeVisible()
+    },
+  },
+  {
+    name: 'progress-details',
+    prepare: async page => {
+      await openView(page, 'Progress')
+      const holdsUp = page.getByRole('button', { name: /Holds up 5 items/ })
+      await holdsUp.click()
+      await expect(page.getByRole('button', { name: 'Storage layout for old positions' })).toBeVisible()
+      await holdsUp.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    },
+  },
+  {
+    name: 'progress-plans',
+    prepare: async page => {
+      await openView(page, 'Progress')
+      await page.getByRole('button', { name: 'Show as table' }).click()
+      await page.locator('[data-tour="progress-plans"]').evaluate(element => element.scrollIntoView({ block: 'start' }))
+    },
+  },
+  {
+    name: 'health-checks',
+    prepare: async page => {
+      await openView(page, 'Health')
+      await page.getByRole('button', { name: /^Doctor/ }).click()
+      await expect(page.getByRole('heading', { name: 'Beads connection' })).toBeVisible()
+    },
+  },
+  {
+    name: 'health-findings',
+    prepare: async page => {
+      await openHealthTab(page, 'Worker findings')
+      await expect(page.getByRole('button', { name: /^harbor-h1w/ })).toBeVisible()
+    },
+  },
+  {
+    name: 'health-formulas',
+    prepare: async page => {
+      await openHealthTab(page, 'Formulas')
+      await expect(page.getByText('berth-inspection').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'health-session',
+    prepare: async page => {
+      await openHealthTab(page, 'Sessions')
+      await page.getByRole('button', { name: /^reservations API/ }).click()
+      await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: 'health-review',
+    prepare: async page => {
+      await openHealthTab(page, 'Reviews')
+      await page.getByRole('button', { name: /^PR 128/ }).click()
+      await expect(page.getByText('swallows unknown errors')).toBeVisible()
+    },
+  },
+  {
+    name: 'activity',
+    prepare: async page => {
+      await openView(page, 'Activity')
+      await page.getByText('Commit 4c1f0aa mentions harbor-9k2.2').first().click()
+    },
+  },
+  {
+    name: 'activity-filters',
+    prepare: async page => {
+      await openView(page, 'Activity')
+      await page.getByRole('button', { name: 'Source' }).click()
+      await page.getByRole('checkbox', { name: /^Beads/ }).click()
+    },
+  },
+  {
+    name: 'code-flow',
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await page.getByRole('button', { name: /^CreateReservation → FormatRange/ }).click()
+      await expect(page.getByText('mapConstraintError').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'code-symbol',
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await page.getByRole('button', { name: /^CreateReservation → FormatRange/ }).click()
+      await page.getByRole('button', { name: /^createReservation/ }).click()
+      await expect(page.getByRole('heading', { name: 'Callers (2)' })).toBeVisible()
+    },
+  },
+  {
+    name: 'gitnexus-about',
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await page.getByRole('button', { name: 'What is GitNexus?', exact: true }).click()
+      await expect(page.getByRole('heading', { name: 'GitNexus draws a map of your code' })).toBeVisible()
+    },
+  },
+  {
+    name: 'memory',
+    prepare: async page => {
+      await openView(page, 'Memory')
+      await page.getByRole('button', { name: /^branch:main \(/ }).click()
+      await expect(page.getByText('exclusion constraint').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'memory-entry',
+    prepare: async page => {
+      await openView(page, 'Memory')
+      await page.getByRole('button', { name: /^branch:main \(/ }).click()
+      await page.getByRole('button', { name: /type:trajectory/ }).last().click()
+      await expect(dialog(page).getByText('Outcome: tests pass.')).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-changes',
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await expect(page.getByText('add-berth-reservations').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-specs',
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await openTab(page, 'Specs')
+      const browser = page.locator('[data-tour="openspec-specs-browser"]')
+      await browser.getByRole('button', { name: /notifications/ }).first().click()
+      await expect(browser.getByRole('heading', { name: 'notifications' })).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-review',
+    prepare: async page => {
+      await openChange(page, 'add-berth-reservations')
+      await page.getByRole('navigation', { name: 'Outline' }).getByRole('button', { name: /Email delivery/ }).click()
+      await expect(page.getByRole('article', { name: 'Email delivery' })).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-overview',
+    prepare: async page => {
+      await openChange(page, 'add-berth-reservations', 'Overview')
+      await expect(page.locator('[data-tour="openspec-next-step"]')).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-code-changes',
+    prepare: async page => {
+      await openChange(page, 'add-berth-reservations', 'Code changes')
+      await page.getByRole('region', { name: 'Commits' }).getByRole('button', { name: 'Reject overlapping reservations', exact: true }).click()
+    },
+  },
+  {
+    name: 'openspec-document',
+    prepare: async page => {
+      await openChange(page, 'add-berth-reservations', 'Overview')
+      await page.getByRole('button', { name: 'Proposal', exact: true }).first().click()
+      await expect(workspaceTabs(page)).toHaveCount(1)
+    },
+  },
+  {
+    name: 'city-overview',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await expect(page.getByText('Order refresh-tide-tables did not succeed')).toBeVisible()
+    },
+  },
+  {
+    name: 'city-agents',
+    prepare: async page => {
+      await openCityTab(page, 'Agents')
+      await page.getByRole('button', { name: 'session: what does it mean?' }).click()
+      await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: 'city-agent-work',
+    prepare: async page => {
+      await openCityTab(page, 'Agents')
+      await page.getByRole('button', { name: /^Open Show the berth number/ }).click()
+      await expect(page.getByRole('tab', { name: 'Dependencies' })).toBeVisible()
+    },
+  },
+  {
+    name: 'city-rigs',
+    prepare: async page => {
+      await openCityTab(page, 'Rigs')
+      await expect(page.getByRole('heading', { name: 'Add another project' })).toBeVisible()
+    },
+  },
+  {
+    name: 'city-convoys',
+    prepare: async page => {
+      await openCityTab(page, 'Convoys')
+      await page.getByRole('button', { name: /^Clearer messages for skippers/ }).click()
+    },
+  },
+  {
+    name: 'city-orders',
+    prepare: async page => {
+      await openCityTab(page, 'Orders')
+      await expect(page.getByRole('heading', { name: 'Your orders' })).toBeVisible()
+    },
+  },
+  {
+    name: 'city-mail',
+    prepare: async page => {
+      await openCityTab(page, 'Mail')
+      await page.getByRole('button', { name: /^Reservation migration is ready/ }).click()
+      await expect(page.getByRole('heading', { name: 'Reservation migration is ready' })).toBeVisible()
+    },
+  },
+  {
+    name: 'city-activity',
+    prepare: async page => {
+      await openCityTab(page, 'Activity')
+      await expect(page.getByText('The tide service answered 503')).toBeVisible()
+    },
+  },
+  {
+    name: 'city-explained',
+    prepare: async page => {
+      await openCityTab(page, 'What is Gas City?')
+      await page.getByRole('button', { name: 'Supervisor', exact: true }).click()
+    },
+  },
+]
+
+const DIALOGS: Stop[] = [
+  { name: 'landing-no-project', query: { scenario: 'no-project' }, prepare: page => expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible() },
+  {
+    name: 'landing-first-run',
+    query: { scenario: 'first-run' },
+    prepare: async page => {
+      await page.getByRole('button', { name: 'Choose a project' }).click()
+      await expect(page.getByText('No projects found')).toBeVisible()
+    },
+  },
+  { name: 'landing-manager', preset: 'pm', prepare: page => expect(mainNav(page).getByRole('button', { name: 'Code flows' })).toHaveCount(0) },
+  {
+    name: 'landing-manager-progress',
+    preset: 'pm',
+    prepare: async page => {
+      await openView(page, 'Progress')
+      await expect(page.getByRole('region', { name: 'Working on now' })).toBeVisible()
+    },
+  },
+  {
+    name: 'project-menu',
+    prepare: async page => {
+      await page.getByRole('button', { name: 'Project: harbor' }).click()
+      await expect(page.getByRole('button', { name: '+ Add project…' })).toBeVisible()
+    },
+  },
+  { name: 'project-add-local', prepare: page => typeAddress(page, '/home/dev/code/tidepool') },
+  { name: 'project-add-wsl', prepare: page => findRigs(page, WSL, 'breakwater') },
+  { name: 'project-add-ssh', prepare: page => findRigs(page, SSH, 'lighthouse') },
+  {
+    name: 'project-add-failed',
+    prepare: async page => {
+      // The app logs the failure that this picture is about.
+      await page.evaluate(() => { console.error = () => {} })
+      await typeAddress(page, '/home/dev/code/unknown')
+      await page.getByRole('button', { name: 'Open project', exact: true }).click()
+      await expect(page.getByRole('alert')).toBeVisible()
+    },
+  },
+  { name: 'tools-wsl', prepare: page => toolsOf(page, WSL, 'breakwater') },
+  { name: 'tools-ssh', prepare: page => toolsOf(page, SSH, 'lighthouse') },
+  { name: 'tools-install', query: { gitnexus: 'off' }, prepare: page => previewCommand(page, 'Install GitNexus', 'gitnexus') },
+  { name: 'tools-update', prepare: page => previewCommand(page, 'Update OpenSpec', 'openspec') },
+  {
+    name: 'tools-failed',
+    query: { tools: 'failing' },
+    prepare: async page => {
+      await previewCommand(page, 'Update OpenSpec', 'openspec')
+      await dialog(page).getByRole('button', { name: 'Run this command' }).click()
+      const result = dialog(page).getByTestId('tool-result-openspec')
+      await expect(result).toContainText('EACCES')
+      await result.scrollIntoViewIfNeeded()
+    },
+  },
+  ...SETTINGS.map((section): Stop => ({
+    name: `settings-${section.toLowerCase().replace(/[^a-z]+/g, '-')}`,
+    prepare: page => openSettings(page, section),
+  })),
+  {
+    name: 'gas-city-setup-install',
+    query: { gascity: 'not-installed' },
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await expect(page.getByText('brew install gascity').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city-setup-create',
+    query: { gascity: 'none' },
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await expect(page.getByText('You have no city yet').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city-stopped',
+    query: { gascity: 'off' },
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await expect(page.getByText('Gas City is not running')).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city-commands',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await page.getByRole('button', { name: 'Commands' }).click()
+      await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: 'gitnexus-setup-install',
+    query: { gitnexus: 'off' },
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await expect(page.getByRole('button', { name: 'Index this project' })).toBeVisible()
+    },
+  },
+  {
+    name: 'gitnexus-setup-index',
+    query: { gitnexus: 'unindexed' },
+    prepare: async page => {
+      await openView(page, 'Code flows')
+      await expect(page.getByRole('button', { name: 'Index this project' })).toBeEnabled()
+    },
+  },
+  {
+    name: 'gitnexus-status',
+    prepare: async page => {
+      await page.getByRole('button', { name: /^GitNexus/ }).click()
+      await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-new-change',
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await page.getByRole('button', { name: 'New change' }).click()
+      await dialog(page).getByLabel('What should change, and why?').fill('Show tide times on the berth map')
+      await expect(dialog(page).getByLabel('Name')).toHaveValue('show-tide-times-on-berth')
+    },
+  },
+  {
+    name: 'openspec-import',
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await page.getByRole('button', { name: /^Import/ }).first().click()
+      await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-archive',
+    prepare: async page => {
+      await openChange(page, 'rotate-webhook-keys', 'Overview')
+      await page.getByRole('button', { name: /Archive early|Preview archive/ }).click()
+      await expect(dialog(page).getByText('openspec/changes/archive/')).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-check-all',
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await page.getByRole('button', { name: 'Check all' }).click()
+      await expect(dialog(page).getByText(/have errors|follow the OpenSpec format/)).toBeVisible()
+    },
+  },
+  {
+    name: 'recovery',
+    query: { scenario: 'recovery' },
+    prepare: page => expect(page.getByRole('dialog', { name: 'Dolt Server Recovery Required' })).toBeVisible(),
+  },
+  { name: 'connecting', query: { scenario: 'connecting' }, prepare: page => expect(page.getByText(/connecting/i).first()).toBeVisible() },
+  { name: 'connection-failed', query: { scenario: 'connect-error' }, prepare: page => expect(page.getByText(/could not|not running|failed/i).first()).toBeVisible() },
+  {
+    name: 'beads-missing',
+    query: { scenario: 'bd-missing' },
+    prepare: async page => {
+      await openView(page, 'Health')
+      await expect(page.getByText('bd CLI not configured')).toBeVisible()
+    },
+  },
+  {
+    name: 'edit-description',
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('region', { name: 'Description' }).getByRole('button', { name: 'Edit' }).click()
+      await expect(page.getByRole('textbox', { name: 'Description, markdown source' })).toBeVisible()
+    },
+  },
+  {
+    name: 'task-picker',
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('region', { name: 'Description' }).getByRole('button', { name: 'Edit' }).click()
+      await page.getByRole('button', { name: 'Link an issue' }).click()
+      await page.getByPlaceholder('Search tasks to reference…').fill('berth')
+      await expect(dialog(page).getByText('Berth map is unreadable')).toBeVisible()
+    },
+  },
+  {
+    name: 'status-menu',
+    prepare: async page => {
+      await openIssue(page)
+      await page.getByRole('button', { name: 'in progress', exact: true }).click()
+    },
+  },
+  {
+    name: 'close-blocked-issue',
+    prepare: async page => {
+      await issueRow(page, 'Show wind warnings on the arrivals board').click()
+      await page.getByRole('button', { name: 'open', exact: true }).click()
+      await dialog(page).getByRole('button', { name: 'closed', exact: true }).click()
+      await expect(page.locator('[data-tour="change-dialog"]')).toBeVisible()
+    },
+  },
+  {
+    name: 'new-issue',
+    prepare: async page => {
+      await loaded(page)
+      await page.keyboard.press('n')
+      const form = page.getByRole('dialog', { name: /^New issue/ })
+      await form.getByLabel('Title').fill('Berth map shows the wrong pier')
+      await expect(form.getByText('Maybe this exists already:')).toBeVisible()
+    },
+  },
+  {
+    name: 'new-issue-created',
+    prepare: async page => {
+      await loaded(page)
+      await page.keyboard.press('n')
+      await page.getByRole('dialog', { name: /^New issue/ }).getByLabel('Title').fill('Berth map shows the wrong pier')
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('dialog', { name: /was created/ })).toBeVisible()
+    },
+  },
+  {
+    name: 'issue-menu',
+    prepare: async page => {
+      await issueRow(page, ISSUE.title).click({ button: 'right' })
+      await expect(page.getByRole('menu', { name: `Actions for ${ISSUE.id}` })).toBeVisible()
+    },
+  },
+  { name: 'bulk-selection', prepare: selectTwo },
+  { name: 'bulk-preview', prepare: previewPriority },
+  {
+    name: 'bulk-changed',
+    prepare: async page => {
+      await previewPriority(page)
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible()
+    },
+  },
+  {
+    name: 'bulk-undone',
+    prepare: async page => {
+      await previewPriority(page)
+      await page.keyboard.press('Enter')
+      await expect(dialog(page)).toBeHidden()
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect(page.getByText('Undone: 2 issues.')).toBeVisible()
+    },
+  },
+  {
+    name: 'start-workflow',
+    prepare: async page => {
+      await openHealthTab(page, 'Formulas')
+      await page.getByRole('button', { name: 'Pour', exact: true }).first().click()
+      await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: 'store-memory',
+    prepare: async page => {
+      await openView(page, 'Memory')
+      await page.getByRole('button', { name: 'Store memory entry' }).click()
+      await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: 'progress-report',
+    prepare: async page => {
+      await openView(page, 'Progress')
+      await page.getByRole('button', { name: 'Choose report format' }).click()
+      await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: 'progress-counting',
+    prepare: async page => {
+      await openView(page, 'Progress')
+      await page.getByRole('button', { name: 'How this is counted' }).click()
+      await expect(page.getByText('How progress is counted')).toBeVisible()
+    },
+  },
+  {
+    name: 'quick-capture',
+    query: { window: 'quick-capture' },
+    viewport: { width: 560, height: 220 },
+    prepare: async page => {
+      await expect(page.getByText('branch:main')).toBeVisible()
+      await page.getByRole('textbox').fill('Show tide times on the berth map')
+    },
+  },
+  {
+    name: 'command-palette',
+    prepare: async page => {
+      await loaded(page)
+      await page.keyboard.press('ControlOrMeta+k')
+      const palette = page.getByRole('dialog', { name: 'Command palette' })
+      await expect(palette.getByRole('combobox')).toBeFocused()
+      await page.keyboard.type('berth')
+      await expect(palette.getByText('Berth reservations v2')).toBeVisible()
+    },
+  },
+  {
+    name: 'keyboard-shortcuts',
+    prepare: async page => {
+      await loaded(page)
+      await page.keyboard.press('Shift+?')
+      const help = page.getByRole('complementary', { name: 'Help' })
+      await help.getByRole('button', { name: 'All topics' }).click()
+      await help.getByRole('button', { name: 'Keyboard shortcuts' }).click()
+      await expect(help.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeVisible()
+    },
+  },
+  {
+    name: 'decisions',
+    prepare: async page => {
+      await needs(page, page.getByRole('button', { name: /decisions$/ }), 'The list of decisions')
+      await page.getByRole('button', { name: /decisions$/ }).click()
+      await expect(page.getByText('Options: 30 days, 90 days, or 13 months')).toBeVisible()
+    },
+  },
+  {
+    name: 'notifications',
+    prepare: async page => {
+      const bell = page.getByRole('button', { name: /^Notifications/ })
+      await needs(page, bell, 'The notification bell')
+      await reopenWith(page, 'finished=history')
+      await openIssue(page)
+      await bell.click()
+      await page.getByRole('button', { name: /^3 issues finished/ }).click()
+      await expect(page.getByRole('list', { name: /^3 issues finished/ })).toBeVisible()
+    },
+  },
+  {
+    name: 'help-sheet',
+    prepare: async page => {
+      await openIssue(page)
+      await page.keyboard.press('F1')
+      await expect(page.getByRole('complementary', { name: 'Help' })).toBeVisible()
+    },
+  },
+]
+
+const STOPS = [...VIEWS, ...DIALOGS]
+
+STOPS.forEach(({ name, query, viewport, preset, prepare }, index) => {
+  const file = `${String(index + 1).padStart(2, '0')}-${name}`
+  test(file, async ({ page, openDemo }) => {
+    if (viewport) await page.setViewportSize(viewport)
+    // A fixed clock keeps dates in the pictures the same from run to run.
+    await page.clock.setFixedTime('2026-11-05T14:00:00Z')
+    if (preset === 'pm') {
+      await page.addInitScript(() => localStorage.setItem('beadspec:module-settings', JSON.stringify({ preset: 'pm', enableGitCodeViews: false })))
+    }
+    await openDemo({ theme: 'dark', ...query })
+    await prepare(page)
+    await page.mouse.move(0, 0)
+    // Popovers and the panels below them move into place for a moment.
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: join(OUTPUT_DIR, `${file}.png`), animations: 'disabled', caret: 'hide' })
+  })
+})

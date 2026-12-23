@@ -10,7 +10,7 @@ const List = forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
-    className={cn('flex items-center gap-4 border-b border-(--color-border) overflow-x-auto', className)}
+    className={cn('flex items-center gap-5 border-b border-(--color-border) overflow-x-auto', className)}
     {...props}
   />
 ))
@@ -23,7 +23,7 @@ const Trigger = forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      '-mb-px inline-flex h-8 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-1 text-sm font-medium whitespace-nowrap text-(--color-fg-muted) transition-colors duration-(--dur-1)',
+      '-mb-px inline-flex h-9 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-1 text-sm font-medium whitespace-nowrap text-(--color-fg-subtle) transition-colors duration-(--dur-1)',
       'hover:text-(--color-fg)',
       'data-[state=active]:border-(--color-accent) data-[state=active]:text-(--color-fg)',
       'focus-visible:outline-offset-[-2px]',
