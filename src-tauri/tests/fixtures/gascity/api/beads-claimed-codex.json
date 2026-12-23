@@ -1,0 +1,21 @@
+{
+    "items": [
+        {
+            "id": "al-c7m",
+            "title": "Commit the tide table",
+            "status": "in_progress",
+            "issue_type": "task",
+            "priority": 2,
+            "created_at": "2026-12-23T07:23:10Z",
+            "updated_at": "2026-12-23T07:41:45Z",
+            "assignee": "alpha/codex",
+            "metadata": {
+                "gc.claimed_at": "2026-12-23T07:40:45Z",
+                "gc.routed_to": "alpha/codex",
+                "gc.session_id": "dc-wisp-5dy",
+                "gc.session_name": "codex-dc-wisp-5dy"
+            }
+        }
+    ],
+    "total": 1
+}

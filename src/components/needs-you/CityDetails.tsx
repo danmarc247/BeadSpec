@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { SessionQuestion } from '../../bindings'
+import type { CityMessage, SessionQuestion } from '../../bindings'
 import { useAppState } from '../../contexts/HashStateContext'
 import { commands, unwrap } from '../../ipc'
 import { errorMessage } from '../../lib/errorMessage'
+import { formatAbsolute } from '../../lib/format/date'
+import { timesText } from '../../lib/gas-city/repeated'
 import type { NeedItem } from '../../lib/needs-you/items'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useTextDraft } from '../../stores/textDrafts'
 import { visibleCommand } from '../../lib/visibleText'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
 import { gcCommand } from '../gas-city/shared/commands'
+import { WorkerCauses } from '../gas-city/shared/WorkerCauses'
 import { GAS_CITY_KEY } from '../gas-city/useGasCity'
 import { MarkdownView } from '../markdown/MarkdownView'
 import { Button } from '../ui/Button'
@@ -107,6 +110,10 @@ export function SessionDetail({ item, actions }: DetailProps<NeedItem & { kind: 
   )
 }
 
+function MessageText({ message, project }: { message: CityMessage; project: string }) {
+  return message.body ? <MarkdownView source={message.body} project={project} /> : <p className="text-(--color-fg-muted)">The message is empty.</p>
+}
+
 export function CityMessageDetail({ item, project, actions }: DetailProps<NeedItem & { kind: 'mail' }>) {
   const [text, setText] = useTextDraft(draftKey(project, item.key))
   const isBusy = actions.running !== null
@@ -119,13 +126,26 @@ export function CityMessageDetail({ item, project, actions }: DetailProps<NeedIt
         <ActionError actions={actions} itemKey={item.key} />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" disabled={!text.trim() || isBusy} loading={name === 'reply'} onClick={send}>Send reply</Button>
-          <Button disabled={isBusy} loading={name === 'read'} onClick={() => void actions.markMailRead(item)}>Mark as read</Button>
+          <Button disabled={isBusy} loading={name === 'read'} onClick={() => void actions.markMailRead(item)}>{item.earlier.length > 0 ? `Mark all ${item.earlier.length + 1} as read` : 'Mark as read'}</Button>
           <OpenCityButton path={item.city.path} tab="mail">Open mail</OpenCityButton>
         </div>
         <p className="text-xs text-(--color-fg-muted)">A sent reply cannot be taken back.</p>
       </>
     }>
-      {item.message.body ? <MarkdownView source={item.message.body} project={project} /> : <p className="text-(--color-fg-muted)">The message is empty.</p>}
+      <MessageText message={item.message} project={project} />
+      {item.earlier.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-(--color-fg-muted)">{item.earlier.length === 1 ? 'The same message from before' : `The same message from before, ${timesText(item.earlier.length)}`}</summary>
+          <ul className="mt-2 divide-y divide-(--color-border) border-y border-(--color-border)">
+            {item.earlier.map(message => (
+              <li key={message.id} className="py-3">
+                {message.at && <p className="mb-1 text-xs text-(--color-fg-muted)">{formatAbsolute(message.at, { includeTime: true })}</p>}
+                <MessageText message={message} project={project} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </DetailLayout>
   )
 }
@@ -143,7 +163,8 @@ export function CityProblemDetail({ item, actions }: DetailProps<NeedItem & { ki
         <Button variant="ghost" onClick={() => actions.hide(item, 'Hidden here. Nothing was changed in Gas City.')}>I have seen to it</Button>
       </div>
     }>
-      <p>{text}</p>
+      {/* The line above the title says it already. */}
+      {!(item.kind === 'stuck' && item.attention.worker) && <p>{text}</p>}
       {item.kind === 'failed' && item.step.reason && (
         <div>
           <p className="mb-1 text-xs font-medium text-(--color-fg-muted)">What Gas City reports</p>
@@ -151,6 +172,7 @@ export function CityProblemDetail({ item, actions }: DetailProps<NeedItem & { ki
         </div>
       )}
       {item.kind === 'stuck' && item.attention.bead?.title && <p><span className="font-mono text-xs">{item.attention.bead.id}</span> {item.attention.bead.title}</p>}
+      {item.kind === 'stuck' && item.attention.worker && <WorkerCauses worker={item.attention.worker} cityPath={item.city.path} session={item.attention.target} />}
       <p className="text-(--color-fg-muted)">BeadSpec cannot repair this itself. {isManager ? 'Ask a developer to look at it. The Gas City view shows the agents.' : 'The Gas City view shows the agents and the commands that help.'}</p>
     </DetailLayout>
   )

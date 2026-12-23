@@ -570,9 +570,12 @@ export type AttentionItem = {
 	at: string | null,
 	/**  Session, mail, order or rig that commands for this item refer to. */
 	target: string | null,
+	worker: StuckWorker | null,
 };
 
-export type AttentionKind = "mail" | "question" | "claim" | "order" | "run" | "agent" | "rig" | "health";
+export type AttentionKind = "mail" | "question" | "claim" | "order" | "run" | "agent" | "rig" | "health" | 
+/**  Has a `worker` that says more. */
+"worker";
 
 /**  An issue and the project it can be opened in. */
 export type BeadLink = {
@@ -1980,6 +1983,22 @@ export type StuckCause = {
 	held: ItemRef[],
 };
 
+export type StuckWorker = {
+	problem: WorkerProblem,
+	agent: string,
+	/**  How often it stopped in the last 15 minutes. Zero for an idle one. */
+	stops: number,
+	/**  Other tasks that were given to the same idle agent. */
+	waiting: number,
+	provider: string | null,
+	/**  `None` when no session says which tool it runs. */
+	is_codex: boolean | null,
+	model: string | null,
+	/**  Only known for Codex, from how gc starts it. */
+	sandboxed: boolean | null,
+	evidence: WorkerEvidence[],
+};
+
 export type SupervisorInfo = {
 	/**  `None` when neither the API nor `gc` could tell. */
 	running: boolean | null,
@@ -2367,6 +2386,13 @@ export type WorkCounts = {
 	open: number,
 };
 
+/**  What the data says about the cause. Without any, causes are only possibilities. */
+export type WorkerEvidence = 
+/**  gc could not read the task when the worker stopped. */
+"task_unreadable" | 
+/**  The worker wrote that it cannot write to `.git`. */
+"git_read_only";
+
 export type WorkerFinding = {
 	issue_id: string,
 	title: string,
@@ -2376,6 +2402,14 @@ export type WorkerFinding = {
 	notes_first_line: string,
 	created_at: string,
 };
+
+export type WorkerProblem = 
+/**  Runs, and does not claim the task it was given. */
+"idle" | 
+/**  Stops without claiming it, and the next session does the same. */
+"replaced" | 
+/**  Claimed the task, and stops again and again before it is done. */
+"unfinished";
 
 export type WorkerProvenance = {
 	worker: string,

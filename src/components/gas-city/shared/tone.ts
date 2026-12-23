@@ -33,19 +33,22 @@ export const CITY_STATE: Record<CityState, { label: string; tone: Tone }> = {
 /** Gas City calls an agent that claimed a bead and then did nothing "working". */
 export type ShownAgentState = AgentState | 'stuck'
 
-/** The beads that agents hold without getting anywhere. */
+/** The beads that agents do not get on with, and the sessions that have not even claimed theirs. */
 export function stuckBeads(problems: AttentionItem[]): ReadonlySet<string> {
-  return new Set(problems.flatMap(problem => problem.kind === 'claim' && problem.bead ? [problem.bead.id] : []))
+  return new Set(problems.flatMap(({ kind, bead, target }) =>
+    kind === 'claim' ? bead?.id ?? [] : kind === 'worker' ? [bead?.id, target].filter(id => id != null) : []))
 }
 
 export function shownState(agent: Pick<AgentRow, 'state' | 'session'>, stuck: ReadonlySet<string>): ShownAgentState {
-  const bead = agent.session?.active_bead
-  return agent.state === 'working' && bead && stuck.has(bead.id) ? 'stuck' : agent.state
+  const { session, state } = agent
+  const isHeld = state === 'working' && session?.active_bead && stuck.has(session.active_bead.id)
+  const isWaiting = (state === 'working' || state === 'idle') && session && stuck.has(session.id)
+  return isHeld || isWaiting ? 'stuck' : state
 }
 
 export const AGENT_STATE: Record<ShownAgentState, { label: string; tone: Tone; icon: IconName; help: string }> = {
   working: { label: 'Working', tone: 'info', icon: 'CirclePlay', help: 'Running, with a bead in progress' },
-  stuck: { label: 'Stuck', tone: 'warning', icon: 'CircleAlert', help: 'It claimed a bead, then did nothing' },
+  stuck: { label: 'Stuck', tone: 'warning', icon: 'CircleAlert', help: 'It has a bead, but does not get on with it' },
   idle: { label: 'Idle', tone: 'neutral', icon: 'Circle', help: 'Running, but not working on a bead' },
   stopped: { label: 'Not running', tone: 'neutral', icon: 'CircleDashed', help: 'Gas City starts it when there is work, or it is off' },
   suspended: { label: 'Paused', tone: 'neutral', icon: 'CirclePause', help: 'Somebody suspended this agent' },

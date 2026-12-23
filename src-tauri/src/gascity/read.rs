@@ -62,7 +62,7 @@ fn issue_type(value: &Value) -> Option<String> {
 }
 
 /// Gas City also stores sessions, mail, convoys and order runs as beads.
-fn is_bookkeeping(bead: &Value) -> bool {
+pub(crate) fn is_bookkeeping(bead: &Value) -> bool {
     matches!(
         issue_type(bead).as_deref(),
         Some("session" | "message" | "convoy")
@@ -81,7 +81,7 @@ fn split_rig(name: &str) -> (Option<&str>, &str) {
     }
 }
 
-fn is_built_in_agent(name: &str) -> bool {
+pub(crate) fn is_built_in_agent(name: &str) -> bool {
     split_rig(name)
         .1
         .split_once('.')

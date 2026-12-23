@@ -1,4 +1,5 @@
 import { formatDistanceStrict } from 'date-fns'
+import { timesText } from '../gas-city/repeated'
 import type { NeedAction, NeedItem } from './items'
 
 export const ACTION_LABELS: Record<NeedAction, { title: string; hint: string }> = {
@@ -38,7 +39,7 @@ export function reasonOf(item: NeedItem, now = Date.now()): string {
     case 'question': return item.action === 'decide' ? 'Waits for your decision' : 'Waits for your answer'
     case 'reply': return `${item.reply.author || 'Somebody'} replied to you`
     case 'session': return `An agent waits for ${item.session.waiting_for === 'approval' || item.session.waiting_for === 'tool-approval' ? 'your permission' : 'your answer'}`
-    case 'mail': return `Message from ${item.message.from}`
+    case 'mail': return `Message from ${item.message.from}${item.earlier.length > 0 ? `, sent ${timesText(item.earlier.length + 1)}` : ''}`
     case 'due': return 'You put this off, and the date has passed'
     case 'failed': return item.step.run_title ? `A step of ${item.step.run_title} failed` : 'A workflow run failed'
     case 'stuck': return item.attention.detail ?? 'Stuck in Gas City'

@@ -19,6 +19,7 @@ import { districts, skyline, uptimeText, type District } from './cityMapModel'
 import { RunsPanel } from './RunsPanel'
 import { UsagePanel } from './UsagePanel'
 import { PlainButton } from '../shared/PlainButton'
+import { WorkerCauses } from '../shared/WorkerCauses'
 
 export function OverviewTab() {
   const { city } = useCity()
@@ -97,7 +98,7 @@ function nothingStuck(state: CityState, partial: boolean, checkingOrders: boolea
   return checkingOrders ? 'Nothing so far. Still checking the orders.' : 'Nothing looks stuck.'
 }
 
-function headline({ info, agents, needs_you_total, working }: CityOverview, places: District[], stuck: ReadonlySet<string>): string {
+function headline({ info, agents, needs_you_total, working, stuck: problems }: CityOverview, places: District[], stuck: ReadonlySet<string>): string {
   if (info.state !== 'running') {
     const own = places.reduce((sum, place) => sum + place.agents.length, 0)
     if (own === 0) return 'No agents set up yet'
@@ -107,8 +108,10 @@ function headline({ info, agents, needs_you_total, working }: CityOverview, plac
   }
   if (agents?.running === 0) return `${info.city_name} is running, but no agent is`
   const running = working.filter(item => item.live)
-  const held = running.filter(item => stuck.has(item.bead.id)).length
-  const busy = running.length - held
+  const heldBeads = running.filter(item => stuck.has(item.bead.id)).length
+  const busy = running.length - heldBeads
+  // These have not claimed their bead, so they are not among those that work.
+  const held = heldBeads + problems.filter(({ worker }) => worker && worker.problem !== 'unfinished').length
   const work = busy > 0 ? `${busy} ${busy === 1 ? 'agent is' : 'agents are'} working on a bead${held > 0 ? `, ${held} ${held === 1 ? 'is' : 'are'} stuck` : ''}`
     : held > 0 ? `${held} ${held === 1 ? 'agent is' : 'agents are'} stuck`
     : info.partial ? `${info.city_name} is running`
@@ -152,6 +155,7 @@ function orderProblem(order: OrderRow): AttentionItem {
     bead: null,
     at: order.last_run,
     target: order.name,
+    worker: null,
   }
 }
 
@@ -164,6 +168,7 @@ const KINDS: Record<AttentionKind, { icon: IconName; tone: Tone }> = {
   agent: { icon: 'Bot', tone: 'danger' },
   rig: { icon: 'FolderX', tone: 'warning' },
   health: { icon: 'HeartPulse', tone: 'warning' },
+  worker: { icon: 'Unplug', tone: 'warning' },
 }
 
 function Attention({ title, icon, items, total, nothing }: {
@@ -179,7 +184,7 @@ function Attention({ title, icon, items, total, nothing }: {
         ? <Nothing>{nothing}</Nothing>
         : (
           <ul className="max-h-80 divide-y divide-(--color-border) overflow-y-auto">
-            {items.map((item, index) => <AttentionRow key={`${item.kind}-${item.target ?? item.bead?.id ?? index}`} item={item} />)}
+            {items.map((item, index) => <AttentionRow key={`${item.kind}-${(item.kind === 'worker' ? item.bead?.id : item.target ?? item.bead?.id) ?? index}`} item={item} />)}
           </ul>
         )}
       {total > items.length && <p className="border-t border-(--color-border) px-4 py-2 text-xs text-(--color-fg-muted)">And {total - items.length} more.</p>}
@@ -205,6 +210,12 @@ function AttentionRow({ item }: { item: AttentionItem }) {
         {item.bead && item.kind !== 'mail' && <BeadButton bead={item.bead} className="mt-1" />}
         {item.kind === 'question' && item.target && (
           <CopyCommand className="mt-2" label="Answer in its terminal" command={gcCommand(city.path, 'session', 'attach', item.target)} />
+        )}
+        {item.worker && (
+          <details className="mt-1.5">
+            <summary className="cursor-pointer text-xs text-(--color-fg-muted) hover:text-(--color-fg)">Likely causes and what to do</summary>
+            <div className="mt-2"><WorkerCauses worker={item.worker} cityPath={city.path} session={item.target} /></div>
+          </details>
         )}
       </div>
     </li>

@@ -13,6 +13,7 @@ mod host;
 pub mod model;
 mod needs_you;
 mod read;
+mod workers;
 
 pub use host::LocalTools;
 
@@ -22,10 +23,12 @@ use host::Host;
 use model::*;
 use read::{count, flag, list, number, text, Reader, MAX_EVENTS, MAX_HIGHLIGHTS, MAX_ROWS};
 use serde_json::Value;
+use sqlx::types::chrono::Utc;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
+use workers::{stuck_workers, WorkerInput, WorkerSignals};
 
 /// Several commands run for one view. They share one look at the supervisor.
 const SUPERVISOR_CACHE: Duration = Duration::from_secs(5);
@@ -494,7 +497,7 @@ impl GasCity {
                 }
             }
         };
-        let (status, mail, sessions, beads, pending, runs, stalled) = tokio::join!(
+        let (status, mail, sessions, beads, pending, runs, stalled, workers) = tokio::join!(
             city.live(&["status"], &[], &["status", "--json"], load_details),
             city.live(
                 &["mail"],
@@ -519,25 +522,32 @@ impl GasCity {
                     ("limit", "50")
                 ]
             ),
+            async {
+                match live {
+                    true => Some(city.worker_answers().await),
+                    false => None,
+                }
+            },
         );
         let status = gather.take(status).unwrap_or_default();
         let mail = gather.take(mail);
         let sessions = gather.take(sessions);
-        let mut optional = |answer: Option<Answer>| {
-            answer
-                .and_then(|answer| gather.take(answer))
-                .unwrap_or_default()
-        };
-        let (beads, pending) = (optional(beads), optional(pending));
+        let mut optional = |answer: Option<Answer>| answer.and_then(|answer| gather.take(answer));
+        let (beads, pending) = (optional(beads), optional(pending).unwrap_or_default());
         let (runs, stalled) = (optional(runs), optional(stalled));
+        let (runs, stalled) = (runs.unwrap_or_default(), stalled.unwrap_or_default());
+        let in_progress = beads.as_ref().map(|beads| list(beads, "items"));
+        let signals = workers.map(|answers| WorkerSignals::new(answers, &mut gather));
 
         let reader = city.reader();
-        let sessions = sessions.map(|sessions| {
-            let rows = [list(&sessions, "items"), list(&sessions, "sessions")].concat();
-            reader.sessions(&rows, list(&pending, "items"), &HashMap::new())
-        });
+        let all_sessions = sessions
+            .as_ref()
+            .map(|sessions| [list(sessions, "items"), list(sessions, "sessions")].concat());
+        let sessions = all_sessions
+            .as_ref()
+            .map(|rows| reader.sessions(rows, list(&pending, "items"), &HashMap::new()));
         let working = reader.working(
-            list(&beads, "items"),
+            in_progress.unwrap_or_default(),
             sessions.as_deref(),
             read::status_agents(&status),
         );
@@ -564,7 +574,23 @@ impl GasCity {
             sessions.as_deref().unwrap_or_default(),
             messages.as_deref().unwrap_or_default(),
         );
-        let stuck = stuck(&StuckInput {
+        let workers = signals.map_or_else(Vec::new, |signals| {
+            let mail = mail.as_ref().map_or(&[][..], |mail| list(mail, "items"));
+            stuck_workers(
+                &WorkerInput {
+                    reader: &reader,
+                    signals: &signals,
+                    in_progress,
+                    sessions: all_sessions.as_deref().unwrap_or_default(),
+                    rows: sessions.as_deref().unwrap_or_default(),
+                    mail,
+                    suspended: flag(&status, "suspended"),
+                },
+                Utc::now(),
+            )
+        });
+        let stuck = stuck(StuckInput {
+            workers,
             city: &city,
             status: &status,
             agents: agents.as_ref(),
@@ -1076,20 +1102,43 @@ fn needs_you(sessions: &[SessionRow], mail: &[MailRow]) -> Vec<AttentionItem> {
             bead: session.active_bead.clone(),
             at: session.last_active.clone(),
             target: Some(session.id.clone()),
+            worker: None,
         })
     });
-    let mail = mail.iter().map(|message| AttentionItem {
+    // An agent that is started again and again writes the same mail each time. Newest first.
+    let mut letters: Vec<(&MailRow, usize)> = Vec::new();
+    let mut first: HashMap<(&str, String), usize> = HashMap::new();
+    for message in mail {
+        let words: Vec<_> = message.subject.split_whitespace().collect();
+        let subject = words.join(" ").to_lowercase();
+        let has_subject = subject != "(no subject)";
+        let place = *first
+            .entry((&message.from, subject))
+            .or_insert(letters.len());
+        match letters.get_mut(place) {
+            Some((_, times)) if has_subject => *times += 1,
+            _ => letters.push((message, 1)),
+        }
+    }
+    let mail = letters.into_iter().map(|(message, times)| AttentionItem {
         kind: AttentionKind::Mail,
         title: message.subject.clone(),
-        detail: Some(format!("Mail from {}", message.from)),
+        detail: Some(match times {
+            1 => format!("Mail from {}", message.from),
+            2 => format!("Mail from {}, twice", message.from),
+            _ => format!("Mail from {}, {times} times", message.from),
+        }),
         bead: Some(message.bead.clone()),
         at: message.created_at.clone(),
         target: Some(message.bead.id.clone()),
+        worker: None,
     });
     questions.chain(mail).collect()
 }
 
 struct StuckInput<'a> {
+    /// Listed first. They say more about a task than a claim does.
+    workers: Vec<AttentionItem>,
     city: &'a City,
     status: &'a Value,
     agents: Option<&'a AgentCounts>,
@@ -1100,7 +1149,7 @@ struct StuckInput<'a> {
     stalled: HashSet<String>,
 }
 
-fn stuck(input: &StuckInput<'_>) -> Vec<AttentionItem> {
+fn stuck(input: StuckInput<'_>) -> Vec<AttentionItem> {
     let item = |kind, title: String, detail: Option<String>| AttentionItem {
         kind,
         title,
@@ -1108,11 +1157,22 @@ fn stuck(input: &StuckInput<'_>) -> Vec<AttentionItem> {
         bead: None,
         at: None,
         target: None,
+        worker: None,
     };
-    let mut stuck = Vec::new();
+    let mut stuck = input.workers;
+    let known: HashSet<String> = stuck
+        .iter()
+        .filter_map(|item| Some(item.bead.as_ref()?.id.clone()))
+        .collect();
+    let claims = || {
+        input
+            .working
+            .iter()
+            .filter(|claim| !known.contains(&claim.bead.id))
+    };
     let is_stalled =
         |claim: &&WorkingItem| claim.live == Some(true) && input.stalled.contains(&claim.bead.id);
-    for claim in input.working.iter().filter(is_stalled) {
+    for claim in claims().filter(is_stalled) {
         let agent = claim.agent_name.as_deref().unwrap_or(&claim.assignee);
         stuck.push(AttentionItem {
             bead: Some(claim.bead.clone()),
@@ -1123,7 +1183,7 @@ fn stuck(input: &StuckInput<'_>) -> Vec<AttentionItem> {
             )
         });
     }
-    for claim in input.working.iter().filter(|c| c.live == Some(false)) {
+    for claim in claims().filter(|c| c.live == Some(false)) {
         // Somebody outside the city may hold the issue. That is not a fault.
         let Some(agent) = &claim.agent_name else {
             continue;
