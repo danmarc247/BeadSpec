@@ -6,7 +6,7 @@ import { CodeChanges } from '../CodeChanges'
 import { commit, commits, HASH, problem, pull, pulls } from './fixtures'
 
 const ISSUE: TraceSubject = { kind: 'issue', id: 'harbor-1.2' }
-const show = (handlers: Parameters<typeof renderApp>[1], subject = ISSUE) =>
+const show = (handlers: Parameters<typeof renderApp>[1], subject: TraceSubject = ISSUE) =>
   renderApp(<CodeChanges project={PROJECT} subject={subject} />, handlers)
 
 afterEach(cleanup)

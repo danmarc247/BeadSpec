@@ -18,11 +18,14 @@ export type { LeafPane, SplitPane, PaneNode } from '../utils/paneTree'
 
 export type RecentlyClosed = { taskId: string; tab: TabId; paneId: string; index: number; pinned: boolean }
 
+/** Tabs inside an open issue. */
+export type IssueTab = 'details' | 'dependencies' | 'activity' | 'code' | 'impact'
+
 export interface WorkspaceState {
   root: PaneNode
   activePaneId: string
   recentlyClosed: RecentlyClosed[]
-  innerSubTab: Record<string, 'details' | 'dependencies' | 'activity' | 'impact'> // key: `${paneId}:${taskId}`
+  innerSubTab: Record<string, IssueTab> // key: `${paneId}:${taskId}`
   dirtyTabs: Record<string, boolean> // key: `${paneId}:${taskId}` → isDirty
   openspecExpanded: Record<string, boolean> // key: `${paneId}:${taskId}` → is expanded
 }
@@ -55,7 +58,7 @@ export interface WorkspaceActions {
   // Splits
   updateSplitSizes: (splitId: string, sizes: number[]) => void
   // Inner sub-tab
-  setInnerSubTab: (paneId: string, taskId: string, tab: 'details' | 'dependencies' | 'activity' | 'impact') => void
+  setInnerSubTab: (paneId: string, taskId: string, tab: IssueTab) => void
   // Dirty-tab registry (task 10.1)
   setTabDirty: (paneId: string, taskId: string, dirty: boolean) => void
   isTabDirty: (paneId: string, taskId: string) => boolean

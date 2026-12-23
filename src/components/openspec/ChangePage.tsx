@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import type { OpenSpecState } from '../../hooks/useHashState'
 import { isRemote, useChangeReview, useChangeValidation, useReviewActions } from '../../hooks/useSpecReview'
 import { listChanges } from '../../ipc'
+import { CodeChanges } from '../code-changes/CodeChanges'
+import { useCodeChangesEnabled } from '../code-changes/enabled'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
@@ -33,7 +35,9 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
   const remote = isRemote(project)
   const isArchived = review.source?.is_archived ?? false
   const canWrite = !remote && !isArchived
-  const current = section ?? (review.items.length > 0 ? 'requirements' : 'overview')
+  const showsCode = useCodeChangesEnabled()
+  const chosen = section === 'code' && !showsCode ? undefined : section
+  const current = chosen ?? (review.items.length > 0 ? 'requirements' : 'overview')
   const open = (next: NonNullable<OpenSpecState['section']>, key?: string) => onNavigate({ change, section: next, requirement: key })
 
   return (
@@ -48,6 +52,7 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
             <Tabs.Trigger value="requirements">
               Requirements{review.progress.total > 0 && <span className="ml-1.5 tabular-nums text-(--color-fg-subtle)">{review.progress.accepted}/{review.progress.total}</span>}
             </Tabs.Trigger>
+            {showsCode && <Tabs.Trigger value="code">Code changes</Tabs.Trigger>}
           </Tabs.List>
         </div>
         {remote && (
@@ -60,7 +65,12 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
             The saved review of this change was damaged, so the review starts again. The old file was kept as <span className="break-all font-mono text-xs">{review.damagedCopy}</span>.
           </Notice>
         )}
-        {review.error ? (
+        {current === 'code' ? (
+          // Needs only git, so it also works when the texts of the change cannot be read.
+          <Tabs.Content value="code" className="min-h-0 flex-1">
+            <CodeChanges key={change} project={project} subject={{ kind: 'change', name: change, slug }} />
+          </Tabs.Content>
+        ) : review.error ? (
           <ErrorState title="Could not open this change" description={String(review.error)} retry={review.retry} />
         ) : review.isLoading ? (
           <div role="status" aria-label="Loading the change" className="mx-auto w-full max-w-4xl space-y-4 p-6">

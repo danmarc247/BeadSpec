@@ -150,9 +150,9 @@ function Row({ id, icon, title, item, reasons, onOpen, action, children }: {
   const describedBy = useId()
   return (
     <li className="flex items-start gap-1 border-b border-(--color-border) py-1">
-      <button
-        type="button" data-change={id} aria-label={title} aria-describedby={describedBy} onClick={onOpen}
-        className="flex min-w-0 flex-1 items-start gap-2 rounded-md px-1.5 py-1.5 text-left hover:bg-(--color-surface-hi)"
+      <Button
+        variant="ghost" data-change={id} aria-label={title} aria-describedby={describedBy} onClick={onOpen}
+        className="h-auto min-w-0 flex-1 shrink items-start justify-start gap-2 px-1.5 py-1.5 text-left font-normal whitespace-normal"
       >
         <Icon name={icon} size="sm" className="mt-0.5 shrink-0 text-(--color-fg-subtle)" />
         <span className="min-w-0 flex-1">
@@ -165,7 +165,7 @@ function Row({ id, icon, title, item, reasons, onOpen, action, children }: {
             })}
           </span>
         </span>
-      </button>
+      </Button>
       {action && <div className="pt-1">{action}</div>}
     </li>
   )
