@@ -8,12 +8,15 @@ const SYMBOL_STOPLIST = new Set([
   'async', 'await', 'function', 'interface', 'props',
 ])
 
-const CAMEL_OR_SNAKE = String.raw`\b[A-Za-z][A-Za-z0-9]*[a-z][A-Za-z0-9]*[A-Z][A-Za-z0-9]*\b|\b[A-Za-z]+_[A-Za-z0-9_]+\b`
-const SYMBOL_RE = new RegExp(CAMEL_OR_SNAKE, 'g')
-const SOURCE_SYMBOL_RE = new RegExp('`([A-Za-z_]\\w*)`|' + CAMEL_OR_SNAKE, 'g')
+// These run on all text in a view, so none of them may slow down on a very long word such as
+// pasted encoded data. Words are found first and then checked, which avoids nested repetition.
+const WORD_RE = /\b[A-Za-z]\w*/g
+const SOURCE_WORD_RE = /`([A-Za-z_]\w*)`|\b[A-Za-z]\w*/g
+const CAMEL_RE = /^[A-Za-z][^a-z_]*[a-z][^A-Z_]*[A-Z][^_]*$/
+const SNAKE_RE = /^[A-Za-z]+_\w/
 const IDENTIFIER_RE = /^[A-Za-z_]\w*$/
 
-const ISSUE_ID = String.raw`[A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*-[a-z0-9]+(?:\.\d+)*`
+const ISSUE_ID = String.raw`\b[A-Za-z]\w*(?:-\w+){0,15}-[a-z0-9]+(?:\.\d+)*`
 /** `[id: title]`, as inserted by the issue picker, or a bare id. */
 const ISSUE_RE = new RegExp(String.raw`\[(${ISSUE_ID}): ([^\[\]]+)\]|(${ISSUE_ID})(?![\w-]|\.\w)`, 'g')
 const WHOLE_ISSUE_RE = new RegExp(`^${ISSUE_ID}$`)
@@ -22,12 +25,13 @@ function isSymbolCandidate(token: string) {
   return token.length >= 3 && !SYMBOL_STOPLIST.has(token) && !(token.includes('_') && token.length <= 4)
 }
 
+const looksLikeSymbol = (word: string) => (CAMEL_RE.test(word) || SNAKE_RE.test(word)) && isSymbolCandidate(word)
+
 /** Names in markdown source that are worth looking up in the code index. */
 export function extractCandidateSymbols(source: string): string[] {
   const names = new Set<string>()
-  for (const match of source.matchAll(SOURCE_SYMBOL_RE)) {
-    const token = match[1] ?? match[0]
-    if (isSymbolCandidate(token)) names.add(token)
+  for (const [word, inCode] of source.matchAll(SOURCE_WORD_RE)) {
+    if (inCode ? isSymbolCandidate(inCode) : looksLikeSymbol(word)) names.add(inCode ?? word)
   }
   return [...names]
 }
@@ -66,8 +70,8 @@ function issueMarks(value: string): Mark[] {
 }
 
 function symbolMarks(value: string): Mark[] {
-  return [...value.matchAll(SYMBOL_RE)]
-    .filter(match => isSymbolCandidate(match[0]))
+  return [...value.matchAll(WORD_RE)]
+    .filter(match => looksLikeSymbol(match[0]))
     .map(match => ({ start: match.index, end: match.index + match[0].length, node: reference('dataSymbol', match[0]) }))
 }
 

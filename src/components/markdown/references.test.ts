@@ -15,6 +15,12 @@ describe('extractCandidateSymbols', () => {
     expect(extractCandidateSymbols('plain FOO bar')).toEqual([])
   })
 
+  it('stays fast on a very long word, such as pasted encoded data', () => {
+    const started = performance.now()
+    expect(extractCandidateSymbols('a'.repeat(200_000))).toEqual([])
+    expect(performance.now() - started).toBeLessThan(1000)
+  })
+
   it('extracts a plain word only when it is inline code', () => {
     expect(extractCandidateSymbols('`parse` parse')).toEqual(['parse'])
   })
@@ -55,6 +61,13 @@ describe('rehypeReferences', () => {
     expect(marked(el('p', text('See demo-app-86e.1, then stop.')))).toBe('<p>See {issue:demo-app-86e.1|demo-app-86e.1}, then stop.</p>')
     expect(marked(el('p', text('After [BD-19c: Pick a rule].')))).toBe('<p>After {issue:BD-19c|Pick a rule}.</p>')
     expect(marked(el('p', el('code', text('BD-19c'))))).toBe('<p><code>{issue:BD-19c|BD-19c}</code></p>')
+  })
+
+  it('stays fast on a very long word, such as pasted encoded data', () => {
+    const word = 'ab12'.repeat(50_000)
+    const started = performance.now()
+    expect(marked(el('p', text(word)))).toBe(`<p>${word}</p>`)
+    expect(performance.now() - started).toBeLessThan(1000)
   })
 
   it('leaves links, paths and code blocks alone', () => {
