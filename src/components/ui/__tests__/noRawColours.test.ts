@@ -77,7 +77,6 @@ const LEGACY_ALLOW_LIST: Record<string, number> = {
   'src/components/layout/index.tsx': 6,
   'src/components/markdown/SymbolMentionPopover.tsx': 1,
   'src/components/memory-browser/MemoryBrowser.tsx': 9,
-  'src/components/notifications/NotificationPrefs.tsx': 1,
   'src/components/recovery/RecoveryDialog.tsx': 6,
   'src/components/reviews/ReviewRow.tsx': 11,
   'src/components/settings/SettingsDialog.tsx': 15,

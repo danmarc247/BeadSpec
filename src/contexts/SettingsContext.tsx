@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
-import { loadSettings, saveSettings, AppSettings, DEFAULT_SETTINGS } from '../stores/settingsStore'
+import { loadSettings, readNotificationPrefs, saveSettings, AppSettings, DEFAULT_SETTINGS } from '../stores/settingsStore'
 import type { FeatureFlags } from '../stores/settingsStore'
 import { useModuleSettingsStore } from '../stores/moduleSettings'
 
@@ -40,14 +40,9 @@ function migrateFromLocalStorage(loaded: AppSettings): AppSettings {
   const rawPrefs = localStorage.getItem('notification-prefs')
   if (rawPrefs) {
     try {
-      const parsed = JSON.parse(rawPrefs)
-      const isDefault =
-        loaded.notificationPrefs.assignment === DEFAULT_SETTINGS.notificationPrefs.assignment &&
-        loaded.notificationPrefs.unblock === DEFAULT_SETTINGS.notificationPrefs.unblock &&
-        loaded.notificationPrefs.comment === DEFAULT_SETTINGS.notificationPrefs.comment &&
-        loaded.notificationPrefs.globalMute === DEFAULT_SETTINGS.notificationPrefs.globalMute
-      if (isDefault) {
-        migrated = { ...migrated, notificationPrefs: { ...DEFAULT_SETTINGS.notificationPrefs, ...parsed } }
+      const { enabled } = readNotificationPrefs(JSON.parse(rawPrefs))
+      if (!enabled && loaded.notificationPrefs.enabled) {
+        migrated = { ...migrated, notificationPrefs: { ...loaded.notificationPrefs, enabled } }
         changed = true
       }
     } catch { /* ignore */ }

@@ -1,7 +1,7 @@
 // Bridges tauri-specta's typed Result returns to throwing Promises.
 // Import 'commands' from here instead of using raw invoke().
-export { commands } from './bindings'
-import { commands } from './bindings'
+import { commands as generated } from './bindings'
+import { ownActions } from './lib/notifications/ownActions'
 import type {
   ActivityEvent,
   ProjectBackendStatus,
@@ -36,6 +36,21 @@ import type {
   ValidationResult,
   WorkerFinding,
 } from './bindings'
+
+/** The generated commands. Those that close something note it, so it is not reported as news. */
+export const commands: typeof generated = {
+  ...generated,
+  changeTaskStatus: (project, id, status, force) => {
+    const send = () => generated.changeTaskStatus(project, id, status, force)
+    return status === 'closed' ? ownActions.during(project, 'issue', id, send) : send()
+  },
+  bdHumanRespond: (project, id, body) =>
+    ownActions.during(project, 'issue', id, () => generated.bdHumanRespond(project, id, body)),
+  bdHumanDismiss: (project, id) =>
+    ownActions.during(project, 'issue', id, () => generated.bdHumanDismiss(project, id)),
+  archiveChange: (project, change, fingerprint, allowUnfinished) =>
+    ownActions.during(project, 'plan', change, () => generated.archiveChange(project, change, fingerprint, allowUnfinished)),
+}
 
 export async function unwrap<T, E>(
   result: Promise<{ status: 'ok'; data: T } | { status: 'error'; error: E }>

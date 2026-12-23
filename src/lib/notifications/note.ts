@@ -4,7 +4,7 @@ import type { FinishedItem, PlanRef } from './tracker'
 export const MAX_NOTE_ITEMS = 20
 const MAX_TITLE = 200
 
-export type NoteItem = Pick<FinishedItem, 'kind' | 'id' | 'title' | 'how' | 'by'>
+export type NoteItem = Pick<FinishedItem, 'kind' | 'id' | 'title' | 'how' | 'by' | 'folder'>
 
 /** One message: everything that one comparison found, or that arrived while it was shown. */
 export interface Note {
@@ -51,8 +51,8 @@ export function createNote({ id, at, items, donePlans, away }: NoteInput): Note 
     plansClosed: plans.filter(item => item.how === 'closed').length,
     scope,
     scopeDone: scope !== null && donePlans.includes(scope.slug),
-    items: plansFirst(items).map(({ kind, id: itemId, title, how, by }) =>
-      ({ kind, id: itemId, title: shorten(title), how, ...(by ? { by: shorten(by) } : {}) })),
+    items: plansFirst(items).map(({ kind, id: itemId, title, how, by, folder }) =>
+      ({ kind, id: itemId, title: shorten(title), how, ...(by ? { by: shorten(by) } : {}), ...(folder ? { folder } : {}) })),
   }
 }
 

@@ -12,6 +12,7 @@ import { TaskListPanel } from '../task-list/TaskListPanel'
 import { BdHealthPanel } from '../health/BdHealthPanel'
 import { FormulasBrowser } from '../bd-formulas/FormulasBrowser'
 import { BdHumanQueueChip } from '../notifications/BdHumanQueue'
+import { NotificationBell } from '../notifications/NotificationBell'
 import { OpenSpecView } from '../openspec/OpenSpecView'
 import { ActivityFeed } from '../activity-feed/ActivityFeed'
 import { ProcessBrowser } from '../process-browser/ProcessBrowser'
@@ -168,6 +169,7 @@ function TopBar() {
           {hasBeads && <BdHumanQueueChip />}
           {showGitnexusBadge && <GitnexusBadge />}
           <LiveModeToggle />
+          <NotificationBell />
           <RefreshButton />
           <HelpButton />
           <SettingsButton />

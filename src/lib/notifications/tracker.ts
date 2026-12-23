@@ -21,6 +21,8 @@ export interface FinishedItem {
   by?: string
   /** The plan an issue belongs to. */
   plan: PlanRef | null
+  /** Folder of a plan. It gets a date when the plan is archived. */
+  folder?: string
 }
 
 export interface FinishedIssues {
@@ -31,7 +33,7 @@ export interface FinishedIssues {
 
 /** `unknown` keeps what was known before, for example when a file could not be read. */
 export type PlanState = 'open' | 'finished' | 'closed' | 'unknown'
-export interface PlanSnapshotEntry { slug: string; title: string; state: PlanState }
+export interface PlanSnapshotEntry { slug: string; folder: string; title: string; state: PlanState }
 
 function planTitle(slug: string): string {
   const words = slug.split(/[-_]/).filter(Boolean).join(' ')
@@ -47,6 +49,7 @@ function planState(...measures: Array<{ done: number; total: number } | null>): 
 export function plansFromSummaries({ changes }: ChangeSummariesResponse): PlanSnapshotEntry[] {
   return changes.map(({ info, tasks, beads }) => ({
     slug: info.slug,
+    folder: info.name,
     title: planTitle(info.slug),
     state: info.is_archived ? 'closed'
       : tasks.state === 'unreadable' || beads.state === 'unknown' ? 'unknown'
@@ -63,14 +66,14 @@ export function plansFromProgress({ pieces, closed_plans, items_error, plans_err
     const state = piece.checklist_error || items_error !== null ? 'unknown'
       : piece.checklist === null ? 'open'
       : planState(piece.checklist, { done: piece.counts.done, total })
-    return [{ slug: piece.slug, title: piece.title, state }]
+    return [{ slug: piece.slug, folder: piece.slug, title: piece.title, state }]
   })
-  return [...plans, ...closed_plans.map((plan): PlanSnapshotEntry => ({ slug: plan.slug, title: planTitle(plan.slug), state: 'closed' }))]
+  return [...plans, ...closed_plans.map((plan): PlanSnapshotEntry => ({ slug: plan.slug, folder: plan.folder, title: plan.name, state: 'closed' }))]
 }
 
 /** This list knows only which plans are archived. */
 export function plansFromChanges(changes: ChangeInfo[]): PlanSnapshotEntry[] {
-  return changes.map(({ slug, is_archived }) => ({ slug, title: planTitle(slug), state: is_archived ? 'closed' : 'open' }))
+  return changes.map(({ slug, name, is_archived }) => ({ slug, folder: name, title: planTitle(slug), state: is_archived ? 'closed' : 'open' }))
 }
 
 const planOf = (task: Task) =>
@@ -172,7 +175,7 @@ export function createFinishedTracker(project: string, own: OwnActions) {
       const next = new Map(previous)
       planLists.set(list, next)
       const items: FinishedItem[] = []
-      for (const { slug, title, state } of plans) {
+      for (const { slug, folder, title, state } of plans) {
         if (state === 'unknown') continue
         const before = previous?.get(slug)
         next.set(slug, state)
@@ -184,7 +187,7 @@ export function createFinishedTracker(project: string, own: OwnActions) {
         reportedPlans.set(slug, { state, at: now })
         if (wasOwn || isRepeat) continue
         if (state === 'finished' && (ownFinish.get(slug) || hasPendingOwnIssue(slug))) continue
-        items.push({ kind: 'plan', id: slug, title, how: state, plan: null })
+        items.push({ kind: 'plan', id: slug, title, how: state, plan: null, folder })
       }
       return items
     },

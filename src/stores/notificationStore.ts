@@ -32,7 +32,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isItem = (value: unknown): value is NoteItem =>
   isRecord(value) && (value.kind === 'issue' || value.kind === 'plan') && (value.how === 'finished' || value.how === 'closed') &&
-  typeof value.id === 'string' && typeof value.title === 'string' && (value.by === undefined || typeof value.by === 'string')
+  typeof value.id === 'string' && typeof value.title === 'string' && [value.by, value.folder].every(text => text === undefined || typeof text === 'string')
 
 const isNote = (value: unknown): value is Note =>
   isRecord(value) && typeof value.id === 'string' && Number.isFinite(value.at) &&

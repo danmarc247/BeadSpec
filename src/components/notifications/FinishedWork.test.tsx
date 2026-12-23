@@ -1,0 +1,368 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { emit } from '@tauri-apps/api/event'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ChangeSummary, Task } from '../../bindings'
+import { HashStateProvider } from '../../contexts/HashStateContext'
+import { SettingsProvider } from '../../contexts/SettingsContext'
+import { decodeHash } from '../../lib/hashState'
+import { useLiveRefresh } from '../../hooks/useLiveRefresh'
+import { useProjectStore } from '../../hooks/useProject'
+import { useTasks } from '../../hooks/useTasks'
+import { commands, listChangeSummaries } from '../../ipc'
+import { useLiveModeStore } from '../../stores/liveModeStore'
+import { useModuleSettingsStore } from '../../stores/moduleSettings'
+import { useNotificationStore } from '../../stores/notificationStore'
+import { DEFAULT_SETTINGS, type NotificationPrefs } from '../../stores/settingsStore'
+import { activeTabId, useWorkspaceStore } from '../../stores/workspace'
+import { cleanUp, mockBackend, render } from '../../test/render'
+import { activityChannel } from '../activity-feed/activityCache'
+import { ToastContainer } from '../ui/Toast'
+import { useToastStore } from '../ui/useToast'
+import { FinishedWorkNotifier } from './FinishedWorkNotifier'
+import { NotificationBell } from './NotificationBell'
+
+const HARBOR = '/projects/harbor'
+const TIDEPOOL = '/projects/tidepool'
+const PLAN = 'openspec:add-berth-reservations'
+
+const task = (id: string, over: Partial<Task> = {}): Task => ({
+  id, title: `Title of ${id}`, status: 'open', priority: 2, task_type: 'task', assignee: null, labels: [],
+  worker_provenance: null, is_system: false, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', ...over,
+})
+const plan = (slug: string, done: number, total: number, is_archived = false): ChangeSummary => ({
+  info: { name: is_archived ? `2026-12-23-${slug}` : slug, slug, is_archived, has_proposal: true, has_design: false, has_tasks: true, last_modified: null, specs: [] },
+  tasks: { state: 'counted', done, total },
+  beads: { state: 'not_imported' },
+})
+
+/** What the backend holds. Tests change it like other people and agents do. */
+let issues: Record<string, Task[]>
+let plans: ChangeSummary[]
+let calls: string[]
+let client: QueryClient
+let isOffline = false
+
+const close = (...ids: string[]) => {
+  for (const project of Object.keys(issues)) {
+    issues[project] = issues[project].map(entry => (ids.includes(entry.id) ? { ...entry, status: 'closed' } : entry))
+  }
+}
+
+function Views({ withPlans }: { withPlans: boolean }) {
+  const project = useProjectStore(s => s.activeProject)
+  useTasks()
+  useLiveRefresh(project ?? undefined)
+  useQuery({ queryKey: ['openspec-change-summaries', project], queryFn: () => listChangeSummaries(project!), enabled: withPlans && !!project })
+  return null
+}
+
+async function start({ prefs = {}, withPlans = true, live = true }: { prefs?: Partial<NotificationPrefs>; withPlans?: boolean; live?: boolean } = {}) {
+  mockBackend({
+    stored: { settings: { ...DEFAULT_SETTINGS, notificationPrefs: { ...DEFAULT_SETTINGS.notificationPrefs, ...prefs } } },
+    handlers: {
+      list_tasks: ({ projectPath }) => {
+        calls.push('list_tasks')
+        if (isOffline) throw 'connection refused'
+        const tasks = structuredClone(issues[String(projectPath)])
+        return { tasks, total_count: tasks.length, revision: 1 }
+      },
+      list_change_summaries: () => { calls.push('list_change_summaries'); return { revision: 1, beads_error: null, changes: structuredClone(plans) } },
+      change_task_status: args => {
+        close(String(args.taskId))
+        return { optimistic_id: 'x', output: '' }
+      },
+    },
+  })
+  useLiveModeStore.getState().setEnabled(live)
+  await render(
+    <QueryClientProvider client={client}>
+      <SettingsProvider>
+        <HashStateProvider>
+          <Views withPlans={withPlans} />
+          <FinishedWorkNotifier />
+          <NotificationBell />
+          <ToastContainer />
+        </HashStateProvider>
+      </SettingsProvider>
+    </QueryClientProvider>,
+  )
+  await pass(100)
+}
+
+const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+/** One round of Live Mode, and the short wait for the other lists. */
+const refresh = () => pass(5_600)
+const toastText = () => [...document.querySelectorAll('[data-toast]')].map(el => el.textContent!.replace(/Open( list)?$/, ''))
+const buttons = () => [...document.querySelectorAll<HTMLElement>('button')]
+const name = (el: HTMLElement) => el.getAttribute('aria-label') ?? el.textContent ?? ''
+const find = (pattern: string | RegExp) => buttons().find(el => (typeof pattern === 'string' ? name(el) === pattern : pattern.test(name(el))))
+const click = async (pattern: string | RegExp) => {
+  const target = find(pattern)
+  if (!target) throw new Error(`No button ${pattern}: ${buttons().map(name).join(' | ')}`)
+  await act(async () => { target.focus(); target.click() })
+  await pass(200)
+}
+const bell = () => name(find(/^Notifications/)!)
+const history = (project = HARBOR) => useNotificationStore.getState().notes[project] ?? []
+const setVisibility = async (state: DocumentVisibilityState) => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+  await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-12-23T12:00:00Z'))
+  window.location.hash = ''
+  calls = []
+  isOffline = false
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  issues = {
+    [HARBOR]: [
+      task('e', { task_type: 'epic', title: 'Berth reservations', labels: [PLAN] }),
+      ...['a', 'b', 'c', 'd'].map(id => task(id, { labels: [PLAN] })),
+      task('x'), task('old', { status: 'closed' }), task('gate', { is_system: true }),
+    ],
+    [TIDEPOOL]: [task('t1'), task('t2', { status: 'closed' })],
+  }
+  plans = [plan('wind-warnings', 1, 4), plan('tides', 4, 4)]
+  useNotificationStore.setState({ notes: {}, panelOpen: false, expandedId: null })
+  useToastStore.setState({ toasts: [] })
+  useModuleSettingsStore.getState().reset()
+  useProjectStore.setState({ activeProject: HARBOR, capabilities: null })
+})
+
+afterEach(async () => {
+  await setVisibility('visible')
+  await pass(120_000)
+  useLiveModeStore.getState().reset()
+  client.clear()
+  await cleanUp()
+})
+
+describe('news while Live Mode is on', () => {
+  it('shows one finished issue, and opens it', async () => {
+    await start()
+    await refresh()
+    expect(toastText()).toEqual([])
+    const focused = document.activeElement
+    close('x')
+    await refresh()
+    expect(toastText()).toEqual(['Title of xIssue finished'])
+    expect(document.activeElement).toBe(focused)
+    expect(bell()).toBe('Notifications, 1 new')
+    await click('Open')
+    expect(activeTabId(useWorkspaceStore.getState())).toBe('x')
+    expect(bell()).toBe('Notifications')
+  })
+
+  it('names who closed it when the Beads journal reports it', async () => {
+    await start()
+    close('x')
+    const record = { seq: 9, op: 'close', issue_id: 'x', actor: 'harbor/coder-1' }
+    await act(async () => emit(activityChannel(HARBOR), {
+      id: 'bd:journal:9', ts: '', kind: 'bd.close', source: 'bd', summary: '', detail: JSON.stringify(record), correlation_id: 'x',
+    }))
+    await refresh()
+    expect(toastText()).toEqual(['Title of xIssue finished by harbor/coder-1'])
+  })
+
+  it('bundles several, and lists them under the bell', async () => {
+    await start()
+    close('a', 'b', 'c')
+    await refresh()
+    expect(toastText()).toEqual(['3 issues finished in Berth reservationsTitle of a, Title of b and 1 more'])
+    await click('Open list')
+    const items = document.querySelector('ul[aria-label="3 issues finished in Berth reservations"]')!
+    expect(items.querySelectorAll('li')).toHaveLength(3)
+    await click(/^Title of bIssue finished/)
+    expect(activeTabId(useWorkspaceStore.getState())).toBe('b')
+    expect(find(/^Title of b/)).toBeUndefined()
+  })
+
+  it('adds later news to the message on screen instead of stacking messages', async () => {
+    await start()
+    close('a')
+    await refresh()
+    close('b', 'c', 'd')
+    await refresh()
+    expect(toastText()).toEqual(['4 issues finished in Berth reservationsAll issues of this plan are finished'])
+    expect(history()).toHaveLength(1)
+    await pass(20_000)
+    expect(toastText()).toEqual([])
+    close('x')
+    await refresh()
+    expect(toastText()).toEqual(['Title of xIssue finished'])
+    expect(history()).toHaveLength(2)
+  })
+
+  it('reports finished and closed plans together with issues, and opens the archived folder', async () => {
+    await start()
+    close('x')
+    plans = [plan('wind-warnings', 4, 4), plan('tides', 4, 4, true)]
+    await refresh()
+    expect(toastText()).toEqual(['1 issue and 1 plan finished, 1 plan closedWind warnings, Tides and 1 more'])
+    await click('Open list')
+    await click(/^TidesPlan closed/)
+    expect(decodeHash(window.location.hash).state).toMatchObject({ view: 'changes', openspec: { change: '2026-12-23-tides' } })
+  })
+
+  it('asks the backend for nothing more than Live Mode does', async () => {
+    await start({ prefs: { enabled: false } })
+    for (let i = 0; i < 4; i++) await refresh()
+    const without = calls.length
+    await cleanUp()
+    vi.useFakeTimers()
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    calls = []
+    await start()
+    for (let i = 0; i < 4; i++) { close(['a', 'b', 'c', 'd'][i]); await refresh() }
+    expect(calls).toHaveLength(without)
+  })
+})
+
+describe('silence', () => {
+  it('for the first load, system records, and while Live Mode is off', async () => {
+    await start({ live: false })
+    close('a', 'gate')
+    await act(async () => { await client.invalidateQueries() })
+    await refresh()
+    expect(history()).toEqual([])
+    // Turning Live Mode on starts from what is there now.
+    close('b')
+    await act(async () => useLiveModeStore.getState().setEnabled(true))
+    await refresh()
+    close('gate')
+    await refresh()
+    expect(history()).toEqual([])
+  })
+
+  it('for what was closed in this window', async () => {
+    await start()
+    await act(async () => { await commands.changeTaskStatus(HARBOR, 'x', 'closed', false) })
+    expect(issues[HARBOR].find(entry => entry.id === 'x')!.status).toBe('closed')
+    close('a')
+    await refresh()
+    expect(toastText()).toEqual(['Title of aIssue finished in Berth reservations'])
+  })
+
+  it('for another project, also after coming back', async () => {
+    await start()
+    close('x')
+    await act(async () => useProjectStore.setState({ activeProject: TIDEPOOL }))
+    await refresh()
+    close('a')
+    await act(async () => useProjectStore.setState({ activeProject: HARBOR }))
+    await refresh()
+    expect(toastText()).toEqual([])
+    expect(useNotificationStore.getState().notes).toEqual({})
+    close('b')
+    await refresh()
+    expect(history()).toHaveLength(1)
+  })
+
+  it('takes a message off the screen when the project changes, but keeps it in the history', async () => {
+    await start()
+    close('x')
+    await refresh()
+    await act(async () => useProjectStore.setState({ activeProject: TIDEPOOL }))
+    await pass(200)
+    expect(toastText()).toEqual([])
+    expect(history()).toHaveLength(1)
+    expect(bell()).toBe('Notifications')
+  })
+
+  it('for what is switched off in Settings', async () => {
+    await start({ prefs: { issues: false } })
+    close('x')
+    plans = [plan('wind-warnings', 4, 4)]
+    await refresh()
+    expect(toastText()).toEqual(['Wind warningsPlan finished: all tasks are done'])
+  })
+
+  it('about plans when OpenSpec is switched off', async () => {
+    await start()
+    await act(async () => useModuleSettingsStore.getState().setEnableOpenSpec(false))
+    await refresh()
+    close('a')
+    plans = [plan('wind-warnings', 4, 4)]
+    await refresh()
+    expect(toastText()).toEqual(['Title of aIssue finished'])
+  })
+
+  it('about issues when the project has no Beads', async () => {
+    useProjectStore.setState({ capabilities: { has_beads: false, has_openspec: true, has_gas_city: false, has_gitnexus: false, has_git: false, detected_trackers: [] } })
+    await start()
+    close('a')
+    plans = [plan('wind-warnings', 4, 4)]
+    await refresh()
+    expect(toastText()).toEqual(['Wind warningsPlan finished: all tasks are done'])
+  })
+})
+
+describe('pauses', () => {
+  it('sums up what happened while the window was hidden', async () => {
+    await start()
+    await refresh()
+    await setVisibility('hidden')
+    for (const id of ['a', 'b', 'c']) {
+      close(id)
+      // Journal events refresh the lists even while the window is hidden.
+      await act(async () => { await client.invalidateQueries() })
+      await pass(60_000)
+    }
+    expect(history()).toEqual([])
+    await setVisibility('visible')
+    await pass(1_000)
+    expect(toastText()).toEqual(['3 issues finished in Berth reservationsWhile you were away: Title of a, Title of b and 1 more'])
+    expect(history()).toHaveLength(1)
+  })
+
+  it('sums up what happened while the project could not be read', async () => {
+    await start({ withPlans: false })
+    isOffline = true
+    for (const id of ['a', 'b']) {
+      close(id)
+      await pass(60_000)
+    }
+    isOffline = false
+    await refresh()
+    expect(history()).toMatchObject([{ away: true, issues: 2 }])
+  })
+})
+
+describe('the bell', () => {
+  it('says that nothing arrives while Live Mode is off, and can turn it on', async () => {
+    await start({ live: false })
+    expect(bell()).toBe('Notifications, off while Live is off')
+    await click(/^Notifications/)
+    expect(document.body.textContent).toContain('Live is off, so no notifications arrive.')
+    await click('Turn on Live')
+    expect(useLiveModeStore.getState().enabled).toBe(true)
+    expect(document.body.textContent).toContain('Nothing new')
+    expect(document.body.textContent).not.toContain('Live is off')
+  })
+
+  it('says when notifications are switched off', async () => {
+    await start({ prefs: { enabled: false } })
+    expect(bell()).toBe('Notifications, off')
+    await click(/^Notifications/)
+    expect(find('Open Settings')).toBeDefined()
+  })
+
+  it('marks messages as read when the list closes, and clears them on demand', async () => {
+    await start()
+    close('x')
+    await refresh()
+    await click(/^Notifications/)
+    expect(document.body.textContent).toContain('Title of x (new)')
+    await click(/^Notifications/)
+    expect(bell()).toBe('Notifications')
+    await click(/^Notifications/)
+    await click('Clear')
+    expect(document.body.textContent).toContain('Nothing new')
+    expect(document.querySelector('[role=dialog]')!.contains(document.activeElement)).toBe(true)
+    expect(history()).toEqual([])
+  })
+})

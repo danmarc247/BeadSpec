@@ -165,9 +165,9 @@ describe('plans', () => {
     const { tracker } = setup()
     expect(tracker.observePlans('summaries', summaries(change('wind-warnings', 2, 4), change('tides', 4, 4)), T0)).toEqual([])
     expect(tracker.observePlans('summaries', summaries(change('wind-warnings', 4, 4), change('tides', 4, 4)), T0 + 1))
-      .toEqual([{ kind: 'plan', id: 'wind-warnings', title: 'Wind warnings', how: 'finished', plan: null }])
+      .toEqual([{ kind: 'plan', id: 'wind-warnings', title: 'Wind warnings', how: 'finished', plan: null, folder: 'wind-warnings' }])
     expect(tracker.observePlans('summaries', summaries(change('wind-warnings', 4, 4, { is_archived: true, name: '2026-12-23-wind-warnings' }), change('tides', 4, 4)), T0 + 2))
-      .toEqual([{ kind: 'plan', id: 'wind-warnings', title: 'Wind warnings', how: 'closed', plan: null }])
+      .toEqual([{ kind: 'plan', id: 'wind-warnings', title: 'Wind warnings', how: 'closed', plan: null, folder: '2026-12-23-wind-warnings' }])
   })
 
   it('reports one closing when a plan was completed and archived between two snapshots', () => {
