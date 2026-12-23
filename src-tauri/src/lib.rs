@@ -1,3 +1,4 @@
+pub mod agents;
 pub mod bd;
 pub mod commands;
 pub mod db;

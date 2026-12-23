@@ -66,6 +66,8 @@ tempfile = "3"
 regex = "1"
 # Model Context Protocol server (beadspec-mcp), the official SDK
 rmcp = { version = "3.17", default-features = false, features = ["server", "transport-io"] }
+jsonc-parser = { version = "0.34.2", features = ["cst", "serde_json"] }
+toml_edit = "0.25"
 
 [target.'cfg(windows)'.dependencies]
 # The follow channel: a named pipe with a random name that only its owner can open
