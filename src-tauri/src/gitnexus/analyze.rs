@@ -1,6 +1,6 @@
 //! Builds or refreshes an index, one run per project at a time.
 use super::error::{GitnexusError, GitnexusErrorKind};
-use super::index::{written_at, Repo};
+use super::index::{written_at_for_repo, Repo};
 use super::{runner, session};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -68,14 +68,15 @@ impl AnalyzeRun {
         rebuild: bool,
     ) -> Result<Self, GitnexusError> {
         let (binary, repo) = session::locate(project_path, settings_path).await?;
+        let key = repo.cache_key();
         let mut runs = RUNS.lock().unwrap();
-        if matches!(runs.get(&repo.root), Some(Run::Active)) {
+        if matches!(runs.get(&key), Some(Run::Active)) {
             return Err(GitnexusError::new(
                 GitnexusErrorKind::Busy,
                 "This project is already being indexed.",
             ));
         }
-        runs.insert(repo.root.clone(), Run::Active);
+        runs.insert(key, Run::Active);
         Ok(Self {
             binary,
             repo,
@@ -90,23 +91,24 @@ impl AnalyzeRun {
         if self.rebuild {
             args.push("--force");
         }
-        let result = match runner::run(&self.binary, &args, &self.repo.root, ANALYZE_TIMEOUT).await
-        {
-            Ok(output) if output.success => Ok(()),
-            Ok(output) if output.stderr.trim().is_empty() => Err(GitnexusError::from_cli(
-                &String::from_utf8_lossy(&output.stdout),
-            )),
-            Ok(output) => Err(GitnexusError::from_cli(&output.stderr)),
-            Err(error) => Err(error),
-        };
+        let result =
+            match runner::run_for_repo(&self.binary, &args, &self.repo, ANALYZE_TIMEOUT).await {
+                Ok(output) if output.success => Ok(()),
+                Ok(output) if output.stderr.trim().is_empty() => Err(GitnexusError::from_cli(
+                    &String::from_utf8_lossy(&output.stdout),
+                )),
+                Ok(output) => Err(GitnexusError::from_cli(&output.stderr)),
+                Err(error) => Err(error),
+            };
         // A failed run may have replaced part of the index.
-        session::clear_cache(&self.repo.root);
+        let key = self.repo.cache_key();
+        session::clear_cache(&key);
         if let Err(error) = &result {
             let failed = Run::Failed {
                 error: error.clone(),
-                index_written: written_at(&self.repo.index_dir()),
+                index_written: written_at_for_repo(&self.repo).await,
             };
-            RUNS.lock().unwrap().insert(self.repo.root.clone(), failed);
+            RUNS.lock().unwrap().insert(key, failed);
         }
         result
     }
@@ -115,8 +117,9 @@ impl AnalyzeRun {
 impl Drop for AnalyzeRun {
     fn drop(&mut self) {
         let mut runs = RUNS.lock().unwrap_or_else(|error| error.into_inner());
-        if matches!(runs.get(&self.repo.root), Some(Run::Active)) {
-            runs.remove(&self.repo.root);
+        let key = self.repo.cache_key();
+        if matches!(runs.get(&key), Some(Run::Active)) {
+            runs.remove(&key);
         }
     }
 }

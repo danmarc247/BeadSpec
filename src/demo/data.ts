@@ -20,6 +20,7 @@ export const PROJECTS = [
   project('/home/dev/code/tidepool', 'tidepool', 'tide', 'b1b2c3d4e5f60718'),
 ]
 export const REMOTE_PROJECT = project('ssh://build-box/srv/city/lighthouse', 'lighthouse', 'lh', 'c1b2c3d4e5f60718')
+export const WSL_PROJECT = project('\\\\wsl.localhost\\Ubuntu\\home\\dev\\code\\breakwater', 'breakwater', 'bw', 'd1b2c3d4e5f60718')
 
 const historyEntry = (id: string, hours: number, actor: string, entry: Partial<HistoryEntry>): HistoryEntry => ({
   id, field: 'status', old_value: null, new_value: null, actor, timestamp: hoursAgo(hours), entry_type: 'field_change', body: null, ...entry,
