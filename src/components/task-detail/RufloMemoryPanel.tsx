@@ -159,7 +159,7 @@ export function RufloMemoryPanel({ taskId, title, labels }: Props) {
           )}
 
           {loadState.status === 'loaded' && loadState.memories.length > 0 && (
-            <div className="divide-y divide-neutral-800/40">
+            <div className="divide-y divide-(--color-border)">
               {loadState.memories.map((mem, idx) => {
                 const isExpanded = expandedSet.has(idx)
                 const shortKey = mem.key.replace(/^[^-]+-/, '').replace(/-\d{13}$/, '')

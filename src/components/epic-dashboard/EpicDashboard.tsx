@@ -123,7 +123,7 @@ export function EpicDashboard({ change, epicId }: { change: string; epicId: stri
         Object.entries(grouped).map(([name, tasks]) => tasks.length > 0 && (
           <section key={name} className="rounded-lg border border-(--color-border)/60 bg-(--color-surface)/30">
             <div className="border-b border-(--color-border) px-4 py-2 text-xs font-medium text-(--color-fg-muted)">{name} ({tasks.length})</div>
-            <div className="divide-y divide-neutral-800/50">
+            <div className="divide-y divide-(--color-border)">
               {tasks.map(task => <EpicTaskRow key={task.id} task={task} paused={snapshot.data?.paused_task_ids.includes(task.id) ?? false} project={project} onClaimed={() => { void invalidateProjectData(queryClient, project) }} />)}
             </div>
           </section>

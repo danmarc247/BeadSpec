@@ -11,7 +11,7 @@ const RULES: Rule[] = [
   {
     name: 'raw-tailwind-color',
     pattern:
-      /\b(?:bg|text|border|ring|fill|stroke|from|to|via)-(?:neutral|gray|zinc|slate|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+\b/g,
+      /\b(?:bg|text|border|ring|fill|stroke|from|to|via|divide|accent|shadow|placeholder|outline|caret|decoration)-(?:neutral|gray|zinc|slate|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+\b/g,
   },
   {
     name: 'text-white-or-bg-black',
@@ -97,7 +97,7 @@ function scanFile(relPath: string): Array<{ rule: string; count: number }> {
 }
 
 describe('design system token ratchet (FOUNDATIONS 11.2)', () => {
-  const files = [...collectSourceFiles(join(repoRoot, 'src/components')), 'src/lib/palettes.ts'].sort()
+  const files = [...collectSourceFiles(join(repoRoot, 'src/components')), 'src/App.tsx', 'src/QuickCaptureApp.tsx', 'src/lib/palettes.ts'].sort()
 
   it('enforces zero raw colours, arbitrary px sizes, bold, shadows, gradients, or window variants in ui/* and palettes.ts', () => {
     const strictFiles = files.filter(
@@ -125,5 +125,16 @@ describe('design system token ratchet (FOUNDATIONS 11.2)', () => {
       }
     }
     expect(regressions, regressions.join('\n')).toEqual([])
+  })
+
+  it('gives every text field and select an edge that is visible enough (WCAG 1.4.11)', () => {
+    const weak: string[] = []
+    for (const file of files) {
+      const contents = readFileSync(join(repoRoot, file), 'utf8')
+      for (const [element] of contents.matchAll(/<(?:input|textarea|select)\b[\s\S]*?(?=<[A-Za-z/])/g)) {
+        if (/(?<![:\w-])border-\(--color-border(?:-strong)?\)/.test(element)) weak.push(`${file}: ${element.split('\n')[0].trim()}`)
+      }
+    }
+    expect(weak, weak.join('\n')).toEqual([])
   })
 })

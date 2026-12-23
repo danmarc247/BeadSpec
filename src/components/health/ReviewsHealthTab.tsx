@@ -66,7 +66,7 @@ export function ReviewsHealthTab({ project }: { project: string }) {
             )
           })}
           <label className="sr-only" htmlFor="reviews-search">Search reviews</label>
-          <input id="reviews-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search reviews" className="rounded border border-(--color-border) bg-(--color-bg) px-3 py-2 text-sm" />
+          <input id="reviews-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search reviews" className="rounded-md border border-(--color-border-control) bg-(--color-bg) px-3 py-2 text-sm" />
         </div>
       </div>
       {query.isLoading ? <div className="text-sm text-(--color-fg-subtle)">Loading…</div> : rowsCount === 0 ? (

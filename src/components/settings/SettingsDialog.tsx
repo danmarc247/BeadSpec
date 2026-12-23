@@ -465,7 +465,7 @@ function AppearanceSection({ settings, updateSettings }: SectionProps) {
             step={0.1}
             value={settings.zoom}
             onChange={e => updateSettings({ zoom: snapToStep(parseFloat(e.target.value)) })}
-            className="w-full accent-blue-500"
+            className="w-full accent-(--color-accent)"
           />
         </label>
       </div>

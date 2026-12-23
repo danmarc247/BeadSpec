@@ -95,7 +95,7 @@ export function TrayPopover() {
           onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
           onKeyDown={(e) => e.key === "Enter" && createTask()}
           placeholder="Quick create task…"
-          className="w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded-lg px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle) outline-none focus:border-(--color-accent-text) mb-2"
+          className="w-full bg-(--color-surface-hi) border border-(--color-border-control) rounded-lg px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle) outline-none focus:border-(--color-accent-text) mb-2"
         />
         <div className="flex items-center gap-2">
           <select
@@ -103,7 +103,7 @@ export function TrayPopover() {
             onChange={(e) =>
               setForm((f) => ({ ...f, priority: Number(e.target.value) }))
             }
-            className="bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-2 py-1 text-xs text-(--color-fg-muted) outline-none"
+            className="bg-(--color-surface-hi) border border-(--color-border-control) rounded-md px-2 py-1 text-xs text-(--color-fg-muted) outline-none"
           >
             {PRIORITIES.map(({ value }) => (
               <option key={value} value={value}>{priorityLabel(value)}</option>

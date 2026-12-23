@@ -56,7 +56,7 @@ export function InlineTitle({ task, project }: Props) {
           if (e.key === 'Enter') { e.preventDefault(); save() }
           if (e.key === 'Escape') { e.preventDefault(); cancel() }
         }}
-        className="flex-1 bg-(--color-surface-hi) text-base font-semibold text-(--color-fg) leading-snug
+        className="min-w-0 grow basis-64 bg-(--color-surface-hi) text-base font-semibold text-(--color-fg) leading-snug
                    px-2 py-0.5 rounded border border-(--color-accent) outline-none w-full"
       />
     )
@@ -66,7 +66,7 @@ export function InlineTitle({ task, project }: Props) {
     <Tooltip label="Click to edit title">
       <h1
         onClick={() => setEditing(true)}
-        className="text-base font-semibold text-(--color-fg) leading-snug flex-1
+        className="text-base font-semibold text-(--color-fg) leading-snug min-w-0 grow basis-64
                    cursor-text hover:bg-(--color-surface-hi)/60 rounded px-1 -mx-1 transition-colors"
       >
         {task.title}

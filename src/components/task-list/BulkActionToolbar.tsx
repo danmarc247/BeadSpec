@@ -65,7 +65,7 @@ export function BulkActionToolbar({ selectedIds, onClear }: Props) {
         onChange={e => e.target.value && bulkStatus(e.target.value)}
         disabled={busy}
         defaultValue=""
-        className="bg-(--color-surface-hi) border border-(--color-border-strong) text-xs text-(--color-fg-muted) rounded px-2 py-1 outline-none"
+        className="bg-(--color-surface-hi) border border-(--color-border-control) text-xs text-(--color-fg-muted) rounded-md px-2 py-1 outline-none"
       >
         <option value="" disabled>Set status…</option>
         {CORE_STATUSES.map(s => <option key={s} value={s}>{statusLabel(s)}</option>)}
@@ -76,7 +76,7 @@ export function BulkActionToolbar({ selectedIds, onClear }: Props) {
           onChange={e => setLabelInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && bulkLabel()}
           placeholder="Add label…"
-          className="bg-(--color-surface-hi) border border-(--color-border-strong) text-xs text-(--color-fg-muted) rounded px-2 py-1 outline-none focus:border-(--color-accent-text) w-28"
+          className="bg-(--color-surface-hi) border border-(--color-border-control) text-xs text-(--color-fg-muted) rounded-md px-2 py-1 outline-none focus:border-(--color-accent-text) w-28"
         />
         <Button
           variant="secondary"

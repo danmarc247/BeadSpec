@@ -97,7 +97,7 @@ export function MemoryBrowser() {
                 retry={() => query.refetch()}
               />
             ) : query.isLoading ? (
-              <div className="divide-y divide-neutral-800/50">
+              <div className="divide-y divide-(--color-border)">
                 <TaskRowSkeleton />
                 <TaskRowSkeleton />
                 <TaskRowSkeleton />
@@ -226,9 +226,9 @@ function StoreDialog({ namespace, onClose }: { namespace: string; onClose: () =>
       <Dialog.Content className="w-[520px] rounded-lg bg-(--color-bg) p-4">
         <Dialog.Header className="border-0 px-0 py-0 mb-3 text-sm">Store memory</Dialog.Header>
         <label className="sr-only" htmlFor="memory-key">Key</label>
-        <input id="memory-key" value={key} onChange={e => setKey(e.target.value)} className="mb-2 w-full rounded border border-(--color-border) bg-(--color-surface) px-3 py-2 font-mono text-xs" placeholder="key" />
+        <input id="memory-key" value={key} onChange={e => setKey(e.target.value)} className="mb-2 w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 font-mono text-xs" placeholder="key" />
         <label className="sr-only" htmlFor="memory-value">Value</label>
-        <textarea id="memory-value" value={value} onChange={e => setValue(e.target.value)} className="h-40 w-full rounded border border-(--color-border) bg-(--color-surface) px-3 py-2 text-sm" placeholder="value" />
+        <textarea id="memory-value" value={value} onChange={e => setValue(e.target.value)} className="h-40 w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 text-sm" placeholder="value" />
         <div className="mt-3 flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
           <Button variant="primary" size="sm" onClick={() => store.mutate()} disabled={!key || !value}>Store</Button>

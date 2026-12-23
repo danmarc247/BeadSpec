@@ -90,7 +90,7 @@ export function CommentsSection({ taskId, project }: Props) {
           onChange={e => setDraft(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) void submit() }}
           placeholder={`Add a comment… (${formatCombo('mod+enter', isMac())} to send)`}
-          className="min-h-12 max-h-32 flex-1 resize-y rounded-lg border border-(--color-border-strong) bg-(--color-surface-hi) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)"
+          className="min-h-12 max-h-32 flex-1 resize-y rounded-lg border border-(--color-border-control) bg-(--color-surface-hi) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)"
         />
         <Button
           variant="primary"

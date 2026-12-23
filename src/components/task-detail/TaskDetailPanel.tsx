@@ -133,20 +133,20 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
       <BreadcrumbBar taskId={taskId} />
       {/* Header */}
       <div className="flex-shrink-0 px-6 pt-5 pb-4 border-b border-(--color-border)">
-        <div className="flex items-start justify-between gap-3 mb-2">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-2">
           <InlineTitle task={task} project={project ?? ""} />
-          <div className="flex items-center gap-2 flex-shrink-0 mt-1">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 mt-1">
             {/* Branch badge — shown when Git/code views are enabled and a branch references this task */}
             {enableGitCodeViews &&
               !gitRefsLoading &&
               gitRefsData &&
               gitRefsData.branches.length > 0 && (
                 <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-2xs font-mono bg-(--color-surface-hi) text-(--color-fg-muted) border border-(--color-border-strong)"
+                  className="inline-flex min-w-0 max-w-full items-center gap-1 px-1.5 py-0.5 rounded text-2xs font-mono bg-(--color-surface-hi) text-(--color-fg-muted)"
                   title={gitRefsData.branches.join(", ")}
                 >
                   <Icon name="GitBranch" size="sm" />
-                  {gitRefsData.branches[0]}
+                  <span className="truncate">{gitRefsData.branches[0]}</span>
                   {gitRefsData.branches.length > 1 && (
                     <span className="text-(--color-fg-subtle)">
                       +{gitRefsData.branches.length - 1}

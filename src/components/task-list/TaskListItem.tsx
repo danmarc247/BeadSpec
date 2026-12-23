@@ -67,7 +67,7 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
       className={[
         'relative flex w-full h-full justify-start rounded-none border-0 border-b border-(--color-border) pl-4 pr-3 text-left font-normal transition-colors overflow-hidden',
         isActive
-          ? 'bg-(--color-accent-subtle) text-(--color-fg)'
+          ? 'bg-(--color-accent-subtle) text-(--color-fg) hover:bg-(--color-accent-subtle)'
           : isSelected
             ? 'bg-(--color-surface-active)'
             : isFocused

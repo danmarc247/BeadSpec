@@ -183,7 +183,7 @@ export function ProjectSwitcher() {
                     if (e.key === 'Escape') setShowAdd(false)
                   }}
                   placeholder="\\wsl.localhost\Ubuntu\home\user\project"
-                  className="w-full bg-(--color-surface-hi) border border-(--color-border-strong) rounded px-2 py-1 text-xs text-(--color-fg) outline-none focus:border-(--color-accent-text)"
+                  className="w-full bg-(--color-surface-hi) border border-(--color-border-control) rounded-md px-2 py-1 text-xs text-(--color-fg) outline-none focus:border-(--color-accent-text)"
                 />
                 <div className="flex flex-wrap gap-1.5">
                   <Button variant="primary" size="xs" onClick={() => addProject()} disabled={connecting || !addingPath.trim()}>

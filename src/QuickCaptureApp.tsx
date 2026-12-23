@@ -202,7 +202,7 @@ export default function QuickCaptureApp() {
   return (
     <div
       ref={containerRef}
-      className="flex flex-col gap-0 bg-(--color-surface) border border-(--color-border) rounded-xl shadow-2xl h-full overflow-hidden"
+      className="flex flex-col gap-0 bg-(--color-surface) border border-(--color-border) rounded-xl h-full overflow-hidden"
       onKeyDown={handleKeyDown}
     >
       {/* Header */}
@@ -250,15 +250,14 @@ export default function QuickCaptureApp() {
               placeholder="Issue title…"
               className={[
                 'w-full bg-(--color-bg) border rounded-lg px-3 py-2.5 text-(--color-fg) text-sm',
-                'placeholder-neutral-500 outline-none transition-all',
-                'focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/60',
-                error ? 'border-red-500' : 'border-(--color-border-strong)',
+                'placeholder:text-(--color-fg-subtle)',
+                error ? 'border-(--color-danger)' : 'border-(--color-border-control)',
               ].join(' ')}
               autoComplete="off"
               spellCheck={false}
             />
             {error && (
-              <span className="text-red-400 text-xs">{error}</span>
+              <span className="text-(--color-danger-fg) text-xs">{error}</span>
             )}
           </div>
 
@@ -289,7 +288,7 @@ export default function QuickCaptureApp() {
 
           {/* Submit error */}
           {submitError && (
-            <div className="border border-red-900/50 bg-red-950/30 text-red-300 text-xs px-3 py-2 rounded-md break-words">
+            <div className="border border-(--color-danger)/40 bg-(--color-danger-subtle) text-(--color-danger-fg) text-xs px-3 py-2 rounded-md break-words">
               {submitError}
             </div>
           )}
@@ -307,12 +306,6 @@ export default function QuickCaptureApp() {
             size="sm"
             onClick={handleSubmit}
             disabled={submitting}
-            className={[
-              'shadow-sm shadow-blue-500/30 transition-all',
-              submitting
-                ? 'opacity-50 cursor-not-allowed'
-                : '',
-            ].join(' ')}
           >
             {submitting ? 'Creating…' : 'Create Issue'}
           </Button>
