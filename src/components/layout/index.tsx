@@ -24,21 +24,33 @@ import { SessionsTab } from '../health/SessionsTab'
 import { ReviewsHealthTab } from '../health/ReviewsHealthTab'
 import { RefreshButton } from './RefreshButton'
 import { LiveModeToggle } from './LiveModeToggle'
+import { useViews } from './useViews'
+import type { TopLevelView } from './viewSelection'
 import { SettingsButton } from './SettingsButton'
 import { HelpButton } from './HelpButton'
-import { useFeatureFlag, useSettings } from '../../contexts/SettingsContext'
-import { useActiveProject, useProjectCapabilities } from '../../hooks/useProject'
+import { useSettings } from '../../contexts/SettingsContext'
+import { useActiveProject, useHasBeads, useProjectCapabilities } from '../../hooks/useProject'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useThemeEffect } from '../../lib/theme'
 import { Icon } from '../ui/Icon'
 import { Tabs } from '../ui/Tabs'
+
+/** Views that fill the window. The others show the issue list next to the tabs. */
+const PAGES: Partial<Record<TopLevelView, () => React.ReactNode>> = {
+  progress: ProgressView,
+  health: HealthPanel,
+  changes: OpenSpecView,
+  activity: ActivityFeed,
+  processes: ProcessBrowser,
+  memory: MemoryBrowser,
+  gascity: GasCityView,
+}
 
 export function AppLayout() {
   const [leftWidth, setLeftWidth] = useState(30)
   const [isLoaded, setIsLoaded] = useState(false)
   const [isNarrow, setIsNarrow] = useState(() => window.innerWidth < 800)
   const dragging = useRef(false)
-  const { state } = useAppState()
   const { settings } = useSettings()
   useThemeEffect(settings.theme)
 
@@ -79,22 +91,9 @@ export function AppLayout() {
   }, [saveWidth])
   const onMouseUp = useCallback(() => { dragging.current = false }, [])
 
-  const openspecEnabled = useFeatureFlag('openspec')
-  const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
-  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
-  const capabilities = useProjectCapabilities()
-  const hasBeads = capabilities === null || capabilities.has_beads
-  const isProgressView = state.view === 'progress'
-  const isHealthView = state.view === 'health' && hasBeads
-  const isChangesView = state.view === 'changes' && openspecEnabled
-  const isActivityView = state.view === 'activity'
-  const isProcessesView = state.view === 'processes' && enableGitCodeViews
-  const isMemoryView = state.view === 'memory'
-  const isGasCityView = state.view === 'gascity' && enableGasCity
-  const showFallbackOpenSpec = !hasBeads && !isProgressView && !isChangesView && !isActivityView && !isProcessesView && !isMemoryView && !isGasCityView && openspecEnabled && (capabilities?.has_openspec ?? false)
-  const showFallbackGasCity = !hasBeads && !showFallbackOpenSpec && !isProgressView && !isChangesView && !isActivityView && !isProcessesView && !isMemoryView && !isGasCityView && enableGasCity && (capabilities?.has_gas_city ?? false)
-  const showFallbackProcesses = !hasBeads && !showFallbackOpenSpec && !showFallbackGasCity && !isProgressView && !isChangesView && !isActivityView && !isProcessesView && !isMemoryView && !isGasCityView && enableGitCodeViews && ((capabilities?.has_gitnexus ?? false) || (capabilities?.has_git ?? false))
-  const showFallbackActivity = !hasBeads && !showFallbackOpenSpec && !showFallbackGasCity && !showFallbackProcesses && !isProgressView && !isChangesView && !isActivityView && !isProcessesView && !isMemoryView && !isGasCityView
+  const hasBeads = useHasBeads()
+  const { activeView } = useViews()
+  const Page = PAGES[activeView]
 
   if (!isLoaded) return <div className="h-screen w-screen bg-(--color-bg)" />
 
@@ -105,37 +104,13 @@ export function AppLayout() {
       onMouseUp={onMouseUp}
     >
         <TopBar />
-        {isProgressView ? (
+        {Page ? (
           <div className="flex-1 overflow-hidden">
-            <ProgressView />
-          </div>
-        ) : isHealthView ? (
-          <div className="flex-1 overflow-hidden">
-            <HealthPanel />
-          </div>
-        ) : isChangesView || showFallbackOpenSpec ? (
-          <div className="flex-1 overflow-hidden">
-            <OpenSpecView />
-          </div>
-        ) : isActivityView || showFallbackActivity ? (
-          <div className="flex-1 overflow-hidden">
-            <ActivityFeed />
-          </div>
-        ) : isProcessesView || showFallbackProcesses ? (
-          <div className="flex-1 overflow-hidden">
-            <ProcessBrowser />
-          </div>
-        ) : isMemoryView ? (
-          <div className="flex-1 overflow-hidden">
-            <MemoryBrowser />
-          </div>
-        ) : isGasCityView || showFallbackGasCity ? (
-          <div className="flex-1 overflow-hidden">
-            <GasCityView />
+            <Page />
           </div>
         ) : (
           <div className="flex flex-1 overflow-hidden">
-            {isNarrow ? (
+            {!hasBeads ? null : isNarrow ? (
               <div className="w-12 flex-shrink-0 border-r border-(--color-border) bg-(--color-surface) flex flex-col items-center py-3">
                 <span className="text-(--color-fg-muted) text-lg">≡</span>
               </div>
@@ -163,7 +138,7 @@ function TopBar() {
   const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
   const capabilities = useProjectCapabilities()
-  const hasBeads = capabilities === null || capabilities.has_beads
+  const hasBeads = useHasBeads()
   const showRigBadge = enableGasCity && (capabilities === null || capabilities.has_beads || capabilities.has_gas_city)
   const showGitnexusBadge = enableGitCodeViews && (capabilities === null || capabilities.has_beads || capabilities.has_gitnexus || capabilities.has_git)
 

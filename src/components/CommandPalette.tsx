@@ -4,12 +4,10 @@ import { commands, unwrap } from '../ipc'
 import { openShortcutModal } from './shortcuts/ShortcutModal'
 import { useShortcut } from './shortcuts/useShortcut'
 import { useAppState } from '../contexts/HashStateContext'
-import { useFeatureFlag } from '../contexts/SettingsContext'
-import { useActiveProject, useProjectCapabilities } from '../hooks/useProject'
+import { useActiveProject, useHasBeads } from '../hooks/useProject'
 import { useOpenTask } from '../hooks/useOpenTask'
-import { useModuleSettingsStore } from '../stores/moduleSettings'
-import { useRufloAvailable } from './memory-browser/useRufloAvailable'
-import { getVisibleViews, viewSelectionState } from './layout/viewSelection'
+import { useViews } from './layout/useViews'
+import { viewSelectionState } from './layout/viewSelection'
 import { Dialog } from './ui/Dialog'
 import { Button } from './ui/Button'
 import { Icon } from './ui/Icon'
@@ -43,12 +41,7 @@ export function CommandPalette() {
   const { setState } = useAppState()
   const { openTask } = useOpenTask()
   const project = useActiveProject()
-  const capabilities = useProjectCapabilities()
-  const hasBeads = capabilities === null || capabilities.has_beads
-  const openspecEnabled = useFeatureFlag('openspec')
-  const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
-  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
-  const ruflo = useRufloAvailable()
+  const hasBeads = useHasBeads()
   const queryClient = useQueryClient()
 
   useShortcut('palette', () => { setOpen(true); setQuery(''); setDebouncedQuery(''); setSelected(0) })
@@ -75,17 +68,10 @@ export function CommandPalette() {
 
   const close = useCallback(() => setOpen(false), [])
 
-  const visibleViews = getVisibleViews({
-    hasProject: Boolean(project),
-    openspecEnabled,
-    gasCityEnabled: enableGasCity,
-    gitCodeViewsEnabled: enableGitCodeViews,
-    rufloAvailable: ruflo.available,
-    capabilities,
-  })
+  const { views: visibleViews } = useViews()
 
   const viewLabels: Record<string, string> = {
-    all: 'All tasks',
+    all: hasBeads ? 'All tasks' : 'Documents — open plan documents',
     focus: 'Focus view — my urgent tasks',
     ready: 'Ready to Start view',
     progress: 'Progress — plans, completion, and active work',

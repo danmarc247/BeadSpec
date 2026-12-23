@@ -1,52 +1,19 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
-import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { Tooltip } from '../ui/Tooltip'
-import { useActiveProject, useProjectCapabilities } from '../../hooks/useProject'
-import { useRufloAvailable } from '../memory-browser/useRufloAvailable'
-import { useModuleSettingsStore } from '../../stores/moduleSettings'
-import {
-  getVisibleViews,
-  resolveBestView,
-  type TopLevelView,
-  viewSelectionState,
-} from './viewSelection'
 import { Button } from '../ui/Button'
+import { useViews } from './useViews'
+import { viewSelectionState } from './viewSelection'
 
 export function ViewSwitcher() {
   const { state, setState } = useAppState()
-  const project = useActiveProject()
-  const capabilities = useProjectCapabilities()
-  const openspecEnabled = useFeatureFlag('openspec')
-  const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
-  const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
-  const preset = useModuleSettingsStore(s => s.preset)
-  const ruflo = useRufloAvailable()
-  const activeView = (state.view ?? 'all') as TopLevelView
+  const { views, activeView } = useViews()
+  const requested = state.view ?? 'all'
 
-  const views = useMemo(
-    () => getVisibleViews({
-      hasProject: Boolean(project),
-      openspecEnabled,
-      gasCityEnabled: enableGasCity,
-      gitCodeViewsEnabled: enableGitCodeViews,
-      rufloAvailable: ruflo.available,
-      capabilities,
-    }),
-    [project, openspecEnabled, enableGasCity, enableGitCodeViews, ruflo.available, capabilities],
-  )
-
+  // Keep the address in step with what is on screen.
   useEffect(() => {
-    // Wait for Ruflo probe to settle before redirecting off Memory
-    if (activeView === 'memory' && ruflo.loading) return
-    const isVisible = views.some(v => v.id === activeView)
-    if (!isVisible) {
-      const next = resolveBestView(views, { capabilities, preset })
-      if (next !== activeView) {
-        setState({ view: next })
-      }
-    }
-  }, [activeView, views, ruflo.loading, capabilities, preset, setState])
+    if (requested !== activeView) setState({ view: activeView })
+  }, [requested, activeView, setState])
 
   return (
     <nav aria-label="Main views" className="min-w-0 overflow-x-auto">

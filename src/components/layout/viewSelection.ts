@@ -46,37 +46,47 @@ export interface ViewVisibilityContext {
   gasCityEnabled: boolean
   gitCodeViewsEnabled: boolean
   rufloAvailable: boolean
+  /** Whether plan documents are open in tabs. */
+  hasOpenDocuments?: boolean
   capabilities: ViewCapabilities | null
 }
 
+/** Without Beads the work area has no issues to list, so it only shows the open plan documents. */
+const DOCUMENTS_VIEW: ViewItem = { id: 'all', label: 'Documents', description: 'Plan documents you have open' }
+
 export function getVisibleViews(ctx: ViewVisibilityContext): ViewItem[] {
   const { hasProject, openspecEnabled, gasCityEnabled, gitCodeViewsEnabled, rufloAvailable, capabilities } = ctx
-  const hasBeads = capabilities === null || capabilities.has_beads
-  const partialNoBeads = hasProject && capabilities !== null && !capabilities.has_beads
+  const withoutBeads = capabilities !== null && !capabilities.has_beads ? capabilities : null
 
-  return ALL_VIEWS.filter(v => {
-    if (!hasProject && (v.id === 'activity' || v.id === 'processes' || v.id === 'memory')) return false
+  return ALL_VIEWS.flatMap(view => {
+    if (!hasProject && (view.id === 'activity' || view.id === 'processes' || view.id === 'memory')) return []
 
     // Global module toggles always take precedence
-    if (v.feature === 'openspec' && !openspecEnabled) return false
-    if (v.feature === 'gascity' && !gasCityEnabled) return false
-    if (v.feature === 'git' && !gitCodeViewsEnabled) return false
-    if (v.feature === 'ruflo' && !rufloAvailable) return false
+    if (view.feature === 'openspec' && !openspecEnabled) return []
+    if (view.feature === 'gascity' && !gasCityEnabled) return []
+    if (view.feature === 'git' && !gitCodeViewsEnabled) return []
+    if (view.feature === 'ruflo' && !rufloAvailable) return []
+    if (!withoutBeads) return [view]
 
-    // When a partial non-Beads project is open, hide Beads-only views and unrelated module tabs
-    if (partialNoBeads) {
-      if (v.id === 'all' || v.id === 'focus' || v.id === 'ready' || v.id === 'health') return false
-      if (v.id === 'progress') return capabilities.has_openspec && openspecEnabled
-      if (v.id === 'changes') return capabilities.has_openspec
-      if (v.id === 'gascity') return capabilities.has_gas_city
-      if (v.id === 'processes') return capabilities.has_gitnexus || capabilities.has_git
+    // Without Beads, hide the issue views and the tabs of modules the project does not have
+    switch (view.id) {
+      case 'all':
+        return openspecEnabled && ctx.hasOpenDocuments ? [DOCUMENTS_VIEW] : []
+      case 'focus':
+      case 'ready':
+      case 'health':
+        return []
+      case 'progress':
+        return withoutBeads.has_openspec && openspecEnabled ? [view] : []
+      case 'changes':
+        return withoutBeads.has_openspec ? [view] : []
+      case 'gascity':
+        return withoutBeads.has_gas_city ? [view] : []
+      case 'processes':
+        return withoutBeads.has_gitnexus || withoutBeads.has_git ? [view] : []
+      default:
+        return [view]
     }
-
-    if (!hasBeads && (v.id === 'all' || v.id === 'focus' || v.id === 'ready' || v.id === 'health')) {
-      return false
-    }
-
-    return true
   })
 }
 

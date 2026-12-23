@@ -79,6 +79,11 @@ export function useProjectCapabilities() {
   return useProjectStore(s => s.capabilities)
 }
 
+/** Whether to use Beads. Unknown capabilities count as yes, so a failed check never hides issues. */
+export function useHasBeads(): boolean {
+  return useProjectStore(s => s.capabilities?.has_beads ?? true)
+}
+
 /** Call once on app init to restore last project */
 export async function restoreLastProject(): Promise<string | null> {
   try {
@@ -98,7 +103,7 @@ export async function connectProjectWithContext(path: string): Promise<ProjectMe
   store.setConnecting({
     path,
     startedAt: Date.now(),
-    status: 'Connecting to Beads…',
+    status: 'Opening project…',
   })
   try {
     // Fetch workspace context and capabilities in parallel with connect_project

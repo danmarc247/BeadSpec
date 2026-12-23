@@ -50,7 +50,7 @@ const matching = (commands: Set<string>, pattern: RegExp) => [...commands].filte
 describe('OpenSpec off', () => {
   const modules = { enableOpenSpec: false }
 
-  it.fails('hides documents that were left open, without reading them', async () => {
+  it('hides documents that were left open, without reading them', async () => {
     const app = await open({ modules, stored: withDocument })
     expect(app.activeTab()).toBe(DOC)
     expect(text()).not.toContain('berth-plan')
@@ -135,7 +135,7 @@ describe('project without Beads', () => {
     read_change_artifact: () => 'Clerks need fixed berths.',
   }
 
-  it.fails('opens plan documents and returns to the plans when they are closed', async () => {
+  it('opens plan documents and returns to the plans when they are closed', async () => {
     const app = await open({ handlers })
     expect(nav()).toEqual(['Progress', 'Activity', 'OpenSpec'])
     await click(find('button', 'proposal'))
@@ -165,7 +165,7 @@ describe('project without Beads', () => {
 })
 
 describe('start', () => {
-  it.fails('returns to the view of the last session while the project is still connecting', async () => {
+  it('returns to the view of the last session while the project is still connecting', async () => {
     let connected = () => {}
     const connecting = new Promise<void>(resolve => { connected = resolve })
     await open({

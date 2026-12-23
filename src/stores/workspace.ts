@@ -2,6 +2,7 @@
 // Actions 3.2–3.5 implemented here; persistence (3.4) deferred to boot hook.
 import { create } from 'zustand'
 import {
+  parseDocTabId,
   findLeaf,
   replaceLeaf,
   splitLeaf,
@@ -490,6 +491,12 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
 /** The tab shown in the focused pane, wherever that pane is in the split tree. */
 export function activeTabId(state: Pick<WorkspaceState, 'root' | 'activePaneId'>): string | null {
   return findLeaf(state.root, state.activePaneId)?.activeTabId ?? null
+}
+
+/** Whether a plan document is open in any pane. */
+export function hasDocumentTab({ root }: Pick<WorkspaceState, 'root'>): boolean {
+  if (root.kind === 'split') return root.children.some(child => hasDocumentTab({ root: child }))
+  return root.tabs.some(tab => tab.kind === 'doc' || parseDocTabId(tab.id) !== null)
 }
 
 /** The active tab if it can be restored from its id alone. Epic dashboards cannot. */
