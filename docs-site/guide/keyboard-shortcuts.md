@@ -19,8 +19,20 @@ Press `F1` anywhere, or `?` when no input is focused, to open the [help](/guide/
 
 | Shortcut | Action |
 |---|---|
-| `Space` | Quick status change on selected task |
+| `N` | New issue |
+| `Space` | Change the status of the highlighted issue |
+| `P` | Set the priority |
+| `A` | Assign |
+| `L` | Add a label |
+| `E` | Edit the description |
+| `C` | Write a comment |
+| `.` or `Shift+F10` | Open the menu of the highlighted issue |
+| `X` | Select or deselect the highlighted issue |
+| `⌘A` / `Ctrl+A` | Select every issue in the list (when the list has the focus) |
+| `⌘Z` / `Ctrl+Z` | Undo the last change to issues |
 | `/` | Focus filter input |
+
+These keys do nothing while you type in a field. In a field, `⌘Z` / `Ctrl+Z` undoes your typing. With several issues selected, `P`, `A` and `L` are about all of them and show a preview first.
 
 ## App
 
@@ -53,4 +65,4 @@ The Quick Capture global shortcut (default: `⌘⇧N` / `Ctrl+Shift+N`) works ev
 |---|---|
 | `⌘⇧N` / `Ctrl+Shift+N` | Open Quick Capture window (default, configurable) |
 | `Enter` | Submit issue (in Quick Capture window) |
-| `Escape` | Dismiss Quick Capture window |
+| `Escape` | Close the Quick Capture window; the text is kept |

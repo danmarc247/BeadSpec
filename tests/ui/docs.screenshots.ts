@@ -192,7 +192,7 @@ const SHOTS: Shot[] = [
       await expect(issueRow(page, ISSUE.title)).toBeVisible()
       await page.keyboard.press('ControlOrMeta+k')
       const palette = page.getByRole('dialog', { name: 'Command palette' })
-      await expect(palette.getByRole('textbox')).toBeFocused()
+      await expect(palette.getByRole('combobox')).toBeFocused()
       await page.keyboard.type('berth')
       await expect(palette.getByText('Berth reservations v2')).toBeVisible()
     },

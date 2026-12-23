@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { commands, unwrap } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
-import { useTaskEdit } from '../../hooks/useTaskEdit'
+import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { PRIORITIES, priorityName } from '../../lib/priority'
 import { Popover } from '../ui/Popover'
 import { Button } from '../ui/Button'
@@ -14,13 +13,11 @@ interface Props {
 
 export function PrioritySelector({ task, project }: Props) {
   const [open, setOpen] = useState(false)
-  const editTask = useTaskEdit(project, task.id)
+  const { apply } = useIssueChanges()
 
-  const select = async (priority: number) => {
+  const select = (priority: number) => {
     setOpen(false)
-    if (priority === task.priority) return
-    await editTask('priority', () => ({ priority }), () =>
-      unwrap(commands.updateTaskField(project, task.id, 'priority', String(priority))))
+    void apply(project, [task], { kind: 'priority', priority })
   }
 
   return (

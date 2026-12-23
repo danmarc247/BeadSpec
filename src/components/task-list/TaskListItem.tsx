@@ -66,7 +66,7 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
       aria-current={isActive || undefined}
       style={{ fontSize: 'var(--font-size)' }}
       className={[
-        'relative flex w-full h-full justify-start rounded-none border-0 border-b border-(--color-border) pl-4 pr-3 text-left font-normal transition-colors overflow-hidden',
+        'relative flex w-full h-full justify-start rounded-none border-0 border-b border-(--color-border) pl-8 pr-3 text-left font-normal transition-colors overflow-hidden',
         isActive
           ? 'bg-(--color-accent-subtle) text-(--color-fg)'
           : isSelected
