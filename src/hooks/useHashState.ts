@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { DEFAULT_FILTERS, decodeHash, encodeHash, type AppHashState } from '../lib/hashState'
 import { activeTabForHash, useWorkspaceStore } from '../stores/workspace'
 
-export type { AppHashState } from '../lib/hashState'
+export type { AppHashState, OpenSpecState } from '../lib/hashState'
 
 /** WebKit refuses more than 100 address changes in a few seconds, as when an arrow key is held. */
 const FOLLOW_TAB_MS = 150

@@ -1,0 +1,18 @@
+{
+  "archive": {
+    "change": "ui-motion-polish",
+    "archivedAs": "2026-12-23-ui-motion-polish",
+    "path": "/work/harbor/openspec/changes/archive/2026-12-23-ui-motion-polish",
+    "specsUpdated": true,
+    "totals": {
+      "added": 5,
+      "modified": 0,
+      "removed": 0,
+      "renamed": 0
+    }
+  },
+  "root": {
+    "path": "/work/harbor",
+    "source": "nearest"
+  }
+}

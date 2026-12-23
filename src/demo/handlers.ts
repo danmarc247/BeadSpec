@@ -15,11 +15,13 @@ import { toTask, type DemoProject } from './project'
  * a command that returns nothing.
  */
 export function createHandlers(options: DemoOptions, project: DemoProject): CommandHandlers {
-  const { scenario, gascity, gitnexus, ruflo } = options
+  const { scenario, gascity, gitnexus, openspec, ruflo } = options
   const never = new Promise<never>(() => {})
   const written = (output = ''): WriteResult => ({ optimistic_id: 'demo', output })
   const needsBd = () => { if (scenario === 'bd-missing') fail('bd CLI not found') }
   const needsRuflo = () => { if (ruflo === 'off') fail('ruflo CLI not found') }
+  const needsOpenspec = () => { if (openspec === 'off') fail('The OpenSpec command was not found. Install it with “npm install -g @fission-ai/openspec”, or set its path in Settings.') }
+  const needsLocal = (path: string) => { if (path.startsWith('ssh://')) fail('This is not available for projects on another computer') }
 
   let journal = false
   const backendStatus = (): ProjectBackendStatus => ({
@@ -179,7 +181,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     readChangeArtifact: (_path, name, artifact) => {
       const change = project.changes.find(c => c.name === name)
       const missing = !change || (artifact === 'design.md' && !change.has_design) || (artifact === 'tasks.md' && !change.has_tasks)
-      return missing ? fail('File not found') : DOCS[artifact] ?? DOCS.spec
+      return missing ? fail('File not found') : project.specs.document(name, artifact) ?? DOCS[artifact] ?? fail('File not found')
     },
     getChangeProgress: (_path, name) => project.changeProgress(name),
     getChangeBeadsProgress: (_path, slug) => {
@@ -219,6 +221,36 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       changes_scanned: project.changes.filter(c => !c.is_archived).length,
       lines_flipped: 0, lines_already_correct: 14, issues_unmatched: 0, errors: [], differences: [],
     }),
+
+    // OpenSpec reviews
+    readChangeSource: (_path, change) => (scenario === 'loading' ? never : project.specs.source(change)),
+    readMainSpecs: () => (scenario === 'loading' ? never : scenario === 'error' ? fail('Could not read openspec/specs') : project.specs.specs()),
+    saveRequirement: (path, _change, edit) => { needsLocal(path); return project.specs.save(edit) },
+    getSpecReview: (_path, change) => project.specs.review(change),
+    updateSpecReview: (_path, change, update) => project.specs.updateReview(change, update),
+    getChangePlan: (_path, change) => { needsOpenspec(); return project.specs.plan(change) },
+    validateSpecs: (_path, change) => { needsOpenspec(); return project.specs.validate(change) },
+    listWorkflowSchemas: path => {
+      needsOpenspec()
+      needsLocal(path)
+      return [
+        { name: 'spec-driven', description: 'Proposal, specs, design, then tasks', artifacts: ['proposal', 'specs', 'design', 'tasks'] },
+        { name: 'quick-fix', description: 'Specs and tasks for small corrections', artifacts: ['specs', 'tasks'] },
+      ]
+    },
+    createChange: async (path, name, description) => {
+      needsOpenspec()
+      needsLocal(path)
+      project.specs.create(name, description)
+      await emit('changes_list_changed', { project: path })
+      return null
+    },
+    previewArchive: (path, change) => { needsOpenspec(); needsLocal(path); return project.specs.previewArchive(change) },
+    archiveChange: async (path, change, fingerprint, allowUnfinished) => {
+      const archived = project.specs.archive(change, fingerprint, allowUnfinished)
+      await emit('changes_list_changed', { project: path })
+      return archived
+    },
 
     // Desktop integration
     getShortcutStatus: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: options.shortcut === 'free' }),

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getChangeBeadsProgress, getChangeDependencies } from '../../ipc'
+import { useAppState } from '../../contexts/HashStateContext'
 import { useActiveProject } from '../../hooks/useProject'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { formatRelative } from '../../lib/format/date'
@@ -108,6 +109,7 @@ function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
 
 export function ChangeCard({ change, progress, isReadOnly = false, allTasks, allChanges }: ChangeCardProps) {
   const project = useActiveProject()
+  const { setState } = useAppState()
   const { openTask, openEpic, openDoc } = useOpenTask()
   const { data: beadsProgress } = useQuery({
     queryKey: ['openspec-beads-progress', project, change.slug],
@@ -242,16 +244,26 @@ export function ChangeCard({ change, progress, isReadOnly = false, allTasks, all
           ))}
         </div>
 
-        {!isReadOnly && changeStatus !== 'complete' && (
+        <div className="flex items-center gap-1.5">
+          {!isReadOnly && changeStatus !== 'complete' && (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={(e) => { e.stopPropagation(); setShowImportModal(true) }}
+              className="whitespace-nowrap"
+            >
+              {importedEpicId ? 'Import missing tasks' : 'Import to Beads'}
+            </Button>
+          )}
           <Button
             variant="secondary"
             size="xs"
-            onClick={(e) => { e.stopPropagation(); setShowImportModal(true) }}
-            className="whitespace-nowrap"
+            aria-label={`Review ${change.name}`}
+            onClick={(e) => { e.stopPropagation(); setState({ openspec: { change: change.name } }) }}
           >
-            {importedEpicId ? 'Import missing tasks' : 'Import to Beads'}
+            Review
           </Button>
-        )}
+        </div>
       </div>
 
       {deps && (deps.upstream.length > 0 || deps.downstream.length > 0) && (

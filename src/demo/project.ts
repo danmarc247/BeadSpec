@@ -2,6 +2,7 @@ import type { ChangeInfo, HistoryEntry, ReadyIssue, Task, TaskDetail, TasksRespo
 import { CHANGES, CONTEXT_LABELS, HISTORY, PROGRESS, generatedChange, generatedTask, seedTasks } from './data'
 import type { DemoOptions } from './options'
 import { fail } from './ipc'
+import { DemoSpecs, LARGE_CHANGE } from './specs'
 
 export interface DemoTask extends TaskDetail {
   /** Ruflo worker that filed the issue, if any. */
@@ -24,19 +25,24 @@ const time = (a: string, b: string) => Date.parse(a) - Date.parse(b)
 export class DemoProject {
   readonly tasks = new Map<string, DemoTask>()
   readonly changes: ChangeInfo[] = []
+  readonly specs: DemoSpecs
   private readonly progress = new Map(Object.entries(PROGRESS))
   private readonly idsByLabel = new Map<string, Set<string>>()
   private readonly comments = new Map<string, HistoryEntry[]>()
   private created = 0
 
-  constructor({ scenario, issues, changes }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes'>) {
+  constructor({ scenario, issues, changes, requirements }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements'>) {
+    if (scenario !== 'empty') {
+      // Archiving renames a change, so every project needs its own copies.
+      this.changes.push(...CHANGES.map(change => ({ ...change })))
+      if (requirements > 0) this.changes.push({ ...generatedChange(0), name: LARGE_CHANGE, slug: LARGE_CHANGE, specs: ['deadlines', 'exceptions'] })
+      this.changes.push(...Array.from({ length: changes }, (_, i) => generatedChange(i)))
+    }
+    this.specs = new DemoSpecs(this.changes, name => this.changeProgress(name), requirements)
     if (scenario === 'empty') return
 
-    this.changes.push(...CHANGES)
     for (let i = 0; i < changes; i++) {
-      const change = generatedChange(i)
-      this.changes.push(change)
-      this.progress.set(change.slug, [i % 9, 8])
+      this.progress.set(generatedChange(i).slug, [i % 9, 8])
     }
 
     const seeds = [...seedTasks(), ...Array.from({ length: issues }, (_, i) => generatedTask(i, changes))]

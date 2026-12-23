@@ -12,7 +12,7 @@ import { TaskListPanel } from '../task-list/TaskListPanel'
 import { BdHealthPanel } from '../health/BdHealthPanel'
 import { FormulasBrowser } from '../bd-formulas/FormulasBrowser'
 import { BdHumanQueueChip } from '../notifications/BdHumanQueue'
-import { ChangesBrowser } from '../changes-browser/ChangesBrowser'
+import { OpenSpecView } from '../openspec/OpenSpecView'
 import { ActivityFeed } from '../activity-feed/ActivityFeed'
 import { ProcessBrowser } from '../process-browser/ProcessBrowser'
 import { MemoryBrowser } from '../memory-browser/MemoryBrowser'
@@ -100,7 +100,7 @@ export function AppLayout() {
           </div>
         ) : isChangesView && openspecEnabled ? (
           <div className="flex-1 overflow-hidden">
-            <ChangesBrowser />
+            <OpenSpecView />
           </div>
         ) : isActivityView ? (
           <div className="flex-1 overflow-hidden">
