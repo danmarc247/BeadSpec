@@ -12,12 +12,12 @@ interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
 }
 
 const SIZE_CLASSES: Record<IconButtonSize, string> = {
-  sm: 'h-6 w-6',
-  md: 'h-(--control-h) w-(--control-h)',
+  sm: 'h-6 min-w-6',
+  md: 'h-(--control-h) min-w-(--control-h)',
 }
 
 const BASE_CLASSES = [
-  'inline-flex shrink-0 items-center justify-center rounded-md border border-transparent',
+  'inline-flex shrink-0 items-center justify-center rounded-md border border-transparent [&>svg]:shrink-0',
   'text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg) active:bg-(--color-surface-active)',
   'disabled:text-(--color-fg-faint) disabled:cursor-default disabled:pointer-events-none',
   'transition-colors duration-(--dur-1)',
