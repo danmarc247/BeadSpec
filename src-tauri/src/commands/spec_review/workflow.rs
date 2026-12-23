@@ -102,7 +102,7 @@ const OUTPUT_LIMIT: usize = 64 * 1024 * 1024;
 
 /// The path from Settings, or the first `openspec` on PATH. npm installs a `.cmd` file on
 /// Windows, which the operating system does not find by its bare name.
-fn find_openspec(configured: &str) -> Option<PathBuf> {
+pub(crate) fn find_openspec(configured: &str) -> Option<PathBuf> {
     if !configured.is_empty() {
         return Some(configured.into()).filter(|path: &PathBuf| path.is_file());
     }
