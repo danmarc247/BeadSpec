@@ -232,7 +232,7 @@ function LabelsField({ id, labels, known, onAdd, onRemove }: LabelsFieldProps) {
           </span>
         ))}
         <TextInput
-          id={id} list={`${id}-known`} value={text} placeholder="Add a label, then Enter" autoComplete="off" className="w-44"
+          id={id} list={`${id}-known`} value={text} placeholder="Add a label, then Enter" autoComplete="off" className="w-52"
           onChange={event => setText(event.target.value)}
           // A label that was typed but not confirmed must not get lost.
           onBlur={add}

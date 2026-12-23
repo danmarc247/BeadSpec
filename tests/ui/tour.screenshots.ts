@@ -41,6 +41,20 @@ const reopenWith = async (page: Page, option: string) => {
 
 const dialog = (page: Page) => page.getByRole('dialog')
 
+const selectTwo = async (page: Page) => {
+  await issueRow(page, ISSUE.title).click({ modifiers: ['ControlOrMeta'] })
+  await issueRow(page, 'Tide table import drops the last row').click({ modifiers: ['ControlOrMeta'] })
+  await expect(page.locator('[data-tour="bulk-actions"]')).toContainText('2 selected')
+}
+
+const previewPriority = async (page: Page) => {
+  await selectTwo(page)
+  await page.keyboard.press('p')
+  await page.keyboard.type('p1')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: /^Set priority to/ })).toContainText('2 issues will change')
+}
+
 const openSettings = async (page: Page, section?: string) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await expect(dialog(page)).toBeVisible()
@@ -286,9 +300,7 @@ const VIEWS: Stop[] = [
   {
     name: 'gitnexus-about',
     prepare: async page => {
-      await needs(page, mainNav(page).getByRole('button', { name: 'Code flows' }), 'Code flows')
       await openView(page, 'Code flows')
-      await needs(page, page.getByRole('button', { name: 'What is GitNexus?', exact: true }), 'The GitNexus page')
       await page.getByRole('button', { name: 'What is GitNexus?', exact: true }).click()
       await expect(page.getByRole('heading', { name: 'GitNexus draws a map of your code' })).toBeVisible()
     },
@@ -617,7 +629,54 @@ const DIALOGS: Stop[] = [
       await issueRow(page, 'Show wind warnings on the arrivals board').click()
       await page.getByRole('button', { name: 'open', exact: true }).click()
       await dialog(page).getByRole('button', { name: 'closed', exact: true }).click()
-      await expect(page.getByRole('dialog', { name: 'Close anyway?' })).toBeVisible()
+      await expect(page.locator('[data-tour="change-dialog"]')).toBeVisible()
+    },
+  },
+  {
+    name: 'new-issue',
+    prepare: async page => {
+      await loaded(page)
+      await page.keyboard.press('n')
+      const form = page.getByRole('dialog', { name: /^New issue/ })
+      await form.getByLabel('Title').fill('Berth map shows the wrong pier')
+      await expect(form.getByText('Maybe this exists already:')).toBeVisible()
+    },
+  },
+  {
+    name: 'new-issue-created',
+    prepare: async page => {
+      await loaded(page)
+      await page.keyboard.press('n')
+      await page.getByRole('dialog', { name: /^New issue/ }).getByLabel('Title').fill('Berth map shows the wrong pier')
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('dialog', { name: /was created/ })).toBeVisible()
+    },
+  },
+  {
+    name: 'issue-menu',
+    prepare: async page => {
+      await issueRow(page, ISSUE.title).click({ button: 'right' })
+      await expect(page.getByRole('menu', { name: `Actions for ${ISSUE.id}` })).toBeVisible()
+    },
+  },
+  { name: 'bulk-selection', prepare: selectTwo },
+  { name: 'bulk-preview', prepare: previewPriority },
+  {
+    name: 'bulk-changed',
+    prepare: async page => {
+      await previewPriority(page)
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible()
+    },
+  },
+  {
+    name: 'bulk-undone',
+    prepare: async page => {
+      await previewPriority(page)
+      await page.keyboard.press('Enter')
+      await expect(dialog(page)).toBeHidden()
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect(page.getByText('Undone: 2 issues.')).toBeVisible()
     },
   },
   {
@@ -667,7 +726,7 @@ const DIALOGS: Stop[] = [
       await loaded(page)
       await page.keyboard.press('ControlOrMeta+k')
       const palette = page.getByRole('dialog', { name: 'Command palette' })
-      await expect(palette.getByRole('textbox')).toBeFocused()
+      await expect(palette.getByRole('combobox')).toBeFocused()
       await page.keyboard.type('berth')
       await expect(palette.getByText('Berth reservations v2')).toBeVisible()
     },
@@ -677,7 +736,10 @@ const DIALOGS: Stop[] = [
     prepare: async page => {
       await loaded(page)
       await page.keyboard.press('Shift+?')
-      await needs(page, page.getByRole('dialog', { name: 'Keyboard Shortcuts' }), 'The shortcut list (the help sheet has it now)')
+      const help = page.getByRole('complementary', { name: 'Help' })
+      await help.getByRole('button', { name: 'All topics' }).click()
+      await help.getByRole('button', { name: 'Keyboard shortcuts' }).click()
+      await expect(help.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeVisible()
     },
   },
   {
@@ -705,7 +767,7 @@ const DIALOGS: Stop[] = [
     prepare: async page => {
       await openIssue(page)
       await page.keyboard.press('F1')
-      await needs(page, page.getByRole('complementary', { name: 'Help' }), 'The help sheet')
+      await expect(page.getByRole('complementary', { name: 'Help' })).toBeVisible()
     },
   },
 ]

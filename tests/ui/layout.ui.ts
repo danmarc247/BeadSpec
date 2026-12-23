@@ -148,6 +148,16 @@ test('all tabs of an issue are in reach in a split pane', async ({ page, openDem
       .map(tab => tab.textContent)
   }))
   expect(hidden).toEqual([])
+  // On one line, too.
+  for (const list of await lists.all()) expect((await box(list)).height).toBeLessThan(50)
+})
+
+test('the bar for selected issues needs one line', async ({ page, openDemo }) => {
+  await openDemo()
+  await issueRow(page, ISSUE.title).click({ modifiers: ['ControlOrMeta'] })
+  const bar = page.locator('[data-tour="bulk-actions"]')
+  await expect(bar).toBeVisible()
+  expect((await box(bar)).height).toBeLessThan(50)
 })
 
 test('a failed start says in words what is wrong', async ({ page, openDemo }) => {

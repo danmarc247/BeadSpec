@@ -202,7 +202,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
       >
         {/* Half a window has room for all tabs only when they stand close together. */}
         <div className="@container flex-shrink-0">
-          <Tabs.List className="flex-wrap gap-x-2 gap-y-0 px-5 @regular:gap-x-7">
+          <Tabs.List className="flex-wrap gap-x-1 gap-y-0 px-3 @regular:gap-x-7 @regular:px-5">
             {tabs.map((tab) => (
               <Tabs.Trigger key={tab.id} value={tab.id} className="px-1 py-3">
                 {tab.label}
