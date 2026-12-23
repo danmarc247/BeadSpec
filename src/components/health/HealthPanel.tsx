@@ -1,28 +1,24 @@
 import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
 import { useActiveProject } from '../../hooks/useProject'
+import { HEALTH_TABS, shownTabs, tabKey, type HealthTab } from '../../lib/tabs'
+import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { ChecksTab } from './ChecksTab'
 import { WorkerFindingsPanel } from './WorkerFindingsPanel'
 import { FormulasBrowser } from '../bd-formulas/FormulasBrowser'
 import { SessionsTab } from './SessionsTab'
 import { ReviewsHealthTab } from './ReviewsHealthTab'
+import { openHealthTab } from '../layout/hideTab'
+import { HiddenTabNote, useTabMenu } from '../layout/useTabMenu'
 import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
 import { Tabs } from '../ui/Tabs'
 
-type HealthTab = 'checks' | 'findings' | 'formulas' | 'sessions' | 'reviews'
-
-const HEALTH_TABS: { id: HealthTab; label: string }[] = [
-  { id: 'checks',   label: 'Checks' },
-  { id: 'findings', label: 'Worker findings' },
-  { id: 'formulas', label: 'Formulas' },
-  { id: 'sessions', label: 'Sessions' },
-  { id: 'reviews',  label: 'Reviews' },
-]
-
 export function HealthPanel() {
   const setState = useSetAppState()
   const project = useActiveProject()
-  const activeTab = (useAppStateValue(state => state.healthTab) ?? 'checks') as HealthTab
+  const hidden = useModuleSettingsStore(state => state.hidden)
+  const activeTab = openHealthTab(useAppStateValue(state => state.healthTab), hidden)
+  const { tabProps, menu } = useTabMenu()
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
@@ -33,12 +29,15 @@ export function HealthPanel() {
         className="h-full flex flex-col overflow-hidden"
       >
         <Tabs.List className="flex-shrink-0 gap-0 px-5 pt-1">
-          {HEALTH_TABS.map(tab => (
-            <Tabs.Trigger key={tab.id} value={tab.id} className="px-4 py-2 text-xs font-medium">
+          {shownTabs('health', HEALTH_TABS, hidden, activeTab).map(tab => (
+            <Tabs.Trigger key={tab.id} value={tab.id} {...tabProps(tabKey('health', tab.id), tab.label)} className="px-4 py-2 text-xs font-medium">
               {tab.label}
             </Tabs.Trigger>
           ))}
         </Tabs.List>
+
+        {menu}
+        <HiddenTabNote tab={tabKey('health', activeTab)} />
 
         {/* Tab content */}
         <Tabs.Content value="checks" className="flex-1 overflow-hidden">

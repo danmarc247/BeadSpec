@@ -24,6 +24,9 @@ export type HealthTab = (typeof HEALTH_TABS)[number]['id']
 
 interface TabIds { view: TopLevelView; issue: IssueTab; health: HealthTab }
 export type TabPlace = keyof TabIds
+/** How the settings, their search and screen readers call a tab: "Activity" alone would be two tabs. */
+export const tabName = (place: TabPlace, label: string) => ({ view: `${label} tab`, issue: `${label} in issues`, health: `${label} in Health` })[place]
+
 /** As it is saved in the settings. */
 export type TabKey = { [Place in TabPlace]: `${Place}.${TabIds[Place]}` }[TabPlace]
 

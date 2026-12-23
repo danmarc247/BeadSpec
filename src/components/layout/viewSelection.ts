@@ -1,4 +1,4 @@
-import type { TopLevelView } from '../../lib/tabs'
+import { tabKey, type TabKey, type TopLevelView } from '../../lib/tabs'
 import type { WorkspaceRole } from '../../stores/moduleSettings'
 
 export type { TopLevelView }
@@ -24,21 +24,24 @@ export const ALL_VIEWS: ViewItem[] = [
   { id: 'focus', label: 'Focus', description: 'Tasks assigned to you' },
   { id: 'ready', label: 'Ready', description: 'Tasks with no blockers' },
   { id: 'progress', label: 'Progress', description: 'How far open plans and items are, and what is active now' },
-  { id: 'health', label: 'Health', description: 'Project health and metrics' },
-  { id: 'activity', label: 'Activity', description: 'Workflow activity feed' },
+  { id: 'health', label: 'Health', description: 'Checks, formulas, sessions and reviews' },
+  { id: 'activity', label: 'Activity', description: 'What happened, newest first' },
   { id: 'processes', label: 'Code flows', description: 'How your code runs, step by step (GitNexus)', feature: 'git' },
-  { id: 'memory', label: 'Memory', description: 'Ruflo memory browser', feature: 'ruflo' },
-  { id: 'changes', label: 'OpenSpec', description: 'OpenSpec changes browser', feature: 'openspec' },
+  { id: 'memory', label: 'Memory', description: 'Notes that coding agents saved', feature: 'ruflo' },
+  { id: 'changes', label: 'OpenSpec', description: 'Written plans and what they change', feature: 'openspec' },
   { id: 'gascity', label: 'Gas City', description: 'Teams of coding agents and what they are doing', feature: 'gascity' },
   { id: 'tracker', label: 'Issue tracker', description: 'Which bead belongs to which outside issue', feature: 'tracker' },
 ]
 
-export interface ViewVisibilityContext {
+export interface ViewContext {
   hasProject: boolean
   openspecEnabled: boolean
   gasCityEnabled: boolean
   gitCodeViewsEnabled: boolean
+  rufloEnabled: boolean
+  /** Whether Ruflo is installed where the project is. */
   rufloAvailable: boolean
+  role: WorkspaceRole
   /** Name of the project's issue tracker. Null without one, and while that module is off. */
   trackerName?: string | null
   /** Whether plan documents are open in tabs. */
@@ -46,44 +49,76 @@ export interface ViewVisibilityContext {
   capabilities: ViewCapabilities | null
 }
 
+export interface AvailableView extends ViewItem {
+  /** Opened by links and the command palette only. */
+  unlisted?: boolean
+}
+
 /** Without Beads the work area has no issues to list, so it only shows the open plan documents. */
 const DOCUMENTS_VIEW: ViewItem = { id: 'all', label: 'Documents', description: 'Plan documents you have open' }
 
-export function getVisibleViews(ctx: ViewVisibilityContext): ViewItem[] {
-  const { hasProject, openspecEnabled, gasCityEnabled, gitCodeViewsEnabled, rufloAvailable, capabilities } = ctx
-  const withoutBeads = capabilities !== null && !capabilities.has_beads ? capabilities : null
+/** Every view whose part is on. One whose tool is missing or not set up is among them, because it explains that. */
+export function getAvailableViews(ctx: ViewContext): AvailableView[] {
+  const { hasProject, capabilities } = ctx
+  const withoutBeads = capabilities !== null && !capabilities.has_beads
+  const isOn = { openspec: ctx.openspecEnabled, gascity: ctx.gasCityEnabled, git: ctx.gitCodeViewsEnabled, ruflo: ctx.rufloEnabled, tracker: Boolean(ctx.trackerName) }
 
-  return ALL_VIEWS.flatMap(view => {
-    if (!hasProject && (view.id === 'needs-you' || view.id === 'activity' || view.id === 'processes' || view.id === 'memory')) return []
-
-    // Global module toggles always take precedence
-    if (view.feature === 'openspec' && !openspecEnabled) return []
-    if (view.feature === 'gascity' && !gasCityEnabled) return []
-    if (view.feature === 'git' && !gitCodeViewsEnabled) return []
-    if (view.feature === 'ruflo' && !rufloAvailable) return []
-    if (view.feature === 'tracker') return ctx.trackerName && !withoutBeads ? [{ ...view, label: ctx.trackerName }] : []
-    if (!withoutBeads) return [view]
-
-    // Without Beads, hide the issue views and the tabs of modules the project does not have
+  return ALL_VIEWS.flatMap((view): AvailableView[] => {
+    if (view.feature && !isOn[view.feature]) return []
     switch (view.id) {
+      case 'needs-you':
+      case 'activity':
+      case 'processes':
+        return hasProject ? [view] : []
+      case 'memory':
+        // Notes of agents are rarely what a manager looks for, so without Ruflo it is not advertised there.
+        return hasProject ? [{ ...view, unlisted: !ctx.rufloAvailable && ctx.role === 'manager' }] : []
       case 'all':
-        return openspecEnabled && ctx.hasOpenDocuments ? [DOCUMENTS_VIEW] : []
+        return [withoutBeads && ctx.openspecEnabled && ctx.hasOpenDocuments ? DOCUMENTS_VIEW : view]
       case 'focus':
       case 'ready':
       case 'health':
-        return []
+        // One tab is enough to say that the project has no Beads.
+        return [{ ...view, unlisted: withoutBeads }]
       case 'progress':
-        return withoutBeads.has_openspec && openspecEnabled ? [view] : []
-      case 'changes':
-        return withoutBeads.has_openspec ? [view] : []
-      case 'gascity':
-        return withoutBeads.has_gas_city ? [view] : []
-      case 'processes':
-        return withoutBeads.has_gitnexus || withoutBeads.has_git ? [view] : []
+        return withoutBeads && !(capabilities.has_openspec && ctx.openspecEnabled) ? [] : [view]
+      case 'tracker':
+        return withoutBeads ? [] : [{ ...view, label: ctx.trackerName ?? view.label }]
       default:
         return [view]
     }
   })
+}
+
+export interface ChosenViews {
+  /** For the navigation: the views that are on, and the open one. */
+  views: ViewItem[]
+  /** Everything that links and the command palette can open. */
+  reachable: ViewItem[]
+  /** The navigation as it is when no unlisted or hidden view is open. */
+  listed: ViewItem[]
+  activeView: TopLevelView
+  /** Whether the open view was switched off by the user. */
+  isHidden: boolean
+}
+
+export function chooseViews(ctx: ViewContext, { requested, hidden }: { requested: TopLevelView | undefined; hidden: readonly TabKey[] }): ChosenViews {
+  const reachable = getAvailableViews(ctx)
+  const usual = reachable.filter(view => !view.unlisted)
+  const on = usual.filter(view => !hidden.includes(tabKey('view', view.id)))
+  // Hidden tabs count for every project, and this one may have no others.
+  const listed = on.length > 0 ? on : usual.slice(0, 1)
+  const isListed = (id: TopLevelView) => listed.some(view => view.id === id)
+  const hasBeads = ctx.capabilities?.has_beads ?? true
+
+  const activeView = requested && reachable.some(view => view.id === requested) ? requested
+    : !requested && hasBeads && isListed('all') ? 'all'
+    : resolveBestView(listed, ctx)
+  return {
+    reachable, listed, activeView,
+    views: reachable.filter(view => isListed(view.id) || view.id === activeView),
+    isHidden: !isListed(activeView) && hidden.includes(tabKey('view', activeView)),
+  }
 }
 
 /**
@@ -103,6 +138,7 @@ export function resolveBestView(
     if (capabilities.has_gas_city && ids.has('gascity')) return 'gascity'
     if (capabilities.has_gitnexus && ids.has('processes')) return 'processes'
     if (ids.has('progress')) return 'progress'
+    if (ids.has('all')) return 'all'
     return visibleViews[0]?.id ?? 'all'
   }
 

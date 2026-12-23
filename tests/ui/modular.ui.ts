@@ -80,7 +80,7 @@ test.describe('Parts of the app and roles', () => {
     // Switching one part says that it differs from the role
     await page.getByRole('button', { name: 'Settings' }).click()
     await dialog.getByRole('switch', { name: 'Gas City' }).click()
-    await expect(dialog.getByText('You changed some of the parts below.')).toBeVisible()
+    await expect(dialog.getByText('You changed some of the parts or tabs below.')).toBeVisible()
   })
 
   test('opening openspec-only demo scenario lands cleanly on OpenSpec without errors', async ({

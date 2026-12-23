@@ -43,19 +43,24 @@ export function SettingRow({ label, description, htmlFor, stacked, children }: R
 
 interface SwitchRowProps {
   label: string
+  /** The full name for search, the command palette and screen readers, where `label` alone could mean two rows. */
+  name?: string
   description?: string
+  /** Belongs to the switch above it. */
+  nested?: boolean
+  locked?: boolean
   checked: boolean
   onChange: (checked: boolean) => void
 }
 
-export function SwitchRow({ label, description, checked, onChange }: SwitchRowProps) {
+export function SwitchRow({ label, name = label, description, nested, locked, checked, onChange }: SwitchRowProps) {
   return (
-    <div data-setting={label} className="flex min-h-14 items-center justify-between gap-6 py-3">
+    <div data-setting={name} className={cn('flex items-center justify-between gap-6', nested ? 'min-h-9 border-t-0 py-1 pl-6 last:pb-3' : 'min-h-14 py-3')}>
       <div className="min-w-0">
-        <div className="text-sm text-(--color-fg)">{label}</div>
+        <div className={cn('text-sm', nested ? 'text-(--color-fg-muted)' : 'text-(--color-fg)')}>{label}</div>
         {description && <div className="mt-0.5 text-xs text-pretty text-(--color-fg-subtle)">{description}</div>}
       </div>
-      <Switch label={label} checked={checked} onChange={onChange} />
+      <Switch label={name} locked={locked} checked={checked} onChange={onChange} />
     </div>
   )
 }

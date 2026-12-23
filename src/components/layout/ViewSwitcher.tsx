@@ -1,8 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
-import { Tooltip } from '../ui/Tooltip'
 import { useNeedsYou } from '../../hooks/useNeedsYou'
+import { useHasBeads } from '../../hooks/useProject'
+import { tabKey } from '../../lib/tabs'
+import { hasDocumentTab, useWorkspaceStore } from '../../stores/workspace'
+import { openSettingsPage } from '../settings/SettingsDialog'
 import { Button } from '../ui/Button'
+import { Icon } from '../ui/Icon'
+import { IconButton } from '../ui/IconButton'
+import { Tooltip } from '../ui/Tooltip'
+import { useTabMenu } from './useTabMenu'
 import { useViews } from './useViews'
 import { viewSelectionState } from './viewSelection'
 
@@ -12,6 +19,8 @@ export function ViewSwitcher() {
   const requested = useAppStateValue(state => state.view) ?? 'all'
   const { items } = useNeedsYou()
   const waiting = items.length
+  const { tabProps, menu } = useTabMenu()
+  useLeaveClosedDocuments()
 
   // Keep the address in step with what is on screen.
   useEffect(() => {
@@ -19,36 +28,54 @@ export function ViewSwitcher() {
   }, [requested, activeView, setState])
 
   return (
-    <nav aria-label="Main views" className="min-w-0 overflow-x-auto overflow-y-hidden">
-      <div className="flex w-max items-center gap-1 rounded-lg bg-(--color-surface)/70 p-0.5">
-        {views.map(v => (
-          <Tooltip key={v.id} label={v.label} description={v.description}>
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-current={activeView === v.id ? 'page' : undefined}
-              aria-label={v.id === 'needs-you' && waiting > 0 ? `${v.label}, ${waiting} ${waiting === 1 ? 'item' : 'items'}` : undefined}
-              data-tour={v.id === 'needs-you' ? 'needs-you-nav' : 'view'}
-              data-tour-item={v.id}
-              onClick={() => setState(viewSelectionState(v.id))}
-              className={[
-                'h-auto whitespace-nowrap border-0 px-2.5 py-1',
-                activeView === v.id
-                  ? 'bg-(--color-surface-hi) text-(--color-fg)'
-                  : 'text-(--color-fg-subtle) hover:text-(--color-fg-muted)',
-              ].join(' ')}
-            >
-              {v.label}
-              {v.id === 'needs-you' && waiting > 0 && (
-                <span className="inline-flex items-center gap-1">
-                  <span className="size-1.5 rounded-full bg-(--color-warning)" />
-                  <span className="font-semibold tabular-nums text-(--color-fg)">{waiting}</span>
-                </span>
-              )}
-            </Button>
-          </Tooltip>
-        ))}
-      </div>
-    </nav>
+    <div className="flex min-w-0 items-center gap-1">
+      <nav aria-label="Main views" className="min-w-0 overflow-x-auto overflow-y-hidden">
+        <div className="flex w-max items-center gap-1 rounded-lg bg-(--color-surface)/70 p-0.5">
+          {views.map(v => (
+            <Tooltip key={v.id} label={v.label} description={v.description}>
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-current={activeView === v.id ? 'page' : undefined}
+                aria-label={v.id === 'needs-you' && waiting > 0 ? `${v.label}, ${waiting} ${waiting === 1 ? 'item' : 'items'}` : undefined}
+                data-tour={v.id === 'needs-you' ? 'needs-you-nav' : 'view'}
+                data-tour-item={v.id}
+                onClick={() => setState(viewSelectionState(v.id))}
+                {...tabProps(tabKey('view', v.id), v.label)}
+                className={[
+                  'h-auto whitespace-nowrap border-0 px-2.5 py-1',
+                  activeView === v.id
+                    ? 'bg-(--color-surface-hi) text-(--color-fg)'
+                    : 'text-(--color-fg-subtle) hover:text-(--color-fg-muted)',
+                ].join(' ')}
+              >
+                {v.label}
+                {v.id === 'needs-you' && waiting > 0 && (
+                  <span className="inline-flex items-center gap-1">
+                    <span className="size-1.5 rounded-full bg-(--color-warning)" />
+                    <span className="font-semibold tabular-nums text-(--color-fg)">{waiting}</span>
+                  </span>
+                )}
+              </Button>
+            </Tooltip>
+          ))}
+        </div>
+      </nav>
+      <IconButton size="sm" label="Choose tabs" onClick={() => openSettingsPage('view')}><Icon name="SlidersHorizontal" size="sm" /></IconButton>
+      {menu}
+    </div>
   )
+}
+
+/** Without Beads, the work area holds nothing once the last plan document is closed. */
+function useLeaveClosedDocuments() {
+  const setState = useSetAppState()
+  const isWorkArea = useAppStateValue(state => state.view) === 'all'
+  const hasBeads = useHasBeads()
+  const hasDocuments = useWorkspaceStore(hasDocumentTab)
+  const had = useRef(hasDocuments)
+  useEffect(() => {
+    if (had.current && !hasDocuments && !hasBeads && isWorkArea) setState({ view: undefined })
+    had.current = hasDocuments
+  }, [hasDocuments, hasBeads, isWorkArea, setState])
 }

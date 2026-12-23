@@ -16,6 +16,8 @@ import { RefreshButton } from './RefreshButton'
 import { LiveModeToggle } from './LiveModeToggle'
 import { onDemand } from '../onDemand'
 import { useViews } from './useViews'
+import { HiddenTabNote } from './useTabMenu'
+import { tabKey } from '../../lib/tabs'
 import type { TopLevelView } from './viewSelection'
 import { SettingsButton } from './SettingsButton'
 import { HelpButton } from './HelpButton'
@@ -97,6 +99,7 @@ export function AppLayout() {
       onMouseUp={onMouseUp}
     >
         <TopBar />
+        {!failure && <HiddenTabNote tab={tabKey('view', activeView)} />}
         {failure ? (
           <div className="flex-1 overflow-hidden">
             <ConnectionFailed failure={failure} />

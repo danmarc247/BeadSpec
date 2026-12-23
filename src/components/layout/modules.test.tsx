@@ -137,7 +137,7 @@ describe('project without Beads', () => {
 
   it('opens plan documents and returns to the plans when they are closed', async () => {
     const app = await open({ handlers })
-    expect(nav()).toEqual(['Needs you', 'Progress', 'Activity', 'OpenSpec'])
+    expect(nav()).toEqual(['Needs you', 'All', 'Progress', 'Activity', 'Code flows', 'Memory', 'OpenSpec', 'Gas City'])
     await click(find('button', 'proposal'))
     expect(text()).toContain('Clerks need fixed berths.')
     expect(nav()).toContain('Documents')
@@ -181,8 +181,8 @@ describe('Settings', () => {
     expect(nav()).not.toContain('OpenSpec')
     await press({ key: ',', ctrlKey: true })
     expect(find('[role=switch]', 'OpenSpec').getAttribute('aria-checked')).toBe('false')
-    expect(text()).toContain('You changed some of the parts below.')
-    await click(find('button', 'Use the usual parts again'))
+    expect(text()).toContain('You changed some of the parts or tabs below.')
+    await click(find('button', 'Use the usual ones again'))
     expect(find('[role=switch]', 'OpenSpec').getAttribute('aria-checked')).toBe('true')
     expect(text()).not.toContain('You changed some')
   })

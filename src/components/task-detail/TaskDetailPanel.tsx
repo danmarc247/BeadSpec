@@ -6,6 +6,8 @@ import { useIssueChanges } from "../../hooks/useIssueChanges";
 import { useActiveProject } from "../../hooks/useProject";
 import { statusChange } from "../../lib/actions/issueActions";
 import { useWorkspaceStore, type IssueTab as TabId } from "../../stores/workspace";
+import { ISSUE_TABS, shownTabs, tabKey } from "../../lib/tabs";
+import { HiddenTabNote, useTabMenu } from "../layout/useTabMenu";
 import { DetailPanelSkeleton } from "../ui/Skeleton";
 import { InlineTitle } from "./InlineTitle";
 import { StatusDropdown } from "./StatusDropdown";
@@ -54,6 +56,9 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   const project = useActiveProject();
   const setInnerSubTab = useWorkspaceStore(state => state.setInnerSubTab);
   const impactSymbol = useAppStateValue(state => state.impactSymbol);
+  const setState = useSetAppState();
+  const hidden = useModuleSettingsStore((s) => s.hidden);
+  const { tabProps, menu: tabMenu } = useTabMenu();
   const enableGitCodeViews = useModuleSettingsStore((s) => s.enableGitCodeViews);
 
   // Per-tab inner sub-tab state (task 6.2): keyed by paneId:taskId.
@@ -61,6 +66,8 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   const activeTab: TabId =
     !enableGitCodeViews && (storedTab === "code" || storedTab === "impact") ? "details" : storedTab;
   function setActiveTab(tab: TabId) {
+    // Impact takes the name when it searches. While it cannot, the name must not call the user back.
+    if (impactSymbol) setState({ impactSymbol: undefined });
     setInnerSubTab(paneId, taskId, tab);
   }
 
@@ -110,17 +117,13 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
     );
   }
 
-  const tabs: { id: TabId; label: string }[] = [
-    { id: "details", label: "Details" },
-    {
-      id: "dependencies",
-      label: `Dependencies (${task.dependencies.length + task.dependents.length})`,
-    },
-    { id: "activity", label: "Activity" },
-    ...(enableGitCodeViews
-      ? [{ id: "code" as const, label: "Code changes" }, { id: "impact" as const, label: "Impact" }]
-      : []),
-  ];
+  const links = task.dependencies.length + task.dependents.length;
+  const tabs = shownTabs(
+    "issue",
+    ISSUE_TABS.filter(({ id }) => enableGitCodeViews || (id !== "code" && id !== "impact")),
+    hidden,
+    activeTab,
+  );
 
   return (
     <div data-issue-detail={taskId} className="h-full flex flex-col overflow-hidden">
@@ -195,12 +198,14 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         <div className="@container flex-shrink-0">
           <Tabs.List className="flex-wrap gap-x-1 gap-y-0 px-3 @regular:gap-x-7 @regular:px-5">
             {tabs.map((tab) => (
-              <Tabs.Trigger key={tab.id} value={tab.id} data-tour="issue-tab" data-tour-item={tab.id} className="px-1 py-3">
-                {tab.label}
+              <Tabs.Trigger key={tab.id} value={tab.id} data-tour="issue-tab" data-tour-item={tab.id} className="px-1 py-3" {...tabProps(tabKey("issue", tab.id), tab.label, tab.id === "details")}>
+                {tab.id === "dependencies" ? `${tab.label} (${links})` : tab.label}
               </Tabs.Trigger>
             ))}
           </Tabs.List>
         </div>
+        {tabMenu}
+        <HiddenTabNote tab={tabKey("issue", activeTab)} />
 
         {/* Tab content */}
         <Tabs.Content value="details" className="flex-1 min-h-0 overflow-y-auto">

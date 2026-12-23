@@ -64,7 +64,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
   const { toast } = useToast()
   const setState = useSetAppState()
   const { settings } = useSettings()
-  const { views, activeView } = useViews()
+  const { reachable, activeView } = useViews()
   const { openTask } = useOpenTask()
   const { apply, review, undo } = useIssueChanges()
   const project = useActiveProject()
@@ -147,10 +147,10 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
     return {
       project: project ? projectRef(project) : null,
       hasBeads,
-      modules: { openspec, gascity, git, ruflo: views.some(view => view.id === 'memory'), tracker: views.some(view => view.id === 'tracker') },
+      modules: { openspec, gascity, git, ruflo: reachable.some(view => view.id === 'memory'), tracker: reachable.some(view => view.id === 'tracker') },
       audience: role,
       actor,
-      views,
+      views: reachable,
       currentView: activeView,
       issues,
       fromSelection,

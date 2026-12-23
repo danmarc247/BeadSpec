@@ -6,6 +6,7 @@ export function useModules() {
   const { settings, updateSettings } = useSettings()
   const openspec = useFeatureFlag('openspec')
   const setEnableOpenSpec = useModuleSettingsStore(s => s.setEnableOpenSpec)
+  const preset = useModuleSettingsStore(s => s.preset)
   const applyPreset = useModuleSettingsStore(s => s.applyPreset)
 
   const allowOpenSpec = () => {
@@ -13,14 +14,16 @@ export function useModules() {
   }
   return {
     openspec,
+    /** Whether anything differs from what the role starts with. */
+    isChanged: preset === 'custom' || !openspec || !settings.features.ruflo,
     setOpenSpec: (on: boolean) => {
       setEnableOpenSpec(on)
       if (on) allowOpenSpec()
     },
-    /** Sets the wording, the first view and the parts that fit this role. */
+    /** Sets the wording, the first view, and the parts and tabs that fit this role. */
     applyRole: (role: WorkspaceRole) => {
       applyPreset(role === 'manager' ? 'pm' : 'developer')
-      allowOpenSpec()
+      if (!settings.features.openspec || !settings.features.ruflo) updateSettings({ features: { ...settings.features, openspec: true, ruflo: true } })
     },
   }
 }

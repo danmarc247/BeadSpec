@@ -6,41 +6,34 @@ import { useTracker } from '../../hooks/useTracker'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { hasDocumentTab, useWorkspaceStore } from '../../stores/workspace'
 import { useRufloAvailable } from '../memory-browser/useRufloAvailable'
-import { getVisibleViews, resolveBestView, type TopLevelView, type ViewItem } from './viewSelection'
+import { chooseViews, getAvailableViews, type ChosenViews, type ViewContext } from './viewSelection'
 
-/** The views on offer, and the one to show: never one whose module is off or absent. */
-export function useViews(): { views: ViewItem[]; activeView: TopLevelView } {
-  const requested = useAppStateValue(state => state.view) ?? 'all'
+/** The views on offer, and the one to show: never one whose part is off. */
+export function useViews(): ChosenViews {
+  const requested = useAppStateValue(state => state.view)
   const project = useActiveProject()
   const capabilities = useProjectCapabilities()
   const openspecEnabled = useFeatureFlag('openspec')
+  const rufloEnabled = useFeatureFlag('ruflo')
   const gasCityEnabled = useModuleSettingsStore(s => s.enableGasCity)
   const gitCodeViewsEnabled = useModuleSettingsStore(s => s.enableGitCodeViews)
   const role = useModuleSettingsStore(s => s.role)
+  const hidden = useModuleSettingsStore(s => s.hidden)
   const hasOpenDocuments = useWorkspaceStore(hasDocumentTab)
-  const ruflo = useRufloAvailable()
+  const { available: rufloAvailable } = useRufloAvailable()
   const trackerName = useTracker().facts?.name ?? null
 
   return useMemo(() => {
-    const context = {
-      hasProject: Boolean(project),
-      openspecEnabled,
-      gasCityEnabled,
-      gitCodeViewsEnabled,
-      rufloAvailable: ruflo.available,
-      trackerName,
-      hasOpenDocuments,
-      capabilities,
+    const context: ViewContext = {
+      hasProject: Boolean(project), openspecEnabled, gasCityEnabled, gitCodeViewsEnabled, rufloEnabled, rufloAvailable,
+      role, trackerName, hasOpenDocuments, capabilities,
     }
-    const views = getVisibleViews(context)
-    // A project that is still connecting, or a Ruflo probe that is still running, must not lose the requested view.
-    const allowed = getVisibleViews({ ...context, hasProject: true, rufloAvailable: ruflo.available || ruflo.loading })
-    const activeView = allowed.some(view => view.id === requested)
-      ? requested
-      : resolveBestView(views, { capabilities, role })
-    return { views, activeView }
+    const chosen = chooseViews(context, { requested, hidden })
+    // A project that is still connecting must not lose the requested view.
+    const waits = !project && requested && getAvailableViews({ ...context, hasProject: true }).some(view => view.id === requested)
+    return waits ? { ...chosen, activeView: requested } : chosen
   }, [
-    project, openspecEnabled, gasCityEnabled, gitCodeViewsEnabled, ruflo.available, ruflo.loading,
-    trackerName, hasOpenDocuments, capabilities, role, requested,
+    project, openspecEnabled, gasCityEnabled, gitCodeViewsEnabled, rufloEnabled, rufloAvailable,
+    trackerName, hasOpenDocuments, capabilities, role, hidden, requested,
   ])
 }

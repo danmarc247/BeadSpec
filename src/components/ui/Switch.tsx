@@ -5,22 +5,26 @@ export interface SwitchProps {
   label: string
   checked: boolean
   onChange: (checked: boolean) => void
+  /** Shown as it is, but it cannot be changed. The reason belongs next to it. */
+  locked?: boolean
   className?: string
 }
 
-export function Switch({ label, checked, onChange, className }: SwitchProps) {
+export function Switch({ label, checked, onChange, locked, className }: SwitchProps) {
   return (
     <Button
       variant="ghost"
       role="switch"
       aria-label={label}
       aria-checked={checked}
-      onClick={() => onChange(!checked)}
+      aria-disabled={locked || undefined}
+      onClick={() => { if (!locked) onChange(!checked) }}
       className={cn(
         'h-6 w-10 justify-start rounded-full p-0 motion-reduce:transition-none',
         checked
           ? 'border-(--color-accent) bg-(--color-accent) hover:bg-(--color-accent-hover)'
           : 'border-(--color-border-control) bg-transparent hover:bg-(--color-surface-hi)',
+        locked && 'cursor-default opacity-50',
         className,
       )}
     >

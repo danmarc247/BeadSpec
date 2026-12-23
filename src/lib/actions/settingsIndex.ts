@@ -1,9 +1,13 @@
+import { HEALTH_TABS, tabName, type TabPlace } from '../tabs'
+
 interface Setting {
   /** As the settings window shows it. */
   label: string
   /** More words to find it by. */
   words?: string
 }
+
+const tabs = (place: TabPlace, labels: readonly string[]): Setting[] => labels.map(label => ({ label: tabName(place, label), words: 'hide show' }))
 
 /**
  * What the settings window holds, for its own search and for the command palette.
@@ -15,9 +19,16 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
     settings: [
       { label: 'Role', words: 'developer project manager pm mode preset workspace' },
       { label: 'OpenSpec', words: 'module plans' },
+      ...tabs('view', ['OpenSpec']),
       { label: 'Gas City', words: 'module agents' },
+      ...tabs('view', ['Gas City']),
       { label: 'Git & PR / Code views', words: 'module github pull request gitnexus' },
+      ...tabs('view', ['Code flows']),
+      ...tabs('issue', ['Code changes', 'Impact']),
       { label: 'Ruflo integration', words: 'memory' },
+      ...tabs('view', ['Memory', 'Needs you', 'All', 'Focus', 'Ready', 'Progress', 'Health', 'Activity']),
+      ...tabs('issue', ['Dependencies', 'Activity']),
+      ...tabs('health', HEALTH_TABS.map(({ label }) => label)),
       { label: 'Your name', words: 'actor identity username me who' },
       { label: 'Setup', words: 'onboarding wizard first start welcome' },
     ],

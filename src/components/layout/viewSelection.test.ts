@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  getVisibleViews,
+  chooseViews,
+  getAvailableViews,
   resolveBestView,
   viewSelectionState,
   type ViewCapabilities,
+  type ViewContext,
 } from './viewSelection'
 
 const FULL_CAPS: ViewCapabilities = {
@@ -43,61 +45,85 @@ describe('viewSelectionState', () => {
   })
 })
 
-describe('getVisibleViews & resolveBestView', () => {
-  it('hides OpenSpec, Gas City, and Code flows when their global toggles are disabled', () => {
-    const views = getVisibleViews({
-      hasProject: true,
-      openspecEnabled: false,
-      gasCityEnabled: false,
-      gitCodeViewsEnabled: false,
-      rufloAvailable: false,
-      capabilities: FULL_CAPS,
-    })
-    const ids = views.map(v => v.id)
-    expect(ids).not.toContain('changes')
-    expect(ids).not.toContain('gascity')
-    expect(ids).not.toContain('processes')
-    expect(ids).toEqual(['needs-you', 'all', 'focus', 'ready', 'progress', 'health', 'activity'])
+const context = (more: Partial<ViewContext> = {}): ViewContext => ({
+  hasProject: true, openspecEnabled: true, gasCityEnabled: true, gitCodeViewsEnabled: true,
+  rufloEnabled: true, rufloAvailable: true, role: 'developer', capabilities: FULL_CAPS, ...more,
+})
+const choose = (more: Partial<ViewContext> = {}, requested?: Parameters<typeof chooseViews>[1]['requested'], hidden: Parameters<typeof chooseViews>[1]['hidden'] = []) =>
+  chooseViews(context(more), { requested, hidden })
+const ids = (views: ReadonlyArray<{ id: string }>) => views.map(view => view.id)
+
+describe('the views on offer', () => {
+  it('leaves out the views of a part that is off, also for links', () => {
+    const off = { openspecEnabled: false, gasCityEnabled: false, gitCodeViewsEnabled: false, rufloEnabled: false }
+    expect(ids(getAvailableViews(context(off)))).toEqual(['needs-you', 'all', 'focus', 'ready', 'progress', 'health', 'activity'])
+    expect(choose(off, 'changes').activeView).toBe('all')
   })
 
-  it('hides Beads-only views in OpenSpec-only workspaces and lands on OpenSpec', () => {
-    const views = getVisibleViews({
-      hasProject: true,
-      openspecEnabled: true,
-      gasCityEnabled: true,
-      gitCodeViewsEnabled: true,
-      rufloAvailable: false,
-      capabilities: OPENSPEC_ONLY,
-    })
-    const ids = views.map(v => v.id)
-    expect(ids).toEqual(['needs-you', 'progress', 'activity', 'changes'])
-    expect(resolveBestView(views, { capabilities: OPENSPEC_ONLY, role: 'developer' })).toBe('changes')
+  it('keeps the views whose tool is missing, so that they can explain it', () => {
+    const { views } = choose({ capabilities: { ...FULL_CAPS, has_openspec: false, has_gas_city: false, has_gitnexus: false }, rufloAvailable: false })
+    expect(ids(views)).toEqual(expect.arrayContaining(['changes', 'gascity', 'processes', 'memory']))
   })
 
-  it('hides Beads-only views in Gas City-only workspaces and lands on Gas City', () => {
-    const views = getVisibleViews({
-      hasProject: true,
-      openspecEnabled: true,
-      gasCityEnabled: true,
-      gitCodeViewsEnabled: true,
-      rufloAvailable: false,
-      capabilities: GASCITY_ONLY,
-    })
-    const ids = views.map(v => v.id)
-    expect(ids).toEqual(['needs-you', 'activity', 'gascity'])
-    expect(resolveBestView(views, { capabilities: GASCITY_ONLY, role: 'developer' })).toBe('gascity')
+  it('lists Memory without Ruflo only for developers, and opens it for everyone', () => {
+    expect(ids(choose({ rufloAvailable: false, role: 'manager' }).views)).not.toContain('memory')
+    expect(choose({ rufloAvailable: false, role: 'manager' }, 'memory')).toMatchObject({ activeView: 'memory', isHidden: false })
+    expect(ids(choose({ role: 'manager' }).views)).toContain('memory')
   })
 
-  it('prefers Progress when redirecting in PM Mode and All in Developer Mode', () => {
-    const views = getVisibleViews({
-      hasProject: true,
-      openspecEnabled: true,
-      gasCityEnabled: true,
-      gitCodeViewsEnabled: false,
-      rufloAvailable: false,
-      capabilities: FULL_CAPS,
-    })
+  it('names the tracker, and leaves it out without one', () => {
+    expect(choose({ trackerName: 'Jira' }).views.find(view => view.id === 'tracker')).toMatchObject({ id: 'tracker', label: 'Jira' })
+    expect(ids(choose().reachable)).not.toContain('tracker')
+  })
+
+  it('lands on what a project without Beads has', () => {
+    expect(ids(choose({ capabilities: OPENSPEC_ONLY }).views)).toEqual(['needs-you', 'all', 'progress', 'activity', 'processes', 'memory', 'changes', 'gascity'])
+    expect(choose({ capabilities: OPENSPEC_ONLY }).activeView).toBe('changes')
+    expect(choose({ capabilities: GASCITY_ONLY }).activeView).toBe('gascity')
+    expect(choose({ capabilities: { ...OPENSPEC_ONLY, has_openspec: false } }).activeView).toBe('all')
+  })
+
+  it('opens the issue views of a project without Beads only on request', () => {
+    expect(choose({ capabilities: OPENSPEC_ONLY }, 'health').activeView).toBe('health')
+    expect(choose({ capabilities: OPENSPEC_ONLY }, 'all').activeView).toBe('all')
+  })
+
+  it('calls the work area Documents while plan documents are open without Beads', () => {
+    const label = (more: Partial<ViewContext>) => choose({ capabilities: OPENSPEC_ONLY, ...more }).views.find(view => view.id === 'all')?.label
+    expect(label({})).toBe('All')
+    expect(label({ hasOpenDocuments: true })).toBe('Documents')
+  })
+
+  it('prefers Progress for managers and All for developers', () => {
+    const { views } = choose()
     expect(resolveBestView(views, { capabilities: FULL_CAPS, role: 'manager' })).toBe('progress')
     expect(resolveBestView(views, { capabilities: FULL_CAPS, role: 'developer' })).toBe('all')
+  })
+})
+
+describe('hidden views', () => {
+  it('are not in the navigation, but stay in reach', () => {
+    const { views, reachable } = choose({}, undefined, ['view.focus', 'view.gascity'])
+    expect(ids(views)).not.toEqual(expect.arrayContaining(['focus']))
+    expect(ids(views)).not.toContain('gascity')
+    expect(ids(reachable)).toEqual(expect.arrayContaining(['focus', 'gascity']))
+  })
+
+  it('are listed in their place while they are open', () => {
+    const { views, activeView, isHidden } = choose({}, 'focus', ['view.focus'])
+    expect(ids(views).slice(0, 4)).toEqual(['needs-you', 'all', 'focus', 'ready'])
+    expect({ activeView, isHidden }).toEqual({ activeView: 'focus', isHidden: true })
+  })
+
+  it('are not the first page of the window', () => {
+    expect(choose({}, undefined, ['view.all']).activeView).toBe('needs-you')
+    expect(choose({ role: 'manager' }, undefined, ['view.all']).activeView).toBe('progress')
+  })
+
+  it('never leave the navigation empty, whatever the project lacks', () => {
+    const all = ids(getAvailableViews(context())).map(id => `view.${id}`) as Parameters<typeof chooseViews>[1]['hidden']
+    const { views, activeView } = choose({}, undefined, all)
+    expect(ids(views)).toEqual(['needs-you'])
+    expect(activeView).toBe('needs-you')
   })
 })
