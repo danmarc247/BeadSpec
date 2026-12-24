@@ -38,4 +38,18 @@ it('keeps the typed title when saving fails', async () => {
   await press('Enter')
   await settle()
   expect(field().value).toBe('Another title')
+  expect(document.activeElement).toBe(field())
+})
+
+it('does not take the focus from another field when saving fails late', async () => {
+  let fail = () => {}
+  mockCommands({ update_task_field: () => new Promise((_, reject) => { fail = () => reject('database is locked') }) })
+  await renderApp(<><InlineTitle task={task} project="/repo" /><textarea /></>)
+  await edit('Another title')
+  const elsewhere = document.querySelector('textarea')!
+  await act(async () => elsewhere.focus())
+  await act(async () => fail())
+  await settle()
+  expect(field().value).toBe('Another title')
+  expect(document.activeElement).toBe(elsewhere)
 })

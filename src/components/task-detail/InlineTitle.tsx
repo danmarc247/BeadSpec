@@ -17,10 +17,10 @@ export function InlineTitle({ task, project }: Props) {
   const editTask = useTaskEdit(project, task.id)
 
   useEffect(() => {
-    if (editing) {
-      inputRef.current?.focus()
-      inputRef.current?.select()
-    }
+    // After a failed save the field comes back on its own. By then the person may be typing elsewhere.
+    if (!editing || (document.activeElement && document.activeElement !== document.body)) return
+    inputRef.current?.focus()
+    inputRef.current?.select()
   }, [editing])
 
   const save = async () => {
@@ -53,7 +53,7 @@ export function InlineTitle({ task, project }: Props) {
   return (
     <Tooltip label="Click to edit title">
       <h1
-        onClick={() => setTyped(task.title)}
+        onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setTyped(task.title) }}
         className="text-base font-semibold text-(--color-fg) leading-snug min-w-0 grow basis-64
                    cursor-text hover:bg-(--color-surface-hi)/60 rounded px-1 -mx-1 transition-colors"
       >

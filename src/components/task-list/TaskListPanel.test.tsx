@@ -245,14 +245,17 @@ describe('rows', () => {
     expect(row('harbor-yrh').querySelector('[aria-label="Priority 4, backlog"]')).not.toBeNull()
   })
 
-  it('go back to the old value when saving fails', async () => {
+  it('keep the typed title in its field when saving fails, and show the old one after Escape', async () => {
     await renderApp({ handlers: { update_task_field: () => { throw 'database is read only' } } })
     await click(row('harbor-yrh'))
     await click(find('h1', 'Berth conflict report'))
     await type(document.activeElement as HTMLInputElement, 'Never saved')
     await press({ key: 'Enter', code: 'Enter' })
-    expect(find('h1', 'Berth conflict report')).toBeTruthy()
     expect(text()).toContain('Could not update the title: database is read only')
+    expect((document.activeElement as HTMLInputElement).value).toBe('Never saved')
+    expect(row('harbor-yrh').textContent).toContain('Berth conflict report')
+    await press({ key: 'Escape', code: 'Escape' })
+    expect(find('h1', 'Berth conflict report')).toBeTruthy()
   })
 
   it('titles the tabs of a restored workspace that are not open yet', async () => {
