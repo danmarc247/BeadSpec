@@ -137,16 +137,16 @@ for (const theme of THEMES) {
       await expect(page.locator('[data-tour="progress-overall"]')).toContainText('45%')
 
       // Search filter
-      const search = page.getByLabel('Find a plan')
+      const search = page.getByRole('textbox', { name: 'Search plans and groups' })
       await search.fill('Database')
       await expect(page.locator('[data-tour="progress-plans"]')).toContainText('Database upgrade')
       await expect(page.locator('[data-tour="progress-filters"]')).toContainText('1 of 8 plans and groups')
 
       // Empty filter match + Clear all
       await search.fill('nonexistent-xyz')
-      await expect(page.getByText('No plan matches these filters')).toBeVisible()
+      await expect(page.getByText('Nothing matches these filters')).toBeVisible()
       await page.locator('[data-tour="progress-main"]').getByRole('button', { name: 'Clear all', exact: true }).first().click()
-      await expect(page.locator('[data-tour="progress-filters"]')).toContainText('8 of 8 plans and groups')
+      await expect(page.locator('[data-tour="progress-filters"]')).toContainText('8 plans and groups')
 
       // Narrow 520px viewport: no horizontal scrolling
       await page.setViewportSize({ width: 520, height: 800 })
