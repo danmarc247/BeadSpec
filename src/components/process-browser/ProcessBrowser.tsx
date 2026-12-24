@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useActiveProject } from '../../hooks/useProject'
 import { useAppState, useSetAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
+import { useViewFilters } from '../../hooks/useViewFilters'
 import { findIssuesTouchingProcess, getGitnexusProcess, listGitnexusProcesses } from '../../ipc'
 import type { GitnexusStatus, IssueMatch, ProcessDetail, ProcessStep, ProcessSummary } from '../../bindings'
+import { NoMatches } from '../filters/NoMatches'
+import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { HelpLink } from '../help/HelpLink'
 import { GitnexusAbout } from '../gitnexus/about/GitnexusAbout'
 import { GitnexusGate, GitnexusProblem, StaleIndexBanner } from '../gitnexus/GitnexusSetup'
@@ -19,10 +22,11 @@ import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { TaskRowSkeleton } from '../ui/Skeleton'
+import { flowFilters, NO_CLUSTER } from './flowFilters'
 import { SymbolPage } from './SymbolPage'
 
 const ROW_HEIGHT = 52
-const NO_CLUSTER = 'No cluster'
+const NO_FLOWS: ProcessSummary[] = []
 
 /** The "Code flows" view. GitNexus calls a flow a process. */
 export function ProcessBrowser() {
@@ -75,7 +79,7 @@ function FlowBrowser({ project, status, justIndexed }: { project: string; status
       <StaleIndexBanner project={project} status={status} />
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(240px,360px)_1fr]">
         <FlowList
-          flows={flows.data ?? []}
+          flows={flows.data ?? NO_FLOWS}
           selected={state.processId ?? null}
           onSelect={id => setState({ processId: id, symbolId: undefined })}
           loading={flows.isPending}
@@ -90,30 +94,14 @@ function FlowBrowser({ project, status, justIndexed }: { project: string; status
   )
 }
 
-function filterFlows(flows: ProcessSummary[], search: string, cluster: string): ProcessSummary[] {
-  const text = search.trim().toLowerCase()
-  return flows.filter(flow =>
-    (!cluster || (flow.cluster ?? NO_CLUSTER) === cluster) &&
-    (flow.name.toLowerCase().includes(text) || flow.entry_file.toLowerCase().includes(text)))
-}
-
 function FlowList({ flows, selected, onSelect, loading }: {
   flows: ProcessSummary[]
   selected: string | null
   onSelect: (id: string) => void
   loading: boolean
 }) {
-  const [search, setSearch] = useState('')
-  const [cluster, setCluster] = useState('')
-  const clusters = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const flow of flows) {
-      const name = flow.cluster ?? NO_CLUSTER
-      counts.set(name, (counts.get(name) ?? 0) + 1)
-    }
-    return [...counts].sort(([a], [b]) => a.localeCompare(b))
-  }, [flows])
-  const rows = useMemo(() => filterFlows(flows, search, cluster), [cluster, flows, search])
+  const view = useViewFilters('code-flows', flowFilters, flows)
+  const { rows } = view
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -124,18 +112,7 @@ function FlowList({ flows, selected, onSelect, loading }: {
 
   return (
     <aside aria-label="Flows" className="flex min-h-0 flex-col border-r border-(--color-border)">
-      <div className="space-y-2 border-b border-(--color-border) p-3">
-        <label className="sr-only" htmlFor="process-search">Search flows by name or file</label>
-        <input id="process-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name or file" className="w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle)" />
-        <label className="sr-only" htmlFor="process-cluster">Filter by cluster</label>
-        <select id="process-cluster" aria-label="Filter by cluster" value={cluster} onChange={e => setCluster(e.target.value)} className="w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 text-sm text-(--color-fg)">
-          <option value="">All clusters ({flows.length})</option>
-          {clusters.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}
-        </select>
-        {!loading && (
-          <p role="status" className="text-xs text-(--color-fg-muted)">{rows.length} of {flows.length} flows</p>
-        )}
-      </div>
+      <ViewFilterBar view={view} />
       <div ref={setScroller} className="flex-1 overflow-auto">
         {loading ? (
           <div role="status" aria-label="Loading flows">
@@ -150,15 +127,7 @@ function FlowList({ flows, selected, onSelect, loading }: {
             description="GitNexus found no call chains in this project. Very small projects can have none."
           />
         ) : rows.length === 0 ? (
-          <EmptyState
-            icon={<Icon name="Search" size="lg" />}
-            title="No matching flows"
-            action={
-              <Button variant="secondary" size="sm" onClick={() => { setSearch(''); setCluster('') }}>
-                Clear filters
-              </Button>
-            }
-          />
+          <NoMatches view={view} />
         ) : (
           <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
             {virtualizer.getVirtualItems().map(item => {

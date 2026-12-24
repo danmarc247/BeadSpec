@@ -1,6 +1,6 @@
 import type { ProgressOverview } from '../../bindings'
 import type { ForecastResult } from './forecast'
-import type { ProgressFilterState } from './filterPieces'
+import type { ActiveFilter } from '../view-filters'
 import { formatPct, type OverviewSummary } from './measures'
 import { closedHeading, FORECAST_DAYS, PERIODS, type ProgressWindow } from './time'
 import { formatMinutes } from '../format/duration'
@@ -14,7 +14,8 @@ export interface ReportInput {
   overview: ProgressOverview
   summary: OverviewSummary
   forecast: ForecastResult
-  filters: ProgressFilterState
+  search: string
+  filters: readonly ActiveFilter[]
   window: ProgressWindow
   isFiltered: boolean
   totalPieceCount: number
@@ -61,7 +62,7 @@ export function formatProgressReport(input: ReportInput, format: ReportFormat): 
   const heading = (s: string) => (md ? `\n## ${s}` : `\n${s}`)
   const li = (s: string) => `- ${s}`
 
-  const { overview, summary, forecast, filters, isFiltered, totalPieceCount } = input
+  const { overview, summary, forecast, search, filters, isFiltered, totalPieceCount } = input
   const { span } = PERIODS[input.window.period]
   const hasPartialError = Boolean(overview.items_error || overview.plans_error)
   const lines: string[] = []
@@ -71,9 +72,11 @@ export function formatProgressReport(input: ReportInput, format: ReportFormat): 
 
   if (isFiltered) {
     const parts: string[] = []
-    if (filters.search.trim()) parts.push(`search "${text(filters.search.trim())}"`)
-    if (filters.states.length > 0) parts.push(`state: ${filters.states.join(', ')}`)
-    if (filters.areas.length > 0) parts.push(`area: ${filters.areas.join(', ')}`)
+    if (search.trim()) parts.push(`search "${text(search.trim())}"`)
+    for (const label of new Set(filters.map(filter => filter.label))) {
+      const values = filters.filter(filter => filter.label === label).map(filter => text(filter.text))
+      parts.push(`${label.toLowerCase()}: ${values.join(', ')}`)
+    }
     lines.push(
       `Filtered view (${summary.pieces.length} of ${totalPieceCount} shown: ${parts.join('; ')}).`,
     )

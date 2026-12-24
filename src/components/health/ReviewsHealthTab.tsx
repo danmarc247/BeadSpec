@@ -1,104 +1,88 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { listReviews } from '../../ipc'
-import type { ReviewScope } from '../../bindings'
+import type { ReviewEntry } from '../../bindings'
+import { useViewFilters } from '../../hooks/useViewFilters'
+import { errorMessage } from '../../lib/errorMessage'
 import { useGitViews } from '../../stores/moduleSettings'
+import { NoMatches } from '../filters/NoMatches'
+import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { ReviewRow } from '../reviews/ReviewRow'
 import { Button } from '../ui/Button'
+import { EmptyState } from '../ui/EmptyState'
 import { ErrorState } from '../ui/ErrorState'
+import { Icon } from '../ui/Icon'
+import { TaskRowSkeleton } from '../ui/Skeleton'
+import { reviewFilters, reviewFiltersWithoutGit } from './healthFilters'
 
-const KINDS = ['pr-review', 'code-review', 'security-review'] as const
-const KINDS_WITHOUT_GIT = KINDS.filter(kind => kind !== 'pr-review')
+const PULL_REQUEST = 'pr-review'
+const NO_REVIEWS: ReviewEntry[] = []
 
 export function ReviewsHealthTab({ project }: { project: string }) {
   const gitViews = useGitViews()
-  const kinds: readonly string[] = gitViews ? KINDS : KINDS_WITHOUT_GIT
-  const [search, setSearch] = useState('')
-  const [activeKinds, setActiveKinds] = useState<Set<string>>(() => new Set(KINDS))
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
-  const scope: ReviewScope = { scope: 'All' }
-  const query = useQuery({
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
+  const { data = NO_REVIEWS, error, isLoading, refetch } = useQuery({
     queryKey: ['reviews', project, 'all'],
-    queryFn: () => listReviews(project, scope),
+    queryFn: () => listReviews(project, { scope: 'All' }),
     enabled: !!project,
     retry: false,
   })
+  const reviews = useMemo(() => (gitViews ? data : data.filter(review => review.kind_raw !== PULL_REQUEST)), [data, gitViews])
+  const view = useViewFilters('reviews', gitViews ? reviewFilters : reviewFiltersWithoutGit, reviews)
   const groups = useMemo(() => {
-    const text = search.trim().toLowerCase()
-    const rows = (query.data ?? []).filter(r => {
-      if (!activeKinds.has(r.kind_raw) || !kinds.includes(r.kind_raw)) return false
-      if (!text) return true
-      return r.title.toLowerCase().includes(text) || r.body.toLowerCase().includes(text)
-    })
-    const grouped = new Map<string, typeof rows>()
-    for (const row of rows) {
-      const branch = gitViews ? row.branch ?? 'unscoped' : 'All reviews'
-      grouped.set(branch, [...(grouped.get(branch) ?? []), row])
+    const grouped = new Map<string, ReviewEntry[]>()
+    for (const review of view.rows) {
+      const branch = gitViews ? review.branch ?? 'No branch' : 'All reviews'
+      const rows = grouped.get(branch)
+      if (rows) rows.push(review)
+      else grouped.set(branch, [review])
     }
-    return [...grouped.entries()].sort(([a], [b]) => a.localeCompare(b))
-  }, [activeKinds, gitViews, kinds, query.data, search])
+    return [...grouped].sort(([a], [b]) => a.localeCompare(b))
+  }, [gitViews, view.rows])
 
-  const rowsCount = groups.reduce((sum, [, rows]) => sum + rows.length, 0)
+  const toggle = (branch: string) => setCollapsed(before => {
+    const next = new Set(before)
+    if (!next.delete(branch)) next.add(branch)
+    return next
+  })
 
   return (
-    <div className="h-full overflow-auto p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="text-sm font-medium text-(--color-fg)">Captured reviews</div>
-          <div className="text-xs text-(--color-fg-subtle)">{rowsCount} matching rows</div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {kinds.map(kind => {
-            const active = activeKinds.has(kind)
-            return (
-              <Button
-                variant="ghost"
-                size="xs"
-                key={kind}
-                onClick={() => setActiveKinds(prev => {
-                  const next = new Set(prev)
-                  active ? next.delete(kind) : next.add(kind)
-                  return next
-                })}
-                className={`h-auto rounded px-2 py-1 ${active ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-fg)' : 'border-(--color-border) text-(--color-fg-subtle)'}`}
-              >
-                {kind.replace('-review', '')}
-              </Button>
-            )
-          })}
-          <label className="sr-only" htmlFor="reviews-search">Search reviews</label>
-          <input id="reviews-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search reviews" className="rounded-md border border-(--color-border-control) bg-(--color-bg) px-3 py-2 text-sm" />
-        </div>
+    <div className="flex h-full flex-col overflow-hidden">
+      {!error && <ViewFilterBar view={view} />}
+      <div className="min-h-0 flex-1 overflow-auto p-5">
+        {error ? (
+          <ErrorState title="Could not load reviews" description={errorMessage(error)} retry={() => void refetch()} />
+        ) : isLoading ? (
+          <div role="status" aria-label="Loading reviews"><TaskRowSkeleton /><TaskRowSkeleton /><TaskRowSkeleton /></div>
+        ) : reviews.length === 0 ? (
+          <EmptyState
+            icon={<Icon name="FileText" size="lg" />}
+            title="No reviews captured yet"
+            description="Run a review skill and pipe its output through scripts/bd-capture-review.sh."
+          />
+        ) : groups.length === 0 ? <NoMatches view={view} /> : (
+          <div className="space-y-3">
+            {groups.map(([branch, rows]) => {
+              const isOpen = !collapsed.has(branch)
+              return (
+                <section key={branch} aria-label={branch} className="rounded border border-(--color-border) bg-(--color-bg)/30">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-expanded={isOpen}
+                    onClick={() => toggle(branch)}
+                    className="h-auto w-full justify-between rounded-none border-0 px-3 py-2 text-left"
+                  >
+                    <span className="font-mono text-xs text-(--color-fg-muted)">{branch}</span>
+                    <span className="text-xs text-(--color-fg-subtle)">{rows.length}</span>
+                  </Button>
+                  {isOpen && <div className="space-y-2 border-t border-(--color-border) p-2">{rows.map(review => <ReviewRow key={review.key} review={review} />)}</div>}
+                </section>
+              )
+            })}
+          </div>
+        )}
       </div>
-      {query.error ? (
-        <ErrorState title="Could not load reviews" description={String(query.error)} retry={() => query.refetch()} />
-      ) : query.isLoading ? <div className="text-sm text-(--color-fg-subtle)">Loading…</div> : rowsCount === 0 ? (
-        <div className="text-sm text-(--color-fg-subtle)">No reviews captured yet. Run a review skill and pipe through `scripts/bd-capture-review.sh`.</div>
-      ) : (
-        <div className="space-y-3">
-          {groups.map(([branch, rows]) => {
-            const isCollapsed = collapsed.has(branch)
-            return (
-              <section key={branch} className="rounded border border-(--color-border) bg-(--color-bg)/30">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCollapsed(prev => {
-                    const next = new Set(prev)
-                    isCollapsed ? next.delete(branch) : next.add(branch)
-                    return next
-                  })}
-                  className="h-auto w-full justify-between rounded-none border-0 px-3 py-2 text-left"
-                >
-                  <span className="font-mono text-xs text-(--color-fg-muted)">{branch}</span>
-                  <span className="text-xs text-(--color-fg-subtle)">{rows.length}</span>
-                </Button>
-                {!isCollapsed && <div className="space-y-2 border-t border-(--color-border) p-2">{rows.map(r => <ReviewRow key={r.key} review={r} />)}</div>}
-              </section>
-            )
-          })}
-        </div>
-      )}
     </div>
   )
 }

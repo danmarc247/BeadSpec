@@ -58,6 +58,12 @@ describe('search', () => {
     expect(names(with_(s => withSearch(s, 'pump slipway')))).toEqual([])
   })
 
+  it('ignores accents, in the text and in the search', () => {
+    const rows = [{ ...BERTHS[0], name: 'Môle Zoë' }, { ...BERTHS[1], name: 'Mole Zoe' }]
+    const own = createRowIndex(rows, definition)
+    for (const search of ['mole zoe', 'MÔLE', 'zoe\u0308']) expect(own.filter(withSearch(DEFAULT_STATE, search), NOW)).toHaveLength(2)
+  })
+
   it('does not match across the border of two fields', () => {
     expect(names(with_(s => withSearch(s, '10fuel')))).toEqual([])
   })
@@ -166,6 +172,13 @@ describe('sorting', () => {
 
   it('keeps the listed order for ties and puts missing values last', () => {
     expect(names(withSort(DEFAULT_STATE, 'longest'))).toEqual(['Pier 10', 'Basin', 'Pier 2', 'Slipway'])
+  })
+
+  it('lets a second value decide between rows with the same first one', () => {
+    const own = defineFilters<Berth>({
+      ...definition, sorts: [{ id: 'both', label: 'Longest first', by: berth => [berth.length === null ? null : -berth.length, berth.name] }],
+    })
+    expect(createRowIndex(BERTHS, own).filter(DEFAULT_STATE, NOW).map(({ name }) => name)).toEqual(['Basin', 'Pier 10', 'Pier 2', 'Slipway'])
   })
 
   it('leaves the rows it is given alone', () => {

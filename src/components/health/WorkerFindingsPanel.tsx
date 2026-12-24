@@ -1,12 +1,17 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
+import type { WorkerFinding } from '../../bindings'
 import { useActiveProject } from '../../hooks/useProject'
+import { useViewFilters } from '../../hooks/useViewFilters'
 import { useWorkerFindings } from '../../hooks/useWorkerFindings'
 import { errorMessage } from '../../lib/errorMessage'
 import { formatAbsolute } from '../../lib/format/date'
 import { findPriority } from '../../lib/priority'
 import { formatSeverityBreakdown } from '../../lib/worker-findings'
 import { useOpenTask } from '../../hooks/useOpenTask'
+import { NoMatches } from '../filters/NoMatches'
+import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { groupFindings } from './groupFindings'
+import { workerFindingFilters } from './healthFilters'
 import { formatLabel, labelChipClass } from '../task-list/TaskListItem'
 import { PanelHeader } from '../shared/PanelHeader'
 import { Button } from '../ui/Button'
@@ -20,10 +25,11 @@ function priorityClass(priority: number) {
   return `${textClass} ${priority <= 1 ? 'font-semibold' : ''}`
 }
 
-function WorkerFindingsFrame({ children }: { children: ReactNode }) {
+function WorkerFindingsFrame({ bar, children }: { bar?: ReactNode; children: ReactNode }) {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <PanelHeader title="Worker Findings" />
+      {bar}
       <div className="flex-1 overflow-auto px-5 py-4">
         {children}
       </div>
@@ -31,11 +37,14 @@ function WorkerFindingsFrame({ children }: { children: ReactNode }) {
   )
 }
 
+const NO_FINDINGS: WorkerFinding[] = []
+
 export function WorkerFindingsPanel() {
   const project = useActiveProject()
   const { openTask } = useOpenTask()
-  const { data: findings = [], isLoading, error } = useWorkerFindings(project)
-  const groups = groupFindings(findings)
+  const { data: findings = NO_FINDINGS, isLoading, error } = useWorkerFindings(project)
+  const view = useViewFilters('worker-findings', workerFindingFilters, findings)
+  const groups = useMemo(() => groupFindings(view.rows), [view.rows])
 
   if (isLoading) {
     return (
@@ -68,12 +77,9 @@ export function WorkerFindingsPanel() {
   }
 
   return (
-    <WorkerFindingsFrame>
+    <WorkerFindingsFrame bar={<ViewFilterBar view={view} />}>
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-(--color-fg-subtle)">Total worker findings</span>
-        <span className="text-xs tabular-nums text-(--color-fg-muted)">{findings.length}</span>
-      </div>
+      {groups.length === 0 && <NoMatches view={view} />}
 
       {groups.map(group => {
         const severityBreakdown = formatSeverityBreakdown(group.findings.map(finding => finding.priority))

@@ -38,12 +38,17 @@ export interface DateFilter<T> extends FilterBase {
 
 export type Filter<T> = ChoiceFilter<T> | YesNoFilter<T> | DateFilter<T>
 
+type SortKey = string | number | null | undefined
+
 export interface SortOption<T> {
   id: string
   /** Includes the direction, such as "Newest first". */
   label: string
-  /** Rows without a value go last. Leave out to keep the order of the data. */
-  by?: (row: T) => string | number | null | undefined
+  /**
+   * Rows without a value go last. Several values decide in turn: the second counts for rows with
+   * the same first one. Leave out to keep the order of the data.
+   */
+  by?: (row: T) => SortKey | readonly SortKey[]
   descending?: boolean
 }
 

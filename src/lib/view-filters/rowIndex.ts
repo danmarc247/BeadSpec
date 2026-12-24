@@ -27,6 +27,9 @@ interface Column {
   options: (state: FilterState, now: number) => CountedOption[]
 }
 
+/** Lower case and without accents, so that "Zoe" finds "Zoë". */
+export const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 function lazy<V>(create: () => V): () => V {
@@ -114,14 +117,21 @@ function createColumn<T>(rows: readonly T[], filter: Filter<T>): Column {
 function sortedOrder<T>(rows: readonly T[], option: SortOption<T> | undefined): number[] {
   const order = rows.map((_, i) => i)
   if (!option?.by) return order
-  const keys = rows.map(option.by)
+  const { by } = option
+  const keys = rows.map(row => [by(row)].flat())
   const direction = option.descending ? -1 : 1
   const isMissing = (key: unknown) => key === null || key === undefined || Number.isNaN(key)
-  return order.sort((a, b) => {
-    const [x, y] = [keys[a], keys[b]]
+  const compare = (x: unknown, y: unknown) => {
     if (isMissing(x) || isMissing(y)) return Number(isMissing(x)) - Number(isMissing(y))
     if (typeof x === 'number' && typeof y === 'number') return (x - y) * direction
     return collator.compare(String(x), String(y)) * direction
+  }
+  return order.sort((a, b) => {
+    for (let i = 0; i < keys[a].length; i++) {
+      const result = compare(keys[a][i], keys[b][i])
+      if (result !== 0) return result
+    }
+    return 0
   })
 }
 
@@ -131,13 +141,13 @@ function sortedOrder<T>(rows: readonly T[], option: SortOption<T> | undefined): 
  */
 export function createRowIndex<T>(rows: readonly T[], { text, filters, sorts = [] }: ViewFilters<T>): RowIndex<T> {
   const columns = new Map(filters.map(filter => [filter.id, createColumn(rows, filter)]))
-  const texts = lazy(() => rows.map(row => text(row).filter(Boolean).join('\n').toLowerCase()))
+  const texts = lazy(() => rows.map(row => text(row).filter(Boolean).join('\n')).map(fold))
   const orders = new Map<SortOption<T> | undefined, number[]>()
 
   return {
     filter(state, now) {
       const tests = [...columns.values()].flatMap(column => column.test(state, now) ?? [])
-      const words = state.search.toLowerCase().split(/\s+/).filter(Boolean)
+      const words = fold(state.search).split(/\s+/).filter(Boolean)
       if (words.length > 0) {
         const own = texts()
         tests.push(row => words.every(word => own[row].includes(word)))

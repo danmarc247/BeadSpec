@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useProgress } from '../../hooks/useProgress'
+import { useViewFilters } from '../../hooks/useViewFilters'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { useActiveProject, useHasBeads } from '../../hooks/useProject'
+import { NoMatches } from '../filters/NoMatches'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { ErrorState } from '../ui/ErrorState'
@@ -19,15 +21,9 @@ import { TrackerWidget } from '../trackers/TrackerWidget'
 import { SinceVisitLine } from './SinceVisitLine'
 import { TrendChart } from './TrendChart'
 import { Waterline } from './Waterline'
-import {
-  collectAreas,
-  DEFAULT_PROGRESS_FILTERS,
-  filterPieces,
-  hasActiveFilters,
-  sortPieces,
-  type ProgressFilterState,
-  type ProgressStateFilter,
-} from '../../lib/progress/filterPieces'
+import { isRecord } from '../../lib/isRecord'
+import { activeFilters } from '../../lib/view-filters'
+import { groupFilters, progressFilters } from '../../lib/progress/filterPieces'
 import { formatReportDate } from '../../lib/progress/report'
 import { computeForecast } from '../../lib/progress/forecast'
 import {
@@ -35,54 +31,22 @@ import {
   computePieceFigures,
   type PieceFigures,
 } from '../../lib/progress/measures'
-import { closedHeading, PERIODS, progressWindow, readPeriod } from '../../lib/progress/time'
+import { closedHeading, DEFAULT_PERIOD, PERIODS, progressWindow, readPeriod, type ProgressPeriod } from '../../lib/progress/time'
 import { plural } from '../../lib/progress/words'
 
-function filterStorageKey(projectPath: string): string {
-  return `beadspec:progress-filters:${projectPath}`
-}
+/** The name is from the time when this also held the filters, which are now with those of the other views. */
+const periodKey = (project: string) => `beadspec:progress-filters:${project}`
 
-const VALID_STATE_FILTERS: ReadonlySet<string> = new Set<ProgressStateFilter>([
-  'stuck',
-  'active',
-  'notstarted',
-  'closing',
-  'writing',
-])
-
-function isValidStateFilter(value: unknown): value is ProgressStateFilter {
-  return typeof value === 'string' && VALID_STATE_FILTERS.has(value)
-}
-
-function readSavedFilters(projectPath: string | null): ProgressFilterState {
-  if (!projectPath || typeof window === 'undefined') return DEFAULT_PROGRESS_FILTERS
+function readSavedPeriod(project: string | null): ProgressPeriod {
   try {
-    const raw = window.localStorage.getItem(filterStorageKey(projectPath))
-    if (!raw) return DEFAULT_PROGRESS_FILTERS
-    const parsed: unknown = JSON.parse(raw)
-    if (typeof parsed !== 'object' || parsed === null) return DEFAULT_PROGRESS_FILTERS
-    const rec = parsed as Partial<ProgressFilterState>
-    const sort =
-      rec.sort === 'size' ||
-      rec.sort === 'active_first' ||
-      rec.sort === 'least_complete' ||
-      rec.sort === 'most_stuck' ||
-      rec.sort === 'name'
-        ? rec.sort
-        : 'size'
-    return {
-      period: readPeriod(rec.period),
-      search: typeof rec.search === 'string' ? rec.search : '',
-      states: Array.isArray(rec.states) ? rec.states.filter(isValidStateFilter) : [],
-      areas: Array.isArray(rec.areas)
-        ? rec.areas.filter((a): a is string => typeof a === 'string' && a.length > 0)
-        : [],
-      sort,
-    }
+    const saved: unknown = JSON.parse((project && window.localStorage.getItem(periodKey(project))) ?? 'null')
+    return readPeriod(isRecord(saved) ? saved.period : undefined)
   } catch {
-    return DEFAULT_PROGRESS_FILTERS
+    return DEFAULT_PERIOD
   }
 }
+
+const NO_FIGURES: PieceFigures[] = []
 
 function formatTimeHHMM(date: Date): string {
   return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -104,29 +68,22 @@ export function ProgressView() {
   const { data: overview, isLoading, isFetching, error, lastGoodAt, now, refetch } =
     useProgress(projectPath)
 
-  const [filters, setFilters] = useState<ProgressFilterState>(() => readSavedFilters(projectPath))
+  const [period, setPeriod] = useState<ProgressPeriod>(() => readSavedPeriod(projectPath))
   const listHeadingRef = useRef<HTMLHeadingElement | null>(null)
 
   useEffect(() => {
-    setFilters(readSavedFilters(projectPath))
+    setPeriod(readSavedPeriod(projectPath))
   }, [projectPath])
 
-  const updateFilters = useCallback(
-    (next: ProgressFilterState) => {
-      setFilters(next)
-      if (!projectPath || typeof window === 'undefined') return
-      try {
-        window.localStorage.setItem(filterStorageKey(projectPath), JSON.stringify(next))
-      } catch {
-        // Ignore storage quota errors.
-      }
-    },
-    [projectPath],
-  )
-
-  const clearAllFilters = useCallback(() => {
-    updateFilters({ ...DEFAULT_PROGRESS_FILTERS, period: filters.period, sort: filters.sort })
-  }, [filters.period, filters.sort, updateFilters])
+  const choosePeriod = (next: ProgressPeriod) => {
+    setPeriod(next)
+    if (!projectPath) return
+    try {
+      window.localStorage.setItem(periodKey(projectPath), JSON.stringify({ period: next }))
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }
 
   const projectName = useMemo(() => {
     if (!projectPath) return 'Project'
@@ -136,24 +93,24 @@ export function ProgressView() {
 
   const slotStarts = overview?.slotStarts
   const time = useMemo(
-    () => progressWindow(slotStarts ?? [], filters.period, now),
-    [slotStarts, filters.period, now],
+    () => progressWindow(slotStarts ?? [], period, now),
+    [slotStarts, period, now],
   )
 
   const allFigures = useMemo(() => {
-    if (!overview) return []
+    if (!overview) return NO_FIGURES
     return overview.pieces.map((piece, idx) =>
       computePieceFigures(piece, idx, time),
     )
   }, [overview, time])
 
-  const availableAreas = useMemo(() => collectAreas(allFigures), [allFigures])
-  const isFiltered = hasActiveFilters(filters)
-
-  const matchedFigures = useMemo(
-    () => sortPieces(filterPieces(allFigures, filters), filters.sort),
-    [allFigures, filters],
-  )
+  const noOpenSpec =
+    overview !== undefined &&
+    !overview.plans_error &&
+    overview.pieces.every((p) => p.kind === 'group') &&
+    overview.closed_plans.length === 0
+  const view = useViewFilters('progress', noOpenSpec ? groupFilters : progressFilters, allFigures)
+  const { rows: matchedFigures, isFiltered } = view
 
   const selectedIndices = useMemo(
     () => matchedFigures.map((f) => f.pieceIndex),
@@ -306,19 +263,14 @@ export function ProgressView() {
     )
   }
 
-  const noOpenSpec =
-    !overview.plans_error &&
-    overview.pieces.every((p) => p.kind === 'group') &&
-    overview.closed_plans.length === 0
   const noBeads =
     Boolean(overview.items_error) ||
     (overview.pieces.every((p) => p.counts.done + p.counts.active + p.counts.ready + p.counts.waiting + p.counts.stuck + p.counts.postponed === 0) &&
       !hasAnyOutside)
   const hasOnlyOutsideItems = overview.pieces.length === 0 && hasAnyOutside
-  const noun = noOpenSpec ? 'groups' : 'plans and groups'
 
   const reportDate = new Date(time.now)
-  const { label: periodLabel } = PERIODS[filters.period]
+  const { label: periodLabel } = PERIODS[period]
 
   return (
     <div
@@ -332,7 +284,7 @@ export function ProgressView() {
             {projectName} — Progress
           </h1>
           <p className="text-xs text-(--color-fg-muted)">
-            {formatReportDate(reportDate)}. Period: last {PERIODS[filters.period].span}.
+            {formatReportDate(reportDate)}. Period: last {PERIODS[period].span}.
           </p>
         </div>
 
@@ -357,7 +309,8 @@ export function ProgressView() {
               overview,
               summary,
               forecast,
-              filters,
+              search: view.state.search,
+              filters: activeFilters(view.definition, view.state),
               window: time,
               isFiltered,
               totalPieceCount: overview.pieces.length,
@@ -413,15 +366,7 @@ export function ProgressView() {
 
         {/* Filters */}
         {overview.pieces.length > 0 && (
-          <ProgressFilters
-            filters={filters}
-            onChange={updateFilters}
-            onClearAll={clearAllFilters}
-            availableAreas={availableAreas}
-            shownCount={matchedFigures.length}
-            totalCount={overview.pieces.length}
-            noun={noun}
-          />
+          <ProgressFilters view={view} period={period} onPeriod={choosePeriod} />
         )}
 
         {/* Live Active-Work spotlight strip */}
@@ -440,15 +385,7 @@ export function ProgressView() {
         {/* Filter returned no match */}
         {overview.pieces.length > 0 && matchedFigures.length === 0 ? (
           <div className="rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel) p-6">
-            <EmptyState
-              title="No plan matches these filters"
-              description="Try a different search or clear one of the active filters."
-              action={
-                <Button variant="secondary" size="sm" onClick={clearAllFilters}>
-                  Clear all
-                </Button>
-              }
-            />
+            <NoMatches view={view} />
           </div>
         ) : hasOnlyOutsideItems ? (
           /* No plans and no groups — only ungrouped items */
@@ -470,7 +407,7 @@ export function ProgressView() {
             <Waterline
               overview={overview}
               summary={summary}
-              period={filters.period}
+              period={period}
               isFiltered={isFiltered}
               noBeads={noBeads}
               onOpenPlan={handleOpenPiece}

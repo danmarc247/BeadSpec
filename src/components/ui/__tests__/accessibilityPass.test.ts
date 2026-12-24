@@ -25,9 +25,8 @@ describe('accessibility pass contract', () => {
   it('provides names for icon-only controls and labels for form fields', () => {
     const taskList = read('src/components/task-list/TaskList.tsx')
     const changesBrowser = read('src/components/changes-browser/ChangesBrowser.tsx')
-    const processBrowser = read('src/components/process-browser/ProcessBrowser.tsx')
+    const filterBar = read('src/components/filters/ViewFilterBar.tsx')
     const memoryBrowser = read('src/components/memory-browser/MemoryBrowser.tsx')
-    const reviewsHealthTab = read('src/components/health/ReviewsHealthTab.tsx')
 
     expect(taskList).toContain('return `Sort ${labels[field]} ${direction}`')
     for (const label of ['Title', 'Status', 'Priority']) {
@@ -37,13 +36,12 @@ describe('accessibility pass contract', () => {
     expect(taskList).toContain("aria-label={sortLabel('status')}")
     expect(taskList).toContain("aria-label={sortLabel('priority')}")
     expect(changesBrowser).toContain('role="tablist" aria-label="Change state"')
-    expect(changesBrowser).toContain('aria-label="Search changes"')
-    expect(processBrowser).toContain('aria-label="Filter by cluster"')
-    expect(processBrowser).toContain('htmlFor="process-search"')
-    expect(processBrowser).toContain('htmlFor="process-cluster"')
+    expect(filterBar).toContain('aria-label={`Search ${noun[1]}`}')
+    for (const view of ['changes-browser/ChangesBrowser', 'process-browser/ProcessBrowser', 'health/ReviewsHealthTab', 'health/SessionsTab', 'health/WorkerFindingsPanel', 'progress/ProgressFilters']) {
+      expect(read(`src/components/${view}.tsx`), view).toContain('<ViewFilterBar view={view}')
+    }
     expect(memoryBrowser).toContain('htmlFor="memory-key"')
     expect(memoryBrowser).toContain('htmlFor="memory-value"')
-    expect(reviewsHealthTab).toContain('htmlFor="reviews-search"')
   })
 
   it('adds redundant non-color cues to state indicators', () => {
