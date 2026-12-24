@@ -316,9 +316,8 @@ describe('other situations', () => {
   it('does not look for a city inside WSL and call it missing', async () => {
     useProjectStore.setState({ activeProject: '\\\\wsl.localhost\\Ubuntu\\home\\dev\\shop' })
     await show({ ...running, list_gas_cities: { ...none, gc: noGc } })
-    expect(text()).toContain('This project is inside WSL')
-    expect(text()).not.toContain('not installed')
-    expect(text()).not.toContain('brew install')
+    expect(text()).toContain('BeadSpec cannot show this city yet')
+    expect(text()).not.toContain('Gas City is not installed')
   })
 
   it('asks again before it loads a city that ran in the meantime', async () => {

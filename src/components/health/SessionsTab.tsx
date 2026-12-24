@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { listSessionSnapshots } from '../../ipc'
 import type { SessionSnapshot } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
+import { errorMessage } from '../../lib/errorMessage'
+import { isSshProject } from '../../lib/projectPath'
 import { sessionFacts } from '../../lib/health/session'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import { PanelHeader } from '../shared/PanelHeader'
@@ -19,27 +22,23 @@ import { RawOutput } from './RawOutput'
 const iconButtonClass = 'inline-flex h-7 w-7 items-center justify-center rounded-md border border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg) disabled:opacity-50'
 
 export function SessionsTab({ project }: { project: string }) {
-  const [snapshots, setSnapshots] = useState<SessionSnapshot[] | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<SessionSnapshot | null>(null)
   const setState = useSetAppState()
   const { toast } = useToast()
 
-  async function load() {
-    setIsLoading(true)
-    setError(null)
-    try {
-      setSnapshots(await listSessionSnapshots(project))
-    } catch (e) {
-      setError(String(e))
-      setSnapshots([])
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => { load() }, [project])
+  const remote = isSshProject(project)
+  const { data: snapshots, error, isFetching, refetch } = useQuery({
+    queryKey: ['ruflo-sessions', project],
+    // Without Ruflo the answer is null, so that the setup page stays while it looks again.
+    queryFn: () => listSessionSnapshots(project).catch((reason: unknown) => {
+      if (errorMessage(reason).includes('ruflo CLI not found')) return null
+      throw reason
+    }),
+    enabled: !remote,
+    staleTime: 0,
+    retry: false,
+  })
+  const load = () => void refetch()
 
   function formattedSnapshotDate(value: string) {
     return formatAbsolute(value, { includeTime: true }) || value
@@ -51,7 +50,7 @@ export function SessionsTab({ project }: { project: string }) {
       .catch(error => toast(`Copy failed: ${error instanceof Error ? error.message : 'Clipboard write failed.'}`))
   }
 
-  if (error?.includes('ruflo CLI not found')) return <RufloSetup project={project} tab="health.sessions" />
+  if (remote || (snapshots === null && !error)) return <RufloSetup project={project} tab="health.sessions" />
 
   return (
     <div className="h-full overflow-hidden flex flex-col">
@@ -59,21 +58,21 @@ export function SessionsTab({ project }: { project: string }) {
         title="Sessions"
         description="What Ruflo saved about recent runs of coding agents"
         actions={(
-          <IconButton label="Refresh sessions" onClick={load} disabled={isLoading} className={iconButtonClass}>
+          <IconButton label="Refresh sessions" onClick={load} disabled={isFetching} className={iconButtonClass}>
             <Icon name="RefreshCw" size="sm" />
           </IconButton>
         )}
       />
       <div className="flex-1 overflow-auto p-5">
       {error ? (
-        <ErrorState title="Could not load the sessions" details={error} retry={load} />
-      ) : isLoading ? (
+        <ErrorState title="Could not load the sessions" details={errorMessage(error)} retry={load} />
+      ) : !snapshots ? (
         <div className="overflow-hidden rounded border border-(--color-border)/60">
           <TaskRowSkeleton />
           <TaskRowSkeleton />
           <TaskRowSkeleton />
         </div>
-      ) : snapshots?.length === 0 ? (
+      ) : snapshots.length === 0 ? (
         <EmptyState
           icon={<Icon name="Clock" size="lg" />}
           title="No sessions yet"
@@ -81,7 +80,7 @@ export function SessionsTab({ project }: { project: string }) {
         />
       ) : (
         <ul className="mx-auto max-w-3xl divide-y divide-(--color-border) overflow-hidden rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel)">
-          {snapshots?.map(snapshot => (
+          {snapshots.map(snapshot => (
             <li key={snapshot.id}>
               <Button variant="ghost" onClick={() => setSelected(snapshot)} className="h-auto w-full justify-between gap-4 rounded-none border-0 px-4 py-3 text-left font-normal">
                 <span className="min-w-0 truncate text-sm text-(--color-fg)">{snapshot.name}</span>

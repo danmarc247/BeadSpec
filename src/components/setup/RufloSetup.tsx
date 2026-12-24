@@ -13,7 +13,7 @@ export function RufloSetup({ project, tab }: { project: string; tab: TabKey }) {
     return (
       <SetupPage
         {...page} title="Not available for SSH projects"
-        notice={<SetupNotice title="This project is on another computer">BeadSpec reads the notes of Ruflo only on this computer and inside WSL. <HelpLink topic="beadspec.memory" text="More about Memory" /></SetupNotice>}
+        notice={<SetupNotice title="This project is on another computer">BeadSpec reads the notes and sessions of Ruflo only on this computer and inside WSL. <HelpLink topic="beadspec.memory" text="More about Memory" /></SetupNotice>}
       />
     )
   }
@@ -23,7 +23,7 @@ export function RufloSetup({ project, tab }: { project: string; tab: TabKey }) {
       <SetupStep number={1} title="Install Ruflo">
         <SetupCommand command="npm install -g ruflo@latest" />
         <SetupText>{manager ? 'BeadSpec cannot install it for you. It needs Node.js 20 or newer.' : 'It needs Node.js 20 or newer. BeadSpec does not install Ruflo itself, so run the command yourself.'}</SetupText>
-        <PathLink program="ruflo" />
+        <PathLink program="ruflo" project={project} />
       </SetupStep>
       <SetupStep number={2} title="Let the agents save notes">
         <SetupCommand command={'ruflo memory store --key=import-last-row --value="The importer drops the last row without a final newline."'} />

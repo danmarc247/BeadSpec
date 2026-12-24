@@ -22,6 +22,7 @@ import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
+import { placeOf } from './place'
 import { useLookAgain } from './useLookAgain'
 
 interface SetupPageProps {
@@ -120,7 +121,7 @@ export function SetupPage({ tool, title, topic, project, tab, where, notice, chi
         {!hidden.includes(tab) && reasonToKeep(tab) === null && (
           <footer className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-(--color-border) pt-4 text-sm text-(--color-fg-muted)">
             <p>{facts.needed ? 'If you do not need issues here:' : 'If you do not want to use it:'}</p>
-            <Button size="sm" leadingIcon={<Icon name="EyeOff" size="sm" />} onClick={() => hide(tab)}>Hide this tab</Button>
+            <Button size="sm" leadingIcon={<Icon name="EyeOff" size="sm" />} onClick={event => hide(tab, event.currentTarget)}>Hide this tab</Button>
           </footer>
         )}
       </article>
@@ -217,13 +218,18 @@ export function InstallStep({ number, id, name, project, tooOld = false, childre
           ? <div className="w-full"><ToolManager targetPath={project} only={id} start={action} /></div>
           : <Install tool={tool} action={action} label={label} onOpen={() => setOpen(true)} />)}
       {/* Settings has no path for Gas City. */}
-      {id !== 'gc' && <PathLink program={id} />}
+      {id !== 'gc' && <PathLink program={id} project={project} />}
     </SetupStep>
   )
 }
 
-/** For a program that BeadSpec does not find although it is there. */
-export function PathLink({ program }: { program: string }) {
+/** For a program that BeadSpec does not find although it is there. The paths in Settings are only for this computer. */
+export function PathLink({ program, project }: { program: string; project: string | null }) {
+  const manager = useModuleSettingsStore(s => s.role) === 'manager'
+  const place = project ? placeOf(project) : null
+  if (place && place.kind !== 'local') {
+    return <SetupText className="text-xs">{`If it is installed ${place.where} already, ${manager ? 'a developer has to set it up so that BeadSpec finds it.' : 'its folder has to be on the `PATH` there for BeadSpec to find it.'}`}</SetupText>
+  }
   return <Button variant="link" className="text-xs" onClick={() => openSettingsPage('paths', program)}>It is installed, but BeadSpec does not find it</Button>
 }
 

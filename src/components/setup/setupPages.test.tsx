@@ -126,20 +126,40 @@ describe('the place of the project', () => {
 
   it.each([
     ['memory', 'ssh://build-box/srv/harbor', 'Not available for SSH projects'],
-    ['gascity', WSL, 'This project is inside WSL'],
   ])('gives no steps for %s where it cannot be used', async (view, project, title) => {
     await open({ view }, at(project))
     expect(page().querySelector('h2')!.textContent).toContain(title)
     expect(headings()).toEqual(['Why it is useful', 'Read more'])
   })
 
-  it('says why there is no command, for example for Gas City on Windows', async () => {
+  it('has the steps for Gas City inside WSL, and says what BeadSpec cannot do there', async () => {
+    await open({ view: 'gascity' }, at(WSL))
+    expect(page().textContent).toContain('BeadSpec cannot show this city yet')
+    expect(find('button', 'Install Gas City')).toBeTruthy()
+    expect(page().textContent).toContain('gc --city ~/my-city rig add /home/dev/harbor')
+  })
+
+  it.each([['changes', WSL], ['memory', WSL], ['changes', 'ssh://build-box/srv/harbor']])('has no setting for the path of a program that is elsewhere: %s in %s', async (view, project) => {
+    await open({ view }, at(project))
+    expect(() => find('button', 'It is installed, but BeadSpec does not find it')).toThrow()
+    expect(page().textContent).toContain('has to be on the PATH')
+  })
+
+  it('does not show the steps for Gas City on Windows while it looks for tools', async () => {
+    const project = 'C:\\code\\harbor'
+    await open({ view: 'gascity' }, { project, handlers: { ...at(project).handlers, inspect_tools: () => new Promise(() => {}) } })
+    expect(page().textContent).not.toContain('gc init')
+  })
+
+  it('has no steps for Gas City on Windows, where it cannot run', async () => {
     const report = noTools.inspectTools(null, false)
     const reason = 'Gas City has no Windows version. Open a project that is inside WSL to install it there.'
     const tools = report.tools.map(tool => tool.id === 'gc' ? { ...tool, plans: { ...tool.plans, install: { ...tool.plans.install, supported: false, command_preview: '', notes: [reason] } } } : tool)
-    await open({ view: 'gascity' }, { handlers: handlers({ inspect_tools: () => ({ ...report, tools }) }) })
-    expect(page().textContent).toContain(reason)
+    await open({ view: 'gascity' }, { handlers: handlers({ inspect_tools: () => ({ ...report, os: 'windows', tools }) }) })
+    expect(page().textContent).toContain('Open a project that is inside WSL.')
     expect(() => find('button', 'Install Gas City')).toThrow()
+    expect(page().textContent).not.toContain('gc init')
+    expect(headings()).toEqual(['Why it is useful', 'Read more'])
   })
 })
 
@@ -147,6 +167,41 @@ describe('other places with a missing tool', () => {
   it('explains Ruflo for the sessions in Health', async () => {
     await open({ view: 'health', healthTab: 'sessions' }, { handlers: handlers({ detect_project_capabilities: () => ({ ...NOTHING, has_beads: true }) }) })
     expect(page().querySelector('h2')!.textContent).toContain('Ruflo is not installed')
+  })
+
+  it('says that the sessions of an SSH project cannot be read, and does not try', async () => {
+    const project = 'ssh://build-box/srv/harbor'
+    const app = await open({ view: 'health', healthTab: 'sessions' }, { project, handlers: handlers({
+      connect_project: () => ({ project_path: project, project_id: 'p2', name: 'harbor', prefix: 'harbor', compatible: true, schema_message: '' }),
+      detect_project_capabilities: () => ({ ...NOTHING, has_beads: true }),
+    }) })
+    expect(page().querySelector('h2')!.textContent).toContain('Not available for SSH projects')
+    expect(app.calls.some(call => call.command === 'list_session_snapshots')).toBe(false)
+  })
+
+  it('finds Ruflo for the sessions when it looks again, and keeps the page meanwhile', async () => {
+    let installed = false
+    await open({ view: 'health', healthTab: 'sessions' }, { handlers: handlers({
+      detect_project_capabilities: () => ({ ...NOTHING, has_beads: true }),
+      list_session_snapshots: () => { if (!installed) throw 'ruflo CLI not found'; return [{ id: 's1', name: 'night-run', created_at: '2026-12-22T08:00:00Z', is_auto: false, metadata: null }] },
+    }) })
+    await click(find('button', 'Look again'))
+    expect(page().textContent).toContain('BeadSpec looked again.')
+    installed = true
+    await click(find('button', 'Look again'))
+    await settle()
+    expect(document.querySelector('article[aria-labelledby^=setup-]')).toBeNull()
+    expect(text()).toContain('night-run')
+  })
+
+  it('finds Ruflo for Memory when it looks again', async () => {
+    let installed = false
+    await open({ view: 'memory' }, { handlers: handlers({ ruflo_version_probe: () => { if (!installed) throw 'ruflo CLI not found'; return '3.0.0' } }) })
+    await click(find('button', 'Look again'))
+    expect(page().textContent).toContain('BeadSpec looked again.')
+    installed = true
+    await click(find('button', 'Look again'))
+    expect(document.querySelector('article[aria-labelledby^=setup-]')).toBeNull()
   })
 
   it('leads to the connection of a tracker', async () => {

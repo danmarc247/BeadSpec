@@ -22,7 +22,7 @@ export function useLookAgain(project: string | null) {
     setState('looking')
     const [read] = await Promise.allSettled([
       project ? readProjectAgain(project) : Promise.resolve(),
-      ...[toolsQueryKey(project), ['gitnexus-status'], ['gas-city'], ['ruflo-available']].map(queryKey => client.invalidateQueries({ queryKey })),
+      ...[toolsQueryKey(project), ['gitnexus-status'], ['gas-city'], ['ruflo-available'], ['ruflo-sessions']].map(queryKey => client.invalidateQueries({ queryKey })),
     ])
     setState(read.status === 'rejected' ? 'failed' : 'done')
   }

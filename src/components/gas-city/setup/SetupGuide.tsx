@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { GasCityList } from '../../../bindings'
 import { useActiveProject } from '../../../hooks/useProject'
+import { useToolsReport } from '../../../hooks/useTools'
 import { useModuleSettingsStore } from '../../../stores/moduleSettings'
 import { HelpLink } from '../../help/HelpLink'
 import { openSettingsPage } from '../../settings/SettingsDialog'
@@ -21,13 +22,17 @@ export function SetupGuide({ gc, unsure, more }: { gc: GasCityList['gc']; unsure
   const manager = useModuleSettingsStore(s => s.role) === 'manager'
   const place = project ? placeOf(project) : null
   const page = { tool: 'gas-city', topic: 'gas-city.what', project, tab: 'view.gascity', more } as const
-  if (place?.kind === 'wsl') {
+  const tools = useToolsReport(project).data
+  const inWsl = place?.kind === 'wsl'
+  // The report takes a moment. The address of the project can say it at once.
+  const onWindows = tools?.os === 'windows' || /^[A-Za-z]:[\\/]/.test(project ?? '')
+  if (onWindows && !gc.found) {
     return (
       <SetupPage
-        {...page} title="This project is inside WSL"
+        {...page} title="Gas City does not run on Windows"
         notice={(
-          <SetupNotice title="BeadSpec cannot show this city yet">
-            BeadSpec looks for Gas City on Windows, so it cannot find a city inside WSL yet. {manager ? 'It still works there.' : 'Use gc in a WSL terminal for now.'}
+          <SetupNotice title="It runs inside WSL">
+            Open a project that is inside WSL. This tab then shows the steps to set it up there. <HelpLink topic="beadspec.projects" text="Projects inside WSL" />
           </SetupNotice>
         )}
       />
@@ -36,11 +41,15 @@ export function SetupGuide({ gc, unsure, more }: { gc: GasCityList['gc']; unsure
   return (
     <SetupPage
       {...page}
-      title={!gc.found ? 'Gas City is not installed' : unsure ? 'No city found' : 'You have no city yet'}
+      title={inWsl ? 'Gas City inside WSL' : !gc.found ? 'Gas City is not installed' : unsure ? 'No city found' : 'You have no city yet'}
       where={place?.where ?? 'on this computer'}
-      notice={!gc.found && gc.note ? <SetupNotice title="BeadSpec looked for Gas City">{gc.note}</SetupNotice> : undefined}
+      notice={inWsl ? (
+        <SetupNotice title="BeadSpec cannot show this city yet">
+          You can set up and use Gas City inside WSL, but BeadSpec does not find a city there yet. {manager ? 'It still works there.' : 'Use gc in a WSL terminal to look at it.'}
+        </SetupNotice>
+      ) : !gc.found && gc.note ? <SetupNotice title="BeadSpec looked for Gas City">{gc.note}</SetupNotice> : undefined}
     >
-      {gc.found
+      {gc.found && !inWsl
         ? <SetupStep number={1} done title={`Gas City is installed${gc.version ? `, version ${gc.version}` : ''}`} />
         : <InstallStep number={1} id="gc" name="Gas City" project={project} />}
       <SetupStep number={2} title={<>Create a <Term id="city">city</Term>, in a folder of its own</>}>

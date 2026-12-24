@@ -13,14 +13,12 @@ export function useRufloAvailable() {
   const query = useQuery({
     queryKey: ['ruflo-available', wslProject],
     queryFn: async () => {
-      await unwrap(commands.rufloVersionProbe(wslProject))
-      return true
+      // "Not found" is an answer too. As an error, each new look would show the loading state in place of the setup page.
+      return unwrap(commands.rufloVersionProbe(wslProject)).then(() => true, () => false)
     },
     enabled: rufloEnabled && !!project,
     staleTime: Infinity,
     retry: false,
-    // The setup page uses this query too. If it checked again on opening, the view would alternate between loading and the page.
-    retryOnMount: false,
   })
   return {
     available: rufloEnabled && query.data === true,
