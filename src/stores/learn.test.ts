@@ -1,5 +1,6 @@
 import { beforeEach, expect, it } from 'vitest'
-import { finishStep, goToStep, openIntroduction, readProgress, useLearnStore } from './learn'
+import { openIntroduction, useLearnStore } from './learn'
+import { finishStep, goToStep, readProgress } from './learnProgress'
 
 beforeEach(() => useLearnStore.setState(useLearnStore.getInitialState(), true))
 

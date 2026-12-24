@@ -1,6 +1,7 @@
 import { wordingFor, type HelpAudience } from '../../lib/help'
 import { introductionsFor, type Introduction } from '../../lib/learn'
-import { openIntroduction, readProgress, useLearnStore } from '../../stores/learn'
+import { openIntroduction, useLearnStore } from '../../stores/learn'
+import { readProgress } from '../../stores/learnProgress'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { TOOL_ICONS } from './toolIcons'

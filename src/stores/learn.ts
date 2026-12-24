@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { HelpAudience } from '../lib/help'
 import { draftStorage } from '../lib/draftStorage'
-import { introduction, stepsFor, type IntroductionId } from '../lib/learn'
+import type { IntroductionId } from '../lib/learn'
 
 export type LearnPage =
   /** What each tool does and how they work together. */
@@ -42,23 +42,3 @@ export const closeLearn = () => useLearnStore.setState({ open: false })
 
 /** Only the wording on the Learn page. The role in Settings also decides which views there are. */
 export const readLearnAs = (audience: HelpAudience) => useLearnStore.setState({ audience })
-
-function update(id: IntroductionId, change: (old: IntroductionProgress) => IntroductionProgress) {
-  useLearnStore.setState(({ progress }) => {
-    const old = progress[id] ?? { step: introduction(id).steps[0].id, done: [] }
-    return { progress: { ...progress, [id]: change(old) } }
-  })
-}
-
-export const goToStep = (id: IntroductionId, step: string) => update(id, old => ({ ...old, step }))
-
-export const finishStep = (id: IntroductionId, step: string) =>
-  update(id, old => (old.done.includes(step) ? old : { ...old, done: [...old.done, step] }))
-
-/** What the progress means for one reader. Steps that no longer exist do not count. */
-export function readProgress(id: IntroductionId, progress: IntroductionProgress | undefined, audience: HelpAudience) {
-  const steps = stepsFor(introduction(id), audience)
-  const done = new Set(steps.filter(step => progress?.done.includes(step.id)).map(step => step.id))
-  const index = Math.max(0, steps.findIndex(step => step.id === progress?.step))
-  return { steps, done, index, isStarted: progress !== undefined, isFinished: done.size === steps.length }
-}
