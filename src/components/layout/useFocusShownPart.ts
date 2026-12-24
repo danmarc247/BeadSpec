@@ -15,14 +15,20 @@ export function useFocusShownPart(isNarrow: boolean, tabsAlone: boolean) {
     const [from, to] = tabsAlone ? [listRef.current, tabsRef.current] : [tabsRef.current, listRef.current]
     if (!isNarrow || !to) return
     let stop = () => {}
-    // One frame later, so that a closing dialog or menu has given the focus back.
-    const frame = requestAnimationFrame(() => {
+    const restoreFocus = () => {
       const active = document.activeElement
       if (active && active !== document.body && !from?.contains(active)) return
       if (tabsAlone) stop = focusScroller(to)
       else rowOfOpenIssue(to, lastInList.current)?.focus({ preventScroll: true })
       if (!to.contains(document.activeElement)) focusOnce(to)
-    })
+    }
+    // Back must restore the row before the next key can move the highlight.
+    if (!tabsAlone) {
+      restoreFocus()
+      return
+    }
+    // A dialog or menu that opened an issue needs a frame to give focus back.
+    const frame = requestAnimationFrame(restoreFocus)
     return () => { cancelAnimationFrame(frame); stop() }
   }, [isNarrow, tabsAlone])
 

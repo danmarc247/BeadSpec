@@ -45,8 +45,11 @@ describe('keys while a narrow window shows only the issue', () => {
   it('are about it as well after a look at the list', async () => {
     const [first, second] = rowIds()
     await click(row(first))
-    await back()
+    await act(async () => workspace().showList())
+    expect(document.activeElement).toBe(row(first))
     await press({ key: 'ArrowDown' })
+    // A pending focus restoration must not undo the first key after Back.
+    await act(async () => { await new Promise(resolve => requestAnimationFrame(resolve)) })
     expect(stores.useCurrentIssue.getState().id).toBe(second)
     expect(isAlone()).toBe(false)
 
