@@ -95,7 +95,7 @@ jobs:
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 
       - name: Test
-        run: cargo test --no-fail-fast --manifest-path src-tauri/Cargo.toml --lib --test config_security_test --test mcp --test tracker_network
+        run: cargo test --no-fail-fast --manifest-path src-tauri/Cargo.toml --lib --test config_security_test --test mcp --test tracker_network --test self_update
         timeout-minutes: 25
 
       - name: Test bindings (needs WebView2/WebKit — skip on Windows)

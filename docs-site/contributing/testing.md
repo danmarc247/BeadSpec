@@ -98,6 +98,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | Option | Values (first is the default) |
 |---|---|
 | `scenario` | `default`, `no-project`, `first-run` (opens the setup), `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `bd-missing`, `shared-server` (joined with `bd connect`), `shared-server-refused` (without a valid token), `all-closed` (every issue is finished) |
+| `update` | How BeadSpec+ itself is updated: `in-app`, `page`, `command`, `wrong-signature` |
 | `has` | What the project has: `everything`, `no-openspec`, `nothing` (a folder with Git only). Together with `tools`, `openspec`, `gitnexus`, `gascity`, `ruflo` and `tracker=unfinished` it shows each setup page, for example `has=nothing&tools=missing` for Beads |
 | `theme` | `dark`, `oled`, `light`, `cream`, `system` |
 | `density` | `default`, `compact`, `comfortable` |

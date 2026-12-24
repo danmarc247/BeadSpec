@@ -40,6 +40,12 @@ enum Run {
 
 static RUNS: LazyLock<Mutex<HashMap<PathBuf, Run>>> = LazyLock::new(Default::default);
 
+/// Whether any project is being indexed.
+pub fn is_running() -> bool {
+    let runs = RUNS.lock().unwrap_or_else(|error| error.into_inner());
+    runs.values().any(|run| matches!(run, Run::Active { .. }))
+}
+
 /// How long the active run has taken, and why the last one failed. A failure is
 /// history once the index was written again, for example from a terminal.
 pub(super) fn state_of(

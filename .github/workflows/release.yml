@@ -53,7 +53,7 @@ jobs:
             exit 1
           fi
           id=$(head -n 1 <<< "$found" | cut -d ' ' -f 1)
-          fields=(-f "tag_name=$RELEASE_TAG" -f "name=BeadSpec $RELEASE_TAG" -F draft=true -F "body=@$RUNNER_TEMP/notes.md")
+          fields=(-f "tag_name=$RELEASE_TAG" -f "name=BeadSpec+ $RELEASE_TAG" -F draft=true -F "body=@$RUNNER_TEMP/notes.md")
           if [ -n "$id" ]; then
             gh api -X PATCH "$releases/$id" "${fields[@]}" --silent
           else

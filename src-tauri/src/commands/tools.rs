@@ -30,9 +30,11 @@ pub async fn inspect_tools(
 #[tauri::command]
 pub async fn check_app_release(
     check: LatestCheck,
+    app: tauri::AppHandle,
     book: tauri::State<'_, VersionBook>,
 ) -> Result<AppRelease, String> {
-    Ok(crate::tools::release::check_app(&book, check).await)
+    let has_key = crate::self_update::has_key(&app);
+    Ok(crate::tools::release::check_app(&book, check, has_key).await)
 }
 
 /// Install, update, restore or remove one tool. Only the command that the user

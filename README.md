@@ -188,7 +188,7 @@ Error messages are explained in [Projects and environments](docs-site/guide/feat
 - OpenSpec files are read-only in SSH projects.
 - An issue is closed when someone closes it. BeadSpec+ does not check the work.
 - Agents are run by Gas City or by you, not by BeadSpec+. Their AI models are billed by the provider.
-- There is no automatic update. New versions are published on the releases page.
+- BeadSpec+ installs a new version only after you agree, and only for the Windows `.exe`, the macOS app and the AppImage. Other packages are updated with a command or from the releases page.
 
 ## Documentation
 

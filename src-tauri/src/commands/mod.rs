@@ -22,6 +22,7 @@ pub mod reviews;
 pub mod ruflo_memory;
 pub mod ruflo_sessions;
 pub mod seen;
+pub mod self_update;
 pub mod spec_review;
 pub mod store_health;
 pub mod tools;

@@ -5,6 +5,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 ## [Unreleased]
 
 ### Added
+- **BeadSpec+ updates itself** on Windows (`.exe`), macOS and as an AppImage: it downloads the new version, checks its signature, and installs it after you agree. For other packages it shows the command or the download page
 - **Chat from Slack and Discord** for Gas City: a setup in steps explains what it is good for and who can then write to the agents, and connects a city with Slack. For Discord, it shows the command to run. Off at first, in Settings > Your view
 - **Gas City packs:** the new tab Packs lists the packs of a city and those of registry.gascity.com, with search. The page of a pack shows its agents, orders, formulas and commands, and what runs on the computer and when. Works without a city and, after the first time, without a connection
 - **Packs can be added, updated, repaired and removed** in a city on this computer. Each change is first tried in a copy of the settings, then shown with the command, the changed files and what starts automatically. A change that does not work is taken back, and the last one can be undone

@@ -49,7 +49,9 @@ The macOS app has an ad-hoc signature and is not notarized. The Windows installe
 
 ## Updates
 
-Users update by hand. BeadSpec+ can look for new releases of this repository. It shows the text of the release and the name of the file for the system, and opens the release page. It does not install anything: that needs releases that are signed with a key, and a `latest.json` file.
+BeadSpec+ looks for the newest published release of this repository and shows its text. If the release has a `latest.json` file, copies from the Windows setup, the macOS app and the AppImage can install it after a click. They check the signature with the public key in `tauri.conf.json`. Without `latest.json`, and for the other packages, BeadSpec+ shows a command or opens the release page.
+
+The names of the files, the app and its identifier must stay the same, or installed copies do not find or replace the new version. [Self-update](https://github.com/danmarc247/BeadSpecPlus/blob/main/docs/developers/self-update.md) lists them, and explains how to create the key, keep it safe and what happens if it is lost.
 
 ## Jobs and the signing key
 

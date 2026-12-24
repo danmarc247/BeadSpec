@@ -20,10 +20,12 @@ pub mod needs_you;
 pub mod openspec_tasks;
 pub mod paths;
 mod process;
+pub mod product;
 pub mod progress;
 mod quick_capture;
 pub mod ruflo;
 pub mod seen;
+pub mod self_update;
 pub mod settings;
 mod ssh;
 #[cfg(all(test, unix))]
@@ -82,6 +84,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         .error_handling(tauri_specta::ErrorHandlingMode::Result)
         .typ::<follow::FocusRequest>()
         .typ::<actions::catalogue::ActionInfo>()
+        .typ::<commands::self_update::AppUpdateProgress>()
         .constant("QUIET_MINUTES", progress::QUIET_MINUTES)
         .constant("ADDED_LATER_MINUTES", progress::ADDED_LATER_MINUTES)
         .constant("DUE_SOON_DAYS", progress::DUE_SOON_DAYS)
@@ -252,6 +255,10 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::tools::check_app_release,
         commands::tools::run_tool_action,
         commands::tools::cancel_tool_action,
+        commands::self_update::download_app_update,
+        commands::self_update::cancel_app_update,
+        commands::self_update::list_running_work,
+        commands::self_update::install_app_update,
         commands::agent_env::find_agent_apps,
         commands::agent_env::get_github_repository,
         commands::agent_env::open_in_agent_app,
@@ -273,6 +280,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        // The window gets no permission for its commands. It uses `commands::self_update`.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(
@@ -291,6 +300,7 @@ pub fn run() {
         .manage(follow::window::Follow::default())
         .manage(commands::needs_you::ReplyCache::default())
         .manage(Arc::new(seen::plans::TextCache::default()))
+        .manage(self_update::SelfUpdate::default())
         .setup(move |app| {
             builder.mount_events(app)?;
             let data_dir = app.path().app_data_dir().ok();
@@ -376,14 +386,25 @@ pub fn run() {
         .run(move |app, event| {
             main_window::on_event(app, &event);
             if let tauri::RunEvent::Exit = event {
-                let registry = registry.clone();
-                tauri::async_runtime::block_on(async move {
-                    follow::window::stop(app).await;
-                    crate::tools::exec::stop_running().await;
-                    registry.stop_all().await;
-                });
+                tauri::async_runtime::block_on(stop_programs(app));
             }
         });
+}
+
+/// Ends what BeadSpec+ started.
+async fn stop_programs(app: &tauri::AppHandle) {
+    follow::window::stop(app).await;
+    crate::tools::exec::stop_running().await;
+    let registry = app.state::<Arc<db::pool::ProjectRegistry>>();
+    registry.stop_all().await;
+}
+
+/// For the installer on Windows, which ends the app without `RunEvent::Exit`.
+pub(crate) async fn prepare_exit(app: &tauri::AppHandle) {
+    use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+    app.save_window_state(StateFlags::all()).ok();
+    stop_programs(app).await;
+    app.cleanup_before_exit();
 }
 
 #[cfg(test)]

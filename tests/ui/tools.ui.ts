@@ -147,14 +147,58 @@ test('the automatic check is off at first, then counts and lists new versions wi
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Tools & Updates' })).toBeVisible()
 })
 
-test('a new version of BeadSpec+ shows its changes and the file for this computer', async ({ page, openDemo }) => {
-  await openDemo()
+const findNewVersion = async (page: Page) => {
   const dialog = await openTools(page)
   await dialog.getByRole('button', { name: 'Check for updates' }).click()
   const card = dialog.getByTestId('app-release')
   await expect(card).toContainText('0.5.0 is available')
-  await expect(card).toContainText('BeadSpec_0.5.0_aarch64.dmg')
+  return card
+}
+
+test('a new version of BeadSpec+ is downloaded and installed only after two clicks', async ({ page, openDemo }) => {
+  await openDemo()
+  const card = await findNewVersion(page)
   await card.getByRole('button', { name: 'What is new' }).click()
   await expect(card.getByRole('listitem').first()).toContainText('several tools one after another')
+  await expect(card.getByRole('progressbar')).toHaveCount(0)
+
+  // By keyboard, and cancelled once.
+  await card.getByRole('button', { name: 'Download 0.5.0' }).press('Enter')
+  await expect(card.getByRole('progressbar', { name: 'Downloading BeadSpec+' })).toBeVisible()
+  await expect(card.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await card.getByRole('button', { name: 'Download 0.5.0' }).click()
+  await expect(card).toContainText('its signature is correct', { timeout: 15_000 })
+  await card.getByRole('button', { name: 'Install and restart' }).click()
+  await expect(card.getByRole('alert')).toContainText('Nothing is installed')
+})
+
+test('a new version of BeadSpec+ waits for a text that is not saved', async ({ page, openDemo }) => {
+  await openDemo()
+  await page.evaluate(() => localStorage.setItem('beadspec-quick-capture', JSON.stringify({ state: { title: 'Buy rope' }, version: 0 })))
+  const card = await findNewVersion(page)
+  await card.getByRole('button', { name: 'Download 0.5.0' }).click()
+  const install = card.getByRole('button', { name: 'Install and restart' })
+  await expect(card.getByRole('list', { name: 'Unsaved texts' })).toContainText('Buy rope', { timeout: 15_000 })
+  await expect(install).toBeDisabled()
+  await page.evaluate(() => localStorage.removeItem('beadspec-quick-capture'))
+  await expect(install).toBeEnabled()
+})
+
+test('a wrong signature is named, and the download page is offered', async ({ page, openDemo }) => {
+  await openDemo({ update: 'wrong-signature' })
+  const card = await findNewVersion(page)
+  await card.getByRole('button', { name: 'Download 0.5.0' }).click()
+  await expect(card.getByRole('alert')).toContainText('The signature does not match', { timeout: 15_000 })
+  await expect(card.getByRole('button', { name: 'Open the download page' })).toBeVisible()
+  await expect(card.getByRole('button', { name: 'Install and restart' })).toHaveCount(0)
+})
+
+test('a copy that BeadSpec+ cannot replace gets a command or the download page', async ({ page, openDemo }) => {
+  await openDemo({ update: 'command' })
+  await expect(await findNewVersion(page)).toContainText('brew upgrade --cask beadspec')
+  await openDemo({ update: 'page' })
+  const card = await findNewVersion(page)
+  await expect(card).toContainText('BeadSpec_0.5.0_aarch64.dmg')
   await expect(card.getByRole('button', { name: 'Open the download page' })).toBeVisible()
 })

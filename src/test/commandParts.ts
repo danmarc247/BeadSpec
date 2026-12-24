@@ -21,7 +21,7 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
     'bdFormulaList', 'getDoltHistoryForIssue', 'listRecentEvents', 'getNeedsYou', 'listWaitingWork',
     'listReplies', 'answerQuestion', 'closeQuestion', 'sendComment', 'getProgressOverview', 'getEpicReadySnapshot',
     'claimTask', 'getShortcutStatus', 'registerQuickCaptureShortcut', 'validateBinaryPath', 'inspectCodingAgents',
-    'previewCodingAgentChange', 'applyCodingAgentChange', 'inspectTools', 'checkAppRelease', 'runToolAction',
+    'previewCodingAgentChange', 'applyCodingAgentChange', 'inspectTools', 'checkAppRelease', 'downloadAppUpdate', 'cancelAppUpdate', 'listRunningWork', 'installAppUpdate', 'runToolAction',
     'cancelToolAction', 'getUnseenIssues', 'markSeen', 'markAllSeen', 'undoMarkAllSeen', 'noteVisit',
     'runAction', 'undoAction', 'listUndo', 'readFormula', 'previewFormula', 'startFormula', 'findEditors',
     'openInEditor',
