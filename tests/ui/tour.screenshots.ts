@@ -315,6 +315,15 @@ const VIEWS: Stop[] = [
     },
   },
   {
+    name: 'health-formula-poured',
+    prepare: async page => {
+      await openHealthTab(page, 'Formulas')
+      await page.getByRole('button', { name: 'Pour' }).first().click()
+      await dialog(page).getByRole('button', { name: 'Pour' }).click()
+      await expect(page.getByRole('button', { name: 'harbor-n1' })).toBeVisible()
+    },
+  },
+  {
     name: 'health-session',
     prepare: async page => {
       await openHealthTab(page, 'Sessions')

@@ -8,7 +8,7 @@ import { useGitViews } from '../../stores/moduleSettings'
 import { visibleText } from '../../lib/visibleText'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
 import { openSettingsPage } from '../settings/SettingsDialog'
-import { renderWithChips } from '../shared/issueChips'
+import { TextWithIssues } from '../shared/TextWithIssues'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon, type IconName } from '../ui/Icon'
@@ -132,7 +132,7 @@ function CheckRow({ id, title, command, answer }: { id: CheckId; title: string; 
         <h3 className="text-sm font-medium text-(--color-fg)">{title}</h3>
         <p className="mt-0.5 text-sm text-pretty text-(--color-fg-muted)">{reading?.text ?? 'Checking…'}</p>
         {reading && reading.findings.length > 0 && <Findings findings={reading.findings} />}
-        {answer && <RawOutput label={`What ${command} answered`}>{answer.text.trim() ? renderWithChips(visibleText(answer.text.trim())) : 'Nothing'}</RawOutput>}
+        {answer && <RawOutput label={`What ${command} answered`}><TextWithIssues>{visibleText(answer.text.trim()) || 'Nothing'}</TextWithIssues></RawOutput>}
       </div>
     </li>
   )

@@ -20,7 +20,7 @@ The last two are left out when **Git & PR / Code views** is off in Settings.
 
 A blue mark is a suggestion and does not mean an error. Red means a problem, or a check that could not run. A grey question mark means that `bd` gave no clear answer. `bd doctor` does this for projects that keep their database in their own folder.
 
-**What bd … answered** under each check shows the original output.
+**What bd … answered** under each check shows the original output. The IDs of issues of this project are links in it.
 
 **Beads connection**, below the checks, says how fast changes by others show up, and can turn on live updates for the project.
 
@@ -42,6 +42,6 @@ The Formulas tab lists the `bd` workflow formulas available for the connected pr
 3. Confirm in the dialog that appears
 4. Output from `bd mol pour <name>` is shown inline after execution
 
-If the pour fails, the error output is shown in red. If it succeeds, the project has the issues that the formula created.
+If the pour fails, the error output is shown in red. If it succeeds, the project has the issues that the formula created, and their IDs in the output are links to them.
 
 Click **Refresh** to reload the list after formulas were added elsewhere.

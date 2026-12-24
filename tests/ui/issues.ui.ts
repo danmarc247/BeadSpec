@@ -1,4 +1,4 @@
-import { ISSUE, expect, issueRow, openView, test, workspaceTabs } from './demo'
+import { ISSUE, expect, issueRow, openTab, openView, test, workspaceTabs } from './demo'
 
 test('Ready lists only what can start, and its links open issues with a way back', async ({ page, openDemo }) => {
   await openDemo()
@@ -19,6 +19,17 @@ test('a question opens its issue from a view without tabs', async ({ page, openD
   await openDemo()
   await openView(page, 'Needs you')
   await page.getByRole('button', { name: 'Open issue' }).click()
+  await expect(workspaceTabs(page)).toHaveCount(1)
+})
+
+test('the output of a poured formula leads to the new issue', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'Health')
+  await openTab(page, 'Formulas')
+  await page.locator('[data-formula=incident-review]').getByRole('button', { name: 'Pour' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Pour' }).click()
+  await page.locator('pre').getByRole('button', { name: /^harbor-/ }).click()
+  await expect(page.getByRole('heading', { name: 'incident-review' })).toBeVisible()
   await expect(workspaceTabs(page)).toHaveCount(1)
 })
 

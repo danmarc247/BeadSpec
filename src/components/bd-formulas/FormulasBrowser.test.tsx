@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useProjectStore } from '../../hooks/useProject'
 import { useViewFilterStore } from '../../stores/viewFilterStore'
@@ -9,7 +10,7 @@ import { FormulasBrowser } from './FormulasBrowser'
 
 async function open(formulas: unknown[]) {
   mockBackend({ handlers: { bd_formula_list: () => JSON.stringify(formulas) } })
-  await render(<FormulasBrowser />)
+  await render(<QueryClientProvider client={new QueryClient()}><FormulasBrowser /></QueryClientProvider>)
   await wait()
 }
 const listed = () => [...document.querySelectorAll('[data-formula]')].map(card => card.getAttribute('data-formula'))
@@ -53,7 +54,7 @@ describe('FormulasBrowser', () => {
   it('never shows the formulas of the previous project', async () => {
     const answers: Record<string, (value: string) => void> = {}
     mockBackend({ handlers: { bd_formula_list: ({ projectId }) => new Promise(resolve => { answers[String(projectId)] = resolve }) } })
-    await render(<FormulasBrowser />)
+    await render(<QueryClientProvider client={new QueryClient()}><FormulasBrowser /></QueryClientProvider>)
     await act(async () => useProjectStore.setState({ activeProject: '/projects/tidepool' }))
     await wait()
     await act(async () => {

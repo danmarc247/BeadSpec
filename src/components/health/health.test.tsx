@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { click, closeApp, find, renderApp, settle, text, type Handlers } from '../../test/app'
+import { HARBOR, click, closeApp, find, renderApp, settle, text, type Handlers } from '../../test/app'
 
 afterEach(closeApp)
 
@@ -17,6 +17,32 @@ const open = async (handlers: Handlers = {}, healthTab?: string) => {
   return app
 }
 const check = (title: string) => [...document.querySelectorAll<HTMLElement>('[data-check]')].find(row => row.querySelector('h3')!.textContent === title)!
+
+/** Issues of the project the answers below talk about. */
+const issues = (...ids: string[]) => ids.map((id, index) => ({ ...HARBOR.tasks[0], id, title: `Issue ${index}` }))
+const links = (from: ParentNode) => [...from.querySelectorAll('pre button')].map(link => link.textContent)
+
+describe('issue ids in the answer of a program', () => {
+  it('lead to the issue itself, also with a lower-case prefix, for a child and in brackets', async () => {
+    const app = await open({
+      list_tasks: () => ({ tasks: issues('harbor-w01', 'harbor-9k2', 'harbor-9k2.2', 'APP-7', 'gc.rig_1-x2'), total_count: 5, revision: 1 }),
+      bd_preflight: () => 'harbor-w01, (harbor-9k2.2) and harbor-9k2. Also "APP-7" and gc.rig_1-x2',
+    })
+    const answer = check('Before a pull request')
+    expect(links(answer)).toEqual(['harbor-w01', 'harbor-9k2.2', 'harbor-9k2', 'APP-7', 'gc.rig_1-x2'])
+    expect(answer.querySelector('pre')!.textContent).toBe('harbor-w01, (harbor-9k2.2) and harbor-9k2. Also "APP-7" and gc.rig_1-x2')
+    await click(find('pre button', 'harbor-9k2.2', answer))
+    expect(app.activeTab()).toBe('harbor-9k2.2')
+  })
+
+  it('are no link when the project has no such issue', async () => {
+    await open({
+      list_tasks: () => ({ tasks: issues('harbor-9k2'), total_count: 1, revision: 1 }),
+      bd_preflight: () => 'UTF-8, read-only, harbor-master, harbor-9k2.7, harbor-9k22 and harbor-9k2.json',
+    })
+    expect(links(check('Before a pull request'))).toEqual([])
+  })
+})
 
 describe('the checks', () => {
   it('say in words what they found, and keep the raw answer on demand', async () => {
@@ -100,5 +126,26 @@ describe('a session', () => {
     const raw = panel.querySelector('details')!
     expect(raw.open).toBe(false)
     expect(raw.textContent).toContain('"tasks": 4')
+  })
+})
+
+describe('pouring a formula', () => {
+  it('links the issues it made as soon as they are in the list', async () => {
+    let poured = false
+    const app = await open({
+      list_tasks: () => {
+        const tasks = issues('harbor-w01', ...poured ? ['harbor-mol-pb6'] : [])
+        return { tasks, total_count: tasks.length, revision: poured ? 2 : 1 }
+      },
+      bd_formula_list: () => JSON.stringify([{ name: 'release', type: 'workflow', steps: 2, vars: 0 }]),
+      // Recorded from bd 1.4.1.
+      bd_formula_pour: () => { poured = true; return '✓ Poured mol: created 3 issues\n  Root issue: harbor-mol-pb6\n  Phase: liquid (persistent in the issue database)\n' },
+    }, 'formulas')
+    await click(find('button', 'Pour'))
+    await click(find('[role=dialog] button', 'Pour'))
+    await settle(5)
+    expect(text()).toContain('Pour succeeded')
+    await click(find('pre button', 'harbor-mol-pb6'))
+    expect(app.activeTab()).toBe('harbor-mol-pb6')
   })
 })

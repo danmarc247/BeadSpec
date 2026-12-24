@@ -4,6 +4,9 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+- Issue IDs in the output of a check or a formula are links for every ID prefix, and the ID of a child issue opens the child instead of its parent. Words such as `UTF-8` are no longer links
+
 ## [0.4.2] - 2026-12-24
 
 ### Added

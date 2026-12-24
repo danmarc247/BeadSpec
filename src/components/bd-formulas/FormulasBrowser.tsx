@@ -1,11 +1,13 @@
 import { useState, useCallback, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import type { CommandOutput } from '../../bindings'
+import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { useActiveProject } from '../../hooks/useProject'
 import { useViewFilters } from '../../hooks/useViewFilters'
 import { NoMatches } from '../filters/NoMatches'
 import { ViewFilterBar } from '../filters/ViewFilterBar'
-import { renderWithChips } from '../shared/issueChips'
+import { TextWithIssues } from '../shared/TextWithIssues'
 import { formulaFacts, formulaFilters } from './formulaFilters'
 import { parseFormulaList } from './types'
 import type { Formula } from './types'
@@ -78,7 +80,7 @@ function FormulaCard({ formula, isPouring, pourResult, onPour }: FormulaCardProp
             </div>
           )}
           <pre className="text-xs text-(--color-fg-muted) whitespace-pre-wrap font-mono leading-5 max-h-48 overflow-y-auto">
-            {renderWithChips(combinedOutput)}
+            <TextWithIssues>{combinedOutput}</TextWithIssues>
           </pre>
         </div>
       )}
@@ -102,6 +104,7 @@ export function FormulasBrowser() {
 }
 
 function ProjectFormulas({ project }: { project: string }) {
+  const queryClient = useQueryClient()
   const [formulas, setFormulas] = useState<Formula[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [rawErrorOutput, setRawErrorOutput] = useState<string | null>(null)
@@ -160,6 +163,7 @@ function ProjectFormulas({ project }: { project: string }) {
       const stdout = await unwrap(commands.bdFormulaPour(project, name))
       const output: CommandOutput = { stdout, stderr: '', exit_code: 0 }
       setPourResult({ output, formulaName: name })
+      void invalidateProjectData(queryClient, project)
     } catch (err) {
       const msg = typeof err === 'string' ? err : 'Unknown error'
       setPourResult({
@@ -169,7 +173,7 @@ function ProjectFormulas({ project }: { project: string }) {
     }
 
     setIsPouring(false)
-  }, [project, pendingPour])
+  }, [project, pendingPour, queryClient])
 
   const handlePourCancel = useCallback(() => {
     setPendingPour(null)
