@@ -9,7 +9,7 @@ Defines how the BeadSpec resolves which port a server-mode project's Dolt SQL se
 ## Requirements
 
 ### Requirement: Server-Mode Port Resolution
-The system SHALL resolve the Dolt SQL port for a server-mode project via a defined lookup sequence before attempting any connection. The lookup order is: (1) contents of `.beads/dolt-server.port` (written fresh by `bd` on every start), (2) contents of `.beads/port` (legacy), (3) `dolt_port` field in `.beads/metadata.json` (static fallback, may be stale). If none of these sources yields a valid port, the connection SHALL be aborted with a `port_not_configured` error. The fallback to port 3306 SHALL NOT exist.
+For server-mode projects the system SHALL resolve the Dolt SQL port before connecting. It SHALL use the first valid port in this order: `.beads/dolt-server.port` (rewritten by `bd` on each start), legacy `.beads/port`, then `dolt_port` in `.beads/metadata.json` (possibly stale). If none is valid, it SHALL abort with `port_not_configured` and SHALL NOT default to port 3306.
 
 #### Scenario: Port found in dolt-server.port (primary)
 - **WHEN** the user switches to a server-mode project

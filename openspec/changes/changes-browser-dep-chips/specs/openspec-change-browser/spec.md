@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Inter-change dependency chips on change cards
-Each `ChangeCard` SHALL surface the OpenSpec changes it is blocked by and the OpenSpec changes it is blocking, derived from epic-level Beads dependencies between the changes' associated epics. The card SHALL fetch this data only when the change already has an imported epic (i.e. `ChangeBeadsProgress.epic_id` is non-null), via a Tauri command `get_change_dependencies(project_path, change_slug)`. Only direct (one-hop) dependencies SHALL be shown; transitive traversal is out of scope. Only epics carrying an `openspec:<slug>` label SHALL be considered — dependencies to non-OpenSpec epics SHALL be filtered out by the backend. A change SHALL NOT appear as its own upstream or downstream link.
+Each `ChangeCard` SHALL show the changes that block it and those it blocks. Only cards with an imported epic (non-null `ChangeBeadsProgress.epic_id`) SHALL call `get_change_dependencies(project_path, change_slug)` via Tauri. The backend SHALL return only direct Beads dependencies between the change's epic and other epics labelled `openspec:<slug>`, excluding self-links in both directions.
 
 #### Scenario: Change is blocked by another change's epic
 - **WHEN** change A's epic has a Beads dependency on change B's epic (i.e. `bd dep add EPIC-A EPIC-B`, meaning A is blocked by B)

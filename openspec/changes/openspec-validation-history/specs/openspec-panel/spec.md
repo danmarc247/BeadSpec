@@ -1,13 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: openspec validate status
-The OpenSpec panel SHALL show the last-known `openspec validate` result for the change with
-a timestamp. A "Re-validate" button SHALL trigger `run_openspec_validate` and update the
-result in place. The validate call is on-demand only, not automatic. Each invocation of
-`run_openspec_validate` initiated from the OpenSpec panel SHALL additionally be persisted as a
-Ruflo memory history entry via `record_openspec_validation`, including both successful and
-failing outcomes. A recording failure SHALL NOT block, alter, or surface an error in the
-in-place validate-result display.
+The OpenSpec panel SHALL show the last `openspec validate` result and timestamp. Validation SHALL run only on demand. "Re-validate" SHALL call `run_openspec_validate` and update the result in place. The panel SHALL record each success or failure in Ruflo memory via `record_openspec_validation`. Recording failures SHALL NOT block or alter the displayed result or show an error there.
 
 #### Scenario: Validate result shown
 - **WHEN** the user clicks "Re-validate" in the OpenSpec panel
@@ -30,14 +24,7 @@ in-place validate-result display.
 ## ADDED Requirements
 
 ### Requirement: Validation history sub-section
-The OpenSpec panel SHALL render a collapsible "Validation history" sub-section directly
-below the validate section. The sub-section SHALL list up to the most recent 5 persisted
-`record_openspec_validation` entries for the current change, sorted newest-first. Each row
-SHALL display a short timestamp, a pass/fail badge, and a one-line summary (`Valid` for
-passes; the first error line for failures). Clicking a row SHALL expand it inline to show the
-full error list for failures. The sub-section SHALL be gated behind `ruflo_version_probe`:
-when the probe rejects, no history queries SHALL be issued and a short muted message SHALL be
-shown in place of the list.
+Directly below validation, the OpenSpec panel SHALL show collapsible "Validation history" with up to five latest `record_openspec_validation` entries for this change, newest first. Each row SHALL show a short timestamp, pass/fail badge and one line (`Valid` or the first error). Clicking a row SHALL expand it inline, showing all errors for failures. If `ruflo_version_probe` rejects, the panel SHALL skip history queries and replace the list with a short muted message.
 
 #### Scenario: History populated with recent validations
 - **WHEN** the user opens a change's OpenSpec panel and the change has 3 prior recorded

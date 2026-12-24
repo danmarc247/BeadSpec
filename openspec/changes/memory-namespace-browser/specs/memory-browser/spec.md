@@ -23,7 +23,7 @@ The system SHALL provide a top-level "Memory" view that lets the user browse, se
 - **THEN** the active view SHALL automatically switch to "All"
 
 ### Requirement: Namespace tree built from pipe-delimited keys
-The Memory view SHALL render a collapsible namespace tree in its left rail, derived by parsing each entry's pipe-delimited key into facets and grouping by the canonical hierarchy `branch:<b>` → `worktree:<w>` → `repo:<r>` → `openspec:<change>` → `issue:<id>` → `type:<t>`. Missing levels SHALL be skipped (a key without `openspec:` attaches directly under its `repo:` node). Each node SHALL display a count of entries beneath it. Entries with no parseable facets SHALL be bucketed under a synthetic root node labelled "(unparsed)".
+The Memory view SHALL show a collapsible tree in the left rail. It SHALL group pipe-delimited key facets by `branch:<b>` → `worktree:<w>` → `repo:<r>` → `openspec:<change>` → `issue:<id>` → `type:<t>`, skipping missing levels. Each node SHALL show the count of entries beneath it. Entries without parseable facets SHALL appear under a synthetic root labelled "(unparsed)".
 
 #### Scenario: Canonical key produces nested nodes
 - **WHEN** an entry has key `branch:feat/x|worktree:bs|repo:BeadSpec|openspec:memory-namespace-browser|issue:BEADSPEC-xqf|type:trajectory|ts:1700000000`

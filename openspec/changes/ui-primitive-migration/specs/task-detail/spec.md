@@ -15,6 +15,14 @@ The task detail panel SHALL conditionally render the OpenSpec panel section and 
 - **WHEN** a tab trigger in the task detail panel has focus
 - **THEN** ArrowLeft/ArrowRight moves focus to adjacent tabs (Radix Tabs behavior)
 
+#### Scenario: Ruflo memory panel absent when Ruflo disabled
+- **WHEN** Ruflo is disabled in Settings
+- **THEN** the Ruflo memory panel section does not appear in the task detail panel
+
+#### Scenario: Ruflo memory panel present when Ruflo enabled
+- **WHEN** Ruflo is enabled in Settings and ruflo is on PATH
+- **THEN** the Ruflo memory panel section appears in the task detail panel in its normal position
+
 ### Requirement: Task picker modal uses Dialog primitive
 The task picker modal (for selecting blockers/dependencies) SHALL use `<Dialog>` from `src/components/ui/Dialog.tsx`, providing focus trapping, Esc-to-close, and backdrop-click-to-close.
 

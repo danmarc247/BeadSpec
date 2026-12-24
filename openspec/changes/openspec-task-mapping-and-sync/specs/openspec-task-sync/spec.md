@@ -31,7 +31,7 @@ Code paths that resolve a Beads issue's task number from an `openspec:<slug>` ch
 - **THEN** the `- [ ] 1.1 ...` line in `tasks.md` is flipped to `- [x] 1.1 ...` regardless of that issue's title text
 
 ### Requirement: Per-change task mapping query
-The backend SHALL expose a Tauri command `get_change_task_mapping(project_path, change_slug) -> ChangeTaskMapping` that returns, in `tasks.md` order, every numbered task in the change together with its bound Beads issue ID (or `None`), the issue's status, the task description, and the markdown checkbox state. The response SHALL also include a boolean `has_legacy_orphans` that is `true` when **any** non-epic child issue carrying the `openspec:<slug>` label resolves to `None` via the precedence in the previous requirement.
+The Tauri command `get_change_task_mapping(project_path, change_slug) -> ChangeTaskMapping` SHALL return all numbered tasks in `tasks.md` order with description, checkbox state, bound Beads issue ID (or `None`) and issue status. The boolean `has_legacy_orphans` SHALL be true if any non-epic child issue labelled `openspec:<slug>` resolves to `None` under the preceding precedence rules.
 
 #### Scenario: Mapping for a well-formed import
 - **WHEN** a change has three numbered tasks (1.1, 1.2, 2.1) and three children labelled `task:1.1`, `task:1.2`, `task:2.1`
@@ -50,7 +50,7 @@ The backend SHALL expose a Tauri command `get_change_task_mapping(project_path, 
 - **THEN** the response preserves the file order, not numerical sort order
 
 ### Requirement: Forward-only sync action for missing tasks
-The backend SHALL expose a Tauri command `sync_missing_beads_tasks(project_path, change_slug, epic_id) -> SyncMissingResult` that creates one Beads child issue for every numbered task in `tasks.md` whose mapping is currently unbound. Each new issue SHALL be created via the `bd` CLI (not direct SQL), titled `N.M <description>`, tagged `openspec:<slug>`, `task:N.M`, and the three context labels, and linked to `epic_id` via `bd dep add`. The command SHALL refuse with a clearly-typed error when the change's `has_legacy_orphans` is `true`, creating nothing.
+The Tauri command `sync_missing_beads_tasks(project_path, change_slug, epic_id) -> SyncMissingResult` SHALL use the `bd` CLI to create one child per unbound numbered task in `tasks.md`. It SHALL title each `N.M <description>`, apply `openspec:<slug>`, `task:N.M` and all three context labels, and link it to `epic_id` via `bd dep add`. If `has_legacy_orphans` is true, it SHALL return a typed error and create nothing.
 
 #### Scenario: Creates only unbound tasks
 - **WHEN** the change has four numbered tasks of which two are already bound

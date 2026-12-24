@@ -50,7 +50,14 @@ The panel SHALL extract candidate symbol names from the issue's diff string (`Gi
 
 ### Requirement: Impact analysis IPC contract
 
-A new Tauri command `run_gitnexus_impact(project_path, symbol)` SHALL shell out to `npx gitnexus impact --target <symbol> --json` from `project_path` with a 15-second timeout and return a `GitnexusImpactReport` containing: `symbol` (string), `risk` (`Low | Medium | High | Critical | Unknown`), `upstream_by_process` (list of `{ process: string, callers: [{ name, location }] }`), `downstream` (flat `[{ name, location }]` list), `affected_processes` (list of process slugs), and `index_status` (`Fresh | Stale | Unknown`). On any error the command SHALL return a descriptive error string classifiable as `MissingCli | NoIndex | SymbolNotFound | Timeout | Other`.
+The Tauri command `run_gitnexus_impact(project_path, symbol)` SHALL run `npx gitnexus impact --target <symbol> --json` from `project_path` with a 15-second timeout and return a `GitnexusImpactReport`. On failure it SHALL return a descriptive error string classifiable as `MissingCli | NoIndex | SymbolNotFound | Timeout | Other`.
+
+#### Scenario: Successful report includes the symbol, risk, and affected code
+
+- **WHEN** impact analysis succeeds
+- **THEN** the report SHALL contain `symbol` (string), `risk` (`Low | Medium | High | Critical | Unknown`), and `index_status` (`Fresh | Stale | Unknown`)
+- **AND** `upstream_by_process` SHALL list `{ process: string, callers: [{ name, location }] }` entries
+- **AND** `downstream` SHALL be a flat list of `{ name, location }` entries and `affected_processes` SHALL list process slugs
 
 #### Scenario: Successful impact call returns full report
 

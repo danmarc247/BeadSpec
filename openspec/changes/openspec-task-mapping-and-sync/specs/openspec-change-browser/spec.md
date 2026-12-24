@@ -35,7 +35,7 @@ When expanded, the disclosure SHALL render a row per numbered task from `tasks.m
 - **THEN** the panel's row order matches the file order
 
 ### Requirement: Sync-missing affordance on the mapping panel
-When the expanded panel reports `has_legacy_orphans = false` and at least one task is unbound, the panel SHALL render a `Sync N missing tasks` button (where N is the count of unbound tasks). Clicking it SHALL invoke `sync_missing_beads_tasks` and, on success, invalidate the task cache and refetch the mapping. When `has_legacy_orphans = true` the button SHALL NOT render; instead the panel SHALL render a muted message indicating an older-style import was detected and sync is disabled. When every task is bound the panel SHALL render neither the button nor the message.
+For N unbound tasks, the expanded panel SHALL show `Sync N missing tasks` when `has_legacy_orphans` is false. Clicking it SHALL invoke `sync_missing_beads_tasks` and, on success, invalidate the task cache and refetch the mapping. If legacy orphans exist, a muted message SHALL replace the button and explain that an older import disables sync. When every task is bound, the panel SHALL omit both.
 
 #### Scenario: Sync button appears when forward gap exists
 - **WHEN** a change has new-style imports plus 2 tasks added to `tasks.md` after import

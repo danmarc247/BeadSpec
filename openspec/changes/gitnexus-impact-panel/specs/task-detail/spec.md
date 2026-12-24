@@ -2,7 +2,7 @@
 
 ### Requirement: Detail Panel is Controlled by Workspace Tab
 
-The system SHALL render `TaskDetailPanel` with a fixed set of inner sub-tabs: `details`, `dependencies`, `activity`, and `impact`. Each `TaskDetailPanel` SHALL remember its active inner sub-tab keyed by `${paneId}:${taskId}` in `useWorkspaceStore.innerSubTab`. The valid `TabId` union is `"details" | "dependencies" | "activity" | "impact"`.
+Each workspace tab SHALL pass its taskId to an independent, controlled `TaskDetailPanel`. The system SHALL render `TaskDetailPanel` with a fixed set of inner sub-tabs: `details`, `dependencies`, `activity`, and `impact`. Each `TaskDetailPanel` SHALL remember its active inner sub-tab keyed by `${paneId}:${taskId}` in `useWorkspaceStore.innerSubTab`. The valid `TabId` union is `"details" | "dependencies" | "activity" | "impact"`.
 
 #### Scenario: Impact tab is present in every task's tab row
 
@@ -25,3 +25,22 @@ The system SHALL render `TaskDetailPanel` with a fixed set of inner sub-tabs: `d
 - **WHEN** the user switches to a different workspace tab and switches back
 - **THEN** the `Impact` tab SHALL remain selected
 - **AND** the `ImpactPanel` SHALL render its initial empty state (no cached result from the previous mount)
+
+#### Scenario: Multiple tabs show different tasks simultaneously
+- **GIVEN** the user has two pinned tabs (Task A and Task B) in the same pane
+- **WHEN** the user switches between the tabs
+- **THEN** each `TaskDetailPanel` SHALL render its own task data
+- **AND** edits made to Task A SHALL NOT affect the rendering of Task B
+
+#### Scenario: Inner sub-tab is remembered per workspace tab
+- **GIVEN** the user has Task A and Task B open in the same pane
+- **AND** Task A's inner sub-tab is set to "Activity"
+- **AND** Task B's inner sub-tab is set to "Dependencies"
+- **WHEN** the user switches between the tabs
+- **THEN** Task A SHALL show the Activity sub-tab and Task B SHALL show the Dependencies sub-tab
+- **AND** the inner sub-tab state SHALL persist across reloads as part of the workspace
+
+#### Scenario: Detail panel cleans up on tab close
+- **WHEN** a workspace tab is closed
+- **THEN** the corresponding `TaskDetailPanel` instance SHALL unmount
+- **AND** its inner sub-tab state SHALL be discarded

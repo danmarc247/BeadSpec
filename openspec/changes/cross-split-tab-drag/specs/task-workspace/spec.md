@@ -15,7 +15,7 @@ The system SHALL allow tabs within a single pane to be reordered by drag and dro
 - **THEN** the drop SHALL execute the corresponding cross-pane move or edge-split action
 - **AND** the tab SHALL NOT remain in the source pane
 
-#### Scenario: User drags a tab to an invalid target
+#### Scenario: User drags a tab outside the source pane
 - **WHEN** the user drags a tab and releases it outside any pane's tab bar and outside all edge zones
 - **THEN** the drop SHALL be cancelled
 - **AND** the dragged tab SHALL remain at its original position in the source pane

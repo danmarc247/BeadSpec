@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Ruflo memory panel in task detail
-The task detail pane SHALL include a collapsible "Related memories" section that, when expanded, renders a 2-segment sub-tab control (Search / Trajectory). The sub-tab defaults to **Search**. The section SHALL only be rendered when **both** the Ruflo feature flag is enabled **and** `ruflo` is found on PATH. The **Search** sub-tab SHALL preserve all existing behavior: lazy free-form query using the task title and non-system labels, expand-in-place results, and exclusion of `session`/`default` namespaces. The **Trajectory** sub-tab is defined in the Added Requirements below. Sub-tab state SHALL reset to `search` whenever the active task changes.
+The task detail pane SHALL show a collapsible "Related memories" section only when Ruflo is enabled and `ruflo` is on PATH. The expanded section SHALL offer Search and Trajectory, defaulting to Search on each task change. Search SHALL query the task title and non-system labels on first expansion, exclude the `session` and `default` namespaces, and expand results in place.
 
 #### Scenario: Sub-tab control appears when expanded
 - **WHEN** the user clicks to expand "Related memories" in the task detail pane
@@ -23,14 +23,31 @@ The task detail pane SHALL include a collapsible "Related memories" section that
 - **THEN** the Trajectory IPC call fires on that first click, not before
 - **AND** returning to Search reuses the already-loaded Search results without re-fetching
 
-#### Scenario: Ruflo disabled or not on PATH — panel hidden
-- **WHEN** Ruflo is disabled in Settings or `ruflo` is not found on PATH
-- **THEN** the entire "Related memories" section is not rendered (preserving prior behavior)
+#### Scenario: User expands the memory panel for the first time
+- **GIVEN** the task has no non-system labels
+- **WHEN** the user clicks to expand "Related memories" in the task detail pane
+- **THEN** the app runs `ruflo memory search "<title>" --json` and displays the results
+
+#### Scenario: ruflo not on PATH — panel hidden
+- **WHEN** the app starts and `ruflo` is not found in the resolved CLI path
+- **THEN** the "Related memories" section is not rendered in the task detail pane
+
+#### Scenario: Ruflo memory panel absent when Ruflo disabled
+- **WHEN** Ruflo is disabled in Settings
+- **THEN** the Ruflo memory panel is not mounted in the task detail panel (no IPC calls made)
+
+#### Scenario: Ruflo memory panel present when Ruflo enabled
+- **WHEN** Ruflo is enabled in Settings and ruflo is on PATH
+- **THEN** the Ruflo memory panel is mounted in the task detail panel as normal
+
+#### Scenario: No relevant memories found
+- **WHEN** `ruflo memory search` returns an empty result
+- **THEN** the panel shows "No related memories found"
 
 ## ADDED Requirements
 
 ### Requirement: Trajectory sub-tab surfaces chronological audit entries
-When the Trajectory sub-tab is active, the panel SHALL invoke `rufloMemorySearch` with the query `<title> type:trajectory issue:<taskId>` (dropping `<title>` if empty), filter results client-side to only entries whose `key` contains the segment `|type:trajectory|`, parse `|outcome:<value>` as the event-type chip and `|ts:<unix>` as the timestamp, and render entries sorted by `ts` descending (most recent first). Entries with no `ts` segment SHALL sort last. The Trajectory tab SHALL NOT apply the `session`/`default` namespace exclusion used by the Search tab.
+On first activation, Trajectory SHALL call `rufloMemorySearch` with `<title> type:trajectory issue:<taskId>`, omitting an empty title. The client SHALL keep only keys containing `|type:trajectory|` across all namespaces, including `session` and `default`. It SHALL read the event chip from `|outcome:<value>` and the timestamp from `|ts:<unix>`, sorting newest first and placing entries without timestamps last.
 
 #### Scenario: User opens Trajectory tab on an issue with multiple trajectory entries
 - **WHEN** the user clicks the Trajectory sub-tab on an issue that has three trajectory memory entries with distinct `ts` values

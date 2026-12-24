@@ -2,7 +2,7 @@
 
 ### Requirement: Rich Markdown Editor with Slash Commands
 
-The system SHALL provide a rich text editor (TipTap) for task descriptions and comments, supporting markdown round-trip (parse on load, serialize on save), live preview, and slash commands. Descriptions SHALL be stored as markdown; the editor SHALL produce markdown on save and accept markdown as input.
+The system SHALL provide a rich text editor (TipTap) for task descriptions and comments, supporting markdown round-trip (parse on load, serialize on save), live preview, and slash commands. The editor SHALL accept and save descriptions as markdown. Closing a workspace tab or exiting the app with unsaved edits SHALL prompt the user to save, discard, or cancel.
 
 #### Scenario: User opens the description editor
 - **WHEN** the user clicks the task description area
@@ -46,3 +46,15 @@ The system SHALL provide a rich text editor (TipTap) for task descriptions and c
 - **WHEN** the user has edited the description without saving
 - **AND** attempts to navigate away from the task
 - **THEN** a confirmation SHALL prompt: "You have unsaved changes. Save or discard?"
+
+#### Scenario: Unsaved changes when closing a workspace tab
+- **WHEN** the user closes a workspace tab (via ×, middle-click, Close/Close Others/Close to the Right/Close All, or Cmd/Ctrl+W) while its description has unpersisted edits
+- **THEN** a confirmation SHALL prompt: "You have unsaved changes. Save or discard?"
+- **AND** if the user picks Save, the edit SHALL persist before the tab closes
+- **AND** if the user picks Discard, the edit SHALL be dropped and the tab SHALL close
+- **AND** if the user picks Cancel, the tab SHALL remain open
+
+#### Scenario: Unsaved changes when exiting the app
+- **WHEN** the user closes the app window while any open tab has unpersisted edits
+- **THEN** the same "Save / Discard / Cancel" prompt SHALL appear once, listing affected tabs
+- **AND** picking Save SHALL persist all unsaved edits before exit

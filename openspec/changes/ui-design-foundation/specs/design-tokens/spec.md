@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Tailwind v4 design token block
-The app SHALL define a `@theme { … }` block in `src/index.css` establishing the following CSS custom properties usable as Tailwind utility classes: `--color-bg`, `--color-surface`, `--color-surface-hi`, `--color-surface-overlay`, `--color-border`, `--color-border-strong`, `--color-fg`, `--color-fg-muted`, `--color-fg-subtle`, `--color-accent`, `--color-accent-fg`, `--color-success`, `--color-warning`, `--color-danger`, `--color-info`. All token values SHALL reference existing Tailwind v4 palette variables (e.g., `var(--color-neutral-950)`) rather than hard-coded hex values.
+The `@theme` block in `src/index.css` SHALL expose these Tailwind utility tokens: `--color-bg`, `--color-surface`, `--color-surface-hi`, `--color-surface-overlay`, `--color-border`, `--color-border-strong`, `--color-fg`, `--color-fg-muted`, `--color-fg-subtle`, `--color-accent`, `--color-accent-fg`, `--color-success`, `--color-warning`, `--color-danger`, `--color-info`. Values SHALL reference Tailwind v4 palette variables and SHALL NOT use hex literals.
 
 #### Scenario: Token resolves to a CSS custom property
 - **WHEN** Tailwind processes `bg-[--color-surface]` in a component

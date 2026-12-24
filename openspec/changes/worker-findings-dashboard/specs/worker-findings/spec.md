@@ -2,7 +2,7 @@
 
 ### Requirement: Worker-finding detection from Beads notes
 
-The system SHALL detect Beads issues filed by Ruflo background workers by matching the issue's notes against the anchored current-hook pattern `^Auto-filed by ruflo-(?P<worker>[a-z0-9-]+) worker on `. The parser SHALL also accept the legacy delimiter `^Auto-filed by ruflo-(?P<worker>[a-z0-9-]+) on `. The captured `<worker>` token is the canonical worker tag stored in Beads notes (e.g. `security`, `test-gap`, `cost`). The same delimiter behavior SHALL be implemented in both the Rust backend helper `parse_worker_provenance` and the frontend helper `parseWorkerProvenance` so chip detection and dashboard listing always agree.
+To identify issues filed by Ruflo workers, Rust `parse_worker_provenance` and frontend `parseWorkerProvenance` SHALL match Beads notes against `^Auto-filed by ruflo-(?P<worker>[a-z0-9-]+) worker on ` and the legacy `^Auto-filed by ruflo-(?P<worker>[a-z0-9-]+) on `. Both SHALL use the captured `<worker>` as the canonical tag so chips and dashboard listings agree.
 
 #### Scenario: Canonical worker-filed note matches
 - **WHEN** an issue's notes begin with `Auto-filed by ruflo-security worker on 2026-05-17T10:00Z. Branch: main`

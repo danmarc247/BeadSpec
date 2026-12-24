@@ -102,7 +102,7 @@ The detail pane SHALL include an **Open in editor** button that, when a step is 
 ---
 
 ### Requirement: Stale-index notice and Re-analyze CTA
-The Processes view SHALL display a banner when the GitNexus index age exceeds 4 hours. The banner SHALL include a **Re-analyze** button that triggers a background `npx gitnexus analyze` run via `trigger_gitnexus_reanalyze`. Progress SHALL be communicated via Tauri events (`gitnexus_reanalyze_progress`) and displayed as a toast. The process list SHALL refresh on completion. When the `gitnexus-index-freshness-badge` capability is present, the banner SHALL subscribe to its shared store instead of making a redundant IPC call.
+When the GitNexus index is over four hours old, Processes SHALL show a banner with **Re-analyze**. Clicking it SHALL call `trigger_gitnexus_reanalyze` to run `npx gitnexus analyze` in the background. A toast SHALL show progress from Tauri `gitnexus_reanalyze_progress` events. The list SHALL refresh on completion. When available, the banner SHALL subscribe to the shared `gitnexus-index-freshness-badge` store without an extra IPC call.
 
 #### Scenario: Banner appears when index is stale
 - **WHEN** `get_gitnexus_index_status` returns `stale: true` (age > 4h)

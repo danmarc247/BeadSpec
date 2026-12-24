@@ -2,7 +2,7 @@
 
 ### Requirement: CLI helper captures review markdown into Ruflo memory
 
-`scripts/bd-capture-review.sh` SHALL accept `--kind <pr-review|code-review|security-review>` and `--branch <name>` as required arguments, read the full review body from stdin, and store it in Ruflo memory under a structured key of the form `<ruflo_key_prefix>|review:<kind>|branch:<name>|[pr:<num>|]ts:<epoch>`. The script SHALL print the stored key and a one-line confirmation on success. It SHALL fail fast on missing required args (exit 2), on prefix-lookup failure (exit 3), or on `ruflo memory store` failure (exit 4).
+`scripts/bd-capture-review.sh` SHALL require `--kind <pr-review|code-review|security-review>` and `--branch <name>`, read the full review from stdin and store it in Ruflo memory under `<ruflo_key_prefix>|review:<kind>|branch:<name>|[pr:<num>|]ts:<epoch>`. It SHALL print the key and a one-line confirmation on success. It SHALL exit immediately for missing arguments (2), prefix lookup failure (3) or `ruflo memory store` failure (4).
 
 #### Scenario: Happy path capture
 - **WHEN** the user runs `echo "# My Review\nbody" | scripts/bd-capture-review.sh --kind code-review --branch feat/my-feature`

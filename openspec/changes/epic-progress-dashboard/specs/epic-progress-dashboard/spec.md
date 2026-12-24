@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Epic Dashboard pane for each imported OpenSpec change
-The app SHALL provide a per-change Epic Dashboard pane that aggregates, for a single OpenSpec change whose Beads epic has been imported, the live ready-task count, blocker chain, per-task status list with claim and paused indicators, validation status, and links to the change's `proposal.md`, `design.md`, and `tasks.md`. The pane SHALL be opened by clicking a `ChangeCard`'s body and SHALL render in the active workspace pane as a tab of kind `epic`. Inner controls on the change card SHALL NOT trigger the dashboard.
+Clicking the body of a `ChangeCard` with an imported Beads epic SHALL open an `epic` tab in the active workspace pane. The Epic Dashboard SHALL show the change's live ready-task count, blocker chain, task statuses with claim and pause indicators, validation status, and links to `proposal.md`, `design.md` and `tasks.md`. Inner controls SHALL NOT open the dashboard.
 
 #### Scenario: Open dashboard from change card
 - **WHEN** the user clicks a `ChangeCard`'s body for a change whose Beads epic has been imported (i.e., `ChangeBeadsProgress.epic_id` is non-null)

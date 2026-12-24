@@ -2,7 +2,7 @@
 
 ### Requirement: Rich Markdown Editor with Slash Commands
 
-The system SHALL provide a rich text editor (TipTap) for task descriptions and comments, supporting markdown rendering, live preview, and slash commands. Unsaved-edits prompts SHALL fire on workspace tab close and on app exit (not only on navigation away from the task). The editor SHALL additionally support a render-time symbol-mention decoration layer that does NOT enter the persisted markdown — `editor.storage.markdown.getMarkdown()` output SHALL be byte-identical with and without the decoration extension loaded.
+The system SHALL provide a TipTap editor for task descriptions and comments with Markdown rendering, live preview and slash commands. It SHALL prompt for unsaved edits when leaving a task, closing a workspace tab or exiting the app. Symbol mentions SHALL use render-only decorations. The output of `editor.storage.markdown.getMarkdown()` SHALL be byte-identical with and without the extension.
 
 #### Scenario: User opens the description editor
 - **WHEN** the user clicks the task description area
@@ -48,9 +48,7 @@ The system SHALL provide a rich text editor (TipTap) for task descriptions and c
 
 ### Requirement: Inline GitNexus impact on symbol mentions in description editor
 
-The `DescriptionEditor` SHALL detect symbol-like tokens in the rendered description and, for tokens that match a symbol in the GitNexus index for the active project, display a hover popover with an impact summary and a deep-link to the full impact panel. The decoration SHALL be render-only and never persisted.
-
-Token detection priority: (1) tokens inside inline-code backticks; (2) CamelCase identifiers ≥ 3 chars with at least one internal lowercase→uppercase boundary; (3) snake_case identifiers with at least one underscore and total length > 4. Tokens shorter than 3 chars or present in a built-in stoplist SHALL NOT be decorated.
+`DescriptionEditor` SHALL decorate symbols in rendered text that match the active project's GitNexus index. Hover SHALL show an impact summary and link to the full impact panel. Decorations SHALL never persist. Match inline-code tokens first, then CamelCase with a lowercase-to-uppercase boundary, then snake_case with an underscore and length > 4. Tokens shorter than 3 characters or on the built-in stoplist SHALL be excluded.
 
 #### Scenario: Backtick-fenced symbol with a GitNexus match
 - **GIVEN** a description containing `` `lookup_symbols` `` and GitNexus has a matching symbol
