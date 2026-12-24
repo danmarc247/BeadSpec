@@ -104,7 +104,7 @@ test('the buttons of an item stay in view when the workspace is split', async ({
 })
 
 test.describe('workflow runs', () => {
-  const inspection = (page: Page) => page.getByRole('button', { name: /^Inspection of berth A7/ })
+  const inspection = (page: Page) => page.locator('[data-run-row]', { hasText: 'Inspection of berth A7' })
   const step = 'Check the piles of berth A7 under water'
 
   test('each run is one row that opens in place, and a switch lists all steps', async ({ page, openDemo }) => {

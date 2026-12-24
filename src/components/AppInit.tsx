@@ -7,8 +7,10 @@ import { useVisits } from '../hooks/useUnseen'
 import { useZoom } from '../hooks/useZoom'
 import { offerSetup } from '../stores/onboarding'
 import { loadPartsWhenIdle } from './onDemand'
+import { holdPaletteKeys } from './actions/heldKeys'
 
 export function AppInit() {
+  useEffect(holdPaletteKeys, [])
   useZoom()
   useFollowMcp()
   useVisits()

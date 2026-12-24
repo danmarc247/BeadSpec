@@ -111,7 +111,7 @@ describe('the session of an agent', () => {
   })
   const open = async (answers: Record<string, unknown>) => {
     const calls = await show('agents', answers)
-    await click(button(`Look at ${row.title}`))
+    await click(button(`Look at the session of ${row.title}`))
     await settle()
     return calls
   }
@@ -217,7 +217,7 @@ describe('orders', () => {
 
   it('run by hand after a question, and show what the script wrote', async () => {
     const calls = await show('orders', { ...withHello({ formula: null }), run_city_order: { output: 'tidied 3 days', run: null, agent: null } })
-    await click(button('Run hello now…'))
+    await click(button('Run now… hello'))
     expect(calls('run_city_order')).toEqual([])
     await click(button('Run now'))
     expect(calls('run_city_order')).toEqual([{ cityPath: CITY, name: 'hello', rig: null, isFormula: false }])
@@ -227,14 +227,14 @@ describe('orders', () => {
 
   it('show why a script failed', async () => {
     await show('orders', { ...withHello({ formula: null }), run_city_order: () => { throw 'cannot reach the depot' } })
-    await click(button('Run hello now…'))
+    await click(button('Run now… hello'))
     await click(button('Run now'))
     expect(alert()).toContain('cannot reach the depot')
   })
 
   it('can be turned on again when they are off', async () => {
     const calls = await show('orders', withHello({ enabled: false }))
-    expect(findButton('Run hello now…')).toBeUndefined()
+    expect(findButton('Run now… hello')).toBeUndefined()
     await choose('Actions for hello', 'Turn on…')
     await click(button('Turn on'))
     expect(calls('change_city')).toEqual([{ cityPath: CITY, change: { kind: 'enable_order', name: 'hello' } }])

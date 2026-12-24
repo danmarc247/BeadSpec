@@ -130,7 +130,7 @@ function SessionFacts({ session }: { session: SessionRow }) {
         </p>
       )}
       {canChange && (
-        <Button size="sm" className="mt-2" leadingIcon={<Icon name="Eye" size="sm" />} aria-label={`Look at ${session.title ?? session.id}`} onClick={() => openSession(session)}>Look at the session</Button>
+        <Button size="sm" className="mt-2" leadingIcon={<Icon name="Eye" size="sm" />} aria-label={`Look at the session of ${session.title ?? session.id}`} onClick={() => openSession(session)}>Look at the session</Button>
       )}
       <details className="group mt-2">
         <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-xs text-(--color-fg-muted) hover:text-(--color-fg)">

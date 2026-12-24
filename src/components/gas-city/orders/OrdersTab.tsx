@@ -94,7 +94,7 @@ function Order({ order, next }: { order: OrderRow; next: number | null }) {
         {order.due ? <span className="text-(--color-info)">Due now</span> : next !== null && <span>Next run {formatAbsolute(new Date(next).toISOString(), { includeTime: true })}</span>}
       </p>
       {canChange && order.enabled && (
-        <Button size="sm" className="mt-2" leadingIcon={<Icon name="Play" size="sm" />} aria-label={`Run ${order.name} now…`} onClick={() => setRunning(true)}>Run now…</Button>
+        <Button size="sm" className="mt-2" leadingIcon={<Icon name="Play" size="sm" />} aria-label={`Run now… ${order.name}`} onClick={() => setRunning(true)}>Run now…</Button>
       )}
       {isRunning && <RunOrder order={order} onClose={() => setRunning(false)} />}
       {didFail(order) && <CopyCommand className="mt-2 max-w-xl" label="See its last runs" command={gcCommand(city.path, 'order', 'history', order.name)} />}

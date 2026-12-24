@@ -7,6 +7,11 @@ const FULL = { id: 'harbor-f2t', title: 'Rotate the webhook signing key without 
 /** Has only a title. */
 const BARE = 'Arrivals board loses its scroll position on refresh'
 
+/** The row is below the visible part of the list. */
+const openBare = async (page: Page) => {
+  await page.getByLabel('Issues').getByPlaceholder(/Search/).fill('Arrivals board')
+  await issueRow(page, BARE).click()
+}
 const detail = (page: Page) => page.locator('[data-issue-detail]')
 const facts = (page: Page) => page.locator('[data-tour="issue-fields"]')
 const add = async (page: Page, name: string) => {
@@ -16,7 +21,7 @@ const add = async (page: Page, name: string) => {
 
 test('an empty field is added with the keyboard alone, and taken back', async ({ page, openDemo }) => {
   await openDemo()
-  await issueRow(page, BARE).click()
+  await openBare(page)
   await expect(detail(page).getByRole('region')).toHaveCount(1)
   await facts(page).getByRole('button', { name: 'Add a field' }).press('Enter')
   await expect(page.getByRole('menuitem', { name: 'Due date' })).toBeFocused()
@@ -32,7 +37,7 @@ test('an empty field is added with the keyboard alone, and taken back', async ({
 
 test('texts have a section of their own as soon as there is something in them', async ({ page, openDemo }) => {
   await openDemo()
-  await issueRow(page, BARE).click()
+  await openBare(page)
   await add(page, 'Acceptance criteria')
   const field = page.getByRole('textbox', { name: 'Acceptance criteria, markdown source' })
   await expect(field).toBeFocused()
@@ -49,7 +54,7 @@ test('texts have a section of their own as soon as there is something in them', 
 
 test('a due date is chosen, changed and removed', async ({ page, openDemo }) => {
   await openDemo()
-  await issueRow(page, BARE).click()
+  await openBare(page)
   await add(page, 'Due date')
   const choices = page.getByRole('dialog', { name: 'Due date' })
   await choices.getByLabel('Another day').fill('2020-02-03')
@@ -65,7 +70,7 @@ test('a due date is chosen, changed and removed', async ({ page, openDemo }) => 
 
 test('put off and brought back', async ({ page, openDemo }) => {
   await openDemo()
-  await issueRow(page, BARE).click()
+  await openBare(page)
   await add(page, 'Put off until')
   await page.getByRole('dialog', { name: 'Put off until' }).getByRole('button', { name: /^Next Monday/ }).click()
   await expect(detail(page).getByRole('button', { name: /Put off|Deferred/ }).first()).toBeVisible()
@@ -76,7 +81,7 @@ test('put off and brought back', async ({ page, openDemo }) => {
 
 test('another issue is linked, opened and unlinked', async ({ page, openDemo }) => {
   await openDemo()
-  await issueRow(page, BARE).click()
+  await openBare(page)
   await add(page, 'Waits for')
   const picker = page.getByRole('dialog', { name: 'Choose the issue that has to be done first' })
   await expect(picker.getByRole('textbox')).toBeFocused()

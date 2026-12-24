@@ -10,6 +10,7 @@ import { countIssues, type IssueInfo } from '../lib/issueChanges'
 import { shortcutLabel } from '../lib/shortcuts'
 import { statusLabel } from '../lib/status'
 import { rememberItem, useRecentItems } from '../stores/recentItems'
+import { takeHeldKeys } from './actions/heldKeys'
 import { usePalette } from './actions/uiState'
 import { useActionContext } from './actions/useActionContext'
 import { Button } from './ui/Button'
@@ -134,6 +135,21 @@ function Palette({ actionId, given, close }: PaletteProps) {
     else item.run?.()
   }
 
+  // What was typed before this field was there.
+  const [isSent, setSent] = useState(false)
+  const onFocus = () => {
+    const typed = takeHeldKeys()
+    if (!typed.text) return
+    setQuery(typed.text)
+    setPicked(null)
+    setSent(typed.isSent)
+  }
+  useEffect(() => {
+    if (!isSent) return
+    setSent(false)
+    choose(active)
+  })
+
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return
     const at = active ? items.indexOf(active) : -1
@@ -169,6 +185,7 @@ function Palette({ actionId, given, close }: PaletteProps) {
           aria-autocomplete="list"
           value={query}
           onChange={event => { setQuery(event.target.value); setPicked(null) }}
+          onFocus={onFocus}
           onKeyDown={onKeyDown}
           placeholder={page && hasOptions(page) ? page.typed?.placeholder ?? 'Choose a value' : 'Search actions, views, settings and issues'}
           autoComplete="off"

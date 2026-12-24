@@ -25,6 +25,37 @@ async function openPalette(options: AppOptions = {}) {
 
 const reopen = () => press({ key: 'k', code: 'KeyK', ctrlKey: true })
 
+describe('keys typed before the palette is there', () => {
+  /** Its code is still loading, so nothing of it has the focus. */
+  async function typeEarly(...keys: string[]) {
+    await renderApp({ handlers: changeableIssues().handlers })
+    const { usePalette } = await import('./actions/uiState')
+    await act(async () => {
+      usePalette.setState({ open: true, actionId: null, issues: null })
+      for (const name of keys) window.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
+    })
+    await settle(40)
+  }
+
+  it('arrive in its field', async () => {
+    await typeEarly(...'progrez', 'Backspace', ...'ss')
+    expect(input().value).toBe('progress')
+  })
+
+  it('also start the action when Enter was among them', async () => {
+    await typeEarly(...'progress', 'Enter')
+    expect(input()).toBeNull()
+    expect(window.location.hash).toContain('progress')
+  })
+
+  it('close it again with Escape, and are not kept for the next time', async () => {
+    await typeEarly(...'pro', 'Escape')
+    expect(input()).toBeNull()
+    await reopen()
+    expect(input().value).toBe('')
+  })
+})
+
 describe('the command palette', () => {
   it('starts "New issue", which did nothing before', async () => {
     await openPalette()
