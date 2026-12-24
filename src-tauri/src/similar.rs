@@ -147,7 +147,10 @@ fn alike(a: &[char], b: &[char]) -> f32 {
         return 1.0;
     }
     // "Phase 3" and "Phase 4" differ on purpose.
-    if [a, b].iter().any(|word| word.iter().any(|c| c.is_numeric())) {
+    if [a, b]
+        .iter()
+        .any(|word| word.iter().any(|c| c.is_numeric()))
+    {
         return 0.0;
     }
     let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };

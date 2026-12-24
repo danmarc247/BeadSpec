@@ -1,6 +1,6 @@
 //! Reads the TODO and FIXME comments of a project with `git grep`. That leaves out files that
 //! git ignores, and works in WSL and over SSH like the other uses of git.
-use super::{one_line, CodeFinding, Findings, FindingLevel, Found, MAX_FINDINGS, MAX_LINE};
+use super::{one_line, CodeFinding, FindingLevel, Findings, Found, MAX_FINDINGS, MAX_LINE};
 use crate::traceability::{TraceError, TraceErrorKind, Workspace};
 
 pub(crate) const TOOL: &str = "Comments";

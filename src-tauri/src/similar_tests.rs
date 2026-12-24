@@ -107,7 +107,14 @@ fn is_fast_with_ten_thousand_issues() {
         word
     };
     let titles: Vec<String> = (0..10_000)
-        .map(|i| format!("Fix {} {} of the {} page", part(i, 31), part(i, 97), part(i, 7)))
+        .map(|i| {
+            format!(
+                "Fix {} {} of the {} page",
+                part(i, 31),
+                part(i, 97),
+                part(i, 7)
+            )
+        })
         .collect();
     let start = Instant::now();
     let index = TitleIndex::new(titles.iter().map(String::as_str));

@@ -66,7 +66,10 @@ fn reads_rules_severity_and_messages() {
     }));
     assert_eq!(findings.tools, ["CodeQL"]);
     let found = &findings.found[0].finding;
-    assert_eq!(found.message, "This query depends on a user-provided value.");
+    assert_eq!(
+        found.message,
+        "This query depends on a user-provided value."
+    );
     assert_eq!(found.file.as_deref(), Some("src/db tools/query.ts"));
     assert_eq!(
         (found.line, found.level, found.priority),
@@ -120,7 +123,10 @@ fn finds_the_file_in_the_project() {
     assert_eq!(file("file:///work/harbor/src/a.ts"), "src/a.ts");
     assert_eq!(file("./src/x/../a.ts"), "src/a.ts");
     // Not below the project, although it starts with the same letters.
-    assert_eq!(file("file:///work/harbor-old/a.ts"), "/work/harbor-old/a.ts");
+    assert_eq!(
+        file("file:///work/harbor-old/a.ts"),
+        "/work/harbor-old/a.ts"
+    );
     // Written on another computer, which says where the sources were.
     let ci = json!({"originalUriBaseIds": {"SRC": {"uri": "file:///home/runner/work/harbor/"}}});
     assert_eq!(
@@ -183,7 +189,10 @@ fn a_key_stays_when_lines_move() {
 
 #[test]
 fn equal_findings_in_one_file_are_kept_apart() {
-    let mut twice = vec![result("r", "Same", "a.ts", 1), result("r", "Same", "a.ts", 8)];
+    let mut twice = vec![
+        result("r", "Same", "a.ts", 1),
+        result("r", "Same", "a.ts", 8),
+    ];
     for same in &mut twice {
         // What Semgrep writes without an account.
         same["fingerprints"] = json!({"matchBasedId/v1": "requires login"});
@@ -206,15 +215,40 @@ fn comments(lines: &[(&str, &str)]) -> Vec<(String, String)> {
 #[test]
 fn reads_comments_of_many_languages() {
     for (file, code, tag, text) in [
-        ("a.ts", "  // TODO: check the tide", "TODO", "check the tide"),
-        ("a.rs", "let x = 1; // FIXME(ann): wrong unit", "FIXME", "wrong unit"),
-        ("a.py", "x = 1  # TODO check the tide", "TODO", "check the tide"),
+        (
+            "a.ts",
+            "  // TODO: check the tide",
+            "TODO",
+            "check the tide",
+        ),
+        (
+            "a.rs",
+            "let x = 1; // FIXME(ann): wrong unit",
+            "FIXME",
+            "wrong unit",
+        ),
+        (
+            "a.py",
+            "x = 1  # TODO check the tide",
+            "TODO",
+            "check the tide",
+        ),
         ("a.css", "/* TODO: darker */", "TODO", "darker"),
         ("a.java", " * @TODO - rename", "TODO", "rename"),
-        ("a.html", "<!-- TODO: add a title -->", "TODO", "add a title"),
+        (
+            "a.html",
+            "<!-- TODO: add a title -->",
+            "TODO",
+            "add a title",
+        ),
         ("a.sql", "-- FIXME index", "FIXME", "index"),
         ("a.go", "// see above, TODO: faster", "TODO", "faster"),
-        ("a.c", "   TODO: second line of a comment", "TODO", "second line of a comment"),
+        (
+            "a.c",
+            "   TODO: second line of a comment",
+            "TODO",
+            "second line of a comment",
+        ),
         ("Makefile", "# TODO: clean", "TODO", "clean"),
         ("a.ts", "// TODO", "TODO", "TODO without a text"),
         ("a.ts", "// TODO: Größe prüfen", "TODO", "Größe prüfen"),
@@ -252,8 +286,13 @@ fn a_cut_answer_loses_its_last_line_only() {
 
 #[test]
 fn an_issue_has_the_place_the_code_and_the_rule() {
-    let mut finding = scan(json!([result("no-eval", "Do not use `eval`.", "src/a (1).ts", 4)]))
-        .remove(0);
+    let mut finding = scan(json!([result(
+        "no-eval",
+        "Do not use `eval`.",
+        "src/a (1).ts",
+        4
+    )]))
+    .remove(0);
     finding.code = Some("eval(`${x}`)".into());
     finding.help_url = Some("https://example.com/no-eval".into());
     let web = WebPlace::new("ann/harbor", "0123abc", "apps/web/");
@@ -278,9 +317,7 @@ fn a_finding_keeps_its_issue_until_that_is_deleted() {
         result("r", "two", "a.ts", 2),
         result("r", "three", "a.ts", 3),
     ]));
-    let issue = |id: &str, status: &str, key: &str| {
-        json!({"id": id, "title": id, "status": status, "metadata": {"code_finding": key}})
-    };
+    let issue = |id: &str, status: &str, key: &str| json!({"id": id, "title": id, "status": status, "metadata": {"code_finding": key}});
     let snapshot = IssueSnapshot::from_values(&[
         issue("B-1", "closed", &found[0].key),
         issue("B-2", "deleted", &found[1].key),
@@ -363,7 +400,10 @@ mod with_programs {
 
     #[tokio::test]
     async fn importing_twice_creates_nothing_twice() {
-        let found = scan(json!([result("r", "one", "a.ts", 1), result("r", "two", "a.ts", 2)]));
+        let found = scan(json!([
+            result("r", "one", "a.ts", 1),
+            result("r", "two", "a.ts", 2)
+        ]));
         let bd = FakeBd::new();
         bd.answer(
             "list",
@@ -391,7 +431,10 @@ mod with_programs {
         let calls = bd.calls().join("\n");
         assert!(calls.contains("--labels=repo:harbor"), "{calls}");
         assert!(
-            calls.contains(&format!("--metadata={{\"code_finding\":\"{}\"}}", found[1].key)),
+            calls.contains(&format!(
+                "--metadata={{\"code_finding\":\"{}\"}}",
+                found[1].key
+            )),
             "{calls}"
         );
 

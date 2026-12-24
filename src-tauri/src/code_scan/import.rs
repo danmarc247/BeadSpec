@@ -126,7 +126,11 @@ fn title(finding: &CodeFinding) -> String {
     let message = finding.message.lines().next().unwrap_or_default();
     let message = one_line(message, MAX_TITLE);
     let message = message.trim_end_matches('.');
-    match finding.file.as_deref().and_then(|file| file.rsplit('/').next()) {
+    match finding
+        .file
+        .as_deref()
+        .and_then(|file| file.rsplit('/').next())
+    {
         Some(name) => format!("{message} ({name})"),
         None => message.to_owned(),
     }

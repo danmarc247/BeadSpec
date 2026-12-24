@@ -1,6 +1,6 @@
 //! Reads SARIF 2.1.0, the format in which most code scanners can write their results.
 //! https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html
-use super::{one_line, CodeFinding, Findings, FindingLevel, Found, MAX_FINDINGS, MAX_LINE};
+use super::{one_line, CodeFinding, FindingLevel, Findings, Found, MAX_FINDINGS, MAX_LINE};
 use regex::Regex;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
@@ -199,8 +199,7 @@ impl Outcome {
         let is_accepted = |suppression: &Suppression| {
             matches!(suppression.status.as_deref(), None | Some("accepted"))
         };
-        let suppressed =
-            !self.suppressions.is_empty() && self.suppressions.iter().all(is_accepted);
+        let suppressed = !self.suppressions.is_empty() && self.suppressions.iter().all(is_accepted);
         passed || suppressed || self.baseline_state.as_deref() == Some("absent")
     }
 }
@@ -290,8 +289,7 @@ impl Run {
                 level,
                 priority: priority(rule, level),
                 message,
-                file: place
-                    .and_then(|place| self.file(place.artifact_location.as_ref()?, project)),
+                file: place.and_then(|place| self.file(place.artifact_location.as_ref()?, project)),
                 line: region
                     .and_then(|region| region.start_line)
                     .filter(|line| *line > 0),
@@ -373,12 +371,20 @@ impl Outcome {
                 return prints.join("\n");
             }
         }
-        // Many messages name a line, such as "declared on line 12".
-        let message: String = message
-            .chars()
-            .map(|c| if c.is_ascii_digit() { '#' } else { c })
-            .collect();
-        format!("{message}\n{}", code.unwrap_or(""))
+        // Many messages name a line, such as "declared on line 12". A whole number becomes one
+        // sign, because line 9 can move to line 30.
+        let mut text = String::with_capacity(message.len());
+        let mut in_number = false;
+        for c in message.chars() {
+            let is_digit = c.is_ascii_digit();
+            if !is_digit {
+                text.push(c);
+            } else if !in_number {
+                text.push('#');
+            }
+            in_number = is_digit;
+        }
+        format!("{text}\n{}", code.unwrap_or(""))
     }
 }
 
