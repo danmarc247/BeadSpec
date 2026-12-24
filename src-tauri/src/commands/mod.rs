@@ -5,6 +5,7 @@ pub mod app;
 pub mod bd_mol;
 pub mod chat;
 pub mod editors;
+pub mod code_scan;
 pub mod external;
 pub mod formulas;
 pub mod gascity;

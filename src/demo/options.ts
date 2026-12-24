@@ -62,6 +62,8 @@ export interface DemoOptions extends Choices {
   requirements: number
   /** Extra generated commits that name harbor-9k2.2. */
   commits: number
+  /** Extra generated findings in a code scan. */
+  findings: number
   /** Extra generated issues in the tracker. */
   trackerIssues: number
   /** Milliseconds added to every backend command. */
@@ -123,6 +125,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     changes: count('changes'),
     requirements: count('requirements'),
     commits: count('commits'),
+    findings: count('findings'),
     trackerIssues: count('trackerIssues'),
     delay: count('delay'),
   }

@@ -4,6 +4,7 @@
 //! in bd's own list order, so a patched snapshot equals a freshly loaded one.
 use super::api::JournalRecord;
 use crate::commands::read::{task_from_issue, Task};
+use crate::similar::{Match, TitleIndex};
 use chrono::DateTime;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
@@ -11,7 +12,7 @@ use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 /// An edge from the issue that holds it to `target`, which may be in another project.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -39,6 +40,8 @@ pub struct IssueRow {
     workflow_root: Option<String>,
     /// `metadata.gc.routed_to`: the Gas City agent the issue was handed to, if any.
     pub routed_to: Option<String>,
+    /// `metadata.code_finding`: the finding of a code scan it was created from, if any.
+    pub code_finding: Option<String>,
     /// First non-empty line of `description`, used by OpenSpec task linking.
     pub description_first_line: Option<String>,
     /// The whole `description`, kept only for issues that wait for an answer.
@@ -143,6 +146,10 @@ impl IssueRow {
             .as_str()
             .filter(|s| !s.is_empty())
             .map(str::to_owned);
+        let code_finding = value["metadata"]["code_finding"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
         let description_first_line = value["description"]
             .as_str()
             .and_then(|d| d.trim_start().lines().next())
@@ -200,6 +207,7 @@ impl IssueRow {
             openspec_change,
             workflow_root,
             routed_to,
+            code_finding,
             description_first_line,
             question,
             started_at,
@@ -235,6 +243,7 @@ impl IssueRow {
             && self.openspec_change == other.openspec_change
             && self.workflow_root == other.workflow_root
             && self.routed_to == other.routed_to
+            && self.code_finding == other.code_finding
             && self.description_first_line == other.description_first_line
             && self.question == other.question
             && self.started_at == other.started_at
@@ -346,6 +355,8 @@ pub struct IssueSnapshot {
     /// Inbound edges: target ID to (row, kind).
     inbound: HashMap<String, Vec<(usize, String)>>,
     by_change: HashMap<String, Vec<usize>>,
+    /// Built when the first title is compared.
+    titles: OnceLock<TitleIndex>,
 }
 
 fn next_revision() -> u32 {
@@ -426,6 +437,7 @@ impl IssueSnapshot {
             by_id,
             inbound,
             by_change,
+            titles: OnceLock::new(),
         }
     }
 
@@ -465,6 +477,20 @@ impl IssueSnapshot {
             .flatten()
             .map(|index| self.rows[*index].as_ref())
             .filter(|row| !row.is_deleted())
+    }
+
+    /// Issues whose title resembles this one, closest first, with a score from 0 to 1.
+    /// Without deleted issues and the records of tools.
+    pub fn similar_titles(&self, title: &str) -> Vec<(&IssueRow, f32)> {
+        let titles = self.titles.get_or_init(|| {
+            TitleIndex::new(self.rows().map(|row| {
+                let is_issue = !row.is_deleted() && !row.task.is_system;
+                is_issue.then_some(row.task.title.as_str()).unwrap_or("")
+            }))
+        });
+        let matches = titles.similar(title);
+        let row = |found: Match| (self.rows[found.title].as_ref(), found.score);
+        matches.into_iter().map(row).collect()
     }
 
     pub(super) fn same_rows(&self, other: &Self) -> bool {

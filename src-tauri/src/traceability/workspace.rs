@@ -70,7 +70,7 @@ pub(super) enum ToolError {
     Failed(String),
 }
 
-pub(super) struct Output {
+pub(crate) struct Output {
     pub stdout: Vec<u8>,
     pub stderr: String,
     pub code: Option<i32>,
@@ -187,8 +187,35 @@ impl Workspace {
         })
     }
 
+    /// The folder of the project as the programs in it see it.
+    pub fn folder(&self) -> String {
+        match &self.place {
+            Place::Local(folder) => folder.to_string_lossy().into_owned(),
+            Place::Wsl(wsl) => wsl.linux_path.clone(),
+            Place::Ssh(remote) => remote.path.clone(),
+        }
+    }
+
     /// Run a reading git command. Fails unless git succeeded.
     pub(super) async fn git(&self, args: &[&str], limit: usize) -> Result<Output, TraceError> {
+        self.git_ending_with(&[0], args, limit).await
+    }
+
+    /// `git grep`, which ends with 1 when it finds nothing.
+    pub(crate) async fn git_search(
+        &self,
+        args: &[&str],
+        limit: usize,
+    ) -> Result<Output, TraceError> {
+        self.git_ending_with(&[0, 1], args, limit).await
+    }
+
+    async fn git_ending_with(
+        &self,
+        good: &[i32],
+        args: &[&str],
+        limit: usize,
+    ) -> Result<Output, TraceError> {
         let mut full = GIT_SETTINGS.to_vec();
         full.extend_from_slice(args);
         let output =
@@ -208,7 +235,7 @@ impl Workspace {
                             .with_detail(&detail)
                     }
                 })?;
-        if output.code == Some(0) {
+        if output.code.is_some_and(|code| good.contains(&code)) {
             return Ok(output);
         }
         let (kind, message) = if output.stderr.contains("not a git repository") {
@@ -243,6 +270,14 @@ impl Workspace {
     pub(super) async fn gh(&self, args: &[&str], limit: usize) -> Result<Output, ToolError> {
         self.run(&self.gh, args, GH_ENV, limit).await
     }
+}
+
+/// The folder of the project below the root of its repository, such as `apps/web/`. Empty when
+/// they are the same.
+pub(crate) async fn folder_in_repository(workspace: &Workspace) -> Option<String> {
+    let args = ["rev-parse", "--show-prefix"];
+    let output = workspace.git(&args, 64 * 1024).await.ok()?;
+    Some(output.text().trim_end_matches(['\r', '\n']).to_owned())
 }
 
 fn remote_error(error: String) -> ToolError {

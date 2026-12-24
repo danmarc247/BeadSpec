@@ -65,6 +65,12 @@ fn shortcut_status(state: &Mutex<crate::AppState>) -> crate::ShortcutStatus {
     }
 }
 
+/// Show the main window in front. Quick Capture uses it to open an issue.
+#[tauri::command]
+pub fn show_main_window(app: tauri::AppHandle) -> Result<(), String> {
+    crate::main_window::open(&app).map_err(|error| error.to_string())
+}
+
 /// Return the current quick-capture shortcut and whether it's available.
 #[tauri::command]
 pub fn get_shortcut_status(

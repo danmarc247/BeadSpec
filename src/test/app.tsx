@@ -124,6 +124,7 @@ export async function renderApp(options: AppOptions = {}) {
     },
     get_issue_revision: () => 1,
     search_tasks: ({ query }) => tasks.filter(t => t.title.toLowerCase().includes(String(query).toLowerCase())),
+    find_similar_issues: () => [],
     get_git_refs_for_issue: () => ({ commits: [], branches: [], diff: '' }),
     get_task_history: () => [],
     list_undo: () => [],

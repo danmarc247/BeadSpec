@@ -633,6 +633,48 @@ pub async fn search_tasks(
     Ok(best_matches(snapshot.rows().map(|row| &row.task), &query))
 }
 
+/// An issue that may be about the same thing as a new one.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct SimilarIssue {
+    pub id: String,
+    pub title: String,
+    pub status: String,
+}
+
+const MAX_SIMILAR: usize = 5;
+/// An open issue is more useful than a closed one that is a little closer.
+const CLOSED_WEIGHT: f32 = 0.85;
+
+fn similar_issues(snapshot: &IssueSnapshot, title: &str) -> Vec<SimilarIssue> {
+    let mut found = snapshot.similar_titles(title);
+    for (row, score) in &mut found {
+        if row.task.status == "closed" {
+            *score *= CLOSED_WEIGHT;
+        }
+    }
+    found.sort_by(|(_, a), (_, b)| b.total_cmp(a));
+    found
+        .into_iter()
+        .take(MAX_SIMILAR)
+        .map(|(row, _)| SimilarIssue {
+            id: row.task.id.clone(),
+            title: row.task.title.clone(),
+            status: row.task.status.clone(),
+        })
+        .collect()
+}
+
+/// Issues with a title like this one, for the forms that create an issue.
+#[tauri::command]
+pub async fn find_similar_issues(
+    project_path: String,
+    title: String,
+    registry: State<'_, Arc<ProjectRegistry>>,
+) -> Result<Vec<SimilarIssue>, String> {
+    let source = registry.get(&project_path).await?;
+    Ok(similar_issues(&*source.snapshot().await?, &title))
+}
+
 fn value_text(value: &Value) -> Option<String> {
     match value {
         Value::Null => None,
@@ -862,6 +904,25 @@ mod cases_test;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn similar_issues_prefer_open_ones_and_leave_out_deleted_and_system_ones() {
+        let issue = |id: &str, status: &str| {
+            json!({"id": id, "title": "Reject overlapping reservations", "status": status,
+                "issue_type": "task", "priority": 2, "created_at": "2026-12-24T10:00:00Z"})
+        };
+        let mut agent = issue("B-0", "open");
+        agent["issue_type"] = json!("agent");
+        let snapshot = IssueSnapshot::from_values(&[
+            agent,
+            issue("B-1", "closed"),
+            issue("B-2", "open"),
+            issue("B-3", "deleted"),
+        ]);
+        let found = similar_issues(&snapshot, "Reject overlapping reservation");
+        let ids: Vec<_> = found.iter().map(|issue| issue.id.as_str()).collect();
+        assert_eq!(ids, ["B-2", "B-1"]);
+    }
 
     #[test]
     fn api_issue_keeps_gate_type_labels_and_first_line_worker_provenance() {

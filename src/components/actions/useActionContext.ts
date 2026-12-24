@@ -23,6 +23,7 @@ import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSe
 import { openAddProject } from '../../stores/addProject'
 import { openSetup } from '../../stores/onboarding'
 import { openCityDispatch } from '../../stores/cityDispatch'
+import { openCodeScan } from '../../stores/codeScan'
 import { openNewIssue } from '../../stores/newIssue'
 import { openSampleProject } from '../../stores/sampleProject'
 import { useSelection } from '../../stores/selection'
@@ -184,6 +185,8 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
         navigator.clipboard.writeText(text).then(() => toast(`Copied ${what}`), () => toast('Could not copy to the clipboard'))
       },
       newIssue: parent => openNewIssue(project, parent),
+      // The palette gives the focus back when it closes, so the dialog comes after that.
+      importCodeScan: () => setTimeout(() => openCodeScan(project)),
       show: setState,
       openSettings: (section, setting) => section ? showSettings(section, setting) : openSettingsDialog(),
       openHelp: () => openHelp(topicPage(viewTopic)),

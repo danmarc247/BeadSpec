@@ -1,11 +1,8 @@
 import { useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import type { SearchResult, WorkspaceContext } from '../bindings'
+import type { WorkspaceContext } from '../bindings'
 import { commands, unwrap } from '../ipc'
 import { errorMessage } from '../lib/errorMessage'
-import { searchWords, similarTitles } from '../lib/similarTitles'
 import { titleProblem, toNewIssue, type IssueDraft } from '../stores/newIssue'
-import { useDebounced } from './useIssueSearch'
 
 /** Labels that say in which branch, worktree and repository an issue was written. */
 export function contextLabels(context: WorkspaceContext | null): string[] {
@@ -72,16 +69,4 @@ export function useIssueForm(project: string | null, draft: IssueDraft) {
 
   // An empty title only needs a word after the user tried to save it.
   return { submit, reset, saving, failure, titleError: showProblem || draft.title.trim() !== '' ? problem : null }
-}
-
-/** Issues that may be about the same thing. The backend searches; the project is not loaded for it. */
-export function useSimilarIssues(project: string | null, title: string): SearchResult[] {
-  const words = useDebounced(searchWords(title).join(' '), 300)
-  const { data } = useQuery({
-    queryKey: ['search', project, 'similar', words],
-    queryFn: async () => (await Promise.all(words.split(' ').map(word => unwrap(commands.searchTasks(project!, word))))).flat(),
-    enabled: project !== null && words.includes(' '),
-    staleTime: 30_000,
-  })
-  return data ? similarTitles(title, data) : []
 }

@@ -387,9 +387,22 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'code-scan',
+    prepare: async page => {
+      await expect(issueRow(page, ISSUE.title)).toBeVisible()
+      await page.keyboard.press('ControlOrMeta+k')
+      await page.keyboard.type('code scan')
+      await page.keyboard.press('Enter')
+      const scan = page.locator('[data-tour="code-scan"]')
+      await scan.getByRole('button', { name: 'Choose a file…' }).click()
+      await scan.getByRole('checkbox', { name: /^Rule js\/sql-injection/ }).check()
+      await expect(scan.getByRole('button', { name: 'Create 2 issues' })).toBeEnabled()
+    },
+  },
+  {
     name: 'quick-capture',
     query: { window: 'quick-capture' },
-    viewport: { width: 560, height: 220 },
+    viewport: { width: 560, height: 320 },
     prepare: async page => {
       await expect(page.getByText('branch:main')).toBeVisible()
       await page.getByRole('textbox').fill('Show tide times on the berth map')

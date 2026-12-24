@@ -2,6 +2,7 @@ pub mod actions;
 pub mod agent_env;
 pub mod agents;
 pub mod bd;
+pub mod code_scan;
 pub mod commands;
 #[cfg(test)]
 mod contracts;
@@ -25,6 +26,7 @@ mod quick_capture;
 pub mod ruflo;
 pub mod seen;
 pub mod settings;
+mod similar;
 mod ssh;
 #[cfg(all(test, unix))]
 mod test_programs;
@@ -121,6 +123,10 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::read::get_issue_revision,
         commands::read::get_task_history,
         commands::read::search_tasks,
+        commands::read::find_similar_issues,
+        commands::code_scan::pick_scan_file,
+        commands::code_scan::read_code_scan,
+        commands::code_scan::import_code_findings,
         commands::workers::list_worker_findings,
         commands::store_health::get_store_health,
         commands::external::bd_preflight,
@@ -242,6 +248,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::reviews::list_reviews,
         commands::bd_mol::get_epic_ready_snapshot,
         commands::bd_mol::claim_task,
+        commands::app::show_main_window,
         commands::app::get_shortcut_status,
         commands::app::register_quick_capture_shortcut,
         commands::app::validate_binary_path,

@@ -28,6 +28,14 @@ const openIssue = async (page: Page) => {
 
 const dialog = (page: Page) => page.getByRole('dialog')
 
+const openCodeScan = async (page: Page) => {
+  await loaded(page)
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('code scan')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-tour="code-scan"]')).toBeVisible()
+}
+
 const selectTwo = async (page: Page) => {
   await issueRow(page, ISSUE.title).click({ modifiers: ['ControlOrMeta'] })
   await issueRow(page, 'Tide table import drops the last row').click({ modifiers: ['ControlOrMeta'] })
@@ -1627,9 +1635,40 @@ const DIALOGS: Stop[] = [
     },
   },
   {
+    name: 'code-scan-start',
+    prepare: async page => { await openCodeScan(page) },
+  },
+  {
+    name: 'code-scan-findings',
+    prepare: async page => {
+      await openCodeScan(page)
+      await dialog(page).getByRole('button', { name: 'Choose a file…' }).click()
+      await dialog(page).getByRole('checkbox', { name: /^Rule js\/sql-injection/ }).check()
+    },
+  },
+  {
+    name: 'code-scan-imported',
+    prepare: async page => {
+      await openCodeScan(page)
+      await dialog(page).getByRole('button', { name: 'Find comments' }).click()
+      await dialog(page).getByRole('checkbox', { name: /^Rule FIXME/ }).check()
+      await dialog(page).getByRole('button', { name: 'Create 1 issue' }).click()
+      await expect(dialog(page)).toContainText('1 issue was created.')
+    },
+  },
+  {
+    name: 'new-issue-similar',
+    prepare: async page => {
+      await loaded(page)
+      await page.keyboard.press('n')
+      await dialog(page).getByLabel('Title').fill('Show tide times on the berth map')
+      await expect(dialog(page).getByRole('region', { name: 'Similar issues' })).toBeVisible()
+    },
+  },
+  {
     name: 'quick-capture',
     query: { window: 'quick-capture' },
-    viewport: { width: 560, height: 220 },
+    viewport: { width: 560, height: 320 },
     prepare: async page => {
       await expect(page.getByText('branch:main')).toBeVisible()
       await page.getByRole('textbox').fill('Show tide times on the berth map')

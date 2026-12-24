@@ -1043,6 +1043,20 @@ pub async fn create(source: &BeadsDataSource, issue: &NewIssue) -> Result<String
     })
 }
 
+/// `create` with metadata, which only the command line takes.
+pub(crate) async fn create_with_metadata(
+    source: &BeadsDataSource,
+    issue: &NewIssue,
+    metadata: &Value,
+) -> Result<String, String> {
+    issue.check()?;
+    let (mut args, _) = issue.write();
+    args.push(format!("--metadata={metadata}"));
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let output = source.run_cli(&args).await?;
+    created_id(&output).ok_or_else(|| "bd created an issue but did not say which".into())
+}
+
 /// From `bd create --json`, or from the line the HTTP transport returns.
 fn created_id(output: &str) -> Option<String> {
     let id = match serde_json::from_str::<Value>(output) {

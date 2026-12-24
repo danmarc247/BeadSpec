@@ -11,10 +11,10 @@ mod pulls;
 mod tests;
 mod workspace;
 
-pub(crate) use commits::{linked_commits, refs_for_issue};
+pub(crate) use commits::{linked_commits, pushed_commit, refs_for_issue};
 pub(crate) use diff::{commit_file_patch, commit_files};
 pub(crate) use pulls::{github_repository, linked_pull_requests, pull_request_diff};
-pub(crate) use workspace::Workspace;
+pub(crate) use workspace::{folder_in_repository, Workspace};
 
 use serde::Serialize;
 use specta::Type;

@@ -125,6 +125,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `agents` | `mixed`, `no-server` (Settings > Coding agents without BeadSpec+'s MCP server) |
 | `tracker` | `off`, `none` (switched on without a tracker), `unfinished` (no address yet), `linear`, `jira`, `github`, `gitlab` |
 | `trackerState` | `ready`, `no-token`, `wrong-token`, `offline`, `rate-limited` |
+| `findings` | Number of extra generated findings in a code scan, such as `5000` |
 | `trackerIssues` | Number of extra generated issues in the tracker, such as `5000` |
 | `environments` | `off`, `on` (all agent environments are switched on, so issues have **Open in**) |
 | `chat` | `off`, `new` (switched on, nothing set up), `unfinished`, `running`, `failed` (Slack refused a token), `blocked` (the city was never started), `discord` (only the Discord pack): the tab **Chat** of the city |

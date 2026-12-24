@@ -6,6 +6,8 @@ import { commands, unwrap } from './ipc'
 import { contextLabels, describeSaveProblem, useIssueForm } from './hooks/useIssueForm'
 import { ACTIVE_PROJECT_EVENT } from './hooks/useProject'
 import type { ActiveProjectChangedPayload } from './hooks/useProject'
+import { useSimilarIssues } from './hooks/useSimilarIssues'
+import { SimilarIssues } from './components/new-issue/SimilarIssues'
 import { Button } from './components/ui/Button'
 import { Icon } from './components/ui/Icon'
 import { TextInput } from './components/ui/Field'
@@ -15,7 +17,11 @@ import { setQuickCaptureTitle, useQuickCaptureTitle } from './stores/quickCaptur
 import { DEFAULT_SETTINGS, type AppSettings } from './stores/settingsStore'
 import { isGitContextLabel, readPersistedModuleSettings } from './stores/moduleSettings'
 import { useThemeEffect } from './lib/theme'
+import { OPEN_ISSUE_EVENT, type OpenIssuePayload } from './lib/quickCapture'
 import './index.css'
+
+/** The window is small and its size is fixed. */
+const MAX_SIMILAR = 3
 
 export default function QuickCaptureApp() {
   const [theme, setTheme] = useState<AppSettings['theme']>(DEFAULT_SETTINGS.theme)
@@ -105,6 +111,8 @@ export default function QuickCaptureApp() {
 
   const form = useIssueForm(hasBeads ? projectPath : null, { ...EMPTY_DRAFT, title, labels: chips })
 
+  const similar = useSimilarIssues(hasBeads ? projectPath : null, title)
+
   // The text stays, so that a slip on Escape costs nothing.
   const hide = useCallback(() => {
     appWindow.hide().catch(e => console.error('[QuickCapture] hide failed:', e))
@@ -126,6 +134,16 @@ export default function QuickCaptureApp() {
     // Only a message in the main window; the issue is there already.
     emitTo('main', 'quick-capture://issue-created', { id }).catch(e => console.error('[QuickCapture] notify failed:', e))
     hide()
+  }
+
+  const openInMainWindow = async (id: string) => {
+    try {
+      await unwrap(commands.showMainWindow())
+      await emitTo('main', OPEN_ISSUE_EVENT, { id, project: projectPath } satisfies OpenIssuePayload)
+      hide()
+    } catch (e) {
+      console.error('[QuickCapture] open failed:', e)
+    }
   }
 
   // Escape closes the window wherever the focus is.
@@ -192,7 +210,7 @@ export default function QuickCaptureApp() {
           <span className="text-(--color-fg-subtle) text-xs">Quick Capture can only add issues to a project with Beads.</span>
         </div>
       ) : (
-        <div className="flex flex-col gap-3 px-5 py-4 flex-1">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
           {/* Title input */}
           <div className="flex flex-col gap-1">
             <TextInput
@@ -212,6 +230,8 @@ export default function QuickCaptureApp() {
               <span id="title-error" role="alert" className="text-xs text-(--color-danger-fg)">{form.titleError}</span>
             )}
           </div>
+
+          <SimilarIssues issues={similar.slice(0, MAX_SIMILAR)} onOpen={id => void openInMainWindow(id)} />
 
           {/* Label chips */}
           {shownChips.length > 0 && (
