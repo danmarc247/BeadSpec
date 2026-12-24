@@ -93,6 +93,12 @@ export function RegistrySettings() {
 function PublishPreview() {
   const id = useId()
   const [path, setPath] = useState('')
+  const [confirm, ask] = useState(false)
+  const publish = useMutation({
+    networkMode: 'always', retry: false,
+    mutationFn: (reviewed: string) => unwrap(commands.submitPackPublish(path.trim(), reviewed)),
+    onSettled: () => { ask(false); preview.reset() },
+  })
   const preview = useMutation({
     networkMode: 'always',
     mutationFn: (folder: string) => unwrap(commands.previewPackPublish(folder)),
@@ -103,13 +109,20 @@ function PublishPreview() {
       <h3 className="font-semibold">Preview a publish request</h3>
       <p className="text-(--color-fg-muted)">Use a trusted local Git checkout with a clean, pushed branch. Set the pack name to github-owner/pack and specify a version in pack.toml. The preview runs gc with --dry-run. Nothing is submitted.</p>
       <Field id={id} label="Pack folder">
-        <TextInput id={id} value={path} disabled={preview.isPending} onChange={event => { preview.reset(); setPath(event.target.value) }} placeholder="/path/to/pack" />
+        <TextInput id={id} value={path} disabled={preview.isPending || publish.isPending} onChange={event => { ask(false); publish.reset(); preview.reset(); setPath(event.target.value) }} placeholder="/path/to/pack" />
       </Field>
-      <Button size="sm" loading={preview.isPending} disabled={!path.trim()} onClick={() => preview.mutate(path.trim())}>Preview request</Button>
+      <Button size="sm" loading={preview.isPending} disabled={!path.trim() || publish.isPending} onClick={() => { ask(false); publish.reset(); preview.mutate(path.trim()) }}>Preview request</Button>
+      {publish.isError && <p role="alert">{errorMessage(publish.error)}</p>}
+      {publish.isSuccess && <pre role="status" className="whitespace-pre-wrap break-all">{publish.data}</pre>}
       {preview.isError && <p role="alert">{errorMessage(preview.error)}</p>}
       {preview.isSuccess && (
         <div className="space-y-2">
           <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-(--color-bg) p-3 text-xs">{preview.data}</pre>
+          {confirm ? <div className="space-y-2">
+            <p>This sends the repository, commit and pack details above to the registry using your local credentials. Accepted versions can become public.</p>
+            <Button size="sm" loading={publish.isPending} onClick={() => publish.mutate(preview.data)}>Confirm submission</Button>
+            <Button size="sm" disabled={publish.isPending} onClick={() => ask(false)}>Cancel</Button>
+          </div> : <Button size="sm" onClick={() => ask(true)}>Submit request…</Button>}
           <CopyCommand label="To submit after review, run this in your terminal" command={shellCommand('gc', 'pack', 'registry', 'publish', '--', path.trim())} />
         </div>
       )}

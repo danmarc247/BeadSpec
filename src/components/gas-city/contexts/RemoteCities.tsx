@@ -34,13 +34,22 @@ export function RemoteCities() {
 
 function RemoteCity({ row }: { row: RemoteCityContext }) {
   const [confirm, setConfirm] = useState(false)
+  const [authorize, setAuthorize] = useState(false)
+  const needsCredential = !!row.helper && !row.read_only
   // Use mutations for both requests so tab focus, reconnect and invalidation
   // can never initiate a remote connection without the user's action.
-  const read = useMutation({ mutationFn: () => unwrap(commands.readRemoteCity(row.key)), retry: false, networkMode: 'always' })
-  const change = useMutation({
-    mutationFn: (paused: boolean) => unwrap(commands.pauseRemoteCity(row.key, paused)),
+  const read = useMutation({
+    mutationFn: () => needsCredential ? unwrap(commands.accessRemoteCity(row.key, null)) : unwrap(commands.readRemoteCity(row.key)),
     retry: false, networkMode: 'always',
-    onSuccess: () => { setConfirm(false); read.mutate() },
+  })
+  const change = useMutation({
+    mutationFn: (paused: boolean) => row.helper ? unwrap(commands.accessRemoteCity(row.key, paused)) : unwrap(commands.pauseRemoteCity(row.key, paused)),
+    retry: false, networkMode: 'always',
+    onSuccess: () => {
+      setConfirm(false)
+      if (needsCredential) read.reset()
+      else read.mutate()
+    },
   })
   const status = read.data
   const label = status?.paused ? 'Resume' : 'Pause'
@@ -51,22 +60,37 @@ function RemoteCity({ row }: { row: RemoteCityContext }) {
           <h4 className="font-medium">{row.name} · {row.city}</h4>
           <p className="text-xs text-(--color-fg-muted)">{row.origin}</p>
         </div>
-        {!row.blocked && <Button size="sm" loading={read.isPending} disabled={change.isPending} onClick={() => { change.reset(); read.mutate() }}>Check status</Button>}
+        {!row.blocked && <Button size="sm" loading={read.isPending} disabled={change.isPending} onClick={() => { change.reset(); if (needsCredential) setAuthorize(true); else read.mutate() }}>Check status</Button>}
       </div>
       {row.blocked && <p>{row.blocked}</p>}
-      {!row.blocked && row.read_only && <p>Read only. Use gc to sign changes with this context’s grant command.</p>}
+      {!row.blocked && row.read_only && !row.helper && <p>Read only. Use gc to sign changes with this context’s grant command.</p>}
+      {!row.blocked && row.helper && <p className="text-xs">{needsCredential ? 'Requires a credential helper' : 'Changes require a signed grant'} · {row.helper}</p>}
+      {authorize && <Dialog.Root open onOpenChange={setAuthorize}>
+        <Dialog.Content>
+          <Dialog.Header>Check status with a credential helper?</Dialog.Header>
+          <Dialog.Body className="space-y-3 [overflow-wrap:anywhere]">
+            <p>Context {row.name} · {row.city} · {row.origin}</p>
+            <HelperWarning path={row.helper} />
+          </Dialog.Body>
+          <Dialog.Footer>
+            <Button onClick={() => setAuthorize(false)}>Cancel</Button>
+            <Button variant="primary" onClick={() => { setAuthorize(false); read.mutate() }}>Run helper and check</Button>
+          </Dialog.Footer>
+        </Dialog.Content>
+      </Dialog.Root>}
       {!confirm && change.error && <p role="alert">{errorMessage(change.error)}</p>}
       {read.error && <p role="alert">{errorMessage(read.error)}</p>}
       {change.isSuccess && <p role="status">Remote request completed. Status may take a few seconds to catch up.</p>}
       {status && <div className="flex flex-wrap items-center gap-3">
         <p>{status.paused ? 'Paused' : 'Running'} · {status.running ?? '—'} of {status.agents ?? '—'} agents running · {status.rigs ?? '—'} rigs{status.partial && ' · Incomplete report'}</p>
-        {!row.read_only && !change.isError && <Button size="sm" onClick={() => setConfirm(true)}>{label} remote city…</Button>}
+        {(!row.read_only || row.helper) && !change.isError && <Button size="sm" onClick={() => setConfirm(true)}>{label} remote city…</Button>}
       </div>}
       {confirm && status && <Dialog.Root open onOpenChange={open => { if (!change.isPending) setConfirm(open) }}>
         <Dialog.Content>
           <Dialog.Header>{label} remote city {row.city}?</Dialog.Header>
           <Dialog.Body className="space-y-3 [overflow-wrap:anywhere]">
             <p>Context {row.name} · {row.origin}</p>
+            <HelperWarning path={row.helper} />
             <p>{status.paused ? 'Agents can pick up work again and use paid tokens.' : 'The city will stop assigning new work. Current work can continue.'}</p>
             {change.error && <p role="alert">{errorMessage(change.error)}</p>}
           </Dialog.Body>
@@ -78,4 +102,9 @@ function RemoteCity({ row }: { row: RemoteCityContext }) {
       </Dialog.Root>}
     </section>
   )
+}
+
+function HelperWarning({ path }: { path: string | null }) {
+  if (!path) return null
+  return <p>This runs <code>{path}</code> on this computer with arguments from <code>contexts.toml</code>. Continue only if you trust the executable and have reviewed the full saved command.</p>
 }

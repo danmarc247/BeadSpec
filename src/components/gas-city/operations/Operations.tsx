@@ -1,3 +1,4 @@
+import { ProviderEditor } from './ProviderEditor'
 import { useId, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CityOperation, CityReport, CityReportRow } from '../../../bindings'
@@ -13,6 +14,7 @@ import { Pill } from '../shared/StatePill'
 import { GAS_CITY_KEY } from '../useGasCity'
 
 const reports = {
+  github: 'GitHub PR monitors', metrics: 'Usage metrics',
   harnesses: 'Provider settings', stranded: 'Unassigned convoy issues',
   health: 'City health', readiness: 'Readiness', providers: 'Provider readiness', services: 'Services',
   maintenance: 'Database maintenance', waits: 'Session waits', loops: 'Convergence loops',
@@ -21,6 +23,7 @@ const reports = {
 } satisfies Record<CityReport, string>
 
 const actions = {
+  repair_monitor: 'Create repair beads for monitor',
   restart_service: 'Restart service', maintain: 'Run Dolt garbage collection', archive_mail: 'Archive message',
   derive_provider: 'Create provider based on this one', rename_provider: 'Edit display name', remove_provider: 'Remove provider',
   create_agent: 'Create agent', change_provider: 'Change provider', delete_agent: 'Delete agent',
@@ -67,6 +70,7 @@ function ConfirmOperation({ path, name, id, options, rig }: { rig: string; path:
     <div className="space-y-2 rounded-md border border-(--color-border) p-3 text-sm">
       <p className="break-words font-medium">{actions[action]}{id && <> · {id}</>} in {name}{rig && ' / ' + rig}?</p>
       {action === 'create_agent' && <Field id={agentId} label="Agent name"><TextInput id={agentId} value={agent} disabled={operation.isPending} onChange={event => setAgent(event.target.value)} /></Field>}
+      {action === 'repair_monitor' && <p>Gas City will query this monitor again and create deduplicated repair beads for all actionable pull requests, including those outside the current search.</p>}
       {action === 'add_rig' && <p>This registers the folder with the city. Its agents can work on the project.</p>}
       {action === 'delete_agent' && <p>This removes the agent configuration from the city.</p>}
       {action === 'remove_rig' && <p>This removes the project from the city and changes routing for its agents.</p>}
@@ -102,6 +106,7 @@ function Row({ row, report }: { row: CityReportRow; report: CityReport }) {
       ))}
     </dl>
     {report === 'loops' && id && <Operations id={id} rig={row.cells.find(([key]) => key === 'rig')?.[1]} options={state === 'waiting_manual' ? ['approve_loop', 'iterate_loop', 'stop_loop'] : ['stop_loop']} />}
+    {report === 'harnesses' && label === 'name' && !facts.some(([k, v]) => k === 'builtin' && v === 'Yes') && <ProviderEditor key={first} provider={first} />}
     {report === 'harnesses' && label === 'name' && <Operations id={first} options={facts.some(([k, v]) => k === 'builtin' && v === 'Yes')
       ? ['derive_provider'] : ['derive_provider', 'rename_provider', 'remove_provider']} />}
     {report === 'services' && row.cells[0][0] === 'service_name' && <Operations id={title} options={['restart_service']} />}
@@ -125,6 +130,12 @@ function Report({ report, subject }: { report: CityReport; subject: string }) {
         {shown.length === 0 ? <Nothing>{search ? 'No matching results.' : data.info.partial ? 'No results in the available data.' : 'No entries.'}</Nothing>
           : <ul className="divide-y divide-(--color-border)">{shown.map((row, i) => <Row key={i} row={row} report={report} />)}</ul>}
         {data.truncated && <p className="p-3 text-xs">Only part of this report is shown.</p>}
+        {report === 'github' && <div className="space-y-2 p-4">
+          {[...new Set(data.rows.flatMap(row => row.cells.some(([k, v]) => k === 'actionable' && v === 'Yes')
+            ? row.cells.filter(([k]) => k === 'monitor').map(([, v]) => v) : []))].map(monitor =>
+            <div className="flex flex-wrap items-center gap-2" key={monitor}><strong>{monitor}</strong>
+              <Operations id={monitor} options={['repair_monitor']} /></div>)}
+        </div>}
         {report === 'maintenance' && <div className="p-4"><Operations options={['maintain']} /></div>}
       </Panel>
     }}
@@ -149,6 +160,7 @@ function ReportPicker({ choices }: { choices: CityReport[] }) {
     <div className="flex flex-wrap gap-1">
       {choices.map(report => <Button size="sm" key={report} aria-pressed={selected === report} variant={selected === report ? 'secondary' : 'ghost'} onClick={() => select(report)}>{reports[report]}</Button>)}
     </div>
+    {selected === 'harnesses' && <ProviderEditor key={city.path} />}
     {selected === 'waits' && <p className="text-sm text-(--color-fg-muted)">Sessions resume when their dependencies are satisfied or a reminder is due.</p>}
     {selected === 'loops' && <p className="text-sm text-(--color-fg-muted)">A loop repeats a formula until its gate passes or it reaches its iteration limit.</p>}
     <Report key={selected} report={selected} subject="" />
@@ -156,7 +168,7 @@ function ReportPicker({ choices }: { choices: CityReport[] }) {
 }
 
 export function HealthTab() {
-  return <ReportPicker choices={['health', 'readiness', 'providers', 'harnesses', 'services', 'maintenance', 'skills', 'reliability', 'trace', 'doctor']} />
+  return <ReportPicker choices={['health', 'readiness', 'providers', 'harnesses', 'services', 'maintenance', 'skills', 'reliability', 'trace', 'doctor', 'github', 'metrics']} />
 }
 export function WaitsTab() {
   return <ReportPicker choices={['waits', 'loops']} />

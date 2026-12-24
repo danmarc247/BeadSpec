@@ -7,7 +7,7 @@ import { createToolsHandlers } from '../../demo/tools'
 import { useProjectStore } from '../../hooks/useProject'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { findLeaf } from '../../utils/paneTree'
-import { button, cleanupApps, click, findButton, mockCommands, renderApp, settle, type IpcCall } from '../../test/renderApp'
+import { button, cleanupApps, click, findButton, mockCommands, renderApp, settle, type as typeText, type IpcCall } from '../../test/renderApp'
 import running from './fixtures/running.json'
 import stopped from './fixtures/stopped.json'
 import { GasCityView } from './GasCityView'
@@ -440,4 +440,38 @@ it('does not request new reports or start processes for an offline city', async 
   await openTab('Health')
   expect(text()).toContain('Connect to a running local city')
   expect(calls.some(call => call.command === 'read_city_report')).toBe(false)
+})
+
+it('reviews custom provider commands and environment before saving', async () => {
+  const calls = await show({
+    ...running, configure_city_provider: null,
+    read_city_report: { info: running.list_city_mail.info, truncated: false, rows: [] },
+  })
+  await openTab('Health')
+  await click(button('Provider settings'))
+  await click(button('New custom provider…'))
+  const field = (label: string) => [...document.querySelectorAll('label')].find(el => el.textContent?.startsWith(label))!.control as HTMLInputElement
+  await typeText(field('Provider name'), 'reviewer')
+  await typeText(field('Executable'), '/opt/agent')
+  await typeText(field('Environment (one'), 'MODE=review')
+  await click(button('Review launch settings'))
+  expect(calls.some(c => c.command === 'configure_city_provider')).toBe(false)
+  await click(button('Confirm launch settings'))
+  expect(calls.find(c => c.command === 'configure_city_provider')?.args).toMatchObject({
+    cityPath: CITY, name: 'reviewer', create: true, settings: { command: '/opt/agent', env: { MODE: 'review' } },
+  })
+})
+
+it('offers a single confirmed repair per actionable GitHub monitor', async () => {
+  const calls = await show({
+    ...running, run_city_operation: null,
+    read_city_report: { info: running.list_city_mail.info, truncated: false,
+      rows: ['A', 'B'].map(title => ({ cells: [['title', title], ['monitor', 'checks'], ['actionable', 'Yes']] })) },
+  })
+  await openTab('Health')
+  await click(button('GitHub PR monitors'))
+  await click(button('Create repair beads for monitor…'))
+  expect(calls.some(c => c.command === 'run_city_operation')).toBe(false)
+  await click(button('Confirm create repair beads for monitor'))
+  expect(calls.find(c => c.command === 'run_city_operation')?.args).toMatchObject({ action: 'repair_monitor', id: 'checks' })
 })

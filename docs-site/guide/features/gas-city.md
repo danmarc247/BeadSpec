@@ -30,19 +30,21 @@ Open **Health** in a running local city. Start with **Readiness** if an agent wi
 
 Under **Agents**, expand **Session and tools** to see a worker’s skills and MCP servers, change its provider or start a session. Session details let you rename a session, keep it awake or change its permission mode. Check the provider’s permission settings before granting more access. In **Rigs**, you can register the open project, change the default branch and remove a rig from the city.
 
-**Waits & loops** lists what each session depends on and when a reminder expires. To start one, open **Agents → Session and tools → Start a loop**, choose a formula and supply any required inputs. Inputs appear on the local command line, so keep secrets out of them. The loop pauses for review after each iteration and stops after at most five. For a loop waiting on a manual decision, approve the result, ask for another iteration or stop the loop. Each operation names the target and needs confirmation. In **Convoys**, inspect unassigned work, add or remove an issue, close a convoy or land a completed one.
+**Waits & loops** lists what each session depends on and when a reminder expires. To start one, open **Agents → Session and tools → Start a loop**, choose a formula and supply any required inputs. Inputs appear on the local command line, so keep secrets out of them. The default is manual review with up to five iterations. Open **Gate, iteration limit and triggers** to set a different limit, choose a condition or hybrid gate, specify the timeout and its action, or wait for an event. Review any scripts before allowing automatic execution. For a loop waiting on a manual decision, approve the result, ask for another iteration or stop the loop. Each operation names the target and needs confirmation. In **Convoys**, inspect unassigned work, add or remove an issue, close a convoy or land a completed one.
 
 **Formulas** lists the workflows available to a city or rig. Existing city-local formulas can be edited. The editor checks the original again before saving. Two simultaneous saves can still race. Pack and rig overrides are read-only here.
 
-In WSL, open a project in the target distribution to discover its cities and rigs. Live local supervisor controls are unavailable over WSL and SSH. **Remote cities** uses saved HTTPS contexts for status and, where supported, pause and resume. Use the CLI for special certificates, credential helpers or signed writes.
+In WSL, open a project in the target distribution to discover its cities and rigs. Live local supervisor controls are unavailable over WSL and SSH. **Remote cities** uses saved HTTPS contexts for status and, where supported, pause and resume. For a trusted saved context, BeadSpec+ can run an absolute credential helper for status and changes or a grant helper for a single signed pause or resume. Confirm the city, HTTPS address and executable each time. Review all arguments in the local `contexts.toml` first. The helper runs on this computer in the Gas City home folder, without a shell, and has 30 seconds to respond. Tokens stay in the native client. Use a simple executable path and arguments without spaces or shell expansion. Custom certificates, TLS overrides and provider-specific credentials are unsupported.
 
 ### Provider settings and extensions
 
-In **Health → Provider settings**, create a provider based on an existing one. You can rename the display label or remove a custom provider. Use the city configuration file for custom commands and environment variables.
+In **Health → Provider settings**, create a provider based on an existing one. You can rename the display label or remove a custom provider. Choose **New custom provider** or **Edit launch settings** to set the executable, ACP executable, arguments and environment. Enter one argument per line. Blank fields leave settings alone. Environment entries merge by name. Keep secrets out of these fields.
 
-Under **Packs → Local registries and publishing**, adding or removing a registry changes settings across this computer. Adding an address saves it without fetching the catalogue. The pack browser still shows the public catalogue. Previewing a publish request runs a dry run. Review the result before using the terminal command to submit it.
+Under **Packs → Local registries and publishing**, adding or removing a registry changes settings across this computer. Adding an address saves it without fetching the catalogue. The pack browser still shows the public catalogue. Previewing a publish request runs a dry run. Choose **Submit request** and confirm to send the request using local credentials. A fresh preview must match before submission. Avoid changing the checkout while submitting.
 
-Use the Gas City CLI for script-based gates, event triggers, credentials and extension-specific setup beyond the [chat controls](./gas-city-chat.md).
+**Health → GitHub PR monitors** queries all configured pull request monitors. Review failures before creating repair beads. Confirmation applies to the whole selected monitor, including results hidden by search. **Usage metrics** shows the local reporting status.
+
+Use the Gas City CLI for account login, custom certificates and extension-specific setup beyond the [chat controls](./gas-city-chat.md).
 
 ## Send work to a city
 

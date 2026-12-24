@@ -30,6 +30,6 @@ it('loads formulas on demand, checks required inputs and sends only after confir
   await typeText(host.querySelector('input')!, 'Check the archive')
   await click(button('Confirm start loop'))
   expect(calls.filter(c => c.command === 'start_city_loop').map(c => c.args)).toEqual([{
-    cityPath: '/city', agent: 'alpha/dev', rig: 'alpha', formula: { name: 'review', vars: { task: 'Check the archive' } },
+    cityPath: '/city', options: null, agent: 'alpha/dev', rig: 'alpha', formula: { name: 'review', vars: { task: 'Check the archive' } },
   }])
 })

@@ -9,6 +9,7 @@ async function show() {
   const calls = mockCommands({
     list_pack_registries: () => [{ name: 'team', source: 'https://example.org/registry.toml' }],
     change_pack_registry: () => null,
+    submit_pack_publish: () => 'Submitted publish request 1',
     preview_pack_publish: () => 'Dry run: publish request was not submitted.',
   })
   const { host } = await renderApp(<RegistrySettings />)
@@ -39,7 +40,20 @@ describe('local pack registries', () => {
     expect(changes()[1].args).toEqual({ name: 'team', source: null })
   })
 
-  it('previews without a submit action and clears the result when the folder changes', async () => {
+  it('submits only after review and a separate confirmation', async () => {
+    const { calls, field, host } = await show()
+    await type(field('Pack folder'), '/work/pack')
+    await click(button('Preview request'))
+    await click(button('Submit request…'))
+    await click(button('Cancel'))
+    expect(calls).toHaveLength(1)
+    await click(button('Submit request…'))
+    await click(button('Confirm submission'))
+    expect(calls[1].args).toEqual({ path: '/work/pack', reviewed: 'Dry run: publish request was not submitted.' })
+    expect(host.textContent).toContain('Submitted publish request 1')
+  })
+
+  it('previews without submitting and clears the result when the folder changes', async () => {
     const { calls, field, host } = await show()
     await type(field('Pack folder'), '/work/my pack')
     await click(button('Preview request'))
