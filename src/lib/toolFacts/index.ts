@@ -4,6 +4,7 @@ import type { Setup } from './togetherTypes'
 import type { ToolFacts, ToolId } from './types'
 
 export { TOOL_SITES, TOOLS, TOOLS_CHECKED } from './tools'
+export { GAPS } from './gaps'
 export * from './together'
 export type * from './types'
 export type * from './togetherTypes'
