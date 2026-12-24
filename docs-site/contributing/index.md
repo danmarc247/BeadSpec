@@ -17,6 +17,7 @@ Please read [CODE_OF_CONDUCT.md](https://github.com/danmarc247/BeadSpec/blob/mai
 |---|---|
 | Rust stable | `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \| sh` |
 | Bun | `curl -fsSL https://bun.sh/install \| bash` |
+| Node.js 26 | [nodejs.org](https://nodejs.org/). Runs the tests and scripts |
 | bd CLI | `brew install beads` (macOS) or [download](https://github.com/gastownhall/beads/releases) |
 | Platform toolchain | See below |
 

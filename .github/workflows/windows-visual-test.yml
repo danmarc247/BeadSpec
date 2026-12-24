@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -33,7 +33,7 @@ jobs:
       - name: Build the test executable
         run: bun run tauri build --no-bundle --ci --config src-tauri/tauri.visual-test.conf.json -- --locked
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: BeadSpec-Windows-visual-test
           path: src-tauri/target/release/beadspec.exe
