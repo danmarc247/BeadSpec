@@ -61,6 +61,12 @@ export const commands: typeof generated = {
     return ownActions.duringAll(project, 'issue', [after.id], send, result =>
       result.status === 'ok' && result.data.kind === 'undone' && result.data.now.status === 'closed' ? [after.id] : [])
   },
+  runAction: (project, request, token) => {
+    const send = () => generated.runAction(project, request, token)
+    if (request.action !== 'beads.duplicate' && request.action !== 'beads.supersede') return send()
+    return ownActions.duringAll(project, 'issue', request.issues, send, result =>
+      result.status === 'ok' && result.data.kind === 'done' ? request.issues : [])
+  },
   archiveChange: (project, change, fingerprint, allowUnfinished) =>
     ownActions.during(project, 'plan', change, () => generated.archiveChange(project, change, fingerprint, allowUnfinished)),
 }

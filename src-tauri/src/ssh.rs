@@ -131,6 +131,22 @@ impl SshWorkspace {
         Ok(output)
     }
 
+    /// Like `text`, for a command that reads `input` from its standard input.
+    pub(crate) async fn text_with_input(
+        &self,
+        args: &[&str],
+        input: Option<&str>,
+        timeout: Duration,
+    ) -> Result<String, String> {
+        let output = self
+            .run_limited(args, timeout, 32 * 1024 * 1024, input.map(str::as_bytes))
+            .await?;
+        if output.truncated {
+            return Err("SSH command output exceeded 32 MiB".into());
+        }
+        text_of(output)
+    }
+
     async fn run_limited(
         &self,
         args: &[&str],
@@ -204,15 +220,7 @@ impl SshWorkspace {
         text_of(self.run(args).await?)
     }
 
-    pub(crate) async fn text_within(
-        &self,
-        args: &[&str],
-        timeout: Duration,
-    ) -> Result<String, String> {
-        text_of(self.run_with_timeout(args, timeout).await?)
-    }
-
-    /// Like `text_within`, for arguments that are too long for a command line on Windows.
+    /// Like `text`, for arguments that are too long for a command line on Windows.
     pub(crate) async fn text_of_script(
         &self,
         args: &[&str],
@@ -224,6 +232,7 @@ impl SshWorkspace {
     }
 }
 
+/// The output of a remote command, or what it said when it failed.
 fn text_of(output: ManagedOutput) -> Result<String, String> {
     if output.exit_code != Some(0) {
         return Err(format!(

@@ -62,7 +62,7 @@ beforeEach(() => {
   calls = mockCommands({
     get_task: (): TaskDetail => ({
       id: ID, title: 'Pick an overlap rule', status: 'open', priority: 2, task_type: 'task', assignee: null,
-      description: stored, labels: [], dependencies: [], dependents: [], created_at: '', updated_at: '',
+      description: stored, notes: null, labels: [], dependencies: [], dependents: [], created_at: '', updated_at: '',
     }),
     update_task_field: async ({ field, value }) => {
       if (saveGate) await saveGate

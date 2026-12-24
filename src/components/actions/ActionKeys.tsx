@@ -39,6 +39,7 @@ export function ActionKeys() {
 
   // Other views have their own meaning for these letters, such as accepting a requirement.
   const inWorkView = WORK_VIEWS.has(useViews().activeView)
+  useShortcut('palette', () => openPalette())
   useShortcut('newIssue', () => press('create.issue'))
   useShortcut('setPriority', () => press('issue.priority'), inWorkView)
   useShortcut('assign', () => press('issue.assign'), inWorkView)

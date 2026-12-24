@@ -59,7 +59,7 @@ function installBrowser() {
 
 export function detailOf(task: Task): TaskDetail {
   const { worker_provenance: _worker, is_system: _system, ...shared } = task
-  return { ...shared, description: null, dependencies: [], dependents: [] }
+  return { ...shared, description: null, notes: null, dependencies: [], dependents: [] }
 }
 
 /**
@@ -123,6 +123,7 @@ export async function renderApp(options: AppOptions = {}) {
     search_tasks: ({ query }) => tasks.filter(t => t.title.toLowerCase().includes(String(query).toLowerCase())),
     get_git_refs_for_issue: () => ({ commits: [], branches: [], diff: '' }),
     get_task_history: () => [],
+    list_undo: () => [],
     list_changes: () => [],
     list_change_summaries: () => ({ revision: 1, beads_error: null, changes: [] }),
     get_needs_you: () => ({ items: [], put_off: [], waiting_total: 0, revision: 1 }),

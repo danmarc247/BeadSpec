@@ -9,8 +9,8 @@ export interface Toast {
   done?: boolean
   undoFn?: () => void
   action?: { label: string; onClick: () => void }
-  /** The entry of the change history that `undoFn` takes back. */
-  undoes?: number
+  /** The entry of the change history, or of the saved actions, that `undoFn` takes back. */
+  undoes?: number | string
   duration?: number
   /** A message with the same key takes the place of the one on screen. */
   key?: string
@@ -80,13 +80,13 @@ export const useToastStore = create<ToastStore>((set, get) => {
 })
 
 /** Take away the messages that offer to undo this change, once it is undone some other way. */
-export function dismissUndoOf(entryId: number) {
+export function dismissUndoOf(entryId: number | string) {
   const { toasts, remove } = useToastStore.getState()
   for (const toast of toasts) if (toast.undoes === entryId) remove(toast.id)
 }
 
 const TOAST = {
-  toast: (message: string, opts?: Pick<Toast, 'undoFn' | 'undoes' | 'duration'>) => useToastStore.getState().add({ message, ...opts }),
+  toast: (message: string, opts?: Pick<Toast, 'undoFn' | 'undoes' | 'duration' | 'action'>) => useToastStore.getState().add({ message, ...opts }),
   dismiss: (id: string) => useToastStore.getState().remove(id),
 }
 

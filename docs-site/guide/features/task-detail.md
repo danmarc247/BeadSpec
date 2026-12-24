@@ -30,9 +30,13 @@ Descriptions are shown as rendered Markdown, including tables, checklists and co
 
 HTML is shown as text. Images from the web are not loaded; click their name to open them in your browser.
 
+### Notes
+
+The notes of an issue are shown below its description. **Add a note…** in the menu of the issue adds to them.
+
 ### Human decision flag
 
-The **flag for human decision** button (⚑) toggles the `human` label on an issue. Flagged issues appear in [Needs you](./needs-you.md).
+**Ask a person to decide** in the menu of an issue adds the `human` label. The issue then shows **Needs decision** and appears in [Needs you](./needs-you.md). Click **Needs decision** to remove the label.
 
 ## Dependencies tab
 

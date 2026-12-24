@@ -1,11 +1,12 @@
 import { APP_ACTIONS } from './appActions'
 import { ISSUE_ACTIONS } from './issueActions'
+import { TOOL_ACTION_LIST } from './toolActions'
 import { actionLabel, type Action, type ActionContext, type RiskLevel } from './types'
 
 export * from './types'
 
 /** Everything the app can do for the user. Buttons, menus, the command palette and keys all read this list. */
-export const ACTIONS: readonly Action[] = [...ISSUE_ACTIONS, ...APP_ACTIONS]
+export const ACTIONS: readonly Action[] = [...ISSUE_ACTIONS, ...TOOL_ACTION_LIST, ...APP_ACTIONS]
 
 const BY_ID = new Map(ACTIONS.map(action => [action.id, action]))
 

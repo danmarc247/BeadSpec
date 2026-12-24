@@ -103,7 +103,7 @@ describe('writes', () => {
     await handlers.unlinkDependency(PATH, 'harbor-e8m', 'harbor-b31')
     expect((await handlers.getTask(PATH, 'harbor-b31')).dependents).not.toContain('harbor-e8m')
     await handlers.linkDependency(PATH, 'harbor-e8m', 'harbor-b31')
-    await handlers.deleteTask(PATH, 'harbor-b31')
+    await handlers.runAction(PATH, { action: 'beads.delete', issues: ['harbor-b31'], values: {} }, null)
     expect((await handlers.getTask(PATH, 'harbor-e8m')).dependencies).toEqual([])
   })
 

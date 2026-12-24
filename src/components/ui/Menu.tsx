@@ -15,6 +15,8 @@ interface MenuProps {
   /** Opens at this place instead, for a right click. */
   point?: { x: number; y: number } | null
   align?: 'start' | 'end'
+  /** Shows all entries if the window is high enough, for a menu with a fixed number of them. */
+  isTall?: boolean
   /** Changes when the menu shows another page, so that the first entry gets the focus again. */
   page?: string
   /** Escape and Left on a page below the first one. Without it, Escape closes the menu. */
@@ -27,7 +29,7 @@ const CloseMenu = createContext<() => void>(() => {})
 const itemsOf = (menu: HTMLElement) => [...menu.querySelectorAll<HTMLElement>('[role^=menuitem]')]
 
 /** A menu that opens from a button or at the pointer. Arrow keys, Home, End and first letters move in it. */
-export function Menu({ open, onOpenChange, label, trigger, point, align = 'start', page = '', onBack, children }: MenuProps) {
+export function Menu({ open, onOpenChange, label, trigger, point, align = 'start', isTall, page = '', onBack, children }: MenuProps) {
   const menu = useRef<HTMLDivElement>(null)
   const typed = useRef({ text: '', at: 0 })
   const openedFrom = useRef<HTMLElement | null>(null)
@@ -76,6 +78,8 @@ export function Menu({ open, onOpenChange, label, trigger, point, align = 'start
           ref={menu}
           role="menu"
           aria-label={label}
+          // Beside the pointer, it moves up when there is too little room below.
+          side={point ? 'right' : 'bottom'}
           align={align}
           sideOffset={point ? 2 : 6}
           collisionPadding={8}
@@ -95,8 +99,9 @@ export function Menu({ open, onOpenChange, label, trigger, point, align = 'start
           onKeyDown={onKeyDown}
           onContextMenu={event => event.preventDefault()}
           className={cn(
-            'raised z-50 max-h-[min(26rem,var(--radix-popover-content-available-height))] w-64 overflow-y-auto rounded-lg border border-transparent bg-(--color-surface-raised) p-1 text-(--color-fg) shadow-(--shadow-popover)',
+            'raised z-50 w-64 overflow-y-auto rounded-lg border border-transparent bg-(--color-surface-raised) p-1 text-(--color-fg) shadow-(--shadow-popover)',
             'data-[state=open]:animate-in data-[state=open]:fade-in-0 duration-(--dur-1) motion-reduce:animate-none',
+            isTall ? 'max-h-(--radix-popover-content-available-height)' : 'max-h-[min(26rem,var(--radix-popover-content-available-height))]',
           )}
         >
           <CloseMenu.Provider value={() => onOpenChange(false)}>{children}</CloseMenu.Provider>
@@ -115,13 +120,15 @@ interface MenuItemProps {
   checked?: boolean
   /** Leads to another page of the menu. */
   opensPage?: boolean
+  /** Removes something: kept apart from the other entries. */
+  danger?: boolean
   /** Leave the menu open; for entries that change its page. */
   keepOpen?: boolean
   onSelect: () => void
   children: ReactNode
 }
 
-export function MenuItem({ icon, shortcut, reason, checked, opensPage, keepOpen = opensPage, onSelect, children }: MenuItemProps) {
+export function MenuItem({ icon, shortcut, reason, checked, opensPage, danger, keepOpen = opensPage, onSelect, children }: MenuItemProps) {
   const close = useContext(CloseMenu)
   return (
     <Button
@@ -140,10 +147,11 @@ export function MenuItem({ icon, shortcut, reason, checked, opensPage, keepOpen 
       className={cn(
         'h-auto min-h-(--control-h) w-full justify-start gap-2 border-0 px-2 py-1 text-left text-sm font-normal whitespace-normal text-(--color-fg)',
         'focus:bg-(--color-surface-active) focus-visible:outline-none',
+        danger && !reason && 'text-(--color-danger-fg) hover:text-(--color-danger-fg)',
         reason && 'cursor-default text-(--color-fg-subtle) hover:text-(--color-fg-subtle)',
       )}
     >
-      {icon && <Icon name={icon} size="sm" className="shrink-0 text-(--color-fg-subtle)" />}
+      {icon && <Icon name={icon} size="sm" className={cn('shrink-0', danger && !reason ? 'text-(--color-danger-fg)' : 'text-(--color-fg-subtle)')} />}
       <span className="min-w-0 flex-1 break-words">
         {children}
         {reason && <span className="block text-xs">{reason}</span>}

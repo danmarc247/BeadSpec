@@ -120,6 +120,21 @@ impl OwnWrites {
                 .map(|arg| (*arg).to_owned())
                 .collect()
         };
+        Some(self.note(ids, aspects))
+    }
+
+    /// Notes an action that can change all of these issues. `OwnWriteMark::changed` says later
+    /// what it did to which one.
+    pub fn begin_action(&self, ids: BTreeSet<String>) -> OwnWriteMark<'_> {
+        let aspects = Aspects {
+            status: true,
+            text: true,
+            ..Aspects::default()
+        };
+        self.note(ids, aspects)
+    }
+
+    fn note(&self, ids: BTreeSet<String>, aspects: Aspects) -> OwnWriteMark<'_> {
         let mut notes = self.notes();
         let serial = notes.next;
         notes.next += 1;
@@ -133,11 +148,11 @@ impl OwnWrites {
         if notes.writes.len() > MAX_NOTES {
             notes.writes.pop_front();
         }
-        Some(OwnWriteMark {
+        OwnWriteMark {
             log: self,
             serial,
             is_done: false,
-        })
+        }
     }
 
     /// The finished ones. A list of issues that is read after this call includes them.
@@ -183,6 +198,47 @@ impl OwnWriteMark<'_> {
             }
         }
     }
+}
+
+impl OwnWriteMark<'_> {
+    /// Ends `begin_action`. Changes of others to the same issues stay news.
+    pub fn changed(mut self, changes: OwnChanges) {
+        self.is_done = true;
+        let mut notes = self.log.notes();
+        let Some(at) = notes.writes.iter().position(|w| w.serial == self.serial) else {
+            return;
+        };
+        let Some(begun) = notes.writes.remove(at) else {
+            return;
+        };
+        let none = Aspects::default();
+        let status = Aspects {
+            status: true,
+            ..none
+        };
+        let text = Aspects { text: true, ..none };
+        for (ids, aspects) in [
+            // Only makes an issue known that has no marks, such as one that was brought back.
+            (begun.ids, none),
+            (changes.status, status),
+            (changes.text, text),
+        ] {
+            notes.writes.push_back(OwnWrite {
+                ids,
+                aspects,
+                started_ms: begun.started_ms,
+                serial: begun.serial,
+                is_done: true,
+            });
+        }
+    }
+}
+
+/// The issues that got another status, and those that got another text.
+#[derive(Debug, Default, PartialEq)]
+pub struct OwnChanges {
+    pub status: BTreeSet<String>,
+    pub text: BTreeSet<String>,
 }
 
 impl Drop for OwnWriteMark<'_> {
@@ -258,6 +314,29 @@ mod tests {
             log.begin(&["create", "--title=x"]).unwrap().done(output);
             assert_eq!(ids(&log.take_done()[0]), ["B-7"], "{output}");
         }
+    }
+
+    #[test]
+    fn an_action_says_in_the_end_what_it_changed() {
+        let log = OwnWrites::default();
+        let all = BTreeSet::from(["B-1".to_owned(), "B-2".to_owned()]);
+        let mark = log.begin_action(all.clone());
+        assert_eq!(log.pending()[0].ids, all);
+        mark.changed(OwnChanges {
+            text: BTreeSet::from(["B-2".to_owned()]),
+            ..OwnChanges::default()
+        });
+        let done = log.take_done();
+        assert!(log.pending().is_empty());
+        let with = |aspect: fn(&Aspects) -> bool| {
+            let writes = done.iter().filter(|write| aspect(&write.aspects));
+            writes.flat_map(ids).collect::<Vec<_>>()
+        };
+        assert!(with(|aspects| aspects.status).is_empty());
+        assert_eq!(with(|aspects| aspects.text), ["B-2"]);
+
+        drop(log.begin_action(all));
+        assert!(log.pending().is_empty());
     }
 
     #[test]

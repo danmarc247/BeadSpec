@@ -10,9 +10,8 @@ import { countIssues, type IssueInfo } from '../lib/issueChanges'
 import { shortcutLabel } from '../lib/shortcuts'
 import { statusLabel } from '../lib/status'
 import { rememberItem, useRecentItems } from '../stores/recentItems'
-import { openPalette, usePalette } from './actions/uiState'
+import { usePalette } from './actions/uiState'
 import { useActionContext } from './actions/useActionContext'
-import { useShortcut } from './shortcuts/useShortcut'
 import { Button } from './ui/Button'
 import { Dialog } from './ui/Dialog'
 import { Icon, type IconName } from './ui/Icon'
@@ -45,7 +44,6 @@ export function CommandPalette() {
   const { open, actionId, issues } = usePalette()
   // Runs after the palette is gone, because closing it gives the focus back to where it was.
   const next = useRef<(() => void) | null>(null)
-  useShortcut('palette', () => openPalette())
 
   useEffect(() => {
     if (open || !next.current) return
@@ -56,7 +54,13 @@ export function CommandPalette() {
 
   // What it offers is about the project it was opened in.
   const project = useActiveProject()
-  useEffect(() => { usePalette.setState({ open: false }) }, [project])
+  const openedIn = useRef(project)
+  useEffect(() => {
+    // Not on the first run: this part is loaded when the palette opens for the first time.
+    if (openedIn.current === project) return
+    openedIn.current = project
+    usePalette.setState({ open: false })
+  }, [project])
 
   const close = (then?: () => void) => {
     next.current = then ?? null

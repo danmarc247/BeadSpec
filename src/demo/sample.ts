@@ -23,6 +23,7 @@ function toDemoTask(issue: SeedIssue): DemoTask & { comments: HistoryEntry[] } {
     task_type: issue.issue_type,
     assignee: issue.assignee ?? null,
     description: issue.description ?? null,
+    notes: null,
     labels: issue.labels,
     dependencies: (issue.dependencies ?? []).filter(edge => edge.type === 'blocks').map(edge => edge.depends_on_id),
     dependents: [],

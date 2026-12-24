@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { Task, TaskDetail } from '../../bindings'
 import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
 import { useFeatureFlag, useSettings } from '../../contexts/SettingsContext'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { projectRef, useIssueChanges } from '../../hooks/useIssueChanges'
+import { undoListKey, useToolActions } from '../../hooks/useToolActions'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useMarkAllSeen } from '../../hooks/useUnseen'
 import { useActiveProject, useHasBeads, useProjectStore } from '../../hooks/useProject'
@@ -12,6 +13,7 @@ import { claimTask, commands, unwrap } from '../../ipc'
 import type { ActionContext, ActionServices } from '../../lib/actions/registry'
 import { errorMessage } from '../../lib/errorMessage'
 import type { IssueInfo } from '../../lib/issueChanges'
+import { formatAbsolute } from '../../lib/format/date'
 import { useChangeHistory } from '../../stores/changeHistory'
 import { draftKey, getDraft, startDraft } from '../../stores/descriptionDrafts'
 import { openHelp, topicPage } from '../../stores/help'
@@ -33,6 +35,12 @@ import { useCurrentIssue } from './uiState'
 
 /** Views that show issues in tabs. Only there an action can be about the open or ticked issues. */
 export const WORK_VIEWS = new Set(['all', 'focus', 'ready', 'board'])
+/** Older actions are undone only after the person has seen which one it is. */
+const STARTED = Date.now()
+/** Actions whose issues were changed by others since then. Ctrl+Z goes on to the one before. */
+const passedOver = new Set<string>()
+/** A key that is held down must not undo one change after the other. */
+let isUndoing = false
 const NO_ISSUES: readonly IssueInfo[] = []
 
 /** Issues by id from what is loaded already. Actions never start a load of the whole project. */
@@ -71,8 +79,12 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
   const { openTask } = useOpenTask()
   const { apply, review, undo } = useIssueChanges()
   const markAllSeen = useMarkAllSeen()
+  const toolActions = useToolActions()
   const project = useActiveProject()
   const hasBeads = useHasBeads()
+  const { data: saved = [] } = useQuery({
+    queryKey: undoListKey(project), queryFn: () => unwrap(commands.listUndo(project!)), enabled: Boolean(project) && hasBeads, staleTime: Infinity, retry: false,
+  })
   const openspec = useFeatureFlag('openspec')
   const gascity = useModuleSettingsStore(state => state.enableGasCity)
   const git = useModuleSettingsStore(state => state.enableGitCodeViews)
@@ -80,6 +92,29 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
   const viewTopic = useViewTopic()
   const openChange = useAppStateValue(state => state.openspec?.change) ?? null
   const actor = settings.actor.trim()
+
+  const undoLatest = async () => {
+    const own = useChangeHistory.getState().entries.filter(entry => entry.project.path === project)
+    const entry = project && hasBeads
+      ? (await unwrap(commands.listUndo(project)).catch(() => [])).find(({ id }) => !passedOver.has(id))
+      : undefined
+    if (!project || !entry || (entry.made_at ?? 0) < (own[own.length - 1]?.at ?? 0)) return undo()
+    const undoIt = async () => {
+      if (await toolActions.undo(projectRef(project), entry.id) === 'changed_since') passedOver.add(entry.id)
+    }
+    if ((entry.made_at ?? 0) >= STARTED) return undoIt()
+    toast(`Last action, ${formatAbsolute(entry.made_at ?? 0)}: ${entry.title}`, { action: { label: 'Undo it', onClick: () => void undoIt() }, undoes: entry.id, duration: 10_000 })
+  }
+
+  const undoLast = async () => {
+    if (isUndoing) return
+    isUndoing = true
+    try {
+      await undoLatest()
+    } finally {
+      isUndoing = false
+    }
+  }
 
   const read = (given?: readonly IssueInfo[]): ActionContext => {
     const inWorkView = hasBeads && WORK_VIEWS.has(activeView)
@@ -102,8 +137,9 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
     const services: ActionServices = {
       apply: (targets, change) => void apply(project, targets, change),
       review: (targets, change) => review(project, targets, change),
-      undo: () => void undo(),
       markAllSeen: () => { setState({ changedOnly: undefined }); void markAllSeen() },
+      undo: () => void undoLast(),
+      startToolAction: (id, targets) => { if (project) void toolActions.start(projectRef(project), id, targets) },
       claim: async issue => {
         if (!project) return
         try {
@@ -164,7 +200,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       change,
       issues,
       fromSelection,
-      canUndo: useChangeHistory.getState().entries.length > 0,
+      canUndo: useChangeHistory.getState().entries.length > 0 || saved.length > 0,
       today: new Date(),
       known: () => {
         const listed = (project && client.getQueryData<{ tasks: Task[] }>(['tasks', project])?.tasks) || []

@@ -7,7 +7,6 @@ import { ToastContainer } from './components/ui/Toast'
 import { FinishedWorkNotifier } from './components/notifications/FinishedWorkNotifier'
 import { TauriSyncProvider } from './components/TauriSyncProvider'
 import { ActionKeys } from './components/actions/ActionKeys'
-import { CommandPalette } from './components/CommandPalette'
 import { AppInit } from './components/AppInit'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { ConnectingOverlay } from './components/ConnectingOverlay'
@@ -16,6 +15,7 @@ import { SettingsDialog } from './components/settings/SettingsDialog'
 import { UpdateWatcher } from './components/tools/UpdateWatcher'
 import { TestDataBadge } from './components/TestDataBadge'
 import { AppTooltipProvider } from './components/ui/Tooltip'
+import { usePalette } from './components/actions/uiState'
 import { onDemand } from './components/onDemand'
 import { useTrackerGuide } from './components/trackers/guideStore'
 import { useTrackerSetup } from './components/trackers/setupStore'
@@ -27,9 +27,14 @@ import { useLearnStore } from './stores/learn'
 import { useNewIssue } from './stores/newIssue'
 import { useOnboarding } from './stores/onboarding'
 import { useSampleProject } from './stores/sampleProject'
+import { useToolActionDialog } from './stores/toolActionDialog'
 
+const CommandPalette = onDemand(async () => (await import('./components/CommandPalette')).CommandPalette,
+  { useWanted: () => usePalette(state => state.open) })
 const ChangeDialog = onDemand(async () => (await import('./components/actions/ChangeDialog')).ChangeDialog,
   { useWanted: () => useChangeDialog(state => state.request !== null) })
+const ToolActionDialog = onDemand(async () => (await import('./components/actions/ToolActionDialog')).ToolActionDialog,
+  { useWanted: () => useToolActionDialog(state => state.request !== null) })
 const NewIssueDialog = onDemand(async () => (await import('./components/new-issue/NewIssueDialog')).NewIssueDialog,
   { useWanted: () => useNewIssue(state => state.openFor !== null) })
 const LearnDialog = onDemand(async () => (await import('./components/learn/LearnDialog')).LearnDialog,
@@ -79,6 +84,7 @@ export default function App() {
             <CommandPalette />
             <ActionKeys />
             <ChangeDialog />
+            <ToolActionDialog />
             <NewIssueDialog />
             <ChangePromptDialog />
             <ConnectingOverlay />

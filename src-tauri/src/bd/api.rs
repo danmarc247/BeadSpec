@@ -26,7 +26,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 use store::{effect_of, Effect, SnapshotStore};
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, RwLock};
 
@@ -181,6 +181,7 @@ async fn native(
     project: &str,
     args: &[&str],
     attached: bool,
+    input: Option<&str>,
     timeout: Duration,
 ) -> Result<String, String> {
     let mut command = Command::new(binary);
@@ -189,19 +190,31 @@ async fn native(
         // Beads 1.4 refuses to open an HTTP client with its local journal enabled.
         command.env("BD_EVENTS_JOURNAL", "false");
     }
-    let child = command
+    let mut child = command
         .current_dir(project)
         .args(["-C", project])
         .args(args)
         .env("BD_NON_INTERACTIVE", "1")
-        .stdin(Stdio::null())
+        .stdin(if input.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true)
         .hide_console()
         .spawn()
         .map_err(|e| format!("Cannot start bd: {e}"))?;
-    let output = tokio::time::timeout(timeout, child.wait_with_output())
+    let stdin = child.stdin.take();
+    let send = async move {
+        // bd may stop reading early. What it says about that is in its own output.
+        if let (Some(mut stdin), Some(input)) = (stdin, input) {
+            let _ = stdin.write_all(input.as_bytes()).await;
+        }
+    };
+    let run = async { tokio::join!(send, child.wait_with_output()).1 };
+    let output = tokio::time::timeout(timeout, run)
         .await
         .map_err(|_| "bd command timed out; its outcome may be uncertain".to_string())?
         .map_err(|e| e.to_string())?;
@@ -214,12 +227,14 @@ async fn native(
     }
     String::from_utf8(output.stdout).map_err(|e| format!("bd returned invalid UTF-8: {e}"))
 }
+/// `input` is what bd reads from its standard input.
 async fn run_bd(
     target: &WorkspaceTarget,
     binary: &Path,
     project: &str,
     args: &[&str],
     attached: bool,
+    input: Option<&str>,
     timeout: Duration,
 ) -> Result<String, String> {
     match target {
@@ -230,7 +245,7 @@ async fn run_bd(
             }
             command.push("bd");
             command.extend_from_slice(args);
-            remote.text_within(&command, timeout).await
+            remote.text_with_input(&command, input, timeout).await
         }
         WorkspaceTarget::Wsl(wsl) => {
             let mut env = vec![("BD_NON_INTERACTIVE", "1")];
@@ -239,9 +254,9 @@ async fn run_bd(
             }
             let mut command = vec!["bd"];
             command.extend_from_slice(args);
-            wsl.text_within(&command, &env, timeout).await
+            wsl.text_with_input(&command, &env, input, timeout).await
         }
-        WorkspaceTarget::Local => native(binary, project, args, attached, timeout).await,
+        WorkspaceTarget::Local => native(binary, project, args, attached, input, timeout).await,
     }
 }
 
@@ -297,7 +312,16 @@ impl BeadsDataSource {
                 (path.to_string_lossy().into_owned(), binary)
             }
         };
-        let version = run_bd(&target, &binary, &project_path, &["version"], false, SHORT).await?;
+        let version = run_bd(
+            &target,
+            &binary,
+            &project_path,
+            &["version"],
+            false,
+            None,
+            SHORT,
+        )
+        .await?;
         if !supported_version(&version) {
             return Err(format!(
                 "BeadSpec requires Beads 1.3 or newer; found {}",
@@ -311,6 +335,7 @@ impl BeadsDataSource {
                 &project_path,
                 &["context", "--json"],
                 false,
+                None,
                 SHORT,
             )
             .await?,
@@ -340,6 +365,7 @@ impl BeadsDataSource {
                 &project_path,
                 &["ready", "--limit", "1", "--json"],
                 attached,
+                None,
                 SHORT,
             )
             .await?;
@@ -467,6 +493,16 @@ impl BeadsDataSource {
     pub(crate) fn beads_dir(&self) -> &Path {
         &self.inner.beads_dir
     }
+    /// The version of bd that this project is used with.
+    pub(crate) fn bd_version(&self) -> &str {
+        field(&self.inner.context, "bd_version")
+    }
+    pub(crate) fn is_wsl(&self) -> bool {
+        self.inner.target.is_wsl()
+    }
+    pub(crate) fn is_ssh(&self) -> bool {
+        self.inner.target.is_ssh()
+    }
     pub fn actor(&self) -> &str {
         &self.inner.actor
     }
@@ -508,9 +544,15 @@ impl BeadsDataSource {
             .unwrap_or(false)
     }
     pub async fn run_cli(&self, args: &[&str]) -> Result<String, String> {
-        self.run_cli_within(args, SHORT).await
+        self.run_cli_with(args, None, SHORT).await
     }
-    async fn run_cli_within(&self, args: &[&str], timeout: Duration) -> Result<String, String> {
+    /// `input` is what bd reads from its standard input.
+    pub async fn run_cli_with(
+        &self,
+        args: &[&str],
+        input: Option<&str>,
+        timeout: Duration,
+    ) -> Result<String, String> {
         let _turn = self.turn(args).await?;
         let own = self.inner.store.own_writes.begin(args);
         let mut actor_args = vec!["--actor", self.actor()];
@@ -521,6 +563,7 @@ impl BeadsDataSource {
             &self.project_path,
             &actor_args,
             self.is_attached(),
+            input,
             timeout,
         )
         .await?;
@@ -1547,7 +1590,7 @@ esac
     #[cfg(unix)]
     #[tokio::test]
     async fn base_serializes_proxy_cleanup_before_restarting_server() {
-        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::io::AsyncReadExt;
 
         let dir = tempfile::tempdir().unwrap();
         let beads_dir = dir.path().join(".beads");

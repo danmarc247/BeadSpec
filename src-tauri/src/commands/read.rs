@@ -48,6 +48,7 @@ pub struct TaskDetail {
     pub task_type: String,
     pub assignee: Option<String>,
     pub description: Option<String>,
+    pub notes: Option<String>,
     pub labels: Vec<String>,
     pub dependencies: Vec<String>, // IDs of issues this task depends on
     pub dependents: Vec<String>,   // IDs of issues that depend on this task
@@ -484,6 +485,10 @@ pub async fn load_task_detail(
         task_type: task.task_type,
         assignee: task.assignee,
         description: issue["description"].as_str().map(ToOwned::to_owned),
+        notes: issue["notes"]
+            .as_str()
+            .filter(|notes| !notes.trim().is_empty())
+            .map(ToOwned::to_owned),
         labels: task.labels,
         dependencies,
         dependents,

@@ -28,6 +28,8 @@ export interface ActionServices {
   claim: (issue: IssueInfo) => void
   undo: () => void
   markAllSeen: () => void
+  /** Run an action from TOOL_ACTIONS; see useToolActions. */
+  startToolAction: (id: string, issues: readonly IssueInfo[]) => void
   openIssue: (id: string, options?: { pin?: boolean }) => void
   editDescription: (issue: IssueInfo) => void
   writeComment: (issue: IssueInfo) => void
@@ -86,6 +88,8 @@ interface ActionBase {
   keywords?: string
   shortcut?: ShortcutId
   level: RiskLevel
+  /** Where it is in the menu of an issue: `connect` is a page of its own, `remove` comes last. */
+  section?: 'change' | 'connect' | 'remove'
   undo: UndoKind
   /** Belongs to a module: without it, the action does not exist. */
   module?: ModuleId

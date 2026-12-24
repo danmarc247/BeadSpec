@@ -13,6 +13,8 @@ export interface ChangeStep {
 
 interface Entry {
   id: number
+  /** When it was made, in milliseconds since 1970. */
+  at: number
   project: ProjectRef
 }
 
@@ -35,10 +37,18 @@ export type ChangeEntry = IssueEntry | ImportEntry
 
 const LIMIT = 50
 
+/**
+ * The undo of an action of a tool puts an issue back with its old time, under a new revision.
+ * bd writes the time in seconds, so the fields are compared as well.
+ */
+const isSameVersion = (a: IssueState, b: IssueState) => a.id === b.id && (a.revision === b.revision
+  || (Boolean(a.updated_at) && a.updated_at === b.updated_at
+    && a.status === b.status && a.priority === b.priority && a.assignee === b.assignee && a.defer_until === b.defer_until))
+
 interface ChangeHistoryState {
   /** Oldest first. Kept until the app closes, and never written to disk. */
   entries: ChangeEntry[]
-  add: <E extends ChangeEntry>(entry: Omit<E, 'id'>) => E
+  add: <E extends ChangeEntry>(entry: Omit<E, 'id' | 'at'>) => E
   drop: (entryId: number) => void
   /** Take these issues out of an entry, and the entry out of the list when none is left. */
   settle: (entryId: number, issueIds: ReadonlySet<string>) => void
@@ -50,8 +60,8 @@ let nextId = 1
 
 export const useChangeHistory = create<ChangeHistoryState>(set => ({
   entries: [],
-  add: <E extends ChangeEntry>(entry: Omit<E, 'id'>) => {
-    const added = { ...entry, id: nextId++ } as E
+  add: <E extends ChangeEntry>(entry: Omit<E, 'id' | 'at'>) => {
+    const added = { ...entry, id: nextId++, at: Date.now() } as E
     set(({ entries }) => ({ entries: [...entries, added].slice(-LIMIT) }))
     return added
   },
@@ -69,7 +79,14 @@ export const useChangeHistory = create<ChangeHistoryState>(set => ({
     return {
       entries: entries.map(entry => {
         if (entry.project.path !== project) return entry
-        if (entry.kind === 'issues') return { ...entry, steps: entry.steps.map(step => ({ ...step, after: moved(step.after) })) }
+        if (entry.kind === 'issues') {
+          return {
+            ...entry,
+            steps: entry.steps.map(step => isSameVersion(step.after, undone)
+              ? { ...step, after: { ...step.after, revision: now.revision, updated_at: now.updated_at } }
+              : step),
+          }
+        }
         const { created, renamed } = entry.record
         return { ...entry, record: { created: created.map(moved), renamed: renamed.map(issue => ({ ...issue, after: moved(issue.after) })) } }
       }),

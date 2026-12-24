@@ -7,6 +7,8 @@ fn effect_of_distinguishes_reads_journaled_writes_and_unjournaled_writes() {
     assert_eq!(effect_of(&["list", "--json"]), Effect::None);
     assert_eq!(effect_of(&["show", "B-1", "--json"]), Effect::None);
     assert_eq!(effect_of(&["dep", "list", "B-1"]), Effect::None);
+    assert_eq!(effect_of(&["export", "--all"]), Effect::None);
+    assert_eq!(effect_of(&["import", "-"]), Effect::Unjournaled);
     assert_eq!(effect_of(&["vc", "status", "--json"]), Effect::None);
     assert_eq!(effect_of(&["doctor", "--json"]), Effect::None);
     assert_eq!(effect_of(&["doctor", "--fix"]), Effect::Unjournaled);

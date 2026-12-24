@@ -235,8 +235,24 @@ impl WslWorkspace {
         env: &[(&str, &str)],
         timeout: Duration,
     ) -> Result<String, String> {
+        self.text_with_input(args, env, None, timeout).await
+    }
+
+    /// `input` is what the command reads from its standard input.
+    pub(crate) async fn text_with_input(
+        &self,
+        args: &[&str],
+        env: &[(&str, &str)],
+        input: Option<&str>,
+        timeout: Duration,
+    ) -> Result<String, String> {
+        let login_path = resolve_distro_path(&self.distro).await;
+        let mut script = wsl_shell_script(&self.linux_path, env, args, login_path.as_deref())?;
+        if let Some(input) = input {
+            script = with_input(&script, input)?;
+        }
         let output = self
-            .run_with_options(args, env, timeout, 32 * 1024 * 1024)
+            .run_script_bytes(script.as_bytes(), timeout, 32 * 1024 * 1024)
             .await?;
         if output.exit_code != Some(0) {
             return Err(format!(
@@ -498,6 +514,20 @@ pub(crate) fn wsl_shell_script(
         .join(" ");
     script.push_str(&format!("exec {quoted_args} </dev/null\n}}\n"));
     Ok(script)
+}
+
+/// Let the command of a [`wsl_shell_script`] read `input`. It becomes part of the script, whose
+/// own input is the only way into the distribution. A missing line break at the end is added.
+fn with_input(script: &str, input: &str) -> Result<String, String> {
+    const END: &str = "BEADSPEC_END_OF_INPUT";
+    let command = script
+        .strip_suffix(" </dev/null\n}\n")
+        .ok_or("Invalid WSL command")?;
+    if input.contains('\0') || input.lines().any(|line| line == END) {
+        return Err("This text cannot be sent to a WSL distribution".into());
+    }
+    let input = input.strip_suffix('\n').unwrap_or(input);
+    Ok(format!("{command} <<'{END}'\n{input}\n{END}\n}}\n"))
 }
 
 /// Build a braced POSIX `/bin/sh` script that captures stdout into a temporary
@@ -1142,6 +1172,32 @@ mod tests {
         assert!(watch_script.contains("cd '/home/alice/my repo'"));
         assert!(watch_script.contains("openspec/changes"));
         assert!(watch_script.contains("cat >/dev/null; kill \"$p\""));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_command_reads_its_input_from_the_script() {
+        let temp = tempfile::tempdir().unwrap();
+        let folder = temp.path().to_str().unwrap();
+        let script = wsl_shell_script(folder, &[], &["cat"], None).unwrap();
+        // Longer than the block that a shell reads ahead.
+        let input = format!("{}\n$(touch pwned) `id` \\ 'x'\n", "ä\n".repeat(20_000));
+        let script = with_input(&script, &input).unwrap();
+        let mut child = std::process::Command::new("/bin/sh")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut stdin = child.stdin.take().unwrap();
+        std::thread::spawn(move || {
+            use std::io::Write;
+            stdin.write_all(script.as_bytes()).unwrap();
+        });
+        let output = child.wait_with_output().unwrap();
+        assert_eq!(String::from_utf8(output.stdout).unwrap(), input);
+        assert!(!temp.path().join("pwned").exists());
+        let script = wsl_shell_script(folder, &[], &["cat"], None).unwrap();
+        assert!(with_input(&script, "a\nBEADSPEC_END_OF_INPUT\nid").is_err());
     }
 
     #[cfg(unix)]

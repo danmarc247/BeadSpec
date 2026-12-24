@@ -61,9 +61,25 @@ Select issues with their checkboxes, with `X`, or with `⌘`/`Ctrl`+click. `Shif
 
 An issue that was changed elsewhere in the meantime is not changed.
 
+## Notes, links and deleting
+
+The menu of an issue (right click, or `.`) also has these actions:
+
+| Action | Effect |
+|---|---|
+| **Add a note…** | Adds text to the notes of the issue, which are shown below its description |
+| **Connect to another issue → Related to…** | Links two issues. Neither blocks the other |
+| **Connect to another issue → Duplicate of…** | Closes the issue and links it to the one to keep |
+| **Connect to another issue → Replaced by…** | Closes the issue and links it to its replacement |
+| **Delete** | Deletes the issue with its comments and its links. In the texts of linked issues, its ID becomes `[deleted:ID]` |
+
+BeadSpec asks first when you delete several issues, when a gate would release other work, and when an undo is not possible or has not been tested. The last case includes projects in WSL and over SSH.
+
 ## Undo
 
 Every message about a change has an **Undo** button, and `⌘Z` / `Ctrl+Z` takes back the last change. Undo skips issues that were changed again since then, and works until you close BeadSpec.
+
+The actions under [Notes, links and deleting](#notes-links-and-deleting) can also be undone after a restart. The issues are saved in the data folder of BeadSpec first: for up to 30 days, with at most 50 actions per project and 200 MB in total. An undo restores the ID, texts, times, comments and links. After a deletion, the entries of the audit log in Beads do not come back.
 
 Comments and closed gates cannot be taken back. BeadSpec says so before you send the comment or close the gate.
 

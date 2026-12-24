@@ -38,6 +38,12 @@ const selectTwo = async (page: Page) => {
   await expect(page.locator('[data-tour="bulk-actions"]')).toContainText('2 selected')
 }
 
+const openIssueMenu = async (page: Page) => {
+  await openIssue(page)
+  await page.locator(`[data-issue-row="${ISSUE.id}"]`).click({ button: 'right' })
+  await expect(page.getByRole('menu', { name: `Actions for ${ISSUE.id}` })).toBeVisible()
+}
+
 const previewPriority = async (page: Page) => {
   await selectTwo(page)
   await page.keyboard.press('p')
@@ -1106,6 +1112,61 @@ const DIALOGS: Stop[] = [
       await page.getByRole('dialog', { name: /^New issue/ }).getByLabel('Title').fill('Berth map shows the wrong pier')
       await page.keyboard.press('Enter')
       await expect(page.getByRole('dialog', { name: /was created/ })).toBeVisible()
+    },
+  },
+  {
+    name: 'issue-connect-menu',
+    prepare: async page => {
+      await openIssueMenu(page)
+      await page.getByRole('menuitem', { name: 'Connect to another issue' }).click()
+      await expect(page.getByRole('menuitem', { name: 'Duplicate of…' })).toBeVisible()
+    },
+  },
+  {
+    name: 'issue-duplicate-form',
+    prepare: async page => {
+      await openIssueMenu(page)
+      await page.getByRole('menuitem', { name: 'Connect to another issue' }).click()
+      await page.getByRole('menuitem', { name: 'Duplicate of…' }).click()
+      await page.keyboard.type('re')
+      await expect(dialog(page).getByRole('option').nth(1)).toBeVisible()
+    },
+  },
+  {
+    name: 'issue-note-form',
+    prepare: async page => {
+      await openIssueMenu(page)
+      await page.getByRole('menuitem', { name: 'Add a note…' }).click()
+      await page.keyboard.type('The harbour office confirmed the rule on the phone.')
+    },
+  },
+  {
+    name: 'issue-notes',
+    prepare: async page => {
+      await openIssueMenu(page)
+      await page.getByRole('menuitem', { name: 'Add a note…' }).click()
+      await page.keyboard.type('The harbour office confirmed the rule on the phone.')
+      await page.getByRole('button', { name: 'Add note' }).click()
+      await expect(page.getByRole('region', { name: 'Notes' })).toBeVisible()
+    },
+  },
+  {
+    name: 'issue-delete-question',
+    prepare: async page => {
+      await openIssue(page)
+      await selectTwo(page)
+      await page.locator(`[data-issue-row="${ISSUE.id}"]`).click({ button: 'right' })
+      await page.getByRole('menuitem', { name: 'Delete' }).click()
+      await expect(page.getByRole('dialog', { name: 'Delete 2 issues?' })).toBeVisible()
+    },
+  },
+  {
+    name: 'issue-deleted',
+    prepare: async page => {
+      await issueRow(page, 'Tide table import drops the last row').click()
+      await page.locator(`[data-issue-row="${ISSUE.id}"]`).click({ button: 'right' })
+      await page.getByRole('menuitem', { name: 'Delete' }).click()
+      await expect(page.getByText(`${ISSUE.id} deleted.`)).toBeVisible()
     },
   },
   {

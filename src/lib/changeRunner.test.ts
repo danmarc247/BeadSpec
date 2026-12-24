@@ -25,7 +25,7 @@ function backend(count: number) {
   let revision = 100
   const states = new Map<string, IssueState>(issues(count).map(({ id }) => [id, {
     id, issue_type: 'task', status: 'open', priority: 2, assignee: null, labels: [], defer_until: null,
-    close_reason: null, revision: '1',
+    close_reason: null, revision: '1', updated_at: null,
   }]))
   const touch = (id: string, patch: Partial<IssueState>) => {
     const next = { ...states.get(id)!, ...patch, revision: String(++revision) }
@@ -147,6 +147,25 @@ describe('undo', () => {
     await runChange(client, { project: PROJECT, issues: issues(1), change: CHANGE })
     const [seen] = issues(1)
     await runChange(client, { project: PROJECT, issues: [{ ...seen, priority: 0 }], change: { kind: 'priority', priority: 4 } })
+    for (const priority of [0, 2]) {
+      const { entries } = useChangeHistory.getState()
+      expect((await undoChange(client, entries[entries.length - 1] as IssueEntry)).undone).toEqual(['H-0'])
+      expect(db.states.get('H-0')?.priority).toBe(priority)
+    }
+  })
+
+  it('goes on past an undone action, which gave the issue a new revision and its old time', async () => {
+    const { db } = setup(1)
+    const [seen] = issues(1)
+    const at = (second: number) => `2026-12-24T05:00:0${second}Z`
+    await runChange(client, { project: PROJECT, issues: [seen], change: CHANGE })
+    const [first] = useChangeHistory.getState().entries as IssueEntry[]
+    first.steps[0].after.updated_at = at(1)
+    db.touch('H-0', { updated_at: at(1) })
+    await runChange(client, { project: PROJECT, issues: [{ ...seen, priority: 0 }], change: { kind: 'priority', priority: 4 } })
+    db.touch('H-0', { updated_at: at(2) })
+    const [, second] = useChangeHistory.getState().entries as IssueEntry[]
+    second.steps[0].after.revision = db.states.get('H-0')!.revision
     for (const priority of [0, 2]) {
       const { entries } = useChangeHistory.getState()
       expect((await undoChange(client, entries[entries.length - 1] as IssueEntry)).undone).toEqual(['H-0'])

@@ -151,7 +151,7 @@ export class DemoProject {
     const now = new Date().toISOString()
     const id = `harbor-n${++this.created}`
     this.insert({
-      id, title, description, status: 'open', priority: priority ?? 2, task_type: type ?? 'task', assignee: null,
+      id, title, description, notes: null, status: 'open', priority: priority ?? 2, task_type: type ?? 'task', assignee: null,
       labels: [], dependencies: [], dependents: [], created_at: now, updated_at: now, worker: null, parent: null, run: null,
     })
     this._revision += 1
@@ -166,6 +166,25 @@ export class DemoProject {
       other.dependents = other.dependents.filter(x => x !== id)
     }
     this.tasks.delete(id)
+    this._revision += 1
+  }
+
+  /** The issues as they are now, for an undo. */
+  save(): ReadonlyMap<string, DemoTask> {
+    return new Map([...this.tasks].map(([id, task]) => [id, { ...task }]))
+  }
+
+  restore(saved: readonly DemoTask[]) {
+    for (const task of saved) {
+      for (const label of this.tasks.get(task.id)?.labels ?? []) this.idsByLabel.get(label)?.delete(task.id)
+      this.insert({ ...task })
+    }
+    this._revision += 1
+  }
+
+  addNote(id: string, text: string) {
+    const task = this.get(id)
+    task.notes = [task.notes, text.trim()].filter(Boolean).join('\n')
     this._revision += 1
   }
 

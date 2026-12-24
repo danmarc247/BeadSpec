@@ -13,9 +13,12 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Changes since you last looked:** issues and plans that others changed have a dot, with what changed. The list can be limited to them, and all can be marked as seen. **Progress** says what was finished, started and added since your last visit
 - **Board:** issues as cards in columns by status, assignee, priority or plan. Cards move by mouse, keyboard or menu, with undo. The tab is hidden at first for project managers
 - Issues can be moved from one plan to another
+- **More actions in the menu of an issue:** add a note, mark an issue as related to, a duplicate of or replaced by another one, and delete it. Notes are shown below the description
+- **Undo for these actions,** with the message or `Ctrl+Z`, also after a restart. BeadSpec saves the affected issues in its data folder first, for up to 30 days. It asks before it deletes several issues, and where an undo is not possible or not tested yet, such as in WSL and over SSH
 
 ### Changed
 - The divider between the issue list and the open issue can be moved with the arrow keys
+- **Flag for decision** is no longer in the header of an issue. Use **Ask a person to decide** in its menu
 
 ### Fixed
 - Issue IDs in the output of a check or a formula are links for every ID prefix, and the ID of a child issue opens the child instead of its parent. Words such as `UTF-8` are no longer links

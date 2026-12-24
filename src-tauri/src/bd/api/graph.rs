@@ -34,7 +34,7 @@ impl BeadsDataSource {
                 .and_then(|file| std::fs::write(file.path(), &plan).map(|()| file.into_temp_path()))
                 .map_err(|error| format!("Cannot prepare the import: {error}"))?;
             let path = file.to_string_lossy().into_owned();
-            self.run_cli_within(&["create", "--graph", &path, "--json"], LONG)
+            self.run_cli_with(&["create", "--graph", &path, "--json"], None, LONG)
                 .await?
         };
         let value = parse_json(&output)?;
@@ -48,7 +48,7 @@ impl BeadsDataSource {
     /// Delete issues in one step. The caller has checked that nothing else needs them.
     pub async fn delete_issues(&self, ids: &[&str]) -> Result<(), String> {
         let args = [&["delete"], ids, &["--force", "--json"]].concat();
-        self.run_cli_within(&args, LONG).await.map(drop)
+        self.run_cli_with(&args, None, LONG).await.map(drop)
     }
 }
 

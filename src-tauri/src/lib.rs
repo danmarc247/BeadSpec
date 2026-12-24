@@ -1,3 +1,4 @@
+pub mod actions;
 pub mod agent_env;
 pub mod agents;
 pub mod bd;
@@ -78,19 +79,23 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
     let builder = Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Result)
         .typ::<follow::FocusRequest>()
+        .typ::<actions::catalogue::ActionInfo>()
         .constant("QUIET_MINUTES", progress::QUIET_MINUTES)
-        .constant("ADDED_LATER_MINUTES", progress::ADDED_LATER_MINUTES);
+        .constant("ADDED_LATER_MINUTES", progress::ADDED_LATER_MINUTES)
+        .constant("TOOL_ACTIONS", actions::catalogue::ALL);
     builder.commands(tauri_specta::collect_commands![
         commands::write::update_task_field,
         commands::write::add_label,
         commands::write::remove_label,
         commands::write::add_comment,
-        commands::write::delete_task,
         commands::write::link_dependency,
         commands::write::unlink_dependency,
         commands::issue_changes::change_issues,
         commands::issue_changes::undo_issue_change,
         commands::issue_changes::create_issue,
+        commands::actions::run_action,
+        commands::actions::undo_action,
+        commands::actions::list_undo,
         commands::project::connect_project,
         commands::project::detect_project_capabilities,
         commands::project::get_project_backend_status,
@@ -253,6 +258,7 @@ pub fn run() {
         .manage(app_state.clone())
         .manage(settings_state.clone())
         .manage(Arc::new(gascity::GasCity::default()))
+        .manage(actions::Actions::default())
         .manage(trackers::TrackerCredentials::default())
         .manage(follow::window::Follow::default())
         .manage(commands::needs_you::ReplyCache::default())

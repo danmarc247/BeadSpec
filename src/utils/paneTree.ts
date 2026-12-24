@@ -68,6 +68,8 @@ export function replaceLeaf(
   return { ...root, children: newChildren }
 }
 
+export const leavesOf = (root: PaneNode): LeafPane[] => (root.kind === 'leaf' ? [root] : root.children.flatMap(leavesOf))
+
 // ── 2.3 splitLeaf ─────────────────────────────────────────────────────────────
 
 export function splitLeaf(

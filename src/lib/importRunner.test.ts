@@ -55,7 +55,7 @@ describe('an import', () => {
     mockBackend({ handlers: { run_import: () => RESULT, undo_import: ({ record }) => { records.push(record as ImportRecord); return { kind: 'undone' } } } })
     const { entry } = await runImport(client, PROJECT, 'berths', CHOICES)
     const state = (revision: string): IssueState => ({
-      id: 'H-1', issue_type: 'task', status: 'open', priority: 2, assignee: null, labels: [], defer_until: null, close_reason: null, revision,
+      id: 'H-1', issue_type: 'task', status: 'open', priority: 2, assignee: null, labels: [], defer_until: null, close_reason: null, revision, updated_at: null,
     })
     const { add, moveOn } = useChangeHistory.getState()
     add<IssueEntry>({ kind: 'issues', project: PROJECT, change: { kind: 'priority', priority: 0 }, steps: [{ before: state('1'), after: state('2') }] })

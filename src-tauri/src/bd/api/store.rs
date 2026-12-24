@@ -42,7 +42,7 @@ pub(super) fn effect_of(args: &[&str]) -> Effect {
         (
             "list" | "show" | "ready" | "blocked" | "query" | "search" | "count" | "status"
             | "statuses" | "types" | "history" | "diff" | "version" | "context" | "info" | "where"
-            | "preflight" | "lint" | "stale" | "orphans",
+            | "preflight" | "lint" | "stale" | "orphans" | "export",
             _,
         )
         | ("config", "get" | "show" | "list")

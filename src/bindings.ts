@@ -13,12 +13,15 @@ export const commands = {
 	addLabel: (projectPath: string, issueId: string, label: string, options?: InvokeOptions) => typedError<WriteResult, string>(__TAURI_INVOKE("add_label", { projectPath, issueId, label }, options)),
 	removeLabel: (projectPath: string, issueId: string, label: string, options?: InvokeOptions) => typedError<WriteResult, string>(__TAURI_INVOKE("remove_label", { projectPath, issueId, label }, options)),
 	addComment: (projectPath: string, issueId: string, body: string, options?: InvokeOptions) => typedError<WriteResult, string>(__TAURI_INVOKE("add_comment", { projectPath, issueId, body }, options)),
-	deleteTask: (projectPath: string, issueId: string, options?: InvokeOptions) => typedError<WriteResult, string>(__TAURI_INVOKE("delete_task", { projectPath, issueId }, options)),
 	linkDependency: (projectPath: string, blockedId: string, blockingId: string, options?: InvokeOptions) => typedError<WriteResult, string>(__TAURI_INVOKE("link_dependency", { projectPath, blockedId, blockingId }, options)),
 	unlinkDependency: (projectPath: string, blockedId: string, blockingId: string, options?: InvokeOptions) => typedError<WriteResult, string>(__TAURI_INVOKE("unlink_dependency", { projectPath, blockedId, blockingId }, options)),
 	changeIssues: (projectPath: string, issues: SeenIssue_Deserialize[], change: IssueChange_Deserialize, options?: InvokeOptions) => typedError<ChangeResult[], string>(__TAURI_INVOKE("change_issues", { projectPath, issues, change }, options)),
 	undoIssueChange: (projectPath: string, change: IssueChange_Deserialize, before: IssueState_Deserialize, after: IssueState_Deserialize, options?: InvokeOptions) => typedError<UndoOutcome, string>(__TAURI_INVOKE("undo_issue_change", { projectPath, change, before, after }, options)),
 	createIssue: (projectPath: string, issue: NewIssue_Deserialize, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("create_issue", { projectPath, issue }, options)),
+	runAction: (projectPath: string, request: ActionRequest, token: string | null, options?: InvokeOptions) => typedError<ActionOutcome, string>(__TAURI_INVOKE("run_action", { projectPath, request, token }, options)),
+	undoAction: (projectPath: string, entry: string, token: string | null, options?: InvokeOptions) => typedError<ActionUndoOutcome, string>(__TAURI_INVOKE("undo_action", { projectPath, entry, token }, options)),
+	/** What can be undone in this project, newest first. Also after a restart. */
+	listUndo: (projectPath: string, options?: InvokeOptions) => typedError<UndoInfo[], string>(__TAURI_INVOKE("list_undo", { projectPath }, options)),
 	connectProject: (projectPath: string, options?: InvokeOptions) => typedError<ProjectMeta, string>(__TAURI_INVOKE("connect_project", { projectPath }, options)),
 	detectProjectCapabilities: (projectPath: string, options?: InvokeOptions) => typedError<ProjectCapabilities, string>(__TAURI_INVOKE("detect_project_capabilities", { projectPath }, options)),
 	getProjectBackendStatus: (projectPath: string, options?: InvokeOptions) => typedError<ProjectBackendStatus, string>(__TAURI_INVOKE("get_project_backend_status", { projectPath }, options)),
@@ -335,6 +338,8 @@ export const ADDED_LATER_MINUTES = 60 as const;
 
 export const QUIET_MINUTES = 240 as const;
 
+export const TOOL_ACTIONS = [{"conditions":["one_issue"],"done":["Note added to {issue}.",""],"help":{"developer":"Appends to the notes field of the issue.","manager":"Adds a paragraph to the notes of the issue. They are shown below the description."},"icon":"StickyNote","id":"beads.note","keywords":"notes append write","label":{"developer":"Add a note…","manager":"Add a note…"},"parameters":[{"kind":"long_text","label":"Note","name":"text"}],"question":{"confirm":"Add note","many":"","one":"Add this note to {issue}?"},"risk":"reversible","section":"change","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue"],"done":["{issue} and {other} are related.",""],"help":{"developer":"Adds a relates-to link in both directions. It does not block.","manager":"Links two issues that belong together. Neither has to wait for the other."},"icon":"Link2","id":"beads.relate","keywords":"relate link see also connect","label":{"developer":"Related to…","manager":"Related to…"},"parameters":[{"kind":"issue","label":"Related issue","name":"other"}],"question":{"confirm":"Link","many":"","one":"Link {issue} and {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","not_closed"],"done":["{issue} closed as a duplicate of {other}.",""],"help":{"developer":"Closes this issue with a duplicates link to the other one.","manager":"Closes this issue and links it to the one that describes the same work."},"icon":"Copy","id":"beads.duplicate","keywords":"duplicate same double close","label":{"developer":"Duplicate of…","manager":"Duplicate of…"},"parameters":[{"kind":"issue","label":"Issue to keep","name":"other"}],"question":{"confirm":"Close as duplicate","many":"","one":"Close {issue} as a duplicate of {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":["one_issue","not_closed"],"done":["{issue} closed. {other} replaces it.",""],"help":{"developer":"Closes this issue with a supersedes link to its replacement.","manager":"Closes this issue and links it to the one that takes its place."},"icon":"Replace","id":"beads.supersede","keywords":"supersede replace replaced obsolete close","label":{"developer":"Replaced by…","manager":"Replaced by…"},"parameters":[{"kind":"issue","label":"Replacement","name":"other"}],"question":{"confirm":"Close as replaced","many":"","one":"Close {issue}, replaced by {other}?"},"risk":"reversible","section":"connect","tool":"beads","undo":{"except":null,"kind":"rows"}},{"conditions":[],"done":["{issue} deleted.","{count} issues deleted."],"help":{"developer":"Deletes the issue and its links. In the texts of linked issues, its ID becomes [deleted:ID].","manager":"Deletes the issue with its comments and removes its links to other issues."},"icon":"Trash2","id":"beads.delete","keywords":"remove erase","label":{"developer":"Delete","manager":"Delete"},"parameters":[],"question":{"confirm":"Delete","many":"Delete {count} issues?","one":"Delete {issue}?"},"risk":"reversible","section":"remove","tool":"beads","undo":{"except":"Entries of the audit log do not come back.","kind":"rows"}}] as const;
+
 /* Types */
 /**  The text of a requirement at the moment someone accepted it. */
 export type Acceptance = {
@@ -344,6 +349,111 @@ export type Acceptance = {
 	/**  Seconds since 1970. */
 	at: number,
 };
+
+export type ActionInfo_Deserialize = {
+	id: string,
+	tool: Tool,
+	label: Wording,
+	/**  One sentence for the form and the page of the tool. */
+	help: Wording,
+	/**  A name from `src/components/ui/Icon.tsx`. */
+	icon: string,
+	/**  More words to find it by. */
+	keywords: string,
+	risk: Risk,
+	section: Section,
+	conditions: Condition[],
+	parameters: Parameter[],
+	question: Question,
+	/**  The message when it is done, for one issue and for several. */
+	done: [string, string],
+	undo: Undo_Deserialize,
+};
+
+export type ActionInfo = {
+	id: string,
+	tool: Tool,
+	label: Wording,
+	/**  One sentence for the form and the page of the tool. */
+	help: Wording,
+	/**  A name from `src/components/ui/Icon.tsx`. */
+	icon: string,
+	/**  More words to find it by. */
+	keywords: string,
+	risk: Risk,
+	section: Section,
+	conditions: Condition[],
+	parameters: Parameter[],
+	question: Question,
+	/**  The message when it is done, for one issue and for several. */
+	done: [string, string],
+	undo: Undo,
+};
+
+export type ActionOutcome_Deserialize = 
+/**  Nothing was changed yet. */
+{ kind: "asks"; question: ActionQuestion_Deserialize } | { kind: "done"; message: string; 
+/**  The entry to undo it with. */
+undo?: string | null; 
+/**  The tool reported an error after it had changed something. */
+error?: string | null };
+
+export type ActionOutcome = 
+/**  Nothing was changed yet. */
+{ kind: "asks"; question: ActionQuestion } | { kind: "done"; message: string; 
+/**  The entry to undo it with. */
+undo: string | null; 
+/**  The tool reported an error after it had changed something. */
+error: string | null };
+
+export type ActionQuestion_Deserialize = {
+	/**  Send this back with the same request to go ahead. */
+	token: string,
+	title: string,
+	/**  What else has to be known, each a sentence or two. */
+	details: string[],
+	/**  The issues it is about, with their titles. */
+	issues: ([string, string])[],
+	/**  The command that will run, if it is one. */
+	command?: string | null,
+	confirm: string,
+	/**  Whether it can be undone afterwards. */
+	has_undo: boolean,
+};
+
+export type ActionQuestion = {
+	/**  Send this back with the same request to go ahead. */
+	token: string,
+	title: string,
+	/**  What else has to be known, each a sentence or two. */
+	details: string[],
+	/**  The issues it is about, with their titles. */
+	issues: ([string, string])[],
+	/**  The command that will run, if it is one. */
+	command: string | null,
+	confirm: string,
+	/**  Whether it can be undone afterwards. */
+	has_undo: boolean,
+};
+
+export type ActionRequest = {
+	action: string,
+	issues: string[],
+	/**  By the name of the parameter. */
+	values: { [key in string]: string },
+};
+
+export type ActionUndoOutcome_Deserialize = { kind: "asks"; question: ActionQuestion_Deserialize } | { kind: "undone"; title: string; 
+/**  Issues that are not exactly as they were. */
+different: string[] } | 
+/**  Nothing was changed, because these issues are not as the action left them. */
+{ kind: "changed_since"; title: string; issues: string[] };
+
+export type ActionUndoOutcome = { kind: "asks"; question: ActionQuestion } | { kind: "undone"; title: string; 
+/**  Issues that are not exactly as they were. */
+different: string[] } | 
+/**  Nothing was changed, because these issues are not as the action left them. */
+{ kind: "changed_since"; title: string; issues: string[] };
 
 /**  An item currently being worked on (`in_progress` or `hooked`), for the Live Active-Work spotlight. */
 export type ActiveItem_Deserialize = {
@@ -1346,6 +1456,13 @@ export type CommitRef = {
 	date: string,
 };
 
+/**  Why an action cannot be used, or does not make sense, for these issues. */
+export type Condition = 
+/**  Shown for one issue only. */
+"one_issue" | 
+/**  Greyed out with a reason while the issue is closed. */
+"not_closed";
+
 /**  What the user agreed to. */
 export type ConfirmedAction = {
 	tool_id: string,
@@ -2046,6 +2163,7 @@ export type IssueState_Deserialize = {
 	close_reason?: string | null,
 	/**  `None` before bd 1.4, which has no guard against a write in between. */
 	revision?: string | null,
+	updated_at?: string | null,
 };
 
 /**  Everything a change here can touch, and the version it was read at. */
@@ -2060,6 +2178,7 @@ export type IssueState = {
 	close_reason: string | null,
 	/**  `None` before bd 1.4, which has no guard against a write in between. */
 	revision: string | null,
+	updated_at: string | null,
 };
 
 export type ItemRef = {
@@ -2430,6 +2549,19 @@ export type OutsideLink = { kind: "none" } |
 /**  What all trackers can say about progress. */
 export type OutsideState = "open" | "in_progress" | "closed";
 
+/**  A value that the person enters first. */
+export type Parameter = {
+	name: string,
+	kind: ParameterKind,
+	label: string,
+};
+
+export type ParameterKind = 
+/**  Another issue of the project. */
+"issue" | 
+/**  Text of any length. */
+"long_text";
+
 export type PieceKind = "plan" | "group";
 
 /**  One document of the change's workflow, as its schema defines it. */
@@ -2730,6 +2862,17 @@ export type PutOffItem = {
 	is_question: boolean,
 };
 
+/**
+ *  `{issue}` stands for the ID, `{count}` for the number of issues, `{other}` for the value
+ *  of the parameter with that name.
+ */
+export type Question = {
+	one: string,
+	many: string,
+	/**  The button that starts it. */
+	confirm: string,
+};
+
 export type QuietItem = {
 	id: string,
 	title: string,
@@ -2889,6 +3032,17 @@ export type RigRow = {
 	also_in: string[],
 };
 
+/**  How much stands between the click and the effect. */
+export type Risk = 
+/**  Changes nothing. */
+"reads" | 
+/**  Can be undone. Runs at once, unless there is no undo here; then it asks. */
+"reversible" | 
+/**  Changes much, sends data away, costs money or stops something. Always asks. */
+"consequences" | 
+/**  Destroys something for good. Always asks and says what is lost. */
+"destroys";
+
 export type RunRow_Deserialize = {
 	bead: BeadLink_Deserialize,
 	formula?: string | null,
@@ -2920,6 +3074,13 @@ export type SearchResult = {
 	status: string,
 	score: number,
 };
+
+/**  The page of the menu an action is on, in the order of the menu. */
+export type Section = "change" | 
+/**  Links to other issues, on a page of its own. */
+"connect" | 
+/**  Last, below a line. */
+"remove";
 
 /**  Where an answer came from and how complete it is. */
 export type SectionInfo = {
@@ -3333,6 +3494,7 @@ export type TaskDetail_Deserialize = {
 	task_type: string,
 	assignee?: string | null,
 	description?: string | null,
+	notes?: string | null,
 	labels: string[],
 	dependencies: string[],
 	dependents: string[],
@@ -3348,6 +3510,7 @@ export type TaskDetail = {
 	task_type: string,
 	assignee: string | null,
 	description: string | null,
+	notes: string | null,
 	labels: string[],
 	dependencies: string[],
 	dependents: string[],
@@ -3474,6 +3637,8 @@ export type TasksResponse = {
 	total_count: number,
 	revision: number,
 };
+
+export type Tool = "beads";
 
 export type ToolActionKind = "install" | "update" | "uninstall" | 
 /**  Install the version that was there before the last update. */
@@ -3777,6 +3942,14 @@ export type TrackerReading = {
 
 export type Transport = "http" | "cli";
 
+/**  An entry as it is listed. */
+export type UndoInfo = {
+	id: string,
+	title: string,
+	/**  Milliseconds since 1970. */
+	made_at: number | null,
+};
+
 export type UndoOutcome_Deserialize = { kind: "undone"; now: IssueState_Deserialize } | 
 /**  The issue is not as the change left it. Nothing was written. */
 { kind: "changed_since"; now?: IssueState_Deserialize | null } | { kind: "failed"; error: string };
@@ -3784,6 +3957,20 @@ export type UndoOutcome_Deserialize = { kind: "undone"; now: IssueState_Deserial
 export type UndoOutcome = { kind: "undone"; now: IssueState } | 
 /**  The issue is not as the change left it. Nothing was written. */
 { kind: "changed_since"; now: IssueState | null } | { kind: "failed"; error: string };
+
+export type Undo_Deserialize = 
+/**
+ *  The issues that it can change are saved first and put back.
+ *  `except` is what does not come back, if anything.
+ */
+{ kind: "rows"; except?: string | null };
+
+export type Undo = 
+/**
+ *  The issues that it can change are saved first and put back.
+ *  `except` is what does not come back, if anything.
+ */
+{ kind: "rows"; except: string | null };
 
 /**  What is new about an issue. */
 export type UnseenIssue_Deserialize = {
@@ -3940,6 +4127,12 @@ export type WaitingItem = {
 	waits_for_total: number,
 	/**  The issue behind it all that a person has to act on, if there is one. */
 	needs_you: string | null,
+};
+
+/**  A text for project managers and one for developers. */
+export type Wording = {
+	manager: string,
+	developer: string,
 };
 
 export type WorkCounts = {

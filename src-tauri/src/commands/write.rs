@@ -257,15 +257,6 @@ pub async fn add_comment(
 }
 
 #[tauri::command]
-pub async fn delete_task(
-    project_path: String,
-    issue_id: String,
-    registry: State<'_, Arc<ProjectRegistry>>,
-) -> Result<WriteResult, String> {
-    run_write(&project_path, &["delete", &issue_id, "--force"], &registry).await
-}
-
-#[tauri::command]
 pub async fn link_dependency(
     project_path: String,
     blocked_id: String,

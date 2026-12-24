@@ -6,7 +6,7 @@ import { join, parse, sep } from 'node:path'
 /** Need the sample project. `bun run test:integration` runs them once with each backend. */
 export const PROJECT_TESTS = ['integration', 'mcp']
 /** Need only bd and dolt, and create their own projects. `bun run test:integration` runs them once. */
-export const BD_TESTS = ['issue_changes', 'needs_you_writes', 'shared_server', 'status_changes']
+export const BD_TESTS = ['actions', 'issue_changes', 'needs_you_writes', 'shared_server', 'status_changes']
 /** Start the real app and close its window. `bun run test:integration` runs them once, on Linux and in CI on Windows. */
 export const DESKTOP_TESTS = ['closing']
 /** Need the mock trackers. `bun run test:trackers` runs them. */

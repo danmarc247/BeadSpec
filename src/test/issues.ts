@@ -15,7 +15,7 @@ export function changeableIssues(start: readonly Task[] = HARBOR.tasks) {
     const task = tasks.get(id)
     return task ? {
       id, issue_type: task.task_type, status: task.status, priority: task.priority, assignee: task.assignee || null, labels: [...task.labels],
-      defer_until: null, close_reason: null, revision: String(revisions.get(id) ?? 1),
+      defer_until: null, close_reason: null, revision: String(revisions.get(id) ?? 1), updated_at: null,
     } : null
   }
 

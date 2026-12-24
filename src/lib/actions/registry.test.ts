@@ -1,3 +1,4 @@
+import * as icons from '../../components/ui/icons'
 import { describe, expect, it, vi } from 'vitest'
 import { ALL_VIEWS } from '../../components/layout/viewSelection'
 import { SHORTCUTS } from '../shortcuts'
@@ -11,7 +12,7 @@ const issue = (id: string, more: Partial<IssueInfo> = {}): IssueInfo =>
   ({ id, title: `Title ${id}`, status: 'open', priority: 2, assignee: null, labels: [], task_type: 'task', ...more })
 
 const services = (): ActionServices => ({
-  apply: vi.fn(), review: vi.fn(), claim: vi.fn(), undo: vi.fn(), markAllSeen: vi.fn(), openIssue: vi.fn(), editDescription: vi.fn(),
+  apply: vi.fn(), review: vi.fn(), claim: vi.fn(), undo: vi.fn(), startToolAction: vi.fn(), markAllSeen: vi.fn(), openIssue: vi.fn(), editDescription: vi.fn(),
   writeComment: vi.fn(), toggleSelected: vi.fn(), copy: vi.fn(), newIssue: vi.fn(), show: vi.fn(), openSettings: vi.fn(),
   openHelp: vi.fn(), showPrompt: vi.fn(), openLearn: vi.fn(), openSample: vi.fn(), openShortcuts: vi.fn(), switchProject: vi.fn(), addProject: vi.fn(), openSetup: vi.fn(), refresh: vi.fn(),
 })
@@ -136,4 +137,8 @@ it('finds actions by the start of any word, label first', () => {
   expect(matchScore('snooze', 'Defer until', 'defer snooze later')).toBeGreaterThan(0)
   expect(matchScore('pri', 'Set priority')).toBeGreaterThan(matchScore('pri', 'Other', 'priority'))
   expect(matchScore('xyz', 'Set priority', 'urgent')).toBe(0)
+})
+
+it('has a picture for every action', () => {
+  expect(ACTIONS.filter(({ icon }) => icon && !(icon in icons)).map(({ id }) => id)).toEqual([])
 })

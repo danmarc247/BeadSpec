@@ -12,6 +12,7 @@ import { useWorkspaceStore, type IssueTab as TabId } from "../../stores/workspac
 import { ISSUE_TABS, shownTabs, tabKey } from "../../lib/tabs";
 import { HiddenTabNote, useTabMenu } from "../layout/useTabMenu";
 import { DetailPanelSkeleton } from "../ui/Skeleton";
+import { MarkdownView } from "../markdown/MarkdownView";
 import { InlineTitle } from "./InlineTitle";
 import { StatusDropdown } from "./StatusDropdown";
 import { PrioritySelector } from "./PrioritySelector";
@@ -183,7 +184,6 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
               </span>
             </>
           )}
-          <span aria-hidden="true" className="text-(--color-fg-subtle) text-xs">·</span>
           <HumanQueueToggle task={task} project={project ?? ""} />
         </div>
 
@@ -388,6 +388,12 @@ function DetailsTab({
             setState({ impactSymbol: symbol })
           } : undefined}
         />
+        {task.notes && (
+          <section aria-label="Notes" className="mt-4">
+            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-(--color-fg-subtle)">Notes</h3>
+            <MarkdownView source={task.notes} project={project} />
+          </section>
+        )}
         <div className="mt-3 flex items-center gap-1.5 text-xs text-(--color-fg-subtle)">
           <span>Created {formatDate(task.created_at)}</span>
           <span>·</span>

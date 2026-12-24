@@ -13,6 +13,7 @@ import { createIssueChangeHandlers } from './issueChanges'
 import { createLocationHandlers } from './locations'
 import { createNeedsYouHandlers } from './needsYou'
 import { createSeenHandlers } from './seen'
+import { createToolActionHandlers } from './toolActions'
 import { createToolsHandlers } from './tools'
 import { buildDemoProgressOverview } from './progress'
 import { fail, type CommandHandlers } from './ipc'
@@ -167,7 +168,6 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     addLabel: (_path, id, label) => { project.addLabel(id, label); return written() },
     removeLabel: (_path, id, label) => { project.removeLabel(id, label); return written() },
     addComment: (_path, id, body) => { project.comment(id, body); return written() },
-    deleteTask: (_path, id) => { project.remove(id); return written() },
     linkDependency: (_path, blocked, blocking) => { project.link(blocked, blocking); return written() },
     unlinkDependency: (_path, blocked, blocking) => { project.unlink(blocked, blocking); return written() },
 
@@ -258,6 +258,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     }],
 
     ...createIssueChangeHandlers(options, project),
+    ...createToolActionHandlers(project),
     ...createTraceHandlers(options, project),
     ...createGitnexusHandlers(
       scenario === 'openspec-only' || scenario === 'gascity-only' || scenario === 'beads-only' ? 'off' : gitnexus,

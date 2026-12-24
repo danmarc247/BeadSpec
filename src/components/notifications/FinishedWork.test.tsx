@@ -343,7 +343,7 @@ describe('silence', () => {
   it('for what several issues or an undo closed in this window, but not for what somebody else closed first', async () => {
     await start()
     const state = (id: string, status: string) => ({
-      id, issue_type: 'task', status, priority: 2, assignee: null, labels: [], defer_until: null, close_reason: null, revision: status,
+      id, issue_type: 'task', status, priority: 2, assignee: null, labels: [], defer_until: null, close_reason: null, revision: status, updated_at: null,
     })
     await act(async () => { await commands.changeIssues(HARBOR, ['a', 'b', 'x'].map(seen), { kind: 'close', reason: null, force: false }) })
     await refresh()

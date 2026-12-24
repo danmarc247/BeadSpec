@@ -26,7 +26,7 @@ function backend(differences: TaskDifference[], issues: Task[]) {
       .filter(difference => difference.issue_ids.length > 0),
     change_issues: ({ issues: seen }) => (seen as { id: string }[]).map(({ id }) => {
       const { priority, assignee, labels, task_type } = issues.find(task => task.id === id)!
-      const state = { id, issue_type: task_type, priority, assignee, labels, defer_until: null, close_reason: null, revision: 'r1' }
+      const state = { id, issue_type: task_type, priority, assignee, labels, defer_until: null, close_reason: null, revision: 'r1', updated_at: null }
       const before = { ...state, status: status.get(id)! }
       status.set(id, 'closed')
       return { id, outcome: { kind: 'changed', before, after: { ...state, status: 'closed', revision: 'r2' } } }

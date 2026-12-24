@@ -74,8 +74,8 @@ pub struct IssueState {
     pub close_reason: Option<String>,
     /// `None` before bd 1.4, which has no guard against a write in between.
     pub revision: Option<String>,
-    #[serde(skip)]
-    updated_at: Option<String>,
+    #[serde(default)]
+    pub updated_at: Option<String>,
 }
 
 /// The issue as the person saw it when they chose the change.
@@ -101,14 +101,18 @@ pub struct Shown {
 
 impl Shown {
     fn still_holds(&self, now: &IssueState) -> bool {
-        // The sources differ in how many decimals they write.
-        let second = |time: &str| parse_ts_ms(time).map(|ms| (ms / 1000.0).floor());
         (!self.is_question || now.has_label("human"))
-            && self.updated_at.as_deref().is_none_or(|at| {
-                let at = second(at);
-                at.is_some() && at == now.updated_at.as_deref().and_then(second)
-            })
+            && (self.updated_at.is_none() || is_same_second(&self.updated_at, &now.updated_at))
     }
+}
+
+/// The sources differ in how many decimals they write.
+fn is_same_second(a: &Option<String>, b: &Option<String>) -> bool {
+    let second = |time: &Option<String>| {
+        let ms = parse_ts_ms(time.as_deref()?)?;
+        Some((ms / 1000.0).floor())
+    };
+    second(a).is_some_and(|a| second(b) == Some(a))
 }
 
 /// Everything that stands in the way of closing, because `force` overrides all of it at once.
@@ -201,6 +205,12 @@ impl IssueState {
         labels
             .filter(|label| label.starts_with(PLAN_PREFIX) && *label != PAUSED_LABEL)
             .collect()
+    }
+    /// The undo of an action of a tool puts an issue back as it was, with its time, but bd gives
+    /// it a new revision. A change that was made in the same second is not overwritten either:
+    /// only the fields are written that are compared as well.
+    fn is_version(&self, other: &Self) -> bool {
+        self.revision == other.revision || is_same_second(&self.updated_at, &other.updated_at)
     }
     fn same_fields(&self, other: &Self) -> bool {
         self.status == other.status
@@ -701,7 +711,7 @@ pub async fn undo(
         IssueChange::Plan { .. } => {
             return Ok(UndoOutcome::ChangedSince { now: Some(now) });
         }
-        _ if now.revision != after.revision || !now.same_fields(after) => {
+        _ if !now.is_version(after) || !now.same_fields(after) => {
             return Ok(UndoOutcome::ChangedSince { now: Some(now) });
         }
         _ => restore(before, after).guarded(now.revision.as_deref()),

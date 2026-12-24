@@ -18,7 +18,7 @@ export function createIssueChangeHandlers(
     if (!task) return null
     const { task_type: issue_type, status, priority, assignee, labels } = task
     return {
-      id, issue_type, status, priority, assignee: assignee || null, labels, revision: String(project.version(id)),
+      id, issue_type, updated_at: task.updated_at, status, priority, assignee: assignee || null, labels, revision: String(project.version(id)),
       defer_until: project.deferUntil.get(id) ?? null, close_reason: closeReasons.get(id) ?? null,
     }
   }

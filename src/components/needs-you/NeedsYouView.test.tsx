@@ -22,7 +22,7 @@ type Asked = { issues: SeenIssue[]; change: IssueChange }
 const changing = ({ onChange = () => {}, onUndo = () => {} }: { onChange?: () => void; onUndo?: () => void } = {}): Handlers => ({
   change_issues: args => {
     const { issues: [{ id, status, priority, assignee }], change } = args as unknown as Asked
-    const state: IssueState = { id, issue_type: 'task', status, priority, assignee, labels: [], defer_until: null, close_reason: null, revision: '1' }
+    const state: IssueState = { id, issue_type: 'task', status, priority, assignee, labels: [], defer_until: null, close_reason: null, revision: '1', updated_at: null }
     onChange()
     const to = change.kind === 'put_off' ? 'deferred' : change.kind === 'close' ? 'closed' : 'open'
     return [{ id, outcome: { kind: 'changed', before: state, after: { ...state, status: to, revision: '2' } } }]

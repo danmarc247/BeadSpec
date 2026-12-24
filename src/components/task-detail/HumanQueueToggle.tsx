@@ -9,37 +9,23 @@ interface Props {
   project: string
 }
 
+/** Shown while the issue waits for a decision. Asking for one is in the menu of the issue. */
 export function HumanQueueToggle({ task, project }: Props) {
   const { apply } = useIssueChanges()
   const isHuman = (task.labels ?? []).includes(HUMAN_LABEL)
 
-  const toggle = () => void apply(project, [task], { kind: isHuman ? 'remove_label' : 'add_label', label: HUMAN_LABEL })
-
-  if (isHuman) {
-    return (
-      <Tooltip label="Remove human decision flag">
-        <Button
-          variant="secondary"
-          size="xs"
-          onClick={toggle}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-(--color-warning-subtle) border border-(--color-warning)/40 text-(--color-warning-fg) hover:border-(--color-warning) transition-colors"
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-(--color-warning)" />
-          Needs decision
-        </Button>
-      </Tooltip>
-    )
-  }
+  if (!isHuman) return null
 
   return (
-    <Tooltip label="Flag for human decision" description="Mark this task as requiring a human decision">
+    <Tooltip label="Remove human decision flag">
       <Button
-        variant="ghost"
+        variant="secondary"
         size="xs"
-        onClick={toggle}
-        className="h-auto border-0 px-0 py-0 text-xs font-normal text-(--color-fg-subtle) hover:text-(--color-fg)"
+        onClick={() => void apply(project, [task], { kind: 'remove_label', label: HUMAN_LABEL })}
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-(--color-warning-subtle) border border-(--color-warning)/40 text-(--color-warning-fg) hover:border-(--color-warning) transition-colors"
       >
-        Flag for decision
+        <span className="w-1.5 h-1.5 rounded-full bg-(--color-warning)" />
+        Needs decision
       </Button>
     </Tooltip>
   )
