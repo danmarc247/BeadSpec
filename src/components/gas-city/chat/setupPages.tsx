@@ -225,7 +225,7 @@ function ManifestBox({ text }: { text: string }) {
       </div>
       {/* A scrolled area has to be reachable with the keyboard. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <pre role="region" tabIndex={0} aria-label="Manifest" className="max-h-44 overflow-auto p-3 font-mono text-xs text-(--color-fg-muted)">{text}</pre>
+      <pre role="region" tabIndex={0} aria-label="Manifest" className="max-h-28 overflow-auto p-3 font-mono text-xs text-(--color-fg-muted)">{text}</pre>
     </div>
   )
 }
