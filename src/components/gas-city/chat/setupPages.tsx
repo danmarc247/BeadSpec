@@ -5,6 +5,7 @@ import { finishedParts, TOOL_LINKS } from '../../../lib/chat/problems'
 import { USE_CASES, type ChatApp, type UseCase } from '../../../lib/chat/useCases'
 import { errorMessage } from '../../../lib/errorMessage'
 import { changeProgress, leaveChatSetup, type ChatProgress } from '../../../stores/chatSettings'
+import { HelpLink } from '../../help/HelpLink'
 import { StepPage } from '../../onboarding/StepPage'
 import { useSetup } from '../../onboarding/setupContext'
 import { SetupStep, SetupText } from '../../setup/SetupPage'
@@ -41,7 +42,7 @@ export function UsePage({ progress }: PageProps) {
   // Only Discord has slash commands.
   const choose = (entry: UseCase) => change({ useCase: entry.id, app: entry.only ?? (progress.app === 'discord' && !chosen.only ? 'discord' : 'slack') })
   return (
-    <StepPage title="What is chat good for?" lead="Agents of this city can read and answer messages in Slack or Discord. Choose an example to see how it works.">
+    <StepPage title="What is chat good for?" lead="Agents of this city can read and answer messages in Slack or Discord. Choose an example to see how it works." note={<HelpLink topic="gas-city.chat" text="Help" />}>
       <div className="grid gap-6 @2xl:grid-cols-2">
         <div role="radiogroup" aria-label="Example" className="flex flex-col gap-2">
           {USE_CASES.map(entry => (
@@ -223,7 +224,8 @@ function ManifestBox({ text }: { text: string }) {
         </Button>
       </div>
       {/* A scrolled area has to be reachable with the keyboard. */}
-      <pre tabIndex={0} aria-label="Manifest" className="max-h-44 overflow-auto p-3 font-mono text-xs text-(--color-fg-muted)">{text}</pre>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+      <pre role="region" tabIndex={0} aria-label="Manifest" className="max-h-44 overflow-auto p-3 font-mono text-xs text-(--color-fg-muted)">{text}</pre>
     </div>
   )
 }

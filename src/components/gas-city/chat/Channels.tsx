@@ -74,7 +74,7 @@ export function ChannelList({ chat }: { chat: CityChat }) {
           <li key={channel.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 text-sm">
             <Icon name={channel.direct ? 'User' : 'MessageSquare'} size="sm" className="shrink-0 text-(--color-fg-subtle)" />
             <span className="font-mono text-xs text-(--color-fg)">{channel.id}</span>
-            <span className="min-w-0 flex-1 text-(--color-fg-muted)">{channel.direct && 'Direct message, '}goes to <strong className="font-medium text-(--color-fg)">{channel.agents.join(', ')}</strong></span>
+            <span className="min-w-0 flex-1 basis-40 text-(--color-fg-muted) [overflow-wrap:anywhere]">{channel.direct && 'Direct message, '}goes to <strong className="font-medium text-(--color-fg)">{channel.agents.join(', ')}</strong></span>
             <span className="flex gap-1">
               <Button size="sm" variant="ghost" disabled={!chat.city_running} aria-label={`Send a test message to ${channel.id}`} onClick={() => setAction({ kind: 'send_test', channel: channel.id })}>Test message</Button>
               <Button size="sm" variant="ghost" disabled={!chat.city_running} aria-label={`Disconnect ${channel.id}`} onClick={() => setAction({ kind: 'disconnect', channel: channel.id })}>Disconnect</Button>

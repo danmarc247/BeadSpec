@@ -180,11 +180,14 @@ describe('the setup', () => {
     await click(button('Connect the channel'))
     expect(text()).toContain('slack bind-room C0HARBOR01 mayor')
     await click(button('Connect'))
-    await click(button('Close'))
+    // The setup behind the dialog has a button with this name as well.
+    await click([...document.querySelectorAll('[data-tour=chat-action] button')].find(el => el.textContent === 'Close')!)
     await click(button('Continue'))
 
     expect(heading()).toBe('Try it')
-    expect(text()).toContain('/invite @port-city-agents')
+    // The bot can be invited once the service is connected.
+    expect(text()).toContain('The first start takes a few minutes')
+    expect(text()).not.toContain('/invite')
     await click(button('Finish without a test'))
     expect(document.querySelector('[data-tour=chat-setup]')).toBeNull()
     expect(document.querySelector('[data-tour=chat-channels]')?.textContent).toContain('C0HARBOR01')

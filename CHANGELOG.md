@@ -5,6 +5,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- **Chat from Slack and Discord** for Gas City: a setup in steps explains what it is good for and who can then write to the agents, and connects a city with Slack. For Discord, it shows the command to run. Off at first, in Settings > Your view
 - **Gas City packs:** the new tab Packs lists the packs of a city and those of registry.gascity.com, with search. The page of a pack shows its agents, orders, formulas and commands, and what runs on the computer and when. Works without a city and, after the first time, without a connection
 - **Packs can be added, updated, repaired and removed** in a city on this computer. Each change is first tried in a copy of the settings, then shown with the command, the changed files and what starts automatically. A change that does not work is taken back, and the last one can be undone
 - **Open in editor** for files of plans, code changes and Code flows, at the right line. The editor is chosen the first time and in **Settings → Editor**. VS Code and Cursor also open files on SSH hosts
@@ -38,7 +39,6 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ### Added
 - **Tools & Updates** also covers Dolt, Ruflo, GitHub CLI, the coding agents and the agent environments, including Orca. Several tools can be updated one after another, with a warning if a tool is running, a main version changes or the version of Beads was not tested. Copies from npm, Bun, pnpm and Yarn can be set back to the previous version. New versions can be checked once a day; this is off at first
 - New versions of BeadSpec are shown with their changes and a link to the download page
-- **Chat from Slack and Discord** for Gas City: a setup in steps explains what it is good for and who can then write to the agents, and connects a city with Slack. It covers the Slack app, the tokens, a default agent, channels with their own agent and a test. Each command is shown first and has to be confirmed. For Discord, BeadSpec shows the command to run. Off at first, in Settings > Your view
 
 ### Changed
 - The setup page of a missing tool uses the same install commands as Tools & Updates. Ruflo can be installed from it
