@@ -1,4 +1,4 @@
-import type { AgentRow, CityChange, CitySummary, RigRow, SessionRow } from '../../../bindings'
+import type { AgentRow, CityChange, CitySummary, OrderRow, RigRow, RunRow, SessionRow } from '../../../bindings'
 import type { IconName } from '../../ui/Icon'
 import { folderOf, gcCommand, shellCommand } from '../shared/commands'
 
@@ -22,8 +22,8 @@ export interface CityAction {
   change: CityChange | PowerChange
   /** Shown when it is done. */
   done: string
-  /** The same in a terminal. */
-  command: string
+  /** The same in a terminal. Null where gc has no command for it. */
+  command: string | null
   /** Without a question the action happens at once and can be undone. */
   question?: Question
   undo?: { change: CityChange; done: string }
@@ -116,6 +116,60 @@ export function cityAction({ name, path }: Pick<CitySummary, 'name' | 'path'>, i
         label: 'Pause city', icon: 'Pause', change: { kind: 'pause_city' }, done: `${name} is paused. Its agents finish their current work.`,
         command: gcCommand(path, 'suspend'), undo: { change: { kind: 'resume_city' }, done: resumed },
       }
+}
+
+type Order = Pick<OrderRow, 'name' | 'rig' | 'formula' | 'enabled' | 'from_pack'>
+
+/** gc names an order of a rig "name:rig:rig-name", but takes the rig as an option. */
+export const baseName = ({ name, rig }: Pick<OrderRow, 'name' | 'rig'>) =>
+  rig !== null && name.endsWith(`:rig:${rig}`) ? name.slice(0, -`:rig:${rig}`.length) : name
+
+export const runCommand = (city: string, order: Order) =>
+  gcCommand(city, 'order', 'run', baseName(order), ...(order.rig === null ? [] : ['--rig', order.rig]))
+
+export function runQuestion({ name, formula }: Order): Question {
+  return {
+    title: `Run ${name} now?`, button: 'Run now',
+    text: formula
+      ? `This starts the formula ${formula} and gives the work to an agent. ${costs(null)}`
+      : 'This runs its script on this computer with your rights. BeadSpec shows what it writes. That can take up to five minutes.',
+  }
+}
+
+/** Switches an order on or off. gc notes that in city.toml. */
+export function orderSwitch({ name, formula, enabled, from_pack: isBuiltIn }: Order): CityAction {
+  const on: CityChange = { kind: 'enable_order', name }
+  const isOn = `${name} is on.`
+  if (!enabled) {
+    return {
+      label: 'Turn on…', icon: 'Play', change: on, done: isOn, command: null,
+      question: {
+        title: `Turn on ${name}?`, button: 'Turn on',
+        text: `It runs on its schedule again, and possibly right away if it missed a time. ${formula ? costs(null) : 'Its script runs on this computer.'}`,
+      },
+    }
+  }
+  const off: CityAction = {
+    label: 'Turn off', icon: 'Pause', change: { kind: 'disable_order', name }, done: `${name} is off.`,
+    command: null, undo: { change: on, done: isOn },
+  }
+  if (!isBuiltIn) return off
+  return {
+    ...off, label: 'Turn off…',
+    question: { title: `Turn off ${name}?`, button: 'Turn off', text: 'This order comes with a pack. Many of them keep the city healthy, for example by restarting stuck agents or making backups. You can turn it on again here.' },
+  }
+}
+
+export function cancelRunAction({ bead: { id, title } }: Pick<RunRow, 'bead'>): CityAction {
+  const name = title ?? id
+  return {
+    label: 'Cancel run…', icon: 'CircleStop', change: { kind: 'cancel_run', id }, done: `${name} was cancelled.`,
+    command: null,
+    question: {
+      title: `Cancel ${name}?`, button: 'Cancel run', isFinal: true,
+      text: 'Unfinished steps are cancelled for good. An agent that works on one already may continue. Finished work is kept.',
+    },
+  }
 }
 
 export function powerAction({ name, path, state }: Pick<CitySummary, 'name' | 'path' | 'state'>): CityAction {

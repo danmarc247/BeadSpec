@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import type { CityOrders, OrderRow } from '../../../bindings'
-import { formatRelative } from '../../../lib/format/date'
+import { formatAbsolute, formatRelative } from '../../../lib/format/date'
+import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
+import { ActionMenu } from '../control/ActionButtons'
+import { orderSwitch } from '../control/cityActions'
+import { useCityControls } from '../control/controls'
 import { CitySection, Truncated } from '../shared/CitySection'
 import { CopyCommand } from '../shared/CopyCommand'
 import { gcCommand } from '../shared/commands'
@@ -13,6 +17,9 @@ import { Term } from '../shared/Term'
 import { useCity } from '../shared/cityContext'
 import { useOrders } from '../useGasCity'
 import { didFail, whenText } from './orderText'
+import { RunOrder } from './RunOrder'
+import { nextRun } from './schedule'
+import { Timetable, useNow } from './Timetable'
 
 export function OrdersTab() {
   const [search, setSearch] = useState('')
@@ -39,6 +46,7 @@ function OrderList({ data, loadingResults, search, onSearch }: { data: CityOrder
       </div>
       {loadingResults && <p role="status" className="text-xs text-(--color-fg-muted)">Asking Gas City for the last results. This can take some seconds.</p>}
       <Truncated shown={data.orders.length} total={data.total} what="orders" />
+      <Timetable orders={own} />
       <Panel title="Your orders" icon="CalendarClock">
         {own.length === 0
           ? <Nothing icon="CalendarClock">{search ? 'None of your orders matches your search.' : 'You have no orders yet. Put them in the orders folder of the city.'}</Nothing>
@@ -59,11 +67,14 @@ function OrderList({ data, loadingResults, search, onSearch }: { data: CityOrder
 }
 
 function OrderRows({ orders }: { orders: OrderRow[] }) {
-  return <ul className="divide-y divide-(--color-border)">{orders.map(order => <Order key={order.name} order={order} />)}</ul>
+  const now = useNow()
+  return <ul className="divide-y divide-(--color-border)">{orders.map(order => <Order key={order.name} order={order} next={nextRun(order, now)} />)}</ul>
 }
 
-function Order({ order }: { order: OrderRow }) {
+function Order({ order, next }: { order: OrderRow; next: number | null }) {
   const { city } = useCity()
+  const { canChange } = useCityControls()
+  const [isRunning, setRunning] = useState(false)
   const does = order.formula ? `Starts formula ${order.formula}` : 'Runs a script'
   return (
     <li className="px-4 py-3 text-sm">
@@ -72,13 +83,20 @@ function Order({ order }: { order: OrderRow }) {
           <p className="truncate font-medium">{order.name}{order.rig && <span className="font-normal text-(--color-fg-muted)"> in {order.rig}</span>}</p>
           <p className="mt-0.5 text-(--color-fg-muted)">{order.description ?? does}</p>
         </div>
-        <LastRun order={order} />
+        <div className="flex shrink-0 items-center gap-1">
+          <LastRun order={order} />
+          {canChange && <ActionMenu label={`Actions for ${order.name}`} actions={[orderSwitch(order)]} />}
+        </div>
       </div>
       <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-(--color-fg-muted)">
         <span className="flex items-center gap-1.5"><Icon name="Clock" size="sm" className="h-3 w-3" />{whenText(order)}</span>
         {order.description && <span>{does}</span>}
-        {order.due && <span className="text-(--color-info)">Due now</span>}
+        {order.due ? <span className="text-(--color-info)">Due now</span> : next !== null && <span>Next run {formatAbsolute(new Date(next).toISOString(), { includeTime: true })}</span>}
       </p>
+      {canChange && order.enabled && (
+        <Button size="sm" className="mt-2" leadingIcon={<Icon name="Play" size="sm" />} aria-label={`Run ${order.name} now…`} onClick={() => setRunning(true)}>Run now…</Button>
+      )}
+      {isRunning && <RunOrder order={order} onClose={() => setRunning(false)} />}
       {didFail(order) && <CopyCommand className="mt-2 max-w-xl" label="See its last runs" command={gcCommand(city.path, 'order', 'history', order.name)} />}
     </li>
   )

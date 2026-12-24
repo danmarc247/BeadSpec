@@ -1356,3 +1356,94 @@ async fn a_stopped_city_is_not_shown_as_running() {
     let after = gas.overview(&city, false).await.unwrap().info.state;
     assert_eq!(after, CityState::Stopped);
 }
+
+const ORDER_OFF: &str = "\n[[orders.overrides]]\nname = \"digest\"\nenabled = false\n";
+
+#[tokio::test]
+async fn an_order_that_is_off_stays_in_the_list() {
+    let mut routes = running_city();
+    let digest = r#"{"name":"digest","type":"formula","formula":"digest","trigger":"cron","schedule":"0 7 * * *","enabled":false}"#;
+    routes.push(("/v0/city/demo-city/order/digest", 200, digest.into()));
+    let (machine, server) = live_machine(routes).await;
+    let config = fs::read_to_string(machine.root.join("town/city.toml")).unwrap();
+    machine.write("town/city.toml", &(config + ORDER_OFF));
+    let gas = machine.gas_city();
+    let find = |orders: CityOrders| orders.orders.into_iter().find(|o| o.name == "digest");
+    let digest = find(gas.orders(&machine.city(), false).await.unwrap()).unwrap();
+    assert!(!digest.enabled);
+    assert_eq!(digest.when.as_deref(), Some("0 7 * * *"));
+    let enable = CityChange::EnableOrder {
+        name: "digest".into(),
+    };
+    // The fake has no route for it, but shows what was asked.
+    gas.change_city(&machine.city(), &enable).await.unwrap_err();
+    let changes = server.changes.lock().unwrap().clone();
+    assert_eq!(changes[0].0, "/v0/city/demo-city/order/digest/enable");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn an_order_runs_by_hand_and_says_what_came_of_it() {
+    let (machine, _server) = live_machine(running_city()).await;
+    write_program(
+        &machine.root.join("gc"),
+        r#"#!/bin/sh
+[ "$1" = version ] && { echo '{"version":"1.5.3"}'; exit 0; }
+shift 2
+case "$*" in
+  "order run tidy") echo 'tidied 3 days';;
+  "order run digest --rig alpha --json") echo '{"action":"formula","wisp_id":"al-1","routed_to":"alpha/worker"}';;
+  "order run broken") echo 'gc order run: exec failed: exit status 3' >&2; echo 'cannot reach the depot' >&2; exit 1;;
+  *) echo "unexpected: $*" >&2; exit 9;;
+esac
+"#,
+    );
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let script = gas.run_order(&city, "tidy", None, false).await.unwrap();
+    assert_eq!(script.output.as_deref(), Some("tidied 3 days"));
+    let formula = gas.run_order(&city, "digest", Some("alpha"), true).await;
+    let formula = formula.unwrap();
+    assert_eq!(formula.run.unwrap().id, "al-1");
+    assert_eq!(formula.agent.as_deref(), Some("alpha/worker"));
+    let failure = gas.run_order(&city, "broken", None, false).await;
+    assert!(failure.unwrap_err().contains("cannot reach the depot"));
+    let option = gas.run_order(&city, "--help", None, false).await;
+    assert!(option.unwrap_err().contains("invalid name"));
+}
+
+#[tokio::test]
+async fn a_run_shows_its_steps_and_can_be_cancelled_once() {
+    let mut routes = running_city();
+    routes.extend([
+        (
+            "/v0/city/demo-city/runs/al-9",
+            200,
+            r#"{"run_id":"al-9","formula":"ship","title":"Night tides","status":"active","target":"alpha/worker"}"#.into(),
+        ),
+        (
+            "/v0/city/demo-city/runs/al-9/steps",
+            200,
+            r#"{"steps":[{"id":"al-9a","title":"Design","status":"completed","assignee":"s-1"},
+                {"id":"al-9b","title":"Build","status":"pending"}]}"#
+                .into(),
+        ),
+        (
+            "/v0/city/demo-city/runs/al-9/cancel",
+            409,
+            r#"{"detail":"run al-9 is already terminal; nothing to cancel"}"#.into(),
+        ),
+    ]);
+    let (machine, _server) = live_machine(routes).await;
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let look = gas.look_at_run(&city, "al-9").await.unwrap();
+    assert_eq!(look.run.status, "active");
+    let steps: Vec<_> = look
+        .steps
+        .iter()
+        .map(|step| (step.bead.title.as_deref().unwrap(), step.status.as_str()))
+        .collect();
+    assert_eq!(steps, [("Design", "completed"), ("Build", "pending")]);
+    let cancel = CityChange::CancelRun { id: "al-9".into() };
+    let refused = gas.change_city(&city, &cancel).await.unwrap_err();
+    assert!(refused.contains("already terminal"), "{refused}");
+}

@@ -7,7 +7,7 @@ import type { Question } from './cityActions'
 
 interface Props {
   question: Question
-  command: string
+  command: string | null
   /** Fails when nothing was done. The question stays then. */
   onConfirm: () => Promise<void>
   onClose: () => void
@@ -40,7 +40,7 @@ export function QuestionDialog({ question: { title, text, button, isFinal }, com
         <Dialog.Header>{title}</Dialog.Header>
         <Dialog.Body className="space-y-4">
           <p className="text-(--color-fg)">{text}</p>
-          <CopyCommand label="In a terminal" command={command} />
+          {command && <CopyCommand label="In a terminal" command={command} />}
           {problem && <p role="alert" className="break-words text-(--color-danger-fg)">{problem}</p>}
         </Dialog.Body>
         <Dialog.Footer>

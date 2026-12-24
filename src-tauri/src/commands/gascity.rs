@@ -295,3 +295,25 @@ pub async fn send_city_mail(
 pub async fn power_city(city_path: String, on: bool, gas: Gas<'_>) -> Result<(), String> {
     gas.power_city(&city_path, on).await
 }
+
+/// Runs an order now. A script runs on this computer, a formula gives work to an agent.
+#[tauri::command]
+pub async fn run_city_order(
+    city_path: String,
+    name: String,
+    rig: Option<String>,
+    is_formula: bool,
+    gas: Gas<'_>,
+) -> Result<OrderRun, String> {
+    gas.run_order(&city_path, &name, rig.as_deref(), is_formula)
+        .await
+}
+
+#[tauri::command]
+pub async fn look_at_run(
+    city_path: String,
+    run_id: String,
+    gas: Gas<'_>,
+) -> Result<RunLook, String> {
+    gas.look_at_run(&city_path, &run_id).await
+}

@@ -18,6 +18,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Send to Gas City:** hands an OpenSpec change or selected issues to an agent of a city. The issues, the agent's settings and the commands are shown first, then the progress
 - **Gas City sessions:** what an agent says and shows in its terminal, with a field to write to it
 - **Control a city:** start, stop and pause a city, pause rigs and agents, put sessions to sleep or end them, and answer and write mail. What cannot be undone asks first
+- **Gas City orders and workflow runs:** a timetable of the next 24 hours, run an order now, turn it on or off, and the steps of a run with a way to cancel it
 
 ### Changed
 - The project is now called **BeadSpec+**, and its repository `BeadSpecPlus`. Old links and the search for new versions in installed copies still work. The app itself still shows the name BeadSpec

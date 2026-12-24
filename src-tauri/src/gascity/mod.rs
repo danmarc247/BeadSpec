@@ -15,6 +15,7 @@ mod host;
 pub mod model;
 mod needs_you;
 mod read;
+mod schedule;
 mod workers;
 
 pub use host::LocalTools;
@@ -878,8 +879,9 @@ impl GasCity {
             (list_orders.await, Value::Null)
         };
         let orders = gather.take(orders).unwrap_or_default();
-        let own = city.own_orders(list(&orders, "orders")).await;
-        let rows = read::orders(list(&orders, "orders"), list(&checks, "checks"), &own);
+        let orders = city.with_switched_off(list(&orders, "orders")).await;
+        let own = city.own_orders(&orders).await;
+        let rows = read::orders(&orders, list(&checks, "checks"), &own);
         let (orders, total, truncated) = bounded(rows, None, MAX_ROWS);
         Ok(CityOrders {
             orders,

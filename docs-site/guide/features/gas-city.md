@@ -89,6 +89,15 @@ In **Mail** you can answer a message, mark it as read and write to an agent that
 
 These buttons need a city that runs on this computer. For a city over SSH, BeadSpec shows the commands instead.
 
+## Orders and workflow runs
+
+**Orders** shows when each order on a clock runs in the next 24 hours, its last result, and orders that are off. The times are calculated from the schedule and the clock of this computer.
+
+- **Run now** starts an order outside its schedule. A script runs on this computer with your rights, and BeadSpec shows what it wrote. A formula gives work to an agent, which can cost money.
+- **Turn off** and **Turn on** are in the menu of an order. Gas City notes this in `city.toml`. An order that is turned on can run right away if it missed a time.
+
+In **Overview**, **Steps** below a workflow run shows how far it is and which agent works on a step. **Cancel run** cancels the unfinished steps for good. An agent that works on one already may continue.
+
 ## Agents that do not get on
 
 Gas City shows an agent as active or idle, also when it makes no progress. BeadSpec lists the task of such an agent once, in the overview of the city and in **Needs you**:

@@ -153,6 +153,9 @@ impl GasCity {
             CityChange::WakeSession { id } => vec!["session", id, "wake"],
             CityChange::RestartSession { id } => vec!["session", id, "kill"],
             CityChange::CloseSession { id } => vec!["session", id, "close"],
+            CityChange::EnableOrder { name } => vec!["order", name, "enable"],
+            CityChange::DisableOrder { name } => vec!["order", name, "disable"],
+            CityChange::CancelRun { id } => vec!["runs", id, "cancel"],
         };
         for part in &path {
             check(part)?;

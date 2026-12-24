@@ -185,6 +185,9 @@ export const commands = {
 	sendCityMail: (cityPath: string, to: string, subject: string, body: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("send_city_mail", { cityPath, to, subject, body }, options)),
 	/** Starts or stops a whole city. A start can take several minutes. */
 	powerCity: (cityPath: string, on: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("power_city", { cityPath, on }, options)),
+	/** Runs an order now. A script runs on this computer, a formula gives work to an agent. */
+	runCityOrder: (cityPath: string, name: string, rig: string | null, isFormula: boolean, options?: InvokeOptions) => typedError<OrderRun, string>(__TAURI_INVOKE("run_city_order", { cityPath, name, rig, isFormula }, options)),
+	lookAtRun: (cityPath: string, runId: string, options?: InvokeOptions) => typedError<RunLook, string>(__TAURI_INVOKE("look_at_run", { cityPath, runId }, options)),
 	getNeedsYou: (projectPath: string, options?: InvokeOptions) => typedError<NeedsYou, string>(__TAURI_INVOKE("get_needs_you", { projectPath }, options)),
 	listWaitingWork: (projectPath: string, options?: InvokeOptions) => typedError<WaitingItem[], string>(__TAURI_INVOKE("list_waiting_work", { projectPath }, options)),
 	/** Comments by others after your own last one, on open issues. */
@@ -1118,7 +1121,11 @@ export type CityChange =
 /**  Ends the process. Gas City starts it again with the same conversation. */
 { kind: "restart_session"; id: string } | 
 /**  Ends the conversation. It cannot be opened again. */
-{ kind: "close_session"; id: string };
+{ kind: "close_session"; id: string } | 
+/**  It can run at once, when it missed a time of its schedule. */
+{ kind: "enable_order"; name: string } | { kind: "disable_order"; name: string } | 
+/**  Unfinished steps stay unfinished for good. */
+{ kind: "cancel_run"; id: string };
 
 export type CityConvoys_Deserialize = {
 	info: SectionInfo,
@@ -2649,6 +2656,24 @@ export type OrderRow = {
 	last_outcome: string | null,
 };
 
+/**  What came of an order that was run by hand. */
+export type OrderRun_Deserialize = {
+	/**  What the script wrote. */
+	output?: string | null,
+	/**  The run a formula started, and who it was given to. */
+	run?: BeadLink_Deserialize | null,
+	agent?: string | null,
+};
+
+/**  What came of an order that was run by hand. */
+export type OrderRun = {
+	/**  What the script wrote. */
+	output: string | null,
+	/**  The run a formula started, and who it was given to. */
+	run: BeadLink | null,
+	agent: string | null,
+};
+
 /**  An issue as the tracker shows it. All texts come from outside and are not trusted. */
 export type OutsideIssue_Deserialize = {
 	/**  `HAR-42` in Linear and Jira, `#112` in GitHub and GitLab. */
@@ -3188,6 +3213,16 @@ export type Risk =
 /**  Destroys something for good. Always asks and says what is lost. */
 "destroys";
 
+export type RunLook_Deserialize = {
+	run: RunRow_Deserialize,
+	steps: RunStep_Deserialize[],
+};
+
+export type RunLook = {
+	run: RunRow,
+	steps: RunStep[],
+};
+
 export type RunRow_Deserialize = {
 	bead: BeadLink_Deserialize,
 	formula?: string | null,
@@ -3206,6 +3241,20 @@ export type RunRow = {
 	started_at: string | null,
 	updated_at: string | null,
 	error: string | null,
+};
+
+export type RunStep_Deserialize = {
+	bead: BeadLink_Deserialize,
+	/**  `pending`, `active`, `completed`, `failed`, `canceled` or `skipped`. */
+	status: string,
+	assignee?: string | null,
+};
+
+export type RunStep = {
+	bead: BeadLink,
+	/**  `pending`, `active`, `completed`, `failed`, `canceled` or `skipped`. */
+	status: string,
+	assignee: string | null,
 };
 
 /**  What happened to an edit, with the file as it is now. */
