@@ -16,6 +16,7 @@ src-tauri/target/
 # Frontend
 dist/
 node_modules/
+*.tsbuildinfo
 
 # Tauri generated
 src-tauri/gen/

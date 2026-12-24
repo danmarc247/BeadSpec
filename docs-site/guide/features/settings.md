@@ -2,7 +2,7 @@
 
 Open Settings with the gear in the top right, or press `⌘,` / `Ctrl+,`.
 
-![Settings with the list of pages and the page Your view](/screenshots/settings.webp)
+![Settings with the list of pages and the page Your view](../../public/screenshots/settings.webp)
 
 The pages are on the left. **Search** above them finds a setting by its name or by a related word, such as "dark" for the theme, and leads you to it. The command palette finds every setting too. Changes take effect at once; there is nothing to save.
 
@@ -24,7 +24,7 @@ The choice only sets the switches below and the wording of the app. You can chan
 | Git & PR / Code views | Code flows, code changes, impact, pull request reviews and branch labels |
 | Ruflo integration | What coding agents noted down, in Memory and next to an issue |
 
-Switching a part off only hides it. If a program that a part needs is not found, its tab explains what the program does and how to install it; see [Integrations](/guide/integrations).
+Switching a part off only hides it. If a program that a part needs is not found, its tab explains what the program does and how to install it; see [Integrations](../integrations.md).
 
 ### Tabs
 
@@ -47,7 +47,7 @@ You can also hide a tab where it is: right-click it, or focus it and press `Shif
 
 **Your name** is the name written in the issues. **Focus** lists what is assigned to it, so use the same name as in `bd`. It is `me` at first.
 
-**Run the setup** goes through your view, project, tools and parts again, one page each. If you left it early, the button says **Finish the setup** and goes on where you stopped. See [The first start](/guide/features/projects#the-first-start).
+**Run the setup** goes through your view, project, tools and parts again, one page each. If you left it early, the button says **Finish the setup** and goes on where you stopped. See [The first start](./projects.md#the-first-start).
 
 ## Appearance
 
@@ -68,7 +68,7 @@ Zoom can also be changed with `⌘+` / `⌘-` / `⌘0` (macOS) or `Ctrl+` / `Ctr
 
 ## Notifications
 
-Messages in the app about finished work. They need Live. See [Notifications](/guide/features/notifications) for details.
+Messages in the app about finished work. They need Live. See [Notifications](./notifications.md) for details.
 
 | Setting | Description |
 |---|---|
@@ -90,19 +90,19 @@ Shows which programs are installed where your project lives, with their versions
 
 ## Task source
 
-**Issue tracker** is off at first and belongs to the open project. See [Issue Trackers](/guide/features/issue-trackers).
+**Issue tracker** is off at first and belongs to the open project. See [Issue Trackers](./issue-trackers.md).
 
 ## Coding agents
 
-Sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with your issues and plans. See [Coding agents](/guide/coding-agents).
+Sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with your issues and plans. See [Coding agents](../coding-agents.md).
 
 | Setting | Description |
 |---|---|
-| Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off at first. See [MCP server](/guide/mcp-server) |
+| Follow MCP context | Lets a coding agent on this computer choose which issue, change or view the window shows. Off at first. See [MCP server](../mcp-server.md) |
 
 ## Agent environments
 
-Has a guide for Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca. **I use this** is off for each at first. See [Agent environments](/guide/agent-environments).
+Has a guide for Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca. **I use this** is off for each at first. See [Agent environments](../agent-environments.md).
 
 ## Binary Paths
 

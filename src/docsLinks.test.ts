@@ -11,9 +11,6 @@ const pages = ['docs-site/guide', 'docs-site/contributing'].flatMap(folder =>
     .map(path => `${folder}/${path.replace(/\\/g, '/')}`)
     .filter(path => path.endsWith('.md')))
 
-/** Its links still start at the root. Take it out of here when they are changed. */
-const NOT_YET = ['docs-site/guide/features/settings.md']
-
 const textOf = (page: string) => readFileSync(page, 'utf8').split(/\r?\n/)
   .reduce<{ lines: string[]; fence: boolean }>(({ lines, fence }, line) => {
     const isFence = /^\s*(?:```|~~~)/.test(line)
@@ -52,7 +49,7 @@ function problemWith(page: string, link: string): string | null {
 }
 
 it('links and pictures of the documentation lead to a file, on GitHub and on the site', () => {
-  const links = pages.filter(page => !NOT_YET.includes(page)).flatMap(page => [...textOf(page).join('\n').matchAll(/\]\(\s*([^)\s]+)[^)]*\)|(?:src|href)="([^"]+)"/g)]
+  const links = pages.flatMap(page => [...textOf(page).join('\n').matchAll(/\]\(\s*([^)\s]+)[^)]*\)|(?:src|href)="([^"]+)"/g)]
     .map(match => ({ page, link: match[1] ?? match[2] }))
     .filter(({ link }) => !/^(?:https?|mailto):/.test(link)))
   expect(links.length).toBeGreaterThan(80)
