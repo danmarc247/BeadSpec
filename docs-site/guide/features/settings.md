@@ -15,7 +15,7 @@ Choose what fits your work:
 | For project managers | Plans, progress and decisions, without code terms |
 | For developers | All parts, including Git, code flows and what a change can affect |
 
-The choice only sets the switches below and the wording of the help. You can change each part afterwards, and **Use the usual parts again** goes back.
+The choice only sets the switches below and the wording of the app. You can change each part and each tab afterwards. BeadSpec then says that something differs from the usual view, and **Use the usual ones again** goes back.
 
 | Part | Description |
 |---|---|
@@ -24,7 +24,26 @@ The choice only sets the switches below and the wording of the help. You can cha
 | Git & PR / Code views | Code flows, code changes, impact, pull request reviews and branch labels |
 | Ruflo integration | What coding agents noted down, in Memory and next to an issue |
 
-Switching a part off only hides it. If a program that a part needs is not found, BeadSpec says so where it matters; see [Integrations](/guide/integrations).
+Switching a part off only hides it. If a program that a part needs is not found, its tab explains what the program does and how to install it; see [Integrations](/guide/integrations).
+
+### Tabs
+
+Every tab has a switch of its own:
+
+| Tabs | Where the switch is |
+|---|---|
+| OpenSpec, Gas City, Code flows, Memory; **Code changes** and **Impact** in issues | Below the part they belong to |
+| Needs you, All, Focus, Ready, Progress, Health, Activity, and your issue tracker | **Tabs for the work** |
+| **Dependencies** and **Activity** in an issue | **Tabs in an issue** |
+| The tabs of Health | **Tabs in Health** |
+
+You can also hide a tab where it is: right-click it, or focus it and press `Shift+F10` or the menu key, and choose **Hide this tab**. The message offers **Undo**. The button at the end of the navigation opens the switches.
+
+- At least one tab stays in the navigation, one in Health, and **Details** in an issue.
+- If the hidden tab was open, the next one opens.
+- Links and the command palette still open a hidden tab. It then says that it is hidden, and **Show it again** switches it on.
+- Hiding **Needs you** stops nothing. The bell at the top shows how many items wait, and its list opens them.
+- The choice applies to all projects and is kept after a restart.
 
 **Your name** is the name written in the issues. **Focus** lists what is assigned to it, so use the same name as in `bd`. It is `me` at first.
 
