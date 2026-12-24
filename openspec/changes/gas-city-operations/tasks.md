@@ -4,8 +4,8 @@
 - [x] 1.3 Inspect waits and convergence loops.
 - [x] 1.4 Support event-driven refresh with polling fallback.
 - [x] 1.5 Extend session, mail, convoy and order controls.
-- [ ] 1.6 Cover remaining provider, configuration, extension, registry, remote and diagnostics gaps. Advanced configuration and authenticated operations continue in BEADSPEC-38wx1.
+- [ ] 1.6 Cover remaining provider, configuration, extension, registry, remote and diagnostics gaps. Specialized authentication and extension coverage continue in BEADSPEC-41xbw.
 - [x] 1.7 Verify with cargo test and bun run check and document coverage.
 - [x] 1.8 Create a manual loop with a selected agent and scoped formula.
-- [ ] 1.9 Add advanced loop controls, provider configuration and confirmed registry submission.
-- [ ] 1.10 Inspect GitHub monitors, create repair beads on confirmation and show metrics status.
+- [x] 1.9 Add advanced loop controls, provider configuration and confirmed registry submission.
+- [x] 1.10 Inspect GitHub monitors, create repair beads on confirmation and show metrics status.
