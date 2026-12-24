@@ -22,12 +22,12 @@ test.describe('Parts of the app and roles', () => {
 
     // The issue tracker is off until someone wants one
     await dialog.getByRole('button', { name: 'Task source' }).click()
-    await expect(dialog.getByRole('switch', { name: 'Issue tracker' })).toHaveAttribute('aria-checked', 'false')
+    await expect(dialog.getByRole('switch', { name: 'Issue tracker', exact: true })).toHaveAttribute('aria-checked', 'false')
     await dialog.getByRole('button', { name: 'Your view' }).click()
 
-    await dialog.getByRole('switch', { name: 'OpenSpec' }).click()
-    await dialog.getByRole('switch', { name: 'Gas City' }).click()
-    await dialog.getByRole('switch', { name: 'Git & PR / Code views' }).click()
+    await dialog.getByRole('switch', { name: 'OpenSpec', exact: true }).click()
+    await dialog.getByRole('switch', { name: 'Gas City', exact: true }).click()
+    await dialog.getByRole('switch', { name: 'Git & PR / Code views', exact: true }).click()
     await dialog.getByRole('button', { name: 'Close settings' }).click()
 
     // Disabled module nav items and top-bar indicators are hidden
@@ -65,9 +65,9 @@ test.describe('Parts of the app and roles', () => {
     const dialog = page.getByRole('dialog')
     await dialog.getByText('For project managers').click()
     await expect(dialog.getByRole('radio', { name: /For project managers/ })).toBeChecked()
-    await expect(dialog.getByRole('switch', { name: 'Git & PR / Code views' })).toHaveAttribute('aria-checked', 'false')
-    await expect(dialog.getByRole('switch', { name: 'OpenSpec' })).toHaveAttribute('aria-checked', 'true')
-    await expect(dialog.getByRole('switch', { name: 'Gas City' })).toHaveAttribute('aria-checked', 'true')
+    await expect(dialog.getByRole('switch', { name: 'Git & PR / Code views', exact: true })).toHaveAttribute('aria-checked', 'false')
+    await expect(dialog.getByRole('switch', { name: 'OpenSpec', exact: true })).toHaveAttribute('aria-checked', 'true')
+    await expect(dialog.getByRole('switch', { name: 'Gas City', exact: true })).toHaveAttribute('aria-checked', 'true')
     await dialog.getByRole('button', { name: 'Close settings' }).click()
 
     // Code flows & GitNexus pill hidden, and app redirected cleanly to Progress
@@ -79,7 +79,7 @@ test.describe('Parts of the app and roles', () => {
 
     // Switching one part says that it differs from the role
     await page.getByRole('button', { name: 'Settings' }).click()
-    await dialog.getByRole('switch', { name: 'Gas City' }).click()
+    await dialog.getByRole('switch', { name: 'Gas City', exact: true }).click()
     await expect(dialog.getByText('You changed some of the parts or tabs below.')).toBeVisible()
   })
 
@@ -92,8 +92,8 @@ test.describe('Parts of the app and roles', () => {
     // Lands on OpenSpec view with changes visible
     await expect(page.getByText('add-berth-reservations').first()).toBeVisible()
 
-    // Beads-only nav items are hidden, OpenSpec & Progress remain available
-    await expect(mainNav(page).getByRole('button', { name: 'All', exact: true })).toHaveCount(0)
+    // One tab says that the project has no Beads. The other issue views are not listed.
+    await expect(mainNav(page).getByRole('button', { name: 'All', exact: true })).toBeVisible()
     await expect(mainNav(page).getByRole('button', { name: 'Focus', exact: true })).toHaveCount(0)
     await expect(mainNav(page).getByRole('button', { name: 'Ready', exact: true })).toHaveCount(0)
     await expect(mainNav(page).getByRole('button', { name: 'OpenSpec', exact: true })).toBeVisible()
@@ -112,8 +112,10 @@ test.describe('Parts of the app and roles', () => {
 
     await expect(page.getByRole('heading', { name: 'port-city' })).toBeVisible()
     await expect(page.getByRole('tablist', { name: 'Gas City' })).toBeVisible()
-    await expect(mainNav(page).getByRole('button', { name: 'All', exact: true })).toHaveCount(0)
-    await expect(mainNav(page).getByRole('button', { name: 'OpenSpec', exact: true })).toHaveCount(0)
+    await expect(mainNav(page).getByRole('button', { name: 'Focus', exact: true })).toHaveCount(0)
+    // The parts that are on stay in the navigation and explain how to start.
+    await expect(mainNav(page).getByRole('button', { name: 'All', exact: true })).toBeVisible()
+    await expect(mainNav(page).getByRole('button', { name: 'OpenSpec', exact: true })).toBeVisible()
     await expect(mainNav(page).getByRole('button', { name: 'Gas City', exact: true })).toBeVisible()
   })
 
@@ -182,15 +184,15 @@ test.describe('Parts of the app and roles', () => {
     await openDemo()
     await page.getByRole('button', { name: 'Settings' }).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByRole('switch', { name: 'Gas City' })).toBeVisible()
+    await expect(dialog.getByRole('switch', { name: 'Gas City', exact: true })).toBeVisible()
     expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0)
 
-    const knobInside = () => dialog.getByRole('switch', { name: 'Gas City' }).evaluate(track => {
+    const knobInside = () => dialog.getByRole('switch', { name: 'Gas City', exact: true }).evaluate(track => {
       const [outer, knob] = [track.getBoundingClientRect(), track.firstElementChild!.getBoundingClientRect()]
       return { inside: knob.left >= outer.left && knob.right <= outer.right, right: knob.left > outer.left + outer.width / 3 }
     })
     await expect.poll(knobInside).toEqual({ inside: true, right: true })
-    await dialog.getByRole('switch', { name: 'Gas City' }).click()
+    await dialog.getByRole('switch', { name: 'Gas City', exact: true }).click()
     await expect.poll(knobInside).toEqual({ inside: true, right: false })
   })
 })
