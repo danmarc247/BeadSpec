@@ -2,9 +2,13 @@
 import { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import QuickCaptureApp from './QuickCaptureApp'
+import { setQuickCaptureTitle } from './stores/quickCaptureTitle'
 import { cleanUp, find, mockBackend, press, render, type } from './test/render'
 
-afterEach(cleanUp)
+afterEach(async () => {
+  await cleanUp()
+  setQuickCaptureTitle('')
+})
 
 const LABELS = { branch: 'main', label_branch: 'branch:main', label_worktree: 'worktree:harbor', label_repo: 'repo:harbor' }
 

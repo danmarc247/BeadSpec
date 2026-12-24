@@ -73,6 +73,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ### Security
 - Tauri 2.13.1 and current Rust libraries fix known vulnerabilities, among them one that let a window of the app read data meant for another window (GHSA-w28w-mhc8-qvjv). The unused updater, which pointed to the original project, is removed
+- Unsaved edits and comments in an OpenSpec review, the text of a new change and the title in Quick Capture survive a restart. A title that could not be saved stays in its field
 
 ## [0.3.0] - 2026-12-23
 

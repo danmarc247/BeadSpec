@@ -131,7 +131,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
       {/* Header */}
       <div className="flex-shrink-0 px-6 pt-5 pb-4 border-b border-(--color-border)">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-2">
-          <InlineTitle task={task} project={project ?? ""} />
+          <InlineTitle key={`${project}:${task.id}`} task={task} project={project ?? ""} />
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 mt-1">
             {/* Branch badge — shown when Git/code views are enabled and a branch references this task */}
             {enableGitCodeViews &&

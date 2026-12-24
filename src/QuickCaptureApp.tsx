@@ -11,6 +11,7 @@ import { Icon } from './components/ui/Icon'
 import { TextInput } from './components/ui/Field'
 import { projectBaseName, projectOriginTag } from './lib/projectPath'
 import { EMPTY_DRAFT } from './stores/newIssue'
+import { setQuickCaptureTitle, useQuickCaptureTitle } from './stores/quickCaptureTitle'
 import { DEFAULT_SETTINGS, type AppSettings } from './stores/settingsStore'
 import { isGitContextLabel, readPersistedModuleSettings } from './stores/moduleSettings'
 import { useThemeEffect } from './lib/theme'
@@ -18,7 +19,7 @@ import './index.css'
 
 export default function QuickCaptureApp() {
   const [theme, setTheme] = useState<AppSettings['theme']>(DEFAULT_SETTINGS.theme)
-  const [title, setTitle] = useState('')
+  const title = useQuickCaptureTitle(state => state.title)
   const [chips, setChips] = useState<string[]>([])
   const [projectPath, setProjectPath] = useState<string | null>(null)
   const [hasBeads, setHasBeads] = useState(true)
@@ -120,7 +121,7 @@ export default function QuickCaptureApp() {
   const handleSubmit = async () => {
     const id = await form.submit()
     if (id === null) return inputRef.current?.focus()
-    setTitle('')
+    setQuickCaptureTitle('')
     form.reset()
     // Only a message in the main window; the issue is there already.
     emitTo('main', 'quick-capture://issue-created', { id }).catch(e => console.error('[QuickCapture] notify failed:', e))
@@ -193,7 +194,7 @@ export default function QuickCaptureApp() {
               ref={inputRef}
               value={title}
               invalid={form.titleError !== null}
-              onChange={e => setTitle(e.target.value)}
+              onChange={e => setQuickCaptureTitle(e.target.value)}
               placeholder="Issue title…"
               aria-label="Title"
               aria-describedby={form.titleError ? 'title-error' : undefined}

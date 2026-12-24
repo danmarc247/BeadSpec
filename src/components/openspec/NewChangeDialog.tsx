@@ -4,6 +4,7 @@ import { invalidateSpecs } from '../../hooks/useSpecReview'
 import { commands, listChanges, unwrap } from '../../ipc'
 import { changeNameProblem, suggestChangeName } from '../../lib/openspec/changeName'
 import { cn } from '../../lib/cn'
+import { useTextDraft } from '../../stores/textDrafts'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Notice } from './parts'
@@ -12,7 +13,7 @@ const FIELD = 'mt-1 block w-full rounded-md border border-(--color-border-contro
 
 export function NewChangeDialog({ project, onClose, onCreated }: { project: string; onClose: () => void; onCreated: (name: string) => void }) {
   const client = useQueryClient()
-  const [description, setDescription] = useState('')
+  const [description, setDescription] = useTextDraft(`new-change\n${project}`)
   const [typedName, setTypedName] = useState<string | null>(null)
   const [schema, setSchema] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -33,6 +34,7 @@ export function NewChangeDialog({ project, onClose, onCreated }: { project: stri
     setError(null)
     try {
       await unwrap(commands.createChange(project, name, description.trim(), schema || null))
+      setDescription('')
       await invalidateSpecs(client, project)
       onCreated(name)
     } catch (reason) {

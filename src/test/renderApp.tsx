@@ -105,11 +105,11 @@ export async function click(target: Element) {
 }
 
 /** Changes a text area the way a browser does: new value, then an input event React can see. */
-export async function type(textarea: HTMLTextAreaElement, value: string) {
+export async function type(field: HTMLTextAreaElement | HTMLInputElement, value: string) {
   await act(async () => {
-    const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
-    setValue.call(textarea, value)
-    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    const setValue = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')!.set!
+    setValue.call(field, value)
+    field.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
 

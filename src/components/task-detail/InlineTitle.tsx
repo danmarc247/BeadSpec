@@ -10,14 +10,11 @@ interface Props {
 }
 
 export function InlineTitle({ task, project }: Props) {
-  const [editing, setEditing] = useState(false)
-  const [value, setValue] = useState(task.title)
+  /** The text in the field, or null while the title is only shown. */
+  const [typed, setTyped] = useState<string | null>(null)
+  const editing = typed !== null
   const inputRef = useRef<HTMLInputElement>(null)
   const editTask = useTaskEdit(project, task.id)
-
-  useEffect(() => {
-    setValue(task.title)
-  }, [task.title])
 
   useEffect(() => {
     if (editing) {
@@ -27,34 +24,25 @@ export function InlineTitle({ task, project }: Props) {
   }, [editing])
 
   const save = async () => {
-    const trimmed = value.trim()
-    if (!trimmed || trimmed === task.title) {
-      setValue(task.title)
-      setEditing(false)
-      return
-    }
-
-    setEditing(false)
-    const saved = await editTask('title', () => ({ title: trimmed }), () =>
-      unwrap(commands.updateTaskField(project, task.id, 'title', trimmed)))
-    if (!saved) setValue(task.title)
+    const title = typed?.trim()
+    setTyped(null)
+    if (!title || title === task.title) return
+    const saved = await editTask('title', () => ({ title }), () =>
+      unwrap(commands.updateTaskField(project, task.id, 'title', title)))
+    // Back to the field with the text, unless the title is being edited again.
+    if (!saved) setTyped(current => current ?? title)
   }
 
-  const cancel = () => {
-    setValue(task.title)
-    setEditing(false)
-  }
-
-  if (editing) {
+  if (typed !== null) {
     return (
       <input
         ref={inputRef}
-        value={value}
-        onChange={e => setValue(e.target.value)}
-        onBlur={save}
+        value={typed}
+        onChange={e => setTyped(e.target.value)}
+        onBlur={() => void save()}
         onKeyDown={e => {
-          if (e.key === 'Enter') { e.preventDefault(); save() }
-          if (e.key === 'Escape') { e.preventDefault(); cancel() }
+          if (e.key === 'Enter') { e.preventDefault(); void save() }
+          if (e.key === 'Escape') { e.preventDefault(); setTyped(null) }
         }}
         className="min-w-0 grow basis-64 bg-(--color-surface-hi) text-base font-semibold text-(--color-fg) leading-snug
                    px-2 py-0.5 rounded border border-(--color-accent) outline-none w-full"
@@ -65,7 +53,7 @@ export function InlineTitle({ task, project }: Props) {
   return (
     <Tooltip label="Click to edit title">
       <h1
-        onClick={() => setEditing(true)}
+        onClick={() => setTyped(task.title)}
         className="text-base font-semibold text-(--color-fg) leading-snug min-w-0 grow basis-64
                    cursor-text hover:bg-(--color-surface-hi)/60 rounded px-1 -mx-1 transition-colors"
       >
