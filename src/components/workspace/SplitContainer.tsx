@@ -36,6 +36,7 @@ export function SplitContainer({ node, renderChild }: SplitContainerProps) {
         <Fragment key={child.id}>
           {i > 0 && (
             <Separator
+              aria-label="Size of the panes"
               className={[
                 node.direction === 'horizontal'
                   ? 'w-1 hover:w-1.5 cursor-col-resize'

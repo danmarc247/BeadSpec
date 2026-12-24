@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { commands, unwrap } from '../../ipc'
 import type { TaskDetail } from '../../bindings'
 import { useTaskEdit } from '../../hooks/useTaskEdit'
+import { Button } from '../ui/Button'
 import { Tooltip } from '../ui/Tooltip'
 
 interface Props {
@@ -37,6 +38,7 @@ export function InlineTitle({ task, project }: Props) {
     return (
       <input
         ref={inputRef}
+        aria-label="Title"
         value={typed}
         onChange={e => setTyped(e.target.value)}
         onBlur={() => void save()}
@@ -51,14 +53,16 @@ export function InlineTitle({ task, project }: Props) {
   }
 
   return (
-    <Tooltip label="Click to edit title">
-      <h1
-        onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setTyped(task.title) }}
-        className="text-base font-semibold text-(--color-fg) leading-snug min-w-0 grow basis-64
-                   cursor-text hover:bg-(--color-surface-hi)/60 rounded px-1 -mx-1 transition-colors"
-      >
-        {task.title}
-      </h1>
-    </Tooltip>
+    <h1 className="min-w-0 grow basis-64 text-base font-semibold leading-snug text-(--color-fg)">
+      <Tooltip label="Click to edit title">
+        <Button
+          variant="ghost"
+          onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setTyped(task.title) }}
+          className="-mx-1 h-auto w-full cursor-text justify-start rounded border-0 px-1 py-0 text-left text-base font-semibold leading-snug whitespace-normal text-(--color-fg) select-text hover:bg-(--color-surface-hi)/60 [overflow-wrap:anywhere]"
+        >
+          {task.title}
+        </Button>
+      </Tooltip>
+    </h1>
   )
 }

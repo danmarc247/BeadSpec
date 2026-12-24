@@ -63,7 +63,7 @@ export const issueRow = (page: Page, title: string) => page.getByLabel('Issues')
 export const openTab = (page: Page, name: string) => page.getByRole('tab', { name }).click()
 /** Tabs of the workspace, as opposed to the tabs inside an open issue. */
 export const workspaceTabs = (page: Page) =>
-  page.getByRole('tab').filter({ has: page.getByRole('button', { name: 'Close tab' }) })
+  page.getByRole('list', { name: 'Tabs' }).getByRole('listitem')
 
 export type SetupRole = 'manager' | 'developer'
 export const setup = (page: Page) => page.locator('[data-tour="setup"]')

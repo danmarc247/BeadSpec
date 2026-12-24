@@ -135,7 +135,7 @@ Maintainers work on `main` directly, in small commits, and run `bun run check` b
 # TypeScript type safety
 bun run typecheck
 
-# Linting (no errors, no new warnings)
+# Linting (no errors, no warnings)
 bun run lint
 
 # Rust unit tests
@@ -168,7 +168,7 @@ Integration tests that run `bd` commands should use a real `bd` environment if p
 
 ## Code Style
 
-- **TypeScript**: ESLint config at `eslint.config.js` enforces style. `bun run lint` must pass without errors or new warnings.
+- **TypeScript**: ESLint config at `eslint.config.js` enforces style. `bun run lint` must pass without errors or warnings.
 - **Rust**: `cargo fmt` and `cargo clippy` (warnings are treated as errors in CI).
 - **Comments**: add a comment only when the reason for the code is not obvious, such as a hidden constraint or a workaround for a specific bug.
 - **Abstractions**: do not add one for a few similar lines.

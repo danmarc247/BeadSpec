@@ -39,6 +39,7 @@ function TabSlotDropzone({ paneId, index }: TabSlotDropzoneProps) {
       className={`w-2 self-stretch flex-shrink-0 transition-colors
         ${isOver ? 'bg-(--color-accent)' : 'bg-transparent'}`}
       style={{ pointerEvents: 'none' }}
+      role="none"
     />
   )
 }
@@ -60,6 +61,8 @@ export function TabBar({ paneId, tabs, tasks }: TabBarProps) {
     <div
       ref={setBarRef}
       data-scroll-row
+      role="list"
+      aria-label="Tabs"
       className={`flex overflow-x-auto overflow-y-hidden border-b border-(--color-border) bg-(--color-bg) shrink-0 relative transition-colors
         ${isBarOver ? 'ring-1 ring-(--color-accent-border) bg-(--color-accent-subtle)' : ''}`}
     >
@@ -116,8 +119,9 @@ function getTabLabel(taskId: string, tasks: { taskId: string; title: string }[])
   return tasks.find((t) => t.taskId === taskId)?.title ?? taskId
 }
 
-function SortableTab(props: React.ComponentProps<typeof Tab>) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+function SortableTab({ onContextMenu, ...props }: React.ComponentProps<typeof Tab> & { onContextMenu: (e: React.MouseEvent) => void }) {
+  // Not its `attributes`: they announce a button that the keyboard can move, and only the pointer can.
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: props.taskId,
     data: { label: props.label },
   })
@@ -125,7 +129,8 @@ function SortableTab(props: React.ComponentProps<typeof Tab>) {
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
-      {...attributes}
+      role="listitem"
+      onContextMenu={onContextMenu}
       {...listeners}
     >
       <Tab {...props} />

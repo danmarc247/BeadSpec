@@ -128,15 +128,21 @@ export default function QuickCaptureApp() {
     hide()
   }
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.nativeEvent.isComposing) return
-    if (e.key === 'Enter' && !e.shiftKey && e.target === inputRef.current) {
-      e.preventDefault()
-      void handleSubmit()
-    } else if (e.key === 'Escape') {
+  // Escape closes the window wherever the focus is.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.key !== 'Escape') return
       e.preventDefault()
       hide()
     }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [hide])
+
+  const submitOnEnter = (e: React.KeyboardEvent) => {
+    if (e.nativeEvent.isComposing || e.key !== 'Enter' || e.shiftKey) return
+    e.preventDefault()
+    void handleSubmit()
   }
 
   // The labels are still added: they tell developers where the issue came from.
@@ -152,7 +158,6 @@ export default function QuickCaptureApp() {
     <div
       ref={containerRef}
       className="flex flex-col gap-0 bg-(--color-surface) border border-(--color-border) rounded-xl h-full overflow-hidden"
-      onKeyDown={handleKeyDown}
     >
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-(--color-border)">
@@ -195,6 +200,7 @@ export default function QuickCaptureApp() {
               value={title}
               invalid={form.titleError !== null}
               onChange={e => setQuickCaptureTitle(e.target.value)}
+              onKeyDown={submitOnEnter}
               placeholder="Issue title…"
               aria-label="Title"
               aria-describedby={form.titleError ? 'title-error' : undefined}

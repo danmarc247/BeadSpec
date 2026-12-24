@@ -68,3 +68,28 @@ test('Escape closes settings', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
 })
+
+test('open tabs can be changed and closed with the keyboard', async ({ page }) => {
+  await issueRow(page, ISSUE.title).dblclick()
+  await issueRow(page, 'Berth reservations v2').dblclick()
+  await expect(workspaceTabs(page)).toHaveCount(2)
+  const first = workspaceTabs(page).first().getByRole('button', { name: ISSUE.title })
+  await first.focus()
+  await page.keyboard.press('Enter')
+  await expect(first).toHaveAttribute('aria-current', 'true')
+  await page.keyboard.press('Tab')
+  await expect(workspaceTabs(page).first().getByRole('button', { name: 'Close tab' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(workspaceTabs(page)).toHaveCount(1)
+  await expect(workspaceTabs(page)).toHaveText(/Berth reservations v2/)
+})
+
+test('the arrow keys change the width of the issue list', async ({ page }) => {
+  const divider = page.getByRole('separator', { name: 'Width of the issue list' })
+  const width = async () => Math.round((await page.getByLabel('Issues', { exact: true }).boundingBox())!.width)
+  const before = await width()
+  await divider.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(width).toBeGreaterThan(before + 50)
+})

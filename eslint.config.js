@@ -4,10 +4,11 @@ import tsParser from "@typescript-eslint/parser";
 import jsxA11yPlugin from "eslint-plugin-jsx-a11y";
 import reactHooksPlugin from "eslint-plugin-react-hooks";
 
-const jsxA11yRecommendedRules = Object.fromEntries(
+// Every rule of the plugin's recommended list as an error, also those that the list itself leaves off.
+const jsxA11yRules = Object.fromEntries(
   Object.entries(jsxA11yPlugin.configs.recommended.rules ?? {}).map(([rule, severity]) => [
     rule,
-    Array.isArray(severity) ? ["warn", ...severity.slice(1)] : "warn",
+    Array.isArray(severity) ? ["error", ...severity.slice(1)] : "error",
   ]),
 );
 
@@ -34,9 +35,9 @@ export default [
       "react-hooks": reactHooksPlugin,
     },
     rules: {
-      ...jsxA11yRecommendedRules,
+      ...jsxA11yRules,
       "jsx-a11y/label-has-for": [
-        "warn",
+        "error",
         {
           required: {
             some: ["nesting", "id"],

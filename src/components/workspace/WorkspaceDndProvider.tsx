@@ -103,7 +103,6 @@ export function WorkspaceDndProvider({ children }: { children: React.ReactNode }
               label={activeLabel}
               isPreview={false}
               isActive={true}
-              onContextMenu={() => {}}
             />
           )}
         </DragOverlay>

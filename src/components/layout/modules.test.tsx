@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ChangeSummary, ProjectCapabilities, ReviewEntry } from '../../bindings'
-import { HARBOR, click, closeApp, detailOf, find, press, renderApp, row, rowIds, settle, text, type AppOptions } from '../../test/app'
+import { HARBOR, click, closeApp, detailOf, find, focus, press, renderApp, row, rowIds, settle, text, type AppOptions } from '../../test/app'
 
 afterEach(closeApp)
 
@@ -156,6 +156,15 @@ describe('project without Beads', () => {
 })
 
 describe('start', () => {
+  it('gives the issue list the width of the last session, and saves a new one', async () => {
+    const { stored } = await renderApp({ stored: { 'pane-left-width': 42 } })
+    const divider = find('[role=separator]', 'Width of the issue list')
+    expect(divider.getAttribute('aria-valuenow')).toBe('42')
+    await focus(divider)
+    await press({ key: 'ArrowRight', code: 'ArrowRight' })
+    expect(stored['pane-left-width']).toBe(47)
+  })
+
   it('returns to the view of the last session while the project is still connecting', async () => {
     let connected = () => {}
     const connecting = new Promise<void>(resolve => { connected = resolve })

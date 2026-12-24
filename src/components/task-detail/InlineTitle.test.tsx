@@ -12,7 +12,7 @@ const field = () => document.querySelector<HTMLInputElement>('input')!
 const press = (key: string) => act(async () => { field().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })) })
 
 async function edit(text: string) {
-  await click(document.querySelector('h1')!)
+  await click(document.querySelector('h1 button')!)
   await type(field(), text)
 }
 

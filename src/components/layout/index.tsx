@@ -1,4 +1,4 @@
-import { memo, useState, useCallback, useRef, useEffect, type ComponentType } from 'react'
+import { memo, useState, useRef, useEffect, type ComponentType, type KeyboardEvent } from 'react'
 import { load } from '@tauri-apps/plugin-store'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { ViewSwitcher } from './ViewSwitcher'
@@ -48,10 +48,12 @@ const BeadsSetup = onDemand(async () => (await import('../setup/BeadsSetup')).Be
 /** Views that need the issues of the project. */
 const ISSUE_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'focus', 'ready', 'health'])
 
+/** Share of the issue list, in percent. */
+const LIST_WIDTH = { min: 15, max: 60, usual: 30, step: 5 }
+
 export function AppLayout() {
-  const [leftWidth, setLeftWidth] = useState(30)
+  const [listWidth, setListWidth] = useState(LIST_WIDTH.usual)
   const [isLoaded, setIsLoaded] = useState(false)
-  const dragging = useRef(false)
   const { settings } = useSettings()
   useThemeEffect(settings.theme)
 
@@ -64,7 +66,7 @@ export function AppLayout() {
     initWorkspacePersistence()
     load('layout.json')
       .then(store => store.get<number>('pane-left-width'))
-      .then(val => { if (val != null) setLeftWidth(val) })
+      .then(val => { if (val != null) setListWidth(val) })
       .catch(() => { /* intentionally silent: default layout width is acceptable */ })
       .finally(() => setIsLoaded(true))
   }, [])
@@ -77,21 +79,6 @@ export function AppLayout() {
     return () => obs.disconnect()
   }, [])
 
-  const saveWidth = useCallback(async (w: number) => {
-    const store = await load('layout.json')
-    await store.set('pane-left-width', w)
-  }, [])
-
-  const onMouseDown = useCallback(() => { dragging.current = true }, [])
-  const onMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (!dragging.current) return
-    const pct = (e.clientX / e.currentTarget.clientWidth) * 100
-    const clamped = Math.max(15, Math.min(60, pct))
-    setLeftWidth(clamped)
-    saveWidth(clamped)
-  }, [saveWidth])
-  const onMouseUp = useCallback(() => { dragging.current = false }, [])
-
   const hasBeads = useHasBeads()
   const project = useActiveProject()
   const hasDocuments = useWorkspaceStore(hasDocumentTab)
@@ -103,11 +90,7 @@ export function AppLayout() {
   if (!isLoaded) return <div className="h-full bg-(--color-bg)" />
 
   return (
-    <div
-      className="flex h-full flex-col overflow-hidden bg-(--color-bg) text-(--color-fg)"
-      onMouseMove={onMouseMove}
-      onMouseUp={onMouseUp}
-    >
+    <div className="flex h-full flex-col overflow-hidden bg-(--color-bg) text-(--color-fg)">
         <TopBar />
         {!failure && <HiddenTabNote tab={tabKey('view', activeView)} />}
         {failure ? (
@@ -123,7 +106,7 @@ export function AppLayout() {
             <Page />
           </div>
         ) : (
-          <WorkArea hasList={hasBeads} listWidth={leftWidth} onResizeStart={onMouseDown} />
+          <WorkArea hasList={hasBeads} listWidth={listWidth} onResize={setListWidth} />
         )}
       </div>
   )
@@ -185,7 +168,7 @@ const DOUBLE_CLICK_MS = 500
  * The issue list next to the open tabs. A narrow window shows one of them at a time. The other one keeps
  * its place and size, and with it the scroll position and texts that are not saved.
  */
-function WorkArea({ hasList, listWidth, onResizeStart }: { hasList: boolean; listWidth: number; onResizeStart: () => void }) {
+function WorkArea({ hasList, listWidth, onResize }: { hasList: boolean; listWidth: number; onResize: (width: number) => void }) {
   const isNarrow = useWorkspaceStore(state => state.isNarrow) && hasList
   const tabsAlone = useWorkspaceStore(areTabsAlone) && hasList
   const listAlone = isNarrow && !tabsAlone
@@ -219,7 +202,7 @@ function WorkArea({ hasList, listWidth, onResizeStart }: { hasList: boolean; lis
           <TaskListPanel />
         </div>
       )}
-      {hasList && !isNarrow && <ResizableDivider onMouseDown={onResizeStart} />}
+      {hasList && !isNarrow && <ListDivider width={listWidth} onResize={onResize} />}
       <section
         ref={tabsRef}
         aria-label="Open tabs"
@@ -260,11 +243,54 @@ const DetailPanel = memo(function DetailPanel() {
   )
 })
 
-function ResizableDivider({ onMouseDown }: { onMouseDown: () => void }) {
+function saveListWidth(width: number) {
+  load('layout.json')
+    .then(store => store.set('pane-left-width', width))
+    .catch(() => { /* The width is only a convenience. The next start uses the last one that was saved. */ })
+}
+
+/** Moves with the pointer, and with the arrow keys, Home and End. */
+function ListDivider({ width, onResize }: { width: number; onResize: (width: number) => void }) {
+  const isDragging = useRef(false)
+  const { min, max, step } = LIST_WIDTH
+  const clamp = (value: number) => Math.max(min, Math.min(max, value))
+
+  function onKeyDown(event: KeyboardEvent) {
+    const next = { ArrowLeft: width - step, ArrowRight: width + step, Home: min, End: max }[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    onResize(clamp(next))
+    saveListWidth(clamp(next))
+  }
+
   return (
+    // A separator that can be moved is a control. The rules only know the kind that divides texts.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
-      className="w-1 flex-shrink-0 bg-(--color-surface-hi)/50 hover:bg-(--color-accent)/60 cursor-col-resize transition-colors"
-      onMouseDown={onMouseDown}
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Width of the issue list"
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={Math.round(width)}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      className="w-1 flex-shrink-0 cursor-col-resize touch-none bg-(--color-surface-hi)/50 transition-colors hover:bg-(--color-accent)/60 focus-visible:bg-(--color-accent)"
+      onKeyDown={onKeyDown}
+      onPointerDown={event => {
+        if (event.button !== 0) return
+        isDragging.current = true
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }}
+      onPointerMove={event => {
+        if (!isDragging.current) return
+        const area = event.currentTarget.parentElement!.getBoundingClientRect()
+        onResize(clamp(((event.clientX - area.left) / area.width) * 100))
+      }}
+      onLostPointerCapture={() => {
+        isDragging.current = false
+        saveListWidth(width)
+      }}
     />
   )
 }

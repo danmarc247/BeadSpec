@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { ESLint } from 'eslint'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -59,13 +60,10 @@ describe('accessibility pass contract', () => {
     expect(viewSwitcher).toContain("`${v.label}, ${waiting} ${waiting === 1 ? 'item' : 'items'}`")
   })
 
-  it('configures jsx-a11y rules at warning level', () => {
-    const eslintConfig = read('eslint.config.js')
-    const packageJson = read('package.json')
-
-    expect(packageJson).toContain('"eslint-plugin-jsx-a11y"')
-    expect(eslintConfig).toContain('jsxA11yPlugin')
-    expect(eslintConfig).toContain('jsx-a11y')
-    expect(eslintConfig).toContain('Array.isArray(severity) ? ["warn", ...severity.slice(1)] : "warn"')
+  it('makes every accessibility rule an error', async () => {
+    const { rules } = await new ESLint().calculateConfigForFile('src/App.tsx') as { rules: Record<string, unknown[]> }
+    const severities = Object.entries(rules).filter(([rule]) => rule.startsWith('jsx-a11y/'))
+    expect(severities.length).toBeGreaterThan(30)
+    expect(severities.filter(([, [severity]]) => severity !== 2)).toEqual([])
   })
 })

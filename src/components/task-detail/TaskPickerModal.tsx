@@ -39,11 +39,11 @@ export function TaskPickerModal({ onSelect, onClose }: Props) {
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose() }}>
       <Dialog.Content className="w-96 p-0">
         <Dialog.Header className="sr-only">Select a task</Dialog.Header>
-        <Dialog.Body className="p-0" autoFocus>
+        <Dialog.Body className="p-0">
           <div className="flex items-center px-4 border-b border-(--color-border)">
           <Icon name="Link2" size="sm" className="text-(--color-fg-subtle) mr-2" />
           <input
-            autoFocus
+            aria-label="Search tasks to reference"
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search tasks to reference…"

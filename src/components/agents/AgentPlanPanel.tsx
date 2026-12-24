@@ -133,6 +133,8 @@ function Lines({ lines }: { lines: AgentChangeLine[] }) {
     <div
       role="group"
       aria-label="Changed lines"
+      // A scrolling area has to be reachable with the keyboard.
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       className="mt-1.5 max-h-72 overflow-auto rounded-sm border border-(--color-border) bg-(--color-surface) py-1 font-mono text-xs"
     >

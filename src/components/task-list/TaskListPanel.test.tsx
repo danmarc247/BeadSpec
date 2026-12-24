@@ -228,10 +228,10 @@ describe('rows', () => {
       handlers: { ...issues.handlers, update_task_field: ({ issueId, field, value }) => issues.set(String(issueId), { [String(field)]: value }) },
     })
     await click(row('harbor-yrh'))
-    const tab = () => document.querySelector('[role=tab][aria-selected=true]')!
+    const tab = () => document.querySelector('[aria-label="Tabs"] [aria-current=true]')!
     expect(tab().textContent).toContain('Berth conflict report')
 
-    await click(find('h1', 'Berth conflict report'))
+    await click(find('h1 button', 'Berth conflict report'))
     await type(document.activeElement as HTMLInputElement, 'Double booking report')
     await press({ key: 'Enter', code: 'Enter' })
     expect(row('harbor-yrh').textContent).toContain('Double booking report')
@@ -250,7 +250,7 @@ describe('rows', () => {
   it('keep the typed title in its field when saving fails, and show the old one after Escape', async () => {
     await renderApp({ handlers: { update_task_field: () => { throw 'database is read only' } } })
     await click(row('harbor-yrh'))
-    await click(find('h1', 'Berth conflict report'))
+    await click(find('h1 button', 'Berth conflict report'))
     await type(document.activeElement as HTMLInputElement, 'Never saved')
     await press({ key: 'Enter', code: 'Enter' })
     expect(text()).toContain('Could not update the title: database is read only')
@@ -270,7 +270,7 @@ describe('rows', () => {
         },
       },
     })
-    expect(Array.from(document.querySelectorAll('[role=tab]')).map(el => el.textContent)).toEqual(
+    expect(Array.from(document.querySelectorAll('[aria-label="Tabs"] [role=listitem]')).map(el => el.textContent)).toEqual(
       expect.arrayContaining([expect.stringContaining('Tide table importer')]),
     )
   })

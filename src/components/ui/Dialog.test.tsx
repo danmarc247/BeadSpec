@@ -14,7 +14,7 @@ function Page() {
     <>
       <input id="search" />
       <Dialog.Root open={open === 'first'}>
-        <Dialog.Content aria-describedby={undefined}><Dialog.Header>First</Dialog.Header><input id="in-first" autoFocus /></Dialog.Content>
+        <Dialog.Content aria-describedby={undefined}><Dialog.Header>First</Dialog.Header><input id="in-first" ref={field => field?.focus()} /></Dialog.Content>
       </Dialog.Root>
       <Dialog.Root open={open === 'second'}>
         <Dialog.Content aria-describedby={undefined}><Dialog.Header>Second</Dialog.Header><button id="in-second">OK</button></Dialog.Content>

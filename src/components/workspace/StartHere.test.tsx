@@ -88,7 +88,7 @@ describe('the start page of an empty pane', () => {
     const other = find('div', 'Pane')
     const button = other.querySelector<HTMLElement>('li button')!
     await click(button)
-    expect(find('div', 'Active pane').querySelector('[role="tab"]')).not.toBeNull()
+    expect(find('div', 'Active pane').querySelector('[aria-label="Tabs"]')).not.toBeNull()
     expect(document.querySelector('[aria-label="Pane"] [data-tour="start-here"]')).not.toBeNull()
   })
 })
