@@ -162,7 +162,8 @@ function toFlow(graph: DependencyGraph, items: ShownItem[], layout: GraphLayout)
   // Headings come right before their column, so the graph also reads in order.
   const nodes = items.flatMap((item): AnyNode[] => {
     const heading = layout.headings.find(entry => entry.firstId === item.id)
-    const card: CardNode = { id: item.id, type: 'card', position: layout.positions.get(item.id)!, ...NODE, data: { item } }
+    // React Flow lets the mouse pass through nodes that cannot be selected or dragged. The cards have buttons.
+    const card: CardNode = { id: item.id, type: 'card', position: layout.positions.get(item.id)!, ...NODE, style: { pointerEvents: 'all' }, data: { item } }
     if (!heading) return [card]
     const { text, x, y } = heading
     return [{ id: `heading:${text}`, type: 'heading', position: { x, y }, width: NODE.width, height: 20, data: { text } }, card]

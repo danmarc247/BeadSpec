@@ -48,6 +48,28 @@ test('the graph works with the keyboard alone', async ({ page }) => {
   await expect(workspaceTabs(page)).toHaveText(/Reservation calendar/)
 })
 
+// These click where the pointer is, so a card that lets the click through or is covered fails them.
+test('a click on a card opens its issue', async ({ page }) => {
+  await card(page, 'Reservation calendar view').click()
+  await expect(workspaceTabs(page)).toHaveText(/Reservation calendar/)
+})
+
+test('a card shows its button under the pointer and opens in a new tab', async ({ page }) => {
+  await card(page, 'Add reservation table and migration').hover()
+  await page.getByRole('button', { name: 'Open 9k2.1 in a new tab' }).click()
+  await expect(workspaceTabs(page)).toHaveCount(2)
+})
+
+test('dragging a card moves the graph', async ({ page }) => {
+  const box = (await card(page, 'Add reservation table and migration').boundingBox())!
+  await page.mouse.move(box.x + 30, box.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 70, box.y + 50, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(async () => Math.round((await card(page, 'Add reservation table and migration').boundingBox())!.x - box.x)).toBeGreaterThan(20)
+  await expect(workspaceTabs(page)).toHaveCount(1)
+})
+
 test('focus moves the view to a card that is out of sight', async ({ page }) => {
   await page.getByRole('button', { name: 'Zoom in' }).click()
   await page.getByRole('button', { name: 'Zoom in' }).click()

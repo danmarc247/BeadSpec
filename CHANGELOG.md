@@ -15,6 +15,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ### Fixed
 - **Quick Capture shortcut:** the old shortcut keeps working when the new one is invalid or used by another program
 - **Binary Paths** in Settings shows a message when a path does not lead to a program. Spaces around a path are ignored
+- **Dependency graph:** cards react to the mouse. Before, only the keyboard could open an issue from the graph
 - New and changed plans keep appearing after a switch between Git branches that replaces the folder of the plans at once
 
 ### Security
