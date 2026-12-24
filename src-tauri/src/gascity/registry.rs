@@ -33,7 +33,7 @@ impl Configured {
         if let Some(path) = source.strip_prefix("file://") {
             return Ok(Place::File(path.into()));
         }
-        if source.starts_with('/') {
+        if source.starts_with('/') || cfg!(windows) && on_a_drive(source) {
             return Ok(Place::File(source.into()));
         }
         let wrong = "Gas City takes only https addresses and full paths for a registry";
@@ -86,12 +86,23 @@ fn valid_name(name: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
 }
 
+/// Such as `C:\packs`. A folder on a server is left out, because Windows signs in there by itself.
+fn on_a_drive(path: &str) -> bool {
+    matches!(path.as_bytes(), [drive, b':', b'\\' | b'/', ..] if drive.is_ascii_alphabetic())
+}
+
 /// Never display or save embedded credentials, query tokens or signed URLs.
 pub(super) fn safe_source(source: &str) -> bool {
     if source.len() > 2048
-        || source.contains(['?', '#', '@', '\\'])
+        || source.contains(['?', '#', '@'])
         || source.chars().any(char::is_control)
     {
+        return false;
+    }
+    if cfg!(windows) && on_a_drive(source) {
+        return true;
+    }
+    if source.contains('\\') {
         return false;
     }
     let path = source.strip_prefix("file://").unwrap_or(source);
@@ -193,6 +204,13 @@ mod tests {
             "../other",
         ] {
             assert!(!safe_source(source));
+        }
+        for path in ["C:\\packs", "d:/packs/registry.toml"] {
+            assert!(on_a_drive(path));
+            assert_eq!(safe_source(path), cfg!(windows));
+        }
+        for path in ["\\\\server\\share", "C:packs", "1:\\packs", "packs"] {
+            assert!(!on_a_drive(path) && !safe_source(path));
         }
         assert!(safe_source("/home/me/catalogue"));
         assert!(safe_source("file:///home/me/registry.toml"));

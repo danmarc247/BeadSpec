@@ -183,11 +183,15 @@ mod tests {
         }
         let town = root.join("town");
         let resolve = |source: &str| resolve(source, &town, Some(root.join("home")));
-        let full = |folder: &str| Ok(root.join(folder).to_string_lossy().into_owned());
-        assert_eq!(resolve("//packs/one"), full("town/packs/one"));
-        assert_eq!(resolve("packs/one"), full("town/packs/one"));
-        assert_eq!(resolve("~/two"), full("home/two"));
-        assert_eq!(resolve("../three"), full("three"));
+        for (source, folder) in [
+            ("//packs/one", "town/packs/one"),
+            ("packs/one", "town/packs/one"),
+            ("~/two", "home/two"),
+            ("../three", "three"),
+        ] {
+            // Compared as paths, because Windows has two separators.
+            assert_eq!(resolve(source).map(PathBuf::from), Ok(root.join(folder)));
+        }
         assert!(resolve("packs").unwrap_err().contains("no pack.toml"));
         assert!(resolve(" ").is_err());
         let remote = "git@git.example.org:team/packs.git";
