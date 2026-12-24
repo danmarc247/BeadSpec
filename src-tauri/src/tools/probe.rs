@@ -65,7 +65,12 @@ export PATH
 /// addresses of the repositories that offer it. For dnf these are all that are switched on.
 const OWNER_SCRIPT: &str = r#"
 apt_repositories() {
-  apt-cache policy "$1" 2>/dev/null | sed -n 's/^ *-\{0,1\}[0-9][0-9]* \([a-z+]*:[^ ]*\) .*/\1/p'
+  # Only the candidate can be installed. Other versions may come from a different source.
+  LC_ALL=C apt-cache policy "$1" 2>/dev/null | awk '
+    $1 == "Candidate:" { candidate = $2; next }
+    $1 == "***" { selected = ($2 == candidate); next }
+    NF == 2 && $2 ~ /^-?[0-9]+$/ { selected = ($1 == candidate); next }
+    selected && $1 ~ /^-?[0-9]+$/ && $2 ~ /^[a-z+]+:/ { print $2 }'
 }
 dnf_repositories() {
   (set +f; cat /etc/yum.repos.d/*.repo 2>/dev/null) | awk -F ' *= *' '
@@ -1252,6 +1257,7 @@ OTHER_gc=/usr/bin/gc
         let owner = || {
             let script = OWNER_SCRIPT.replace("/etc/yum.repos.d", &home.at("repos"));
             let output = std::process::Command::new(home.at("bin/sh"))
+                .current_dir(home.at("."))
                 // As in the look at another computer.
                 .args(["-c", &format!("set -f\n{script}owner_of /usr/bin/gh")])
                 .env_clear()
@@ -1268,8 +1274,28 @@ OTHER_gc=/usr/bin/gc
         assert_eq!(owner(), "dnf:gh https://cli.github.com/packages/rpm");
 
         home.program("bin/dpkg-query", "echo 'gh: /usr/bin/gh'");
-        home.program("bin/apt-cache", "printf 'gh:\\n  Installed: 2.45.0-1ubuntu0.3\\n  Version table:\\n *** 2.45.0-1ubuntu0.3 500\\n        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages\\n        100 /var/lib/dpkg/status\\n'");
-        assert_eq!(owner(), "apt:gh http://archive.ubuntu.com/ubuntu");
+        home.program("bin/apt-cache", "cat policy");
+        let versions = "gh:
+  Installed: 2.45.0
+  Candidate: CANDIDATE
+  Version table:
+     2.90.0 100
+        100 https://cli.github.com/packages stable/main amd64 Packages
+ *** 2.45.0 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+        100 /var/lib/dpkg/status
+     2.30.0 100
+        100 /var/lib/dpkg/status
+";
+        for (candidate, expected) in [
+            ("2.45.0", "apt:gh http://archive.ubuntu.com/ubuntu"),
+            ("2.90.0", "apt:gh https://cli.github.com/packages"),
+            ("2.30.0", "apt:gh"),
+            ("(none)", "apt:gh"),
+        ] {
+            home.write("policy", &versions.replace("CANDIDATE", candidate));
+            assert_eq!(owner(), expected, "{candidate}");
+        }
     }
 
     /// `ps` prints one line without a sign where the program ends.
