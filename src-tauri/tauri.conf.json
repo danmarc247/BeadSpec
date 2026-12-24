@@ -51,5 +51,11 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDAxOEU0RDVFQ0UwMkNDMUMKUldRY3pBTE9YazJPQVc1MnBlQ2RhNXNQZ3ZyM0ZsMGVlRmNaUTFTdCtJUFBmcWtWNm9kS3Z1Z3EK",
+      "requireSignedVersion": true
+    }
   }
 }

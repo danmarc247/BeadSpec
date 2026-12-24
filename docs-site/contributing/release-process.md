@@ -33,16 +33,17 @@ A tag that starts with `v` starts `.github/workflows/release.yml`. It takes the 
 | What happened | What to do |
 |---|---|
 | The tag, the version and the changelog do not agree | Nothing was built. Delete the tag, fix the files on `main`, and tag again |
-| One system failed to build | Run the failed job again. It adds its files to the same draft |
+| One system failed to build | Run the failed jobs again. The files are added to the draft when all systems are built and signed |
 | The version is already published | The workflow stops. Release a new version instead |
 
 ## What is built
 
 | System | Files |
 |---|---|
-| macOS, Apple Silicon | `.dmg` |
+| macOS, Apple Silicon | `.dmg`, and `.app.tar.gz` for updates |
 | Windows, 64-bit x86 | `.msi`, `.exe` |
 | Linux, 64-bit x86 | `.AppImage`, `.deb`, `.rpm` |
+| Updates | `latest.json`, and a `.sig` file each for `.exe`, `.app.tar.gz` and `.AppImage` |
 
 The macOS app has an ad-hoc signature and is not notarized. The Windows installers are not signed. Both systems may warn users.
 
@@ -50,6 +51,25 @@ The macOS app has an ad-hoc signature and is not notarized. The Windows installe
 
 Users update by hand. BeadSpec+ can look for new releases of this repository. It shows the text of the release and the name of the file for the system, and opens the release page. It does not install anything: that needs releases that are signed with a key, and a `latest.json` file.
 
-## Secrets
+## Jobs and the signing key
 
-The build does not get the key for signing updates, because it runs code of every package. Updates will be signed in a job of their own. All actions in `release.yml` are pinned to a commit, and the build uses no shared cache. `scripts/release-workflow.test.mjs` checks this.
+`release.yml` has four jobs, so that code of packages cannot reach the signing key or the release:
+
+| Job | What it does | Rights |
+|---|---|---|
+| Draft release | Checks the tag and makes the draft | Can change releases |
+| Build | Builds the files of each system. Runs code of every package | Can only read the repository |
+| Sign updates | Signs the finished files with `scripts/sign-update.mjs` and checks the result with the public key from `tauri.conf.json`. Installs nothing | Has the key, can only read the repository |
+| Add the files to the draft | Uploads the files | Can change releases |
+
+The key is in the secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Without them the files are not signed and the release has no `latest.json`. All actions are pinned to a commit, and no job uses a shared cache. `scripts/release-workflow.test.mjs` checks these rules.
+
+## Test the workflow
+
+Start the workflow by hand on `main` with **Only a test**:
+
+```bash
+gh workflow run release.yml --ref main -f test=true
+```
+
+It makes a draft with the name `release-test-<number>`. No tag is created. Do not publish the draft, and delete it afterwards with `gh release delete release-test-<number>`.
