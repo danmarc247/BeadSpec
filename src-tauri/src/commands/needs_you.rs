@@ -4,6 +4,7 @@ use crate::bd::api::BeadsDataSource;
 use crate::commands::external::{human_respond_args, is_valid_issue_id};
 use crate::commands::write::{set_issue_status, write_issue};
 use crate::db::pool::ProjectRegistry;
+use crate::needs_you::reminders::Reminders;
 use crate::needs_you::{
     latest_reply, needs_you, reply_candidates, waiting_work, NeedsYou, Reply, WaitingItem,
 };
@@ -296,6 +297,7 @@ fn now_ms() -> f64 {
 pub async fn get_needs_you(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
+    reminders: State<'_, Reminders>,
 ) -> Result<NeedsYou, String> {
     let Some(source) = source_of(&project_path, &registry).await? else {
         return Ok(NeedsYou {
@@ -306,7 +308,9 @@ pub async fn get_needs_you(
         });
     };
     let snapshot = source.snapshot().await?;
-    Ok(needs_you(&snapshot, now_ms()))
+    let now_ms = now_ms();
+    let due = reminders.due(&project_path, &snapshot, now_ms);
+    Ok(needs_you(&snapshot, &due, now_ms))
 }
 
 #[tauri::command]
@@ -314,11 +318,15 @@ pub async fn get_needs_you(
 pub async fn list_waiting_work(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
+    reminders: State<'_, Reminders>,
 ) -> Result<Vec<WaitingItem>, String> {
-    match source_of(&project_path, &registry).await? {
-        Some(source) => Ok(waiting_work(&*source.snapshot().await?, now_ms())),
-        None => Ok(Vec::new()),
-    }
+    let Some(source) = source_of(&project_path, &registry).await? else {
+        return Ok(Vec::new());
+    };
+    let snapshot = source.snapshot().await?;
+    let now_ms = now_ms();
+    let due = reminders.due(&project_path, &snapshot, now_ms);
+    Ok(waiting_work(&snapshot, &due, now_ms))
 }
 
 /// Comments by others after your own last one, on open issues.

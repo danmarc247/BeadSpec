@@ -8,6 +8,7 @@ use crate::bd::api::{encode_segment, BeadsDataSource};
 use crate::commands::external::is_valid_issue_id;
 use crate::commands::read::issue_labels;
 use crate::db::pool::ProjectRegistry;
+use crate::needs_you::reminders::Reminders;
 use crate::progress::parse_ts_ms;
 use serde_json::{json, Map, Value};
 use sqlx::types::chrono::{DateTime, FixedOffset, Local, NaiveDate};
@@ -790,9 +791,12 @@ pub async fn change_issues(
     issues: Vec<SeenIssue>,
     change: IssueChange,
     registry: State<'_, Arc<ProjectRegistry>>,
+    reminders: State<'_, Reminders>,
 ) -> Result<Vec<ChangeResult>, String> {
     let source = registry.get(&project_path).await?;
-    change_all(&source, &issues, &change, Local::now().fixed_offset()).await
+    let results = change_all(&source, &issues, &change, Local::now().fixed_offset()).await?;
+    reminders.after_change(&project_path, &change, &results);
+    Ok(results)
 }
 
 #[tauri::command]
@@ -803,9 +807,12 @@ pub async fn undo_issue_change(
     before: IssueState,
     after: IssueState,
     registry: State<'_, Arc<ProjectRegistry>>,
+    reminders: State<'_, Reminders>,
 ) -> Result<UndoOutcome, String> {
     let source = registry.get(&project_path).await?;
-    undo(&source, &change, &before, &after).await
+    let outcome = undo(&source, &change, &before, &after).await?;
+    reminders.after_undo(&project_path, &change, &outcome);
+    Ok(outcome)
 }
 
 #[tauri::command]

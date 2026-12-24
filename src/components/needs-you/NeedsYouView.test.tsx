@@ -349,6 +349,38 @@ describe('putting off', () => {
   })
 })
 
+describe('work whose time has come', () => {
+  const DUE = issue('h-1', { kind: 'due', status: 'open' })
+
+  it('can be taken up after bd has opened it, which leaves nothing to write', async () => {
+    let isTakenUp = false
+    const app = await renderApp({
+      hash: VIEW,
+      handlers: {
+        get_needs_you: () => needs(isTakenUp ? [] : [DUE]),
+        change_issues: () => { isTakenUp = true; return [{ id: 'h-1', outcome: { kind: 'unchanged' } }] },
+      },
+    })
+    await click(find('button', 'Take it up again'))
+    expect(asked(app, 'change_issues')).toMatchObject([{ issues: [{ id: 'h-1', status: 'open' }], change: { kind: 'status', status: 'open' } }])
+    expect(listed()).toEqual([])
+    expect(text()).toContain('h-1 is taken up again.')
+  })
+
+  it('stays when it could not be taken up', async () => {
+    for (const [outcome, message] of [
+      [{ kind: 'failed', error: 'database is locked', refusal: null }, 'database is locked'],
+      [{ kind: 'conflict', now: null }, 'changed in the meantime'],
+    ] as const) {
+      await renderApp({ hash: VIEW, handlers: { ...backend([DUE]), ...refusing(outcome) } })
+      await click(find('button', 'Take it up again'))
+      expect(listed()).toEqual(['Title of h-1'])
+      expect(document.querySelector('article')!.textContent).toContain(message)
+      await closeApp()
+    }
+  })
+})
+
 describe('replies', () => {
   const REPLY: ReplyItem = {
     id: HARBOR.tasks[0].id, title: HARBOR.tasks[0].title, issue_type: 'task', status: 'open', priority: 2,

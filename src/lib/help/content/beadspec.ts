@@ -61,10 +61,10 @@ At first the list shows the statuses open and in progress. If an issue seems to 
 - **Repair**: something is stuck or failed.
 - **Close**: the work looks finished, but is still open.
 
-Items that block the most other work come first. **Put off until** hides an issue until a day you choose, for everybody.`,
+Items that block the most other work come first. **Put off until** hides an issue for everybody until a time or day you choose. After that, work on it can go on, and it is listed here again.`,
         developer: `**Needs you** collects questions (label \`human\`), replies to your comments, stuck and finished issues, finished plans, and what waits in Gas City. Only the modules that are switched on are asked.
 
-It is sorted by what to do, then by how many issues wait for it. **Put off until** defers an issue with \`bd\`, so it is not listed as ready work before that day.
+It is sorted by what to do, then by how many issues wait for it. **Put off until** defers an issue with \`bd\`, so it is not listed as ready work before that time. After it, \`bd\` opens the issue again. BeadSpec keeps the time on this computer and lists the issue here until you decide about it, or until it is started, blocked or closed.
 
 Closing, reopening and putting off can be undone like every other change. A sent answer, comment or permission cannot be taken back.`,
       },

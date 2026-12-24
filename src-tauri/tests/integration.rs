@@ -5,6 +5,7 @@
 //! project, so a test changes only issues that it created itself.
 
 use beadspec_lib::bd::api::{BeadsDataSource, JournalRecord, LiveUpdateMode, Transport};
+use beadspec_lib::commands::issue_changes::{change_all, IssueChange, SeenIssue};
 use beadspec_lib::commands::openspec::{
     get_change_progress, import_open_spec_tasks, list_changes, read_change_artifact,
     reconcile_tasks_checkboxes, validate_open_spec,
@@ -12,7 +13,9 @@ use beadspec_lib::commands::openspec::{
 use beadspec_lib::commands::read::load_task_detail;
 use beadspec_lib::commands::write::write_issue;
 use beadspec_lib::db::sse::SseParser;
+use beadspec_lib::needs_you::{needs_you, reminders::Reminders, NeedKind};
 use serde_json::Value;
+use sqlx::types::chrono::Utc;
 use std::path::Path;
 use std::time::Duration;
 
@@ -310,6 +313,65 @@ async fn answers_a_human_decision() {
 }
 
 /// The journal records that `db::poller` turns into `tasks_changed` events.
+/// bd opens a deferred issue and removes its date as soon as something asks for ready work.
+#[tokio::test]
+#[ignore = "run `bun run test:integration`"]
+async fn work_that_was_put_off_comes_back_after_bd_has_opened_it() {
+    let project = Project::open().await;
+    let source = &project.source;
+    let id = project.create("Look at this again later").await;
+    project.write(&["update", &id, "--status=blocked"]).await;
+    let folder = tempfile::tempdir().unwrap();
+    let reminders = Reminders::new(Some(folder.path()));
+
+    let now = Utc::now();
+    let until = now + Duration::from_secs(8);
+    let until = until.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
+    let change = IssueChange::PutOff { until };
+    let seen = SeenIssue {
+        id: id.clone(),
+        status: "blocked".into(),
+        priority: 0,
+        assignee: None,
+        shown: None,
+    };
+    let results = change_all(source, &[seen], &change, now.fixed_offset())
+        .await
+        .unwrap();
+    reminders.after_change(&project.path, &change, &results);
+    assert_eq!(
+        project.issue(&id).await["status"],
+        "deferred",
+        "{results:?}"
+    );
+
+    tokio::time::sleep(Duration::from_secs(9)).await;
+    project.cli_json(&["ready", "--json"]).await;
+    let opened = project.issue(&id).await;
+    assert_eq!(opened["status"], "open");
+    assert!(opened["defer_until"].is_null(), "{opened}");
+
+    // The list of issues follows changes from outside after a few seconds.
+    let mut found = None;
+    for _ in 0..30 {
+        let snapshot = source.snapshot().await.unwrap();
+        if snapshot
+            .get(&id)
+            .is_some_and(|row| row.task.status == "open")
+        {
+            let now_ms = Utc::now().timestamp_millis() as f64;
+            let due = reminders.due(&project.path, &snapshot, now_ms);
+            let needs = needs_you(&snapshot, &due, now_ms);
+            found = needs.items.into_iter().find(|item| item.id == id);
+            break;
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    assert_eq!(found.map(|item| item.kind), Some(NeedKind::Due));
+    project.write(&["delete", &id, "--force"]).await;
+    source.stop().await;
+}
+
 #[tokio::test]
 #[ignore = "run `bun run test:integration`"]
 async fn live_updates_report_a_change() {

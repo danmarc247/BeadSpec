@@ -7,7 +7,7 @@ import { dropIssue, dropSession, useRefreshCity } from '../../hooks/useNeedsYou'
 import { commands, unwrap } from '../../ipc'
 import { inTurn } from '../../lib/changeRunner'
 import { errorMessage } from '../../lib/errorMessage'
-import type { IssueInfo } from '../../lib/issueChanges'
+import { seenIssue, willChange, type IssueInfo } from '../../lib/issueChanges'
 import type { NeedItem } from '../../lib/needs-you/items'
 import { setRunningWrite, useNeedWrites, type RunningWrite } from '../../stores/needWrites'
 import { useNeedsYouMemory } from '../../stores/needsYouMemory'
@@ -145,6 +145,13 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
     const { title = id, priority = 2, assignee = null, labels = [], task_type = 'task' } = known ?? {}
     return { id, title, priority, assignee, labels, task_type, ...shown }
   }
+  /** bd opens an issue when its time has come, so only the backend has to hear of the decision. */
+  const takeUp = async (issue: IssueInfo, change: IssueChange): Promise<Report> => {
+    const [{ outcome }] = await inTurn(project, () => unwrap(commands.changeIssues(project, [seenIssue(issue)], change)))
+    if (outcome.kind === 'failed') throw new Error(outcome.error)
+    if (outcome.kind === 'conflict') throw new TooLate('This issue changed in the meantime.')
+    return { message: `${issue.id} is taken up again.` }
+  }
   const toOpen: IssueChange = { kind: 'status', status: 'open' }
   const reopen = (id: string) => ({
     label: 'Reopen',
@@ -184,7 +191,10 @@ export function useNeedActions(project: string, all: readonly NeedItem[], { onDo
       settled(item, id)()
     }),
 
-    change: (item, id, change) => run(item.key, change.kind, () => apply(project, [infoOf(id, shownIn(item))], change), () => {
+    change: (item, id, change) => run(item.key, change.kind, () => {
+      const issue = infoOf(id, shownIn(item))
+      return item.kind === 'due' && !willChange(issue, change) ? takeUp(issue, change) : apply(project, [issue], change)
+    }, () => {
       // An old reply must not bring it back before its day. The typed answer stays, too.
       if (change.kind === 'put_off') hideOthers(id, other => other.kind === 'reply')
       moved(item, id)

@@ -14,7 +14,7 @@ fn recorded() -> IssueSnapshot {
     IssueSnapshot::from_values(&rows)
 }
 fn needs(rows: &[Value], now: &str) -> NeedsYou {
-    needs_you(&IssueSnapshot::from_values(rows), at(now))
+    needs_you(&IssueSnapshot::from_values(rows), &Times::new(), at(now))
 }
 fn row(id: &str, status: &str, more: Value) -> Value {
     let mut row = json!({"id": id, "title": id, "status": status, "issue_type": "task",
@@ -41,7 +41,7 @@ const NOW: &str = "2026-01-02T00:00:00Z";
 
 #[test]
 fn recorded_project_shows_each_kind_once() {
-    let found = needs_you(&recorded(), at("2026-12-23T18:00:00Z"));
+    let found = needs_you(&recorded(), &Times::new(), at("2026-12-23T18:00:00Z"));
     assert_eq!(
         kinds(&found),
         [
@@ -70,7 +70,7 @@ fn recorded_project_shows_each_kind_once() {
     let mut put_off: Vec<_> = found.put_off.iter().map(|p| p.id.as_str()).collect();
     put_off.sort_unstable();
     assert_eq!(put_off, ["harbor-3sc", "harbor-u5p"]);
-    let waiting = waiting_work(&recorded(), at("2026-12-23T18:00:00Z"));
+    let waiting = waiting_work(&recorded(), &Times::new(), at("2026-12-23T18:00:00Z"));
     assert_eq!(found.waiting_total as usize, waiting.len());
     let mut waiting: Vec<_> = waiting.iter().map(|w| w.id.as_str()).collect();
     waiting.sort_unstable();
@@ -149,7 +149,7 @@ fn a_circle_is_one_item_that_names_its_members() {
     members.sort_unstable();
     assert_eq!(members, ["B-1", "B-2"]);
     assert_eq!(found.items[0].holds, 1);
-    let waiting = waiting_work(&IssueSnapshot::from_values(&rows), at(NOW));
+    let waiting = waiting_work(&IssueSnapshot::from_values(&rows), &Times::new(), at(NOW));
     assert_eq!(waiting.len(), 1);
     assert_eq!(waiting[0].id, "B-3");
 }
@@ -264,7 +264,7 @@ fn waiting_work_names_what_it_waits_for_even_through_its_group() {
         row("A.1", "open", json!({"parent": "A"})),
         row("B-1", "open", json!({"labels": ["human"]})),
     ];
-    let waiting = waiting_work(&IssueSnapshot::from_values(&rows), at(NOW));
+    let waiting = waiting_work(&IssueSnapshot::from_values(&rows), &Times::new(), at(NOW));
     assert_eq!(waiting.len(), 1);
     assert_eq!(waiting[0].id, "A.1");
     assert_eq!(waiting[0].waits_for[0].id, "B-1");
@@ -321,7 +321,7 @@ fn a_large_project_is_sorted_out_in_time() {
         .collect();
     let snapshot = IssueSnapshot::from_values(&rows);
     let started = std::time::Instant::now();
-    let found = needs_you(&snapshot, at(NOW));
+    let found = needs_you(&snapshot, &Times::new(), at(NOW));
     assert_eq!(found.items.len(), 10_000);
     assert_eq!(found.waiting_total, 5_000);
     assert!(started.elapsed().as_secs() < 5);

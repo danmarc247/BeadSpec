@@ -258,6 +258,8 @@ pub fn run() {
         .manage(commands::needs_you::ReplyCache::default())
         .setup(move |app| {
             builder.mount_events(app);
+            let data_dir = app.path().app_data_dir().ok();
+            app.manage(needs_you::reminders::Reminders::new(data_dir.as_deref()));
 
             // Repair PATH before any child-process spawn so bd / dolt / ruflo /
             // openspec all resolve from the user's interactive shell PATH plus

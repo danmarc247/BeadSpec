@@ -2,9 +2,12 @@
 //!
 //! Everything here is worked out from the shared `IssueSnapshot`; nothing is read again.
 
+pub mod reminders;
+
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::progress::states::{is_question, CauseKind, ItemState, Items, Role};
 use crate::progress::{clean_item_title, parse_ts_ms, ItemRef, MS_PER_MINUTE, QUIET_MINUTES};
+use reminders::Times;
 use serde_json::Value;
 use std::cmp::Reverse;
 use std::collections::HashMap;
@@ -100,18 +103,23 @@ fn open_blockers(items: &Items<'_>, i: usize) -> Vec<usize> {
     found
 }
 
-/// Whether an issue was put off until a time that has passed.
-fn is_due(items: &Items<'_>, i: usize) -> bool {
-    items.rows[i].task.status == "deferred" && !items.put_off[i]
+/// Since when an issue that was put off can go on. `reminders` has those that bd has opened.
+fn due_since<'a>(items: &Items<'a>, i: usize, reminders: &'a Times) -> Option<&'a str> {
+    let row = items.rows[i];
+    match row.task.status.as_str() {
+        "deferred" if !items.put_off[i] => row.defer_until.as_deref(),
+        "open" => reminders.get(&row.task.id).map(String::as_str),
+        _ => None,
+    }
 }
 
 /// Whether an item only waits for other work, so that no person has to do anything about it.
-fn only_waits(items: &Items<'_>, i: usize) -> bool {
+fn only_waits(items: &Items<'_>, i: usize, reminders: &Times) -> bool {
     let row = items.rows[i];
     match items.roles[i] {
         Role::Item(ItemState::Waiting | ItemState::Stuck) => {
             !is_question(row)
-                && !is_due(items, i)
+                && due_since(items, i, reminders).is_none()
                 && !items.in_circle(i)
                 && !open_blockers(items, i).is_empty()
         }
@@ -174,7 +182,7 @@ fn count_children<'a>(items: &Items<'a>) -> Vec<Children<'a>> {
     children
 }
 
-pub fn needs_you(snapshot: &IssueSnapshot, now_ms: f64) -> NeedsYou {
+pub fn needs_you(snapshot: &IssueSnapshot, reminders: &Times, now_ms: f64) -> NeedsYou {
     let items = Items::new(snapshot.rows().collect(), now_ms);
     let holds = count_held(&items);
     let children = count_children(&items);
@@ -192,7 +200,7 @@ pub fn needs_you(snapshot: &IssueSnapshot, now_ms: f64) -> NeedsYou {
         if !is_open(row) || items.roles[i] == Role::System {
             continue;
         }
-        waiting_total += u32::from(only_waits(&items, i));
+        waiting_total += u32::from(only_waits(&items, i, reminders));
         if items.put_off[i] {
             put_off.push(PutOffItem {
                 id: row.task.id.clone(),
@@ -202,6 +210,7 @@ pub fn needs_you(snapshot: &IssueSnapshot, now_ms: f64) -> NeedsYou {
             });
             continue;
         }
+        let due = due_since(&items, i, reminders);
         let in_put_off_group = items
             .with_groups(i)
             .skip(1)
@@ -214,7 +223,7 @@ pub fn needs_you(snapshot: &IssueSnapshot, now_ms: f64) -> NeedsYou {
         };
         let kind = if is_question(row) {
             NeedKind::Question
-        } else if is_due(&items, i) {
+        } else if due.is_some() {
             NeedKind::Due
         } else if in_put_off_group {
             continue;
@@ -233,7 +242,7 @@ pub fn needs_you(snapshot: &IssueSnapshot, now_ms: f64) -> NeedsYou {
         };
         let since = match kind {
             NeedKind::Finished => children[i].last_closed.unwrap_or(&row.task.updated_at),
-            NeedKind::Due => row.defer_until.as_deref().unwrap_or(&row.task.updated_at),
+            NeedKind::Due => due.unwrap_or(&row.task.updated_at),
             _ => &row.task.updated_at,
         };
         found.push(NeedsYouItem {
@@ -275,10 +284,10 @@ pub fn needs_you(snapshot: &IssueSnapshot, now_ms: f64) -> NeedsYou {
 }
 
 /// Everything behind `waiting_total`, in the order of the issue list.
-pub fn waiting_work(snapshot: &IssueSnapshot, now_ms: f64) -> Vec<WaitingItem> {
+pub fn waiting_work(snapshot: &IssueSnapshot, reminders: &Times, now_ms: f64) -> Vec<WaitingItem> {
     let items = Items::new(snapshot.rows().collect(), now_ms);
     (0..items.rows.len())
-        .filter(|&i| only_waits(&items, i))
+        .filter(|&i| only_waits(&items, i, reminders))
         .map(|i| {
             let blockers = open_blockers(&items, i);
             let row = items.rows[i];

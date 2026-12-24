@@ -56,5 +56,6 @@ export function holdsText(holds: number): string | null {
   return holds === 0 ? null : `${issues(holds)} ${holds === 1 ? 'waits' : 'wait'} for this`
 }
 
-/** Said by "Put off", because the date is stored in the issue and everybody sees it. */
-export const PUT_OFF_NOTE = 'The issue is put off for all people and agents until then. It comes back here at that time.'
+/** Said by "Put off". The date is stored in the issue, where everybody sees it, but bd removes it
+ * when the time has come. That it was put off here is stored on this computer. */
+export const PUT_OFF_NOTE = 'The issue is put off for all people and agents until then. After that it is ready work again, and it comes back here on this computer.'
