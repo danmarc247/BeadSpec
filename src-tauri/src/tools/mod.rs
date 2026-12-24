@@ -644,14 +644,9 @@ mod tests {
         std::fs::create_dir_all(home.path().join("project/.beads")).unwrap();
         let bd = folder.join("bd");
         crate::test_programs::write_program(&bd, "#!/bin/sh\necho bd version 1.4.1\n");
-        let paths = BinaryPaths {
-            bd: bd.display().to_string(),
-            ..BinaryPaths::default()
-        };
         let run = |command: String| {
-            let paths = paths.clone();
+            let here = ThisComputer::fake(probe::local_os(), vec![folder.clone(), "/bin".into()]);
             async move {
-                let here = ThisComputer::new(paths);
                 run_action(
                     None,
                     &confirmed("bd", ToolActionKind::Uninstall, &command),

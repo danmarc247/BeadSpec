@@ -546,7 +546,12 @@ impl ThisComputer {
 
     async fn probe(&self, tools: &[ToolId]) -> EnvironmentProbe {
         // First, so that the programs started below are not in it.
-        let processes = tokio::task::spawn_blocking(local_processes).await.ok();
+        // A simulated computer must not inherit tools running on the test host.
+        let processes = if self.same_as_app {
+            tokio::task::spawn_blocking(local_processes).await.ok()
+        } else {
+            None
+        };
         let mut looks = tokio::task::JoinSet::new();
         for &id in tools {
             let copies = self.copies(id);
@@ -1137,18 +1142,23 @@ OTHER_gc=/usr/bin/gc
         let started = home.at("screen-reader-was-started");
         home.program("bin/orca", &format!("touch {started}"));
         home.program("mac/uname", "echo Darwin");
+        home.program("linux/uname", "echo Linux");
         // Not the Orca of the computer that runs this test.
         let script = remote_script(&[ToolId::Orca])
             .replace(":/$app:", &format!(":{}:", home.at("none")))
             .replace("/opt/Orca", &home.at("opt/Orca"));
         let look_there = |os| {
-            let mac = if os == TargetOs::MacOs { "mac" } else { "none" };
+            let platform = if os == TargetOs::MacOs {
+                "mac"
+            } else {
+                "linux"
+            };
             let output = std::process::Command::new("sh")
                 .args(["-c", &script, "beadspec", "ssh"])
                 .env_clear()
                 .env(
                     "PATH",
-                    format!("{}:{}:/usr/bin:/bin", home.at(mac), home.at("bin")),
+                    format!("{}:{}:/usr/bin:/bin", home.at(platform), home.at("bin")),
                 )
                 .env("HOME", home.at("home"))
                 .output()
