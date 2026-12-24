@@ -35,6 +35,10 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Flag for decision** is no longer in the header of an issue. Use **Ask a person to decide** in its menu
 
 ### Fixed
+- **Projects joined with `bd connect`:** comments, activity and questions are shown again, and checks that a shared Beads server does not have are no longer reported as failures. When the server refuses the token, BeadSpec shows where it goes
+- **Parts that are off:** with OpenSpec off, no tasks are ticked in the plans. With Ruflo off, Sessions and Reviews are gone from Health, and Ruflo is not started for them
+- **Tools & Updates** says when a tool is there but does not work, for example without Node.js, in place of showing a wrong version
+- Issue IDs in the output of a check or a formula are links for every ID prefix, and the ID of a child issue opens the child instead of its parent. Words such as `UTF-8` are no longer links
 - Issue IDs in the output of a check are links for every ID prefix, and the ID of a child issue opens the child instead of its parent. Words such as `UTF-8` are no longer links
 - Open tabs, their close buttons and the title of an issue can be used with the keyboard
 - **Accessibility:** names, lists, links and small buttons in the setup, Learn, Progress, OpenSpec, Code changes and the agent environments are fixed after a check of every view against WCAG 2.2 AA. The bar of the issue counts is only a picture now; the numbers next to it filter
