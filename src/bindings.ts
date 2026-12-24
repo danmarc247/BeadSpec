@@ -2420,7 +2420,9 @@ export type CliRisk = "read" | "change" |
 /**  Deletes or stops something for good. */
 "destructive";
 
-export type CliScope = "project" | "machine";
+export type CliScope = "project" | "machine" | 
+/**  A script of a pack. It runs in the folder of the city, and gets every flag that `gc` gets. */
+"pack";
 
 /**  Everything that stands in the way of closing, because `force` overrides all of it at once. */
 export type CloseRefusal_Deserialize = {

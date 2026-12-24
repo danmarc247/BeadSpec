@@ -54,6 +54,8 @@ pub enum CliMode {
 pub enum CliScope {
     Project,
     Machine,
+    /// A script of a pack. It runs in the folder of the city, and gets every flag that `gc` gets.
+    Pack,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -339,7 +341,7 @@ impl CliRequest {
     /// The flags of `gc` that say which city and rig a command is for.
     fn place(&self, command: &CliCommand, city: Option<&str>) -> Result<Vec<String>, String> {
         let mut args = Vec::new();
-        if self.program != CliProgram::Gc || command.scope == CliScope::Machine {
+        if self.program != CliProgram::Gc || command.scope != CliScope::Project {
             return Ok(args);
         }
         let is_own = |name: &str| command.flags.iter().any(|flag| flag.name == name);

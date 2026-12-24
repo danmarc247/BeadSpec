@@ -258,13 +258,17 @@ impl Prepared {
 }
 
 /// `gc metrics` is about the usage reports themselves, so it sees the real setting.
-fn environment(request: &CliRequest) -> Vec<(&'static str, &'static str)> {
+fn environment<'a>(request: &CliRequest, folder: &'a str) -> Vec<(&'static str, &'a str)> {
     let mut env = vec![("NO_COLOR", "1"), ("TERM", "dumb")];
     if request.command.first().map(String::as_str) != Some("metrics") {
         env.push(("DO_NOT_TRACK", "1"));
         if request.program == CliProgram::Gc {
             env.push(("GC_DISABLE_USAGE_METRICS", "1"));
         }
+    }
+    // The command of a pack does not name the city, and `gc` prefers this to the folder.
+    if request.program == CliProgram::Gc && request.known().is_none() {
+        env.push(("GC_CITY", folder));
     }
     env
 }
@@ -351,7 +355,7 @@ impl Cli {
             program: prepared.program,
             args: prepared.checked.args,
             folder: &prepared.folder,
-            env: &environment(request),
+            env: &environment(request, &prepared.folder),
         };
         let done = run_chosen(&prepared.target, &programs.here, chosen, &running.stop).await;
         // The next look has to see a city that was started, stopped or added.

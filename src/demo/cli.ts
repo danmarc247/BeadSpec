@@ -21,7 +21,7 @@ const DOLT: [string, string, boolean][] = [
 ]
 const PACK_COMMANDS = DOLT.map(([name, title, reads]): CliCommand => ({
   path: ['dolt', name], group: 'Pack “dolt”', title, description: title, usage: `gc dolt ${name} [arguments]`, examples: [], risk: reads ? 'read' : 'destructive', mode: 'run', why: '',
-  scope: 'project', json: false, passthrough: true, files_only: false, view: null, needs: [], args: [{ name: 'arguments', required: false, many: true }], flags: [], secret_flags: [],
+  scope: 'pack', json: false, passthrough: true, files_only: false, view: null, needs: [], args: [{ name: 'arguments', required: false, many: true }], flags: [], secret_flags: [],
   note: reads ? null : 'This runs a script of the pack “dolt”. BeadSpec+ has no information about what the script changes.',
 }))
 

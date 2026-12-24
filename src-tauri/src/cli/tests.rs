@@ -260,7 +260,7 @@ async fn a_missing_program_is_named() {
 const WITH_PACKS: &str = r#"#!/bin/sh
 [ "$1" = version ] && { echo '{"ok":true,"version":"1.5.3"}'; exit 0; }
 last=; for last in "$@"; do :; done
-city=$1; [ "$last" = --help ] || { echo "ran $*"; exit 0; }
+city=$1; [ "$last" = --help ] || { echo "ran $* in $PWD for $GC_CITY"; exit 0; }
 shift
 case "$*" in
   --help) printf 'Usage:\n  gc\n\nAvailable Commands:\n  rig    Commands from the rig import\n  status Show the city\n  tools  Commands from the tools import\n  dolt   Commands from the dolt import\n\nFlags:\n  -h\n';;
@@ -306,11 +306,11 @@ async fn commands_of_packs_are_listed_and_run_like_the_others() {
 
     let mut request = setup.request(CliProgram::Gc, "tools greet", &["--loud"]);
     request.city_path = Some(city.clone());
+    request.rig = Some("app".into());
     let preview = cli.preview(&programs, &request).await.unwrap();
-    assert_eq!(
-        preview.command,
-        format!("gc --city={city} tools greet --loud")
-    );
+    // `gc` hands `--city` and `--rig` on to the script, which may refuse them or take them for its own.
+    assert_eq!(preview.command, "gc tools greet --loud");
+    assert_eq!(preview.folder, city);
     assert!(
         preview.asks
             && preview
@@ -320,7 +320,8 @@ async fn commands_of_packs_are_listed_and_run_like_the_others() {
     );
     let done = cli.run(&programs, &request, &preview.token).await.unwrap();
     assert!(
-        done.output.contains("tools greet --loud"),
+        done.output
+            .contains(&format!("ran tools greet --loud in {city} for {city}")),
         "{}",
         done.output
     );

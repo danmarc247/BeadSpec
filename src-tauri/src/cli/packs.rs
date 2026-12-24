@@ -91,7 +91,7 @@ fn command(path: Vec<String>, about: &str, help: &str) -> CliCommand {
         risk,
         mode,
         why: why.into(),
-        scope: CliScope::Project,
+        scope: CliScope::Pack,
         json: false,
         passthrough: true,
         files_only: false,
