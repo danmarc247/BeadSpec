@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CITY_TABS } from '../../components/gas-city/tabs'
 import { ALL_VIEWS } from '../../components/layout/viewSelection'
+import { ENVIRONMENTS } from '../agentEnvironments/facts'
+import { openAction } from '../agentEnvironments/open'
 import { guideLink } from '../guideLink'
 import { SHORTCUTS } from '../shortcuts'
 import { commandsIn, problemWith, recordedCli } from './__fixtures__/recordedCli'
@@ -46,6 +48,14 @@ describe('help content', () => {
     for (const { term } of termsFor('developer')) {
       for (const audience of AUDIENCES) expect(wordingFor(term.meaning, audience).trim(), term.id).not.toBe('')
     }
+  })
+
+  it('says which agent environments cannot be opened', () => {
+    const context = { project: '/work/app', prompt: 'Hello', repository: null, assignee: 'opencode:ses_1', issue: 'h-1' }
+    const closed = ENVIRONMENTS.filter(({ products }) => products.every(product => openAction(product, context) === null))
+    expect(closed.map(({ name }) => name)).toEqual(['Paradev'])
+    const topic = topics.find(({ topic }) => topic.id === 'beadspec.agent-environments')!.topic
+    for (const text of textsOf(topic)) for (const { name } of closed) expect(text).toContain(`${name} cannot be opened from BeadSpec`)
   })
 
   it('names only shortcuts that exist', () => {
