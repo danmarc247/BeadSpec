@@ -79,7 +79,7 @@ export function FindingList({ findings, selected, disabled, onSelect, onOpenIssu
   const all = selectionOf(findings, selected)
   return (
     <div ref={frame} className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
-      <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-2.5">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-(--color-border) px-5 py-2">
         <label className="flex items-center gap-2.5 text-sm text-(--color-fg)">
           <Check state={all} disabled={disabled || free.length === 0} onChange={() => onSelect(toggled(findings, selected))} />
           Select all {free.length.toLocaleString('en')}
@@ -166,7 +166,7 @@ function Row({ row, index, isCurrent, selected, disabled, onFocus, onSelect, onO
   if (row.kind === 'rule') {
     const { helpUrl, text, rule, isOpen } = row
     return (
-      <div className="flex min-h-8.5 items-center gap-2.5 border-t border-(--color-border) py-1.5 text-sm">
+      <div className={cn('flex min-h-8.5 items-center gap-2.5 py-1.5 text-sm', index > 0 && 'border-t border-(--color-border)')}>
         {check(row.findings, `Rule ${rule}, ${countText(row.findings.length, scanFilters.noun)}`)}
         <Button
           variant="ghost" size="xs" tabIndex={-1} aria-expanded={isOpen} aria-label={`${isOpen ? 'Close' : 'Open'} rule ${rule}`}

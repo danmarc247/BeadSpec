@@ -92,7 +92,7 @@ describe('the import from a code scan', () => {
     failing = false
     await click(find('button', 'Create 1 issue'))
     await settle()
-    expect(sent().map(({ keys }) => keys)).toEqual([['three', 'one', 'two'], ['two']])
+    expect(sent().map(({ keys }) => keys)).toEqual([['one', 'two', 'three'], ['two']])
     expect(text()).toContain('1 issue was created.')
   })
 
