@@ -34,10 +34,14 @@ export const GAS_CITY_HELP = {
       text: {
         manager: `An agent is an AI worker with a name and instructions. A session is one run of that worker. When a session ends, the issue stays in the list. If a session breaks off, another one can take over.
 
-An idle agent has nothing to do at the moment. This is normal.`,
+An idle agent has nothing to do at the moment. This is normal.
+
+In Agents, you can start a session yourself. It uses your account at the model provider and can cost money.`,
         developer: `An agent is a description: a name, instructions and the coding tool it uses. A session is that agent running in its own terminal. A pool is an agent that may have several sessions.
 
-If a session dies, its issue stays open and another session can take it.`,
+If a session dies, its issue stays open and another session can take it.
+
+Start a session in Agents, from an agent or from a provider alone. In a session, Open its terminal attaches your terminal, and Start over in the menu gives it an empty conversation.`,
       },
       keywords: ['worker', 'idle', 'pool', 'terminal', 'tmux', 'provider', 'claude', 'codex'],
       related: ['gas-city.sling', 'gas-city.cost', 'gas-city.mail'],

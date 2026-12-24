@@ -113,6 +113,22 @@ export async function type(field: HTMLTextAreaElement | HTMLInputElement, value:
   })
 }
 
+/** The input with this label. */
+export function field<T extends HTMLElement = HTMLInputElement>(label: string): T {
+  const names = [...document.querySelectorAll('label')]
+  const found = names.find(element => element.textContent === label)?.control
+  if (!found) throw new Error(`No field ${label}. Fields: ${names.map(element => element.textContent).join(' | ')}`)
+  return found as T
+}
+
+export async function pick(select: HTMLSelectElement, value: string) {
+  if (![...select.options].some(option => option.value === value)) throw new Error(`No option ${value}`)
+  await act(async () => {
+    select.value = value
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+}
+
 export async function press(target: Element, key: string, init: KeyboardEventInit = {}) {
   await act(async () => { target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })) })
   await settle()

@@ -1651,3 +1651,88 @@ async fn city_reports_are_scoped_and_changes_are_not_retried() {
     assert_eq!(changes.len(), 2);
     assert_eq!(changes[0].1, serde_json::json!({"items":["issue-1"]}));
 }
+
+fn new_session(alias: &str) -> NewSession {
+    NewSession {
+        source: SessionSource::Agent,
+        name: "alpha/worker".into(),
+        alias: alias.into(),
+        title: "  Look at the login ".into(),
+        message: String::new(),
+        options: Default::default(),
+    }
+}
+
+/// Recorded from gc 1.5.3, which accepts the request first and reports the result as an event.
+fn starting_city(request: &str) -> Routes {
+    let mut routes = vec![
+        (
+            "/v0/city/demo-city/sessions",
+            202,
+            format!(r#"{{"status":"accepted","request_id":"{request}","event_cursor":"32"}}"#),
+        ),
+        (
+            "/v0/city/demo-city/events?type=request.failed&since=5m&limit=50",
+            200,
+            r#"{"items":[{"seq":47,"type":"request.failed","payload":{"request_id":"req-taken","operation":"session.create","error_code":"create_failed","error_message":"session alias already exists: \"sky\" already belongs to s-1"}}],"total":1}"#.into(),
+        ),
+        (
+            "/v0/city/demo-city/events?type=request.result.session.create&since=5m&limit=50",
+            200,
+            r#"{"items":[{"seq":55,"type":"request.result.session.create","subject":"s-9","payload":{"request_id":"req-new","session":{"id":"s-9","kind":"agent","template":"alpha/worker","state":"active","title":"Look at the login","alias":"alpha/sky","provider":"claude","display_name":"Claude Code","session_name":"s-s-9","running":false}}}],"total":1}"#.into(),
+        ),
+    ];
+    routes.extend(running_city());
+    routes
+}
+
+#[tokio::test]
+async fn a_session_is_started_from_an_agent_and_a_late_refusal_is_reported() {
+    let (machine, server) = live_machine(starting_city("req-new")).await;
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let started = gas.start_session(&city, &new_session("sky")).await.unwrap();
+    assert_eq!(started.unwrap().id, "s-9");
+    // Without `kind`, gc 1.5.3 refuses every request.
+    assert_eq!(
+        server.changes.lock().unwrap()[0].1,
+        serde_json::json!({"kind":"agent","name":"alpha/worker","alias":"sky","title":"Look at the login"})
+    );
+    let mut bad = new_session("two\nlines");
+    assert!(gas.start_session(&city, &bad).await.is_err());
+    bad = new_session("");
+    bad.name = "../other".into();
+    assert!(gas.start_session(&city, &bad).await.is_err());
+    assert_eq!(server.changes.lock().unwrap().len(), 1);
+
+    let (machine, _server) = live_machine(starting_city("req-taken")).await;
+    let refused = machine
+        .gas_city()
+        .start_session(&machine.city(), &new_session("sky"))
+        .await
+        .unwrap_err();
+    assert!(refused.contains("already belongs"), "{refused}");
+}
+
+#[tokio::test]
+async fn providers_come_with_their_start_settings() {
+    let mut routes = running_city();
+    routes.insert(0, (
+        "/v0/city/demo-city/providers/public",
+        200,
+        r#"{"items":[{"name":"claude","display_name":"Claude Code","builtin":true,"city_level":true,
+            "options_schema":[{"key":"permission_mode","label":"Permission Mode","default":"auto-edit","choices":[{"value":"auto-edit","label":"Edit automatically"},{"value":"unrestricted","label":"Bypass permissions"}]},
+              {"key":"effort","label":"Effort","default":"max","choices":[{"value":"","label":"Default"},{"value":"max","label":"Max"}]}],
+            "effective_defaults":{"permission_mode":"unrestricted","effort":""}},
+          {"name":"own","builtin":false,"city_level":true}]}"#
+            .into(),
+    ));
+    let (machine, _server) = live_machine(routes).await;
+    let found = machine.gas_city().providers(&machine.city()).await.unwrap();
+    let options = &found.providers[0].options;
+    assert_eq!(
+        (options[0].value.as_str(), options[0].choices.len()),
+        ("unrestricted", 2)
+    );
+    assert_eq!(options[1].value, "", "the city has chosen the empty value");
+    assert_eq!(found.providers[1].display_name, "own");
+}

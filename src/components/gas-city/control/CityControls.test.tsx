@@ -2,39 +2,18 @@
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { SessionLook } from '../../../bindings'
-import { HashStateProvider } from '../../../contexts/HashStateContext'
 import { useProjectStore } from '../../../hooks/useProject'
 import { useTextDrafts } from '../../../stores/textDrafts'
-import { button, cleanupApps, click, findButton, mockCommands, press, renderApp, settle, textarea, type } from '../../../test/renderApp'
-import { ToastContainer } from '../../ui/Toast'
+import { button, cleanupApps, click, findButton, press, settle, textarea, type } from '../../../test/renderApp'
+import { chooseFrom, showCity } from '../../../test/showCity'
 import { useToastStore } from '../../ui/useToast'
 import running from '../fixtures/running.json'
 import stopped from '../fixtures/stopped.json'
-import { GasCityView } from '../GasCityView'
 
 const CITY = '/work/demo-city'
 const text = () => document.body.textContent ?? ''
 const alert = () => document.querySelector('[role=alert]')?.textContent
 const hash = () => JSON.parse(decodeURIComponent(window.location.hash.slice(1))) as Record<string, unknown>
-type Answer = (args: Record<string, unknown>) => unknown
-
-async function show(tab: string, answers: Record<string, unknown> = {}, base: Record<string, unknown> = running) {
-  window.location.hash = encodeURIComponent(JSON.stringify({ view: 'gascity', gasCityTab: tab }))
-  const all = { change_city: null, power_city: null, write_to_session: 'sent', send_city_mail: null, reply_to_city_mail: true, mark_city_mail: null, ...base, ...answers }
-  const calls = mockCommands(Object.fromEntries(Object.entries(all).map(([command, answer]) =>
-    [command, typeof answer === 'function' ? answer as Answer : () => answer])))
-  await renderApp(<HashStateProvider><GasCityView /><ToastContainer /></HashStateProvider>)
-  await settle()
-  return (command: string) => calls.filter(call => call.command === command).map(call => call.args)
-}
-
-const choose = async (menu: string | RegExp, item: string) => {
-  await click(button(menu))
-  const entry = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find(element => element.textContent === item)
-  if (!entry) throw new Error(`No entry ${item}`)
-  await click(entry)
-}
-
 beforeEach(() => {
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
   globalThis.IntersectionObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof IntersectionObserver
@@ -48,7 +27,7 @@ afterEach(async () => {
 
 describe('pausing', () => {
   it('happens at once, and can be undone', async () => {
-    const calls = await show('rigs')
+    const calls = await showCity('rigs')
     await click(button('Pause (alpha)'))
     expect(calls('change_city')).toEqual([{ cityPath: CITY, change: { kind: 'pause_rig', name: 'alpha' } }])
     expect(text()).toContain('alpha is paused.')
@@ -57,7 +36,7 @@ describe('pausing', () => {
   })
 
   it('says why it did not work', async () => {
-    await show('rigs', { change_city: () => { throw 'Gas City took too long to answer' } })
+    await showCity('rigs', { change_city: () => { throw 'Gas City took too long to answer' } })
     await click(button('Pause (alpha)'))
     expect(text()).toContain('Gas City took too long to answer')
     expect(findButton('Undo')).toBeUndefined()
@@ -65,7 +44,7 @@ describe('pausing', () => {
 
   it('asks before agents work again', async () => {
     const rigs = running.list_city_rigs.rigs.map(rig => rig.name === 'alpha' ? { ...rig, suspended: true } : rig)
-    const calls = await show('rigs', { list_city_rigs: { ...running.list_city_rigs, rigs } })
+    const calls = await showCity('rigs', { list_city_rigs: { ...running.list_city_rigs, rigs } })
     await click(button('Resume… (alpha)'))
     expect(calls('change_city')).toEqual([])
     expect(document.activeElement?.textContent).toBe('Cancel')
@@ -78,8 +57,8 @@ describe('pausing', () => {
 describe('starting and stopping', () => {
   it('stops a city only after a question that says what is lost', async () => {
     let finish = () => {}
-    const calls = await show('overview', { power_city: () => new Promise(resolve => { finish = () => resolve(null) }) })
-    await choose(/^Pause or stop/, 'Stop city…')
+    const calls = await showCity('overview', { power_city: () => new Promise(resolve => { finish = () => resolve(null) }) })
+    await chooseFrom(/^Pause or stop/, 'Stop city…')
     expect(text()).toContain('also in the middle of a step')
     expect(calls('power_city')).toEqual([])
     await click(button('Stop city'))
@@ -92,7 +71,7 @@ describe('starting and stopping', () => {
   })
 
   it('keeps the reason on screen when a start fails', async () => {
-    await show('overview', { power_city: () => { throw 'port 3307 is in use' } }, stopped)
+    await showCity('overview', { power_city: () => { throw 'port 3307 is in use' } }, stopped)
     await click(button('Start city…'))
     expect(text()).toContain('every other city registered on this computer')
     await click(button('Start city'))
@@ -110,7 +89,7 @@ describe('the session of an agent', () => {
     truncated: false, problems: [], ...more,
   })
   const open = async (answers: Record<string, unknown>) => {
-    const calls = await show('agents', answers)
+    const calls = await showCity('agents', answers)
     await click(button(`Look at the session of ${row.title}`))
     await settle()
     return calls
@@ -160,7 +139,7 @@ describe('the session of an agent', () => {
 
   it('ends a conversation only after a question, and stays when that fails', async () => {
     const calls = await open({ look_at_session: look(), change_city: () => { throw 'session is busy' } })
-    await choose('More for this session', 'End conversation…')
+    await chooseFrom('More for this session', 'End conversation…')
     expect(text()).toContain('cannot be opened again')
     await click(button('End conversation'))
     expect(calls('change_city')).toEqual([{ cityPath: CITY, change: { kind: 'close_session', id: row.id } }])
@@ -169,11 +148,38 @@ describe('the session of an agent', () => {
   })
 })
 
+describe('the commands of a session', () => {
+  const row = running.list_city_agents.agents.find(agent => agent.session)!.session!
+  const looks = { session: row, model: null, effort: null, permission_mode: null, is_busy: false, screen: '>', turns: [], truncated: false, problems: [] }
+  const preview = (args: Record<string, unknown>) => {
+    const { command, args: values } = args.request as { command: string[]; args: string[][] }
+    return { command: ['gc', ...command, ...values.flat()].join(' '), folder: CITY, host: null, risk: 'destructive', mode: command[1] === 'attach' ? 'terminal' : 'run', asks: true, notes: [], token: '1' }
+  }
+
+  it('starts a conversation over only after a question that says what is forgotten', async () => {
+    const calls = await showCity('agents', { look_at_session: looks, preview_cli_command: preview, run_cli_command: { end: 'finished', exit_code: 0, stdout: '', stderr: '', truncated: false } })
+    await click(button(`Look at the session of ${row.title}`))
+    await chooseFrom('More for this session', 'Start over…')
+    expect(text()).toContain('no longer knows what was said before')
+    expect(text()).toContain(`gc session reset ${row.id}`)
+    expect(calls('run_cli_command')).toEqual([])
+  })
+
+  it('opens the terminal of the agent', async () => {
+    const calls = await showCity('agents', { preview_cli_command: preview, open_cli_in_terminal: null })
+    await click(button(`Open the terminal of ${row.title}`))
+    expect(text()).toContain(`gc session attach ${row.id}`)
+    await click(button('Open terminal'))
+    expect(calls('open_cli_in_terminal')).toHaveLength(1)
+    expect(text()).toContain('The command is open in your terminal.')
+  })
+})
+
 describe('mail', () => {
   const [message] = running.list_city_mail.messages
 
   it('is answered in the message', async () => {
-    const calls = await show('mail')
+    const calls = await showCity('mail')
     await type(textarea(), 'Yes, go on')
     await click(button('Send reply'))
     expect(calls('reply_to_city_mail')).toEqual([{ cityPath: CITY, mailId: message.bead.id, rig: message.rig, subject: message.subject, body: 'Yes, go on' }])
@@ -182,7 +188,7 @@ describe('mail', () => {
   })
 
   it('keeps a reply that did not arrive', async () => {
-    await show('mail', { reply_to_city_mail: () => { throw 'no answer' } })
+    await showCity('mail', { reply_to_city_mail: () => { throw 'no answer' } })
     await type(textarea(), 'Yes')
     await click(button('Send reply'))
     expect(alert()).toContain('no answer')
@@ -190,14 +196,14 @@ describe('mail', () => {
   })
 
   it('is marked as read and back', async () => {
-    const calls = await show('mail')
+    const calls = await showCity('mail')
     await click(button('Mark as read'))
     await click(button('Undo'))
     expect(calls('mark_city_mail').map(({ read }) => read)).toEqual([true, false])
   })
 
   it('goes only to agents that have a session', async () => {
-    const calls = await show('mail')
+    const calls = await showCity('mail')
     await click(button('Write a message'))
     const select = document.querySelector<HTMLSelectElement>('[role=dialog] select')!
     const names = [...select.options].slice(1).map(option => option.value)
@@ -216,7 +222,7 @@ describe('orders', () => {
   const withHello = (more: object) => ({ list_city_orders: { ...running.list_city_orders, orders: [{ ...hello, ...more }] } })
 
   it('run by hand after a question, and show what the script wrote', async () => {
-    const calls = await show('orders', { ...withHello({ formula: null }), run_city_order: { output: 'tidied 3 days', run: null, agent: null } })
+    const calls = await showCity('orders', { ...withHello({ formula: null }), run_city_order: { output: 'tidied 3 days', run: null, agent: null } })
     await click(button('Run now… hello'))
     expect(calls('run_city_order')).toEqual([])
     await click(button('Run now'))
@@ -226,16 +232,16 @@ describe('orders', () => {
   })
 
   it('show why a script failed', async () => {
-    await show('orders', { ...withHello({ formula: null }), run_city_order: () => { throw 'cannot reach the depot' } })
+    await showCity('orders', { ...withHello({ formula: null }), run_city_order: () => { throw 'cannot reach the depot' } })
     await click(button('Run now… hello'))
     await click(button('Run now'))
     expect(alert()).toContain('cannot reach the depot')
   })
 
   it('can be turned on again when they are off', async () => {
-    const calls = await show('orders', withHello({ enabled: false }))
+    const calls = await showCity('orders', withHello({ enabled: false }))
     expect(findButton('Run now… hello')).toBeUndefined()
-    await choose('Actions for hello', 'Turn on…')
+    await chooseFrom('Actions for hello', 'Turn on…')
     await click(button('Turn on'))
     expect(calls('change_city')).toEqual([{ cityPath: CITY, change: { kind: 'enable_order', name: 'hello' } }])
   })
@@ -247,7 +253,7 @@ describe('a workflow run', () => {
   const steps = [['Build', 'pending'], ['Design', 'completed']].map(([title, status]) => ({ bead: bead(title, title), status, assignee: null }))
 
   it('shows its steps when it is opened, and can be cancelled after a question', async () => {
-    const calls = await show('overview', { list_city_runs: { ...running.list_city_runs, available: true, runs: [run], total: 1 }, look_at_run: { run, steps } })
+    const calls = await showCity('overview', { list_city_runs: { ...running.list_city_runs, available: true, runs: [run], total: 1 }, look_at_run: { run, steps } })
     expect(calls('look_at_run')).toEqual([])
     await click(button('Steps of Night tides'))
     expect(document.querySelector('[aria-label="1 of 2 steps done"]')).not.toBeNull()

@@ -94,3 +94,13 @@ export function useOrders(): { query: UseQueryResult<CityOrders>; loadingResults
   const list = useOrderQuery(false, !results.data)
   return { query: results.data ? results : list, loadingResults: results.isLoading }
 }
+
+/** The coding agents that a running city can start. They change only when its settings do. */
+export function useProviders() {
+  const { city } = useCity()
+  return useQuery({
+    queryKey: [GAS_CITY_KEY, 'provider-list', city.path],
+    queryFn: () => unwrap(commands.listCityProviders(city.path)),
+    enabled: city.state === 'running', staleTime: 5 * 60_000, retry: false,
+  })
+}

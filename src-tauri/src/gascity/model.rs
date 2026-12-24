@@ -2,6 +2,7 @@
 use crate::progress::ItemRef;
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use std::collections::BTreeMap;
 
 /// What we know about a city without starting anything.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -773,12 +774,68 @@ pub enum CityOperation {
     CloseConvoy,
     AddItem,
     RemoveItem,
-    NewSession,
     RenameSession,
     PermissionMode,
     Pin,
     Unpin,
     Land,
+}
+
+/// What a new session is started from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum SessionSource {
+    /// An agent of the city, with its instructions and settings.
+    Agent,
+    /// A coding agent alone, without instructions of the city.
+    Provider,
+}
+
+/// Empty texts are left out, and gc then uses its own values.
+#[derive(Debug, Clone, Deserialize, Type)]
+pub struct NewSession {
+    pub source: SessionSource,
+    pub name: String,
+    /// For commands and mail. No other session may have it.
+    pub alias: String,
+    pub title: String,
+    pub message: String,
+    /// Start settings of the provider, such as `model`.
+    pub options: BTreeMap<String, String>,
+}
+
+/// One value of a start setting.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct ProviderChoice {
+    pub value: String,
+    pub label: String,
+}
+
+/// A start setting that gc knows for a provider, such as the model.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct ProviderOption {
+    pub key: String,
+    pub label: String,
+    /// What a new session uses. Empty when the provider decides.
+    pub value: String,
+    pub choices: Vec<ProviderChoice>,
+}
+
+/// A coding agent that gc can start.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct CityProvider {
+    pub name: String,
+    pub display_name: String,
+    pub builtin: bool,
+    /// Has settings in this city.
+    pub in_city: bool,
+    pub options: Vec<ProviderOption>,
+}
+
+#[derive(Debug, Serialize, Type)]
+pub struct CityProviders {
+    pub info: SectionInfo,
+    pub providers: Vec<CityProvider>,
 }
 
 #[derive(Debug, Serialize, Type)]

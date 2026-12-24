@@ -30,7 +30,7 @@ const actions = {
   add_rig: 'Register open project', remove_rig: 'Remove rig', change_branch: 'Change default branch',
   delete_mail: 'Delete message permanently', approve_loop: 'Approve loop', iterate_loop: 'Run next iteration', stop_loop: 'Stop loop',
   add_item: 'Add issue', remove_item: 'Remove issue', close_convoy: 'Close convoy', land: 'Land completed convoy',
-  new_session: 'Start session', rename_session: 'Rename session', permission_mode: 'Change permission mode',
+  rename_session: 'Rename session', permission_mode: 'Change permission mode',
   pin: 'Keep session awake', unpin: 'Remove pin',
 } satisfies Record<CityOperation, string>
 const fields: Partial<Record<CityOperation, string>> = {
@@ -74,6 +74,8 @@ function ConfirmOperation({ path, name, id, options, rig }: { rig: string; path:
       {action === 'add_rig' && <p>This registers the folder with the city. Its agents can work on the project.</p>}
       {action === 'delete_agent' && <p>This removes the agent configuration from the city.</p>}
       {action === 'remove_rig' && <p>This removes the project from the city and changes routing for its agents.</p>}
+      {action === 'pin' && <p>Gas City no longer puts this session to sleep when it has nothing to do. It keeps its place among the running sessions until you remove the pin.</p>}
+      {action === 'unpin' && <p>Gas City can put this session to sleep again when it has nothing to do. Its conversation is kept.</p>}
       {action === 'maintain' && <p>This starts a database maintenance run and may slow the city.</p>}
       {action === 'permission_mode' && <p>This changes what the agent can do without asking you.</p>}
       {field && <Field id={fieldId} label={field}>

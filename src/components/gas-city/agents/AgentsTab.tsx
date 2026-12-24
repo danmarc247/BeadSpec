@@ -16,12 +16,14 @@ import { gcCommand } from '../shared/commands'
 import { matches } from '../shared/matches'
 import { Fold, Nothing, Panel } from '../shared/Panel'
 import { SearchField } from '../shared/SearchField'
+import { SessionTerminal } from '../session/SessionTerminal'
 import { AgentStatePill, Pill } from '../shared/StatePill'
 import { Term } from '../shared/Term'
 import { useCity } from '../shared/cityContext'
 import { shownState, stuckBeads } from '../shared/tone'
 import { useAgents, useOverview } from '../useGasCity'
 import { setUpAs, sizeText } from './agentText'
+import { NewSession } from './NewSession'
 
 export function AgentsTab() {
   const [search, setSearch] = useState('')
@@ -56,7 +58,10 @@ function AgentList({ data, search, stuck, onSearch }: AgentListProps) {
         </p>
         <SearchField label="Search agents" value={search} onChange={onSearch} />
       </div>
-      <Operations options={['create_agent']} />
+      <div className="flex flex-wrap items-start gap-2">
+        <NewSession />
+        <Operations options={['create_agent']} />
+      </div>
       <Truncated shown={data.agents.length} total={data.total} what="agents" />
       {own.length === 0 && (
         <Panel title="Agents">
@@ -111,7 +116,8 @@ function AgentRows({ agents, stuck, known }: { agents: AgentRow[]; stuck: Readon
           {canChange && !agent.housekeeping && <details className="mt-2">
             <summary className="cursor-pointer text-xs text-(--color-fg-muted)">Session and tools</summary>
             <div className="mt-2 space-y-2">
-              <Operations id={agent.name} options={['new_session', 'change_provider', 'delete_agent']} />
+              <NewSession of={agent} />
+              <Operations id={agent.name} options={['change_provider', 'delete_agent']} />
               <StartLoop key={JSON.stringify([city.path, agent.name, agent.rig])} path={city.path} agent={agent.name} rig={agent.rig} />
               <Inspect report="skills" subject={agent.name} />
               <Inspect report="mcp" subject={agent.name} />
@@ -154,7 +160,7 @@ function SessionFacts({ session }: { session: SessionRow }) {
         <div data-tour="gas-city-session" data-tour-item={session.id} className="mt-2 space-y-3">
           <Operations id={session.id} options={['rename_session', 'pin', 'unpin', 'permission_mode']} />
           <CopyCommand label="Read the last lines of its terminal" command={gcCommand(city.path, 'session', 'peek', session.id)} />
-          <CopyCommand label="Join its terminal (starts it if it is asleep)" command={gcCommand(city.path, 'session', 'attach', session.id)} />
+          <SessionTerminal session={session} />
         </div>
       </details>
     </>

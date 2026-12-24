@@ -9,6 +9,7 @@ import { PROJECTS, PROJECT_PATH, REMOTE_PROJECT, hoursAgo } from './data'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { createPackHandlers } from './packs'
+import { PROVIDERS } from './cityProviders'
 import type { DemoProject, DemoTask } from './project'
 
 // An invented city, "port-city", that works on the demo projects.
@@ -73,7 +74,7 @@ type GasCityHandlers = Pick<CommandHandlers,
   | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'
   | 'listCityFormulas' | 'startCityLoop' | 'submitPackPublish' | 'accessRemoteCity' | 'configureCityProvider' | 'sendCityFormula' | 'readCityFormulaSource' | 'saveCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listPackRegistries' | 'changePackRegistry' | 'previewPackPublish' | 'listCityBindings' | 'changeCityBinding' | 'readCityReport' | 'runCityOperation'
   | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'
-  | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'
+  | 'startCitySession' | 'listCityProviders' | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'
   | 'runCityOrder' | 'lookAtRun'>
   & ReturnType<typeof createPackHandlers>
 
@@ -147,7 +148,9 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
   const ended = new Set<string>()
   const sessionId = (name: string) => `pc-${name.replace(/\W/g, '-')}`
   const poolOf = (name: string) => /-\d$/.test(name) ? name.replace(/-\d$/, '') : null
-  const agentOf = (id: string) => AGENTS.find(([name]) => sessionId(name) === id) ?? fail(`session not found: "${id}"`)
+  /** Sessions that were started by hand. */
+  const started: Agent[] = []
+  const agentOf = (id: string) => [...AGENTS, ...started].find(([name]) => sessionId(name) === id) ?? fail(`session not found: "${id}"`)
   const stateOf = ([name, , agentState]: Agent): AgentState => {
     if (paused.agents.has(name)) return 'suspended'
     return !live || agentState === 'suspended' || asleep.has(name) || ended.has(name) ? 'stopped' : agentState
@@ -292,7 +295,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
         needs_you_total: forYou.length, stuck: problems, stuck_total: problems.length,
       }
     },
-    listCityAgents: (path, loadDetails) => ({ info: info(path, loadDetails), agents: agents(), other_sessions: [], ...all(agents()) }),
+    listCityAgents: (path, loadDetails) => ({ info: info(path, loadDetails), agents: agents(), other_sessions: started.flatMap(agent => session(agent) ?? []), ...all(agents()) }),
     listCityRigs: (path, loadDetails) => {
       const section = info(path, loadDetails)
       const rigs: RigRow[] = [
@@ -446,6 +449,14 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
         is_busy: isLive ? agentState === 'working' && name !== 'harbor/coder-2' : null,
         screen: isLive ? sessions.screen(name) : null, turns: sessions.look(name), truncated: false, problems: [],
       }
+    },
+    listCityProviders: path => ({ info: info(path, 'files'), providers: PROVIDERS }),
+    startCitySession: (_city, { source, name, alias, title, message }) => {
+      const provider = source === 'provider' ? PROVIDERS.find(other => other.name === name)?.display_name : AGENTS.find(([agent]) => agent === name || poolOf(agent) === name)?.[3]
+      const agent: Agent = [title || alias || `${name} (${started.length + 1})`, null, 'idle', provider ?? fail(`Unknown ${source}: ${name}`), null, null, 0]
+      started.push(agent)
+      if (message) sessions.write(agent[0], message)
+      return session(agent)
     },
     changeCity: (_city, change) => { apply(change); return null },
     writeToSession: (_city, id, message) => {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button, type ButtonProps } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { IconButton } from '../../ui/IconButton'
@@ -23,16 +23,17 @@ export function ActionButton({ action, about, ...props }: { action: CityAction; 
 }
 
 /** The rest of the actions, behind three dots. */
-export function ActionMenu({ actions, label }: { actions: CityAction[]; label: string }) {
+export function ActionMenu({ actions, label, children }: { actions: CityAction[]; label: string; children?: ReactNode }) {
   const { act } = useCityControls()
   const [isOpen, setOpen] = useState(false)
-  if (actions.length === 0) return null
+  if (actions.length === 0 && !children) return null
   return (
     <Menu
       open={isOpen} onOpenChange={setOpen} label={label} align="end"
       trigger={<IconButton label={label} size="sm"><Icon name="Ellipsis" size="sm" /></IconButton>}
     >
       {actions.map(action => <MenuItem key={action.label} icon={action.icon} onSelect={() => void act(action)}>{action.label}</MenuItem>)}
+      {children}
     </Menu>
   )
 }

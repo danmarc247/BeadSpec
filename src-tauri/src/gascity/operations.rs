@@ -4,7 +4,7 @@ use super::*;
 use reqwest::Method;
 use serde_json::json;
 
-fn target(value: &str) -> Result<&str, String> {
+pub(super) fn target(value: &str) -> Result<&str, String> {
     let value = value.trim();
     if value.is_empty()
         || value.starts_with('-')
@@ -503,7 +503,6 @@ impl GasCity {
                 ],
                 Some(json!({"items":[target(value)?]})),
             ),
-            NewSession => (vec!["sessions"], Some(json!({"name":id}))),
             RenameSession => {
                 let title = value.trim();
                 if title.is_empty() || title.len() > 256 || title.chars().any(char::is_control) {

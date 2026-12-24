@@ -217,6 +217,8 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::city_formulas::send_city_formula,
         commands::gascity::read_city_report,
         commands::gascity::run_city_operation,
+        commands::city_people::start_city_session,
+        commands::city_people::list_city_providers,
         commands::gascity::list_city_packs,
         commands::gascity::get_pack_catalogue,
         commands::gascity::read_pack_contents,

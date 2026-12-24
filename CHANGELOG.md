@@ -23,6 +23,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Undo for these actions,** with the message or `Ctrl+Z`, also after a restart. BeadSpec+ saves the affected issues in its data folder first, for up to 30 days. It asks before it deletes several issues, and where an undo is not possible or not tested yet, such as in WSL and over SSH
 - **Send to Gas City:** hands an OpenSpec change or selected issues to an agent of a city. The issues, the agent's settings and the commands are shown first, then the progress
 - **Gas City sessions:** what an agent says and shows in its terminal, with a field to write to it
+- **Start a session** in Gas City from an agent or a provider, with a title, a first message, the model and the permission mode. A session can start over with an empty conversation, and its terminal opens in your terminal program
 - **Control a city:** start, stop and pause a city, pause rigs and agents, put sessions to sleep or end them, and answer and write mail. What cannot be undone asks first
 - **Gas City orders and workflow runs:** a timetable of the next 24 hours, run an order now, turn it on or off, and the steps of a run with a way to cancel it
 - **All fields of an issue can be edited in the issue:** acceptance criteria, design, notes, due date, put off until, estimate, reference, parent and links. Empty fields are in the menu **Add a field**. Every change can be undone
@@ -40,6 +41,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Flag for decision** is no longer in the header of an issue. Use **Ask a person to decide** in its menu
 
 ### Fixed
+- Starting a Gas City session from BeadSpec+ always failed, because the request did not say whether it was for an agent or a provider
 - **Projects joined with `bd connect`:** comments, activity and questions are shown again, and checks that a shared Beads server does not have are no longer reported as failures. When the server refuses the token, BeadSpec+ shows where it goes
 - **Parts that are off:** with OpenSpec off, no tasks are ticked in the plans. With Ruflo off, Sessions and Reviews are gone from Health, and Ruflo is not started for them
 - **SSH projects** use tools in `~/.local/bin` and the folders of Homebrew, also when the host has them on `PATH` only in a terminal. A tool that was installed from BeadSpec+ is found without a restart

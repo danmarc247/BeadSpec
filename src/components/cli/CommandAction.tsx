@@ -13,7 +13,7 @@ import { missing, opensTerminal, toRequest, type CliDraft, type CliPlace } from 
 import { RunResult } from './RunResult'
 import { useCommandRun } from './useCommandRun'
 
-interface CommandActionProps extends Pick<ButtonProps, 'variant' | 'size' | 'className' | 'disabled' | 'leadingIcon'> {
+interface CommandActionProps extends Pick<ButtonProps, 'variant' | 'size' | 'className' | 'disabled' | 'leadingIcon' | 'aria-label'> {
   program: CliProgram
   /** The command without the program, such as `rig remove`. */
   command: string

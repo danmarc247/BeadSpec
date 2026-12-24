@@ -14,17 +14,19 @@ import { ErrorState } from '../../ui/ErrorState'
 import { Icon } from '../../ui/Icon'
 import { Skeleton } from '../../ui/Skeleton'
 import { Tabs } from '../../ui/Tabs'
+import { CommandDialog } from '../../cli/CommandAction'
+import { MenuItem } from '../../ui/Menu'
 import { ActionMenu } from '../control/ActionButtons'
 import { nameOf, sessionActions } from '../control/cityActions'
+import { costs } from '../providers/providerText'
 import { BeadButton } from '../shared/BeadButton'
-import { useCity } from '../shared/cityContext'
-import { gcCommand } from '../shared/commands'
-import { CopyCommand } from '../shared/CopyCommand'
+import { useCity, useCityPlace } from '../shared/cityContext'
 import { Nothing } from '../shared/Panel'
 import { Pill } from '../shared/StatePill'
 import { useCityStream } from '../useCityStream'
 import { GAS_CITY_KEY } from '../useGasCity'
 import { outcomeText, sessionState, settingsText, speaker, writeHint } from './sessionText'
+import { SessionTerminal } from './SessionTerminal'
 import { useStickToEnd } from './useStickToEnd'
 
 /** Often enough to follow an agent. Only while the dialog is open. */
@@ -34,6 +36,9 @@ const ASLEEP_POLL_MS = 30_000
 /** What an agent does right now: its conversation, its terminal, and a line to write to it. */
 export function SessionDialog({ opened, onClose }: { opened: SessionRow; onClose: () => void }) {
   const { city } = useCity()
+  const place = useCityPlace()
+  const client = useQueryClient()
+  const [isStartingOver, setStartingOver] = useState(false)
   const { data: look, error, refetch, dataUpdatedAt } = useQuery({
     queryKey: [GAS_CITY_KEY, 'session', city.path, opened.id],
     queryFn: () => unwrap(commands.lookAtSession(city.path, opened.id)),
@@ -66,7 +71,9 @@ export function SessionDialog({ opened, onClose }: { opened: SessionRow; onClose
               {live && <span className="text-xs text-(--color-fg-muted)">Live updates</span>}
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <ActionMenu label="More for this session" actions={sessionActions(city.path, session)} />
+              <ActionMenu label="More for this session" actions={sessionActions(city.path, session)}>
+                {session.state !== 'closed' && <MenuItem icon="History" onSelect={() => setStartingOver(true)}>Start over…</MenuItem>}
+              </ActionMenu>
               <Button size="sm" onClick={onClose}>Close</Button>
             </div>
           </div>
@@ -89,12 +96,19 @@ export function SessionDialog({ opened, onClose }: { opened: SessionRow; onClose
             </>
           )}
       </Dialog.Content>
+      {isStartingOver && (
+        <CommandDialog
+          program="gc" command="session reset" place={place} preset={{ args: { 'session-id-or-alias': session.id } }}
+          intro={<p>{nameOf(session)} stops at once and starts again with a new, empty conversation. It no longer knows what was said before. Its name, its issue, and its finished work stay. {costs(session.provider)}</p>}
+          onDone={() => void client.invalidateQueries({ queryKey: [GAS_CITY_KEY] })}
+          onClose={() => setStartingOver(false)}
+        />
+      )}
     </Dialog.Root>
   )
 }
 
 function Look({ look, name, updatedAt }: { look: SessionLook; name: string; updatedAt: number }) {
-  const { city } = useCity()
   return (
     <Tabs.Root defaultValue="conversation" className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center px-5">
@@ -110,7 +124,7 @@ function Look({ look, name, updatedAt }: { look: SessionLook; name: string; upda
       <Tabs.Content value="screen" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
         {look.screen ? <Screen text={look.screen} /> : <Nothing icon="Moon">Nothing to see. The terminal of this agent is closed while it sleeps.</Nothing>}
         <div className="shrink-0 px-5 py-3">
-          <CopyCommand label="Work in it yourself (wakes the agent if it sleeps)" command={gcCommand(city.path, 'session', 'attach', look.session.id)} />
+          <SessionTerminal session={look.session} />
         </div>
       </Tabs.Content>
     </Tabs.Root>

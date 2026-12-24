@@ -215,6 +215,13 @@ export const commands = {
 	sendCityFormula: (projectPath: string, cityPath: string, target: string, issueId: string, formula: CityFormulaSelection, options?: InvokeOptions) => typedError<SendResult, string>(__TAURI_INVOKE("send_city_formula", { projectPath, cityPath, target, issueId, formula }, options)),
 	readCityReport: (cityPath: string, report: CityReport, subject: string, options?: InvokeOptions) => typedError<CityReportData, string>(__TAURI_INVOKE("read_city_report", { cityPath, report, subject }, options)),
 	runCityOperation: (cityPath: string, action: CityOperation, id: string, value: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("run_city_operation", { cityPath, action, id, value }, options)),
+	/**
+	 * Starts an agent, which works on the account of the user and can cost money.
+	 * `None` when it is accepted, but does not run yet.
+	 */
+	startCitySession: (cityPath: string, session: NewSession, options?: InvokeOptions) => typedError<SessionRow | null, string>(__TAURI_INVOKE("start_city_session", { cityPath, session }, options)),
+	/** The coding agents that a running city can start, and what they start with. */
+	listCityProviders: (cityPath: string, options?: InvokeOptions) => typedError<CityProviders, string>(__TAURI_INVOKE("list_city_providers", { cityPath }, options)),
 	/** The packs a city uses and what is wrong with them. Starts nothing. */
 	listCityPacks: (cityPath: string, options?: InvokeOptions) => typedError<CityPacks, string>(__TAURI_INVOKE("list_city_packs", { cityPath }, options)),
 	/** The public registry of packs. It is asked at most once an hour, or now with `refresh`. */
@@ -1542,7 +1549,7 @@ export type CityNeeds = {
 	truncated: boolean,
 };
 
-export type CityOperation = "maintain" | "restart_service" | "repair_monitor" | "create_agent" | "derive_provider" | "rename_provider" | "remove_provider" | "change_provider" | "delete_agent" | "add_rig" | "change_branch" | "remove_rig" | "archive_mail" | "delete_mail" | "approve_loop" | "iterate_loop" | "stop_loop" | "close_convoy" | "add_item" | "remove_item" | "new_session" | "rename_session" | "permission_mode" | "pin" | "unpin" | "land";
+export type CityOperation = "maintain" | "restart_service" | "repair_monitor" | "create_agent" | "derive_provider" | "rename_provider" | "remove_provider" | "change_provider" | "delete_agent" | "add_rig" | "change_branch" | "remove_rig" | "archive_mail" | "delete_mail" | "approve_loop" | "iterate_loop" | "stop_loop" | "close_convoy" | "add_item" | "remove_item" | "rename_session" | "permission_mode" | "pin" | "unpin" | "land";
 
 export type CityOrders_Deserialize = {
 	info: SectionInfo,
@@ -1644,6 +1651,21 @@ export type CityPacks = {
 	checked: boolean,
 	/**  `None` also when the files were changed since. */
 	undo: PackUndo | null,
+};
+
+/**  A coding agent that gc can start. */
+export type CityProvider = {
+	name: string,
+	display_name: string,
+	builtin: boolean,
+	/**  Has settings in this city. */
+	in_city: boolean,
+	options: ProviderOption[],
+};
+
+export type CityProviders = {
+	info: SectionInfo,
+	providers: CityProvider[],
 };
 
 export type CityReport = "health" | "harnesses" | "stranded" | "readiness" | "providers" | "services" | "maintenance" | "waits" | "loops" | "history" | "thread" | "skills" | "mcp" | "trace" | "reliability" | "doctor" | "github" | "metrics";
@@ -3453,6 +3475,18 @@ export type NewIssue = {
 	parent: string | null,
 };
 
+/**  Empty texts are left out, and gc then uses its own values. */
+export type NewSession = {
+	source: SessionSource,
+	name: string,
+	/**  For commands and mail. No other session may have it. */
+	alias: string,
+	title: string,
+	message: string,
+	/**  Start settings of the provider, such as `model`. */
+	options: { [key in string]: string },
+};
+
 export type NewTaskIssue = {
 	/**  Line of the task. */
 	line: number,
@@ -4220,6 +4254,21 @@ export type ProjectRole = "city" |
 /**  A folder inside a city that is not one of its rigs. */
 "inside_city" | "rig" | "none";
 
+/**  One value of a start setting. */
+export type ProviderChoice = {
+	value: string,
+	label: string,
+};
+
+/**  A start setting that gc knows for a provider, such as the model. */
+export type ProviderOption = {
+	key: string,
+	label: string,
+	/**  What a new session uses. Empty when the provider decides. */
+	value: string,
+	choices: ProviderChoice[],
+};
+
 export type ProviderSettings_Deserialize = {
 	command: string,
 	args?: string[] | null,
@@ -4774,6 +4823,13 @@ export type SessionSnapshot = {
 	is_auto: boolean,
 	metadata: string | null,
 };
+
+/**  What a new session is started from. */
+export type SessionSource = 
+/**  An agent of the city, with its instructions and settings. */
+"agent" | 
+/**  A coding agent alone, without instructions of the city. */
+"provider";
 
 /**  One entry of the conversation between an agent and whoever writes to it. */
 export type SessionTurn_Deserialize = {

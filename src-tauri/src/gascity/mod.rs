@@ -20,9 +20,11 @@ pub mod model;
 mod needs_you;
 pub mod operations;
 pub mod packs;
+mod providers;
 mod read;
 pub mod registry;
 mod schedule;
+mod sessions;
 mod stream;
 mod workers;
 
