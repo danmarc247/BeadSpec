@@ -5,7 +5,7 @@ import { stepOutOfHelp, useHelpStore } from '../../stores/help'
 import { finishSetup, goToStep, leaveSetup, useOnboarding } from '../../stores/onboarding'
 import { HelpSheet } from '../help/HelpSheet'
 import { Button } from '../ui/Button'
-import { useReturnFocus } from '../ui/useReturnFocus'
+import { Dialog } from '../ui/Dialog'
 import { cn } from '../../lib/cn'
 import { SetupContext, type SetupNavigation } from './setupContext'
 import { SETUP_STEPS } from './setupSteps'
@@ -29,8 +29,6 @@ function Setup() {
   // Help that belongs to a setup page ends with it.
   useEffect(() => () => useHelpStore.setState({ open: false }), [])
 
-  const { remember, giveBack } = useReturnFocus()
-
   const navigation = useMemo<SetupNavigation>(() => ({
     role,
     back: index > 0 ? () => goToStep(steps[index - 1].id) : null,
@@ -40,14 +38,13 @@ function Setup() {
   }), [role, index, steps])
 
   return (
-    <DialogPrimitive.Root open onOpenChange={open => { if (!open) leaveSetup() }}>
+    <Dialog.Root open onOpenChange={open => { if (!open) leaveSetup() }}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Content
+        <Dialog.BareContent
           data-tour="setup"
           className="@container fixed inset-0 z-50 flex bg-(--color-bg) text-(--color-fg) outline-none"
           // The page puts the focus on its heading.
-          onOpenAutoFocus={event => { remember(); event.preventDefault() }}
-          onCloseAutoFocus={giveBack}
+          onOpenAutoFocus={event => event.preventDefault()}
           // A key pressed by accident should not end the very first setup.
           onEscapeKeyDown={event => {
             if (first || help) event.preventDefault()
@@ -64,9 +61,9 @@ function Setup() {
             <SetupContext.Provider value={navigation}><Component key={id} /></SetupContext.Provider>
           </div>
           {help && <HelpSheet />}
-        </DialogPrimitive.Content>
+        </Dialog.BareContent>
       </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+    </Dialog.Root>
   )
 }
 

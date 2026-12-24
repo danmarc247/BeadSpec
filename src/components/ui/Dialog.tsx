@@ -1,6 +1,7 @@
-import { forwardRef, type ComponentPropsWithoutRef, type ElementRef, type HTMLAttributes } from 'react'
+import { forwardRef, useCallback, useRef, useState, type ComponentPropsWithoutRef, type ElementRef, type HTMLAttributes } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { cn } from '../../lib/cn'
+import { noteOpener, returnFocus } from './returnFocus'
 
 export type DialogSize = 'confirm' | 'form' | 'wide'
 
@@ -18,6 +19,37 @@ interface DialogContentProps extends ComponentPropsWithoutRef<typeof DialogPrimi
   size?: DialogSize
 }
 
+const FocusReturningContent = forwardRef<
+  ElementRef<typeof DialogPrimitive.Content>,
+  ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
+>(({ onCloseAutoFocus, ...props }, ref) => {
+  // Read before the first field of the dialog takes the focus.
+  const [opener] = useState(() => document.activeElement)
+  const content = useRef<HTMLDivElement | null>(null)
+  const attach = useCallback((element: HTMLDivElement | null) => {
+    if (element) {
+      content.current = element
+      noteOpener(element, opener)
+    }
+    if (typeof ref === 'function') return ref(element)
+    if (ref) ref.current = element
+  }, [opener, ref])
+
+  return (
+    <DialogPrimitive.Content
+      ref={attach}
+      forceMount
+      onCloseAutoFocus={event => {
+        onCloseAutoFocus?.(event)
+        if (!event.defaultPrevented) returnFocus(event, content.current)
+      }}
+      {...props}
+    />
+  )
+})
+FocusReturningContent.displayName = 'Dialog.FocusReturningContent'
+
+/** A dialog. When it closes, the focus goes back to where it was. */
 const Content = forwardRef<
   ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
@@ -27,9 +59,8 @@ const Content = forwardRef<
       data-slot="dialog-overlay"
       className="fixed inset-0 z-50 bg-(--color-scrim)"
     />
-    <DialogPrimitive.Content
+    <FocusReturningContent
       ref={ref}
-      forceMount
       className={cn(
         'fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden',
         SIZE_CLASSES[size],
@@ -42,7 +73,7 @@ const Content = forwardRef<
       {...props}
     >
       {children}
-    </DialogPrimitive.Content>
+    </FocusReturningContent>
   </DialogPrimitive.Portal>
 ))
 Content.displayName = 'Dialog.Content'
@@ -82,6 +113,8 @@ export const Dialog = {
   Root,
   Trigger,
   Content,
+  /** Without the frame, for a dialog that brings its own. */
+  BareContent: FocusReturningContent,
   Header,
   Body,
   Footer,

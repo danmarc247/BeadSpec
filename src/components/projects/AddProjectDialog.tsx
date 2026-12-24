@@ -14,7 +14,6 @@ import { Dialog } from '../ui/Dialog'
 import { Field, TextInput } from '../ui/Field'
 import { Icon, type IconName } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
-import { useReturnFocus } from '../ui/useReturnFocus'
 import { hostProblem } from './address'
 import { cityProjects } from './cityProjects'
 import { Notice, Problem } from './Problem'
@@ -41,11 +40,10 @@ function focusField(event: Event) {
 
 export function AddProjectDialog() {
   const open = useAddProject(state => state.open)
-  const { remember, giveBack } = useReturnFocus()
   return (
     <Dialog.Root open={open} onOpenChange={next => { if (!next) closeAddProject() }}>
       <Dialog.Content size="wide" className="max-w-[38rem]" aria-describedby={undefined} data-tour="add-project"
-        onOpenAutoFocus={event => { remember(); focusField(event) }} onCloseAutoFocus={giveBack}>
+        onOpenAutoFocus={focusField}>
         <AddProject />
       </Dialog.Content>
     </Dialog.Root>

@@ -14,7 +14,6 @@ import { Dialog } from '../ui/Dialog'
 import { Field, TextInput } from '../ui/Field'
 import { Icon } from '../ui/Icon'
 import { Tabs } from '../ui/Tabs'
-import { useReturnFocus } from '../ui/useReturnFocus'
 import { useTrackerGuide, type GuideStart } from './guideStore'
 import { OpenPage } from './OpenPage'
 import { VariantPicker } from './VariantPicker'
@@ -40,7 +39,6 @@ function Pages({ start, close }: { start: GuideStart; close: () => void }) {
   const [kind, setKind] = useState<TrackerKind>(start.kind)
   const [variants, setVariants] = useState({ [start.kind]: start.variant } as Partial<Record<TrackerKind, GuideVariant['id']>>)
   const [address, setAddress] = useState(start.place.address)
-  const { remember, giveBack } = useReturnFocus()
   const guide = GUIDES[kind]
   const variant = guideVariant(kind, variants[kind] ?? 'cloud')
   // What was entered belongs to one tracker only.
@@ -53,7 +51,7 @@ function Pages({ start, close }: { start: GuideStart; close: () => void }) {
   }
 
   return (
-    <Dialog.Content size="wide" className="h-[85vh]" data-tour="tracker-guide" onOpenAutoFocus={remember} onCloseAutoFocus={giveBack}>
+    <Dialog.Content size="wide" className="h-[85vh]" data-tour="tracker-guide">
       <Dialog.Header>Connect an issue tracker</Dialog.Header>
       <Tabs.Root value={kind} onValueChange={choose} className="flex min-h-0 flex-1 flex-col">
         <Tabs.List aria-label="Tracker" className="shrink-0 px-5">

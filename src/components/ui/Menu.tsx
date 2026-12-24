@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
 import { cn } from '../../lib/cn'
+import { noteOpener } from './returnFocus'
 import { Button } from './Button'
 import { Icon, type IconName } from './Icon'
 import { Kbd } from './Kbd'
@@ -78,7 +79,12 @@ export function Menu({ open, onOpenChange, label, trigger, point, align = 'start
           align={align}
           sideOffset={point ? 2 : 6}
           collisionPadding={8}
-          onOpenAutoFocus={event => { event.preventDefault(); if (menu.current) itemsOf(menu.current)[0]?.focus() }}
+          onOpenAutoFocus={event => {
+            event.preventDefault()
+            if (!menu.current) return
+            noteOpener(menu.current, document.activeElement)
+            itemsOf(menu.current)[0]?.focus()
+          }}
           onCloseAutoFocus={event => {
             // Without a button Radix has nothing to go back to. A dialog opened from the menu keeps the focus.
             if (!trigger) {

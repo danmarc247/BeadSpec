@@ -42,6 +42,18 @@ test('the command palette runs a command and closes on Escape', async ({ page })
   await expect(issueRow(page, ISSUE.title)).toHaveCount(0)
 })
 
+test('closing a dialog leaves the keyboard where it was', async ({ page }) => {
+  const search = page.getByRole('searchbox').or(page.getByPlaceholder(/search/i)).first()
+  for (const keys of ['ControlOrMeta+k', 'ControlOrMeta+,']) {
+    await search.focus()
+    await page.keyboard.press(keys)
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(search).toBeFocused()
+  }
+})
+
 test('views can be reached and opened with Tab and Enter', async ({ page }) => {
   await mainNav(page).getByRole('button', { name: 'All', exact: true }).focus()
   await page.keyboard.press('Tab')
