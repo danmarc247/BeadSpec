@@ -21,6 +21,7 @@ pub mod mcp;
 pub mod needs_you;
 pub mod openspec_home;
 pub mod openspec_tasks;
+pub mod openspec_yaml;
 pub mod paths;
 mod process;
 pub mod product;
