@@ -72,7 +72,8 @@ type GasCityHandlers = Pick<CommandHandlers,
   | 'getGasCityContext' | 'listGasCities' | 'getCityOverview' | 'listCityAgents' | 'listCityRigs' | 'listCityConvoys'
   | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'
   | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'
-  | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'>
+  | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'
+  | 'runCityOrder' | 'lookAtRun'>
   & ReturnType<typeof createPackHandlers>
 
 /** Mirrors left_out() in src-tauri/src/gascity/dispatch.rs. */
@@ -85,6 +86,14 @@ function leftOut(task: DemoTask | undefined, isGroup: boolean): LeftOutReason | 
   if (task.status === 'deferred') return 'put_off'
   return task.status === 'open' ? null : 'blocked'
 }
+
+const RUN_STEPS = [
+  { title: 'Write a test that fails', status: 'completed', agent: 'harbor/coder-1' },
+  { title: 'Make it pass', status: 'completed', agent: 'harbor/coder-1' },
+  { title: 'Run the whole suite', status: 'active', agent: 'harbor/coder-1' },
+  { title: 'Read the change', status: 'pending', agent: null },
+  { title: 'Merge it', status: 'pending', agent: null },
+]
 
 /** Long enough to see that it is under way. */
 const POWER_MS = 1_500
@@ -132,6 +141,8 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
   const sessions = createSessions()
   const paused = { city: false, rigs: new Set<string>(), agents: new Set(AGENTS.filter(([, , agentState]) => agentState === 'suspended').map(([name]) => name)) }
   const asleep = new Set<string>()
+  const ordersOn = new Set(ORDERS.filter(({ enabled }) => enabled).map(({ name }) => name).concat(PACK_ORDERS))
+  let runStatus = 'active'
   const ended = new Set<string>()
   const sessionId = (name: string) => `pc-${name.replace(/\W/g, '-')}`
   const poolOf = (name: string) => /-\d$/.test(name) ? name.replace(/-\d$/, '') : null
@@ -179,11 +190,11 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
   })
   const orders = (results: boolean): OrderRow[] => [
     ...ORDERS.map(({ hours, outcome, ...order }): OrderRow => ({
-      ...order, kind: order.formula ? 'formula' : 'exec', from_pack: false, reason: null,
+      ...order, enabled: ordersOn.has(order.name), kind: order.formula ? 'formula' : 'exec', from_pack: false, reason: null,
       due: results ? false : null, last_run: results ? hoursAgo(hours) : null, last_outcome: results ? outcome : null,
     })),
     ...PACK_ORDERS.map((name): OrderRow => ({
-      name, description: null, rig: null, kind: 'exec', formula: null, trigger: 'cooldown', when: '5m', enabled: true, from_pack: true,
+      name, description: null, rig: null, kind: 'exec', formula: null, trigger: 'cooldown', when: '5m', enabled: ordersOn.has(name), from_pack: true,
       reason: null, due: results ? false : null, last_run: results ? minutesAgo(3) : null, last_outcome: results ? 'success' : null,
     })),
   ]
@@ -204,6 +215,9 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       case 'wake_session': asleep.delete(agentOf(change.id)[0]); break
       case 'close_session': ended.add(agentOf(change.id)[0]); break
       case 'restart_session': break
+      case 'enable_order': ordersOn.add(change.name); break
+      case 'disable_order': ordersOn.delete(change.name); break
+      case 'cancel_run': runStatus = 'canceled'; break
     }
   }
   const convoy = ({ id, title, members, hours }: (typeof CONVOYS)[number]): ConvoyRow => ({
@@ -233,7 +247,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     cache_tokens: 9_800_000 * share, cost_usd: 14.2 * share, unpriced: 0, compute_seconds: 21_600 * share,
   })
 
-  return {
+  const handlers: GasCityHandlers = {
     ...createPackHandlers(packs, path => info(path, 'files')),
     getGasCityContext: path => {
       const rig = exists ? RIGS.find(({ path: folder }) => folder === path) : undefined
@@ -325,7 +339,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     },
     getCityUsage: path => ({ info: info(path, 'files'), available: live, today: live ? spent(0.6) : null, last_24h: live ? spent(1) : null }),
     listCityRuns: path => {
-      const run = { bead: bead('harbor-t1a'), formula: 'fix-and-review', status: 'active', target: 'harbor/coder-1', started_at: minutesAgo(41), updated_at: minutesAgo(2), error: null }
+      const run = { bead: bead('harbor-t1a'), formula: 'fix-and-review', status: runStatus, target: 'harbor/coder-1', started_at: minutesAgo(41), updated_at: minutesAgo(2), error: null }
       const runs = live ? [run] : []
       return { info: info(path, 'files'), available: live, runs, ...all(runs) }
     },
@@ -407,6 +421,25 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       message.read = read
       return null
     },
+    runCityOrder: async (_city, name) => {
+      await new Promise(resolve => setTimeout(resolve, 600))
+      const order = ORDERS.find(other => other.name === name)
+      if (name === 'refresh-tide-tables') fail('gc order run: exec failed: exit status 1\nThe tide service answered 503')
+      if (!order?.formula) return { output: 'Looked at 4 databases.\nNothing to repair.', run: null, agent: null }
+      return { output: null, run: { id: 'harbor-wf9', title: null, status: null, issue_type: null, rig: 'harbor', project_path: null }, agent: `${order.rig}/coder` }
+    },
+    lookAtRun: async (path, id) => {
+      const { runs } = await handlers.listCityRuns(path)
+      const run = runs.find(({ bead: link }) => link.id === id) ?? fail(`run not found: ${id}`)
+      const isOff = runStatus === 'canceled'
+      return {
+        run,
+        steps: RUN_STEPS.map(({ title, status, agent }, i) => ({
+          bead: { id: `${id}-s${i + 1}`, title, status: null, issue_type: null, rig: 'harbor', project_path: null },
+          status: isOff && status !== 'completed' ? 'canceled' : status, assignee: agent && sessionId(agent),
+        })),
+      }
+    },
     powerCity: async (_city, on) => {
       await new Promise(resolve => setTimeout(resolve, POWER_MS))
       state = on ? 'running' : 'stopped'
@@ -415,4 +448,5 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       return null
     },
   }
+  return handlers
 }

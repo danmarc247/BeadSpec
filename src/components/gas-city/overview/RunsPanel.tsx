@@ -1,22 +1,18 @@
+import { useState } from 'react'
 import type { RunRow } from '../../../bindings'
+import { cn } from '../../../lib/cn'
 import { formatRelative } from '../../../lib/format/date'
+import { Icon } from '../../ui/Icon'
 import { BeadButton } from '../shared/BeadButton'
 import { Nothing, Panel } from '../shared/Panel'
+import { PlainButton } from '../shared/PlainButton'
 import { Pill } from '../shared/StatePill'
 import { Term } from '../shared/Term'
-import type { Tone } from '../shared/tone'
+import { useCityControls } from '../control/controls'
 import { useRuns } from '../useGasCity'
+import { RunSteps } from './RunSteps'
+import { runStatus } from './runText'
 
-const STATUS: Record<string, { label: string; tone: Tone }> = {
-  pending: { label: 'Not started', tone: 'neutral' },
-  active: { label: 'Running', tone: 'info' },
-  waiting: { label: 'Waiting', tone: 'neutral' },
-  canceling: { label: 'Stopping', tone: 'neutral' },
-  completed: { label: 'Done', tone: 'success' },
-  failed: { label: 'Failed', tone: 'danger' },
-  canceled: { label: 'Cancelled', tone: 'neutral' },
-  skipped: { label: 'Skipped', tone: 'neutral' },
-}
 const SHOWN = 6
 
 export function RunsPanel() {
@@ -37,7 +33,9 @@ export function RunsPanel() {
 }
 
 function Run({ run }: { run: RunRow }) {
-  const { label, tone } = STATUS[run.status] ?? { label: run.status, tone: 'neutral' }
+  const { canChange } = useCityControls()
+  const [isOpen, setOpen] = useState(false)
+  const { label, tone } = runStatus(run.status)
   return (
     <li className="px-4 py-2.5 text-sm">
       <div className="flex items-center justify-between gap-3">
@@ -47,6 +45,13 @@ function Run({ run }: { run: RunRow }) {
       <p className="mt-0.5 text-xs text-(--color-fg-muted)">
         {run.formula && `Formula ${run.formula}`}{run.target && ` for ${run.target}`}{run.started_at && `, started ${formatRelative(run.started_at)}`}
       </p>
+      {canChange && (
+        <PlainButton aria-expanded={isOpen} aria-label={`Steps of ${run.bead.title ?? run.bead.id}`} onClick={() => setOpen(!isOpen)} className="mt-1 gap-1.5 text-xs text-(--color-fg-muted) hover:text-(--color-fg)">
+          <Icon name="ChevronRight" size="sm" className={cn('transition-transform motion-reduce:transition-none', isOpen && 'rotate-90')} />
+          Steps
+        </PlainButton>
+      )}
+      {canChange && isOpen && <RunSteps run={run} />}
       {run.error && <p className="mt-1 break-words text-xs text-(--color-danger)">{run.error}</p>}
     </li>
   )

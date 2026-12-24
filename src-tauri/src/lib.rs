@@ -197,6 +197,8 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::gascity::write_to_session,
         commands::gascity::send_city_mail,
         commands::gascity::power_city,
+        commands::gascity::run_city_order,
+        commands::gascity::look_at_run,
         commands::needs_you::get_needs_you,
         commands::needs_you::list_waiting_work,
         commands::needs_you::list_replies,

@@ -1081,6 +1081,23 @@ const DIALOGS: Stop[] = [
     },
   },
   {
+    name: 'gas-city-run-order',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await openTab(page, 'Orders')
+      await page.getByRole('button', { name: 'Run nightly-tests now…' }).click()
+      await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city-run-steps',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await page.getByRole('button', { name: /^Steps of/ }).click()
+      await expect(page.getByRole('img', { name: '2 of 5 steps done' })).toBeVisible()
+    },
+  },
+  {
     name: 'gas-city-write-mail',
     prepare: async page => {
       await openView(page, 'Gas City')

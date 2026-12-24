@@ -21,6 +21,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Send to Gas City:** hands an OpenSpec change or selected issues to an agent of a city. The issues, the agent's settings and the commands are shown first, then the progress
 - **Gas City sessions:** what an agent says and shows in its terminal, with a field to write to it
 - **Control a city:** start, stop and pause a city, pause rigs and agents, put sessions to sleep or end them, and answer and write mail. What cannot be undone asks first
+- **Gas City orders and workflow runs:** a timetable of the next 24 hours, run an order now, turn it on or off, and the steps of a run with a way to cancel it
 - **All fields of an issue can be edited in the issue:** acceptance criteria, design, notes, due date, put off until, estimate, reference, parent and links. Empty fields are in the menu **Add a field**. Every change can be undone
 - **Due dates** are shown in the issue list, in amber when they have passed. There is a filter for them, Progress lists what is overdue or due in the next 7 days, and overdue issues are in Needs you, where they can get a new date
 - If somebody else changed the same field in the meantime, nothing is overwritten. Both versions are shown, and texts can be merged by hand

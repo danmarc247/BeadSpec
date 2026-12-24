@@ -679,6 +679,17 @@ pub enum CityChange {
     CloseSession {
         id: String,
     },
+    /// It can run at once, when it missed a time of its schedule.
+    EnableOrder {
+        name: String,
+    },
+    DisableOrder {
+        name: String,
+    },
+    /// Unfinished steps stay unfinished for good.
+    CancelRun {
+        id: String,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -690,4 +701,28 @@ pub enum WriteOutcome {
     HasQuestion,
     /// The conversation has ended. Nothing was sent.
     Closed,
+}
+
+/// What came of an order that was run by hand.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct OrderRun {
+    /// What the script wrote.
+    pub output: Option<String>,
+    /// The run a formula started, and who it was given to.
+    pub run: Option<BeadLink>,
+    pub agent: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct RunStep {
+    pub bead: BeadLink,
+    /// `pending`, `active`, `completed`, `failed`, `canceled` or `skipped`.
+    pub status: String,
+    pub assignee: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct RunLook {
+    pub run: RunRow,
+    pub steps: Vec<RunStep>,
 }

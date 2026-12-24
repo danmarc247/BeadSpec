@@ -210,3 +210,50 @@ describe('mail', () => {
     expect(document.querySelector('[role=dialog]')).toBeNull()
   })
 })
+
+describe('orders', () => {
+  const [hello] = running.list_city_orders.orders.filter(order => order.name === 'hello')
+  const withHello = (more: object) => ({ list_city_orders: { ...running.list_city_orders, orders: [{ ...hello, ...more }] } })
+
+  it('run by hand after a question, and show what the script wrote', async () => {
+    const calls = await show('orders', { ...withHello({ formula: null }), run_city_order: { output: 'tidied 3 days', run: null, agent: null } })
+    await click(button('Run hello now…'))
+    expect(calls('run_city_order')).toEqual([])
+    await click(button('Run now'))
+    expect(calls('run_city_order')).toEqual([{ cityPath: CITY, name: 'hello', rig: null, isFormula: false }])
+    expect(text()).toContain('hello has finished')
+    expect(text()).toContain('tidied 3 days')
+  })
+
+  it('show why a script failed', async () => {
+    await show('orders', { ...withHello({ formula: null }), run_city_order: () => { throw 'cannot reach the depot' } })
+    await click(button('Run hello now…'))
+    await click(button('Run now'))
+    expect(alert()).toContain('cannot reach the depot')
+  })
+
+  it('can be turned on again when they are off', async () => {
+    const calls = await show('orders', withHello({ enabled: false }))
+    expect(findButton('Run hello now…')).toBeUndefined()
+    await choose('Actions for hello', 'Turn on…')
+    await click(button('Turn on'))
+    expect(calls('change_city')).toEqual([{ cityPath: CITY, change: { kind: 'enable_order', name: 'hello' } }])
+  })
+})
+
+describe('a workflow run', () => {
+  const bead = (id: string, title: string) => ({ id, title, status: null, issue_type: null, rig: null, project_path: null })
+  const run = { bead: bead('al-9', 'Night tides'), formula: 'ship', status: 'active', target: 'alpha/worker', started_at: null, updated_at: null, error: null }
+  const steps = [['Build', 'pending'], ['Design', 'completed']].map(([title, status]) => ({ bead: bead(title, title), status, assignee: null }))
+
+  it('shows its steps when it is opened, and can be cancelled after a question', async () => {
+    const calls = await show('overview', { list_city_runs: { ...running.list_city_runs, available: true, runs: [run], total: 1 }, look_at_run: { run, steps } })
+    expect(calls('look_at_run')).toEqual([])
+    await click(button('Steps of Night tides'))
+    expect(document.querySelector('[aria-label="1 of 2 steps done"]')).not.toBeNull()
+    await click(button('Cancel run… (Night tides)'))
+    expect(text()).toContain('cancelled for good')
+    await click(button('Cancel run'))
+    expect(calls('change_city')).toEqual([{ cityPath: CITY, change: { kind: 'cancel_run', id: 'al-9' } }])
+  })
+})

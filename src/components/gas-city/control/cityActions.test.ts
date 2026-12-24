@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CityState } from '../../../bindings'
-import { agentAction, cityAction, powerAction, rigAction, sessionActions, type CityAction } from './cityActions'
+import { agentAction, baseName, cancelRunAction, cityAction, orderSwitch, powerAction, rigAction, runCommand, runQuestion, sessionActions, type CityAction } from './cityActions'
 
 const CITY = '/home/dev/port-city'
 const session = { id: 's1', title: 'harbor/coder-1', state: 'active', live: true, provider: 'Codex' }
@@ -52,4 +52,30 @@ it('says that other cities start too when Gas City is off', () => {
   expect(powerAction(city('supervisor_off')).question?.text).toContain('every other city')
   expect(powerAction(city('stopped')).question?.text).not.toContain('every other city')
   expect(powerAction(city('stopped')).command).toBe(`gc start ${CITY}`)
+})
+
+describe('orders', () => {
+  const order = { name: 'nightly:rig:harbor', rig: 'harbor', formula: 'nightly', enabled: true, from_pack: false }
+
+  it('are run by their short name in their rig', () => {
+    expect(baseName({ name: 'sweep', rig: null })).toBe('sweep')
+    expect(runCommand(CITY, order)).toBe(`gc --city ${CITY} order run nightly --rig harbor`)
+  })
+
+  it('name the cost only when an agent does the work', () => {
+    expect(runQuestion(order).text).toContain('can cost money')
+    expect(runQuestion({ ...order, formula: null }).text).toContain('with your rights')
+  })
+
+  it('are turned off without a question, except those that keep the city healthy', () => {
+    expect(orderSwitch(order)).toMatchObject({ change: { kind: 'disable_order', name: order.name }, undo: { change: { kind: 'enable_order' } } })
+    expect(orderSwitch(order).question).toBeUndefined()
+    expect(orderSwitch({ ...order, from_pack: true }).question).toBeDefined()
+    expect(orderSwitch({ ...order, enabled: false }).question?.text).toContain('right away if it missed a time')
+  })
+})
+
+it('warns that a cancelled run does not go on', () => {
+  const run = { bead: { id: 'r1', title: 'Night tides', status: null, issue_type: null, rig: null, project_path: null } }
+  expect(cancelRunAction(run)).toMatchObject({ change: { kind: 'cancel_run', id: 'r1' }, question: { isFinal: true, title: 'Cancel Night tides?' } })
 })
