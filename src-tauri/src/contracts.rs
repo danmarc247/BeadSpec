@@ -296,7 +296,8 @@ fn contracts() -> Vec<Contract> {
                     &[Wsl],
                     Proof::Tests(&[
                         "src/commands/project.rs::wsl_rig_list_maps_linux_paths_to_canonical_unc_and_filters_uninitialized",
-                        "src/components/gas-city/GasCityView.test.tsx::does not look for a city inside WSL and call it missing",
+                        "src/components/gas-city/GasCityView.test.tsx::shows distribution-specific guidance for an empty WSL registry",
+                        "src/gascity/host.rs::wsl_city_and_rigs_remain_in_the_selected_distribution",
                     ]),
                 ),
             ],
@@ -614,7 +615,7 @@ fn contracts() -> Vec<Contract> {
                 (&[Broken, Works], Proof::Tests(&["src/tools/latest.rs::each_list_is_read_in_its_own_form"])),
                 (&[Off], Proof::Tests(&["src/tools/release.rs::github_is_asked_once_a_day_and_never_without_a_reason", "tests/ui/tools.ui.ts::the automatic check is off at first, then counts and lists new versions without a pop-up"])),
                 (&[Install, Update, Remove], Proof::None("Nothing of them is installed.")),
-                (&[Interface], Proof::Tests(&["tests/ui/tools.ui.ts::a new version of BeadSpec+ shows its changes and the file for this computer"])),
+                (&[Interface], Proof::Tests(&["tests/ui/tools.ui.ts::a new version of BeadSpec+ is downloaded and installed only after two clicks"])),
                 (&[Windows, Wsl], Proof::Tests(&["src/tools/release.rs::each_system_gets_its_own_file_and_only_a_newer_version_is_an_update"])),
             ],
         ),

@@ -1167,6 +1167,95 @@ fn issues(rows: &Value) -> crate::bd::snapshot::IssueSnapshot {
 }
 
 #[tokio::test]
+async fn city_formula_sources_must_still_match_when_saved() {
+    let source = "formula = \"review\"\n";
+    let mut routes = running_city();
+    routes.extend([
+        (
+            "/v0/city/demo-city/formulas/review/source",
+            200,
+            serde_json::json!({"name":"review","source":source}).to_string(),
+        ),
+        (
+            "/v0/city/demo-city/formulas/review",
+            200,
+            r#"{"status":"saved"}"#.into(),
+        ),
+    ]);
+    let (machine, server) = live_machine(routes).await;
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let read = gas.read_formula_source(&city, "review").await.unwrap();
+    assert_eq!(read, source);
+    let next = format!("{read}description = \"New draft\"\n");
+    let conflict = gas
+        .save_formula(&city, "review", "stale", next.clone())
+        .await
+        .unwrap_err();
+    assert!(conflict.contains("changed"));
+    assert!(gas
+        .save_formula(&city, "missing", "", next.clone())
+        .await
+        .is_err());
+    assert!(server.changes.lock().unwrap().is_empty());
+    gas.save_formula(&city, "review", &read, next)
+        .await
+        .unwrap();
+    let changes = server.changes.lock().unwrap();
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0].0, "/v0/city/demo-city/formulas/review");
+}
+
+#[tokio::test]
+async fn formula_dispatch_checks_the_current_rig_before_attaching() {
+    let mut routes = running_city();
+    routes.extend([
+        (
+            "/v0/city/demo-city/formulas?scope_kind=rig&scope_ref=alpha",
+            200,
+            r#"{"items":[{"name":"review","var_defs":[{"name":"scope","required":true}]}]}"#.into(),
+        ),
+        (
+            "/v0/city/demo-city/sling",
+            200,
+            r#"{"status":"slung","mode":"attached","attached_bead_id":"al-1","formula":"review"}"#
+                .into(),
+        ),
+    ]);
+    let (machine, server) = live_machine(routes).await;
+    let (gas, city, project) = (machine.gas_city(), machine.city(), machine.path("alpha"));
+    let now = issues(&serde_json::json!([
+        {"id":"al-1","title":"One","status":"open","issue_type":"task","priority":2}
+    ]));
+    let mut formula = formulas::CityFormulaSelection {
+        name: "review".into(),
+        vars: Default::default(),
+    };
+    for valid in [false, true] {
+        if valid {
+            formula.vars.insert("scope".into(), "all".into());
+        }
+        let route = dispatch::IssueRoute {
+            project_path: &project,
+            city_path: &city,
+            target: "alpha/worker",
+            issue_id: "al-1",
+            formula: Some(&formula),
+        };
+        let result = gas.route_issue(route, &now, 0.0).await;
+        if valid {
+            assert_eq!(result.unwrap().outcome, SendOutcome::Sent);
+        } else {
+            assert!(result.unwrap_err().contains("scope"));
+            assert!(server.changes.lock().unwrap().is_empty());
+        }
+    }
+    let changes = server.changes.lock().unwrap();
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0].1["attached_bead_id"], "al-1");
+    assert_eq!(changes[0].1["vars"]["scope"], "all");
+}
+
+#[tokio::test]
 async fn issues_go_to_an_agent_of_their_own_project() {
     let (machine, server) = live_machine(receiving_city()).await;
     let (gas, city, project) = (machine.gas_city(), machine.city(), machine.path("alpha"));
@@ -1531,4 +1620,34 @@ async fn a_run_shows_its_steps_and_can_be_cancelled_once() {
     let cancel = CityChange::CancelRun { id: "al-9".into() };
     let refused = gas.change_city(&city, &cancel).await.unwrap_err();
     assert!(refused.contains("already terminal"), "{refused}");
+}
+
+#[tokio::test]
+async fn city_reports_are_scoped_and_changes_are_not_retried() {
+    let (machine,server)=live_machine(vec![
+        ("/health",200,api!("health.json")),
+        ("/v0/city/demo-city/waits",200,r#"{"waits":[{"id":"w1","state":"pending"}],"partial":true,"partial_errors":["one store offline"]}"#.into()),
+        ("/v0/city/demo-city/convoy/c1/add",200,"{}".into()),
+        ("/v0/city/demo-city/service/chat/restart",500,"{}".into()),
+    ]).await;
+    let gas = machine.gas_city();
+    let path = machine.city();
+    let report = gas.report(&path, CityReport::Waits, "").await.unwrap();
+    assert!(report.info.partial);
+    assert_eq!(report.rows.len(), 1);
+    assert!(gas.report(&path, CityReport::Providers, "").await.is_err());
+    assert!(gas
+        .operate(&path, CityOperation::CloseConvoy, "..", "")
+        .await
+        .is_err());
+    gas.operate(&path, CityOperation::AddItem, "c1", "issue-1")
+        .await
+        .unwrap();
+    assert!(gas
+        .operate(&path, CityOperation::RestartService, "chat", "")
+        .await
+        .is_err());
+    let changes = server.changes.lock().unwrap();
+    assert_eq!(changes.len(), 2);
+    assert_eq!(changes[0].1, serde_json::json!({"items":["issue-1"]}));
 }

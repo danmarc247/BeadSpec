@@ -163,3 +163,18 @@ fn an_agent_with_the_name_of_its_provider_is_still_offered() {
     assert_eq!(found[0].effort.as_deref(), Some("max"));
     assert!(found[0].unrestricted);
 }
+
+#[test]
+fn attaches_a_formula_to_the_existing_issue_instead_of_launching_a_new_one() {
+    let selected = CityFormulaSelection {
+        name: "review".into(),
+        vars: [("scope".into(), "changed".into())].into(),
+    };
+    assert_eq!(
+        sling_body("web/builder", "w-1", Some(&selected)),
+        json!({
+            "target":"web/builder","attached_bead_id":"w-1","no_convoy":true,
+            "formula":"review","vars":{"scope":"changed"}
+        })
+    );
+}

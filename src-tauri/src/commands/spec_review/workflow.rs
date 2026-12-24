@@ -11,6 +11,7 @@ use super::{blocking, check_change_name, store};
 use crate::bd::runner::{lacks_node, spawn_managed_with_limit, SpawnError};
 use crate::settings::AppSettings;
 use crate::ssh::SshWorkspace;
+use crate::wsl::WslWorkspace;
 
 /// One document of the change's workflow, as its schema defines it.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -121,6 +122,7 @@ pub(crate) fn find_openspec(configured: &str) -> Option<PathBuf> {
 enum OpenSpec {
     Local { program: PathBuf, dir: PathBuf },
     Remote(SshWorkspace),
+    Wsl(WslWorkspace),
 }
 
 impl OpenSpec {
@@ -142,7 +144,7 @@ impl OpenSpec {
 
     fn local(project_path: &str, settings: &Mutex<AppSettings>) -> Result<Self, String> {
         match Self::new(project_path, settings)? {
-            Self::Remote(_) => Err(LOCAL_ONLY.into()),
+            Self::Remote(_) | Self::Wsl(_) => Err(LOCAL_ONLY.into()),
             local => Ok(local),
         }
     }
@@ -164,6 +166,12 @@ impl OpenSpec {
                 SpawnError::Timeout { .. } => "OpenSpec did not answer within two minutes".into(),
                 SpawnError::Io(error) => format!("OpenSpec could not start: {error}"),
             })?,
+            Self::Wsl(wsl) => {
+                let command: Vec<&str> = std::iter::once("openspec")
+                    .chain(args.iter().copied())
+                    .collect();
+                wsl.run(&command).await?
+            }
             Self::Remote(remote) => {
                 let command: Vec<&str> = std::iter::once("openspec")
                     .chain(args.iter().copied())
@@ -594,6 +602,88 @@ pub async fn validate_specs(
     read_validation(&output)
 }
 
+// Accept only complete, read-only operations. In particular, "context" must
+// never receive --code-workspace or --force from the renderer.
+fn report_args(report: &str) -> Result<&'static [&'static str], String> {
+    Ok(match report {
+        "doctor" => &["doctor", "--json"],
+        "context" => &["context", "--json"],
+        "store list" => &["store", "list", "--json"],
+        "store doctor" => &["store", "doctor", "--json"],
+        "workset list" => &["workset", "list", "--json"],
+        "lifecycle actions" => &["lifecycle", "actions", "--json"],
+        "schema which --all" => &["schema", "which", "--all", "--json"],
+        "schema validate" => &["schema", "validate", "--json"],
+        "templates" => &["templates", "--json"],
+        "config list" => &["config", "list", "--json"],
+        "version" => &["version", "--json"],
+        "status --all" => &["status", "--all", "--json"],
+        "instructions create" => &["instructions", "create", "--json"],
+        _ => return Err("Unknown OpenSpec report".into()),
+    })
+}
+
+fn inspection_args(report: &str) -> Result<Vec<&str>, String> {
+    if let Some(request) = report.strip_prefix("artifact:") {
+        let (artifact, change) = request.split_once(':').ok_or("Missing change name")?;
+        check_change_name(change)?;
+        if artifact.len() > 128
+            || !artifact.starts_with(|c: char| c.is_ascii_alphanumeric())
+            || !artifact
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+        {
+            return Err("Invalid artifact ID".into());
+        }
+        return Ok(vec!["instructions", artifact, "--change", change, "--json"]);
+    }
+    Ok(report_args(report)?.to_vec())
+}
+
+/// Inspect the selected project's workflow without changing it.
+#[tauri::command]
+pub async fn inspect_open_spec(
+    project_path: String,
+    report: String,
+    settings: Settings<'_>,
+) -> Result<String, String> {
+    let args = inspection_args(&report)?;
+    // Workspace reports need the distro's own global settings and stores.
+    let cli = match WslWorkspace::parse(&project_path)? {
+        Some(wsl) => OpenSpec::Wsl(wsl),
+        None => OpenSpec::new(&project_path, &settings)?,
+    };
+    let mut output = cli.json(&args).await?;
+    if report == "config list" {
+        // Keep machine identifiers and unrelated global settings out of IPC.
+        if let Some(config) = output.as_object_mut() {
+            config.retain(|key, _| matches!(key.as_str(), "profile" | "workflows" | "delivery"));
+        }
+    }
+    Ok(output.to_string())
+}
+
+mod management;
+
+/// Preview a fixed local operation, or apply the matching confirmation.
+#[tauri::command]
+pub async fn manage_open_spec(
+    project_path: String,
+    operation: String,
+    value: String,
+    registry: tauri::State<'_, Arc<crate::db::pool::ProjectRegistry>>,
+    settings: Settings<'_>,
+) -> Result<String, String> {
+    if WslWorkspace::parse(&project_path)?.is_some() {
+        return Err("Manage OpenSpec inside your WSL distribution.".into());
+    }
+    let cli = OpenSpec::local(&project_path, &settings)?;
+    if !registry.is_open_without_beads(&project_path).await {
+        registry.get(&project_path).await?;
+    }
+    management::manage(&cli, &operation, &value).await
+}
+
 /// The workflows a new change can follow.
 #[tauri::command]
 pub async fn list_workflow_schemas(
@@ -694,6 +784,42 @@ pub async fn archive_change(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn report_arguments_are_fixed_and_read_only() {
+        assert_eq!(
+            inspection_args("artifact:test-plan:my-change").unwrap(),
+            [
+                "instructions",
+                "test-plan",
+                "--change",
+                "my-change",
+                "--json"
+            ]
+        );
+        for request in [
+            "artifact:--help:x",
+            "artifact:specs:../x",
+            "artifact:apply:--store",
+            "artifact:foo bar:x",
+        ] {
+            assert!(inspection_args(request).is_err());
+        }
+        assert_eq!(report_args("doctor").unwrap(), &["doctor", "--json"]);
+        assert_eq!(
+            report_args("schema which --all").unwrap(),
+            &["schema", "which", "--all", "--json"]
+        );
+        for request in [
+            "",
+            "context --code-workspace out",
+            "store remove keys",
+            "doctor; echo",
+            "--help",
+        ] {
+            assert!(report_args(request).is_err());
+        }
+    }
 
     /// Output recorded from OpenSpec 2.4.2.
     fn recorded(name: &str) -> Value {

@@ -58,6 +58,30 @@ impl Api {
             .map_err(|error| error.message)
     }
 
+    /// Reuse supervisor URL escaping, proxy and redirect policy. A stream
+    /// outlives the normal JSON timeout, but its headers must arrive promptly.
+    pub(super) async fn stream(&self, path: &[&str]) -> Result<reqwest::Response, String> {
+        let mut request = self.request(Method::GET, path, &[], None)?;
+        *request.timeout_mut() = Some(Duration::from_secs(610));
+        request.headers_mut().insert(
+            reqwest::header::ACCEPT,
+            reqwest::header::HeaderValue::from_static("text/event-stream"),
+        );
+        let response = tokio::time::timeout(TIMEOUT, self.client.execute(request))
+            .await
+            .map_err(|_| "The event stream took too long to open")?
+            .map_err(|_| "The event stream could not be opened")?;
+        let mime = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.split(';').next());
+        if !response.status().is_success() || mime != Some("text/event-stream") {
+            return Err("The supervisor does not support this event stream".into());
+        }
+        Ok(response)
+    }
+
     /// One change to a city. Never repeated on its own: after a timeout nobody knows whether
     /// it arrived, and the message says so.
     pub(crate) async fn post(
@@ -70,12 +94,42 @@ impl Api {
         self.change(Method::POST, city, path, query, body).await
     }
 
+    /// The formula endpoint accepts raw TOML and validates it before writing.
+    pub(super) async fn save_formula_source(
+        &self,
+        city: &str,
+        name: &str,
+        source: String,
+    ) -> Result<(), String> {
+        let path = ["v0", "city", city, "formulas", name];
+        let mut request = self.request(Method::PUT, &path, &[], None)?;
+        request.headers_mut().insert(
+            reqwest::header::CONTENT_TYPE,
+            reqwest::header::HeaderValue::from_static("application/toml"),
+        );
+        *request.body_mut() = Some(source.into());
+        let reply = self.send("formula", request).await.map_err(|error| {
+            if error.status.is_none() {
+                format!(
+                    "{}. Check the current formula before retrying.",
+                    error.message
+                )
+            } else {
+                error.message
+            }
+        })?;
+        if reply.get("status").and_then(Value::as_str) != Some("saved") {
+            return Err("The supervisor did not confirm the save. Check the current formula before retrying.".into());
+        }
+        Ok(())
+    }
+
     /// Changes a setting of the city itself.
     pub(crate) async fn patch(&self, city: &str, body: &Value) -> Result<Value, ApiError> {
         self.change(Method::PATCH, city, &[], &[], Some(body)).await
     }
 
-    async fn change(
+    pub(super) async fn change(
         &self,
         method: Method,
         city: &str,
@@ -270,6 +324,37 @@ mod tests {
             .unwrap();
         assert_eq!(read.url().query(), Some("limit=5"));
         assert!(!read.headers().contains_key("X-GC-Request"));
+    }
+
+    #[tokio::test]
+    async fn stream_escapes_the_session_and_rejects_non_sse_answers() {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+        let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = Url::parse(&format!("http://{}/", server.local_addr().unwrap())).unwrap();
+        let api = Api::new(client(), base);
+        let replies = tokio::spawn(async move {
+            for mime in ["application/json", "text/event-stream; charset=utf-8"] {
+                let (stream, _) = server.accept().await.unwrap();
+                let mut reader = BufReader::new(stream);
+                let mut line = String::new();
+                reader.read_line(&mut line).await.unwrap();
+                assert_eq!(line, "GET /v0/city/demo/session/a%2Fb/stream HTTP/1.1\r\n");
+                loop {
+                    line.clear();
+                    assert!(reader.read_line(&mut line).await.unwrap() > 0);
+                    if line == "\r\n" {
+                        break;
+                    }
+                }
+                let answer = format!("HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nConnection: close\r\n\r\ndata: {{}}\n\n");
+                reader.get_mut().write_all(answer.as_bytes()).await.unwrap();
+            }
+        });
+        let path = &["v0", "city", "demo", "session", "a/b", "stream"];
+        assert!(api.stream(path).await.is_err());
+        let response = api.stream(path).await.unwrap();
+        assert_eq!(response.text().await.unwrap(), "data: {}\n\n");
+        replies.await.unwrap();
     }
 
     #[test]

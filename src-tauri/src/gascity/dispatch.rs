@@ -3,6 +3,7 @@
 //! Every agent that takes one runs on the account of its owner and can cost money, so nothing
 //! here sends more than one named issue per call, and nothing is sent twice on its own.
 use super::api::ApiError;
+use super::formulas::CityFormulaSelection;
 use super::model::*;
 use super::read::{
     configured_agents, flag, is_built_in_agent, list, split_rig, status_agents, text, without_slot,
@@ -257,6 +258,28 @@ fn check_name(name: &str) -> Result<(), String> {
     Ok(())
 }
 
+pub(crate) struct IssueRoute<'a> {
+    pub project_path: &'a str,
+    pub city_path: &'a str,
+    pub target: &'a str,
+    pub issue_id: &'a str,
+    pub formula: Option<&'a CityFormulaSelection>,
+}
+
+fn sling_body(target: &str, issue_id: &str, formula: Option<&CityFormulaSelection>) -> Value {
+    // Gas City treats a formula without attached_bead_id as a standalone launch.
+    match formula {
+        Some(formula) => json!({
+            "target": target,
+            "attached_bead_id": issue_id,
+            "formula": formula.name,
+            "vars": formula.vars,
+            "no_convoy": true,
+        }),
+        None => json!({"target": target, "bead": issue_id, "no_convoy": true}),
+    }
+}
+
 impl GasCity {
     /// Opens a city together with the rig that a project is in it.
     async fn open_for_project(
@@ -354,6 +377,33 @@ impl GasCity {
         snapshot: &IssueSnapshot,
         now_ms: f64,
     ) -> Result<SendResult, String> {
+        self.route_issue(
+            IssueRoute {
+                project_path,
+                city_path,
+                target,
+                issue_id,
+                formula: None,
+            },
+            snapshot,
+            now_ms,
+        )
+        .await
+    }
+
+    pub(crate) async fn route_issue(
+        &self,
+        route: IssueRoute<'_>,
+        snapshot: &IssueSnapshot,
+        now_ms: f64,
+    ) -> Result<SendResult, String> {
+        let IssueRoute {
+            project_path,
+            city_path,
+            target,
+            issue_id,
+            formula,
+        } = route;
         check_name(target)?;
         check_name(issue_id)?;
         let checked = plan(snapshot, &[issue_id.to_owned()], now_ms);
@@ -374,9 +424,25 @@ impl GasCity {
             return Err(format!("{target} does not work on this project"));
         }
         let (api, name) = city.writable()?;
-        // The convoy exists already. Without this, gc would add one per issue.
-        let body = json!({ "target": target, "bead": issue_id, "no_convoy": true });
+        if let Some(selected) = formula {
+            let catalogue = city.formula_catalogue(rig.as_deref()).await?;
+            let current = catalogue
+                .formulas
+                .iter()
+                .find(|f| f.name == selected.name)
+                .ok_or("This formula is no longer available for this project")?;
+            current.validate(selected)?;
+        }
+        // The convoy exists already. Without no_convoy, gc would add one per issue.
+        let body = sling_body(target, issue_id, formula);
         let (outcome, message) = match api.post(name, &["sling"], &[], Some(&body)).await {
+            Ok(reply) if formula.is_some_and(|selected| {
+                reply["mode"] != "attached" || reply["attached_bead_id"] != issue_id
+                    || reply["formula"] != selected.name || reply["status"] != "slung"
+            }) => (
+                SendOutcome::Unsure,
+                Some("Gas City did not confirm the formula attachment. Check the issue before retrying.".into()),
+            ),
             Ok(_) => (SendOutcome::Sent, None),
             Err(ApiError {
                 status: Some(400..=499),

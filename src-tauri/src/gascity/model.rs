@@ -726,3 +726,65 @@ pub struct RunLook {
     pub run: RunRow,
     pub steps: Vec<RunStep>,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CityReport {
+    Health,
+    Harnesses,
+    Stranded,
+    Readiness,
+    Providers,
+    Services,
+    Maintenance,
+    Waits,
+    Loops,
+    History,
+    Thread,
+    Skills,
+    Mcp,
+    Trace,
+    Reliability,
+    Doctor,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CityOperation {
+    Maintain,
+    RestartService,
+    CreateAgent,
+    DeriveProvider,
+    RenameProvider,
+    RemoveProvider,
+    ChangeProvider,
+    DeleteAgent,
+    AddRig,
+    ChangeBranch,
+    RemoveRig,
+    ArchiveMail,
+    DeleteMail,
+    ApproveLoop,
+    IterateLoop,
+    StopLoop,
+    CloseConvoy,
+    AddItem,
+    RemoveItem,
+    NewSession,
+    RenameSession,
+    PermissionMode,
+    Pin,
+    Unpin,
+    Land,
+}
+
+#[derive(Debug, Serialize, Type)]
+pub struct CityReportRow {
+    pub cells: Vec<(String, String)>,
+}
+#[derive(Debug, Serialize, Type)]
+pub struct CityReportData {
+    pub info: SectionInfo,
+    pub rows: Vec<CityReportRow>,
+    pub truncated: bool,
+}

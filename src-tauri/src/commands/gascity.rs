@@ -378,3 +378,28 @@ pub async fn look_at_run(
 ) -> Result<RunLook, String> {
     gas.look_at_run(&city_path, &run_id).await
 }
+
+#[tauri::command]
+pub async fn read_city_report(
+    city_path: String,
+    report: CityReport,
+    subject: String,
+    gas: Gas<'_>,
+) -> Result<CityReportData, String> {
+    gas.report(&city_path, report, &subject).await
+}
+
+#[tauri::command]
+pub async fn run_city_operation(
+    city_path: String,
+    action: CityOperation,
+    id: String,
+    value: String,
+    registry: State<'_, Arc<ProjectRegistry>>,
+    gas: Gas<'_>,
+) -> Result<(), String> {
+    if action == CityOperation::AddRig {
+        registry.get(&id).await?;
+    }
+    gas.operate(&city_path, action, &id, &value).await
+}

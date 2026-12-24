@@ -88,7 +88,7 @@ const SPECS: &str = "openspec/specs";
 // ── Local files ───────────────────────────────────────────────────────────────
 
 /// Canonical path to `<project>/openspec`, provided it is a real folder inside the project.
-fn openspec_root(project: &Path) -> Option<PathBuf> {
+pub(super) fn openspec_root(project: &Path) -> Option<PathBuf> {
     let project_root = project.canonicalize().ok()?;
     let openspec = project.join("openspec");
     if !std::fs::symlink_metadata(&openspec)

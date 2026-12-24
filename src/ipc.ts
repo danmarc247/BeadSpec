@@ -81,10 +81,11 @@ export const commands: typeof generated = countRunning(noted, {
   changeIssues: ISSUE, undoIssueChange: ISSUE, createIssue: ISSUE, claimTask: ISSUE, runAction: ISSUE, undoAction: ISSUE,
   answerQuestion: ISSUE, closeQuestion: ISSUE, sendComment: ISSUE,
   startFormula: 'A formula is being started.',
-  runImport: PLAN, undoImport: PLAN, createChange: PLAN, archiveChange: PLAN, saveRequirement: PLAN, updateSpecReview: PLAN,
+  manageOpenSpec: PLAN, runImport: PLAN, undoImport: PLAN, createChange: PLAN, archiveChange: PLAN, saveRequirement: PLAN, updateSpecReview: PLAN,
   runBeadsSetup: 'Beads is being set up.', enableProjectJournal: 'Beads is being set up.',
   applyCodingAgentChange: 'The settings of a coding agent are being changed.',
   answerCitySession: CITY, replyToCityMail: CITY, sendCityMail: CITY, writeToSession: CITY, changeCity: CITY, powerCity: CITY,
+  pauseRemoteCity: CITY, changePackRegistry: CITY, changeCityBinding: CITY, sendCityFormula: CITY, saveCityFormula: CITY, runCityOperation: CITY,
   runCityOrder: CITY, sendIssueToCity: CITY, createCityConvoy: CITY, applyPackChange: CITY, undoPackChange: CITY, runChatAction: CITY,
   rufloMemoryStore: 'A Ruflo note is being saved.', rufloMemoryDelete: 'A Ruflo note is being deleted.',
 })

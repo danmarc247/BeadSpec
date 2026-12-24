@@ -71,6 +71,7 @@ const EVENTS: Array<Pick<CityEventRow, 'kind' | 'actor' | 'subject' | 'detail'> 
 type GasCityHandlers = Pick<CommandHandlers,
   | 'getGasCityContext' | 'listGasCities' | 'getCityOverview' | 'listCityAgents' | 'listCityRigs' | 'listCityConvoys'
   | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'
+  | 'listCityFormulas' | 'sendCityFormula' | 'readCityFormulaSource' | 'saveCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listPackRegistries' | 'changePackRegistry' | 'previewPackPublish' | 'listCityBindings' | 'changeCityBinding' | 'readCityReport' | 'runCityOperation'
   | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'
   | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'
   | 'runCityOrder' | 'lookAtRun'>
@@ -338,6 +339,45 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       }
     },
     getCityUsage: path => ({ info: info(path, 'files'), available: live, today: live ? spent(0.6) : null, last_24h: live ? spent(1) : null }),
+    listCityBindings: () => [],
+    changeCityBinding: () => fail('Conversation routing requires a running local city.'),
+    listPackRegistries: () => [],
+    changePackRegistry: () => fail('Registry changes require the installed Gas City CLI.'),
+    previewPackPublish: () => fail('Publishing previews require a local pack.'),
+    listRemoteCities: () => [],
+    readRemoteCity: () => fail('The sample has no remote contexts.'),
+    pauseRemoteCity: () => fail('The sample has no remote contexts.'),
+    watchCityStream: () => null,
+    listCityFormulas: path => ({
+      info: info(path, 'files'), total: 1,
+      formulas: [{ name: 'fix-and-review', description: 'Fix an issue and ask another agent to review it.',
+        variables: [{ name: 'reviewer', description: 'Agent to review the fix', required: false, default_value: 'reviewer', choices: [] }] }],
+    }),
+    readCityFormulaSource: () => fail('Formula editing requires a running local city.'),
+    saveCityFormula: () => fail('Formula editing requires a running local city.'),
+    sendCityFormula: (project, path, target, id) => handlers.sendIssueToCity(project, path, target, id),
+    readCityReport: (path, report) => {
+      const sample = {
+        harnesses: { name: 'claude', builtin: 'Yes' },
+        stranded: { stranded: '1' },
+        health: { city: 'port-city', status: 'ok' },
+        providers: { provider: 'claude', status: 'ready' },
+        readiness: { name: 'Workspace', status: 'ready' },
+        services: { service_name: 'dashboard', state: 'running' },
+        maintenance: { enabled: 'Yes', in_flight: 'No' },
+        waits: { session_name: 'harbor/coder-1', state: 'pending', dep_ids: 'harbor-t1a' },
+        loops: { title: 'Review the fix', state: 'active', iteration: '2', formula: 'fix-and-review' },
+        history: { created_at: minutesAgo(12), exit_code: '0' },
+        thread: { subject: 'Review the fix', from: 'harbor/coder-1' },
+        skills: { name: 'review', source: 'city' },
+        mcp: { name: 'beads', transport: 'stdio' },
+        reliability: { sessions: '12', crashed: '0' },
+        trace: { record_type: 'cycle', ts: minutesAgo(1) },
+        doctor: { name: 'Workspace', status: 'passed' },
+      }
+      return { info: info(path, 'files'), rows: [{ cells: Object.entries(sample[report]) }], truncated: false }
+    },
+    runCityOperation: () => fail('These controls require a running local city. The sample is read-only here.'),
     listCityRuns: path => {
       const run = { bead: bead('harbor-t1a'), formula: 'fix-and-review', status: runStatus, target: 'harbor/coder-1', started_at: minutesAgo(41), updated_at: minutesAgo(2), error: null }
       const runs = live ? [run] : []

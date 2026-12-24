@@ -1,6 +1,7 @@
-//! Reads city files and runs `gc`, on this machine or over SSH.
+//! Reads city files and runs `gc`, locally, in WSL or over SSH.
 use crate::bd::runner::{spawn_managed_with_limit, ManagedOutput};
 use crate::ssh::SshWorkspace;
+use crate::wsl::WslWorkspace;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -32,6 +33,7 @@ const HOME_SCRIPT: &str = r#"printf '%s\n' "${GC_HOME:-$HOME/.gc}""#;
 pub(crate) enum Host {
     Local(LocalTools),
     Ssh(SshWorkspace),
+    Wsl(WslWorkspace),
     /// Runs the remote scripts through a local shell.
     #[cfg(all(test, unix))]
     TestShell,
@@ -84,6 +86,10 @@ pub(crate) struct GcFailure {
 impl Host {
     /// Resolves an address from the UI to a host and a path on it.
     pub(crate) fn resolve(address: &str, tools: &LocalTools) -> Result<(Self, String), String> {
+        if let Some(wsl) = WslWorkspace::parse(address)? {
+            let path = wsl.linux_path.clone();
+            return Ok((Self::Wsl(wsl), path));
+        }
         match SshWorkspace::parse(address)? {
             Some(remote) => {
                 let path = remote.path.clone();
@@ -100,6 +106,10 @@ impl Host {
     /// The address BeadSpec+ uses to open a folder on this host as a project.
     pub(crate) fn address(&self, path: &str) -> String {
         match self {
+            Self::Wsl(wsl) => wsl
+                .with_path(path)
+                .unwrap_or_else(|_| wsl.clone())
+                .to_unc_path(),
             Self::Ssh(remote) => remote
                 .with_path(path)
                 .map_or_else(|_| path.to_owned(), |remote| remote.to_string()),
@@ -120,7 +130,7 @@ impl Host {
             .map(str::trim)
             .find(|line| line.starts_with('/'))
             .map(str::to_owned)
-            .ok_or_else(|| "The SSH host did not report a home folder".into())
+            .ok_or_else(|| "The remote environment did not report a home folder".into())
     }
 
     /// Contents of each file, or `None` where it cannot be read.
@@ -196,7 +206,7 @@ impl Host {
         if found.len() == paths.len() {
             Ok(found)
         } else {
-            Err("The SSH host returned an unexpected folder list".into())
+            Err("The remote environment returned an unexpected folder list".into())
         }
     }
 
@@ -205,6 +215,7 @@ impl Host {
         args.extend(arguments.iter().map(String::as_str));
         let output = match self {
             Self::Local(_) => return Err("Local files are read directly".into()),
+            Self::Wsl(wsl) => wsl.with_path("/")?.run(&args).await?,
             Self::Ssh(remote) => remote.with_path("/")?.run(&args).await?,
             #[cfg(all(test, unix))]
             Self::TestShell => spawn_managed_with_limit(
@@ -222,7 +233,7 @@ impl Host {
             Ok(output.stdout)
         } else {
             Err(format!(
-                "Could not read files on the SSH host: {}",
+                "Could not read files in the remote environment: {}",
                 String::from_utf8_lossy(&output.stderr).trim()
             ))
         }
@@ -319,6 +330,15 @@ impl Host {
                 .await
                 .map_err(|error| failure(error.to_string()))
             }
+            Self::Wsl(wsl) => {
+                let mut command = vec!["gc"];
+                command.extend(args);
+                wsl.with_path(city.unwrap_or("/"))
+                    .map_err(failure)?
+                    .run_with_options(&command, &NO_TRACKING, timeout, MAX_GC_OUTPUT)
+                    .await
+                    .map_err(failure)
+            }
             Self::Ssh(remote) => {
                 let mut full = vec!["env", "DO_NOT_TRACK=1", "GC_DISABLE_USAGE_METRICS=1", "gc"];
                 full.extend(args);
@@ -363,7 +383,7 @@ fn tail_of(path: &Path, bytes: u64) -> std::io::Result<Vec<u8>> {
 }
 
 fn parse_framed(bytes: &[u8], count: usize) -> Result<Vec<Option<String>>, String> {
-    let error = || "The SSH host returned an unexpected file list".to_string();
+    let error = || "The remote environment returned an unexpected file list".to_string();
     let mut rest = bytes;
     let mut files = Vec::with_capacity(count);
     while files.len() < count {
@@ -433,6 +453,19 @@ mod tests {
             exit_code: Some(code),
             truncated: false,
         }
+    }
+
+    #[test]
+    fn wsl_city_and_rigs_remain_in_the_selected_distribution() {
+        let (host, path) =
+            Host::resolve(r"\\wsl$\Ubuntu\home\dev\city", &LocalTools::default()).unwrap();
+        assert!(host.is_remote());
+        assert_eq!(path, "/home/dev/city");
+        assert_eq!(
+            host.address("/home/dev/rig"),
+            r"\\wsl.localhost\Ubuntu\home\dev\rig"
+        );
+        assert!(Host::resolve(r"\\wsl$\Ubuntu\..\city", &LocalTools::default()).is_err());
     }
 
     #[test]
