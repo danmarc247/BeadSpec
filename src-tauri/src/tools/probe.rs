@@ -526,7 +526,6 @@ impl ThisComputer {
         }
         let configured = match id {
             ToolId::Gitnexus => &self.binary_paths.gitnexus,
-            ToolId::Dolt => &self.binary_paths.dolt,
             ToolId::Ruflo => &self.binary_paths.ruflo,
             _ => "",
         }

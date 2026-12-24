@@ -85,7 +85,7 @@ Layout is persisted to `layout.json` via `workspacePersist.ts` and restored on b
 
 `src/stores/settingsStore.ts` uses `@tauri-apps/plugin-store` to persist settings to `settings.json` in the app config directory. Settings include:
 - `features.openspec` / `features.ruflo` — feature flag toggles
-- `binaryPaths.bd/openspec/ruflo/gitnexus` — path overrides (`dolt` is stored too, but not used)
+- `binaryPaths.bd/openspec/ruflo/gitnexus` — path overrides
 - `actor` — identity for Focus view
 - `quickCaptureShortcut` — global shortcut string
 - `density` / `zoom` — appearance

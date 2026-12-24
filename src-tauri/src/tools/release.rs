@@ -129,7 +129,7 @@ fn describe(
 
 /// Asks GitHub for the newest release, by the same rules as for the tools.
 pub async fn check_app(book: &VersionBook, check: LatestCheck) -> AppRelease {
-    let now = sqlx::types::chrono::Utc::now().timestamp_millis();
+    let now = chrono::Utc::now().timestamp_millis();
     let known = book.release();
     let fresh = known
         .as_ref()

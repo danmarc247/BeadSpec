@@ -230,12 +230,8 @@ impl VersionBook {
     }
 
     pub async fn look_up(&self, sources: HashSet<Source>, check: LatestCheck) -> Known {
-        self.look_up_at(
-            sources,
-            check,
-            sqlx::types::chrono::Utc::now().timestamp_millis(),
-        )
-        .await
+        self.look_up_at(sources, check, chrono::Utc::now().timestamp_millis())
+            .await
     }
 
     async fn look_up_at(&self, sources: HashSet<Source>, check: LatestCheck, now: i64) -> Known {
