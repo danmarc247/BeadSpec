@@ -16,7 +16,8 @@ import { RefreshButton } from './RefreshButton'
 import { LiveModeToggle } from './LiveModeToggle'
 import { onDemand } from '../onDemand'
 import { useViews } from './useViews'
-import { activeTabId, areTabsAlone, hasDocumentTab, isNarrowWidth, useWorkspaceStore } from '../../stores/workspace'
+import { activeTabId, areTabsAlone, hasDocumentTab, isMobileWidth, isNarrowWidth, useWorkspaceStore } from '../../stores/workspace'
+import { MobileNavBar } from './MobileNavBar'
 import { HiddenTabNote } from './useTabMenu'
 import { tabKey } from '../../lib/tabs'
 import type { TopLevelView } from './viewSelection'
@@ -75,13 +76,17 @@ export function AppLayout() {
 
   useEffect(() => {
     const obs = new ResizeObserver(entries => {
-      useWorkspaceStore.getState().setNarrow(isNarrowWidth(entries[0].contentRect.width))
+      const width = entries[0].contentRect.width
+      const store = useWorkspaceStore.getState()
+      store.setNarrow(isNarrowWidth(width))
+      if (width > 0) store.setMobile(isMobileWidth(width))
     })
     obs.observe(document.documentElement)
     return () => obs.disconnect()
   }, [])
 
   const hasBeads = useHasBeads()
+  const isMobile = useWorkspaceStore(s => s.isMobile)
   const project = useActiveProject()
   const hasDocuments = useWorkspaceStore(hasDocumentTab)
   const { activeView } = useViews()
@@ -110,6 +115,7 @@ export function AppLayout() {
         ) : (
           <WorkArea hasList={hasBeads} listWidth={listWidth} onResize={setListWidth} />
         )}
+        {isMobile && <MobileNavBar />}
       </div>
   )
 }
@@ -121,19 +127,20 @@ const TopBar = memo(function TopBar() {
   const capabilities = useProjectCapabilities()
   const hasBeads = useHasBeads()
   const isNarrow = useWorkspaceStore(s => s.isNarrow)
-  const showRigBadge = enableGasCity && (capabilities === null || capabilities.has_beads || capabilities.has_gas_city)
-  const showGitnexusBadge = enableGitCodeViews && (capabilities === null || capabilities.has_beads || capabilities.has_gitnexus || capabilities.has_git)
+  const isMobile = useWorkspaceStore(s => s.isMobile)
+  const showRigBadge = !isMobile && enableGasCity && (capabilities === null || capabilities.has_beads || capabilities.has_gas_city)
+  const showGitnexusBadge = !isMobile && enableGitCodeViews && (capabilities === null || capabilities.has_beads || capabilities.has_gitnexus || capabilities.has_git)
 
   return (
     <div className="flex-shrink-0 border-b border-(--color-border)/80 bg-(--color-bg)">
-      <div className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1.5 px-4 py-2">
+      <div className={cn('flex min-h-12 items-center gap-x-2 gap-y-1.5 py-2', isMobile ? 'flex-nowrap px-3' : 'flex-wrap px-4')}>
         {/* Brand + project */}
-        <div className="flex min-w-0 items-center gap-3 flex-shrink-0">
+        <div className="flex min-w-0 items-center gap-2.5 flex-shrink-0">
           <div className="flex items-center gap-2">
             <Logo className="size-6" />
-            <span className="text-sm font-semibold text-(--color-fg) tracking-tight">BeadSpec+</span>
+            {!isMobile && <span className="text-sm font-semibold text-(--color-fg) tracking-tight">BeadSpec+</span>}
           </div>
-          <div className="w-px h-5 bg-(--color-surface-hi)" />
+          {!isMobile && <div className="w-px h-5 bg-(--color-surface-hi)" />}
           <ProjectSwitcher />
           {showRigBadge && <RigBadge />}
         </div>
@@ -148,18 +155,20 @@ const TopBar = memo(function TopBar() {
         {/* Live mode + notifications + refresh + settings */}
         <div className="ml-auto flex flex-shrink-0 flex-wrap items-center gap-1 max-w-full">
           {showGitnexusBadge && <GitnexusBadge />}
-          <LiveModeToggle />
+          {!isMobile && <LiveModeToggle />}
           <div className="flex items-center">
             <NotificationBell />
-            <RefreshButton />
-            <HelpButton />
+            {!isMobile && <RefreshButton />}
+            {!isMobile && <HelpButton />}
             <SettingsButton />
           </div>
         </div>
       </div>
-      <div className="border-t border-(--color-border) px-4 py-1.5">
-        <ViewSwitcher />
-      </div>
+      {!isMobile && (
+        <div className="border-t border-(--color-border) px-4 py-1.5">
+          <ViewSwitcher />
+        </div>
+      )}
     </div>
   )
 })

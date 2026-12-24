@@ -29,7 +29,10 @@ export interface WorkspaceState {
   innerSubTab: Record<string, IssueTab> // key: `${paneId}:${taskId}`
   openspecExpanded: Record<string, boolean> // key: `${paneId}:${taskId}` → is expanded
   /** The window has no room for the issue list next to the tabs. */
+  /** Viewport is below SIDE_BY_SIDE: list and detail tabs take turns. */
   isNarrow: boolean
+  /** Viewport is below MOBILE_WIDTH (portrait phone): switches to mobile-native representations. */
+  isMobile: boolean
   /** What was asked for last. A narrow window shows only this part. */
   side: 'list' | 'tabs'
 }
@@ -68,6 +71,7 @@ export interface WorkspaceActions {
   // OpenSpec section expanded state (persists across tab switches within session)
   setOpenspecExpanded: (paneId: string, taskId: string, open: boolean) => void
   setNarrow: (isNarrow: boolean) => void
+  setMobile: (isMobile: boolean) => void
   showList: () => void
   // Reset all workspace state (called on project switch)
   resetAll: () => void
@@ -78,8 +82,11 @@ export interface WorkspaceActions {
 const RECENTLY_CLOSED_LIMIT = 20
 /** Below this width of the page, in pixels, the list and the tabs take turns. */
 const SIDE_BY_SIDE = 800
+/** Below this width, in pixels, views switch to portrait-native mobile representations. */
+const MOBILE_WIDTH = 640
 
 export const isNarrowWidth = (width: number) => width < SIDE_BY_SIDE
+export const isMobileWidth = (width: number) => width < MOBILE_WIDTH
 
 function makeLeaf(): LeafPane {
   return { kind: 'leaf', id: crypto.randomUUID(), tabs: [], pinned: {}, activeTabId: null }
@@ -96,6 +103,7 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
     innerSubTab: {},
     openspecExpanded: {},
     isNarrow: false,
+    isMobile: false,
     side: 'list',
 
     // ── Open ────────────────────────────────────────────────────────────────
@@ -488,6 +496,9 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
 
     setNarrow(isNarrow) {
       set((s) => (s.isNarrow === isNarrow ? s : { isNarrow }))
+    },
+    setMobile(isMobile) {
+      set((s) => (s.isMobile === isMobile ? s : { isMobile }))
     },
 
     showList() {

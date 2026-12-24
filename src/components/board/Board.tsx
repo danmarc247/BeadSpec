@@ -17,6 +17,7 @@ import type { RunMap } from '../../lib/workflowRuns'
 import { useBoard } from '../../stores/board'
 import { useSelectedIds, useSelection } from '../../stores/selection'
 import { activeTabId, useWorkspaceStore } from '../../stores/workspace'
+import { Button } from '../ui/Button'
 import { ActionMenu } from '../actions/ActionMenu'
 import { useCurrentIssue } from '../actions/uiState'
 import { useShortcut } from '../shortcuts/useShortcut'
@@ -289,6 +290,67 @@ export function Board({ tasks, by, filters, runs, isSearching, showsPanel, panel
     openMenu: (...args) => latest.current.openMenu(...args),
     toggleSelected: (...args) => latest.current.toggleSelected(...args),
   }))
+
+  const isMobile = useWorkspaceStore(state => state.isMobile)
+  const [mobileColumnKey, setMobileColumnKey] = useState<string | null>(null)
+  const mobileIndex = Math.max(0, columns.findIndex(col => col.key === mobileColumnKey))
+  const mobileColumn = columns[mobileIndex] ?? columns[0]
+
+  if (isMobile && mobileColumn) {
+    return (
+      <div data-mobile-board className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div
+          role="tablist"
+          aria-label="Board columns"
+          className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-(--color-border) px-3 py-2"
+        >
+          {columns.map((column, index) => {
+            const active = index === mobileIndex
+            return (
+              <Button
+                key={column.key}
+                role="tab"
+                aria-selected={active}
+                variant="ghost"
+                size="xs"
+                onClick={() => setMobileColumnKey(column.key)}
+                className={[
+                  'h-auto shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs',
+                  active
+                    ? 'border-(--color-accent-border) bg-(--color-accent-subtle) text-(--color-accent-text)'
+                    : 'border-(--color-border) bg-(--color-surface) text-(--color-fg-muted)',
+                ].join(' ')}
+              >
+                <span>{column.label}</span>
+                <span className="ml-1.5 text-2xs tabular-nums opacity-75">{cards[index]?.length ?? 0}</span>
+              </Button>
+            )
+          })}
+        </div>
+        <div className="min-h-0 flex-1 overflow-hidden px-3 py-2">
+          <Column
+            by={by}
+            column={mobileColumn}
+            cards={cards[mobileIndex] ?? []}
+            isFolded={false}
+            onFold={() => {}}
+            cardHeight={CARD_HEIGHT[density]}
+            activeId={showsPanel ? activeId : null}
+            focusedKey={focused?.at === mobileIndex ? focusedKey : null}
+            selectedIds={selectedIds}
+            movingIds={movingIds}
+            refusal={null}
+            unseen={unseen}
+            actions={actions}
+          />
+        </div>
+        <ActionMenu
+          open={menu !== null} onOpenChange={next => { if (!next) setMenu(null) }}
+          point={menu?.point} issues={menu?.issues ?? NO_TASKS} actionId={menu?.actionId}
+        />
+      </div>
+    )
+  }
 
   return (
     <DndContext
