@@ -3187,6 +3187,11 @@ export type Task_Deserialize = {
 	worker_provenance?: WorkerProvenance | null,
 	/**  True for records Beads and Gas City keep for themselves, not work items. */
 	is_system: boolean,
+	/**
+	 *  The workflow run this issue belongs to, as the id of the issue the run started with.
+	 *  That issue belongs to its own run. Needs the other issues, so it is only known in lists.
+	 */
+	run_id?: string | null,
 	created_at: string,
 	updated_at: string,
 };
@@ -3202,6 +3207,11 @@ export type Task = {
 	worker_provenance: WorkerProvenance | null,
 	/**  True for records Beads and Gas City keep for themselves, not work items. */
 	is_system: boolean,
+	/**
+	 *  The workflow run this issue belongs to, as the id of the issue the run started with.
+	 *  That issue belongs to its own run. Needs the other issues, so it is only known in lists.
+	 */
+	run_id: string | null,
 	created_at: string,
 	updated_at: string,
 };

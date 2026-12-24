@@ -218,7 +218,7 @@ describe('the notes of an issue', () => {
       ],
     }, { ruflo_memory_search: () => [] }))
     await click(find('button', 'trajectory'))
-    await click(find('button', /done$/))
+    await click(find('button', /ago\s*done$/))
     expect(find('button', /paused$/)).toBeTruthy()
     expect(text()).not.toContain('failed')
     expect(text()).toContain(`Text of issue:${issue.id},type:trajectory,outcome:done`)

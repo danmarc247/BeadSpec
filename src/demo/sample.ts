@@ -27,6 +27,7 @@ function toDemoTask(issue: SeedIssue): DemoTask & { comments: HistoryEntry[] } {
     dependencies: (issue.dependencies ?? []).filter(edge => edge.type === 'blocks').map(edge => edge.depends_on_id),
     dependents: [],
     parent: issue.dependencies?.find(edge => edge.type === 'parent-child')?.depends_on_id ?? null,
+    run: null,
     created_at: issue.created_at,
     updated_at: issue.updated_at,
     worker: WORKER_NOTE.exec(issue.notes ?? '')?.[1] ?? null,

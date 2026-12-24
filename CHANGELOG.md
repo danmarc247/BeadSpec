@@ -4,6 +4,9 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- The issue list shows each **workflow run** as one row with its progress. The row opens to show the steps, and a switch above the list shows every step separately
+
 ### Fixed
 - Issue IDs in the output of a check or a formula are links for every ID prefix, and the ID of a child issue opens the child instead of its parent. Words such as `UTF-8` are no longer links
 

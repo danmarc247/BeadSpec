@@ -100,6 +100,8 @@ describe('opening an issue', () => {
     expect(leaf().tabs.map(t => t.id)).toEqual([REPORT])
 
     await doubleClick(row(REPORT))
+    // The next row is a workflow run, which has no tab of its own to open.
+    await press({ key: 'j', code: 'KeyJ' })
     await press({ key: 'j', code: 'KeyJ' })
     await press({ key: 'Enter', code: 'Enter' })
     expect(leaf().tabs).toHaveLength(2)

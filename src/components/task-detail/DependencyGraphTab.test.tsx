@@ -11,7 +11,7 @@ const storage = { getItem: (key: string) => stored.get(key) ?? null, setItem: (k
 beforeEach(() => stored.clear())
 afterEach(cleanup)
 
-const demo = new DemoProject({ scenario: 'default', issues: 0, changes: 0, requirements: 0 })
+const demo = new DemoProject({ scenario: 'default', issues: 0, changes: 0, requirements: 0, runs: 0 })
 const FOCUS = 'harbor-9k2.2'
 
 async function show(id = FOCUS, summaries: (ids: string[]) => unknown = ids => demo.summaries(ids), width = 900) {

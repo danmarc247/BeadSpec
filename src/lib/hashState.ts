@@ -33,6 +33,7 @@ export interface AppHashState {
   trackerRow?: string // selected entry of the issue tracker view: `bead:<id>` or `issue:<key>`
   workspaceScope?: 'off'  // omit from hash when 'on' (default); include as 'off' when disabled
   systemItems?: 'on'      // omit from hash when hidden (default)
+  workflowSteps?: 'separate'  // omit from hash when each workflow run is one row (default)
 }
 
 export const DEFAULT_FILTERS: Record<string, string[] | string> = { status: ['open', 'in_progress'] }
@@ -53,6 +54,7 @@ export const NEW_PROJECT_STATE = {
   trackerRow: undefined,
   workspaceScope: undefined,
   systemItems: undefined,
+  workflowSteps: undefined,
 } satisfies Record<keyof AppHashState, unknown>
 
 export function isDefaultStatusFilter(filters: ActiveFilters): boolean {

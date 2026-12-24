@@ -1,6 +1,7 @@
 import type { ReadyIssue, Task } from '../bindings'
 import { applyFilters, hasActiveFilters, type ActiveFilters } from './filterParser'
 import { isDefaultStatusFilter } from './hashState'
+import { NO_RUNS, countInRuns, workflowRuns, type RunMap } from './workflowRuns'
 
 export interface TaskViewInput {
   /** Every issue of the project. */
@@ -14,6 +15,8 @@ export interface TaskViewInput {
   scopeLabels: string[]
   scopeOn: boolean
   showSystem: boolean
+  /** Show each workflow run as one row. Changes no count and no filter. */
+  foldRuns: boolean
 }
 
 export interface TaskView {
@@ -33,6 +36,10 @@ export interface TaskView {
   /** Matching issues that only the workspace scope keeps out. */
   hiddenByScope: number
   systemCount: number
+  /** The workflow runs to fold, by id. Empty when their steps are listed separately. */
+  runs: RunMap
+  /** The rows of `visible` that belong to a workflow run, and the number of these runs. */
+  inRuns: { issues: number; runs: number }
 }
 
 function hasAllLabels(task: Task, labels: string[]): boolean {
@@ -47,7 +54,7 @@ function isAssignedTo(task: Task, actor: string): boolean {
 
 /** Everything the list, the filter bar and the header show, from one set of rules. */
 export function buildTaskView(input: TaskViewInput): TaskView {
-  const { tasks, ready, actor, scopeLabels, scopeOn, showSystem } = input
+  const { tasks, ready, actor, scopeLabels, scopeOn, showSystem, foldRuns } = input
   const shown = (list: Task[]) => showSystem ? list : list.filter(t => !t.is_system)
 
   const projectTasks = shown(tasks)
@@ -62,6 +69,7 @@ export function buildTaskView(input: TaskViewInput): TaskView {
   const scopeApplied = scopeOn && scopeUsable
   const candidates = scopeApplied ? viewTasks.filter(t => hasAllLabels(t, scopeLabels)) : viewTasks
   const visible = applyFilters(candidates, filters)
+  const runs = workflowRuns(tasks)
 
   return {
     projectTasks,
@@ -73,6 +81,8 @@ export function buildTaskView(input: TaskViewInput): TaskView {
     scopeApplied,
     hiddenByScope: scopeApplied ? applyFilters(viewTasks, filters).length - visible.length : 0,
     systemCount: (ready ?? tasks).filter(t => t.is_system).length,
+    runs: foldRuns ? runs : NO_RUNS,
+    inRuns: countInRuns(visible, runs),
   }
 }
 

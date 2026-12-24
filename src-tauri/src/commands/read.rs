@@ -21,6 +21,9 @@ pub struct Task {
     pub worker_provenance: Option<WorkerProvenance>,
     /// True for records Beads and Gas City keep for themselves, not work items.
     pub is_system: bool,
+    /// The workflow run this issue belongs to, as the id of the issue the run started with.
+    /// That issue belongs to its own run. Needs the other issues, so it is only known in lists.
+    pub run_id: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -170,6 +173,7 @@ pub(crate) fn task_from_issue(value: &Value) -> Task {
         labels: issue_labels(value),
         worker_provenance: value["notes"].as_str().and_then(parse_worker_provenance),
         is_system: is_system_issue(value),
+        run_id: None,
         created_at: string_field(value, "created_at"),
         updated_at: string_field(value, "updated_at"),
     }
@@ -377,7 +381,19 @@ pub async fn list_ready_issues(
         Err(_) => return Err(not_connected(&project_path)),
     };
     let (ready, blocked) = source.ready_explained().await?;
-    Ok(ready_issues(&ready, &blocked))
+    let mut issues = ready_issues(&ready, &blocked);
+    let snapshot = source.snapshot().await?;
+    add_runs(&mut issues, &snapshot);
+    Ok(issues)
+}
+
+/// `bd ready` answers without the issues around each row, which decide about its run.
+fn add_runs(ready: &mut [ReadyIssue], snapshot: &IssueSnapshot) {
+    for ReadyIssue { task, .. } in ready {
+        task.run_id = snapshot
+            .get(&task.id)
+            .and_then(|row| row.task.run_id.clone());
+    }
 }
 
 #[tauri::command]
@@ -775,19 +791,18 @@ mod tests {
         let explain = fixture(include_str!(
             "../../tests/fixtures/beads/ready-explain.json"
         ));
+        let list = list.as_array().unwrap();
+        let snapshot = IssueSnapshot::from_values(list);
         let tasks: Vec<_> = list
-            .as_array()
-            .unwrap()
             .iter()
-            .map(task_from_issue)
+            .map(|issue| &snapshot.get(issue["id"].as_str().unwrap()).unwrap().task)
             .collect();
-        let expected = json!({
-            "tasks": tasks,
-            "ready": ready_issues(
-                explain["ready"].as_array().unwrap(),
-                explain["blocked"].as_array().unwrap(),
-            ),
-        });
+        let mut ready = ready_issues(
+            explain["ready"].as_array().unwrap(),
+            explain["blocked"].as_array().unwrap(),
+        );
+        add_runs(&mut ready, &snapshot);
+        let expected = json!({ "tasks": tasks, "ready": ready });
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../src/test/fixtures/harbor.json");
         if std::env::var_os("UPDATE_FIXTURES").is_some() {

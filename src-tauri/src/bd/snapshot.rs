@@ -35,6 +35,8 @@ pub struct IssueRow {
     pub task_ref: Option<String>,
     /// `metadata.openspec_change`, if set.
     pub openspec_change: Option<String>,
+    /// Set by Gas City on every step of a workflow, and here also on the issue it started with.
+    workflow_root: Option<String>,
     /// First non-empty line of `description`, used by OpenSpec task linking.
     pub description_first_line: Option<String>,
     /// The whole `description`, kept only for issues that wait for an answer.
@@ -112,6 +114,12 @@ impl IssueRow {
             .as_str()
             .filter(|s| !s.is_empty())
             .map(str::to_owned);
+        let workflow_root = if value["metadata"]["gc.kind"] == "workflow" {
+            value["id"].as_str()
+        } else {
+            value["metadata"]["gc.root_bead_id"].as_str()
+        }
+        .map(str::to_owned);
         let description_first_line = value["description"]
             .as_str()
             .and_then(|d| d.trim_start().lines().next())
@@ -167,6 +175,7 @@ impl IssueRow {
             external_ref,
             task_ref,
             openspec_change,
+            workflow_root,
             description_first_line,
             question,
             started_at,
@@ -188,6 +197,7 @@ impl IssueRow {
             && self.external_ref == other.external_ref
             && self.task_ref == other.task_ref
             && self.openspec_change == other.openspec_change
+            && self.workflow_root == other.workflow_root
             && self.description_first_line == other.description_first_line
             && self.question == other.question
             && self.started_at == other.started_at
@@ -298,6 +308,40 @@ fn next_revision() -> u32 {
     REVISION.fetch_add(1, Ordering::Relaxed) + 1
 }
 
+/// Deeper nesting only happens in damaged data, such as an issue inside itself.
+const MAX_DEPTH: usize = 64;
+
+/// Sets `run_id` of every row to the outermost workflow run around it.
+fn assign_runs(rows: &mut [Arc<IssueRow>], by_id: &HashMap<String, usize>) {
+    let find = |id: &str| by_id.get(id).copied();
+    // The issue that the run of this one started with, if this one says so itself.
+    let named = |rows: &[Arc<IssueRow>], at: usize| {
+        let row = &rows[at];
+        let root = match &row.workflow_root {
+            Some(id) => find(id)?,
+            None if row.task.task_type == "molecule" => at,
+            None => return None,
+        };
+        (!rows[root].is_deleted()).then_some(root)
+    };
+    for index in 0..rows.len() {
+        let (mut at, mut run) = (index, None);
+        for _ in 0..MAX_DEPTH {
+            if let Some(root) = named(rows, at) {
+                (at, run) = (root, Some(root));
+            }
+            match rows[at].parent.as_deref().and_then(find) {
+                Some(parent) => at = parent,
+                None => break,
+            }
+        }
+        let run = run.map(|root| rows[root].task.id.clone());
+        if rows[index].task.run_id != run {
+            Arc::make_mut(&mut rows[index]).task.run_id = run;
+        }
+    }
+}
+
 impl IssueSnapshot {
     pub(super) fn new(rows: impl IntoIterator<Item = IssueRow>) -> Self {
         Self::build(rows.into_iter().map(Arc::new).collect())
@@ -316,10 +360,13 @@ impl IssueSnapshot {
             (row.task.priority, Reverse(created), row.task.id.clone())
         });
         let mut by_id = HashMap::with_capacity(rows.len());
+        for (index, row) in rows.iter().enumerate() {
+            by_id.insert(row.task.id.clone(), index);
+        }
+        assign_runs(&mut rows, &by_id);
         let mut inbound: HashMap<String, Vec<(usize, String)>> = HashMap::new();
         let mut by_change: HashMap<String, Vec<usize>> = HashMap::new();
         for (index, row) in rows.iter().enumerate() {
-            by_id.insert(row.task.id.clone(), index);
             for link in &row.links {
                 let edges = inbound.entry(link.target.clone()).or_default();
                 edges.push((index, link.kind.clone()));

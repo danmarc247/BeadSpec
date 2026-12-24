@@ -13,11 +13,14 @@ import { loadChanges, loadTasks } from './sample'
 import type { DemoOptions } from './options'
 import { fail } from './ipc'
 import { DemoSpecs, LARGE_CHANGE } from './specs'
+import { sampleRuns } from './workflows'
 
 export interface DemoTask extends TaskDetail {
   /** Ruflo worker that filed the issue, if any. */
   worker: string | null
   parent: string | null
+  /** The issue that the workflow run around it started with. */
+  run: string | null
 }
 
 /** The in-memory project behind the demo. Writes change it, so later reads show them. */
@@ -37,7 +40,7 @@ export class DemoProject {
     return this._revision
   }
 
-  constructor({ scenario, issues, changes, requirements }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements'>) {
+  constructor({ scenario, issues, changes, requirements, runs }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements' | 'runs'>) {
     const documents = new Map<string, Record<string, string>>()
     if (scenario !== 'empty' && scenario !== 'gascity-only' && scenario !== 'beads-only') {
       for (const { info, files } of loadChanges(changes)) {
@@ -65,6 +68,7 @@ export class DemoProject {
       this.insert({ ...task, labels, ...(scenario === 'all-closed' && { status: 'closed' }) })
       if (comments.length > 0) this.comments.set(task.id, comments)
     }
+    for (const task of sampleRuns(runs)) this.insert(task)
     if (this.tasks.has(REPLIED.id)) this.comments.set(REPLIED.id, REPLIED.comments)
     for (const task of this.tasks.values()) {
       for (const id of task.dependencies) this.tasks.get(id)?.dependents.push(task.id)
@@ -147,7 +151,7 @@ export class DemoProject {
     const id = `harbor-n${++this.created}`
     this.insert({
       id, title, description, status: 'open', priority: priority ?? 2, task_type: type ?? 'task', assignee: null,
-      labels: [], dependencies: [], dependents: [], created_at: now, updated_at: now, worker: null, parent: null,
+      labels: [], dependencies: [], dependents: [], created_at: now, updated_at: now, worker: null, parent: null, run: null,
     })
     this._revision += 1
     return id
@@ -270,6 +274,7 @@ export const toTask = (task: DemoTask): Task => ({
     ? { worker: task.worker, notes_first_line: `Auto-filed by ruflo-${task.worker} worker on main` }
     : null,
   is_system: SYSTEM_TYPES.has(task.task_type),
+  run_id: task.run,
   created_at: task.created_at,
   updated_at: task.updated_at,
 })

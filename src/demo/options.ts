@@ -47,6 +47,8 @@ export interface DemoOptions extends Choices {
   actor: string
   /** Extra generated issues. */
   issues: number
+  /** Workflow runs with eight steps each. */
+  runs: number
   /** Extra generated OpenSpec changes. */
   changes: number
   /** Adds an OpenSpec change with this many requirements. */
@@ -103,6 +105,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     window: choice('window'),
     actor: params.get('actor') ?? 'me',
     issues: count('issues'),
+    runs: count('runs'),
     changes: count('changes'),
     requirements: count('requirements'),
     commits: count('commits'),

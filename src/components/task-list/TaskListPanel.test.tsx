@@ -8,6 +8,8 @@ afterEach(closeApp)
 const WORKSPACE = { branch: 'main', label_branch: 'branch:main', label_worktree: 'worktree:emb', label_repo: 'repo:emb' }
 const panel = () => document.querySelector<HTMLElement>('[aria-label="Issues"]')!
 const work = HARBOR.tasks.filter(t => !t.is_system)
+/** One row per issue. WorkflowRuns.test.tsx covers the rows of workflow runs. */
+const EACH = { workflowSteps: 'separate' }
 const hash = () => JSON.parse(decodeURIComponent(window.location.hash.slice(1)))
 
 describe('states', () => {
@@ -68,7 +70,7 @@ describe('states', () => {
   })
 
   it('offers to clear filters that match nothing', async () => {
-    await renderApp()
+    await renderApp({ hash: EACH })
     await type(document.querySelector<HTMLInputElement>('#filter-search')!, 'no such issue')
     expect(panel().textContent).toContain('No matching issues')
     await click(find('button', 'Clear filters', panel()))
@@ -78,7 +80,7 @@ describe('states', () => {
   it('says that everything is finished, and shows the closed issues on request', async () => {
     const tasks = HARBOR.tasks.map(t => ({ ...t, status: 'closed' }))
     for (const view of ['all', 'ready'] as const) {
-      await renderApp({ hash: { view, filters: { status: ['open', 'in_progress'] } }, handlers: { list_tasks: () => ({ tasks, total_count: tasks.length }), list_ready_issues: () => [] } })
+      await renderApp({ hash: { ...EACH, view, filters: { status: ['open', 'in_progress'] } }, handlers: { list_tasks: () => ({ tasks, total_count: tasks.length }), list_ready_issues: () => [] } })
       expect(panel().textContent).toContain('Everything is finished')
       expect(panel().textContent).not.toContain('No matching issues')
       await click(find('button', 'Show closed issues', panel()))
@@ -95,7 +97,7 @@ describe('states', () => {
 
 describe('the Ready view', () => {
   it('lists what Beads reports with a reason per row', async () => {
-    const app = await renderApp({ hash: { view: 'ready' } })
+    const app = await renderApp({ hash: { ...EACH, view: 'ready' } })
     expect(rowIds()).toEqual(HARBOR.ready.map(r => r.task.id))
     expect(panel().textContent).toContain('No blockers')
     expect(panel().textContent).toContain('Unblocked by:')
@@ -144,7 +146,7 @@ describe('counts and filters', () => {
   })
 
   it('shows system items only when switched on', async () => {
-    await renderApp({ hash: { filters: {} } })
+    await renderApp({ hash: { ...EACH, filters: {} } })
     expect(rowIds()).toHaveLength(12)
     const toggle = () => find('[role=switch]', 'Show system items (9)')
     expect(toggle().getAttribute('aria-checked')).toBe('false')
@@ -155,7 +157,7 @@ describe('counts and filters', () => {
   })
 
   it('says how many issues the workspace scope hides, and shows them all', async () => {
-    await renderApp({ hash: { filters: {} }, workspace: WORKSPACE })
+    await renderApp({ hash: { ...EACH, filters: {} }, workspace: WORKSPACE })
     expect(rowIds()).toEqual(['harbor-0ws'])
     expect(panel().textContent).toContain('11 issues hidden by Workspace scope')
     await click(find('button', 'Show all', panel()))
@@ -163,20 +165,20 @@ describe('counts and filters', () => {
   })
 
   it('does not scope a project whose issues have no such labels', async () => {
-    await renderApp({ hash: { filters: {} }, workspace: { ...WORKSPACE, label_worktree: 'worktree:x', label_repo: 'repo:x' } })
+    await renderApp({ hash: { ...EACH, filters: {} }, workspace: { ...WORKSPACE, label_worktree: 'worktree:x', label_repo: 'repo:x' } })
     expect(rowIds()).toHaveLength(12)
     expect(text()).not.toContain('Workspace scope')
   })
 
   it('lists an issue once per label group it is in, with no issue lost', async () => {
     const twice = { ...HARBOR.tasks[0], labels: ['area:dock', 'area:tide'] }
-    await renderApp({ hash: { filters: {}, groupBy: 'label:area' }, tasks: [twice, ...work.slice(1)] })
+    await renderApp({ hash: { ...EACH, filters: {}, groupBy: 'label:area' }, tasks: [twice, ...work.slice(1)] })
     expect(rowIds()).toHaveLength(13)
     expect(rowIds().filter(id => id === twice.id)).toHaveLength(2)
   })
 
   it('brings the grouping back at start, and not after it was cleared', async () => {
-    const app = await renderApp({ stored: { groupBy: 'field:priority' }, hash: { filters: { search: 'no such issue' } } })
+    const app = await renderApp({ stored: { groupBy: 'field:priority' }, hash: { ...EACH, filters: { search: 'no such issue' } } })
     expect(hash().groupBy).toBe('field:priority')
     await click(find('button', 'Clear', panel()))
     expect(rowIds()).toHaveLength(12)

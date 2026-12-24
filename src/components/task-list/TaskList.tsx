@@ -12,9 +12,12 @@ import { ActionMenu } from '../actions/ActionMenu'
 import { useCurrentIssue } from '../actions/uiState'
 import { useShortcut } from '../shortcuts/useShortcut'
 import { TaskListItem } from './TaskListItem'
+import { RunRow } from './RunRow'
+import { SelectBox } from './SelectBox'
 import { StatusPill } from '../ui/StatusPill'
 import { useGroupConfig } from '../../hooks/useGroupConfig'
 import { groupTasks, type GroupedSection } from '../../lib/filterParser'
+import { foldRuns, type RunMap, type WorkflowRun } from '../../lib/workflowRuns'
 import { CORE_STATUSES } from '../../lib/status'
 import type { ReadyNote } from '../../lib/taskView'
 import { TaskLinkChip } from '../common/TaskLinkChip'
@@ -44,16 +47,23 @@ type SortDir = 'asc' | 'desc'
 
 export type VirtualListItem =
   | { type: 'header'; sectionKey: string; label: string; count: number; collapsed: boolean }
-  | { type: 'task'; sectionKey: string; task: Task; flatIndex: number }
+  | { type: 'run'; sectionKey: string; run: WorkflowRun; tasks: Task[]; isOpen: boolean; flatIndex: number }
+  | { type: 'task'; sectionKey: string; task: Task; isStep: boolean; flatIndex: number }
 
 /** An issue with several labels can be in several sections, so its id alone is not unique. */
 function rowKey(item: VirtualListItem): string {
-  return item.type === 'header' ? `header:${item.sectionKey}` : `task:${item.sectionKey}:${item.task.id}`
+  if (item.type === 'header') return `header:${item.sectionKey}`
+  return item.type === 'run' ? runKey(item.sectionKey, item.run.id) : `task:${item.sectionKey}:${item.task.id}`
 }
+
+/** A run has a row in every section that has one of its issues, and each opens on its own. */
+const runKey = (sectionKey: string, runId: string) => `run:${sectionKey}:${runId}`
 
 export function buildVirtualItems(
   sections: GroupedSection[],
   collapsed: Set<string>,
+  runs: RunMap,
+  isRunOpen: (key: string) => boolean,
 ): VirtualListItem[] {
   const items: VirtualListItem[] = []
   let flatIdx = 0
@@ -70,8 +80,12 @@ export function buildVirtualItems(
       })
     }
     if (!collapsed.has(section.key)) {
-      for (const task of section.tasks) {
-        items.push({ type: 'task', sectionKey: section.key, task, flatIndex: flatIdx++ })
+      const push = (task: Task, isStep: boolean) => items.push({ type: 'task', sectionKey: section.key, task, isStep, flatIndex: flatIdx++ })
+      for (const row of foldRuns(section.tasks, runs)) {
+        if ('task' in row) { push(row.task, false); continue }
+        const isOpen = isRunOpen(runKey(section.key, row.run.id))
+        items.push({ type: 'run', sectionKey: section.key, ...row, isOpen, flatIndex: flatIdx++ })
+        if (isOpen) for (const task of row.tasks) push(task, true)
       }
     }
   }
@@ -215,11 +229,12 @@ function QuickStatusMenu({ onPick, onClose }: { onPick: (status: string) => void
 // ─── One issue ───────────────────────────────────────────────────────────────
 
 interface RowActions {
-  click: (task: Task, flatIndex: number, event: React.MouseEvent) => void
+  click: (flatIndex: number, event: React.MouseEvent) => void
   pin: (task: Task) => void
   highlight: (row: { key: string; index: number }) => void
-  openMenu: (task: Task, point: { x: number; y: number }) => void
-  toggleSelected: (taskId: string, key: string) => void
+  openMenu: (taskId: string, point: { x: number; y: number }) => void
+  toggleSelected: (issues: readonly Task[], key: string) => void
+  toggleRun: (key: string) => void
   changeStatus: (task: Task, status: string) => void
   closeStatusMenu: () => void
 }
@@ -229,6 +244,8 @@ interface TaskRowProps {
   itemKey: string
   flatIndex: number
   height: number
+  /** Under the row of its workflow run. */
+  isStep: boolean
   note?: ReadyNote
   isActive: boolean
   isFocused: boolean
@@ -237,17 +254,22 @@ interface TaskRowProps {
   actions: RowActions
 }
 
-const TaskRow = memo(function TaskRow({ task, itemKey, flatIndex, height, note, isActive, isFocused, isSelected, hasStatusMenu, actions }: TaskRowProps) {
+/** Where the menu of a row opens. */
+function menuPoint(event: React.MouseEvent) {
+  event.preventDefault()
+  // The menu key of a keyboard reports no useful place.
+  const { left, bottom } = event.currentTarget.getBoundingClientRect()
+  return event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : { x: left + 24, y: bottom }
+}
+
+const TaskRow = memo(function TaskRow({ task, itemKey, flatIndex, height, isStep, note, isActive, isFocused, isSelected, hasStatusMenu, actions }: TaskRowProps) {
   const highlight = () => actions.highlight({ key: itemKey, index: flatIndex })
   return (
     <div
-      className="group relative w-full border-b border-(--color-border)/40"
+      className={`group relative border-b border-(--color-border)/40 ${isStep ? 'ml-5 border-l border-l-(--color-border-strong)' : ''}`}
       onContextMenu={event => {
-        event.preventDefault()
         highlight()
-        // The menu key of a keyboard reports no useful place.
-        const { left, bottom } = event.currentTarget.getBoundingClientRect()
-        actions.openMenu(task, event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : { x: left + 24, y: bottom })
+        actions.openMenu(task.id, menuPoint(event))
       }}
     >
       <div style={{ height }}>
@@ -259,11 +281,11 @@ const TaskRow = memo(function TaskRow({ task, itemKey, flatIndex, height, note, 
           isActive={isActive}
           isFocused={isFocused}
           isSelected={isSelected}
-          onClick={event => actions.click(task, flatIndex, event)}
+          onClick={event => actions.click(flatIndex, event)}
           onDoubleClick={() => actions.pin(task)}
           onFocus={highlight}
         />
-        <SelectBox task={task} checked={isSelected} onToggle={() => actions.toggleSelected(task.id, itemKey)} />
+        <SelectBox label={`Select ${task.id}`} checked={isSelected} onToggle={() => actions.toggleSelected([task], itemKey)} />
       </div>
 
       {note && <ReadyNoteRow taskId={task.id} note={note} />}
@@ -279,11 +301,15 @@ const TaskRow = memo(function TaskRow({ task, itemKey, flatIndex, height, note, 
 
 interface TaskListProps {
   tasks: Task[]
+  /** Workflow runs to show as one row each. */
+  runs: RunMap
+  /** Runs are open while the user searches, so that every match can be seen. */
+  isSearching: boolean
   /** Why each issue is ready, by id; only in the Ready view. */
   readyNotes?: ReadonlyMap<string, ReadyNote>
 }
 
-export function TaskList({ tasks, readyNotes }: TaskListProps) {
+export function TaskList({ tasks, runs, isSearching, readyNotes }: TaskListProps) {
   const hasNotes = readyNotes !== undefined
   const { openTask } = useOpenTask()
   const activeTaskId = useWorkspaceStore(activeTabId)
@@ -304,6 +330,8 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
 
   // Collapse state: Set of collapsed section keys (local, not persisted to URL)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  /** Runs that were opened, and those that were closed during a search. */
+  const [toggledRuns, setToggledRuns] = useState<ReadonlySet<string>>(new Set())
   const parentRef = useRef<HTMLDivElement>(null)
 
   // ── Sort ─────────────────────────────────────────────────────────────────────
@@ -326,15 +354,34 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
   // Apply sort within each section independently (sections already have tasks from sorted array
   // so they're already sorted — groupTasks preserves input order)
   const virtualItems = useMemo(
-    () => buildVirtualItems(sections, collapsed),
-    [sections, collapsed],
+    () => buildVirtualItems(sections, collapsed, runs, key => toggledRuns.has(toggleKey(key, isSearching)) !== isSearching),
+    [sections, collapsed, runs, toggledRuns, isSearching],
   )
 
-  // Tasks in expanded sections, with their row; index = flatIndex (used for keyboard navigation)
-  const visibleTasks = useMemo(
-    () => virtualItems.flatMap((item, row) => item.type === 'task' ? [{ task: item.task, row, key: rowKey(item) }] : []),
+  // Issues and runs in expanded sections, with their row; index = flatIndex (used for keyboard navigation).
+  // A closed run stands for its issues. An open one stands for none: they have rows of their own.
+  const visibleRows = useMemo(
+    () => virtualItems.flatMap((item, row): VisibleRow[] => {
+      if (item.type === 'header') return []
+      const key = rowKey(item)
+      return item.type === 'task'
+        ? [{ row, key, id: item.task.id, task: item.task, issues: [item.task] }]
+        : [{ row, key, id: item.run.id, issues: item.isOpen ? NO_TASKS : item.tasks }]
+    }),
     [virtualItems],
   )
+
+  const toggleRun = (key: string) => setToggledRuns(previous => {
+    const next = new Set(previous)
+    const entry = toggleKey(key, isSearching)
+    if (!next.delete(entry)) next.add(entry)
+    return next
+  })
+
+  const rowIssues = (row: number): readonly Task[] => {
+    const item = virtualItems[row]
+    return item.type === 'header' ? NO_TASKS : item.type === 'run' ? item.tasks : [item.task]
+  }
 
   // ── Collapse toggle ───────────────────────────────────────────────────────────
   const toggleCollapse = useCallback((key: string) => {
@@ -377,7 +424,7 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
   useEffect(() => { rowVirtualizer.measure() }, [density, hasNotes]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Keyboard navigation (skips headers) ──────────────────────────────────────
-  const quickStatusRow = visibleTasks.find(v => v.key === quickStatusKey)?.row
+  const quickStatusRow = visibleRows.find(v => v.key === quickStatusKey)?.row
 
   const closeQuickStatus = () => {
     setQuickStatusKey(null)
@@ -387,29 +434,32 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
 
   // When the highlighted issue leaves the list, the one that took its place is next.
   const focusedFlatIdx = useMemo(() => {
-    if (tabsAlone && visibleTasks[focusedRow?.index ?? -1]?.task.id !== activeTaskId) {
-      const index = visibleTasks.findIndex(v => v.task.id === activeTaskId)
+    if (tabsAlone && visibleRows[focusedRow?.index ?? -1]?.id !== activeTaskId) {
+      // A step of a closed run has no row of its own. The run stands for it.
+      const index = visibleRows.findIndex(v => v.id === activeTaskId || v.issues.some(({ id }) => id === activeTaskId))
       return index === -1 ? null : index
     }
-    if (focusedRow === null || visibleTasks.length === 0) return null
-    const index = visibleTasks.findIndex(v => v.key === focusedRow.key)
-    return index === -1 ? Math.min(focusedRow.index, visibleTasks.length - 1) : index
-  }, [focusedRow, visibleTasks, tabsAlone, activeTaskId])
+    if (focusedRow === null || visibleRows.length === 0) return null
+    const index = visibleRows.findIndex(v => v.key === focusedRow.key)
+    return index === -1 ? Math.min(focusedRow.index, visibleRows.length - 1) : index
+  }, [focusedRow, visibleRows, tabsAlone, activeTaskId])
 
   const moveFocus = (step: 1 | -1, preview: boolean) => {
-    if (visibleTasks.length === 0 || (tabsAlone && focusedFlatIdx === null)) return
+    if (visibleRows.length === 0 || (tabsAlone && focusedFlatIdx === null)) return
     const next = focusedFlatIdx === null
       ? 0
-      : Math.max(0, Math.min(focusedFlatIdx + step, visibleTasks.length - 1))
+      : Math.max(0, Math.min(focusedFlatIdx + step, visibleRows.length - 1))
     setQuickStatusKey(null)
-    highlight({ key: visibleTasks[next].key, index: next })
-    rowVirtualizer.scrollToIndex(visibleTasks[next].row)
+    highlight({ key: visibleRows[next].key, index: next })
+    rowVirtualizer.scrollToIndex(visibleRows[next].row)
     // A narrow window has no place for a preview next to the list, and next to an open issue no highlight to see.
-    if (tabsAlone || (preview && !useWorkspaceStore.getState().isNarrow)) openTask(visibleTasks[next].task.id)
+    if (tabsAlone || (preview && !useWorkspaceStore.getState().isNarrow)) openTask(visibleRows[next].id)
   }
 
-  const focused = focusedFlatIdx === null ? undefined : visibleTasks[focusedFlatIdx]
-  const focusedId = focused?.task.id
+  const focused = focusedFlatIdx === null ? undefined : visibleRows[focusedFlatIdx]
+  const focusedTask = focused?.task
+  // Next to an open issue that a closed run stands for, the keys are about the issue.
+  const focusedId = tabsAlone && focused ? activeTaskId ?? focused.id : focused?.id
 
   // The way back leads to the row of the open issue, also when a link or the palette opened it.
   const openRow = tabsAlone && focused && focused.key !== focusedRow?.key ? focused : null
@@ -425,44 +475,51 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
 
   const highlight = (row: { key: string; index: number }) => {
     setFocusedRow(row)
-    useCurrentIssue.setState({ project, id: visibleTasks[row.index].task.id, from: 'list' })
+    useCurrentIssue.setState({ project, id: visibleRows[row.index].id, from: 'list' })
   }
 
   // ── Selection and the menu of a row ──────────────────────────────────────────
   const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false)
   const [menu, setMenu] = useState<{ issues: Task[]; point: { x: number; y: number } } | null>(null)
 
-  const toggleSelected = (taskId: string, key: string) => {
+  /** Ticks all of them, or clears them when all are ticked. */
+  const toggleSelected = (issues: readonly Task[], key: string) => {
     if (!project) return
-    useSelection.getState().toggle(project, taskId)
+    const ids = issues.map(({ id }) => id)
+    if (ids.every(id => selectedIds.has(id))) useSelection.getState().drop(project, ids)
+    else useSelection.getState().select(project, [...selectedIds, ...ids])
     setLastClickedKey(key)
   }
 
   /** A row that is ticked stands for all ticked ones. */
-  const openMenu = (task: Task, point: { x: number; y: number }) => setMenu({
+  const openMenu = (taskId: string, point: { x: number; y: number }) => setMenu({
     point,
-    issues: selectedIds.has(task.id) ? allTasks.filter(({ id }) => selectedIds.has(id)) : [task],
+    issues: allTasks.filter(({ id }) => selectedIds.has(taskId) ? selectedIds.has(id) : id === taskId),
   })
 
   const openMenuAtFocus = () => {
-    const task = focused?.task ?? allTasks.find(({ id }) => tabsAlone ? id === activeTaskId : selectedIds.has(id))
-    if (!task) return
+    const id = tabsAlone ? activeTaskId : focused?.id ?? allTasks.find(task => selectedIds.has(task.id))?.id
+    if (!id) return
     const row = parentRef.current?.querySelector(`[data-index="${focused?.row}"]`) ?? parentRef.current
     const { left, top, height } = row!.getBoundingClientRect()
     const point = { x: left + 24, y: top + Math.min(height, 48) }
     // Issues that are ticked in the hidden list are not meant.
-    if (tabsAlone) setMenu({ point, issues: [task] })
-    else openMenu(task, point)
+    if (tabsAlone) setMenu({ point, issues: allTasks.filter(task => task.id === id) })
+    else openMenu(id, point)
   }
 
   useShortcut('focusNext', () => moveFocus(1, false))
   useShortcut('focusPrevious', () => moveFocus(-1, false))
   useShortcut('previewNext', () => moveFocus(1, true))
   useShortcut('previewPrevious', () => moveFocus(-1, true))
-  useShortcut('pinFocused', () => { if (focused) openTask(focused.task.id, { pin: true }) }, focused !== undefined)
-  useShortcut('quickStatus', () => setQuickStatusKey(focused?.key ?? null), focused !== undefined && !tabsAlone)
+  useShortcut('pinFocused', () => {
+    if (tabsAlone && focusedId) openTask(focusedId, { pin: true })
+    else if (focusedTask) openTask(focusedTask.id, { pin: true })
+    else if (focused) toggleRun(focused.key)
+  }, focused !== undefined)
+  useShortcut('quickStatus', () => setQuickStatusKey(focused?.key ?? null), focusedTask !== undefined && !tabsAlone)
   useShortcut('dismiss', closeQuickStatus, quickStatusRow !== undefined)
-  useShortcut('toggleSelected', () => { if (focused) toggleSelected(focused.task.id, focused.key) }, focused !== undefined && !tabsAlone)
+  useShortcut('toggleSelected', () => { if (focused) toggleSelected(rowIssues(focused.row), focused.key) }, focused !== undefined && !tabsAlone)
   useShortcut('selectAll', () => { if (project) useSelection.getState().select(project, tasks.map(task => task.id)) }, hasKeyboardFocus && !tabsAlone)
   useShortcut('issueMenu', openMenuAtFocus, focused !== undefined || selectedIds.size > 0 || tabsAlone)
 
@@ -478,19 +535,19 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
   }
 
   // ── Row click: uses flatIndex for shift-click (task 4.6) ──────────────────────
-  const handleRowClick = (task: Task, flatIndex: number, e: React.MouseEvent) => {
-    const anchor = visibleTasks.findIndex(v => v.key === lastClickedKey)
+  const handleRowClick = (flatIndex: number, e: React.MouseEvent) => {
+    const { id, key, row, task } = visibleRows[flatIndex]
+    const anchor = visibleRows.findIndex(v => v.key === lastClickedKey)
     if (project && (e.ctrlKey || e.metaKey)) {
-      useSelection.getState().toggle(project, task.id)
-      setLastClickedKey(visibleTasks[flatIndex].key)
+      toggleSelected(rowIssues(row), key)
     } else if (project && e.shiftKey && anchor !== -1) {
       const lo = Math.min(flatIndex, anchor)
       const hi = Math.max(flatIndex, anchor)
-      const rangeIds = visibleTasks.slice(lo, hi + 1).map(v => v.task.id)
+      const rangeIds = visibleRows.slice(lo, hi + 1).flatMap(v => v.issues.map(issue => issue.id))
       useSelection.getState().select(project, [...selectedIds, ...rangeIds])
     } else {
-      openTask(task.id)
-      const { key } = visibleTasks[flatIndex]
+      if (task) openTask(id)
+      else toggleRun(key)
       setLastClickedKey(key)
       highlight({ key, index: flatIndex })
     }
@@ -504,6 +561,7 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
       highlight,
       openMenu,
       toggleSelected,
+      toggleRun,
       changeStatus,
       closeStatusMenu: closeQuickStatus,
     }
@@ -515,6 +573,7 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
     highlight: (...args) => latestActions.current.highlight(...args),
     openMenu: (...args) => latestActions.current.openMenu(...args),
     toggleSelected: (...args) => latestActions.current.toggleSelected(...args),
+    toggleRun: (...args) => latestActions.current.toggleRun(...args),
     changeStatus: (...args) => latestActions.current.changeStatus(...args),
     closeStatusMenu: () => latestActions.current.closeStatusMenu(),
   }))
@@ -619,12 +678,31 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
                     collapsed={item.collapsed}
                     onToggle={() => toggleCollapse(item.sectionKey)}
                   />
+                ) : item.type === 'run' ? (
+                  <RunRow
+                    run={item.run}
+                    issues={item.tasks}
+                    isOpen={item.isOpen}
+                    height={DENSITY_ROW_HEIGHT[density] - ROW_BORDER}
+                    isFocused={focusedFlatIdx === item.flatIndex}
+                    hasActive={activeTaskId === item.run.id || (!item.isOpen && item.tasks.some(({ id }) => id === activeTaskId))}
+                    selected={item.tasks.reduce((count, { id }) => count + Number(selectedIds.has(id)), 0)}
+                    onClick={event => rowActions.click(item.flatIndex, event)}
+                    onFocus={() => rowActions.highlight({ key: rowKey(item), index: item.flatIndex })}
+                    onToggleSelected={() => rowActions.toggleSelected(item.tasks, rowKey(item))}
+                    onOpen={() => openTask(item.run.id)}
+                    onContextMenu={event => {
+                      rowActions.highlight({ key: rowKey(item), index: item.flatIndex })
+                      rowActions.openMenu(item.run.id, menuPoint(event))
+                    }}
+                  />
                 ) : (
                   <TaskRow
                     task={item.task}
                     itemKey={rowKey(item)}
                     flatIndex={item.flatIndex}
                     height={DENSITY_ROW_HEIGHT[density] - ROW_BORDER}
+                    isStep={item.isStep}
                     note={readyNotes?.get(item.task.id)}
                     isActive={activeTaskId === item.task.id}
                     isFocused={focusedFlatIdx === item.flatIndex}
@@ -645,16 +723,16 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
 
 const NO_TASKS: Task[] = []
 
-function SelectBox({ task, checked, onToggle }: { task: Task; checked: boolean; onToggle: () => void }) {
-  return (
-    <input
-      type="checkbox"
-      aria-label={`Select ${task.id}`}
-      checked={checked}
-      onChange={onToggle}
-      // The row and the X key reach it; a second tab stop per row would double the way through the list.
-      tabIndex={-1}
-      className="absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 cursor-pointer"
-    />
-  )
+interface VisibleRow {
+  row: number
+  key: string
+  /** The issue that the row opens. For a workflow run, the one it started with. */
+  id: string
+  /** Missing on the row of a workflow run. */
+  task?: Task
+  /** What a selection across this row takes in. */
+  issues: Task[]
 }
+
+/** Opening a run while searching says nothing about the list without the search. */
+const toggleKey = (key: string, isSearching: boolean) => `${isSearching ? 'search' : 'list'}:${key}`

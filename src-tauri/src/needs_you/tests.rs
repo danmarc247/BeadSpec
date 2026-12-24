@@ -326,3 +326,36 @@ fn a_large_project_is_sorted_out_in_time() {
     assert_eq!(found.waiting_total, 5_000);
     assert!(started.elapsed().as_secs() < 5);
 }
+
+#[test]
+fn the_steps_of_a_workflow_run_count_like_other_issues() {
+    let in_run = |id: &str, status: &str, more: Value| {
+        let mut step = row(id, status, more);
+        step["parent"] = json!("B-mol");
+        step
+    };
+    let rows = [
+        row("B-mol", "open", json!({"issue_type": "molecule"})),
+        in_run("B-ask", "open", json!({"labels": ["human"]})),
+        in_run("B-stuck", "blocked", json!({})),
+        in_run("B-gate", "open", json!({"issue_type": "gate"})),
+    ];
+    let snapshot = IssueSnapshot::from_values(&rows);
+    // The issue list folds both steps under one row and names a question and a blocked step.
+    assert!(snapshot
+        .rows()
+        .all(|row| row.task.run_id.as_deref() == Some("B-mol")));
+    assert_eq!(
+        kinds(&needs(&rows, NOW)),
+        [
+            ("B-ask", NeedKind::Question),
+            ("B-stuck", NeedKind::Blocked)
+        ]
+    );
+    let items = Items::new(snapshot.rows().collect(), at(NOW));
+    let counted = items
+        .roles
+        .iter()
+        .filter(|role| matches!(role, Role::Item(_)));
+    assert_eq!(counted.count(), 2);
+}

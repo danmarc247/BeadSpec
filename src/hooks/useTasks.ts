@@ -65,6 +65,7 @@ export function useTaskView() {
   const storedFilters = useAppStateValue(state => state.filters)
   const scopeOff = useAppStateValue(state => state.workspaceScope === 'off')
   const showSystem = useAppStateValue(state => state.systemItems === 'on')
+  const foldRuns = useAppStateValue(state => state.workflowSteps !== 'separate')
   const { settings } = useSettings()
   const gitViews = useGitViews()
   const mode = requested === 'ready' || requested === 'focus' ? requested : 'all'
@@ -90,7 +91,8 @@ export function useTaskView() {
     scopeLabels: workspace ? [workspace.label_worktree, workspace.label_repo] : [],
     scopeOn: gitViews && !scopeOff,
     showSystem,
-  }), [allTasks, readyIssues, isReady, actor, workspace, gitViews, filters, scopeOff, showSystem])
+    foldRuns,
+  }), [allTasks, readyIssues, isReady, actor, workspace, gitViews, filters, scopeOff, showSystem, foldRuns])
 
   const hasData = all.hasData && (!isReady || ready.hasData)
   const error = all.error ?? (isReady ? ready.error : null)

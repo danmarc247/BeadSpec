@@ -42,6 +42,21 @@ describe('keys while a narrow window shows only the issue', () => {
     expect(openId()).toBe(second)
   })
 
+  it('are about an open step of a workflow run whose row is closed', async () => {
+    const step = 'harbor-mol-9rw'
+    await open(step)
+    expect(rowIds()).not.toContain(step)
+    await press({ key: '.' })
+    expect(document.querySelector('[role=menu]')?.getAttribute('aria-label')).toBe(`Actions for ${step}`)
+    await press({ key: 'Escape' })
+    await press({ key: 'Enter' })
+    expect(openId()).toBe(step)
+    // The keys go on from the run that holds the step.
+    await press({ key: 'k' })
+    expect(openId()).not.toBe(step)
+    expect(rowIds()).toContain(openId())
+  })
+
   it('are about it as well after a look at the list', async () => {
     const [first, second] = rowIds()
     await click(row(first))

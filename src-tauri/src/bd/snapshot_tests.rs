@@ -271,3 +271,92 @@ fn journal_patch_returns_none_on_unknown_or_malformed_records() {
         )])
         .is_none());
 }
+
+fn runs(snapshot: &IssueSnapshot) -> Vec<(&str, Option<&str>)> {
+    let mut runs: Vec<_> = snapshot
+        .rows()
+        .map(|row| (row.task.id.as_str(), row.task.run_id.as_deref()))
+        .collect();
+    runs.sort_unstable();
+    runs
+}
+
+#[test]
+fn issues_belong_to_the_outermost_workflow_run_around_them() {
+    let child = |id: &str, parent: &str, kind: &str| {
+        json!({"id":id,"title":id,"status":"open","issue_type":kind,"parent":parent,
+            "dependencies":[{"issue_id":id,"depends_on_id":parent,"type":"parent-child"}]})
+    };
+    let snapshot = IssueSnapshot::from_values(&[
+        json!({"id":"B-epic","title":"Epic","status":"open","issue_type":"epic"}),
+        child("B-loose", "B-epic", "task"),
+        // What `bd mol pour` creates, here inside an epic, with nested steps and a second run.
+        child("B-mol", "B-epic", "molecule"),
+        child("B-step", "B-mol", "epic"),
+        child("B-sub", "B-step", "task"),
+        child("B-gate", "B-mol", "gate"),
+        child("B-inner", "B-step", "molecule"),
+        child("B-inner-step", "B-inner", "task"),
+        // Gas City keeps its steps flat and names the run in the metadata.
+        json!({"id":"B-gc","title":"build","status":"in_progress","metadata":{"gc.kind":"workflow"}}),
+        json!({"id":"B-gc-step","title":"Plan","status":"open","metadata":{"gc.root_bead_id":"B-gc","gc.kind":"task"}}),
+        child("B-gc-sub", "B-gc-step", "bug"),
+        // Without the issue it started with, there is no run to show.
+        json!({"id":"B-orphan","title":"Plan","status":"open","metadata":{"gc.root_bead_id":"B-gone"}}),
+        json!({"id":"B-gone","title":"gone","status":"deleted","metadata":{"gc.kind":"workflow"}}),
+        // Damaged data must not hang.
+        child("B-x", "B-y", "task"),
+        child("B-y", "B-x", "task"),
+    ]);
+    assert_eq!(
+        runs(&snapshot),
+        [
+            ("B-epic", None),
+            ("B-gate", Some("B-mol")),
+            ("B-gc", Some("B-gc")),
+            ("B-gc-step", Some("B-gc")),
+            ("B-gc-sub", Some("B-gc")),
+            ("B-gone", None),
+            ("B-inner", Some("B-mol")),
+            ("B-inner-step", Some("B-mol")),
+            ("B-loose", None),
+            ("B-mol", Some("B-mol")),
+            ("B-orphan", None),
+            ("B-step", Some("B-mol")),
+            ("B-sub", Some("B-mol")),
+            ("B-x", None),
+            ("B-y", None),
+        ]
+    );
+}
+
+#[test]
+fn journal_records_move_issues_into_and_out_of_a_run() {
+    let snapshot = IssueSnapshot::from_values(&[
+        json!({"id":"B-mol","title":"Run","status":"open","issue_type":"molecule"}),
+        json!({"id":"B-1","title":"Step","status":"open"}),
+    ]);
+    let dep = json!({"target":"B-mol","kind":"parent-child"});
+    let step = json!({"id":"B-1","title":"Step","status":"open"});
+    let inside = snapshot
+        .with_records(&[rec(
+            1,
+            "dep_add",
+            "B-1",
+            Some(step.clone()),
+            Some(dep.clone()),
+        )])
+        .unwrap();
+    assert_eq!(
+        runs(&inside),
+        [("B-1", Some("B-mol")), ("B-mol", Some("B-mol"))]
+    );
+    let outside = inside
+        .with_records(&[rec(2, "dep_remove", "B-1", Some(step), Some(dep))])
+        .unwrap();
+    assert_eq!(runs(&outside)[0], ("B-1", None));
+    let gone = inside
+        .with_records(&[rec(2, "delete", "B-mol", None, None)])
+        .unwrap();
+    assert_eq!(runs(&gone), [("B-1", None)]);
+}

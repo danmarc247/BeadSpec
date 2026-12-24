@@ -10,7 +10,7 @@ const SCOPE = ['worktree:emb', 'repo:emb']
 
 function build(input: Partial<TaskViewInput> = {}) {
   return buildTaskView({
-    tasks: TASKS, filters: {}, scopeLabels: [], scopeOn: true, showSystem: false, ...input,
+    tasks: TASKS, filters: {}, scopeLabels: [], scopeOn: true, showSystem: false, foldRuns: true, ...input,
   })
 }
 const ids = (tasks: Task[]) => tasks.map(t => t.id)

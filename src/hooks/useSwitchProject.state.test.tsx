@@ -35,7 +35,7 @@ it('takes nothing of the last project along: no open change, tracker entry or me
     view: 'changes', processId: 'p', symbolId: 's', memoryNamespace: 'notes',
     impactSymbol: 'i', filters: { search: 'dock' }, groupBy: 'field:status', healthTab: 'reviews',
     openspec: { change: 'add-berths' }, gasCity: '/city', gasCityTab: 'agents', trackerRow: 'bead:hb-1',
-    workspaceScope: 'off', systemItems: 'on',
+    workspaceScope: 'off', systemItems: 'on', workflowSteps: 'separate',
   }
   window.location.hash = encodeHash(before)
   useProjectStore.setState({ activeProject: '/home/dev/code/harbor' })

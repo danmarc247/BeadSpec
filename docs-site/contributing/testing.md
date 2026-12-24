@@ -86,6 +86,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `theme` | `dark`, `oled`, `light`, `cream`, `system` |
 | `density` | `default`, `compact`, `comfortable` |
 | `issues` | Number of extra generated issues, such as `5000` |
+| `runs` | Number of workflow runs with eight steps each, such as `2`. The first one is under way |
 | `changes` | Number of extra generated OpenSpec changes, such as `300` |
 | `requirements` | Adds an OpenSpec change with this many requirements, such as `500` |
 | `delay` | Milliseconds added to every backend command |

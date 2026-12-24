@@ -55,7 +55,7 @@ export function TaskListPanel() {
 
 function SelectableTaskList({ view }: { view: View }) {
   const selectedIds = useSelectedIds()
-  const { mode, readyIssues, projectTasks, visible } = view
+  const { mode, readyIssues, projectTasks, visible, runs, filters } = view
   const isHidden = useWorkspaceStore(areTabsAlone)
 
   const readyNotes = useMemo(() => {
@@ -67,7 +67,7 @@ function SelectableTaskList({ view }: { view: View }) {
   return (
     <>
       <BulkActionToolbar visible={visible} />
-      <TaskList tasks={visible} readyNotes={readyNotes} />
+      <TaskList tasks={visible} runs={runs} isSearching={Boolean(filters.search)} readyNotes={readyNotes} />
       <ClearSelectionOnEscape enabled={selectedIds.size > 0 && !isHidden} onClear={useSelection.getState().clear} />
     </>
   )

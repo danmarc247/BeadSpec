@@ -31,7 +31,7 @@ const PLAN = 'openspec:add-berth-reservations'
 
 const task = (id: string, over: Partial<Task> = {}): Task => ({
   id, title: `Title of ${id}`, status: 'open', priority: 2, task_type: 'task', assignee: null, labels: [],
-  worker_provenance: null, is_system: false, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', ...over,
+  worker_provenance: null, is_system: false, run_id: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', ...over,
 })
 const plan = (slug: string, done: number, total: number, is_archived = false): ChangeSummary => ({
   info: { name: is_archived ? `2026-12-23-${slug}` : slug, slug, is_archived, has_proposal: true, has_design: false, has_tasks: true, last_modified: null, specs: [] },

@@ -230,6 +230,16 @@ const VIEWS: Stop[] = [
     },
   },
   {
+    name: 'workflow-runs',
+    query: { runs: 2 },
+    prepare: async page => {
+      const run = page.getByRole('button', { name: /^Inspection of berth A7/ })
+      await run.click()
+      await issueRow(page, 'Check the piles of berth A7 under water').click()
+      await expect(page.getByRole('heading', { name: 'Check the piles of berth A7 under water' })).toBeVisible()
+    },
+  },
+  {
     name: 'needs-you',
     prepare: async page => {
       await openView(page, 'Needs you')

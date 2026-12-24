@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test'
+import { accessibilityProblems } from './accessibility'
 import { ISSUE, expect, issueRow, openTab, openView, test, workspaceTabs } from './demo'
 
 test('Ready lists only what can start, and its links open issues with a way back', async ({ page, openDemo }) => {
@@ -110,4 +112,56 @@ test('the buttons of an item stay in view when the workspace is split', async ({
   const button = page.getByRole('button', { name: 'Close', exact: true })
   await expect(button).toBeInViewport({ ratio: 1 })
   await button.click({ trial: true })
+})
+
+test.describe('workflow runs', () => {
+  const inspection = (page: Page) => page.getByRole('button', { name: /^Inspection of berth A7/ })
+  const step = 'Check the piles of berth A7 under water'
+
+  test('each run is one row that opens in place, and a switch lists all steps', async ({ page, openDemo }) => {
+    await openDemo({ runs: 2 })
+    await expect(inspection(page)).toContainText('2 of 7 steps done, 1 in progress, 1 blocked')
+    // Closed and blocked steps are not in the default filter.
+    await expect(inspection(page)).toContainText('4 issues')
+    await expect(issueRow(page, step)).toHaveCount(0)
+
+    await inspection(page).press('Enter')
+    await expect(inspection(page)).toHaveAttribute('aria-expanded', 'true')
+    await issueRow(page, step).click()
+    await expect(page.getByRole('heading', { name: step })).toBeVisible()
+    expect(await accessibilityProblems(page, '[aria-label="Issues"]')).toEqual([])
+
+    await inspection(page).press('Enter')
+    await expect(inspection(page)).toHaveAttribute('aria-current', 'true')
+    await page.getByRole('switch', { name: 'Fold 2 workflow runs (11 issues)' }).click()
+    await expect(inspection(page)).toHaveCount(0)
+    await expect(issueRow(page, step)).toBeVisible()
+  })
+
+  test('a search opens the run around what it finds', async ({ page, openDemo }) => {
+    await openDemo({ runs: 1 })
+    await page.getByPlaceholder('Search…').fill('piles')
+    await expect(issueRow(page, step)).toBeVisible()
+    await expect(inspection(page)).toContainText('1 issue')
+  })
+
+  test('10,000 issues with 300 runs stay quick to open and close', async ({ page, openDemo }) => {
+    await openDemo({ issues: 10_000, runs: 300 })
+    // "Approve the repairs" comes first by title, and its run with it.
+    await page.getByRole('button', { name: 'Sort Title ascending' }).click()
+    await expect(page.locator('[data-run-row]').first()).toBeVisible()
+    expect(await page.locator('[data-index]').count()).toBeLessThan(100)
+    // From the click to the next picture, inside the page.
+    const [slowest] = await page.evaluate(async () => {
+      const times: number[] = []
+      for (let i = 0; i < 10; i++) {
+        const start = performance.now()
+        document.querySelector<HTMLElement>('[data-run-row]')!.click()
+        await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)))
+        times.push(performance.now() - start)
+      }
+      return times.sort((a, b) => b - a)
+    })
+    expect(slowest).toBeLessThan(1000)
+  })
 })

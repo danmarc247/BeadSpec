@@ -24,6 +24,15 @@ Use the **Group** selector in the toolbar to choose the grouping:
 
 **Workspace scope** appears for projects in Git when **Git & PR / Code views** is on. It limits the list to issues with the `worktree:` and `repo:` labels of the open project, and can be switched off. [Quick Capture](./quick-capture.md) adds these labels to new issues. Issues created with `bd create` need them too to appear while the scope is on.
 
+## Workflow runs
+
+A workflow that was started from a [formula](./health-and-formulas.md#formulas) or by Gas City can add dozens of issues. The list shows each run as one row, with the finished steps, and the number of its issues that the current view and filters include. Click the row, or press `Enter` on it, to show them. The arrow at the end opens the issue that the run started with.
+
+- **Fold … workflow runs** above the list switches this off. Every step then has its own place in the list.
+- All counts include the steps, whether they are folded or not. The same steps are counted in **Progress** and listed in **Needs you**.
+- A search opens the runs that contain a match.
+- The checkbox of a run selects all of its issues in the list.
+
 ## New issue
 
 Press `N`, or click **+** next to the search. You can set the title, description, type, priority, assignee, labels, a parent issue and an OpenSpec change. Issues with a similar title are shown while you type.

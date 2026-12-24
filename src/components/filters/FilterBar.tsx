@@ -3,7 +3,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { Tooltip } from '../ui/Tooltip'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, type ReactNode } from 'react'
 import {
   parseFilterDimensions,
   detectDimensionGroups,
@@ -505,9 +505,10 @@ export function FilterBar({ view }: FilterBarProps) {
 /** Says what is kept out of the list, with the control that brings it back. */
 function ListNotices({ view }: { view: TaskView }) {
   const { state, setState } = useAppState()
-  const { hiddenByScope, systemCount } = view
+  const { hiddenByScope, systemCount, inRuns } = view
   const showSystem = state.systemItems === 'on'
-  if (hiddenByScope === 0 && systemCount === 0) return null
+  const foldSteps = state.workflowSteps !== 'separate'
+  if (hiddenByScope === 0 && systemCount === 0 && inRuns.issues === 0) return null
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 text-xs text-(--color-fg-subtle)">
@@ -519,26 +520,47 @@ function ListNotices({ view }: { view: TaskView }) {
           </Button>
         </span>
       )}
+      {inRuns.issues > 0 && (
+        <NoticeSwitch
+          checked={foldSteps}
+          title="Shows the issues of each workflow run as one row. All counts include them"
+          onClick={() => setState({ workflowSteps: foldSteps ? 'separate' : undefined })}
+        >
+          Fold {inRuns.runs.toLocaleString()} workflow {inRuns.runs === 1 ? 'run' : 'runs'} ({inRuns.issues.toLocaleString()} {inRuns.issues === 1 ? 'issue' : 'issues'})
+        </NoticeSwitch>
+      )}
       {systemCount > 0 && (
-        <Button
-          variant="ghost"
-          size="xs"
-          role="switch"
-          aria-checked={showSystem}
+        <NoticeSwitch
+          checked={showSystem}
           title="Gates, molecules, wisps, templates and other records Beads keeps for itself"
           onClick={() => setState({ systemItems: showSystem ? undefined : 'on' })}
-          className="h-auto gap-1.5 border-0 px-0 py-0 font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg)"
         >
-          <span
-            aria-hidden
-            className={`relative h-3 w-5 flex-shrink-0 rounded-full transition-colors ${showSystem ? 'bg-(--color-accent)' : 'bg-(--color-border-strong)'}`}
-          >
-            <span className={`absolute left-0.5 top-0.5 h-2 w-2 rounded-full bg-(--color-bg) transition-transform ${showSystem ? 'translate-x-2' : ''}`} />
-          </span>
           Show system items ({systemCount})
-        </Button>
+        </NoticeSwitch>
       )}
     </div>
+  )
+}
+
+function NoticeSwitch({ checked, title, onClick, children }: { checked: boolean; title: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <Button
+      variant="ghost"
+      size="xs"
+      role="switch"
+      aria-checked={checked}
+      title={title}
+      onClick={onClick}
+      className="h-auto gap-1.5 border-0 px-0 py-0 font-normal text-(--color-fg-subtle) hover:bg-transparent hover:text-(--color-fg)"
+    >
+      <span
+        aria-hidden
+        className={`relative h-3 w-5 flex-shrink-0 rounded-full transition-colors ${checked ? 'bg-(--color-accent)' : 'bg-(--color-border-strong)'}`}
+      >
+        <span className={`absolute left-0.5 top-0.5 h-2 w-2 rounded-full bg-(--color-bg) transition-transform ${checked ? 'translate-x-2' : ''}`} />
+      </span>
+      {children}
+    </Button>
   )
 }
 
