@@ -73,6 +73,7 @@ pub struct ShortcutStatus {
 
 pub fn make_specta_builder() -> Builder<tauri::Wry> {
     let builder = Builder::<tauri::Wry>::new()
+        .error_handling(tauri_specta::ErrorHandlingMode::Result)
         .typ::<follow::FocusRequest>()
         .constant("QUIET_MINUTES", progress::QUIET_MINUTES)
         .constant("ADDED_LATER_MINUTES", progress::ADDED_LATER_MINUTES);
@@ -243,7 +244,7 @@ pub fn run() {
         .manage(follow::window::Follow::default())
         .manage(commands::needs_you::ReplyCache::default())
         .setup(move |app| {
-            builder.mount_events(app);
+            builder.mount_events(app)?;
             let data_dir = app.path().app_data_dir().ok();
             app.manage(needs_you::reminders::Reminders::new(data_dir.as_deref()));
             app.manage(tools::latest::VersionBook::new(

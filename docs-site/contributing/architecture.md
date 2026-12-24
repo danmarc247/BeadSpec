@@ -67,6 +67,8 @@ bun run gen-bindings
 
 and commit the updated `src/bindings.ts`.
 
+A type `X` describes what Rust sends. Where Rust accepts less, for example without a field that can be empty, there is also a type `X_Deserialize`. Use that one for code that receives input like a command does, such as the handlers of the browser demo.
+
 ### Multi-project isolation
 
 Each canonical project path owns a Beads data source, supervised HTTP child where supported, sync checkpoint and activity buffer. Embedded CLI calls serialize per resolved Beads directory. Disconnect and app exit stop owned children.

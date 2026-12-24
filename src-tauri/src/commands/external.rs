@@ -166,7 +166,6 @@ async fn run_project_bd(
 
 /// Run `bd preflight` in the given project. Read op — 10s timeout.
 #[tauri::command]
-#[specta::specta]
 pub async fn bd_preflight(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
@@ -177,7 +176,6 @@ pub async fn bd_preflight(
 
 /// Run `bd doctor --json` in the given project. Read op — 10s timeout.
 #[tauri::command]
-#[specta::specta]
 pub async fn bd_doctor(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
@@ -188,7 +186,6 @@ pub async fn bd_doctor(
 
 /// Run `bd lint --json` in the given project. Read op — 10s timeout.
 #[tauri::command]
-#[specta::specta]
 pub async fn bd_lint(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
@@ -199,7 +196,6 @@ pub async fn bd_lint(
 
 /// Run `bd stale --json` in the given project. Read op — 10s timeout.
 #[tauri::command]
-#[specta::specta]
 pub async fn bd_stale(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
@@ -210,7 +206,6 @@ pub async fn bd_stale(
 
 /// Run `bd orphans --json` in the given project. Read op — 30s timeout.
 #[tauri::command]
-#[specta::specta]
 pub async fn bd_orphans(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
@@ -221,7 +216,6 @@ pub async fn bd_orphans(
 
 /// Run `bd formula list --json` in the given project. Read op — 10s timeout.
 #[tauri::command]
-#[specta::specta]
 pub async fn bd_formula_list(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
@@ -239,7 +233,6 @@ pub async fn bd_formula_list(
 ///
 /// Returns an error when [`is_valid_formula_name`] refuses the name.
 #[tauri::command]
-#[specta::specta]
 pub async fn bd_formula_pour(
     project_id: String,
     formula_name: String,
@@ -324,14 +317,12 @@ pub(crate) async fn derive_workspace_context(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_workspace_context(project_path: String) -> Result<WorkspaceContext, String> {
     derive_workspace_context(&project_path).await
 }
 
 /// Find git commits and branches that mention a given issue ID.
 #[tauri::command]
-#[specta::specta]
 pub async fn get_git_refs_for_issue(
     project_path: String,
     issue_id: String,
@@ -421,7 +412,6 @@ fn revisions_from_diff(values: &[Value], issue_id: &str) -> Vec<DoltRevision> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_dolt_history_for_issue(
     project_path: String,
     issue_id: String,

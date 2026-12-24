@@ -7,7 +7,6 @@ const MAX_VALUE_BYTES: usize = 65_536;
 
 /// Whether Ruflo is there, and its version. A WSL project uses the Ruflo inside WSL.
 #[tauri::command]
-#[specta::specta]
 pub async fn ruflo_version_probe(
     project_path: Option<String>,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
@@ -22,7 +21,6 @@ pub async fn ruflo_version_probe(
 
 /// The newest `limit` notes, without their texts.
 #[tauri::command]
-#[specta::specta]
 pub async fn ruflo_memory_list(
     project_path: String,
     place: NotesPlace,
@@ -35,7 +33,6 @@ pub async fn ruflo_memory_list(
 
 /// The first lines of the newest notes. Slower than the list, so it is asked for separately.
 #[tauri::command]
-#[specta::specta]
 pub async fn ruflo_memory_first_lines(
     project_path: String,
     place: NotesPlace,
@@ -48,7 +45,6 @@ pub async fn ruflo_memory_first_lines(
 
 /// The text of one note.
 #[tauri::command]
-#[specta::specta]
 pub async fn ruflo_memory_text(
     project_path: String,
     place: NotesPlace,
@@ -62,7 +58,6 @@ pub async fn ruflo_memory_text(
 
 /// Search the notes of a project by meaning.
 #[tauri::command]
-#[specta::specta]
 pub async fn ruflo_memory_search(
     project_path: String,
     query: String,
@@ -77,7 +72,6 @@ pub async fn ruflo_memory_search(
 
 /// New notes always belong to the project.
 #[tauri::command]
-#[specta::specta]
 pub async fn ruflo_memory_store(
     project_path: String,
     key: String,
@@ -90,7 +84,6 @@ pub async fn ruflo_memory_store(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn ruflo_memory_delete(
     project_path: String,
     place: NotesPlace,

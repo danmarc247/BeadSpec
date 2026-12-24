@@ -293,7 +293,6 @@ fn now_ms() -> f64 {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_needs_you(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
@@ -318,7 +317,6 @@ pub async fn get_needs_you(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_waiting_work(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
@@ -339,7 +337,6 @@ pub async fn list_waiting_work(
 
 /// Comments by others after your own last one, on open issues.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_replies(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
@@ -362,7 +359,6 @@ pub async fn list_replies(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn answer_question(
     project_path: String,
     issue_id: String,
@@ -376,7 +372,6 @@ pub async fn answer_question(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn close_question(
     project_path: String,
     issue_id: String,
@@ -387,7 +382,6 @@ pub async fn close_question(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn send_comment(
     project_path: String,
     issue_id: String,

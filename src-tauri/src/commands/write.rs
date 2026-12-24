@@ -209,7 +209,6 @@ pub async fn set_issue_status(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn update_task_field(
     project_path: String,
     issue_id: String,
@@ -222,7 +221,6 @@ pub async fn update_task_field(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn add_label(
     project_path: String,
     issue_id: String,
@@ -233,7 +231,6 @@ pub async fn add_label(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_label(
     project_path: String,
     issue_id: String,
@@ -245,7 +242,6 @@ pub async fn remove_label(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn add_comment(
     project_path: String,
     issue_id: String,
@@ -261,7 +257,6 @@ pub async fn add_comment(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn delete_task(
     project_path: String,
     issue_id: String,
@@ -271,7 +266,6 @@ pub async fn delete_task(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn link_dependency(
     project_path: String,
     blocked_id: String,
@@ -287,7 +281,6 @@ pub async fn link_dependency(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn unlink_dependency(
     project_path: String,
     blocked_id: String,

@@ -81,7 +81,6 @@ fn worker_findings<'a>(tasks: impl Iterator<Item = &'a Task>) -> Vec<WorkerFindi
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_worker_findings(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,

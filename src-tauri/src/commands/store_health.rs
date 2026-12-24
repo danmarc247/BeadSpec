@@ -74,7 +74,6 @@ fn dir_size_bytes(root: &std::path::Path, depth: u8) -> u64 {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_store_health(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,

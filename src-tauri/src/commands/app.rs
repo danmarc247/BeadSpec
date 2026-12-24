@@ -31,7 +31,6 @@ fn check_program_path(path: &str) -> Result<(), String> {
 
 /// Check the path that the settings name for `tool`, one of the fields of `BinaryPaths`.
 #[tauri::command]
-#[specta::specta]
 pub async fn validate_binary_path(tool: String, path: String) -> Result<(), String> {
     // GitNexus also runs inside WSL, with the same setting. Windows cannot see such a path.
     if cfg!(windows) && tool == "gitnexus" && path.trim().starts_with('/') {
@@ -53,7 +52,6 @@ fn shortcut_status(state: &Mutex<crate::AppState>) -> crate::ShortcutStatus {
 
 /// Return the current quick-capture shortcut and whether it's available.
 #[tauri::command]
-#[specta::specta]
 pub fn get_shortcut_status(
     state: tauri::State<'_, Arc<Mutex<crate::AppState>>>,
 ) -> crate::ShortcutStatus {
@@ -64,7 +62,6 @@ pub fn get_shortcut_status(
 ///
 /// Returns `Err` if it is invalid or taken by another program. The old one then still works.
 #[tauri::command]
-#[specta::specta]
 pub async fn register_quick_capture_shortcut(
     app: tauri::AppHandle,
     shortcut: String,

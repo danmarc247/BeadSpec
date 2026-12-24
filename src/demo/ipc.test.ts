@@ -37,7 +37,8 @@ describe('createDispatcher', () => {
 
     for (const name of names) {
       const command = commands[name] as (...args: unknown[]) => Promise<unknown>
-      const args = Array.from({ length: command.length }, (_, i) => `${name}-${i}`)
+      // The last parameter holds options for Tauri and is not sent.
+      const args = Array.from({ length: command.length - 1 }, (_, i) => `${name}-${i}`)
       seen.length = 0
       await command(...args)
       expect(seen).toEqual([[name, args]])

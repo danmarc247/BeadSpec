@@ -22,7 +22,6 @@ fn configured_path(settings: &Settings<'_>) -> String {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_gitnexus_status(
     project_path: String,
     settings: Settings<'_>,
@@ -33,7 +32,6 @@ pub async fn get_gitnexus_status(
 /// Start indexing in the background. `gitnexus_analyze_progress` events report
 /// the start and the end; the returned payload is the one for the start.
 #[tauri::command]
-#[specta::specta]
 pub async fn run_gitnexus_analyze(
     project_path: String,
     rebuild: bool,
@@ -98,7 +96,6 @@ fn report(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_gitnexus_processes(
     project_path: String,
     settings: Settings<'_>,
@@ -110,7 +107,6 @@ pub async fn list_gitnexus_processes(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_gitnexus_process(
     project_path: String,
     process_id: String,
@@ -123,7 +119,6 @@ pub async fn get_gitnexus_process(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn find_issues_touching_process(
     project_path: String,
     process_id: String,
@@ -148,7 +143,6 @@ pub async fn find_issues_touching_process(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_gitnexus_symbol(
     project_path: String,
     symbol_id: String,
@@ -162,7 +156,6 @@ pub async fn get_gitnexus_symbol(
 
 /// `symbol_id` picks one symbol when several share the name.
 #[tauri::command]
-#[specta::specta]
 pub async fn run_gitnexus_impact(
     project_path: String,
     symbol: String,
@@ -176,7 +169,6 @@ pub async fn run_gitnexus_impact(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn lookup_symbols(
     project_path: String,
     names: Vec<String>,

@@ -1,4 +1,4 @@
-import type { Task, TaskFilters } from '../bindings'
+import type { Task, TaskFilters_Deserialize } from '../bindings'
 
 const text = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 const time = (a: string, b: string) => Date.parse(a) - Date.parse(b)
@@ -9,7 +9,7 @@ const time = (a: string, b: string) => Date.parse(a) - Date.parse(b)
  */
 export function filterTasks<T extends Pick<Task, 'id' | 'title' | 'status' | 'priority' | 'labels' | 'created_at'>>(
   tasks: Iterable<T>,
-  filters: TaskFilters | null = null,
+  filters: TaskFilters_Deserialize | null = null,
   statusFilter: string[] | null = null,
   labelFilter: string[] | null = null,
   sortCol: string | null = null,

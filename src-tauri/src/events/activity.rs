@@ -247,7 +247,6 @@ async fn new_ruflo_events(ruflo: &Ruflo, seen: &SeenEvents) -> Result<Vec<Activi
 /// Adds new events from Ruflo notes to the activity of a project. The Activity view calls this
 /// while it is on screen, so nothing runs for hidden windows and closed projects.
 #[tauri::command]
-#[specta::specta]
 pub async fn read_ruflo_events(
     handle: AppHandle,
     project_path: String,
@@ -294,7 +293,6 @@ fn parse_memory_event(key: &str, value: &str) -> Option<(i64, ActivityEvent)> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_recent_events(
     handle: AppHandle,
     project_path: String,

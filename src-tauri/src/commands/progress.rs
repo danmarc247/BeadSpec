@@ -155,7 +155,6 @@ async fn read_checklists(
 /// currently active items (`in_progress`/`hooked`) using the shared `IssueSnapshot`.
 /// Without `include_plans` the OpenSpec folder is not read, and items are grouped by epic alone.
 #[tauri::command]
-#[specta::specta]
 pub async fn get_progress_overview(
     project_path: String,
     slot_starts: Vec<f64>,

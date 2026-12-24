@@ -60,7 +60,6 @@ fn inspect(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn inspect_tracker_connection(
     connection: TrackerConnection,
     credentials: State<'_, TrackerCredentials>,
@@ -70,7 +69,6 @@ pub fn inspect_tracker_connection(
 
 /// Keeps the token in memory until the app closes.
 #[tauri::command]
-#[specta::specta]
 pub fn save_tracker_token(
     connection: TrackerConnection,
     token: String,
@@ -81,7 +79,6 @@ pub fn save_tracker_token(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn forget_tracker_token(
     connection: TrackerConnection,
     credentials: State<'_, TrackerCredentials>,
@@ -114,7 +111,6 @@ fn beads(
 
 /// The beads of a project and the outside issues they name. Does not contact the tracker.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_tracker_beads(
     project_path: String,
     connection: TrackerConnection,
@@ -130,7 +126,6 @@ pub async fn list_tracker_beads(
 
 /// Asks the tracker for its issues, once.
 #[tauri::command]
-#[specta::specta]
 pub async fn read_tracker_issues(
     connection: TrackerConnection,
     credentials: State<'_, TrackerCredentials>,
@@ -142,7 +137,6 @@ pub async fn read_tracker_issues(
 
 /// Ends a reading of these issues, if there is one.
 #[tauri::command]
-#[specta::specta]
 pub fn stop_tracker_reading(
     connection: TrackerConnection,
     credentials: State<'_, TrackerCredentials>,

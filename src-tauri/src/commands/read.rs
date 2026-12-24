@@ -297,7 +297,6 @@ pub(crate) fn summaries_from_snapshot(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_tasks(
     project_path: String,
     filters: Option<TaskFilters>,
@@ -366,7 +365,6 @@ pub(crate) fn ready_issues(ready: &[Value], blocked: &[Value]) -> Vec<ReadyIssue
 
 /// Issues Beads itself considers ready to start.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_ready_issues(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
@@ -383,7 +381,6 @@ pub async fn list_ready_issues(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_task_summaries(
     project_path: String,
     ids: Vec<String>,
@@ -405,7 +402,6 @@ pub async fn get_task_summaries(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_issue_revision(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
@@ -435,7 +431,6 @@ pub(crate) fn dependency_ids(edges: &[Value], issue_id: &str) -> (Vec<String>, V
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_task(
     project_path: String,
     issue_id: String,
@@ -541,7 +536,6 @@ fn best_matches<'a>(tasks: impl Iterator<Item = &'a Task>, query: &str) -> Vec<S
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn search_tasks(
     project_path: String,
     query: String,
@@ -729,7 +723,6 @@ async fn cli_values(source: &BeadsDataSource, args: &[&str]) -> Result<Vec<Value
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_task_history(
     project_path: String,
     issue_id: String,

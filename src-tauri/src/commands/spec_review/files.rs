@@ -461,7 +461,6 @@ fn save_edit(project: &Path, change: &str, edit: &RequirementEdit) -> Result<Sav
 
 /// Read the requirements and documents of a change, with the main specs it changes.
 #[tauri::command]
-#[specta::specta]
 pub async fn read_change_source(
     project_path: String,
     change: String,
@@ -474,7 +473,6 @@ pub async fn read_change_source(
 
 /// Read all main specs and which active changes touch them.
 #[tauri::command]
-#[specta::specta]
 pub async fn read_main_specs(project_path: String) -> Result<Vec<SpecEntry>, String> {
     if let Some(remote) = SshWorkspace::parse(&project_path)? {
         return read_remote_specs(&remote).await;
@@ -484,7 +482,6 @@ pub async fn read_main_specs(project_path: String) -> Result<Vec<SpecEntry>, Str
 
 /// Write one requirement, unless the file changed since it was read.
 #[tauri::command]
-#[specta::specta]
 pub async fn save_requirement(
     project_path: String,
     change: String,

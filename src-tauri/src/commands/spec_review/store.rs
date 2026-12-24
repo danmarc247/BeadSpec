@@ -329,7 +329,6 @@ pub(super) fn follow_archived_change(
 
 /// Read the stored review of a change. A change without one has an empty review.
 #[tauri::command]
-#[specta::specta]
 pub async fn get_spec_review(
     app: AppHandle,
     project_path: String,
@@ -342,7 +341,6 @@ pub async fn get_spec_review(
 
 /// Apply one update to a review and return the result.
 #[tauri::command]
-#[specta::specta]
 pub async fn update_spec_review(
     app: AppHandle,
     project_path: String,

@@ -175,7 +175,6 @@ fn snapshot_from_ready(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_epic_ready_snapshot(
     project_path: String,
     epic_id: String,
@@ -231,7 +230,6 @@ async fn load_epic_ready_snapshot(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn claim_task(
     project_path: String,
     task_id: String,

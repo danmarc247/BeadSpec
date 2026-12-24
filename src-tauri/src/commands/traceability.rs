@@ -92,7 +92,6 @@ async fn target_of(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_linked_commits(
     project_path: String,
     subject: TraceSubject,
@@ -109,7 +108,6 @@ pub async fn list_linked_commits(
 
 /// `commits` are hashes from `list_linked_commits`: pull requests with one of them are linked.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_linked_pull_requests(
     project_path: String,
     subject: TraceSubject,
@@ -121,7 +119,6 @@ pub async fn list_linked_pull_requests(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_commit_files(
     project_path: String,
     commit: String,
@@ -130,7 +127,6 @@ pub async fn get_commit_files(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_commit_file_patch(
     project_path: String,
     commit: String,
@@ -142,7 +138,6 @@ pub async fn get_commit_file_patch(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_pull_request_diff(
     project_path: String,
     number: u32,

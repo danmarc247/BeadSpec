@@ -10,7 +10,6 @@ fn data_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
 
 /// Which coding agents there are where the project lives, and what they have from BeadSpec.
 #[tauri::command]
-#[specta::specta]
 pub async fn inspect_coding_agents(
     app: tauri::AppHandle,
     target_path: Option<String>,
@@ -20,7 +19,6 @@ pub async fn inspect_coding_agents(
 
 /// The exact change an action would make. Changes nothing.
 #[tauri::command]
-#[specta::specta]
 pub async fn preview_coding_agent_change(
     app: tauri::AppHandle,
     target_path: Option<String>,
@@ -42,7 +40,6 @@ pub async fn preview_coding_agent_change(
 /// Makes a change the user agreed to. `token` is that of the plan they saw; if the change
 /// would be another one by now, nothing is written.
 #[tauri::command]
-#[specta::specta]
 pub async fn apply_coding_agent_change(
     app: tauri::AppHandle,
     target_path: Option<String>,

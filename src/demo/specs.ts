@@ -1,5 +1,5 @@
 import type {
-  ArchivePreview, ChangeInfo, ChangePlan, ChangeSource, RequirementEdit, ReviewUpdate, SaveOutcome, SpecEntry, SpecFile,
+  ArchivePreview, ChangeInfo, ChangePlan, ChangeSource, RequirementEdit, ReviewUpdate_Deserialize, SaveOutcome, SpecEntry, SpecFile,
   SpecReview, StoredReview, ValidationIssue, ValidationItem, ValidationReport,
 } from '../bindings'
 import { parseDeltaSpec, parseMainSpec, splitLines } from '../lib/openspec/parseSpec'
@@ -124,7 +124,7 @@ export class DemoSpecs {
     return { review: this.reviews.get(change) ?? { accepted: {}, comments: [] }, damaged_copy: null }
   }
 
-  updateReview(change: string, update: ReviewUpdate): StoredReview {
+  updateReview(change: string, update: ReviewUpdate_Deserialize): StoredReview {
     this.reviews.set(change, applyReviewUpdate(this.review(change).review, update, `n${++this.nextId}`))
     return this.review(change)
   }

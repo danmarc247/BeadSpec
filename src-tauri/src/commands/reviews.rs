@@ -107,7 +107,6 @@ async fn read_reviews(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_reviews(
     project_path: String,
     scope: ReviewScope,

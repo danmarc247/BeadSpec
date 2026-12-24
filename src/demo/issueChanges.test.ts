@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { SeenIssue } from '../bindings'
+import type { SeenIssue_Deserialize } from '../bindings'
 import { createHandlers } from './handlers'
 import { parseOptions } from './options'
 import { DemoProject } from './project'
@@ -9,7 +9,7 @@ const PATH = '/home/dev/code/harbor'
 function setup() {
   const options = parseOptions(new URLSearchParams())
   const project = new DemoProject(options)
-  const seen = (id: string): SeenIssue => {
+  const seen = (id: string): SeenIssue_Deserialize => {
     const { status, priority, assignee } = project.get(id)
     return { id, status, priority, assignee }
   }

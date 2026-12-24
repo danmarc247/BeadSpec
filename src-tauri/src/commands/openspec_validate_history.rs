@@ -64,7 +64,6 @@ pub(crate) fn history_value(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn record_openspec_validation(
     project_path: String,
     change_slug: String,
@@ -91,7 +90,6 @@ pub async fn record_openspec_validation(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_openspec_validations(
     project_path: String,
     change_slug: String,

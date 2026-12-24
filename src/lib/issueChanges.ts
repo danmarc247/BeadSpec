@@ -1,4 +1,4 @@
-import type { CloseRefusal, IssueChange, SeenIssue, Shown, Task } from '../bindings'
+import type { CloseRefusal, IssueChange, IssueChange_Deserialize, SeenIssue_Deserialize, Shown, Task } from '../bindings'
 import { HOUR_MS } from './format/duration'
 import { formatUntil, localDay } from './format/date'
 import { priorityLabel } from './priority'
@@ -10,7 +10,7 @@ export type IssueInfo = Pick<Task, 'id' | 'title' | 'status' | 'priority' | 'ass
   shown?: Shown
 }
 
-export const seenIssue = ({ id, status, priority, assignee, shown }: IssueInfo): SeenIssue =>
+export const seenIssue = ({ id, status, priority, assignee, shown }: IssueInfo): SeenIssue_Deserialize =>
   ({ id, status, priority, assignee: assignee || null, ...(shown && { shown }) })
 
 /** Whether the change does anything to this issue. bd has the last word. */
@@ -41,7 +41,7 @@ export function withChange(issue: IssueInfo, change: IssueChange): IssueInfo {
   }
 }
 
-export const isClosing = (change: IssueChange) => change.kind === 'close' || (change.kind === 'status' && change.status === 'closed')
+export const isClosing = (change: IssueChange_Deserialize) => change.kind === 'close' || (change.kind === 'status' && change.status === 'closed')
 
 /** "Set status to Blocked", for buttons and headings. */
 export function describeChange(change: IssueChange): string {

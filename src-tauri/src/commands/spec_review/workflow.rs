@@ -550,7 +550,6 @@ type Settings<'a> = tauri::State<'a, Arc<Mutex<AppSettings>>>;
 
 /// Ask OpenSpec which documents of a change exist and how many tasks are done.
 #[tauri::command]
-#[specta::specta]
 pub async fn get_change_plan(
     project_path: String,
     change: String,
@@ -567,7 +566,6 @@ pub async fn get_change_plan(
 
 /// Validate one change, or all changes and specs.
 #[tauri::command]
-#[specta::specta]
 pub async fn validate_specs(
     project_path: String,
     change: Option<String>,
@@ -595,7 +593,6 @@ pub async fn validate_specs(
 
 /// The workflows a new change can follow.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_workflow_schemas(
     project_path: String,
     settings: Settings<'_>,
@@ -618,7 +615,6 @@ pub async fn list_workflow_schemas(
 
 /// Create an empty change.
 #[tauri::command]
-#[specta::specta]
 pub async fn create_change(
     project_path: String,
     name: String,
@@ -656,7 +652,6 @@ fn scratch(app: &AppHandle) -> Result<PathBuf, String> {
 
 /// Archive a copy of the change and report the result. The project stays as it is.
 #[tauri::command]
-#[specta::specta]
 pub async fn preview_archive(
     app: AppHandle,
     project_path: String,
@@ -669,7 +664,6 @@ pub async fn preview_archive(
 
 /// Archive a change as previewed. Returns its new folder name.
 #[tauri::command]
-#[specta::specta]
 pub async fn archive_change(
     app: AppHandle,
     project_path: String,

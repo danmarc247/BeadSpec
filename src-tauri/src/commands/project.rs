@@ -219,7 +219,6 @@ pub(crate) async fn detect_capabilities_for_path(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn detect_project_capabilities(
     project_path: String,
 ) -> Result<ProjectCapabilities, String> {
@@ -424,7 +423,6 @@ pub(crate) async fn open_project_in_registry(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn connect_project(
     project_path: String,
     app: AppHandle,
@@ -454,7 +452,6 @@ pub async fn connect_project(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn disconnect_project(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
@@ -470,7 +467,6 @@ pub async fn disconnect_project(
 /// Discover a remote city's Beads workspaces from the city's own files.
 /// Refuses a folder without `city.toml`.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_ssh_city_rigs(
     city_address: String,
     gas: State<'_, Arc<crate::gascity::GasCity>>,
@@ -491,7 +487,6 @@ pub async fn list_ssh_city_rigs(
 
 /// Discover a WSL Gas City's Beads workspaces using `gc` inside that WSL distro.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_wsl_city_rigs(city_address: String) -> Result<Vec<ProjectMeta>, String> {
     let city = crate::wsl::WslWorkspace::parse(&city_address)?
         .ok_or(r"Enter a WSL path for the Gas City directory, such as \\wsl.localhost\Ubuntu\home\user\city")?;
@@ -649,7 +644,6 @@ where
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_projects() -> Result<Vec<ProjectMeta>, String> {
     let mut projects = discover_projects_from_env(|name| std::env::var_os(name));
     let wsl_projects = crate::wsl::discover_wsl_projects().await;
@@ -666,7 +660,6 @@ pub async fn list_projects() -> Result<Vec<ProjectMeta>, String> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_project_backend_status(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
@@ -685,7 +678,6 @@ pub async fn get_project_backend_status(
     Ok(registry.get(&project_path).await?.status().await)
 }
 #[tauri::command]
-#[specta::specta]
 pub async fn enable_project_journal(
     project_path: String,
     app: AppHandle,

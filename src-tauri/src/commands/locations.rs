@@ -11,7 +11,6 @@ use crate::tools::beads_setup::{self, BeadsSetupPlan, BeadsSetupResult};
 
 /// Opens the folder picker of the system. Returns null when it was closed without a choice.
 #[tauri::command]
-#[specta::specta]
 pub async fn pick_folder(
     start: Option<String>,
     app: AppHandle,
@@ -40,7 +39,6 @@ pub async fn pick_folder(
 
 /// Whether a folder can be added, and what it already has. Only reads.
 #[tauri::command]
-#[specta::specta]
 pub async fn check_project_location(address: String) -> Result<ProjectLocation, LocationProblem> {
     locations::check(&address).await
 }
@@ -48,20 +46,17 @@ pub async fn check_project_location(address: String) -> Result<ProjectLocation, 
 /// Test the connection to a computer and list the projects in its usual folders. Only reads.
 /// An empty address is this computer.
 #[tauri::command]
-#[specta::specta]
 pub async fn look_at_environment(address: String) -> Result<EnvironmentLook, LocationProblem> {
     locations::look(&address).await
 }
 
 /// Host names from the user's own SSH configuration, as suggestions.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_ssh_hosts() -> Vec<String> {
     locations::ssh_hosts()
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_wsl_distributions() -> Result<WslDistributions, String> {
     locations::wsl_distributions().await
 }
@@ -76,7 +71,6 @@ fn binary_paths(settings: &Mutex<AppSettings>) -> BinaryPaths {
 
 /// The command that would start a Beads work list in this folder. Runs nothing.
 #[tauri::command]
-#[specta::specta]
 pub async fn preview_beads_setup(
     address: String,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
@@ -88,7 +82,6 @@ pub async fn preview_beads_setup(
 /// Start a Beads work list. `confirmed_command` is the text the user agreed to; any other
 /// command is refused. `cancel_tool_action` stops it.
 #[tauri::command]
-#[specta::specta]
 pub async fn run_beads_setup(
     address: String,
     confirmed_command: String,

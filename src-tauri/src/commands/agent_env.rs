@@ -9,7 +9,6 @@ use crate::traceability::Workspace;
 
 /// Which of `apps` are on this computer and where the project lives. Starts none of them.
 #[tauri::command]
-#[specta::specta]
 pub async fn find_agent_apps(
     target_path: Option<String>,
     apps: Vec<AgentApp>,
@@ -19,7 +18,6 @@ pub async fn find_agent_apps(
 
 /// `owner/name` of the project on GitHub, or null.
 #[tauri::command]
-#[specta::specta]
 pub async fn get_github_repository(project_path: String) -> Option<String> {
     let workspace = Workspace::open(&project_path).ok()?;
     crate::traceability::github_repository(&workspace).await
@@ -27,7 +25,6 @@ pub async fn get_github_repository(project_path: String) -> Option<String> {
 
 /// Opens a draft, a folder, a session or a new worktree in an agent environment. Only on a click.
 #[tauri::command]
-#[specta::specta]
 pub async fn open_in_agent_app(
     app_handle: tauri::AppHandle,
     agent_app: AgentApp,

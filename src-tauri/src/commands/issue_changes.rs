@@ -785,7 +785,6 @@ fn created_id(output: &str) -> Option<String> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn change_issues(
     project_path: String,
     issues: Vec<SeenIssue>,
@@ -805,7 +804,6 @@ pub async fn change_issues(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn undo_issue_change(
     project_path: String,
     change: IssueChange,
@@ -825,7 +823,6 @@ pub async fn undo_issue_change(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn create_issue(
     project_path: String,
     issue: NewIssue,

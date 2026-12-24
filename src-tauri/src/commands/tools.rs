@@ -16,7 +16,6 @@ fn this_computer(settings: &Mutex<AppSettings>) -> ThisComputer {
 /// Which tools are installed where the project lives, and the command for each change.
 /// Contacts the internet only for the newest versions, and with `Known` not at all.
 #[tauri::command]
-#[specta::specta]
 pub async fn inspect_tools(
     target_path: Option<String>,
     check: LatestCheck,
@@ -29,7 +28,6 @@ pub async fn inspect_tools(
 
 /// Whether there is a newer version of BeadSpec, and what it changes.
 #[tauri::command]
-#[specta::specta]
 pub async fn check_app_release(
     check: LatestCheck,
     book: tauri::State<'_, VersionBook>,
@@ -40,7 +38,6 @@ pub async fn check_app_release(
 /// Install, update, restore or remove one tool. Only the command that the user
 /// agreed to is run; any other command is refused.
 #[tauri::command]
-#[specta::specta]
 pub async fn run_tool_action(
     target_path: Option<String>,
     confirmed: ConfirmedAction,
@@ -53,7 +50,6 @@ pub async fn run_tool_action(
 
 /// Stop the running install, update or removal. Returns false when none is running.
 #[tauri::command]
-#[specta::specta]
 pub fn cancel_tool_action() -> bool {
     crate::tools::exec::cancel_running()
 }

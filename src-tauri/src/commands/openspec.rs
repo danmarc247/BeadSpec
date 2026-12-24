@@ -472,7 +472,6 @@ fn check_remote_artifact(change: &str, artifact: &str) -> Result<(), String> {
 
 /// List all OpenSpec changes (active and archived) for the given project.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_changes(project_path: String) -> Result<Vec<ChangeInfo>, String> {
     if let Some(remote) = SshWorkspace::parse(&project_path)? {
         let manifest = remote.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await?;
@@ -529,7 +528,6 @@ pub async fn list_changes(project_path: String) -> Result<Vec<ChangeInfo>, Strin
 /// (`"specs/task-workspace/spec.md"`). Returns an error string if the file
 /// cannot be read or if the resolved path escapes the change directory.
 #[tauri::command]
-#[specta::specta]
 pub async fn read_change_artifact(
     project_path: String,
     change: String,
@@ -595,7 +593,6 @@ pub async fn read_change_artifact(
 
 /// Count done/total checkboxes in a change's `tasks.md`.
 #[tauri::command]
-#[specta::specta]
 pub async fn get_change_progress(
     project_path: String,
     change: String,
@@ -609,7 +606,6 @@ pub async fn get_change_progress(
 /// tasks), `total` (all non-feature/non-epic tasks), and `epic_id` (the single
 /// feature/epic-typed issue, if present).
 #[tauri::command]
-#[specta::specta]
 pub async fn get_change_beads_progress(
     project_path: String,
     change_slug: String,
@@ -680,7 +676,6 @@ fn change_dependency_links(snapshot: &IssueSnapshot, epic_id: &str) -> ChangeDep
 /// List every OpenSpec change with its `tasks.md` progress, Beads progress,
 /// and inter-change links in one backend pass using the shared snapshot.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_change_summaries(
     project_path: String,
     registry: tauri::State<'_, Arc<ProjectRegistry>>,
@@ -830,7 +825,6 @@ fn resolve_openspec_program(configured: &str) -> PathBuf {
 
 /// Run OpenSpec directly and read its structured validation report.
 #[tauri::command]
-#[specta::specta]
 pub async fn run_openspec_validate(
     project_path: String,
     change: String,
@@ -915,7 +909,6 @@ pub(crate) async fn validate_open_spec_with_path(
 
 /// Import unchecked OpenSpec tasks as children of a Beads epic.
 #[tauri::command]
-#[specta::specta]
 pub async fn import_change_to_beads(
     project_path: String,
     change: String,
@@ -1355,7 +1348,6 @@ async fn plan_differences(
 
 /// The tasks of a change that Beads sees differently, for a person to settle.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_plan_differences(
     project_path: String,
     change: String,

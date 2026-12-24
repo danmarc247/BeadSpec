@@ -125,7 +125,6 @@ fn parse_session_table(raw: &str) -> Vec<SessionSnapshot> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_session_snapshots(
     project_path: String,
     settings: State<'_, Arc<Mutex<AppSettings>>>,

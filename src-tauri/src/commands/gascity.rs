@@ -8,7 +8,6 @@ type Gas<'a> = State<'a, Arc<GasCity>>;
 
 /// Which city a project belongs to. Reads files and starts nothing.
 #[tauri::command]
-#[specta::specta]
 pub async fn get_gas_city_context(
     project_path: String,
     gas: Gas<'_>,
@@ -18,7 +17,6 @@ pub async fn get_gas_city_context(
 
 /// Cities on the project's machine, or on this one without a project.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_gas_cities(
     project_path: Option<String>,
     gas: Gas<'_>,
@@ -29,7 +27,6 @@ pub async fn list_gas_cities(
 /// `load_details` allows reading a city that is not running, which starts
 /// database servers that keep running. Pass it only after the user agreed.
 #[tauri::command]
-#[specta::specta]
 pub async fn get_city_overview(
     city_path: String,
     load_details: bool,
@@ -40,7 +37,6 @@ pub async fn get_city_overview(
 
 /// See `get_city_overview` for `load_details`.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_city_agents(
     city_path: String,
     load_details: bool,
@@ -51,7 +47,6 @@ pub async fn list_city_agents(
 
 /// See `get_city_overview` for `load_details`.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_city_rigs(
     city_path: String,
     load_details: bool,
@@ -62,7 +57,6 @@ pub async fn list_city_rigs(
 
 /// See `get_city_overview` for `load_details`.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_city_convoys(
     city_path: String,
     load_details: bool,
@@ -73,7 +67,6 @@ pub async fn list_city_convoys(
 
 /// See `get_city_overview` for `load_details`.
 #[tauri::command]
-#[specta::specta]
 pub async fn get_city_convoy(
     city_path: String,
     convoy_id: String,
@@ -85,7 +78,6 @@ pub async fn get_city_convoy(
 
 /// `results` adds last runs, which can take the supervisor several seconds.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_city_orders(
     city_path: String,
     results: bool,
@@ -96,7 +88,6 @@ pub async fn list_city_orders(
 
 /// See `get_city_overview` for `load_details`.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_city_mail(
     city_path: String,
     load_details: bool,
@@ -107,7 +98,6 @@ pub async fn list_city_mail(
 
 /// `routine` also returns housekeeping events, which make up most of the log.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_city_activity(
     city_path: String,
     routine: bool,
@@ -117,26 +107,22 @@ pub async fn list_city_activity(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_city_usage(city_path: String, gas: Gas<'_>) -> Result<CityUsage, String> {
     gas.usage(&city_path).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_city_runs(city_path: String, gas: Gas<'_>) -> Result<CityRuns, String> {
     gas.runs(&city_path).await
 }
 
 /// What waits for a person. Empty for a city that is not running.
 #[tauri::command]
-#[specta::specta]
 pub async fn get_city_needs(city_path: String, gas: Gas<'_>) -> Result<CityNeeds, String> {
     gas.needs_you(&city_path).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_session_question(
     city_path: String,
     session_id: String,
@@ -147,7 +133,6 @@ pub async fn get_session_question(
 
 /// Allows or refuses the request that was shown, once.
 #[tauri::command]
-#[specta::specta]
 pub async fn answer_city_session(
     city_path: String,
     session_id: String,
@@ -161,7 +146,6 @@ pub async fn answer_city_session(
 
 /// `false` when the reply was sent, but the message is still marked as unread.
 #[tauri::command]
-#[specta::specta]
 pub async fn reply_to_city_mail(
     city_path: String,
     mail_id: String,
@@ -175,7 +159,6 @@ pub async fn reply_to_city_mail(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn mark_city_mail(
     city_path: String,
     mail_id: String,

@@ -1,5 +1,5 @@
 /** Combines a change's specs with the reviewer's decisions. */
-import type { Acceptance, ChangeSource, ReviewComment, ReviewUpdate, SpecReview } from '../../bindings'
+import type { Acceptance, ChangeSource, ReviewComment, ReviewUpdate_Deserialize, SpecReview } from '../../bindings'
 import { diffLines, plainLines, type DiffLine, type DiffSide } from './diff'
 import { ruleLines, scenarioLines } from './inline'
 import {
@@ -154,7 +154,7 @@ export const reviewProgress = (items: ReviewItem[]): ReviewProgress => ({
 })
 
 /** The result of an update, as `update_spec_review` stores it. Used to show it at once. */
-export function applyReviewUpdate(review: SpecReview, update: ReviewUpdate, newId = 'saving'): SpecReview {
+export function applyReviewUpdate(review: SpecReview, update: ReviewUpdate_Deserialize, newId = 'saving'): SpecReview {
   const accepted = { ...review.accepted }
   const comments = review.comments ?? []
   const edit = (id: string, patch: Partial<ReviewComment>) => comments.map(c => (c.id === id ? { ...c, ...patch } : c))
@@ -164,7 +164,7 @@ export function applyReviewUpdate(review: SpecReview, update: ReviewUpdate, newI
       else delete accepted[update.requirement]
       return { accepted, comments }
     case 'add_comment': {
-      const { requirement, scenario, body } = update
+      const { requirement, scenario = null, body } = update
       const comment = { id: newId, requirement, scenario, body, created_at: Math.floor(Date.now() / 1000), resolved: false }
       return { accepted, comments: [...comments, comment] }
     }

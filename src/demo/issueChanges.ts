@@ -1,4 +1,4 @@
-import type { ChangeOutcome, IssueChange, IssueState, SeenIssue } from '../bindings'
+import type { ChangeOutcome, IssueChange_Deserialize, IssueState, IssueState_Deserialize, SeenIssue_Deserialize } from '../bindings'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import type { DemoProject } from './project'
@@ -22,18 +22,18 @@ export function createIssueChangeHandlers(
     }
   }
 
-  const write = (id: string, fields: Partial<IssueState>) => {
+  const write = (id: string, fields: Partial<IssueState_Deserialize>) => {
     const { status, priority, assignee, defer_until, close_reason } = { ...read(id)!, ...fields }
     const task = project.get(id)
     if (task.status !== status) project.setField(id, 'status', status)
     if (task.priority !== priority) project.setField(id, 'priority', String(priority))
-    if ((task.assignee || null) !== assignee) project.setField(id, 'assignee', assignee ?? '')
+    if ((task.assignee || '') !== (assignee ?? '')) project.setField(id, 'assignee', assignee ?? '')
     if (defer_until) project.deferUntil.set(id, defer_until)
     else project.deferUntil.delete(id)
-    closeReasons.set(id, close_reason)
+    closeReasons.set(id, close_reason ?? null)
   }
 
-  const isOutdated = (change: IssueChange, seen: SeenIssue, now: IssueState) => {
+  const isOutdated = (change: IssueChange_Deserialize, seen: SeenIssue_Deserialize, now: IssueState) => {
     if (change.kind === 'add_label' || change.kind === 'remove_label') return false
     return seen.status !== now.status
       || (change.kind === 'priority' && seen.priority !== now.priority)
@@ -48,7 +48,7 @@ export function createIssueChangeHandlers(
     return blockers.length > 0 || held_by ? { blockers, open_children: [], held_by } : null
   }
 
-  const changeOne = (seen: SeenIssue, change: IssueChange): ChangeOutcome => {
+  const changeOne = (seen: SeenIssue_Deserialize, change: IssueChange_Deserialize): ChangeOutcome => {
     const before = read(seen.id)
     if (!before || isOutdated(change, seen, before)) return { kind: 'conflict', now: before }
     switch (change.kind) {
@@ -110,7 +110,7 @@ export function createIssueChangeHandlers(
     },
     createIssue: (_path, { title, description, issue_type, priority, assignee, labels, parent }) => {
       if (parent) project.get(parent)
-      const id = project.create(title, description, priority, issue_type)
+      const id = project.create(title, description ?? null, priority, issue_type)
       if (assignee) project.setField(id, 'assignee', assignee)
       for (const label of labels) project.addLabel(id, label)
       return id
