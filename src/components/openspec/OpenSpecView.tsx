@@ -3,6 +3,7 @@ import { useAppState } from '../../contexts/HashStateContext'
 import type { OpenSpecState } from '../../hooks/useHashState'
 import { useActiveProject, useProjectCapabilities } from '../../hooks/useProject'
 import { isRemote, useSpecEvents } from '../../hooks/useSpecReview'
+import { isSample } from '../../lib/learn/sample'
 import { cn } from '../../lib/cn'
 import { ChangesBrowser } from '../changes-browser/ChangesBrowser'
 import { LearnButton } from '../learn/LearnButton'
@@ -15,6 +16,7 @@ import { CleanUp } from './CleanUp'
 import { NewChangeDialog } from './NewChangeDialog'
 import { SpecsBrowser } from './SpecsBrowser'
 import { ValidateAllDialog } from './ValidateAllDialog'
+import { WorkspaceTools } from './WorkspaceTools'
 
 /** The OpenSpec view: the list of changes, the main specs, and one open change. */
 export function OpenSpecView() {
@@ -27,7 +29,7 @@ export function OpenSpecView() {
 function ProjectOpenSpec({ project }: { project: string }) {
   const { state, setState } = useAppState()
   const { tab = 'changes', change, spec, section, requirement } = state.openspec ?? {}
-  const [dialog, setDialog] = useState<'new' | 'validate' | null>(null)
+  const [dialog, setDialog] = useState<'new' | 'validate' | 'tools' | null>(null)
   const navigate = useCallback((openspec: OpenSpecState) => {
     setDialog(null)
     setState({ openspec })
@@ -49,6 +51,7 @@ function ProjectOpenSpec({ project }: { project: string }) {
             <Tabs.Trigger value="cleanup">Clean up</Tabs.Trigger>
           </Tabs.List>
           <LearnButton id="openspec" />
+          {!isSample() && <Button variant="ghost" size="xs" onClick={() => setDialog('tools')}>OpenSpec tools</Button>}
           <Button variant="ghost" size="xs" data-tour="openspec-validate-all" leadingIcon={<Icon name="ListChecks" size="sm" />} onClick={() => setDialog('validate')}>Check all</Button>
           {!isRemote(project) && (
             <Button size="xs" data-tour="openspec-new-change" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setDialog('new')}>New change</Button>
@@ -58,6 +61,7 @@ function ProjectOpenSpec({ project }: { project: string }) {
         <Tabs.Content value="specs" className="min-h-0 flex-1"><SpecsBrowser project={project} selected={spec} onNavigate={navigate} /></Tabs.Content>
         <Tabs.Content value="cleanup" className="min-h-0 flex-1"><CleanUp project={project} onNavigate={navigate} /></Tabs.Content>
       </Tabs.Root>
+      {dialog === 'tools' && <WorkspaceTools project={project} onClose={() => setDialog(null)} />}
       {dialog === 'new' && <NewChangeDialog project={project} onClose={() => setDialog(null)} onCreated={name => navigate({ change: name, section: 'overview' })} />}
       {dialog === 'validate' && <ValidateAllDialog project={project} onClose={() => setDialog(null)} onOpen={navigate} />}
     </div>

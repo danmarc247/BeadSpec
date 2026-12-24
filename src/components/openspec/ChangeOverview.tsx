@@ -5,6 +5,8 @@ import { useChangePlan, type ChangeReview, type ChangeValidation } from '../../h
 import { useHasBeads } from '../../hooks/useProject'
 import { getChangeBeadsProgress } from '../../ipc'
 import { cn } from '../../lib/cn'
+import { isSample } from '../../lib/learn/sample'
+import { ArtifactInstructions } from './ArtifactInstructions'
 import { changeStages, nextStep, type NextAction, type Stage, type StageState } from '../../lib/openspec/stages'
 import type { ExplainedIssue } from '../../lib/openspec/validation'
 import { openCityDispatch } from '../../stores/cityDispatch'
@@ -86,6 +88,9 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
             </div>
           )}
 
+          {!isArchived && plan.data && !isSample() && (
+            <ArtifactInstructions key={name} project={project} change={name} artifacts={plan.data.artifacts.map(row => row.id)} />
+          )}
           {questions.length > 0 && (
             <Section title={openQuestions.length > 0 ? `Open questions (${openQuestions.length})` : 'Questions'}>
               <ul className="divide-y divide-(--color-border) rounded-lg border border-(--color-border)">

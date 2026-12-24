@@ -19,6 +19,10 @@ import { Notice } from './parts'
 
 const KINDS: Record<PromptKind, { label: string; text: string }> = {
   explore: { label: 'Explore', text: 'Talk about the plan. Nothing is changed.' },
+  continue: { label: 'Continue', text: 'Write the next document only.' },
+  update: { label: 'Revise', text: 'Check the plan and propose edits.' },
+  verify: { label: 'Verify', text: 'Compare the code with the plan.' },
+  sync: { label: 'Sync specs', text: 'Update the main specs and keep the change open.' },
   draft: { label: 'Draft', text: 'Write the missing documents.' },
   build: { label: 'Build', text: 'Do the open tasks.' },
 }
@@ -98,7 +102,7 @@ function Prompt({ project, change, position, tasks, issues, issuesMissing }: {
     <>
       <div className="@container flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
         <p className="text-sm text-(--color-fg-muted)">Copy this text and paste it into your coding agent, in the folder of the project. BeadSpec+ does not start an agent.</p>
-        <div role="radiogroup" aria-label="What the agent should do" className="flex flex-col gap-2 @compact:flex-row">
+        <div role="radiogroup" aria-label="What the agent should do" className="grid gap-2 @compact:grid-cols-2 @lg:grid-cols-3">
           {kinds.map(value => (
             <Choice key={value} name="prompt-kind" value={value} checked={value === kind} onChoose={() => setPicked(value)} mark={false} className="flex-1">
               <span className="min-w-0"><span className="block font-medium">{KINDS[value].label}</span><span className="block text-xs text-(--color-fg-muted)">{KINDS[value].text}</span></span>

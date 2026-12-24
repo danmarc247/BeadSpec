@@ -19,14 +19,24 @@ const subject = (extra: Partial<PromptSubject> = {}): PromptSubject => ({
 
 describe('promptKinds', () => {
   it('offers what fits the stage of the change', () => {
-    expect(promptKinds(at(plan({ design: 'ready', tasks: 'blocked' })))).toEqual(['explore', 'draft'])
-    expect(promptKinds(at(plan()))).toEqual(['explore', 'build'])
-    expect(promptKinds(at(plan({}, { tasks_done: 3 })))).toEqual(['explore'])
+    expect(promptKinds(at(plan({ design: 'ready', tasks: 'blocked' })))).toEqual(['explore', 'update', 'sync', 'continue', 'draft'])
+    expect(promptKinds(at(plan()))).toEqual(['explore', 'update', 'sync', 'verify', 'build'])
+    expect(promptKinds(at(plan({}, { tasks_done: 3 })))).toEqual(['explore', 'update', 'sync', 'verify'])
     expect(promptKinds(at(plan(), true))).toEqual([])
   })
 })
 
 describe('changePrompt', () => {
+  it('hands off one artifact, revisions, checks and spec sync without starting or archiving a change', () => {
+    expect(changePrompt('continue', subject())).toContain('only the next ready artifact')
+    expect(changePrompt('update', subject())).toContain('ask for approval')
+    const verify = changePrompt('verify', subject())
+    expect(verify).toContain('openspec-verify-change for `add-berth-reservations`')
+    expect(verify).toContain('Do not change any files')
+    expect(changePrompt('sync', subject())).toContain('keep the change open')
+    expect(promptKinds(at(plan({ specs: 'skipped' })))).not.toContain('sync')
+  })
+
   it('explores without writing', () => {
     const text = changePrompt('explore', subject())
     expect(text).toContain('Explore the OpenSpec change `add-berth-reservations` with me.')

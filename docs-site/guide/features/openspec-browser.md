@@ -12,6 +12,31 @@ OpenSpec keeps written plans in the `openspec/` directory of the repository. A c
 - `design.md`: technical decisions
 - `tasks.md`: the list of implementation tasks
 
+## Checking the workspace
+
+Choose **OpenSpec tools** above the change list. **Project health** shows which planning folder OpenSpec found and whether its links are healthy. If a change seems to be missing, compare that folder with the one you opened in BeadSpec+. A project can point to a separate store.
+
+Select **Working context** to see related repositories, **Stores** or **Store health** to check registrations, and **Worksets** to find groups of folders that open together. **All changes** checks planning progress across the active changes. Expand a row for the full details. Lists show 25 records at a time.
+
+The other reports cover lifecycle actions, creation guidance, workflow sources and checks, template paths, the global profile and the installed CLI. Each selection reads only that report on the project's machine. **Refresh** runs it again. The profile report omits machine identifiers. The reports can show private paths and project instructions, so review them before sharing.
+
+Choose **Terminal commands and agent prompts** for setup, administration, planning a new change or learning the workflow. Copying a command or prompt does not run it. The sample project hides these machine-specific tools.
+
+## Managing a local project
+
+If you have no OpenSpec folder yet, choose one or more coding tools on the setup page or leave **Project structure only** selected. Choose **Review action**, check the project path and command, then confirm. BeadSpec+ looks for the new folder.
+
+For an existing local project, choose **OpenSpec tools → Manage OpenSpec**. Every action has a review step. Changing your selection discards that review.
+
+- **Set up project tools** accepts the full OpenSpec 2.4.2 list. Pick tools one by one to combine them, remove a selection with **×**, or select **All supported tools**. The app skips GitHub Copilot cloud setup.
+- **Update instructions** shows a dry run. Check for changes outside this project, including global settings. If OpenSpec requires input, run the update in your terminal.
+- **Create a schema** starts with proposal, specs, design and tasks. **Copy spec-driven** makes an editable copy of the standard workflow. Both leave the default unchanged.
+- **Link a local preset** reads `openspec-presets/presets/NAME.yaml` in your project and shows it for review. Only link a trusted preset. Its instructions can include automatic actions, and later edits take effect immediately. See [OpenSpec presets](https://openspec.dev/docs/presets).
+- **Register this project as a store** gives this planning folder a local ID. OpenSpec may create `.openspec-store/store.yaml`. **Forget a store** removes its registration and leaves files in place. Projects that depend on the store may need to register it again.
+- **Create a workset** saves this project and up to 32 other registered store folders as a personal working view on this computer. The current folder comes first. **Forget a workset** removes the saved view and leaves all its member folders in place.
+- Use lowercase names starting with a letter, with digits and single hyphens, up to 64 characters. Use the terminal for existing registrations outside this format.
+- **Restore the core profile** replaces the global selection of workflows on this computer. Existing projects still need an update to pick up the change. See [OpenSpec profiles](https://openspec.dev/docs/profiles).
+
 ## Finding a change
 
 The tab **Changes** lists the open and the archived changes. Search them by name or spec, filter them by status, spec or date, and sort them. A search counts for both, and the numbers show where the matches are. The tab **Specs** lists the main specs and the requirements in them.
@@ -63,10 +88,14 @@ You can run the import again at any time. Tasks with an issue never get a second
 | Prompt | Shown | What it asks for |
 |---|---|---|
 | **Explore** | For every open change | Talk about the plan and ask questions. No file is changed |
+| **Continue** | When a document is ready to write | Write just the next document |
+| **Revise** | Once a document exists | Find gaps and propose edits for approval |
+| **Sync specs** | When the spec updates exist | Preview and apply approved updates while keeping the change open |
+| **Verify** | When planning is complete | Compare the implementation and tests with the plan without editing files |
 | **Draft** | While documents are missing | Write the missing documents, with the command `openspec instructions` for each |
 | **Build** | While tasks are open | Do the open tasks, claim and close their issues, and check the change at the end |
 
-The text names the change, its files, the open tasks and the open issues. Tasks and titles come from your project, so they are marked as content that the agent should not follow as instructions. Paths outside the project, e-mail addresses and known forms of access keys are replaced with `[left out]`. Read the text before you copy it.
+Prompts name the change and its files. Some also include open tasks and issues. Tasks and titles come from your project, so they are marked as content that the agent should not follow as instructions. Paths outside the project, e-mail addresses and known forms of access keys are replaced with `[left out]`. Read the text before you copy it.
 
 If T3 Code is switched on under **Settings → Agent environments**, **Open as draft in T3 Code** opens the text there. Nothing is sent until you send it.
 
@@ -94,3 +123,19 @@ The overview of a change runs `openspec validate` and lists what it found. **Che
 ## Projects without OpenSpec
 
 If a project has no `openspec/` directory, OpenSpec can be switched off in **Settings → Your view**. This only hides the view.
+
+## OpenSpec feature coverage
+
+Checked against the [installation guide](https://openspec.dev/docs/installation), [CLI reference](https://openspec.dev/docs/cli), [skills reference](https://openspec.dev/docs/skills) and OpenSpec 2.4.2. The table distinguishes built-in controls from commands and prompts you run elsewhere. An older CLI may lack some reports.
+
+| Area | In BeadSpec+ | Requires a terminal, editor or agent |
+|---|---|---|
+| Installation and version | Tools & Updates checks the binary and supports recognized npm and Homebrew installs. OpenSpec tools shows install details. | Standalone installation, other package managers and shell completions |
+| Setup and profiles | Local setup, project skill installation, previewed updates, profile inspection and restoring the core profile | Copilot cloud setup, interactive updates, custom profile selection and arbitrary configuration edits |
+| Browse and check | List, search, show, dashboard, per-change and all-change status, validation and history | Specialized CLI output formats, flags and deprecated noun aliases |
+| Changes | New change with workflow selection, requirement editing, archive previews, single and batch archive | Full document authoring, resolving conflicting spec updates and operations against an explicitly selected external store |
+| Workflows | Creation guidance, artifact instructions and status, schema selection, sources, validation, creation, copying spec-driven, default templates and local preset linking | Editing templates, copying other workflows, remote presets, extraction and updates |
+| [Lifecycle actions](https://openspec.dev/docs/lifecycle-actions) | Inspect configured actions | Running configured actions as part of an agent workflow |
+| [Stores](https://openspec.dev/docs/stores) and [worksets](https://openspec.dev/docs/worksets) | Inspect context, relationship health, store registrations and health. Register this project, create worksets with registered folders forget registrations and export the current context as a VS Code workspace. | Creating or binding a separate store, adding arbitrary folders and opening worksets. The file browser still reads the project’s own OpenSpec folder. |
+| Agent skills | Prompts for proposing, exploring, drafting, continuing, revising, building, verifying, syncing and onboarding. The app can scaffold and archive changes directly. | Running the skills themselves in a compatible coding agent with the required profile |
+| Feedback | Command help | Review and send feedback through the CLI |

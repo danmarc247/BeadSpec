@@ -176,9 +176,9 @@ describe('the place of the project', () => {
     expect(headings()).toEqual(['Why it is useful', 'Read more'])
   })
 
-  it('has the steps for Gas City inside WSL, and says what BeadSpec+ cannot do there', async () => {
+  it('has the steps for an empty Gas City registry inside WSL', async () => {
     await open({ view: 'gascity' }, at(WSL))
-    expect(page().textContent).toContain('BeadSpec+ cannot show this city yet')
+    expect(page().textContent).toContain('No city found in this distribution')
     expect(find('button', 'Install Gas City')).toBeTruthy()
     expect(page().textContent).toContain('gc --city ~/my-city rig add /home/dev/harbor')
   })

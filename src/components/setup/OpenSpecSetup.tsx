@@ -1,3 +1,6 @@
+import { isSample } from '../../lib/learn/sample'
+import { ManageOpenSpec } from '../openspec/ManageOpenSpec'
+import { useLookAgain } from './useLookAgain'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { shellCommand } from '../gas-city/shared/commands'
 import { placeOf } from './place'
@@ -7,10 +10,13 @@ import { InstallStep, SetupCommand, SetupPage, SetupStep, SetupText } from './Se
 export function OpenSpecSetup({ project }: { project: string }) {
   const manager = useModuleSettingsStore(s => s.role) === 'manager'
   const place = placeOf(project)
+  const { look } = useLookAgain(project)
   return (
     <SetupPage tool="openspec" title={manager ? 'This project has no written plans yet' : 'OpenSpec is not set up in this project'} topic="openspec.what" project={project} tab="view.changes" where={place.where}>
       <InstallStep number={1} id="openspec" name="OpenSpec" project={project} />
       <SetupStep number={2} title="Set it up in this project">
+        {place.kind === 'local' && !isSample() && <ManageOpenSpec key={project} setup project={project} onSetup={() => void look()} />}
+        <p>{manager ? "A developer can choose more tools during setup." : "For more choices, run this in the terminal."}</p>
         <SetupCommand command={shellCommand('openspec', 'init', place.folder)} />
         <SetupText>{manager
           ? 'It asks which coding agents your team uses, so that they can read the plans too. A project can also have none.'
