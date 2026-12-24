@@ -15,7 +15,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ### Changed
 - The setup page of a missing tool uses the same install commands as Tools & Updates. Ruflo can be installed from it
 
-## [0.4.0] - 2026-12-23
+## [0.4.0] - 2026-12-24
 
 ### Added
 - **Needs you:** a list of questions, decisions, stuck or failed work, Gas City mail, and finished work whose issue is still open. Entries can be answered, handed back or put off there

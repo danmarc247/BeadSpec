@@ -2,7 +2,7 @@
 
 **Settings → Tools & Updates** lists the programs that BeadSpec works with, their installed and newest versions, and the commands that install, update or remove them. It also shows new versions of BeadSpec.
 
-![Tools & Updates with several updates](/screenshots/tools-updates.webp)
+![Tools & Updates with several updates](../../public/screenshots/tools-updates.webp)
 
 The tools are searched where the open project lives: on this computer, in WSL or on an SSH host. The badge above the list names the place.
 
@@ -35,7 +35,7 @@ An update has to use the same installer as the copy that is there. BeadSpec read
 
 If there is no button, the reason is shown, with the official command if there is one.
 
-The [setup page of a tool](/guide/integrations#the-setup-page-of-a-tool) uses the same commands.
+The [setup page of a tool](../integrations.md#the-setup-page-of-a-tool) uses the same commands.
 
 ## Install, update or remove one tool
 
