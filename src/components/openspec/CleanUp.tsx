@@ -15,11 +15,13 @@ import {
   explainForgotten, finishedChanges, forgottenIssues, STARTED_DAYS, WAITING_DAYS, type FinishedChange, type ForgottenIssue,
 } from '../../lib/openspec/cleanup'
 import { explainItem } from '../../lib/openspec/validation'
+import { openProjectPrompt } from '../../stores/changePrompt'
 import { useStillNeeded } from '../../stores/stillNeeded'
 import { HelpLink } from '../help/HelpLink'
 import { Button } from '../ui/Button'
 import { Skeleton } from '../ui/Skeleton'
 import { StatusPill } from '../ui/StatusPill'
+import { ArchivedChanges } from './ArchivedChanges'
 import { ArchiveSeveralDialog } from './ArchiveSeveralDialog'
 import { Chip, IssueNotice, Notice, Section } from './parts'
 
@@ -34,6 +36,7 @@ export function CleanUp({ project, onNavigate }: CleanUpProps) {
   })
   const changes = data?.changes
   const { finished, nearly } = useMemo(() => finishedChanges(changes ?? [], allTasks), [changes, allTasks])
+  const infos = useMemo(() => changes?.map(change => change.info) ?? [], [changes])
   const forgotten = useMemo(
     () => forgottenIssues(allTasks, changes?.map(change => change.info) ?? null, Date.now()), [allTasks, changes])
 
@@ -59,6 +62,7 @@ export function CleanUp({ project, onNavigate }: CleanUpProps) {
             )}
           </>
         )}
+        {changes && <ArchivedChanges project={project} changes={infos} onNavigate={onNavigate} />}
         {hasBeads && (issuesError && !hasData
           ? <Notice tone="danger" role="alert">Could not read the issues. {errorMessage(issuesError)}</Notice>
           : hasData ? <Forgotten project={project} issues={forgotten} /> : <Skeleton className="h-24 w-full rounded-lg" />)}
@@ -93,7 +97,7 @@ function Finished({ project, changes, onNavigate }: { project: string; changes: 
   const checks = useQuery({
     // Follows the list: a change that was finished or archived since makes a new check.
     queryKey: ['clean-up-checks', project, names],
-    queryFn: () => unwrap(commands.validateSpecs(project, null)),
+    queryFn: () => unwrap(commands.validateSpecs(project, { kind: 'all', strict: false })),
     enabled: changes.length > 0, staleTime: 60_000, retry: false, refetchOnWindowFocus: false,
     placeholderData: previous => previous,
   })
@@ -122,6 +126,7 @@ function Finished({ project, changes, onNavigate }: { project: string; changes: 
             <Button size="sm" variant="primary" disabled={chosen.length === 0} onClick={() => setArchiving(chosen)}>
               {chosen.length === 0 ? 'Archive…' : `Archive ${chosen.length} ${chosen.length === 1 ? 'change' : 'changes'}…`}
             </Button>
+            <Button size="sm" variant="ghost" onClick={() => openProjectPrompt(project, 'bulk-archive', (chosen.length > 0 ? chosen : possible).map(({ info }) => info.name))}>Prompt for an agent…</Button>
           </div>
           <Rows>
             {changes.map(change => (
@@ -134,7 +139,7 @@ function Finished({ project, changes, onNavigate }: { project: string; changes: 
           </Rows>
         </>
       )}
-      {archiving && <ArchiveSeveralDialog project={project} changes={archiving} onClose={() => { setArchiving(null); setTicked(new Set()) }} />}
+      {archiving && <ArchiveSeveralDialog project={project} changes={archiving} onClose={() => { setArchiving(null); setTicked(new Set()) }} onOpen={change => onNavigate({ change, section: 'overview' })} />}
     </Section>
   )
 }

@@ -1,9 +1,9 @@
-/** Prompts about one change, for any coding agent. BeadSpec+ starts no agent: the user pastes the text. */
+/** Prompts for any coding agent, about one change or the whole project. BeadSpec+ starts no agent: the user pastes the text. */
 import type { ChangePlan, Task } from '../../bindings'
 import { visibleLine } from '../agentEnvironments/open'
 import { changeStages, type ChangePosition } from './stages'
 
-export type PromptKind = 'explore' | 'draft' | 'build' | 'continue' | 'update' | 'verify' | 'sync'
+export type PromptKind = 'explore' | 'draft' | 'build' | 'continue' | 'update' | 'verify' | 'sync' | 'archive'
 
 /** What the text may name. The address of the project is not part of it, so it cannot get into the text. */
 export interface PromptSubject {
@@ -12,6 +12,8 @@ export interface PromptSubject {
   /** Text of tasks.md. */
   tasks: string | null
   issues: readonly Pick<Task, 'id' | 'title' | 'status'>[]
+  /** What OpenSpec said when it refused to archive the change. */
+  refusal?: string | null
 }
 
 const MAX_LISTED = 40
@@ -25,7 +27,7 @@ export function promptKinds(position: ChangePosition): PromptKind[] {
     'explore',
     ...(position.plan.artifacts.some(a => a.files.length) ? ['update' as const] : []),
     ...(position.plan.artifacts.some(a => a.id === 'specs' && a.status === 'done') ? ['sync' as const] : []),
-    ...(position.plan.planned ? ['verify' as const] : []),
+    ...(position.plan.planned ? ['verify' as const, 'archive' as const] : []),
     ...(now.some(stage => documents.has(stage.id)) ? ['continue' as const, 'draft' as const] : []),
     ...(now.some(stage => stage.id === 'build') ? ['build' as const] : []),
   ]
@@ -63,12 +65,13 @@ function quoted(title: string, lines: readonly string[]): string[] {
 
 const isInside = (path: string) => !/^([\\/]|[A-Za-z]:)/.test(path) && !path.split(/[\\/]/).includes('..')
 
-export function changePrompt(kind: PromptKind, { change, plan, tasks, issues }: PromptSubject): string {
+export function changePrompt(kind: PromptKind, { change, plan, tasks, issues, refusal }: PromptSubject): string {
   const folder = `openspec/changes/${change}/`
   const files = [...new Set(plan.artifacts.flatMap(artifact => artifact.files))].filter(isInside).map(path => `- ${folder}${content(path)}`)
   const read = files.length > 0 ? [`Read these files first:\n\n${files.join('\n')}`] : []
   const open = issues.filter(issue => issue.status !== 'closed')
   const lists = [
+    ...(kind === 'archive' ? quoted('OpenSpec refused to archive it', (refusal ?? '').split(/\r?\n/).filter(line => line.trim())) : []),
     ...(kind === 'draft' ? [] : quoted('Open tasks', openTasks(tasks ?? ''))),
     ...quoted('Open Beads issues of this change', open.map(issue => `${issue.id}: ${issue.title}`)),
   ]
@@ -100,6 +103,13 @@ export function changePrompt(kind: PromptKind, { change, plan, tasks, issues }: 
       `Use openspec-sync-specs for \`${change}\`. Show the proposed updates to the main specs and wait for my confirmation before applying them. Validate the updated specs and keep the change open. Do not write code.`,
       ...read,
     ],
+    archive: () => [
+      `Archive the OpenSpec change \`${change}\`. First tell me which documents, tasks and checks are unfinished.`,
+      ...read,
+      `Use the skill openspec-archive-change if you have it. Otherwise run \`openspec instructions archive --change ${change}\`, follow what it prints, and archive with \`openspec archive ${change}\`.`,
+      ...data,
+      'Show what goes into the main specs and wait for my confirmation before you archive. If OpenSpec refuses, explain the reason and propose a correction. Use `--no-validate` or `--skip-specs` only if I ask for it.',
+    ],
     draft: () => [
       `Write the missing documents of the OpenSpec change \`${change}\`. Edit only files in \`${folder}\`. Do not write code.`,
       ...read,
@@ -118,6 +128,39 @@ export function changePrompt(kind: PromptKind, { change, plan, tasks, issues }: 
       ...(open.length > 0 ? ['Take an issue with `bd update <issue> --claim` before you start on it. Close it with `bd close <issue>` when it is done and checked.'] : []),
       `Tick a task only when it is done and checked. Use the sourcePath and line reported by OpenSpec. If the work does not fit the requirements, stop and ask me.`,
       `At the end, run the tests. ${validate}`,
+    ],
+  }
+  return `${parts[kind]().join('\n\n')}\n`
+}
+
+export type ProjectPromptKind = 'propose' | 'ask' | 'bulk-archive' | 'onboard'
+
+/** Prompts that are not about one existing change. `text` is what the user wrote for the agent. */
+export function projectPrompt(kind: ProjectPromptKind, { text, changes }: { text: string; changes: readonly string[] }): string {
+  const written = text.trim()
+  const parts: Record<ProjectPromptKind, () => string[]> = {
+    propose: () => [
+      'Plan a new OpenSpec change. Write only the planning documents. Do not write code.',
+      written ? `My idea:\n\n${written}` : 'Ask me first what should change and why.',
+      'Use the skill openspec-propose if you have it. Otherwise run `openspec instructions create` and follow what it prints, create the change with `openspec new change <name>`, and run `openspec instructions <document> --change <name>` for each document.',
+      'If something is not decided, ask me instead of guessing. Run `openspec validate <name> --strict`, fix what it reports, and stop for my review.',
+    ],
+    ask: () => [
+      'Use the skill openspec if you have it. Otherwise run `openspec --help` and choose the command that fits.',
+      written ? `My request:\n\n${written}` : 'Ask me first what I need.',
+      'Before you change a file, say which one and why, and wait for my confirmation.',
+    ],
+    'bulk-archive': () => [
+      changes.length > 0
+        ? `Archive these OpenSpec changes:\n\n${changes.map(change => `- \`${change}\``).join('\n')}`
+        : 'Archive the finished OpenSpec changes of this project. Run `openspec list`, and ask me which of them to archive.',
+      'Use the skill openspec-bulk-archive-change if you have it. Otherwise archive them one after another with `openspec archive <change>`, the oldest first.',
+      'First check the tasks and the specs of each change. When two changes edit the same requirement, compare them with the code and tell me which version fits.',
+      'Show what goes into the main specs and wait for my confirmation before you archive. Leave out a change that OpenSpec refuses, and explain the reason.',
+    ],
+    onboard: () => [
+      'Use the skill openspec-onboard to guide me through one small OpenSpec change in this project, from the idea to the archive.',
+      'Explain each step before you do it, and ask me before you edit files. If you do not have the skill, tell me to add the workflow “onboard” with `openspec config profile` and to run `openspec update`.',
     ],
   }
   return `${parts[kind]().join('\n\n')}\n`

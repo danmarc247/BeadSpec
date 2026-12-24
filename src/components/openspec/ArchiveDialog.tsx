@@ -5,11 +5,14 @@ import { invalidateSpecs } from '../../hooks/useSpecReview'
 import { commands, unwrap } from '../../ipc'
 import type { ReviewProgress } from '../../lib/openspec/review'
 import { summariseMerge, type MergeSummary } from '../../lib/openspec/specMerge'
+import { openChangePrompt } from '../../stores/changePrompt'
 import { useGitViews } from '../../stores/moduleSettings'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Skeleton } from '../ui/Skeleton'
 import { useToast } from '../ui/useToast'
+import { ArchiveRefusal } from './ArchiveRefusal'
+import { SkippedActions } from './LifecycleActions'
 import { Chip, Notice, OperationChip } from './parts'
 import { StoreLine } from './PlanningStore'
 import { Lines, RequirementText } from './SpecText'
@@ -19,11 +22,13 @@ interface ArchiveDialogProps {
   change: string
   progress: ReviewProgress
   onClose: () => void
+  /** Opens the part of the change where something is left to do. */
+  onShow: (part: 'overview' | 'requirements' | 'tasks') => void
   /** Called with the folder name the change has now. */
   onArchived: (name: string) => void
 }
 
-export function ArchiveDialog({ project, change, progress, onClose, onArchived }: ArchiveDialogProps) {
+export function ArchiveDialog({ project, change, progress, onClose, onShow, onArchived }: ArchiveDialogProps) {
   const gitViews = useGitViews()
   const client = useQueryClient()
   const { toast } = useToast()
@@ -72,11 +77,10 @@ export function ArchiveDialog({ project, change, progress, onClose, onArchived }
             </div>
           )}
           {preview?.refusal && !isFetching && (
-            <Notice tone="danger">
-              <p className="font-medium">OpenSpec would refuse to archive this change.</p>
-              <p className="mt-1 whitespace-pre-wrap">{preview.refusal}</p>
-              <p className="mt-1 text-(--color-fg-muted)">This was a test on a copy. Your files are unchanged.</p>
-            </Notice>
+            <ArchiveRefusal
+              project={project} change={change} refusal={preview.refusal} onShow={onShow} onClose={onClose}
+              onArchived={name => { void invalidateSpecs(client, project); onArchived(name) }}
+            />
           )}
           {ready && (
             <>
@@ -86,6 +90,7 @@ export function ArchiveDialog({ project, change, progress, onClose, onArchived }
               </p>
               {preview.merges.length > 0 && <Merges preview={preview} />}
               {preview.warnings.map(warning => <Notice key={warning} tone="warning">{warning}</Notice>)}
+              <SkippedActions operation="archive" actions={preview.agent_actions} onPrompt={() => { onClose(); openChangePrompt(project, change, { kind: 'archive' }) }} />
               {(unaccepted > 0 || progress.openComments > 0) && (
                 <Notice tone="neutral">
                   Your review is not finished: {[
@@ -95,13 +100,16 @@ export function ArchiveDialog({ project, change, progress, onClose, onArchived }
                 </Notice>
               )}
               {preview.unfinished_tasks && (
-                <label htmlFor="archive-unfinished" className="flex items-start gap-2 rounded-md border border-(--color-warning)/40 bg-(--color-warning)/10 px-3 py-2 text-(--color-fg)">
-                  <input
-                    id="archive-unfinished" type="checkbox" checked={allowUnfinished} onChange={event => setAllowUnfinished(event.target.checked)}
-                    className="mt-1 accent-(--color-accent)"
-                  />
-                  <span>This change has unfinished tasks. Archive it anyway.</span>
-                </label>
+                <div className="flex flex-wrap items-start gap-x-3 gap-y-1 rounded-md border border-(--color-warning)/40 bg-(--color-warning)/10 px-3 py-2 text-(--color-fg)">
+                  <label htmlFor="archive-unfinished" className="flex min-w-0 flex-1 basis-56 items-start gap-2">
+                    <input
+                      id="archive-unfinished" type="checkbox" checked={allowUnfinished} onChange={event => setAllowUnfinished(event.target.checked)}
+                      className="mt-1 accent-(--color-accent)"
+                    />
+                    <span>This change has unfinished tasks. Archive it anyway.</span>
+                  </label>
+                  <Button size="xs" onClick={() => { onClose(); onShow('tasks') }}>Open the tasks</Button>
+                </div>
               )}
               <p className="text-xs text-(--color-fg-subtle)">
                 There is no undo here.{gitViews && ' If the project is in Git, you can go back to the last commit.'}

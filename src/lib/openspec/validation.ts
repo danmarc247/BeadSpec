@@ -42,6 +42,7 @@ const RULES: [RegExp, (m: RegExpExecArray) => string, number?][] = [
   [/^Requirement must have at least one scenario/, () => 'A requirement has no example. Add “#### Scenario: …” with WHEN and THEN.'],
   [/^Requirement must contain SHALL or MUST/, () => 'A requirement does not say SHALL or MUST.'],
   [/^Why section must be at least/, () => 'The “Why” section of the proposal is very short.'],
+  [/^(\d+) incomplete tasks? \((\d+)\/(\d+) completed\)/, m => `${m[1]} of ${m[3]} tasks ${m[1] === '1' ? 'is' : 'are'} not ticked.`],
   [/^Consider splitting changes/, () => 'This change touches many specs. Two smaller changes are easier to review.'],
 ]
 

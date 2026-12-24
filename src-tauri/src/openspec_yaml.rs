@@ -110,6 +110,14 @@ pub fn parse(text: &str) -> Result<Node, String> {
     read(text).map(|document| Node::Map(document.root))
 }
 
+/// One top-level key. A file that never names it is not read, so rare forms do no harm there.
+pub fn setting(text: &str, key: &str) -> Result<Option<Node>, String> {
+    if !text.contains(key) {
+        return Ok(None);
+    }
+    Ok(parse(text)?.get(key).cloned())
+}
+
 fn read(text: &str) -> Result<Document, String> {
     let lines = text
         .strip_prefix('\u{feff}')

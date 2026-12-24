@@ -7,3 +7,6 @@ export const usePlanningHome = (project: string) => useQuery({
   queryFn: () => unwrap(commands.getPlanningHome(project)),
   retry: false,
 })
+
+/** The folder where the OpenSpec commands of a project run. */
+export const usePlanningFolder = (project: string) => usePlanningHome(project).data?.home?.folder ?? project

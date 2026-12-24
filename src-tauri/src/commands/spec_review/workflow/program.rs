@@ -54,32 +54,6 @@ pub(crate) fn find_openspec(configured: &str) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
-/// Reads the first of `$2`, `$3`… that exists. It must be a file without links, of at most `$1` bytes.
-const SSH_READ: &str = r#"
-most=$1; shift
-for file; do [ ! -e "$file" ] && [ ! -L "$file" ] || break; done
-dir=${file%/*}
-[ -f "$file" ] && [ ! -L "$file" ] && [ "$(cd "$dir" && pwd -P)" = "$(pwd -P)/$dir" ] &&
-    [ "$(wc -c < "$file")" -le "$most" ] ||
-    { printf 'Choose a regular file of at most %s KiB without links.\n' $((most / 1024)) >&2; exit 1; }
-printf '%s\000' "$file"
-exec cat "$file"
-"#;
-
-/// The first of these files of an SSH project that exists, and its text.
-pub(super) async fn read_there(
-    ssh: &SshWorkspace,
-    files: &[&str],
-    most: usize,
-) -> Result<(String, String), String> {
-    let most = most.to_string();
-    let mut args = vec!["sh", "-c", SSH_READ, "beadspec", &most];
-    args.extend(files);
-    let output = ssh.text(&args).await?;
-    let (file, text) = output.split_once('\0').ok_or("The file is incomplete")?;
-    Ok((file.into(), text.into()))
-}
-
 /// Where to run OpenSpec for a project.
 #[derive(Debug, Clone)]
 pub(crate) enum OpenSpec {

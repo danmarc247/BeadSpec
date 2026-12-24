@@ -17,7 +17,7 @@ const planKey = (project: string, change: string) => ['spec-plan', project, chan
 /** Reload everything that comes from the project's openspec folder. */
 export const invalidateSpecs = (client: QueryClient, project: string) => client.invalidateQueries({
   predicate: ({ queryKey: [family, owner] }) =>
-    owner === project && ['openspec-home', 'spec-change', 'spec-plan', 'spec-differences', 'spec-list', 'openspec-changes', 'openspec-change-summaries', 'openspec-progress', 'unseen-plans'].includes(String(family)),
+    owner === project && ['openspec-home', 'spec-change', 'spec-plan', 'spec-differences', 'spec-list', 'openspec-changes', 'openspec-change-summaries', 'openspec-progress', 'unseen-plans', 'openspec-presets', 'openspec-lifecycle', 'openspec-lifecycle-actions'].includes(String(family)),
 })
 
 /** Follows edits by agents, editors and other windows. */
@@ -145,7 +145,7 @@ export function useChangeValidation(project: string, { source }: Pick<ChangeRevi
   const version = source?.capabilities.flatMap(({ delta, main }) => [delta.hash, main?.hash ?? ''])
   const query = useQuery({
     queryKey: ['spec-validation', project, change, version, source?.documents.map(document => document.hash)],
-    queryFn: () => unwrap(commands.validateSpecs(project, change)),
+    queryFn: () => unwrap(commands.validateSpecs(project, { kind: 'change', name: change })),
     enabled: !!source && !source.is_archived,
     staleTime: Infinity,
     retry: false,

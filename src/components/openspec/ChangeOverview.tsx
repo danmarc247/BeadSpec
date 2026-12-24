@@ -17,6 +17,7 @@ import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
 import { ImportDialog } from './ImportDialog'
+import { ChangeActions } from './LifecycleActions'
 import { PlanDifferences } from './PlanDifferences'
 import { ChangeDocuments } from './planning/ChangeDocuments'
 import { IssueNotice, Notice, ProgressBar, Section } from './parts'
@@ -136,6 +137,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
               }} />
             </Section>
           )}
+          {!isArchived && !isSample() && <ChangeActions project={project} change={name} />}
         </div>
 
         <aside className="space-y-8">

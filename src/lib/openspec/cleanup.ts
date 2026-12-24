@@ -51,6 +51,14 @@ export function finishedChanges(changes: readonly ChangeSummary[], issues: reado
   return { finished: finished.sort(oldestFirst), nearly: nearly.sort(oldestFirst) }
 }
 
+/** The archived changes that are at least this many days old, the oldest first. Their names start with the date. */
+export function archivedBefore(changes: readonly ChangeInfo[], days: number, now: number): ChangeInfo[] {
+  const latest = new Date(now - days * DAY).toISOString().slice(0, 10)
+  return changes
+    .filter(({ is_archived, name }) => is_archived && (days === 0 || (/^\d{4}-\d\d-\d\d-/.test(name) && name.slice(0, 10) <= latest)))
+    .sort((a, b) => (a.name < b.name ? -1 : 1))
+}
+
 export type ForgottenReason =
   | { kind: 'archived' | 'gone'; change: string }
   | { kind: 'started' | 'waiting'; days: number }

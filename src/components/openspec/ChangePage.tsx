@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import type { OpenSpecState } from '../../hooks/useHashState'
 import { useChangeReview, useChangeValidation, useReviewActions } from '../../hooks/useSpecReview'
 import { useOpenPlanNews } from '../../hooks/useUnseen'
@@ -8,6 +9,7 @@ import { planNewsSentence } from '../../lib/unseen'
 import { openChangePrompt } from '../../stores/changePrompt'
 import { isSshProject } from '../../lib/projectPath'
 import { useGitViews } from '../../stores/moduleSettings'
+import { useWorkspaceStore } from '../../stores/workspace'
 import { CodeChanges } from '../code-changes/CodeChanges'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
@@ -36,6 +38,8 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
   const validation = useChangeValidation(project, review)
   const actions = useReviewActions(project, change)
   const [archiving, setArchiving] = useState(false)
+  const setState = useSetAppState()
+  const openDocTab = useWorkspaceStore(state => state.openDocTab)
   const { data: changes } = useQuery({ queryKey: ['openspec-changes', project], queryFn: () => listChanges(project) })
   const slug = changes?.find(c => c.name === change)?.slug ?? change.replace(/^\d{4}-\d\d-\d\d-/, '')
 
@@ -115,6 +119,11 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
       {archiving && (
         <ArchiveDialog
           project={project} change={change} progress={review.progress} onClose={() => setArchiving(false)}
+          onShow={part => {
+            if (part !== 'tasks') return open(part)
+            setState({ view: 'all' })
+            openDocTab(change, 'tasks.md')
+          }}
           onArchived={name => onNavigate({ change: name, section: 'overview' })}
         />
       )}

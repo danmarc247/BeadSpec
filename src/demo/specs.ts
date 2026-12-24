@@ -1,6 +1,6 @@
 import type {
-  ArchivePreview, ChangeInfo, ChangePlan, ChangeSource, RequirementEdit, ReviewUpdate_Deserialize, SaveOutcome, SpecEntry, SpecFile,
-  SpecReview, StoredReview, ValidationIssue, ValidationItem, ValidationReport,
+  ActionSettings, ArchivePreview, ChangeInfo, ChangePlan, ChangeSource, CliProblem, LifecycleSettings, LinkedPresets, NewChange, OperationActions, PlanningSave, RequirementEdit, ReviewUpdate_Deserialize, SaveOutcome, SpecEntry, SpecFile,
+  SpecReview, StoredReview, ValidationIssue, ValidationItem, ValidationReport, ValidationScope,
 } from '../bindings'
 import { parseDeltaSpec, parseMainSpec, splitLines } from '../lib/openspec/parseSpec'
 import { applyReviewUpdate, readChange } from '../lib/openspec/review'
@@ -157,15 +157,75 @@ export class DemoSpecs {
   }
 
   /** Finds the mistakes that OpenSpec reports most, in the words of its CLI. */
-  validate(name: string | null): ValidationReport {
-    const active = this.changes.filter(change => !change.is_archived && (name === null || change.name === name))
+  validate(scope: ValidationScope): ValidationReport {
+    if (scope.kind === 'archived') {
+      const archived = this.changes.filter(change => change.is_archived)
+      const items = archived.flatMap((change): ValidationItem[] => {
+        const { done, total } = this.progress(change.name)
+        return done === total ? [] : [{
+          id: change.name, kind: 'change', valid: false,
+          issues: [{ level: 'ERROR', path: 'tasks.md', line: null, message: `${total - done} incomplete ${total - done === 1 ? 'task' : 'tasks'} (${done}/${total} completed)` }],
+        }]
+      })
+      return { total: archived.length, passed: archived.length - items.length, items }
+    }
+    const active = this.changes.filter(change => !change.is_archived && (scope.kind === 'all' || change.name === scope.name))
     const items = active.map(change => this.validateChange(change.name))
-    const specs = name === null ? this.specs().filter(spec => spec.file).length : 0
+    if (scope.kind === 'all' && scope.strict) for (const item of items) item.valid &&= !item.issues.some(issue => issue.level === 'WARNING')
+    const specs = scope.kind === 'all' ? this.specs().filter(spec => spec.file).length : 0
     return {
       total: items.length + specs,
       passed: items.filter(item => item.valid).length + specs,
       items: items.filter(item => item.issues.length > 0),
     }
+  }
+
+  /** One collection from the repository of the team, and one folder next to the project. */
+  presets: LinkedPresets = {
+    links: [
+      { source: 'git@git.example:harbor/presets.git', commit: '4f1c2a90be7d3358c0a1', presets: ['harbor-quality', 'harbor-security'] },
+      { source: '../office-presets', commit: null, presets: ['office'] },
+    ],
+    problem: null,
+  }
+
+  lifecycle: LifecycleSettings = {
+    own: { actions: [
+      { id: 'run-the-tests', title: 'Run the tests', description: 'Runs all tests and stops when one fails.', instructions: 'Run `bun run test`. Stop and report the failures when a test fails.' },
+      { id: 'tell-the-office', title: 'Tell the harbor office', description: '', instructions: 'Write two sentences for the clerks about what is new, and show them to me.' },
+    ],
+    triggers: [
+      { hook: 'change.archive.before', action: 'run-the-tests', mode: 'auto' },
+      { hook: 'change.archive.completed', action: 'tell-the-office', mode: 'suggest' },
+    ] },
+    hash: '1',
+    presets: [{ preset: 'harbor-quality', hooks: [{ hook: 'change.apply.completed', actions: [{ id: 'review-the-code', mode: 'suggest', title: 'Review the code', description: null, instructions: 'Review the changes against the design.' }] }], problem: null }],
+    problem: null,
+  }
+
+  /** The sample project of the Learn page stays as small as its files. */
+  forgetAgentSettings() {
+    this.presets = { links: [], problem: null }
+    this.lifecycle = { ...this.lifecycle, own: { actions: [], triggers: [] }, presets: [] }
+  }
+
+  saveLifecycle(own: ActionSettings, hash: string | null): PlanningSave {
+    const file = { path: 'openspec/config.yaml', text: '', hash: this.lifecycle.hash! }
+    if (hash !== file.hash) return { outcome: 'conflict', file }
+    this.lifecycle = { ...this.lifecycle, own, hash: String(++this.nextId) }
+    return { outcome: 'saved', file: { ...file, hash: this.lifecycle.hash! } }
+  }
+
+  operationActions(operation: 'create' | 'apply' | 'archive'): OperationActions {
+    const { own: { actions, triggers }, presets } = this.lifecycle
+    const at = (hook: string) => [
+      ...presets.flatMap(preset => preset.hooks.filter(entry => entry.hook === hook).flatMap(entry => entry.actions)),
+      ...triggers.filter(trigger => trigger.hook === hook).map(({ action, mode }) => {
+        const { title, description, instructions } = actions.find(({ id }) => id === action)!
+        return { id: action, mode, title: title || action, description: description || null, instructions }
+      }),
+    ]
+    return { before: at(`change.${operation}.before`), completed: at(`change.${operation}.completed`), problem: null }
   }
 
   private validateChange(name: string): ValidationItem {
@@ -187,13 +247,13 @@ export class DemoSpecs {
     return { id: name, kind: 'change', valid: !issues.some(issue => issue.level === 'ERROR'), issues }
   }
 
-  create(name: string, description: string) {
+  create({ name, description, goal }: Pick<NewChange, 'name' | 'description' | 'goal'>) {
     if (this.changes.some(change => change.name === name)) fail(`Change '${name}' already exists`)
     this.changes.unshift({
       name, slug: name, is_archived: false, has_proposal: false, has_design: false, has_tasks: false, task_files: [],
       last_modified: String(now()), specs: [],
     })
-    this.write(`${CHANGES}/${name}/README.md`, `# ${name}\n\n${description}\n`)
+    this.write(`${CHANGES}/${name}/README.md`, `# ${name}\n\n${[description, goal].filter(Boolean).join('\n\n')}\n`)
   }
 
   previewArchive(name: string): ArchivePreview {
@@ -205,13 +265,16 @@ export class DemoSpecs {
       const before = this.read(specPath(id))?.text ?? null
       return { id, before, after: this.merged(name, id, before) }
     })
-    const refusal = !invalid.valid ? `Validation failed: ${invalid.issues[0].message}` : blocked?.warning ?? null
+    const refusal: CliProblem | null = !invalid.valid
+      ? { code: 'archive_validation_failed', message: `Validation failed for change '${name}'.`, fix: 'Fix the errors, or rerun with --no-validate.' }
+      : blocked?.warning ? { code: 'archive_spec_update_failed', message: blocked.warning, fix: 'Fix the change delta specs and rerun. No files were changed.' } : null
     return {
       archived_as: refusal ? null : `${new Date().toISOString().slice(0, 10)}-${name}`,
       refusal,
       unfinished_tasks: done < total,
       merges: refusal ? [] : merges,
       warnings: [],
+      agent_actions: this.operationActions('archive'),
       fingerprint: this.fingerprint(name),
     }
   }
@@ -220,7 +283,7 @@ export class DemoSpecs {
     const preview = this.previewArchive(name)
     if (fingerprint !== preview.fingerprint) fail('The files changed since the preview. Nothing was archived.')
     if (preview.unfinished_tasks && !allowUnfinished) fail('This change has unfinished tasks. Nothing was archived.')
-    const archived = preview.archived_as ?? fail(preview.refusal ?? 'OpenSpec refused to archive this change')
+    const archived = preview.archived_as ?? fail(preview.refusal?.message ?? 'OpenSpec refused to archive this change')
     for (const { id, after } of preview.merges) {
       if (after === null) this.files.delete(specPath(id))
       else this.write(specPath(id), after)
@@ -235,6 +298,12 @@ export class DemoSpecs {
     const change = this.changes.find(c => c.name === name)
     if (change) Object.assign(change, { name: archived, is_archived: true })
     return archived
+  }
+
+  deleteArchived(name: string): boolean {
+    const at = this.changes.findIndex(change => change.is_archived && change.name === name)
+    if (at >= 0) this.changes.splice(at, 1)
+    return at >= 0
   }
 
   private fingerprint(name: string): string {

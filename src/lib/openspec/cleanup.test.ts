@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChangeInfo, ChangeSummary, Task } from '../../bindings'
-import { explainForgotten, finishedChanges, forgottenIssues } from './cleanup'
+import { archivedBefore, explainForgotten, finishedChanges, forgottenIssues } from './cleanup'
 
 const NOW = Date.parse('2026-12-24T12:00:00Z')
 const daysAgo = (days: number) => new Date(NOW - days * 86_400_000).toISOString()
@@ -53,6 +53,21 @@ describe('finishedChanges', () => {
       'All issues are closed, but 1 of 4 tasks is not ticked.',
       'All tasks are ticked. Its issues could not be read.',
     ])
+  })
+})
+
+describe('archivedBefore', () => {
+  const archived = (name: string) => info(name, { is_archived: true })
+  const changes = [archived('2026-12-01-new'), archived('2026-09-25-limit'), archived('2025-01-02-old'), archived('without-date'), info('active')]
+  const names = (days: number) => archivedBefore(changes, days, NOW).map(change => change.name)
+
+  it('lists the archive only, the oldest first', () => {
+    expect(names(0)).toEqual(['2025-01-02-old', '2026-09-25-limit', '2026-12-01-new', 'without-date'])
+  })
+
+  it('goes by the date in the name', () => {
+    expect(names(90)).toEqual(['2025-01-02-old', '2026-09-25-limit'])
+    expect(names(365)).toEqual(['2025-01-02-old'])
   })
 })
 

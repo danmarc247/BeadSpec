@@ -6,6 +6,7 @@ import { usePlanningHome } from '../../hooks/usePlanningHome'
 import { useSpecEvents } from '../../hooks/useSpecReview'
 import { isSample } from '../../lib/learn/sample'
 import { cn } from '../../lib/cn'
+import { openProjectPrompt } from '../../stores/changePrompt'
 import { ChangesBrowser } from '../changes-browser/ChangesBrowser'
 import { LearnButton } from '../learn/LearnButton'
 import { OpenSpecSetup } from '../setup/OpenSpecSetup'
@@ -18,7 +19,7 @@ import { NewChangeDialog } from './NewChangeDialog'
 import { StoreBanner } from './PlanningStore'
 import { SpecsBrowser } from './SpecsBrowser'
 import { ValidateAllDialog } from './ValidateAllDialog'
-import { WorkspaceTools } from './WorkspaceTools'
+import { WorkspaceTools, type OpenSpecTool } from './WorkspaceTools'
 
 /** The OpenSpec view: the list of changes, the main specs, and one open change. */
 export function OpenSpecView() {
@@ -43,7 +44,7 @@ function OpenSpecOf({ project }: { project: string }) {
 function ProjectOpenSpec({ project }: { project: string }) {
   const { state, setState } = useAppState()
   const { tab = 'changes', change, spec, section, requirement } = state.openspec ?? {}
-  const [dialog, setDialog] = useState<'new' | 'validate' | 'tools' | 'stores' | null>(null)
+  const [dialog, setDialog] = useState<'new' | 'validate' | { tool: OpenSpecTool } | null>(null)
   const navigate = useCallback((openspec: OpenSpecState) => {
     setDialog(null)
     setState({ openspec })
@@ -65,18 +66,19 @@ function ProjectOpenSpec({ project }: { project: string }) {
             <Tabs.Trigger value="cleanup">Clean up</Tabs.Trigger>
           </Tabs.List>
           <LearnButton id="openspec" />
-          {!isSample() && <Button variant="ghost" size="xs" onClick={() => setDialog('tools')}>OpenSpec tools</Button>}
+          {!isSample() && <Button variant="ghost" size="xs" onClick={() => setDialog({ tool: 'doctor' })}>OpenSpec tools</Button>}
+          {!isSample() && <Button variant="ghost" size="xs" onClick={() => openProjectPrompt(project)}>Agent prompts</Button>}
           <Button variant="ghost" size="xs" data-tour="openspec-validate-all" leadingIcon={<Icon name="ListChecks" size="sm" />} onClick={() => setDialog('validate')}>Check all</Button>
           <Button size="xs" data-tour="openspec-new-change" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setDialog('new')}>New change</Button>
         </div>
-        <StoreBanner project={project} onManage={() => setDialog('stores')} />
+        <StoreBanner project={project} onManage={() => setDialog({ tool: 'external' })} />
         <Tabs.Content forceMount value="changes" className={cn('min-h-0 flex-1', tab !== 'changes' && 'hidden')}><ChangesBrowser /></Tabs.Content>
         <Tabs.Content value="specs" className="min-h-0 flex-1"><SpecsBrowser project={project} selected={spec} onNavigate={navigate} /></Tabs.Content>
         <Tabs.Content value="cleanup" className="min-h-0 flex-1"><CleanUp project={project} onNavigate={navigate} /></Tabs.Content>
       </Tabs.Root>
-      {(dialog === 'tools' || dialog === 'stores') && <WorkspaceTools project={project} start={dialog === 'stores' ? 'external' : undefined} onClose={() => setDialog(null)} />}
+      {dialog !== null && typeof dialog === 'object' && <WorkspaceTools project={project} start={dialog.tool} onClose={() => setDialog(null)} />}
       {dialog === 'new' && <NewChangeDialog project={project} onClose={() => setDialog(null)} onCreated={name => navigate({ change: name, section: 'overview' })} />}
-      {dialog === 'validate' && <ValidateAllDialog project={project} onClose={() => setDialog(null)} onOpen={navigate} />}
+      {dialog === 'validate' && <ValidateAllDialog project={project} onClose={() => setDialog(null)} onOpen={navigate} onOpenTool={tool => setDialog({ tool })} />}
     </div>
   )
 }

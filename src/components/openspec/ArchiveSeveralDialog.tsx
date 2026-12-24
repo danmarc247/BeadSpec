@@ -7,11 +7,13 @@ import { invalidateSpecs } from '../../hooks/useSpecReview'
 import { statusChange } from '../../lib/actions/issueActions'
 import { archiveChanges, describeEffect, previewChanges, type ArchiveResult, type ChangePreview } from '../../lib/openspec/archiveRun'
 import type { FinishedChange } from '../../lib/openspec/cleanup'
+import { openProjectPrompt } from '../../stores/changePrompt'
 import { useGitViews } from '../../stores/moduleSettings'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Icon } from '../ui/Icon'
 import { Merges } from './ArchiveDialog'
+import { allActions, SkippedActions } from './LifecycleActions'
 import { Notice, ProgressBar } from './parts'
 import { StoreLine } from './PlanningStore'
 
@@ -19,6 +21,7 @@ interface ArchiveSeveralDialogProps {
   project: string
   changes: readonly FinishedChange[]
   onClose: () => void
+  onOpen: (change: string) => void
 }
 
 type Phase =
@@ -30,7 +33,7 @@ type Phase =
 const countChanges = (count: number) => `${count.toLocaleString()} ${count === 1 ? 'change' : 'changes'}`
 
 /** Shows what archiving these changes does, asks, and archives them one after another. */
-export function ArchiveSeveralDialog({ project, changes, onClose }: ArchiveSeveralDialogProps) {
+export function ArchiveSeveralDialog({ project, changes, onClose, onOpen }: ArchiveSeveralDialogProps) {
   const client = useQueryClient()
   const gitViews = useGitViews()
   const { review } = useIssueChanges()
@@ -90,8 +93,12 @@ export function ArchiveSeveralDialog({ project, changes, onClose }: ArchiveSever
                 </p>
               )}
               <ul className="divide-y divide-(--color-border) rounded-lg border border-(--color-border)">
-                {phase.previews.map(change => <PreviewRow key={change.name} change={change} />)}
+                {phase.previews.map(change => <PreviewRow key={change.name} change={change} onOpen={() => { onClose(); onOpen(change.name) }} />)}
               </ul>
+              <SkippedActions
+                operation="archive" actions={allActions(possible.flatMap(({ preview }) => (preview ? [preview.agent_actions] : [])))}
+                onPrompt={() => { onClose(); openProjectPrompt(project, 'bulk-archive', possible.map(({ name }) => name)) }}
+              />
               <p className="text-xs text-(--color-fg-subtle)">
                 There is no undo here.{gitViews && ' If the project is in Git, you can go back to the last commit.'}
               </p>
@@ -156,12 +163,12 @@ function Running({ text, done, total, note }: { text: string; done: number; tota
 
 const Name = ({ children }: { children: string }) => <p className="break-words font-mono text-xs leading-6 font-medium text-(--color-fg)">{children}</p>
 
-function PreviewRow({ change: { name, preview, problem } }: { change: ChangePreview }) {
+function PreviewRow({ change: { name, preview, problem }, onOpen }: { change: ChangePreview; onOpen: () => void }) {
   return (
     <li className="space-y-1.5 px-3 py-2">
       <Name>{name}</Name>
       {problem !== null
-        ? <Notice tone="danger"><p>It cannot be archived and is left out.</p><p className="mt-1 whitespace-pre-wrap text-(--color-fg-muted)">{problem}</p></Notice>
+        ? <Notice tone="danger" action={<Button size="xs" aria-label={`Open ${name}`} onClick={onOpen}>Open</Button>}><p>It cannot be archived and is left out.</p><p className="mt-1 whitespace-pre-wrap text-(--color-fg-muted)">{problem}</p></Notice>
         : preview && (
           <>
             {preview.merges.length === 0 ? <p className="text-xs">{describeEffect(preview)}</p> : (

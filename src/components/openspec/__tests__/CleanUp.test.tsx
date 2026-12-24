@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ArchivePreview, ChangeInfo, ChangeSummary, Task, ValidationReport } from '../../../bindings'
 import { useProjectStore } from '../../../hooks/useProject'
@@ -18,9 +19,9 @@ const finished = (name: string, beads: ChangeSummary['beads'] = { state: 'not_im
   ({ info: info(name), tasks: { state: 'counted', done: 2, total: 2 }, beads })
 const REPORT: ValidationReport = { total: 2, passed: 2, items: [] }
 
-interface Setup { changes?: ChangeSummary[]; issues?: Task[]; report?: ValidationReport; project?: string; refuse?: string }
+interface Setup { changes?: ChangeSummary[]; issues?: Task[]; report?: ValidationReport; project?: string; refuse?: string; stuck?: string }
 
-async function open({ changes = [], issues = [], report = REPORT, project = PROJECT, refuse }: Setup) {
+async function open({ changes = [], issues = [], report = REPORT, project = PROJECT, refuse, stuck }: Setup) {
   useProjectStore.setState({ activeProject: project })
   let left = changes
   const calls = mockCommands({
@@ -28,11 +29,15 @@ async function open({ changes = [], issues = [], report = REPORT, project = PROJ
     list_change_summaries: () => ({ revision: 1, beads_error: null, changes: left }),
     validate_specs: () => report,
     preview_archive: ({ change }): ArchivePreview => ({
-      archived_as: `2026-12-24-${String(change)}`, refusal: change === refuse ? 'Validation failed' : null, unfinished_tasks: false, merges: [], warnings: [], fingerprint: 'f',
+      archived_as: `2026-12-24-${String(change)}`, refusal: change === refuse ? { code: 'archive_validation_failed', message: 'Validation failed', fix: null } : null, unfinished_tasks: false, merges: [], warnings: [], fingerprint: 'f', agent_actions: { before: [], completed: [], problem: null },
     }),
     archive_change: ({ change }) => {
       left = left.filter(summary => summary.info.name !== change)
       return `2026-12-24-${String(change)}`
+    },
+    delete_archived_changes: ({ names }) => {
+      left = left.filter(summary => summary.info.name === stuck || !(names as string[]).includes(summary.info.name))
+      return (names as string[]).map(name => ({ name, error: name === stuck ? 'Permission denied' : null }))
     },
   })
   const onNavigate = vi.fn()
@@ -147,5 +152,42 @@ describe('CleanUp', () => {
     expect(host.textContent).toContain('Still needed (1)')
     await click(button('Ask about H-2 again'))
     expect(host.textContent).toContain('Issues that look forgotten (1)')
+  })
+
+  const archived = (name: string): ChangeSummary => ({ ...finished(name), info: info(name, { is_archived: true, slug: name.slice(11) }) })
+  const deleted = (calls: Awaited<ReturnType<typeof open>>['calls']) => calls.filter(call => call.command === 'delete_archived_changes').map(call => call.args.names)
+
+  it('deletes archived changes of a certain age, after a dialog that names them', async () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const { host, calls } = await open({ changes: [archived(`${today}-new`), archived('2025-02-01-tides'), archived('2025-01-01-boats')] })
+    expect(host.textContent).toContain('Archived changes (3)')
+    const age = host.querySelector<HTMLSelectElement>('select[aria-label="Age of the archived changes"]')!
+    await act(async () => { age.value = '90'; age.dispatchEvent(new Event('change', { bubbles: true })) })
+    expect(box(`Select ${today}-new`)).toBeUndefined()
+    await click(box('Select all archived changes'))
+    await click(button('Delete 2 changes…'))
+    expect([...dialog().querySelectorAll('li')].map(row => row.textContent)).toEqual(['2025-01-01-boats', '2025-02-01-tides'])
+    expect(dialog().textContent).toContain('BeadSpec+ cannot undo this.')
+    expect(deleted(calls)).toEqual([])
+    await click(button('Delete 2 changes'))
+    await settle()
+    expect(deleted(calls)).toEqual([['2025-01-01-boats', '2025-02-01-tides']])
+    expect(dialog()).toBeNull()
+    expect(host.textContent).toContain('Archived changes (1)')
+  })
+
+  it('names the archived changes that could not be deleted', async () => {
+    await open({ changes: [archived('2025-02-01-tides'), archived('2025-01-01-boats')], stuck: '2025-02-01-tides' })
+    await click(box('Select all archived changes'))
+    await click(button('Delete 2 changes…'))
+    await click(button('Delete 2 changes'))
+    await settle()
+    expect(dialog().querySelector('[role=alert]')?.textContent).toContain('2025-02-01-tides: Permission denied')
+    expect(dialog().textContent).not.toContain('2025-01-01-boats')
+  })
+
+  it('has no section for the archive when it is empty', async () => {
+    const { host } = await open({ changes: [finished('a')] })
+    expect(host.textContent).not.toContain('Archived changes')
   })
 })

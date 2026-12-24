@@ -171,13 +171,17 @@ BeadSpec+ also lists tasks that were rewritten, removed or that fit several issu
 
 The tab **Clean up** in the OpenSpec view lists all finished plans, so that several can be closed one after another.
 
+If OpenSpec refuses, the dialog names the reason and offers the next step.
+
 Closing a plan is not a release. The plan is finished, but users may not have the result yet.`,
         developer: `Open the change and choose **Preview archive**. BeadSpec+ shows what will change in the specs before it runs anything. **Clean up** lists all finished changes and archives several one after another, each with its own result.
 
-Archiving merges the requirements into \`openspec/specs/\` and moves the folder to \`openspec/changes/archive/\`. Both are plain files, so check the diff and commit it.`,
+Archiving merges the requirements into \`openspec/specs/\` and moves the folder to \`openspec/changes/archive/\`. Both are plain files, so check the diff and commit it.
+
+If OpenSpec refuses, the dialog names the reason. It leads to what has to be corrected, offers a prompt for an agent, and can archive without the checks or without changing the specs.`,
       },
       keywords: ['done', 'complete', 'close', 'finish', 'merge', 'clean up', 'several'],
-      related: ['openspec.spec', 'openspec.validate', 'openspec.forgotten'],
+      related: ['openspec.spec', 'openspec.validate', 'openspec.forgotten', 'openspec.prune', 'openspec.actions'],
       commands: [{ command: 'openspec archive <change>', does: 'Finishes a change.', changes: 'Moves its folder and edits the specs.' }],
     },
     {
@@ -202,12 +206,49 @@ Deferred issues and workflow steps are left out. Paused ones are listed only for
       related: ['openspec.archive', 'openspec.differences'],
     },
     {
+      id: 'openspec.actions',
+      kind: 'explain',
+      title: 'Presets and lifecycle actions',
+      text: {
+        manager: `A project can give coding agents fixed instructions for certain steps, for example to run the tests before a plan is closed. OpenSpec calls them lifecycle actions. The page of a plan lists them under **Actions for agents**.
+
+BeadSpec+ does not run them. When you create or close a plan here, the dialog names the actions that are left out. Teams can share such settings between projects in a preset.`,
+        developer: `A lifecycle action is an instruction for an agent, bound to a step such as \`change.archive.before\`. A preset is a shared collection of workflow, context, rules and actions that a project links in \`openspec/config.yaml\`.
+
+Both have a page in **OpenSpec tools**. **Lifecycle actions** has a form, and OpenSpec checks the result before it is saved. **Presets** links Git repositories and folders, and updates them.
+
+Neither OpenSpec nor BeadSpec+ runs actions. Dialogs that create or archive a change name the ones that are left out.`,
+      },
+      keywords: ['preset', 'hook', 'lifecycle', 'automation', 'share', 'config.yaml'],
+      related: ['openspec.archive', 'openspec.new'],
+      commands: [
+        { command: 'openspec lifecycle actions', does: 'Lists the actions.', changes: null },
+        { command: 'openspec preset update', does: 'Updates all linked presets.', changes: 'Edits `openspec/config.yaml`.' },
+      ],
+      source: { label: 'Lifecycle actions', url: 'https://openspec.dev/docs/lifecycle-actions' },
+    },
+    {
+      id: 'openspec.prune',
+      kind: 'task',
+      title: 'Delete old archived changes',
+      text: {
+        manager: `Finished plans stay in the archive. **Clean up** in the OpenSpec view lists them, the oldest first, and can show only those older than 30 days, 90 days or a year. Select plans and choose **Delete**. A dialog names them before anything is deleted.
+
+The specs and the issues stay. The reasons, designs and tasks of the deleted plans are gone, and BeadSpec+ cannot undo it.`,
+        developer: `**Clean up** in the OpenSpec view lists the folders in \`openspec/changes/archive/\`, the oldest first. The age is taken from the date in the name. Select folders and choose **Delete**; a dialog names them first.
+
+The requirements are in \`openspec/specs/\` already and stay there. BeadSpec+ cannot undo the deletion, but a folder that was committed can be restored from Git. OpenSpec has no command for this.`,
+      },
+      keywords: ['prune', 'remove', 'archive', 'old', 'clean up', 'space'],
+      related: ['openspec.archive', 'openspec.spec'],
+    },
+    {
       id: 'openspec.new',
       kind: 'task',
       title: 'Start a new change',
       text: {
-        manager: 'Choose **New change** in the OpenSpec view and give it a short name that says what gets better. Then write down why it is needed. A developer can add the design and the tasks.',
-        developer: 'Choose **New change** in the OpenSpec view, or run the command. The name is lower case with hyphens, such as `add-berth-reservations`. In a project without OpenSpec, the view shows how to set it up. `openspec init` also offers to install instruction files for coding agents.',
+        manager: 'Choose **New change** in the OpenSpec view and give it a short name that says what gets better. Then write down why it is needed. A developer can add the design and the tasks. **Let an agent write the documents** shows a text with your idea for a coding agent.',
+        developer: 'Choose **New change** in the OpenSpec view, or run the command. The name is lower case with hyphens, such as `add-berth-reservations`. If the project links presets, the dialog shows which one is used. In a project without OpenSpec, the view shows how to set it up. `openspec init` also offers to install instruction files for coding agents.',
       },
       keywords: ['create', 'proposal', 'init', 'propose'],
       related: ['openspec.change', 'openspec.requirement', 'openspec.setup'],

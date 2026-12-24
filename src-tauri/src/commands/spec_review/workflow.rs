@@ -6,8 +6,9 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Manager};
 
-use super::{blocking, check_change_name, store, yaml};
+use super::{blocking, check_change_name, store};
 use crate::openspec_home;
+use crate::openspec_yaml::{self as yaml, Node};
 use crate::settings::AppSettings;
 
 mod program;
@@ -49,10 +50,25 @@ pub struct ValidationIssue {
     pub message: String,
 }
 
+/// What to validate.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ValidationScope {
+    /// One active change.
+    Change { name: String },
+    /// The active changes, the main specs and the project configuration.
+    All {
+        /// A warning counts as an error.
+        strict: bool,
+    },
+    /// Whether the tasks of the archived changes are done.
+    Archived,
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct ValidationItem {
     pub id: String,
-    /// `change` or `spec`.
+    /// `change`, `spec` or `config`. A newer CLI may add others.
     pub kind: String,
     pub valid: bool,
     pub issues: Vec<ValidationIssue>,
@@ -87,29 +103,48 @@ pub struct ArchivePreview {
     /// New folder below `openspec/changes/archive/`. `None` when OpenSpec refuses.
     pub archived_as: Option<String>,
     /// Why OpenSpec refuses.
-    pub refusal: Option<String>,
+    pub refusal: Option<CliProblem>,
     pub unfinished_tasks: bool,
     pub merges: Vec<SpecMerge>,
     pub warnings: Vec<String>,
+    /// What an agent would do before and after archiving. BeadSpec+ leaves it out.
+    pub agent_actions: OperationActions,
     /// Identifies the files this preview is about.
     pub fingerprint: String,
 }
 
 /// The CLI reports problems as `status: [{ code, message, fix }]`.
-struct CliProblem {
-    code: String,
-    message: String,
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct CliProblem {
+    /// Such as `archive_validation_failed`.
+    pub code: String,
+    pub message: String,
+    /// What OpenSpec advises to do.
+    pub fix: Option<String>,
 }
 
 fn cli_problem(output: &Value) -> Option<CliProblem> {
-    let status = output["status"].as_array()?.first()?;
-    if status["severity"] != "error" {
-        return None;
-    }
+    let status = output["status"].as_array()?;
+    let errors: Vec<&Value> = status
+        .iter()
+        .filter(|entry| entry["severity"] == "error")
+        .collect();
+    let first = errors.first()?;
+    let messages: Vec<String> = errors.iter().map(|e| string(&e["message"])).collect();
     Some(CliProblem {
-        code: string(&status["code"]),
-        message: string(&status["message"]),
+        code: string(&first["code"]),
+        message: messages.join("\n"),
+        fix: first["fix"].as_str().map(str::to_owned),
     })
+}
+
+impl CliProblem {
+    fn with_fix(self) -> String {
+        match self.fix {
+            Some(fix) => format!("{}\n{fix}", self.message),
+            None => self.message,
+        }
+    }
 }
 
 fn string(value: &Value) -> String {
@@ -174,7 +209,7 @@ fn read_validation(output: &Value) -> Result<ValidationReport, String> {
     let Some(items) = items else {
         return Err(cli_problem(output).map_or_else(
             || "OpenSpec did not return a validation report".into(),
-            |problem| problem.message,
+            CliProblem::with_fix,
         ));
     };
     let totals = &output["summary"]["totals"];
@@ -282,18 +317,21 @@ fn with_absolute_presets(config: Vec<u8>, folder: &Path) -> Result<Vec<u8>, Stri
         return Ok(config);
     };
     let unreadable = |error: String| {
-        format!("Cannot read the presets in openspec/config.yaml, which the preview needs: {error}. Archive this change with “openspec archive” instead.")
+        format!("Cannot read the presets in openspec/config.yaml, which the preview needs: {error} Archive this change with “openspec archive” instead.")
     };
-    let Some(mut links) = yaml::read_setting(&text, "presets").map_err(unreadable)? else {
+    let Some(Node::List(links)) = yaml::setting(&text, "presets").map_err(unreadable)? else {
         return Ok(config);
     };
-    for link in links.as_array_mut().into_iter().flatten() {
-        if let Some(path) = link.get_mut("path").filter(|path| path.is_string()) {
-            *path = presets::absolute(folder, path.as_str().unwrap_or_default()).into();
+    let links = links.into_iter().map(|link| {
+        let path = link.get("path").and_then(Node::text);
+        match path.map(|path| presets::absolute(folder, path)) {
+            Some(path) => link.with(&["path"], Some(Node::Text(path))),
+            None => link,
         }
-    }
-    let changed = yaml::replace_setting(&text, "presets", Some(&links)).map_err(unreadable)?;
-    Ok(changed.into_bytes())
+    });
+    let links = Node::List(links.collect());
+    let changed = yaml::set(&text, "presets", Some(&links)).map_err(unreadable)?;
+    Ok(changed.text.into_bytes())
 }
 
 /// Empty folders are enough for OpenSpec to notice that a name is taken.
@@ -340,7 +378,7 @@ async fn run_archive(
     openspec: &OpenSpec,
     change: &str,
     allow_unfinished: bool,
-) -> Result<(bool, Result<Archived, String>), String> {
+) -> Result<(bool, Result<Archived, CliProblem>), String> {
     let mut output = openspec.json(&["archive", change, "--json"]).await?;
     let code = |output: &Value| cli_problem(output).map(|problem| problem.code);
     let unfinished = code(&output).as_deref() == Some("archive_tasks_incomplete");
@@ -353,7 +391,7 @@ async fn run_archive(
             .await?;
     }
     if let Some(problem) = cli_problem(&output) {
-        return Ok((unfinished, Err(problem.message)));
+        return Ok((unfinished, Err(problem)));
     }
     let name = string(&output["archive"]["archivedAs"]);
     if name.is_empty() {
@@ -428,7 +466,7 @@ impl SpecMerge {
 
 /// The CLI names files in the copy. The warnings point at the project instead.
 fn archived_preview(
-    result: Result<Archived, String>,
+    result: Result<Archived, CliProblem>,
     unfinished_tasks: bool,
     merges: Vec<SpecMerge>,
     fingerprint: String,
@@ -451,6 +489,7 @@ fn archived_preview(
         unfinished_tasks,
         merges,
         warnings,
+        agent_actions: OperationActions::default(),
         fingerprint,
     }
 }
@@ -515,7 +554,9 @@ async fn archive(
         return Err("The files changed after this preview. Nothing was archived. Look at the new preview first.".into());
     }
     let (_, result) = run_archive(openspec, change, allow_unfinished).await?;
-    result.map(|archived| archived.name)
+    result
+        .map(|archived| archived.name)
+        .map_err(CliProblem::with_fix)
 }
 
 // ── Commands ──────────────────────────────────────────────────────────────────
@@ -544,31 +585,40 @@ pub async fn get_change_plan(
     read_plan(&status?, &apply.unwrap_or_default())
 }
 
-/// Validate one change, or all changes and specs.
+fn validation_args(scope: &ValidationScope) -> Result<Vec<&str>, String> {
+    Ok(match scope {
+        ValidationScope::Change { name } => {
+            check_change_name(name)?;
+            vec![
+                "validate",
+                name,
+                "--type",
+                "change",
+                "--json",
+                "--no-interactive",
+            ]
+        }
+        ValidationScope::All { strict } => {
+            let mut args = vec!["validate", "--all", "--json", "--report", "findings"];
+            args.extend(strict.then_some("--strict"));
+            args
+        }
+        ValidationScope::Archived => {
+            vec!["validate", "--archived", "--json", "--report", "findings"]
+        }
+    })
+}
+
+/// Validate one change, everything that is in use, or the archived changes.
 #[tauri::command]
 pub async fn validate_specs(
     project_path: String,
-    change: Option<String>,
+    scope: ValidationScope,
     settings: Settings<'_>,
 ) -> Result<ValidationReport, String> {
+    let args = validation_args(&scope)?;
     let openspec = openspec_at_home(&project_path, &settings).await?;
-    let output = if let Some(change) = &change {
-        check_change_name(change)?;
-        let args = [
-            "validate",
-            change,
-            "--type",
-            "change",
-            "--json",
-            "--no-interactive",
-        ];
-        openspec.json(&args).await?
-    } else {
-        openspec
-            .json(&["validate", "--all", "--json", "--report", "findings"])
-            .await?
-    };
-    read_validation(&output)
+    read_validation(&openspec.json(&args).await?)
 }
 
 // Accept only complete, read-only operations. In particular, "context" must
@@ -580,7 +630,6 @@ fn report_args(report: &str) -> Result<&'static [&'static str], String> {
         "store list" => &["store", "list", "--json"],
         "store doctor" => &["store", "doctor", "--json"],
         "workset list" => &["workset", "list", "--json"],
-        "lifecycle actions" => &["lifecycle", "actions", "--json"],
         "config list" => &["config", "list", "--json"],
         "version" => &["version", "--json"],
         "status --all" => &["status", "--all", "--json"],
@@ -667,6 +716,7 @@ pub async fn inspect_open_spec(
 
 mod management;
 pub mod planning;
+use planning::Place;
 
 /// Preview a fixed local operation, or apply the matching confirmation.
 #[tauri::command]
@@ -677,12 +727,7 @@ pub async fn manage_open_spec(
     registry: tauri::State<'_, Arc<crate::db::pool::ProjectRegistry>>,
     settings: Settings<'_>,
 ) -> Result<String, String> {
-    // A preset belongs to the changes that use it.
-    let cli = if operation.strip_prefix("preview-").unwrap_or(&operation) == "preset" {
-        openspec_at_home(&project_path, &settings).await?
-    } else {
-        OpenSpec::new(&project_path, &settings)?
-    };
+    let cli = OpenSpec::new(&project_path, &settings)?;
     if !registry.is_open_without_beads(&project_path).await {
         registry.get(&project_path).await?;
     }
@@ -691,25 +736,13 @@ pub async fn manage_open_spec(
     result
 }
 
-mod custom;
+mod import_schema;
 mod presets;
 pub mod setup;
-
-/// Preview a fixed local operation, or apply the matching confirmation.
-#[tauri::command]
-pub async fn customize_open_spec(
-    project_path: String,
-    operation: String,
-    value: String,
-    registry: tauri::State<'_, Arc<crate::db::pool::ProjectRegistry>>,
-    settings: Settings<'_>,
-) -> Result<String, String> {
-    let cli = openspec_at_home(&project_path, &settings).await?;
-    if !registry.is_open_without_beads(&project_path).await {
-        registry.get(&project_path).await?;
-    }
-    custom::customize(&cli, &operation, &value).await
-}
+pub use planning::lifecycle::{
+    ActionSettings, LifecycleAction, LifecycleOperation, LifecycleSettings, OperationActions,
+};
+pub use presets::LinkedPresets;
 
 pub mod stores;
 
@@ -745,16 +778,46 @@ pub async fn list_workflow_schemas(
         .collect())
 }
 
+/// A change without documents. Without a preset or a workflow, the project decides.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct NewChange {
+    pub name: String,
+    /// Goes into the README of the change.
+    pub description: String,
+    /// What the change is to achieve, kept in its metadata.
+    pub goal: String,
+    /// A linked preset. OpenSpec takes the first one when nothing is chosen.
+    pub preset: Option<String>,
+    /// A workflow. The change then has no preset.
+    pub schema: Option<String>,
+}
+
+fn new_change_args(change: &NewChange) -> Result<Vec<String>, String> {
+    check_change_name(&change.name)?;
+    let mut args: Vec<String> = ["new", "change", &change.name, "--json"]
+        .map(str::to_owned)
+        .into();
+    for (flag, value) in [
+        ("description", change.description.trim()),
+        ("goal", change.goal.trim()),
+        ("preset", change.preset.as_deref().unwrap_or_default()),
+        ("schema", change.schema.as_deref().unwrap_or_default()),
+    ] {
+        if !value.is_empty() {
+            args.push(format!("--{flag}={value}"));
+        }
+    }
+    Ok(args)
+}
+
 /// Create an empty change.
 #[tauri::command]
 pub async fn create_change(
     project_path: String,
-    name: String,
-    description: String,
-    schema: Option<String>,
+    change: NewChange,
     settings: Settings<'_>,
 ) -> Result<(), String> {
-    check_change_name(&name)?;
+    let args = new_change_args(&change)?;
     let openspec = openspec_at_home(&project_path, &settings).await?;
     // Without this folder the CLI would use one from a parent folder.
     let has_folder = match &openspec {
@@ -769,18 +832,51 @@ pub async fn create_change(
             "This project does not use OpenSpec yet. Run “openspec init” in it first.".into(),
         );
     }
-    let description = format!("--description={}", description.trim());
-    let schema = schema.map(|schema| format!("--schema={schema}"));
-    let mut args = vec!["new", "change", name.as_str(), "--json"];
-    if description != "--description=" {
-        args.push(&description);
-    }
-    args.extend(schema.as_deref());
-    let output = openspec.json(&args).await?;
-    match cli_problem(&output) {
-        Some(problem) => Err(problem.message),
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    match cli_problem(&openspec.json(&args).await?) {
+        Some(problem) => Err(problem.with_fix()),
         None => Ok(()),
     }
+}
+
+/// The presets that the project links, and what is wrong with them.
+#[tauri::command]
+pub async fn list_presets(
+    project_path: String,
+    settings: Settings<'_>,
+) -> Result<LinkedPresets, String> {
+    let folder = openspec_home::folder(&project_path).await?;
+    presets::list(&OpenSpec::new(&folder, &settings)?, &Place::of(&folder)?).await
+}
+
+/// Copy the workflow in this folder into the project or for all projects. Returns its name.
+#[tauri::command]
+pub async fn import_workflow(
+    project_path: String,
+    folder: String,
+    for_all_projects: bool,
+    registry: tauri::State<'_, Arc<crate::db::pool::ProjectRegistry>>,
+    settings: Settings<'_>,
+) -> Result<String, String> {
+    if !registry.is_open_without_beads(&project_path).await {
+        registry.get(&project_path).await?;
+    }
+    let openspec = openspec_at_home(&project_path, &settings).await?;
+    import_schema::import(&openspec, Path::new(&folder), for_all_projects).await
+}
+
+/// What an agent does before and after one step of a change.
+#[tauri::command]
+pub async fn list_lifecycle_actions(
+    project_path: String,
+    operation: LifecycleOperation,
+    settings: Settings<'_>,
+) -> Result<OperationActions, String> {
+    planning::lifecycle::actions(
+        &openspec_at_home(&project_path, &settings).await?,
+        &operation,
+    )
+    .await
 }
 
 fn scratch(app: &AppHandle) -> Result<PathBuf, String> {
@@ -798,7 +894,18 @@ pub async fn preview_archive(
     settings: Settings<'_>,
 ) -> Result<ArchivePreview, String> {
     let openspec = openspec_at_home(&project_path, &settings).await?;
-    preview(&openspec, &change, &scratch(&app)?).await
+    let scratch = scratch(&app)?;
+    let archive = LifecycleOperation::Archive {
+        change: change.clone(),
+    };
+    let (preview, actions) = tokio::join!(
+        preview(&openspec, &change, &scratch),
+        planning::lifecycle::actions(&openspec, &archive)
+    );
+    let mut preview = preview?;
+    // They are extra. Without them the preview is still worth showing.
+    preview.agent_actions = actions.unwrap_or_default();
+    Ok(preview)
 }
 
 /// Archive a change as previewed. Returns its new folder name.
@@ -945,7 +1052,7 @@ mod tests {
         crate::test_programs::write_program(
             &program,
             format!(
-                "#!/bin/sh\necho \"$1 $DO_NOT_TRACK\" >>'{}'\necho '{{\"items\":[]}}'\n",
+                "#!/bin/sh\necho \"$1 $DO_NOT_TRACK\" >>'{}'\necho '{{\"items\":[],\"asks\":false,\"failures\":[],\"changes\":[]}}'\n",
                 seen.display()
             ),
         );
@@ -955,12 +1062,12 @@ mod tests {
             dir: folder.path().into(),
         };
         cli.json(&["list"]).await.unwrap();
-        let preview = management::manage(&cli, "preview-preset", "mine")
+        let preview = management::manage(&cli, "preview-update", "unanswered")
             .await
             .unwrap();
         let preview: Value = serde_json::from_str(&preview).unwrap();
-        let confirmed = format!("mine#{}", preview["token"].as_str().unwrap());
-        management::manage(&cli, "preset", &confirmed)
+        let confirmed = format!("unanswered#{}", preview["token"].as_str().unwrap());
+        management::manage(&cli, "update", &confirmed)
             .await
             .unwrap();
         let _ = crate::commands::openspec::validate_open_spec_with_path(
@@ -971,7 +1078,7 @@ mod tests {
         .await;
         assert_eq!(
             std::fs::read_to_string(seen).unwrap(),
-            "list 1\npreset 1\nvalidate 1\n"
+            "list 1\nupdate 1\nupdate 1\nupdate 1\nvalidate 1\n"
         );
         assert_eq!(
             program::remote_openspec(&["list"]).join(" "),
@@ -1019,6 +1126,59 @@ mod tests {
         assert_eq!((spec.kind.as_str(), spec.valid), ("spec", true));
         assert_eq!(spec.issues[0].line, Some(4));
         assert!(read_validation(&Value::Null).is_err());
+
+        // An unreadable configuration comes without a list of items.
+        let broken = serde_json::json!({"status": [
+            {"severity": "error", "code": "unparseable_config", "message": "Bad indentation", "fix": "Fix openspec/config.yaml."},
+        ]});
+        assert_eq!(
+            read_validation(&broken).unwrap_err(),
+            "Bad indentation\nFix openspec/config.yaml."
+        );
+    }
+
+    #[test]
+    fn each_scope_has_its_own_check() {
+        let args = |scope| validation_args(&scope).map(|args| args.join(" "));
+        let name = "add-keys".to_owned();
+        assert_eq!(
+            args(ValidationScope::Change { name }).unwrap(),
+            "validate add-keys --type change --json --no-interactive"
+        );
+        assert_eq!(
+            args(ValidationScope::All { strict: true }).unwrap(),
+            "validate --all --json --report findings --strict"
+        );
+        assert_eq!(
+            args(ValidationScope::Archived).unwrap(),
+            "validate --archived --json --report findings"
+        );
+        let name = "--all".to_owned();
+        assert!(args(ValidationScope::Change { name }).is_err());
+    }
+
+    #[test]
+    fn a_new_change_carries_only_what_was_chosen() {
+        let mut change = NewChange {
+            name: "add-keys".into(),
+            description: " Sign in with a key ".into(),
+            goal: String::new(),
+            preset: None,
+            schema: None,
+        };
+        assert_eq!(
+            new_change_args(&change).unwrap()[3..],
+            ["--json", "--description=Sign in with a key"]
+        );
+        change.description.clear();
+        change.goal = "Fewer shared passwords".into();
+        change.preset = Some("quality".into());
+        assert_eq!(
+            new_change_args(&change).unwrap()[4..],
+            ["--goal=Fewer shared passwords", "--preset=quality"]
+        );
+        change.name = "--help".into();
+        assert!(new_change_args(&change).is_err());
     }
 
     fn write(root: &Path, path: &str, text: &str) {
@@ -1106,11 +1266,12 @@ mod tests {
         let copy = tempfile::tempdir().unwrap();
         copy_for_archive(project.path(), "add-keys", copy.path()).unwrap();
         let copied = std::fs::read_to_string(copy.path().join("openspec/config.yaml")).unwrap();
-        let links = yaml::read_setting(&copied, "presets").unwrap().unwrap();
+        let links = yaml::setting(&copied, "presets").unwrap().unwrap();
+        let path = |at: usize| links.list()[at].get("path").and_then(Node::text).unwrap();
         let folder = project.path().join("openspec").join("../shared/rules");
-        assert_eq!(links[0]["path"], *folder.to_string_lossy());
-        assert_eq!(links[1]["path"], "/opt/presets");
-        assert_eq!(links[0]["use"][0], "quality");
+        assert_eq!(path(0), folder.to_string_lossy());
+        assert_eq!(path(1), "/opt/presets");
+        assert!(copied.contains("quality"));
         assert_eq!(
             std::fs::read_to_string(project.path().join("openspec/config.yaml")).unwrap(),
             config
@@ -1210,7 +1371,10 @@ mod tests {
             .unwrap();
         assert_eq!(result.archived_as, None);
         assert!(!result.unfinished_tasks);
-        assert!(result.refusal.unwrap().contains("not found"));
+        let refusal = result.refusal.unwrap();
+        assert_eq!(refusal.code, "archive_spec_update_failed");
+        assert!(refusal.message.contains("not found"));
+        assert!(refusal.fix.unwrap().starts_with("Fix the change"));
         assert!(preview(&openspec, "2026-01-02-old", scratch.path())
             .await
             .is_err());
@@ -1331,6 +1495,102 @@ mod tests {
         )
         .await
         .unwrap();
+    }
+
+    /// Presets, lifecycle actions, a new change with a goal and an imported workflow.
+    #[tokio::test]
+    #[ignore = "requires the OpenSpec CLI on PATH"]
+    async fn real_cli_uses_what_the_forms_save() {
+        use planning::{lifecycle, PlanningSave};
+        let project = harbor();
+        let root = project.path();
+        let _ = std::fs::remove_file(root.join("openspec/config.yaml"));
+        let scratch = tempfile::tempdir().unwrap();
+        let cli = OpenSpec::Local {
+            program: find_openspec("").unwrap(),
+            dir: root.to_owned(),
+        };
+
+        // The first setting of a project without a configuration.
+        let place = Place::of(&root.to_string_lossy()).unwrap();
+        let save = |settings: &LifecycleSettings| {
+            let (cli, place, scratch) = (Ok(cli.clone()), &place, scratch.path());
+            let (own, hash) = (settings.own.clone(), settings.hash.clone());
+            async move {
+                lifecycle::save(cli, place, own, hash, false, scratch)
+                    .await
+                    .unwrap()
+            }
+        };
+        let mut settings = lifecycle::read(&cli, &place).await.unwrap();
+        settings.own.actions.push(lifecycle::ActionDefinition {
+            id: "run-the-tests".into(),
+            title: "Run: the \"tests\"".into(),
+            description: String::new(),
+            instructions: "Run them.\n\nStop when one fails.".into(),
+        });
+        settings.own.triggers.push(lifecycle::ActionTrigger {
+            hook: "change.archive.before".into(),
+            action: "run-the-tests".into(),
+            mode: "auto".into(),
+        });
+        let outcome = save(&settings).await;
+        assert!(matches!(outcome, PlanningSave::Saved { .. }), "{outcome:?}");
+        let mut saved = lifecycle::read(&cli, &place).await.unwrap();
+        assert_eq!(saved.own, settings.own);
+        let change = "add-keys".to_owned();
+        let due = lifecycle::actions(&cli, &LifecycleOperation::Archive { change })
+            .await
+            .unwrap();
+        assert_eq!(due.before[0].title, "Run: the \"tests\"");
+        assert_eq!(
+            due.before[0].instructions,
+            settings.own.actions[0].instructions
+        );
+        saved.own.triggers[0].mode = "always".into();
+        let refused = save(&saved).await;
+        assert!(
+            matches!(&refused, PlanningSave::Problems { errors, .. } if !errors.is_empty()),
+            "OpenSpec has no such mode: {refused:?}"
+        );
+
+        write(
+            root,
+            "rules/presets/quality.yaml",
+            "schema: spec-driven\ncontext: Be careful\n",
+        );
+        let config = std::fs::read_to_string(root.join("openspec/config.yaml")).unwrap();
+        let linked = format!("{config}presets:\n  - path: ../rules\n    use: [quality]\n");
+        write(root, "openspec/config.yaml", &linked);
+        let presets = presets::list(&cli, &place).await.unwrap();
+        assert_eq!(presets.problem, None);
+        assert_eq!(presets.links[0].presets, ["quality"]);
+        let new = NewChange {
+            name: "show-tides".into(),
+            description: "Tide times".into(),
+            goal: "- fewer refusals".into(),
+            preset: Some("quality".into()),
+            schema: None,
+        };
+        let args = new_change_args(&new).unwrap();
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        assert!(cli_problem(&cli.json(&args).await.unwrap()).is_none());
+        let made = root.join("openspec/changes/show-tides/.openspec.yaml");
+        let made = std::fs::read_to_string(made).unwrap();
+        assert!(
+            made.contains("quality") && made.contains("fewer refusals"),
+            "{made}"
+        );
+
+        let source = root.join("downloaded");
+        write(root, "downloaded/schema.yaml", "name: small\nversion: 1\nartifacts:\n  - id: tasks\n    generates: tasks.md\n    description: Tasks\n    template: tasks.md\n    requires: []\n");
+        import_schema::import(&cli, &source, false)
+            .await
+            .expect_err("the template is missing");
+        assert!(!root.join("openspec/schemas/small").exists());
+        write(root, "downloaded/templates/tasks.md", "- [ ] 1.1\n");
+        let name = import_schema::import(&cli, &source, false).await.unwrap();
+        assert_eq!(name, "small");
     }
 
     /// Two changes add to the same spec. The second preview has to be made after the first

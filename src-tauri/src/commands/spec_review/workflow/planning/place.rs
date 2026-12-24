@@ -13,13 +13,15 @@ const SHORT_CONFIG: &str = "openspec/config.yml";
 
 /// Windows opens the files of a WSL distribution like its own, through a network path.
 #[derive(Debug, Clone)]
-pub(super) enum Place {
+pub(in crate::commands::spec_review::workflow) enum Place {
     Here(PathBuf),
     There(SshWorkspace),
 }
 
 impl Place {
-    pub(super) fn of(project_path: &str) -> Result<Self, String> {
+    pub(in crate::commands::spec_review::workflow) fn of(
+        project_path: &str,
+    ) -> Result<Self, String> {
         Ok(match RemoteFolder::parse(project_path)? {
             None => Self::Here(project_path.into()),
             Some(RemoteFolder::Wsl(wsl)) => Self::Here(wsl.to_unc_path().into()),
@@ -61,7 +63,9 @@ impl Place {
     }
 
     /// The project configuration. `config.yml` counts only when there is no `config.yaml`.
-    pub(super) async fn configuration(&self) -> Result<(&'static str, Option<SpecFile>), String> {
+    pub(in crate::commands::spec_review::workflow) async fn configuration(
+        &self,
+    ) -> Result<(&'static str, Option<SpecFile>), String> {
         for path in [CONFIG, SHORT_CONFIG] {
             if let Some(file) = self.read(path).await? {
                 return Ok((path, Some(file)));

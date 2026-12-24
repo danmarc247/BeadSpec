@@ -398,8 +398,8 @@ export const commands = {
 	updateSpecReview: (projectPath: string, change: string, update: ReviewUpdate_Deserialize, options?: InvokeOptions) => typedError<StoredReview, string>(__TAURI_INVOKE("update_spec_review", { projectPath, change, update }, options)),
 	/** Ask OpenSpec which documents of a change exist and how many tasks are done. */
 	getChangePlan: (projectPath: string, change: string, options?: InvokeOptions) => typedError<ChangePlan, string>(__TAURI_INVOKE("get_change_plan", { projectPath, change }, options)),
-	/** Validate one change, or all changes and specs. */
-	validateSpecs: (projectPath: string, change: string | null, options?: InvokeOptions) => typedError<ValidationReport, string>(__TAURI_INVOKE("validate_specs", { projectPath, change }, options)),
+	/** Validate one change, everything that is in use, or the archived changes. */
+	validateSpecs: (projectPath: string, scope: ValidationScope, options?: InvokeOptions) => typedError<ValidationReport, string>(__TAURI_INVOKE("validate_specs", { projectPath, scope }, options)),
 	/** The stores, worksets and programs OpenSpec knows on the computer of the project. */
 	readOpenSpecPlaces: (projectPath: string, options?: InvokeOptions) => typedError<OpenSpecPlaces, string>(__TAURI_INVOKE("read_open_spec_places", { projectPath }, options)),
 	/** The workflows a new change can follow. */
@@ -408,8 +408,6 @@ export const commands = {
 	inspectOpenSpec: (projectPath: string, report: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("inspect_open_spec", { projectPath, report }, options)),
 	/** Preview a fixed local operation, or apply the matching confirmation. */
 	manageOpenSpec: (projectPath: string, operation: string, value: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("manage_open_spec", { projectPath, operation, value }, options)),
-	/** Preview a fixed local operation, or apply the matching confirmation. */
-	customizeOpenSpec: (projectPath: string, operation: string, value: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("customize_open_spec", { projectPath, operation, value }, options)),
 	/** For which coding agents OpenSpec is set up here, and what a new setup would clean up. */
 	readOpenSpecSetup: (projectPath: string, options?: InvokeOptions) => typedError<OpenSpecSetup, string>(__TAURI_INVOKE("read_open_spec_setup", { projectPath }, options)),
 	/** Read a document, a template or a settings file. `None` when it does not exist yet. */
@@ -430,7 +428,19 @@ export const commands = {
 	/** Every workflow that the project can use, with its documents, templates and texts. */
 	listWorkflowDefinitions: (projectPath: string, options?: InvokeOptions) => typedError<WorkflowDefinition[], string>(__TAURI_INVOKE("list_workflow_definitions", { projectPath }, options)),
 	/** Create an empty change. */
-	createChange: (projectPath: string, name: string, description: string, schema: string | null, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("create_change", { projectPath, name, description, schema }, options)),
+	createChange: (projectPath: string, change: NewChange_Deserialize, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("create_change", { projectPath, change }, options)),
+	/** Copy the workflow in this folder into the project or for all projects. Returns its name. */
+	importWorkflow: (projectPath: string, folder: string, forAllProjects: boolean, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("import_workflow", { projectPath, folder, forAllProjects }, options)),
+	/** Delete these folders below `openspec/changes/archive`. There is no undo. */
+	deleteArchivedChanges: (projectPath: string, names: string[], options?: InvokeOptions) => typedError<DeletedChange[], string>(__TAURI_INVOKE("delete_archived_changes", { projectPath, names }, options)),
+	/** The presets that the project links, and what is wrong with them. */
+	listPresets: (projectPath: string, options?: InvokeOptions) => typedError<LinkedPresets, string>(__TAURI_INVOKE("list_presets", { projectPath }, options)),
+	/** The lifecycle actions of the project and of its presets. */
+	readLifecycle: (projectPath: string, options?: InvokeOptions) => typedError<LifecycleSettings, string>(__TAURI_INVOKE("read_lifecycle", { projectPath }, options)),
+	/** Save the actions and triggers of the project. The other settings stay as they are. */
+	saveLifecycle: (projectPath: string, form: ActionSettings, expectedHash: string | null, acceptWarnings: boolean, options?: InvokeOptions) => typedError<PlanningSave, string>(__TAURI_INVOKE("save_lifecycle", { projectPath, form, expectedHash, acceptWarnings }, options)),
+	/** What an agent does before and after one step of a change. */
+	listLifecycleActions: (projectPath: string, operation: LifecycleOperation_Deserialize, options?: InvokeOptions) => typedError<OperationActions, string>(__TAURI_INVOKE("list_lifecycle_actions", { projectPath, operation }, options)),
 	/** Archive a copy of the change and report the result. The project stays as it is. */
 	previewArchive: (projectPath: string, change: string, options?: InvokeOptions) => typedError<ArchivePreview, string>(__TAURI_INVOKE("preview_archive", { projectPath, change }, options)),
 	/** Archive a change as previewed. Returns its new folder name. */
@@ -554,6 +564,14 @@ export type Acceptance = {
 	at: number,
 };
 
+/**  An action as the project configuration defines it. */
+export type ActionDefinition = {
+	id: string,
+	title: string,
+	description: string,
+	instructions: string,
+};
+
 export type ActionInfo_Deserialize = {
 	id: string,
 	tool: Tool,
@@ -645,6 +663,20 @@ export type ActionRequest = {
 	issues: string[],
 	/**  By the name of the parameter. */
 	values: { [key in string]: string },
+};
+
+/**  The actions that the project itself defines. */
+export type ActionSettings = {
+	actions: ActionDefinition[],
+	triggers: ActionTrigger[],
+};
+
+/**  When an action is due. The triggers of one hook apply in their order. */
+export type ActionTrigger = {
+	hook: string,
+	action: string,
+	/**  `suggest` or `auto`. */
+	mode: string,
 };
 
 export type ActionUndoOutcome_Deserialize = { kind: "asks"; question: ActionQuestion_Deserialize } | { kind: "undone"; title: string; 
@@ -975,10 +1007,12 @@ export type ArchivePreview_Deserialize = {
 	/**  New folder below `openspec/changes/archive/`. `None` when OpenSpec refuses. */
 	archived_as?: string | null,
 	/**  Why OpenSpec refuses. */
-	refusal?: string | null,
+	refusal?: CliProblem_Deserialize | null,
 	unfinished_tasks: boolean,
 	merges: SpecMerge_Deserialize[],
 	warnings: string[],
+	/**  What an agent would do before and after archiving. BeadSpec+ leaves it out. */
+	agent_actions: OperationActions_Deserialize,
 	/**  Identifies the files this preview is about. */
 	fingerprint: string,
 };
@@ -988,10 +1022,12 @@ export type ArchivePreview = {
 	/**  New folder below `openspec/changes/archive/`. `None` when OpenSpec refuses. */
 	archived_as: string | null,
 	/**  Why OpenSpec refuses. */
-	refusal: string | null,
+	refusal: CliProblem | null,
 	unfinished_tasks: boolean,
 	merges: SpecMerge[],
 	warnings: string[],
+	/**  What an agent would do before and after archiving. BeadSpec+ leaves it out. */
+	agent_actions: OperationActions,
 	/**  Identifies the files this preview is about. */
 	fingerprint: string,
 };
@@ -2313,6 +2349,24 @@ export type CliPreview = {
 	token: string,
 };
 
+/**  The CLI reports problems as `status: [{ code, message, fix }]`. */
+export type CliProblem_Deserialize = {
+	/**  Such as `archive_validation_failed`. */
+	code: string,
+	message: string,
+	/**  What OpenSpec advises to do. */
+	fix?: string | null,
+};
+
+/**  The CLI reports problems as `status: [{ code, message, fix }]`. */
+export type CliProblem = {
+	/**  Such as `archive_validation_failed`. */
+	code: string,
+	message: string,
+	/**  What OpenSpec advises to do. */
+	fix: string | null,
+};
+
 export type CliProgram = "gc" | "openspec";
 
 export type CliRequest_Deserialize = {
@@ -2613,6 +2667,20 @@ export type ConvoyRow = {
 export type CredentialSource = 
 /**  Entered in the app, and forgotten when it closes. */
 "session" | "environment";
+
+export type DeletedChange_Deserialize = {
+	/**  The folder below `openspec/changes/archive`. */
+	name: string,
+	/**  Why it is still there, or partly there. */
+	error?: string | null,
+};
+
+export type DeletedChange = {
+	/**  The folder below `openspec/changes/archive`. */
+	name: string,
+	/**  Why it is still there, or partly there. */
+	error: string | null,
+};
 
 export type DiffHunk_Deserialize = {
 	old_start: number,
@@ -3607,6 +3675,18 @@ export type HistoryEntry = {
 	body: string | null,
 };
 
+export type HookActions_Deserialize = {
+	/**  Such as `change.archive.before`. */
+	hook: string,
+	actions: LifecycleAction_Deserialize[],
+};
+
+export type HookActions = {
+	/**  Such as `change.archive.before`. */
+	hook: string,
+	actions: LifecycleAction[],
+};
+
 export type ImpactArea = {
 	name: string,
 	symbol_count: number,
@@ -3971,6 +4051,50 @@ export type LeftOutReason = "missing" | "closed" |
 /**  A record that Beads or Gas City keeps for itself. */
 "system";
 
+/**  An action at one hook, with the names filled in by OpenSpec. */
+export type LifecycleAction_Deserialize = {
+	id: string,
+	/**  `suggest` or `auto`. */
+	mode: string,
+	title: string,
+	description?: string | null,
+	instructions: string,
+};
+
+/**  An action at one hook, with the names filled in by OpenSpec. */
+export type LifecycleAction = {
+	id: string,
+	/**  `suggest` or `auto`. */
+	mode: string,
+	title: string,
+	description: string | null,
+	instructions: string,
+};
+
+/**  A step of a change that can have actions. */
+export type LifecycleOperation_Deserialize = { operation: "create"; preset?: string | null; schema?: string | null } | { operation: "apply"; change: string } | { operation: "archive"; change: string };
+
+/**  A step of a change that can have actions. */
+export type LifecycleOperation = { operation: "create"; preset: string | null; schema: string | null } | { operation: "apply"; change: string } | { operation: "archive"; change: string };
+
+export type LifecycleSettings_Deserialize = {
+	own: ActionSettings,
+	/**  Identifies the configuration that these settings come from. */
+	hash?: string | null,
+	presets: PresetActions_Deserialize[],
+	/**  Why OpenSpec cannot use the actions. */
+	problem?: string | null,
+};
+
+export type LifecycleSettings = {
+	own: ActionSettings,
+	/**  Identifies the configuration that these settings come from. */
+	hash: string | null,
+	presets: PresetActions[],
+	/**  Why OpenSpec cannot use the actions. */
+	problem: string | null,
+};
+
 export type LineKind = "context" | "added" | "removed";
 
 /**  The fact that links a commit or pull request. */
@@ -4023,6 +4147,20 @@ export type LinkedCommits = {
 	beads_error: string | null,
 	/**  The `external_ref`, when it is a pull request of another repository. */
 	other_pull_request: string | null,
+};
+
+export type LinkedPresets_Deserialize = {
+	/**  The first preset is the one that a new change uses. */
+	links: PresetLink_Deserialize[],
+	/**  Why OpenSpec cannot use them. */
+	problem?: CliProblem_Deserialize | null,
+};
+
+export type LinkedPresets = {
+	/**  The first preset is the one that a new change uses. */
+	links: PresetLink[],
+	/**  Why OpenSpec cannot use them. */
+	problem: CliProblem | null,
 };
 
 export type LinkedPullRequests_Deserialize = {
@@ -4265,6 +4403,32 @@ export type NewAgent = {
 	paused: boolean,
 };
 
+/**  A change without documents. Without a preset or a workflow, the project decides. */
+export type NewChange_Deserialize = {
+	name: string,
+	/**  Goes into the README of the change. */
+	description: string,
+	/**  What the change is to achieve, kept in its metadata. */
+	goal: string,
+	/**  A linked preset. OpenSpec takes the first one when nothing is chosen. */
+	preset?: string | null,
+	/**  A workflow. The change then has no preset. */
+	schema?: string | null,
+};
+
+/**  A change without documents. Without a preset or a workflow, the project decides. */
+export type NewChange = {
+	name: string,
+	/**  Goes into the README of the change. */
+	description: string,
+	/**  What the change is to achieve, kept in its metadata. */
+	goal: string,
+	/**  A linked preset. OpenSpec takes the first one when nothing is chosen. */
+	preset: string | null,
+	/**  A workflow. The change then has no preset. */
+	schema: string | null,
+};
+
 export type NewIssue_Deserialize = {
 	title: string,
 	description?: string | null,
@@ -4353,6 +4517,20 @@ export type OpenSpecSetup = {
 	/**  What changes when OpenSpec refreshes its files here and removes the ones of old versions. */
 	changes: SetupFile[],
 	/**  Why the changes are not known. */
+	problem: string | null,
+};
+
+/**  What an agent does before and after one step of a change. */
+export type OperationActions_Deserialize = {
+	before: LifecycleAction_Deserialize[],
+	completed: LifecycleAction_Deserialize[],
+	problem?: string | null,
+};
+
+/**  What an agent does before and after one step of a change. */
+export type OperationActions = {
+	before: LifecycleAction[],
+	completed: LifecycleAction[],
 	problem: string | null,
 };
 
@@ -5075,6 +5253,36 @@ export type PlanningSave = { outcome: "saved"; file: SpecFile } |
 { outcome: "conflict"; file: SpecFile | null } | 
 /**  Nothing was written. Without errors, the file can be saved in spite of the warnings. */
 { outcome: "problems"; errors: string[]; warnings: string[] };
+
+export type PresetActions_Deserialize = {
+	preset: string,
+	hooks: HookActions_Deserialize[],
+	problem?: string | null,
+};
+
+export type PresetActions = {
+	preset: string,
+	hooks: HookActions[],
+	problem: string | null,
+};
+
+/**  Presets from one Git repository or one folder. */
+export type PresetLink_Deserialize = {
+	/**  The address of the repository, or the folder as `config.yaml` names it. */
+	source: string,
+	/**  The commit of the repository. `None` for a folder. */
+	commit?: string | null,
+	presets: string[],
+};
+
+/**  Presets from one Git repository or one folder. */
+export type PresetLink = {
+	/**  The address of the repository, or the folder as `config.yaml` names it. */
+	source: string,
+	/**  The commit of the repository. `None` for a folder. */
+	commit: string | null,
+	presets: string[],
+};
 
 export type ProcessDetail_Deserialize = {
 	id: string,
@@ -7243,7 +7451,7 @@ export type ValidationIssue = {
 
 export type ValidationItem_Deserialize = {
 	id: string,
-	/**  `change` or `spec`. */
+	/**  `change`, `spec` or `config`. A newer CLI may add others. */
 	kind: string,
 	valid: boolean,
 	issues: ValidationIssue_Deserialize[],
@@ -7251,7 +7459,7 @@ export type ValidationItem_Deserialize = {
 
 export type ValidationItem = {
 	id: string,
-	/**  `change` or `spec`. */
+	/**  `change`, `spec` or `config`. A newer CLI may add others. */
 	kind: string,
 	valid: boolean,
 	issues: ValidationIssue[],
@@ -7276,6 +7484,17 @@ export type ValidationResult = {
 	valid: boolean,
 	errors: string[],
 };
+
+/**  What to validate. */
+export type ValidationScope = 
+/**  One active change. */
+{ kind: "change"; name: string } | 
+/**  The active changes, the main specs and the project configuration. */
+{ kind: "all"; 
+/**  A warning counts as an error. */
+strict: boolean } | 
+/**  Whether the tasks of the archived changes are done. */
+{ kind: "archived" };
 
 export type VisitGroup = {
 	total: number,

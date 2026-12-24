@@ -1,33 +1,17 @@
 //! OpenSpec writes, on the computer of the project. The renderer selects an operation, never a program,
 //! source URL or command line.
-use super::program::{read_there, ProjectFiles};
+use super::program::ProjectFiles;
 use super::{cli_problem, OpenSpec};
 use crate::commands::spec_review::{files::openspec_root, hex_hash};
 use serde_json::{json, Value};
 use std::path::Path;
 
-fn named(value: &str) -> bool {
-    value.len() <= 64
-        && value.starts_with(|c: char| c.is_ascii_lowercase())
-        && value.split('-').all(|part| {
-            !part.is_empty()
-                && part
-                    .bytes()
-                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
-        })
-}
-
-fn arguments<'a>(operation: &str, value: &'a str) -> Result<Vec<&'a str>, String> {
-    Ok(match operation {
-        "update" if matches!(value, "" | "unanswered") => vec!["update"],
-        "update" if value == "force" => vec!["update", "--force"],
-        "preset" if named(value) => vec!["preset", "add", value, "./openspec-presets"],
-        _ => {
-            return Err(
-                "Choose an OpenSpec action and use a lowercase name with single hyphens.".into(),
-            )
-        }
-    })
+fn arguments(operation: &str, answer: &str) -> Result<Vec<&'static str>, String> {
+    match (operation, answer) {
+        ("update", "" | "unanswered") => Ok(vec!["update"]),
+        ("update", "force") => Ok(vec!["update", "--force"]),
+        _ => Err("Choose an answer for the update.".into()),
+    }
 }
 
 fn check_project(dir: &Path) -> Result<(), String> {
@@ -49,68 +33,29 @@ fail() { printf '%s\n' "$1" >&2; exit 1; }
     fail "Manage linked configuration or schemas in the terminal."
 "#;
 
-fn read_preset(dir: &Path, name: &str) -> Result<String, String> {
-    let path = dir
-        .join("openspec-presets/presets")
-        .join(format!("{name}.yaml"));
-    let file = path
-        .canonicalize()
-        .map_err(|_| format!("Cannot read openspec-presets/presets/{name}.yaml"))?;
-    let root = dir.canonicalize().map_err(|e| e.to_string())?;
-    if file
-        != root
-            .join("openspec-presets/presets")
-            .join(format!("{name}.yaml"))
-        || !file
-            .metadata()
-            .is_ok_and(|m| m.is_file() && m.len() <= 128 * 1024)
-    {
-        return Err("Choose a local preset file of at most 128 KiB without links.".into());
-    }
-    std::fs::read_to_string(file).map_err(|e| e.to_string())
-}
-
+/// Updates the instructions of the coding agents. `preview-update` with the answer shows the plan,
+/// `update` with the answer and the token of the plan runs it.
 pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<String, String> {
-    let (operation, name, confirmation) = if let Some(operation) = action.strip_prefix("preview-") {
-        (operation, value, None)
-    } else {
-        let (name, token) = value
-            .rsplit_once('#')
-            .ok_or("Preview the operation first.")?;
-        (action, name, Some(token))
+    let (operation, answer, confirmation) = match action.strip_prefix("preview-") {
+        Some(operation) => (operation, value, None),
+        None => {
+            let (answer, token) = value.rsplit_once('#').ok_or("Preview the update first.")?;
+            (action, answer, Some(token))
+        }
     };
-    let args = arguments(operation, name)?;
-    let files = cli.files();
-    match &files {
-        ProjectFiles::Here(dir) => check_project(dir)?,
+    let args = arguments(operation, answer)?;
+    match cli.files() {
+        ProjectFiles::Here(dir) => check_project(&dir)?,
         ProjectFiles::There(ssh) => {
-            let args = ["sh", "-c", CHECK];
-            ssh.text(&args).await?;
+            ssh.text(&["sh", "-c", CHECK]).await?;
         }
     }
-    let detail = match operation {
-        "update" => {
-            let plan: Vec<&str> = args
-                .iter()
-                .copied()
-                .chain(["--dry-run", "--json"])
-                .collect();
-            cli.json(&plan).await?
-        }
-        "preset" => Value::String(match &files {
-            ProjectFiles::Here(dir) => read_preset(dir, name)?,
-            ProjectFiles::There(ssh) => {
-                let file = format!("openspec-presets/presets/{name}.yaml");
-                read_there(ssh, &[&file], 128 * 1024).await?.1
-            }
-        }),
-        _ => Value::Null,
-    };
-    let allowed = operation != "update"
-        // Without a terminal nothing is asked, so the answer has to be chosen before.
-        || ((detail["asks"] == false || name == "unanswered")
-            && detail["failures"].as_array().is_some_and(Vec::is_empty)
-            && detail["changes"].is_array());
+    let plan = [&args[..], &["--dry-run", "--json"]].concat();
+    let detail = cli.json(&plan).await?;
+    // Without a terminal nothing is asked, so the answer has to be chosen before.
+    let allowed = (detail["asks"] == false || answer == "unanswered")
+        && detail["failures"].as_array().is_some_and(Vec::is_empty)
+        && detail["changes"].is_array();
     finish(cli, args, detail, allowed, confirmation).await
 }
 
@@ -157,29 +102,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn restricts_names_commands_and_destinations() {
-        for value in [
-            "",
-            "--force",
-            "../other",
-            "x/y",
-            "x#abc",
-            "x;echo",
-            "x--y",
-            "x\ny",
-            "https://example.org",
-        ] {
-            assert!(arguments("preset", value).is_err());
-        }
+    fn restricts_commands_and_answers() {
         assert!(arguments("remove", "team").is_err());
         assert!(arguments("update", "--force").is_err());
         assert_eq!(arguments("update", "unanswered").unwrap(), ["update"]);
         assert_eq!(arguments("update", "force").unwrap(), ["update", "--force"]);
         assert!(arguments("custom", "name").is_err());
-        assert_eq!(
-            arguments("preset", "quality").unwrap(),
-            ["preset", "add", "quality", "./openspec-presets"]
-        );
     }
 
     #[cfg(unix)]
@@ -215,6 +143,7 @@ esac
         let token = asking["token"].as_str().unwrap();
         assert!(manage(&cli, "update", &format!("#{token}")).await.is_err());
 
+        assert!(manage(&cli, "update", "force#stale").await.is_err());
         for (answer, ran) in [
             ("unanswered", "ran update"),
             ("force", "ran update --force"),
@@ -225,29 +154,6 @@ esac
             let result = manage(&cli, "update", &format!("{answer}#{token}")).await;
             assert_eq!(result.unwrap(), ran);
         }
-    }
-
-    #[tokio::test]
-    async fn rejects_a_stale_preset() {
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path();
-        std::fs::create_dir_all(root.join("openspec-presets/presets")).unwrap();
-        std::fs::create_dir(root.join("openspec")).unwrap();
-        let file = root.join("openspec-presets/presets/lint.yaml");
-        std::fs::write(&file, "schema: spec-driven").unwrap();
-        let cli = OpenSpec::Local {
-            program: root.join("missing"),
-            dir: root.into(),
-        };
-        let preview = manage(&cli, "preview-preset", "lint").await.unwrap();
-        let data: Value = serde_json::from_str(&preview).unwrap();
-        let token = data["token"].as_str().unwrap();
-        std::fs::write(file, "schema: different").unwrap();
-        assert!(manage(&cli, "preset", &format!("lint#{token}"))
-            .await
-            .unwrap_err()
-            .contains("preview changed"));
-        assert!(manage(&cli, "preset", "lint").await.is_err());
     }
 
     #[cfg(unix)]

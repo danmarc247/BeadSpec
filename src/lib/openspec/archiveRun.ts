@@ -2,6 +2,7 @@
 import type { ArchivePreview } from '../../bindings'
 import { commands, unwrap } from '../../ipc'
 import { errorMessage } from '../errorMessage'
+import { describeRefusal } from './archiveRefusal'
 import { summariseMerge } from './specMerge'
 
 export interface ChangePreview {
@@ -25,7 +26,7 @@ interface RunOptions {
 }
 
 const problemOf = (preview: ArchivePreview): string | null =>
-  preview.refusal ?? (preview.unfinished_tasks ? 'It has unfinished tasks now.' : null)
+  preview.refusal ? describeRefusal(preview.refusal) : (preview.unfinished_tasks ? 'It has unfinished tasks now.' : null)
 
 /** Tries each change on a copy of the specs. Never rejects. */
 export async function previewChanges(project: string, names: readonly string[], { signal, onProgress }: RunOptions = {}): Promise<ChangePreview[]> {

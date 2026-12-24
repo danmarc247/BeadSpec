@@ -48,7 +48,7 @@ function Installed({ setup }: { setup: OpenSpecSetup }) {
       {setup.project.length > 0 && !setup.problem && (
         <p role="status">{waiting === 0
           ? 'These instructions match the installed OpenSpec version and your workflows.'
-          : `An update would change ${waiting === 1 ? 'one file' : `${waiting} files`}. Choose “Manage OpenSpec”, then “Update instructions”.`}</p>
+          : `An update would change ${waiting === 1 ? 'one file' : `${waiting} files`}. Choose the page “Update instructions”.`}</p>
       )}
       <SkillList title="For all your projects" skills={setup.computer} prefix="~/" empty="No instructions are installed for all projects." />
     </section>

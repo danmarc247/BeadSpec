@@ -380,9 +380,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     getSpecReview: (_path, change) => project.specs.review(change),
     updateSpecReview: (_path, change, update) => project.specs.updateReview(change, update),
     getChangePlan: (_path, change) => { needsOpenspec(); return project.specs.plan(change) },
-    validateSpecs: (_path, change) => { needsOpenspec(); return project.specs.validate(change) },
+    validateSpecs: (_path, scope) => { needsOpenspec(); return project.specs.validate(scope) },
     manageOpenSpec: () => { throw new Error("OpenSpec setup requires a local project.") },
-    customizeOpenSpec: () => { throw new Error('OpenSpec customization requires a local project.') },
     inspectOpenSpec: (_path, report) => report.startsWith('artifact:') ? project.planning.instructions(report.split(':')[1]) : JSON.stringify(OPENSPEC_REPORTS[report] ?? { message: "Open a local OpenSpec project to inspect its CLI and workspace." }),
     readOpenSpecSetup: () => { needsOpenspec(); return openSpecSetup(options.has !== 'no-openspec') },
     listWorkflowSchemas: () => { needsOpenspec(); return project.planning.schemas() },
@@ -398,9 +397,19 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     getChangeDetails: (_path, change) => project.planning.details(change),
     saveChangeDetails: (_path, change, form, hash, accepted) => project.planning.saveDetails(change, form, hash, accepted),
     ...createStoreHandlers(),
-    createChange: async (path, name, description) => {
+    listPresets: () => { needsOpenspec(); return project.specs.presets },
+    readLifecycle: () => { needsOpenspec(); return project.specs.lifecycle },
+    saveLifecycle: (_path, own, hash) => { needsOpenspec(); return project.specs.saveLifecycle(own, hash) },
+    listLifecycleActions: (_path, operation) => { needsOpenspec(); return project.specs.operationActions(operation.operation) },
+    importWorkflow: () => fail('Copying a workflow needs the desktop app.'),
+    deleteArchivedChanges: async (path, names) => {
+      const deleted = names.map(name => ({ name, error: project.specs.deleteArchived(name) ? null : 'There is no such folder in the archive, or it is a link.' }))
+      await emit('changes_list_changed', { project: path })
+      return deleted
+    },
+    createChange: async (path, change) => {
       needsOpenspec()
-      project.specs.create(name, description)
+      project.specs.create(change)
       await emit('changes_list_changed', { project: path })
       return null
     },

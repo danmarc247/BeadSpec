@@ -7,52 +7,27 @@ import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { CommandCatalogue } from '../cli/CommandCatalogue'
 import { StoreControls } from './StoreControls'
-import { CustomizeOpenSpec } from './CustomizeOpenSpec'
 import { GlobalSettings } from './GlobalSettings'
-import { ManageOpenSpec } from './ManageOpenSpec'
+import { Lifecycle } from './Lifecycle'
 import { Notice } from './parts'
 import { ProjectSetup } from './ProjectSetup'
 import { ProjectConfiguration } from './planning/ProjectConfiguration'
 import { Workflows } from './planning/Workflows'
+import { Presets } from './Presets'
+import { UpdateInstructions } from './UpdateInstructions'
 
 const REPORTS = [
   ['doctor', 'Project health', 'Check the planning folder and its links to other repositories.'],
   ['context', 'Working context', 'See which repositories belong to this planning workspace.'],
   ['store doctor', 'Store health', 'Check registrations and metadata for all stores.'],
   ['status --all', 'All changes', 'Check which documents each active change still needs.'],
-  ['lifecycle actions', 'Lifecycle actions', 'Inspect the actions configured for each stage. Nothing runs.'],
   ['instructions create', 'Creation guidance', 'Read project guidance and actions for starting a change.'],
   ['templates', 'Templates', 'See which template file each document of a workflow starts from.'],
   ['version', 'Installation', 'Check the installed version and where it came from.'],
 ] as const
 
 /** A page of the dialog “OpenSpec tools”. */
-export type OpenSpecTool = typeof REPORTS[number][0] | 'setup' | 'settings' | 'configuration' | 'workflows' | 'manage' | 'external' | 'custom' | 'commands' | 'guide' | 'feedback'
-
-const EXAMPLES = [
-  ['Custom workflows', [
-    ['Link, update or extract presets', 'preset --help'],
-  ]],
-] as const
-
-function TerminalGuide() {
-  return (
-    <div className="space-y-3">
-      <p>Copy a command and run it in the project folder on the project’s machine. Setup commands can change files and global settings.</p>
-      {EXAMPLES.map(([group, entries]) => (
-        <details key={group} className="rounded-md border border-(--color-border) p-3">
-          <summary className="cursor-pointer font-medium text-(--color-fg)">{group}</summary>
-          {entries.map(([label, args]) => <CopyCommand key={args} className="mt-3" label={label} command={`openspec ${args}`} />)}
-        </details>
-      ))}
-      <details className="rounded-md border border-(--color-border) p-3">
-        <summary className="cursor-pointer font-medium text-(--color-fg)">Coding agent prompts</summary>
-        <CopyCommand className="mt-3" label="Paste into your coding agent to plan an idea" command="Use openspec-propose. Ask what I want to change, prepare the planning documents and stop for review." />
-        <CopyCommand className="mt-3" label="Learn with a small change" command="Use openspec-onboard to guide me through a small change. Ask me before editing files." />
-      </details>
-    </div>
-  )
-}
+export type OpenSpecTool = typeof REPORTS[number][0] | 'setup' | 'settings' | 'configuration' | 'workflows' | 'lifecycle' | 'presets' | 'update' | 'external' | 'commands' | 'feedback'
 
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
@@ -126,7 +101,6 @@ export function ReportPanel({ project, report, showCommand = true }: { project: 
         <>
           <Button size="sm" onClick={() => void query.refetch()}>Refresh</Button>
           <Report value={query.data} />
-          {report === 'lifecycle actions' && <CopyCommand label="Paste into a coding agent to review a hook" command="Run openspec lifecycle actions --json in this project. Ask me which change and hook to review. Show the resolved instructions, commands, working directories and effects before execution. Wait for my approval. Run only the approved actions at the correct workflow stage and report results, stopping on failure." />}
         </>
       )}
     </>
@@ -170,11 +144,11 @@ export function WorkspaceTools({ project, start = 'doctor', onClose }: { project
               <option value="settings">Global settings</option>
               <option value="configuration">Project configuration</option>
               <option value="workflows">Workflows and templates</option>
-              <option value="manage">Manage OpenSpec</option>
+              <option value="lifecycle">Lifecycle actions</option>
+              <option value="presets">Presets</option>
+              <option value="update">Update instructions</option>
               <option value="external">Stores and worksets</option>
-              <option value="custom">Customize OpenSpec</option>
               <option value="commands">All commands</option>
-              <option value="guide">Terminal commands and agent prompts</option>
               <option value="feedback">Draft OpenSpec feedback</option>
             </select>
           </label>
@@ -183,7 +157,7 @@ export function WorkspaceTools({ project, start = 'doctor', onClose }: { project
               <p>{report[2]}</p>
               {report[0] === 'templates' ? <TemplateReport project={project} /> : <ReportPanel key={report[0]} project={project} report={report[0]} />}
             </>
-          ) : selected === 'commands' ? <CommandCatalogue program="openspec" place={{ projectPath: project }} /> : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'setup' ? <ProjectSetup key={project} project={project} /> : selected === 'settings' ? <GlobalSettings key={project} project={project} /> : selected === 'configuration' ? <ProjectConfiguration project={project} /> : selected === 'workflows' ? <Workflows project={project} /> : selected === 'custom' ? <CustomizeOpenSpec key={project} project={project} onBusy={setBusy} /> : selected === 'external' ? <StoreControls key={project} project={project} /> : selected === 'manage' ? <ManageOpenSpec project={project} onBusy={setBusy} /> : <TerminalGuide />}
+          ) : selected === 'commands' ? <CommandCatalogue program="openspec" place={{ projectPath: project }} /> : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'setup' ? <ProjectSetup key={project} project={project} /> : selected === 'settings' ? <GlobalSettings key={project} project={project} /> : selected === 'configuration' ? <ProjectConfiguration project={project} /> : selected === 'workflows' ? <Workflows project={project} /> : selected === 'lifecycle' ? <Lifecycle project={project} onBusy={setBusy} /> : selected === 'presets' ? <Presets project={project} /> : selected === 'external' ? <StoreControls key={project} project={project} /> : <UpdateInstructions project={project} onBusy={setBusy} />}
         </Dialog.Body>
         <Dialog.Footer><Button disabled={busy} onClick={onClose}>Close</Button></Dialog.Footer>
       </Dialog.Content>

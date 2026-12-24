@@ -68,6 +68,7 @@ export class DemoProject {
     }
     this.specs = new DemoSpecs(this.changes, name => this.changeProgress(name), requirements, documents)
     this.planning = new DemoPlanning(this.specs)
+    if (sample !== 'harbor') this.specs.forgetAgentSettings()
     if (scenario === 'empty' || scenario === 'openspec-only' || scenario === 'gascity-only') return
 
     for (const { comments, ...task } of loadTasks(issues, changes, sample)) {

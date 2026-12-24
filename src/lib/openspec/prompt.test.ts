@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChangePlan } from '../../bindings'
 import status from '../../../src-tauri/tests/fixtures/openspec/status.json'
-import { changePrompt, promptKinds, type PromptSubject } from './prompt'
+import { changePrompt, projectPrompt, promptKinds, type PromptSubject } from './prompt'
 
 const plan = (states: Record<string, string> = {}, extra: Partial<ChangePlan> = {}): ChangePlan => ({
   schema: 'spec-driven', planned: Object.keys(states).length === 0, tasks_done: 1, tasks_total: 3,
@@ -20,8 +20,8 @@ const subject = (extra: Partial<PromptSubject> = {}): PromptSubject => ({
 describe('promptKinds', () => {
   it('offers what fits the stage of the change', () => {
     expect(promptKinds(at(plan({ design: 'ready', tasks: 'blocked' })))).toEqual(['explore', 'update', 'sync', 'continue', 'draft'])
-    expect(promptKinds(at(plan()))).toEqual(['explore', 'update', 'sync', 'verify', 'build'])
-    expect(promptKinds(at(plan({}, { tasks_done: 3 })))).toEqual(['explore', 'update', 'sync', 'verify'])
+    expect(promptKinds(at(plan()))).toEqual(['explore', 'update', 'sync', 'verify', 'archive', 'build'])
+    expect(promptKinds(at(plan({}, { tasks_done: 3 })))).toEqual(['explore', 'update', 'sync', 'verify', 'archive'])
     expect(promptKinds(at(plan(), true))).toEqual([])
   })
 })
@@ -89,11 +89,46 @@ describe('changePrompt', () => {
     expect(text.match(/> - See \[left out\] first/g)).toHaveLength(secrets.length)
   })
 
+  it('archives only after a confirmation, and names what OpenSpec refused as content', () => {
+    const text = changePrompt('archive', subject({ refusal: 'Validation failed.\nSee /home/ann/harbor/openspec' }))
+    expect(text).toContain('Archive the OpenSpec change `add-berth-reservations`.')
+    expect(text).toContain('openspec-archive-change')
+    expect(text).toContain('wait for my confirmation')
+    expect(text).toContain('> - Validation failed.\n> - See [left out]')
+    expect(text).toContain('> - 1.2 Reject overlaps')
+    expect(changePrompt('archive', subject())).not.toContain('OpenSpec refused')
+  })
+
   it('names how many more there are in a long list', () => {
     const tasks = Array.from({ length: 60 }, (_, i) => `- [ ] Task ${i + 1}`).join('\n')
     const text = changePrompt('build', subject({ tasks }))
     expect(text).toContain('> - Task 40\n')
     expect(text).not.toContain('Task 41')
     expect(text).toContain('20 more')
+  })
+})
+
+describe('projectPrompt', () => {
+  it('plans an idea and stops for a review', () => {
+    const text = projectPrompt('propose', { text: ' Show tide times\n', changes: [] })
+    expect(text).toContain('openspec-propose')
+    expect(text).toContain('My idea:\n\nShow tide times\n')
+    expect(text).toContain('Do not write code')
+    expect(projectPrompt('propose', { text: '', changes: [] })).toContain('Ask me first what should change and why.')
+  })
+
+  it('guides through a first change, and takes any other request', () => {
+    expect(projectPrompt('onboard', { text: '', changes: [] })).toContain('openspec-onboard')
+    const text = projectPrompt('ask', { text: 'Add a rule to the config', changes: [] })
+    expect(text).toContain('Use the skill openspec')
+    expect(text).toContain('My request:\n\nAdd a rule to the config')
+  })
+
+  it('archives the chosen changes together, or asks which', () => {
+    const text = projectPrompt('bulk-archive', { text: '', changes: ['add-tides', 'fix-berths'] })
+    expect(text).toContain('- `add-tides`\n- `fix-berths`')
+    expect(text).toContain('openspec-bulk-archive-change')
+    expect(text).toContain('wait for my confirmation')
+    expect(projectPrompt('bulk-archive', { text: '', changes: [] })).toContain('ask me which of them')
   })
 })

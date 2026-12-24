@@ -58,7 +58,7 @@ impl Fields {
     fn wrong<T>(key: &str, expected: &str) -> Result<T, String> {
         Err(format!("“{key}” is not {expected}."))
     }
-    fn at(&self, path: &[&str]) -> Result<Option<&Node>, String> {
+    pub(super) fn at(&self, path: &[&str]) -> Result<Option<&Node>, String> {
         let mut node = &self.0;
         for key in path {
             match node.get(key) {
@@ -100,13 +100,13 @@ impl Fields {
 
 /// Changes one top-level key after the other.
 pub(super) struct Draft {
-    text: String,
+    pub(super) text: String,
     root: Node,
     notes: Vec<String>,
 }
 
 impl Draft {
-    fn set(&mut self, path: &[&str], value: Option<Node>) -> Result<(), String> {
+    pub(super) fn set(&mut self, path: &[&str], value: Option<Node>) -> Result<(), String> {
         self.root = self.root.clone().with(path, value);
         let changed = yaml::set(&self.text, path[0], self.root.get(path[0]))?;
         self.text = changed.text;

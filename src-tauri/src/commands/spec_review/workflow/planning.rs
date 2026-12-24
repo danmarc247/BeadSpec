@@ -21,13 +21,15 @@ use crate::openspec_yaml::{self as yaml, Node};
 mod copy;
 mod definitions;
 mod forms;
+pub mod lifecycle;
 mod place;
 use copy::{Copy, Draft};
 pub(super) use definitions::project_schema;
 pub use definitions::WorkflowDefinition;
-use forms::{read_form, save_form, FormSave};
+use forms::{read_form, save_form, Form, FormSave};
 pub use forms::{ChangeDetails, ProjectSettings, SettingsFile};
-use place::Place;
+use lifecycle::{ActionSettings, LifecycleSettings};
+pub(super) use place::Place;
 
 /// What happened to a file that was to be saved.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -346,6 +348,26 @@ async fn save(
     })
 }
 
+/// Saves the form that shows a part of the project configuration.
+async fn save_configuration<T: Form>(
+    cli: Result<OpenSpec, String>,
+    place: &Place,
+    form: T,
+    expected_hash: Option<String>,
+    accept_warnings: bool,
+    scratch: &Path,
+) -> Result<PlanningSave, String> {
+    let (path, file) = place.configuration().await?;
+    let changes = FormSave {
+        path,
+        file,
+        form,
+        expected_hash,
+        accept_warnings,
+    };
+    save_form(cli, place, changes, scratch).await
+}
+
 // ── Commands ──────────────────────────────────────────────────────────────────
 
 /// The folder with the changes of a project, which may be a store.
@@ -424,15 +446,49 @@ pub async fn save_project_settings(
     settings: Settings<'_>,
 ) -> Result<PlanningSave, String> {
     let (place, cli) = writable(&project_path, &registry, &settings).await?;
-    let (path, file) = place.configuration().await?;
-    let changes = FormSave {
-        path,
-        file,
+    save_configuration(
+        cli,
+        &place,
         form,
         expected_hash,
         accept_warnings,
-    };
-    save_form(cli, &place, changes, &scratch(&app)?).await
+        &scratch(&app)?,
+    )
+    .await
+}
+
+/// The lifecycle actions of the project and of its presets.
+#[tauri::command]
+pub async fn read_lifecycle(
+    project_path: String,
+    settings: Settings<'_>,
+) -> Result<LifecycleSettings, String> {
+    let folder = openspec_home::folder(&project_path).await?;
+    let cli = OpenSpec::new(&folder, &settings)?;
+    lifecycle::read(&cli, &Place::of(&folder)?).await
+}
+
+/// Save the actions and triggers of the project. The other settings stay as they are.
+#[tauri::command]
+pub async fn save_lifecycle(
+    app: AppHandle,
+    project_path: String,
+    form: ActionSettings,
+    expected_hash: Option<String>,
+    accept_warnings: bool,
+    registry: tauri::State<'_, Arc<ProjectRegistry>>,
+    settings: Settings<'_>,
+) -> Result<PlanningSave, String> {
+    let (place, cli) = writable(&project_path, &registry, &settings).await?;
+    lifecycle::save(
+        cli,
+        &place,
+        form,
+        expected_hash,
+        accept_warnings,
+        &scratch(&app)?,
+    )
+    .await
 }
 
 fn details_path(change: &str) -> String {

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useProjectStore } from '../../../hooks/useProject'
 import { useViewFilterStore } from '../../../stores/viewFilterStore'
 import { button, cleanupApps, click, findButton, mockCommands, renderApp, settle } from '../../../test/renderApp'
+import { closeChangePrompt, useChangePrompt } from '../../../stores/changePrompt'
 import { ArchiveDialog } from '../ArchiveDialog'
 import { NewChangeDialog } from '../NewChangeDialog'
 import { SpecsBrowser } from '../SpecsBrowser'
@@ -121,7 +123,7 @@ describe('ValidateAllDialog', () => {
       }),
     })
     const opened: unknown[] = []
-    await renderApp(<ValidateAllDialog project={PROJECT} onClose={() => {}} onOpen={state => opened.push(state)} />)
+    await renderApp(<ValidateAllDialog project={PROJECT} onClose={() => {}} onOpen={state => opened.push(state)} onOpenTool={() => {}} />)
     await settle()
     expect(document.body.textContent).toContain('1 of 3 have errors')
     await click(button('offline-tablets'))
@@ -132,9 +134,46 @@ describe('ValidateAllDialog', () => {
     mockCommands({
       validate_specs: () => { throw 'The OpenSpec command was not found.' },
     })
-    await renderApp(<ValidateAllDialog project={PROJECT} onClose={() => {}} onOpen={() => {}} />)
+    await renderApp(<ValidateAllDialog project={PROJECT} onClose={() => {}} onOpen={() => {}} onOpenTool={() => {}} />)
     await settle()
     expect(document.body.textContent).toContain('The OpenSpec command was not found.')
+  })
+
+  it('leads from a mistake in the configuration to the page that shows it', async () => {
+    mockCommands({
+      validate_specs: () => ({ total: 4, passed: 2, items: [
+        { id: 'lifecycle', kind: 'config', valid: false, issues: [{ level: 'ERROR', path: 'lifecycle', line: null, message: 'lifecycle.triggers[1].mode must be auto or suggest' }] },
+        { id: 'rules', kind: 'config', valid: false, issues: [{ level: 'ERROR', path: 'rules', line: null, message: 'rules must be a mapping' }] },
+      ] }),
+    })
+    const [opened, tools]: [unknown[], string[]] = [[], []]
+    await renderApp(<ValidateAllDialog project={PROJECT} onClose={() => {}} onOpen={state => opened.push(state)} onOpenTool={tool => tools.push(tool)} />)
+    await settle()
+    expect(document.body.textContent).toContain('Project configuration')
+    await click(button('Lifecycle actions'))
+    await click(button('rules'))
+    expect([opened, tools]).toEqual([[], ['lifecycle', 'configuration']])
+  })
+
+  it('checks strictly, and checks the tasks of archived changes', async () => {
+    const calls = mockCommands({
+      validate_specs: ({ scope }) => (scope as { kind: string }).kind === 'archived'
+        ? { total: 2, passed: 1, items: [{ id: '2026-01-02-add-tides', kind: 'change', valid: false, issues: [{ level: 'ERROR', path: 'tasks.md', line: null, message: '2 incomplete tasks (3/5 completed)' }] }] }
+        : { total: 1, passed: 1, items: [] },
+    })
+    const opened: unknown[] = []
+    await renderApp(<ValidateAllDialog project={PROJECT} onClose={() => {}} onOpen={state => opened.push(state)} onOpenTool={() => {}} />)
+    await settle()
+    await click(document.querySelector<HTMLInputElement>('input[type="checkbox"]')!)
+    await settle()
+    await click(document.querySelector<HTMLInputElement>('input[value="archived"]')!)
+    await settle()
+    expect(calls.filter(call => call.command === 'validate_specs').map(call => call.args.scope))
+      .toEqual([{ kind: 'all', strict: false }, { kind: 'all', strict: true }, { kind: 'archived' }])
+    expect(document.body.textContent).toContain('1 of 2 archived changes have unfinished tasks.')
+    expect(document.body.textContent).toContain('2 of 5 tasks are not ticked.')
+    await click(button('2026-01-02-add-tides'))
+    expect(opened).toEqual([{ change: '2026-01-02-add-tides', section: 'overview' }])
   })
 })
 
@@ -145,6 +184,7 @@ describe('NewChangeDialog', () => {
       list_workflow_schemas: () => [
         { name: 'spec-driven', description: 'Proposal, specs, design, then tasks', artifacts: ['proposal', 'specs', 'design', 'tasks'] },
       ],
+      list_presets: () => ({ links: [], problem: null }),
       create_change: () => null,
     })
     const created: string[] = []
@@ -165,8 +205,35 @@ describe('NewChangeDialog', () => {
     setInputValue(nameInput, 'show-tide-times')
     await settle()
     await click(button('Create change'))
-    expect(calls.some(call => call.command === 'create_change' && call.args.name === 'show-tide-times')).toBe(true)
+    expect(calls.some(call => call.command === 'create_change' && (call.args.change as { name: string }).name === 'show-tide-times')).toBe(true)
     expect(created).toEqual(['show-tide-times'])
+  })
+})
+
+describe('NewChangeDialog with presets', () => {
+  it('names the preset that is used, passes the goal on, and has no preset with a chosen workflow', async () => {
+    const calls = mockCommands({
+      list_changes: () => [],
+      list_workflow_schemas: () => ['spec-driven', 'quick-fix'].map(name => ({ name, description: '', artifacts: ['tasks'] })),
+      list_presets: () => ({ links: [{ source: '../ours', commit: null, presets: ['quality', 'security'] }], problem: null }),
+      create_change: () => null,
+    })
+    await renderApp(<NewChangeDialog project={PROJECT} onClose={() => {}} onCreated={() => {}} />)
+    await settle()
+    const choose = async (id: string, value: string) => {
+      const select = document.querySelector<HTMLSelectElement>(`#${id}`)!
+      await act(async () => { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })) })
+      await settle()
+    }
+    expect(document.body.textContent).toContain('“quality” sets the workflow')
+    setInputValue(document.querySelector<HTMLInputElement>('#new-change-name')!, 'add-tides')
+    setInputValue(document.querySelector<HTMLInputElement>('#new-change-goal')!, 'No vessel is turned away')
+    await choose('new-change-preset', 'security')
+    await click(button('Create change'))
+    await choose('new-change-schema', 'quick-fix')
+    expect(document.body.textContent).toContain('has no preset')
+    expect(calls.find(call => call.command === 'create_change')?.args.change)
+      .toEqual({ name: 'add-tides', description: '', goal: 'No vessel is turned away', preset: 'security', schema: null })
   })
 })
 
@@ -196,6 +263,7 @@ describe('ArchiveDialog', () => {
         change="add-berth-reservations"
         progress={{ accepted: 1, changed: 0, total: 3, openComments: 1 }}
         onClose={() => {}}
+        onShow={() => {}}
         onArchived={name => archived.push(name)}
       />,
     )
@@ -215,28 +283,44 @@ describe('ArchiveDialog', () => {
     expect(archived).toEqual(['2026-11-05-add-berth-reservations'])
   })
 
-  it('hides Archive change button when OpenSpec refuses the preview', async () => {
-    mockCommands({
-      preview_archive: () => ({
-        archived_as: null,
-        refusal: 'Validation failed: Change must have at least one delta.',
-        unfinished_tasks: false,
-        merges: [],
-        warnings: [],
-        fingerprint: 'fp-refused',
-      }),
-    })
+  const refused = (code: string, message: string) => ({
+    archived_as: null, refusal: { code, message, fix: 'Fix it and rerun.' }, unfinished_tasks: false, merges: [], warnings: [], fingerprint: 'fp-refused',
+  })
+  const renderRefused = async (code: string, message: string) => {
+    mockCommands({ preview_archive: () => refused(code, message) })
+    const [shown, closed]: [string[], number[]] = [[], []]
     await renderApp(
       <ArchiveDialog
-        project={PROJECT}
-        change="offline-tablets"
-        progress={{ accepted: 0, changed: 0, total: 0, openComments: 0 }}
-        onClose={() => {}}
-        onArchived={() => {}}
+        project={PROJECT} change="offline-tablets" progress={{ accepted: 0, changed: 0, total: 0, openComments: 0 }}
+        onClose={() => closed.push(1)} onShow={part => shown.push(part)} onArchived={() => {}}
       />,
     )
     await settle()
-    expect(document.body.textContent).toContain('OpenSpec would refuse to archive this change.')
+    return { shown, closed }
+  }
+
+  it('names the reason of a refusal and leads to what has to be corrected', async () => {
+    const { shown, closed } = await renderRefused('archive_validation_failed', "Validation failed for change 'offline-tablets'.")
+    expect(document.body.textContent).toContain('The checks of this change found errors.')
     expect(findButton('Archive change')).toBeUndefined()
+    expect(button('Archive without the checks…')).toBeTruthy()
+    await click(button('Show the checks'))
+    expect([shown, closed]).toEqual([['overview'], [1]])
+  })
+
+  it('hands a refusal to an agent, and offers to leave the main specs alone', async () => {
+    await renderRefused('archive_spec_update_failed', 'berths MODIFIED failed - not found')
+    expect(button('Show the requirements')).toBeTruthy()
+    expect(button('Archive without changing the specs…')).toBeTruthy()
+    await click(button('Prompt for an agent…'))
+    expect(useChangePrompt.getState().about).toEqual({ project: PROJECT, change: 'offline-tablets', kind: 'archive', refusal: 'berths MODIFIED failed - not found' })
+    closeChangePrompt()
+  })
+
+  it('shows what OpenSpec says about a reason that has no own text', async () => {
+    await renderRefused('archive_something_new', 'The moon is full.')
+    expect(document.body.textContent).toContain('The moon is full.')
+    expect(document.body.textContent).toContain('Fix it and rerun.')
+    expect(findButton('Archive without the checks…')).toBeUndefined()
   })
 })

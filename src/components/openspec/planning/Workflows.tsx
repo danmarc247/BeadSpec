@@ -4,11 +4,13 @@ import type { WorkflowDefinition } from '../../../bindings'
 import { usePlanningHome } from '../../../hooks/usePlanningHome'
 import { commands, unwrap } from '../../../ipc'
 import { artifactLabel } from '../../../lib/openspec/stages'
+import { isSshProject } from '../../../lib/projectPath'
 import { CommandAction, CommandDialog } from '../../cli/CommandAction'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { Icon } from '../../ui/Icon'
 import { Skeleton } from '../../ui/Skeleton'
+import { ImportWorkflow } from '../ImportWorkflow'
 import { Chip, Notice } from '../parts'
 import { StoreLine } from '../PlanningStore'
 import { FileEditor } from './FileEditor'
@@ -25,6 +27,7 @@ const usePlace = (project: string) => ({ projectPath: usePlanningHome(project).d
 export function Workflows({ project }: { project: string }) {
   const client = useQueryClient()
   const [isCreating, setCreating] = useState(false)
+  const [isImporting, setImporting] = useState(false)
   const reload = () => void invalidatePlanning(client, project)
   const workflows = useQuery({
     queryKey: ['workflow-definitions', project], queryFn: () => unwrap(commands.listWorkflowDefinitions(project)), retry: false,
@@ -33,10 +36,14 @@ export function Workflows({ project }: { project: string }) {
     <div className="space-y-3">
       <p>A workflow, also called a schema, says which documents a change needs, in which order they are written, and which template each one starts from.</p>
       <StoreLine project={project} />
-      <Button leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setCreating(true)}>New workflow</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setCreating(true)}>New workflow</Button>
+        {!isSshProject(project) && <Button onClick={() => setImporting(true)}>Import…</Button>}
+      </div>
       {workflows.isPending && <Skeleton className="h-32 w-full" />}
       {workflows.error && <Notice tone="danger" role="alert" action={<Button size="xs" onClick={() => void workflows.refetch()}>Try again</Button>}>{String(workflows.error)}</Notice>}
       {workflows.data?.map(workflow => <Workflow key={`${workflow.source}/${workflow.name}`} project={project} workflow={workflow} onChanged={reload} />)}
+      {isImporting && <ImportWorkflow project={project} onClose={() => setImporting(false)} />}
       {isCreating && <NewWorkflow project={project} taken={(workflows.data ?? []).map(workflow => workflow.name)} onCreated={reload} onClose={() => setCreating(false)} />}
     </div>
   )

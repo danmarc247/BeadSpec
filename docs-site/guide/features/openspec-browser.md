@@ -24,9 +24,7 @@ Choose **OpenSpec tools** above the change list. **Project health** shows which 
 
 Select **Working context** to see related repositories and **Store health** to check registrations. **All changes** checks planning progress across the active changes. Expand a row for the full details. Lists show 25 records at a time.
 
-The other reports cover lifecycle actions, creation guidance, the templates of a workflow and the installed CLI. Each selection reads only that report on the project's machine. **Refresh** runs it again. The reports can show private paths and project instructions, so review them before sharing.
-
-Choose **Terminal commands and agent prompts** for custom workflows, planning a new change or learning the workflow. Copying a command or prompt does not run it. The sample project hides these machine-specific tools.
+The other reports cover creation guidance, the templates of a workflow and the installed CLI. Each selection reads only that report on the project's machine. **Refresh** runs it again. The reports can show private paths and project instructions, so review them before sharing. The sample project hides OpenSpec tools.
 
 ## Setting up coding agents
 
@@ -53,23 +51,29 @@ A setup in the project deletes files that older versions of OpenSpec left behind
 
 Each button shows the command before it runs.
 
-## Managing a project
+## Updating instructions
 
-For a project with a folder `openspec`, choose **OpenSpec tools → Manage OpenSpec**. It works on this computer, in WSL and over SSH. Every action has a review step. Changing your selection discards that review.
+For a project with a folder `openspec`, **OpenSpec tools → Update instructions** refreshes the instructions of its coding agents. It works on this computer, in WSL and over SSH. **Review update** shows a dry run first. Check it for changes outside this project, including global settings.
 
-- **Update instructions** shows a dry run. Check for changes outside this project, including global settings. If OpenSpec would ask something first, the questions are listed with what happens without an answer. Update without an answer, replace edited files and remove old ones, or answer in a terminal.
-- **Link a local preset** reads `openspec-presets/presets/NAME.yaml` in your project and shows it for review. Only link a trusted preset. Its instructions can include automatic actions, and later edits take effect immediately. See [OpenSpec presets](https://openspec.dev/docs/presets).
-- Use lowercase names starting with a letter, with digits and single hyphens, up to 64 characters. Use the terminal for existing registrations outside this format.
+If OpenSpec would ask something first, the questions are listed with what happens without an answer. Update without an answer, replace edited files and remove old ones, or answer in a terminal.
 
 Open a change and choose **Show workflow instructions** to read the instructions for a specific artifact, including custom ones, or for applying or archiving the change. Reading instructions leaves lifecycle actions untouched.
 
-## Customizing OpenSpec
+## Presets
 
-Choose **OpenSpec tools → Customize OpenSpec**. It works on this computer, in WSL and over SSH. Select an action and choose **Review customization**. Check the command before confirming. If you edit an input, review the action again.
+A [preset](https://openspec.dev/docs/presets) holds settings that several projects share: a workflow, context, rules and lifecycle actions. **OpenSpec tools → Presets** lists the linked presets with their source and commit, and names the one that new changes use.
 
-- **Link a remote preset** and **Update linked presets** use an HTTPS Git repository without credentials in the URL. The preview shows the request and current project configuration. The CLI fetches the latest revision when you confirm. Only use sources you trust and inspect changes before running your agent. **Extract a preset** moves settings into `openspec-presets` and may change active plans. Commit your work first.
+**Link presets** accepts the sources of the OpenSpec CLI: HTTPS and SSH addresses of Git repositories and local folders, with one or more preset names. **Update** fetches the latest commit of one repository, **Update all** of every repository. **Make a preset from this project** moves the settings of the project into a new preset. Each command is shown before it runs. Only link presets you trust, because they change the instructions of your agents.
 
-For lifecycle actions, use **OpenSpec tools → Lifecycle actions** to inspect hooks and copy a review prompt into your agent. Approve only the actions you intend to run.
+## Lifecycle actions
+
+A [lifecycle action](https://openspec.dev/docs/lifecycle-actions) is an instruction that a coding agent follows at a step of a change, for example running the tests before a change is archived. **OpenSpec tools → Lifecycle actions** lists the actions of the project and its presets. A form adds, edits, orders and deletes those of the project. OpenSpec checks the new settings before they are saved.
+
+The overview of a change shows its actions under **Actions for agents**. OpenSpec and BeadSpec+ do not run actions. When you create or archive a change in BeadSpec+, the dialog names the actions that are left out and offers a prompt for an agent.
+
+## Importing a workflow
+
+**OpenSpec tools → Workflows and templates → Import…** copies a downloaded workflow folder with a `schema.yaml` into `openspec/schemas` of the project, or into your folder for all projects. [Community workflows](https://openspec.dev/docs/community) are shared this way. A workflow that OpenSpec does not accept is not kept.
 
 ## Writing the documents of a change
 
@@ -160,10 +164,19 @@ You can run the import again at any time. Tasks with an issue never get a second
 | **Verify** | When planning is complete | Compare the implementation and tests with the plan without editing files |
 | **Draft** | While documents are missing | Write the missing documents, with the command `openspec instructions` for each |
 | **Build** | While tasks are open | Do the open tasks, claim and close their issues, and check the change at the end |
+| **Archive** | When the tasks are done, or OpenSpec refused to archive | Check the change, run its lifecycle actions and archive it |
+
+**Agent prompts** at the top of the view has prompts that are not about one change. **Plan an idea** writes the documents of a new change, **Other request** lets the agent choose the OpenSpec step, **Archive several** compares finished changes and archives them, and **Learn** goes through one small change step by step.
 
 Prompts name the change and its files. Some also include open tasks and issues. Tasks and titles come from your project, so they are marked as content that the agent should not follow as instructions. Paths outside the project, e-mail addresses and known forms of access keys are replaced with `[left out]`. Read the text before you copy it.
 
 If T3 Code is switched on under **Settings → Agent environments**, **Open as draft in T3 Code** opens the text there. Nothing is sent until you send it.
+
+## Creating and archiving a change
+
+**New change** asks for a description, a name and an optional goal. If the project links presets, the dialog shows which one is used, and you can choose another. A change with a chosen workflow has no preset.
+
+If OpenSpec refuses to archive a change, the dialog names the reason. It offers a button to the checks, requirements or tasks, and a prompt for an agent. Where OpenSpec allows it, you can archive without the checks or without changing the main specs. The dialog says what that means and shows the command first.
 
 ## Cleaning up finished plans
 
@@ -182,9 +195,11 @@ If the epic of an archived change is still open, BeadSpec+ offers to close it.
 
 Deferred issues and the steps of workflow runs are not listed. Paused issues are only listed if their change is archived or missing. Select issues and choose **Close** or **Still needed**. Closing can be undone. An issue that is still needed is listed again only when there is a new reason. BeadSpec+ stores this on your computer, not in Beads.
 
+**Archived changes** lists the folders in the archive, the oldest first. You can limit the list to those older than 30 days, 90 days or a year, and delete the selected ones. A dialog names them first. The main specs and the issues stay. BeadSpec+ cannot undo the deletion; committed folders can be restored from Git.
+
 ## Validating a change
 
-The overview of a change runs `openspec validate` and lists what it found. **Check all** at the top of the view checks all changes and specs. In an issue, **Re-validate** checks the change it belongs to.
+The overview of a change runs `openspec validate` and lists what it found. **Check all** at the top of the view checks all changes, specs and the project configuration, and links each result to its page. **Strict** counts warnings as errors. **Archived changes** checks whether all their tasks are done. In an issue, **Re-validate** checks the change it belongs to.
 
 ## Projects without OpenSpec
 
@@ -198,10 +213,10 @@ Checked against the [installation guide](https://openspec.dev/docs/installation)
 |---|---|---|
 | Installation and version | Install, update and remove with npm, Homebrew, pnpm, Bun, Yarn or the standalone installer. Version check, a certain standalone version, shell completion. | Installation with Deno or Nix |
 | Setup and profiles | Setup for one or all projects with agents, language and workflows, a list of the old files it deletes, the installed agents, previewed updates, Copilot cloud, project YAML and all global settings | Adding programs that open worksets to the settings file |
-| Browse and check | List, search, show, dashboard, per-change and all-change status, validation and history | Specialized CLI output formats, flags and deprecated noun aliases |
-| Changes | New change with workflow selection, creating and editing every document from its template, new delta specs, change details, requirement editing, archive previews, single and batch archive | Resolving conflicting spec updates |
-| Workflows | Creation guidance, artifact instructions and status, schema selection, sources, validation, creation with chosen documents, copying installed schemas, editing schemas and templates of the project, project configuration, linking local and HTTPS presets, extraction and updates | Presets from SSH repositories |
-| [Lifecycle actions](https://openspec.dev/docs/lifecycle-actions) | Inspect configured actions and copy a review prompt. An action is a text with instructions for an agent. OpenSpec has no actions that run a script. | Following these instructions, which a coding agent does |
+| Browse and check | List, search, show, dashboard, per-change and all-change status, strict validation, validation of archived changes and history | Specialized CLI output formats, flags and deprecated noun aliases |
+| Changes | New change with goal, preset and workflow, creating and editing every document from its template, new delta specs, change details, requirement editing, archive previews, single and batch archive, deleting archived changes | Resolving conflicting spec updates |
+| Workflows | Creation guidance, artifact instructions and status, schema selection, sources, validation, creation with chosen documents, copying installed schemas, importing downloaded ones, editing schemas and templates of the project, project configuration, linking, updating and extracting presets | |
+| [Lifecycle actions](https://openspec.dev/docs/lifecycle-actions) | Show, add, edit, order and delete actions; show those of a change. An action is a text with instructions for an agent. OpenSpec has no actions that run a script. | Following these instructions, which a coding agent does |
 | [Stores](https://openspec.dev/docs/stores) and [worksets](https://openspec.dev/docs/worksets) | Show and edit the plans of the store a project uses, or of any registered store. Create, register, connect, forget and delete stores. Create, open and remove worksets with any program that OpenSpec knows, and export a VS Code workspace | Changing the program that is saved with a workset, and adding programs to the settings of OpenSpec |
-| Agent skills | Prompts for proposing, exploring, drafting, continuing, revising, building, verifying, syncing and onboarding. The app can scaffold and archive changes directly. | Running the skills themselves in a compatible coding agent with the required profile |
+| Agent skills | Prompts for proposing, exploring, drafting, continuing, revising, building, verifying, syncing, archiving, bulk archiving and onboarding. The app can scaffold and archive changes directly. | Running the skills themselves in a compatible coding agent with the required profile |
 | Feedback | Draft a report and open a prefilled OpenSpec issue | Review and publish on GitHub |

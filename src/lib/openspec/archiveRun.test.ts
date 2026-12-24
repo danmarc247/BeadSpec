@@ -8,7 +8,7 @@ afterEach(cleanUp)
 
 const spec = (...names: string[]) => `# berths\n\n## Purpose\n\nBerths.\n\n## Requirements\n\n${names.map(name => `### Requirement: ${name}\n\nIt SHALL work.\n`).join('\n')}`
 const preview = (name: string, values: Partial<ArchivePreview> = {}): ArchivePreview => ({
-  archived_as: `2026-12-24-${name}`, refusal: null, unfinished_tasks: false, merges: [], warnings: [], fingerprint: `f-${name}`, ...values,
+  archived_as: `2026-12-24-${name}`, refusal: null, unfinished_tasks: false, merges: [], warnings: [], agent_actions: { before: [], completed: [], problem: null }, fingerprint: `f-${name}`, ...values,
 })
 
 /** Three changes that each add a requirement to the same spec. */
@@ -59,9 +59,9 @@ describe('archiving several changes', () => {
   })
 
   it('names a refusal and new open tasks, and archives neither', async () => {
-    const { log } = backend(name => name === 'a' ? { refusal: 'Validation failed' } : { unfinished_tasks: true })
+    const { log } = backend(name => name === 'a' ? { refusal: { code: 'archive_validation_failed', message: 'Validation failed', fix: null } } : { unfinished_tasks: true })
     const previews = await previewChanges('/p', ['a', 'b'])
-    expect(previews.map(({ problem }) => problem)).toEqual(['Validation failed', 'It has unfinished tasks now.'])
+    expect(previews.map(({ problem }) => problem)).toEqual(['The checks of this change found errors.\nValidation failed', 'It has unfinished tasks now.'])
     expect((await archiveChanges('/p', previews)).map(({ outcome }) => outcome.kind)).toEqual(['failed', 'failed'])
     expect(log.some(entry => entry.startsWith('archive'))).toBe(false)
   })

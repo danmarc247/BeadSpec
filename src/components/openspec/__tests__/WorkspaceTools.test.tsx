@@ -2,7 +2,7 @@
 import { feedbackUrl } from '../OpenSpecFeedback'
 import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { button, cleanupApps, click, mockCommands, renderApp, settle, type as typeText } from '../../../test/renderApp'
+import { button, cleanupApps, click, mockCommands, renderApp, settle } from '../../../test/renderApp'
 import { WorkspaceTools } from '../WorkspaceTools'
 
 const project = '/projects/harbor'
@@ -18,7 +18,7 @@ async function selectTool(value: string) {
 }
 
 describe('OpenSpec workspace tools', () => {
-  it('loads one report for the active project and keeps terminal examples copy-only', async () => {
+  it('loads only the chosen report of the active project', async () => {
     const calls = mockCommands({
       inspect_open_spec: () => JSON.stringify({ root: { healthy: true, path: '/shared/plans' } }),
     })
@@ -26,8 +26,7 @@ describe('OpenSpec workspace tools', () => {
     await settle()
     expect(document.body.textContent).toContain('Project links are healthy.')
     expect(document.body.textContent).toContain('/shared/plans')
-    await selectTool('guide')
-    expect(button('Copy: openspec preset --help')).toBeTruthy()
+    await selectTool('update')
     expect(document.body.textContent).not.toContain('/shared/plans')
     expect(calls.filter(call => call.command === 'inspect_open_spec').map(call => call.args)).toEqual([
       { projectPath: project, report: 'doctor' },
@@ -58,40 +57,7 @@ describe('OpenSpec workspace tools', () => {
   })
 })
 
-describe('OpenSpec management', () => {
-  const changeSelect = async (target: HTMLSelectElement, value: string) => {
-    await act(async () => {
-      target.value = value
-      target.dispatchEvent(new Event('change', { bubbles: true }))
-    })
-    await settle()
-  }
-
-  it('requires a new review after changing the name', async () => {
-    const calls = mockCommands({
-      inspect_open_spec: () => '{}',
-      manage_open_spec: ({ operation, value }) => operation === 'preview-preset'
-        ? JSON.stringify({ command: `openspec preset add ${value}`, allowed: true, token: `confirm-${value}` }) : 'Preset linked',
-    })
-    await renderApp(<WorkspaceTools project={project} onClose={() => {}} />)
-    await selectTool('manage')
-    await changeSelect(document.querySelectorAll('select')[1]!, 'preset')
-    const name = document.querySelector<HTMLInputElement>('input[placeholder="team-planning"]')!
-    await typeText(name, 'docs')
-    await click(button('Review action'))
-    expect(document.body.textContent).toContain('openspec preset add docs')
-    await typeText(name, 'plans')
-    expect(document.body.textContent).not.toContain('Confirm · Link a local preset')
-    await click(button('Review action'))
-    await click(button('Confirm · Link a local preset'))
-    expect(document.body.textContent).toContain('Preset linked')
-    expect(calls.filter(call => call.command === 'manage_open_spec').map(call => call.args)).toEqual([
-      { projectPath: project, operation: 'preview-preset', value: 'docs' },
-      { projectPath: project, operation: 'preview-preset', value: 'plans' },
-      { projectPath: project, operation: 'preset', value: 'plans#confirm-plans' },
-    ])
-  })
-
+describe('Update instructions', () => {
   it('shows what an update would ask and passes on the answer', async () => {
     const asks = { asks: true, changes: [], failures: [], notes: [{ code: 'legacy-artifacts', message: '' }] }
     const calls = mockCommands({
@@ -100,15 +66,14 @@ describe('OpenSpec management', () => {
         : JSON.stringify({ command: `openspec update ${value}`, allowed: value !== '', detail: { ...asks, asks: value !== 'force' }, token: 't' }),
     })
     await renderApp(<WorkspaceTools project={project} onClose={() => {}} />)
-    await selectTool('manage')
-    await changeSelect(document.querySelectorAll('select')[1]!, 'update')
-    await click(button('Review action'))
+    await selectTool('update')
+    await click(button('Review update'))
     expect(document.body.textContent).toContain('Remove files that an older OpenSpec version created?')
-    expect(button('Review action').hasAttribute('disabled')).toBe(true)
+    expect(button('Review update').hasAttribute('disabled')).toBe(true)
     expect(button('Answer in a terminal')).toBeTruthy()
     await click(document.querySelector('input[type=radio][value=force]')!)
-    await click(button('Review action'))
-    await click(button('Confirm · Update instructions'))
+    await click(button('Review update'))
+    await click(button('Update instructions'))
     expect(document.body.textContent).toContain('Updated')
     expect(document.body.textContent).not.toContain('OpenSpec would ask')
     expect(calls.filter(call => call.command === 'manage_open_spec').map(call => call.args)).toEqual([
@@ -124,18 +89,17 @@ describe('OpenSpec management', () => {
       manage_open_spec: () => JSON.stringify({ command: 'openspec update', allowed: false, detail: { asks: true, changes: [], failures: [{ tool: 'codex', error: 'No access' }] } }),
     })
     await renderApp(<WorkspaceTools project={project} onClose={() => {}} />)
-    await selectTool('manage')
-    await changeSelect(document.querySelectorAll('select')[1]!, 'update')
-    await click(button('Review action'))
+    await selectTool('update')
+    await click(button('Review update'))
     expect(document.body.textContent).toContain('No access')
-    expect(button('Confirm · Update instructions').hasAttribute('disabled')).toBe(true)
+    expect(button('Update instructions').hasAttribute('disabled')).toBe(true)
   })
 
-  it.each(['ssh://host/project', 'wsl://Ubuntu/home/project'])('manages OpenSpec where %s is', async path => {
+  it.each(['ssh://host/project', 'wsl://Ubuntu/home/project'])('offers the same pages for %s', async path => {
     mockCommands({ inspect_open_spec: () => '{}' })
     await renderApp(<WorkspaceTools project={path} onClose={() => {}} />)
-    expect(document.querySelector('option[value=manage]')).not.toBeNull()
-    expect(document.querySelector('option[value=custom]')).not.toBeNull()
+    expect(document.querySelector('option[value=update]')).not.toBeNull()
+    expect(document.querySelector('option[value=lifecycle]')).not.toBeNull()
     expect(document.querySelector('option[value=external]')).not.toBeNull()
   })
 })

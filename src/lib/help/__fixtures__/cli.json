@@ -979,7 +979,12 @@
         "--help",
         "--json",
         "--preset",
-        "--schema",
+        "--schema"
+      ],
+      "lifecycle actions": [
+        "--at",
+        "--help",
+        "--json",
         "--store"
       ],
       "list": [
@@ -1000,6 +1005,9 @@
         "--preset",
         "--schema",
         "--store"
+      ],
+      "preset update": [
+        "--help"
       ],
       "schema validate": [
         "--help",
