@@ -40,7 +40,7 @@ export function ExternalChat({ chat }: { chat: CityChat }) {
     <Panel title="External conversations" icon="MessageSquare"
       aside={<Button size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide routes' : 'Manage routes'}</Button>}>
       <div className="space-y-4 p-4 text-sm">
-        <p className="text-(--color-fg-muted)">Route messages from adapters registered with Gas City’s extmsg service. The Discord and Slack packs manage their own routes.</p>
+        <p className="text-(--color-fg-muted)">A route decides which agent or session gets the messages of one conversation. The conversation comes from an adapter, which is a program that connects a chat service to Gas City. The Slack channels above also use a route, so connect and disconnect them there. The Discord pack has its own list of rooms and does not use these routes.</p>
         {open && (city.state === 'running'
           ? <Routes chat={chat} key={city.path} />
           : <p>These controls require a running local city.</p>)}

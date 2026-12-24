@@ -118,7 +118,8 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       id: 'gas-city.contexts',
       kind: 'explain',
       title: 'Use a saved remote city',
-      text: 'A context points to a city on another computer. Check the server address and city name before pausing or resuming work. Connections that need special credentials or certificates may require a terminal.',
+      text: 'A context points to a city on another computer. Under Remote cities you can add a context, make it the default for folders without a city, and remove it. Choose the kind of sign-in first, and never write a token into a command. Check status contacts the city. If the city needs a credential command, the program is shown and must be confirmed each time. Leave the certificate check on, except for tests in a network you control.',
+      keywords: ['context', 'certificate', 'tls', 'credential', 'remote'],
       related: ['gas-city.what'],
     },
     {

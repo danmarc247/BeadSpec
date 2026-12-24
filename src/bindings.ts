@@ -4459,9 +4459,15 @@ export type RemoteCityContext_Deserialize = {
 	key: string,
 	name: string,
 	city: string,
+	/**  `gc` uses this one in folders without a city. */
+	default: boolean,
 	origin?: string | null,
+	/**  The setting that BeadSpec+ cannot follow, with the reason. */
 	blocked?: string | null,
+	/**  The certificate of the city is not checked. */
+	insecure: boolean,
 	read_only: boolean,
+	/**  The program that gives access, without its arguments. */
 	helper?: string | null,
 };
 
@@ -4469,9 +4475,15 @@ export type RemoteCityContext = {
 	key: string,
 	name: string,
 	city: string,
+	/**  `gc` uses this one in folders without a city. */
+	default: boolean,
 	origin: string | null,
+	/**  The setting that BeadSpec+ cannot follow, with the reason. */
 	blocked: string | null,
+	/**  The certificate of the city is not checked. */
+	insecure: boolean,
 	read_only: boolean,
+	/**  The program that gives access, without its arguments. */
 	helper: string | null,
 };
 

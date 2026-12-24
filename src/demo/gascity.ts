@@ -347,9 +347,11 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     listPackRegistries: () => [],
     changePackRegistry: () => fail('Registry changes require the installed Gas City CLI.'),
     previewPackPublish: () => fail('Publishing previews require a local pack.'),
-    listRemoteCities: () => [],
-    readRemoteCity: () => fail('The sample has no remote contexts.'),
-    pauseRemoteCity: () => fail('The sample has no remote contexts.'),
+    listRemoteCities: () => [{
+      key: 'staging', name: 'staging', city: 'harbor-staging', default: false, origin: 'https://city.harbor.example', blocked: null, insecure: false, read_only: false, helper: null,
+    }],
+    readRemoteCity: () => ({ paused: false, agents: 4, running: 1, rigs: 2, partial: false }),
+    pauseRemoteCity: () => fail('Nothing runs in the sample project. Open your own project to use this.'),
     watchCityStream: () => null,
     listCityFormulas: path => ({
       info: info(path, 'files'), total: 1,
@@ -384,7 +386,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     },
     startCityLoop: () => fail('Starting a loop requires a running local city.'),
     submitPackPublish: () => fail('Publishing requires a local pack.'),
-    accessRemoteCity: () => fail('The sample has no remote contexts.'),
+    accessRemoteCity: () => fail('No context of the sample has a helper.'),
     configureCityProvider: () => fail('Provider changes require a local city.'),
     runCityOperation: () => fail('These controls require a running local city. The sample is read-only here.'),
     listCityRuns: path => {

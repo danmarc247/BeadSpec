@@ -34,6 +34,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - If somebody else changed the same field in the meantime, nothing is overwritten. Both versions are shown, and texts can be merged by hand
 - **Clean up** in the OpenSpec view lists finished changes and archives several one after another, with a preview first and a result for each. It also lists open issues that look forgotten, with the reason
 - **Import from a code scan:** creates issues from a SARIF file or from the TODO and FIXME comments of a project. You choose the findings first, and a finding that has an issue already is left out
+- **Remote Gas City cities** can be added, removed and made the default. Contexts with a server name, a time limit, a credential provider, a helper with shell syntax or a local `http://` address work too
 
 ### Changed
 - Similar issues are found while you type a title even with spelling mistakes, in other languages and in large projects. Quick Capture shows them too
