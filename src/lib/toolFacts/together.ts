@@ -83,8 +83,8 @@ export const STEPS: readonly StoryStep[] = [
     setups: ['openspec', 'gas-city'],
     title: 'Turn tasks into issues',
     text: {
-      manager: 'With “Import to Beads”, BeadSpec creates one issue for each open task of the plan, here {issue}. The import does not set which issue waits for which. That has to be added by hand.',
-      developer: 'With **Import to Beads**, BeadSpec creates an epic (one issue that holds the whole change together) and one issue for each open numbered task. Task 1.2 becomes `{issue}`. The import does not set which issue waits for which. You add that yourself, for example with `bd dep add`.',
+      manager: 'With “Import to Beads”, BeadSpec creates one issue for each open task of the plan, here {issue}. A preview shows what will be created. There you can leave out tasks and set which issue waits for which.',
+      developer: 'With **Import to Beads**, BeadSpec creates an epic (one issue that holds the whole change together) and one issue for each open numbered task. Task 1.2 becomes `{issue}`. A preview shows what will be created. There you can leave out tasks and set which issue waits for which.',
     },
     truth: { keeper: 'beads', text: 'From here on Beads, for who does it and how far it is. OpenSpec still holds what was agreed.' },
     passed: {
@@ -220,8 +220,8 @@ export const GAPS: readonly Gap[] = [
     id: 'plan-edit',
     title: 'A changed plan does not change its issues',
     text: {
-      manager: 'Issues are made from the tasks once. If the plan changes later, the issues have to be changed by hand. Importing again only adds tasks that have no issue yet.',
-      developer: 'Import copies the text once. If you reword a task later, its issue keeps the old title, and BeadSpec does not update the pair if it is unclear whether they still belong together. Importing again only adds tasks that have no issue yet.',
+      manager: 'Issues are made from the tasks once. If the plan changes later, the issues have to be changed by hand. Importing again lists the texts that differ, and renames an issue only if you choose that.',
+      developer: 'Import copies the text once. If you reword a task later, its issue keeps the old title. Importing again lists the texts that differ, and renames an issue only if you choose that.',
     },
   },
   {

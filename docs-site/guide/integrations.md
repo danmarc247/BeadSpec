@@ -36,7 +36,7 @@ If a program is not on your `PATH`, enter its full path in **Settings → Binary
 
 - **OpenSpec view**: the open and archived changes in `openspec/changes/`, and the main specs. See [OpenSpec Browser](./features/openspec-browser.md).
 - **Document tabs**: the proposal, design, tasks and specs of a change open as read-only tabs in the workspace.
-- **Import to Beads**: creates issues from the `tasks.md` of a change. Each one gets the label `openspec:<change-id>`, which is used to count progress. Add the same label to related issues that you create yourself.
+- **Import to Beads**: creates issues from the `tasks.md` of a change, after a preview. Each one gets the label `openspec:<change-id>`, which is used to count progress. Add the same label to related issues that you create yourself.
 - **Checks**: runs `openspec validate` and shows the result.
 
 Changes can be read without the `openspec` program. It is needed to validate, create and archive them.

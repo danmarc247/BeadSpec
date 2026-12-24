@@ -42,7 +42,19 @@ The list also names tasks whose text changed, issues whose task was removed from
 
 ## Importing a change to Beads
 
-**Import to Beads** creates one epic for the change and an issue for each unchecked numbered task in `tasks.md`. If the import is run again, tasks that already have an issue are skipped.
+**Import to Beads** compares the tasks in `tasks.md` with the issues in Beads and shows what an import would do. Nothing is created until you confirm it.
+
+The preview lists:
+- the new tasks. Each one gets an issue with its number and text, below one epic for the change. Clear the checkbox of a task, or of a whole section, to leave it out
+- the labels that the new issues get
+- the order: which issue waits for which. BeadSpec suggests it from texts such as “(after 1.2)”. You can choose **One after another** or **Any order** instead, or set it for a single task
+- the tasks whose number or text changed since the last import. The issue stays as it is, unless you choose **Rename the issue** or **Create another issue**
+- the issues whose task is no longer in `tasks.md`. They stay as they are
+- the tasks that have an issue already, the finished tasks, and other issues of the change
+
+You can run the import again at any time. Tasks with an issue never get a second one, unless you choose that for a task whose text changed. If the tasks or issues change while the preview is open, nothing is imported, and the preview is shown again.
+
+**Undo the import** in the result, or `Ctrl+Z` later, deletes the new issues and gives renamed ones their old title. This is possible until you close BeadSpec, and only while none of these issues was changed. If one was, all of them stay as they are.
 
 ## Validating a change
 

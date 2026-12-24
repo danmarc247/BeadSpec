@@ -130,7 +130,7 @@ Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 `get_workspace_context`, `get_git_refs_for_issue`, `get_dolt_history_for_issue`
 
 **OpenSpec (optional)**
-`list_changes`, `read_change_artifact`, `get_change_progress`, `run_openspec_validate`, `import_change_to_beads`, `list_plan_differences`
+`list_changes`, `read_change_artifact`, `get_change_progress`, `run_openspec_validate`, `preview_import`, `run_import`, `undo_import`, `list_plan_differences`
 
 ## Technology stack
 

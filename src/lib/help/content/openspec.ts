@@ -112,12 +112,16 @@ Accepted marks and comments belong to BeadSpec. OpenSpec has no command to appro
       text: {
         manager: `When a plan is agreed, its tasks can become issues that people take one by one. Open the plan and choose **Import to Beads** under “Linked issues”. BeadSpec does not ask whether the plan was agreed, so make sure of that first.
 
+A preview shows which issues will be created. You can leave out tasks and set which issue waits for which. You can also undo the import, as long as the new issues are not changed.
+
 The tasks in the plan and the issues are two lists. If their numbers differ, ask why.`,
-        developer: `Open the change and choose **Import to Beads** under “Linked issues”. BeadSpec makes an epic for the change and one issue for each open numbered task, with the label \`openspec:<change>\`.
+        developer: `Open the change and choose **Import to Beads** under “Linked issues”. The preview has an epic for the change and one issue for each open numbered task, with the label \`openspec:<change>\`. Leave out tasks, or change which issue waits for which, before you create them.
+
+You can import again after the tasks changed. Tasks with an issue do not get a second one. Issues that differ from their task are listed, and stay as they are unless you decide otherwise. **Undo the import** works as long as the issues are not changed.
 
 From then on there are two lists, \`tasks.md\` and Beads. Give an issue that you add later the same label, so that it is counted with the change.`,
       },
-      keywords: ['import', 'tasks', 'epic', 'create issues'],
+      keywords: ['import', 'tasks', 'epic', 'create issues', 'preview', 'dependencies', 'order', 'undo', 'rename'],
       related: ['beads.epic', 'openspec.change', 'openspec.differences'],
     },
     {
