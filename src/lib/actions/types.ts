@@ -44,7 +44,7 @@ export interface ActionServices {
   /** Shows a prompt for a coding agent about the open change. */
   showPrompt: () => void
   openLearn: () => void
-  openSample: () => void
+  openSample: (sample?: 'harbor' | 'zipbox') => void
   openShortcuts: () => void
   switchProject: () => void
   addProject: () => void

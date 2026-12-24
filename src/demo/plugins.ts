@@ -1,5 +1,5 @@
 import { ENVIRONMENT_IDS } from '../lib/agentEnvironments/types'
-import { PROJECT_PATH } from './data'
+import { demoProjectPath } from './data'
 import type { RawHandlers } from './ipc'
 import type { DemoOptions } from './options'
 
@@ -7,11 +7,11 @@ type StoreFiles = Record<string, Record<string, unknown>>
 
 /** Tauri plugin calls the app makes besides its own commands. Event calls are covered by mockIPC. */
 export function createPluginHandlers(options: DemoOptions): RawHandlers {
-  const { theme, density, actor, scenario, environments, rufloPart, editor } = options
+  const { sample, theme, density, actor, scenario, environments, rufloPart, editor } = options
   const files: StoreFiles = {
     'app.json': scenario === 'first-run' ? {}
       // No project now, but the app was used before.
-      : { 'last-active-project': scenario === 'no-project' ? null : PROJECT_PATH },
+      : { 'last-active-project': scenario === 'no-project' ? null : demoProjectPath(sample) },
     'settings.json': { settings: { theme, density, actor, features: { openspec: true, ruflo: rufloPart === 'on' }, agentEnvironments: environments === 'on' ? ENVIRONMENT_IDS : [], editor: editor === 'chosen' || editor === 'remote' ? { kind: 'found', id: 'zed' } : null } },
   }
   /** A resource id is the position of the file in this list, plus one. */

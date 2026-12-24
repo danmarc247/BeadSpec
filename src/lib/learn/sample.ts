@@ -71,7 +71,15 @@ export interface SampleHandle {
   watch: (listener: () => void) => () => void
 }
 
+export type SampleProjectId = 'harbor' | 'zipbox'
+
+export const SAMPLE_PROJECTS: Record<SampleProjectId, { readonly name: string; readonly label: string; readonly summary: string }> = {
+  harbor: { name: 'Harbor', label: 'Harbor (full)', summary: 'Full project with many issues, plans and Gas City' },
+  zipbox: { name: 'ZipBox', label: 'ZipBox (simple)', summary: 'Small file archive utility with 6 issues and 2 plans' },
+}
+
 export interface SampleOptions {
+  sample?: SampleProjectId
   role: WorkspaceRole
   theme: AppSettings['theme']
   density: AppSettings['density']

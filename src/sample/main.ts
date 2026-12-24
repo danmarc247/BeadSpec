@@ -7,17 +7,28 @@ import { readSampleOptions } from './options'
 import { isolateStorage } from './storage'
 
 try {
-  const { role, theme, density, changes, tracker = 'off' } = readSampleOptions(new URLSearchParams(window.location.search))
+  const { sample = 'harbor', role, theme, density, changes, tracker = 'off' } = readSampleOptions(new URLSearchParams(window.location.search))
   isolateStorage(window, {
     'beadspec:module-settings': JSON.stringify(
-      role === 'manager' ? { preset: 'pm', role, enableGitCodeViews: false } : { preset: 'developer', role },
+      role === 'manager'
+        ? { preset: 'pm', role, enableGitCodeViews: false, ...(sample === 'zipbox' && { enableGasCity: false }) }
+        : { preset: 'developer', role, ...(sample === 'zipbox' && { enableGasCity: false }) },
     ),
   })
   // The steps of a frame would become steps of Back in the window around it.
   window.history.pushState = window.history.replaceState
   window.__BEADSPEC_SAMPLE__ = 'starting'
   const demo = installDemo(
-    { ...parseOptions(new URLSearchParams({ ruflo: 'off', tracker })), theme, density },
+    {
+      ...parseOptions(new URLSearchParams({
+        sample,
+        ruflo: 'off',
+        tracker,
+        ...(sample === 'zipbox' && { gascity: 'none', gitnexus: 'off' }),
+      })),
+      theme,
+      density,
+    },
     { 'plugin:opener|open_url': () => fail('Links do not open from the sample project') },
   )
   for (const { issue, status, assignee } of changes) {

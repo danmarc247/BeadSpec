@@ -189,7 +189,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       openHelp: () => openHelp(topicPage(viewTopic)),
       showPrompt: () => { if (project && change) setTimeout(() => openChangePrompt(project, change)) },
       openLearn: () => openLearn(),
-      openSample: () => setTimeout(openSampleProject),
+      openSample: sample => setTimeout(() => openSampleProject(sample)),
       openShortcuts: () => openHelp({ kind: 'shortcuts' }),
       switchProject: () => useProjectStore.getState().setSwitcherOpen(true),
       // The palette gives the focus back when it closes, so the dialog comes after that.

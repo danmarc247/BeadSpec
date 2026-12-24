@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject } from '../../hooks/useProject'
-import { isSample } from '../../lib/learn/sample'
+import { isSample, type SampleProjectId } from '../../lib/learn/sample'
 import { sampleAddress } from '../../sample/options'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useOnboarding } from '../../stores/onboarding'
-import { closeSampleProject, useSampleProject } from '../../stores/sampleProject'
+import { closeSampleProject, setSampleProject, useSampleProject } from '../../stores/sampleProject'
 import { Dialog } from '../ui/Dialog'
 import { SampleFrame } from './SampleFrame'
 import { started, useFrameKey, type SampleStatus } from './sampleStart'
@@ -27,8 +27,10 @@ function SampleWindow() {
   const role = useModuleSettingsStore(state => state.role)
   const inSetup = useOnboarding(state => state.open)
   const project = useActiveProject()
-  // Later changes of a setting would load the sample again and lose what was done in it.
-  const [address] = useState(() => sampleAddress({ role, theme, density, changes: [] }))
+  const sample = useSampleProject(state => state.sample)
+  // Snapshot appearance settings on open so later changes don't reload the sample unexpectedly.
+  const [initialAppearance] = useState(() => ({ role, theme, density }))
+  const address = sampleAddress({ ...initialAppearance, sample, changes: [] })
   const [starts, setStarts] = useState(0)
   const [status, setStatus] = useState<SampleStatus>('starting')
   const frame = useRef<HTMLIFrameElement>(null)
@@ -49,13 +51,19 @@ function SampleWindow() {
       },
     )
     return () => abort.abort()
-  }, [starts])
+  }, [starts, sample])
 
   useFrameKey(frame, status, useCallback(() => content.current?.querySelector<HTMLElement>('[data-sample-back]')?.focus(), []))
 
   const restart = () => {
     setStatus('starting')
     setStarts(count => count + 1)
+  }
+
+  const switchSample = (next: SampleProjectId) => {
+    if (next === sample) return
+    setStatus('starting')
+    setSampleProject(next)
   }
 
   return (
@@ -69,7 +77,9 @@ function SampleWindow() {
     >
       <DialogPrimitive.Title className="sr-only">Sample project</DialogPrimitive.Title>
       <SampleFrame
-        frame={frame} frameKey={String(starts)} address={address} status={status}
+        frame={frame} frameKey={`${sample}-${starts}`} address={address} status={status}
+        sample={sample}
+        onSwitchSample={switchSample}
         note="Nothing is saved, and your own projects are not affected."
         restart={{ label: 'Start again', onClick: restart }}
         back={{ label: inSetup ? 'Back to the setup' : project ? 'Back to my project' : 'Back to BeadSpec+', onClick: closeSampleProject }}

@@ -13,12 +13,18 @@ export const hoursAgo = (hours: number) => new Date(NOW - hours * HOUR).toISOStr
 const epochHoursAgo = (hours: number) => Math.floor((NOW - hours * HOUR) / 1000)
 
 export const PROJECT_PATH = '/home/dev/code/harbor'
+export const ZIPBOX_PATH = '/home/dev/code/zipbox'
 const project = (project_path: string, name: string, prefix: string, project_id: string): ProjectMeta =>
   ({ project_path, project_id, name, prefix, compatible: true, schema_message: '' })
 export const PROJECTS = [
   project(PROJECT_PATH, 'harbor', 'harbor', 'a1b2c3d4e5f60718'),
   project('/home/dev/code/tidepool', 'tidepool', 'tide', 'b1b2c3d4e5f60718'),
 ]
+export const ZIPBOX_PROJECT = project(ZIPBOX_PATH, 'zipbox', 'zip', 'e1b2c3d4e5f60718')
+export const demoProjectPath = (sample: 'harbor' | 'zipbox' = 'harbor') =>
+  sample === 'zipbox' ? ZIPBOX_PATH : PROJECT_PATH
+export const demoProjects = (sample: 'harbor' | 'zipbox' = 'harbor') =>
+  sample === 'zipbox' ? [ZIPBOX_PROJECT] : PROJECTS
 export const REMOTE_PROJECT = project('ssh://build-box/srv/city/lighthouse', 'lighthouse', 'lh', 'c1b2c3d4e5f60718')
 export const WSL_PROJECT = project('\\\\wsl.localhost\\Ubuntu\\home\\dev\\code\\breakwater', 'breakwater', 'bw', 'd1b2c3d4e5f60718')
 

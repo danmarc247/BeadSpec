@@ -1,7 +1,7 @@
 import { emit } from '@tauri-apps/api/event'
 import type { NotesPlace, ProjectBackendStatus, ProjectCapabilities, WriteResult } from '../bindings'
 import {
-  EVENTS, FORMULAS, HOME_MEMORY, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, hoursAgo,
+  EVENTS, FORMULAS, HOME_MEMORY, MEMORY, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, demoProjectPath, demoProjects, hoursAgo,
 } from './data'
 import { filterTasks } from './filterTasks'
 import { createFinishedWork } from './finishedWork'
@@ -50,9 +50,12 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
 
   const finishWork = createFinishedWork(options, project)
 
+  const activePath = demoProjectPath(options.sample)
+  const sampleProjects = demoProjects(options.sample)
+  const repoName = options.sample === 'zipbox' ? 'zipbox' : 'harbor'
   let journal = false
   const backendStatus = (): ProjectBackendStatus => ({
-    project_path: PROJECT_PATH,
+    project_path: activePath,
     read_transport: 'http',
     write_transport: 'cli',
     live_update_mode: journal ? 'streaming' : 'disabled',
@@ -118,19 +121,19 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
 
     // Projects
     ...locations.handlers,
-    listProjects: () => (scenario === 'first-run' ? [] : PROJECTS),
+    listProjects: () => (scenario === 'first-run' ? [] : sampleProjects),
     detectProjectCapabilities: path => locations.capabilitiesOf(path),
     connectProject: async path => {
       if (scenario === 'connecting') return never
       if (scenario === 'connect-error') return fail('server_not_running:3307')
       if (scenario === 'shared-server-refused') return fail('bd command failed: Error: getContext: bd serve at https://beads.harbor.example:8443 answered 401 unauthenticated: missing or invalid bearer token')
-      return [...PROJECTS, REMOTE_PROJECT, WSL_PROJECT].find(p => p.project_path === path) ?? locations.added.get(path) ?? fail(`No Beads workspace found at ${path}`)
+      return [...sampleProjects, REMOTE_PROJECT, WSL_PROJECT].find(p => p.project_path === path) ?? locations.added.get(path) ?? fail(`No Beads workspace found at ${path}`)
     },
     disconnectProject: () => null,
     listSshCityRigs: () => [REMOTE_PROJECT],
     listWslCityRigs: () => [WSL_PROJECT],
     getWorkspaceContext: () => ({
-      branch: 'main', label_branch: 'branch:main', label_worktree: 'worktree:harbor', label_repo: 'repo:harbor',
+      branch: 'main', label_branch: 'branch:main', label_worktree: `worktree:${repoName}`, label_repo: `repo:${repoName}`,
     }),
     getProjectBackendStatus: backendStatus,
     enableProjectJournal: () => { journal = true; return backendStatus() },

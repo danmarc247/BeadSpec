@@ -5,6 +5,7 @@ import type { AppSettings } from '../stores/settingsStore'
  * contributors; keep both in step.
  */
 const CHOICES = {
+  sample: ['harbor', 'zipbox'],
   scenario: [
     'default', 'no-project', 'first-run', 'empty', 'unlabelled', 'loading',
     'connecting', 'error', 'connect-error', 'bd-missing', 'shared-server', 'shared-server-refused',
@@ -86,6 +87,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
   }
 
   return {
+    sample: choice('sample'),
     scenario: choice('scenario'),
     has: choice('has'),
     theme: choice('theme'),

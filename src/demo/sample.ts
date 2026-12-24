@@ -1,16 +1,35 @@
-import issuesJsonl from '../../test-data/harbor/issues.jsonl?raw'
-import project from '../../test-data/harbor/project.json'
-import { generateChange, loadIssues, shiftTime, type SeedIssue } from '../../test-data/seed'
+import harborIssuesJsonl from '../../test-data/harbor/issues.jsonl?raw'
+import harborProject from '../../test-data/harbor/project.json'
+import zipboxIssuesJsonl from '../../test-data/zipbox/issues.jsonl?raw'
+import zipboxProject from '../../test-data/zipbox/project.json'
+import { generateChange, loadIssues, shiftTime, type SeedIssue, type SeedProject } from '../../test-data/seed'
 import type { ChangeInfo, HistoryEntry } from '../bindings'
+import type { SampleProjectId } from '../lib/learn/sample'
 import { NOW } from './data'
 import type { DemoTask } from './project'
 
-// The sample project in test-data/harbor, in the shapes the backend returns.
+// The sample projects in test-data/, in the shapes the backend returns.
 
-const CHANGES_DIR = '../../test-data/harbor/files/openspec/changes/'
-const openspecFiles: Record<string, string> = import.meta.glob(
+const HARBOR_CHANGES_DIR = '../../test-data/harbor/files/openspec/changes/'
+const harborOpenspecFiles: Record<string, string> = import.meta.glob(
   '../../test-data/harbor/files/openspec/changes/**/*.md', { query: '?raw', import: 'default', eager: true },
 )
+const ZIPBOX_CHANGES_DIR = '../../test-data/zipbox/files/openspec/changes/'
+const zipboxOpenspecFiles: Record<string, string> = import.meta.glob(
+  '../../test-data/zipbox/files/openspec/changes/**/*.md', { query: '?raw', import: 'default', eager: true },
+)
+
+interface SampleSource {
+  issuesJsonl: string
+  project: SeedProject & { changeTimes: Record<string, string> }
+  changesDir: string
+  openspecFiles: Record<string, string>
+}
+
+const SAMPLES: Record<SampleProjectId, SampleSource> = {
+  harbor: { issuesJsonl: harborIssuesJsonl, project: harborProject, changesDir: HARBOR_CHANGES_DIR, openspecFiles: harborOpenspecFiles },
+  zipbox: { issuesJsonl: zipboxIssuesJsonl, project: zipboxProject, changesDir: ZIPBOX_CHANGES_DIR, openspecFiles: zipboxOpenspecFiles },
+}
 
 const WORKER_NOTE = /^Auto-filed by ruflo-([\w-]+) worker/
 
@@ -49,8 +68,10 @@ function toDemoTask(issue: SeedIssue): DemoTask & { comments: HistoryEntry[] } {
 }
 
 /** The sample issues, and `extra` generated ones spread over `changes` generated changes. */
-export const loadTasks = (extra: number, changes: number) =>
-  loadIssues(issuesJsonl, project, { now: NOW, extra, changes }).map(toDemoTask)
+export const loadTasks = (extra: number, changes: number, sample: SampleProjectId = 'harbor') => {
+  const source = SAMPLES[sample]
+  return loadIssues(source.issuesJsonl, source.project, { now: NOW, extra, changes }).map(toDemoTask)
+}
 
 interface SampleChange {
   info: ChangeInfo
@@ -58,7 +79,7 @@ interface SampleChange {
   files: Record<string, string>
 }
 
-function toChange(folder: string, modified: string, files: Record<string, string>): SampleChange {
+function toChange(folder: string, modified: string, files: Record<string, string>, project: SeedProject): SampleChange {
   const is_archived = folder.startsWith('archive/')
   const name = folder.replace('archive/', '')
   return {
@@ -78,18 +99,19 @@ function toChange(folder: string, modified: string, files: Record<string, string
 }
 
 /** The sample changes, and `extra` generated ones. */
-export function loadChanges(extra: number): SampleChange[] {
+export function loadChanges(extra: number, sample: SampleProjectId = 'harbor'): SampleChange[] {
+  const source = SAMPLES[sample]
   const folders = new Map<string, Record<string, string>>()
-  for (const [path, text] of Object.entries(openspecFiles)) {
-    const [, folder, file] = /^((?:archive\/)?[^/]+)\/(.+)$/.exec(path.slice(CHANGES_DIR.length))!
+  for (const [path, text] of Object.entries(source.openspecFiles)) {
+    const [, folder, file] = /^((?:archive\/)?[^/]+)\/(.+)$/.exec(path.slice(source.changesDir.length))!
     folders.set(folder, { ...folders.get(folder), [file]: text })
   }
-  const times: Record<string, string> = project.changeTimes
-  const sample = [...folders].map(([folder, files]) => toChange(folder, times[folder.replace('archive/', '')], files))
+  const times: Record<string, string> = source.project.changeTimes
+  const sampleChanges = [...folders].map(([folder, files]) => toChange(folder, times[folder.replace('archive/', '')], files, source.project))
   const generated = Array.from({ length: extra }, (_, i) => {
-    const { name, modified, files } = generateChange(i, project)
-    return toChange(name, modified, files)
+    const { name, modified, files } = generateChange(i, source.project)
+    return toChange(name, modified, files, source.project)
   })
-  return [...sample, ...generated].sort((a, b) =>
+  return [...sampleChanges, ...generated].sort((a, b) =>
     Number(a.info.is_archived) - Number(b.info.is_archived) || (a.info.name < b.info.name ? -1 : 1))
 }

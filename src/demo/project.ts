@@ -25,7 +25,7 @@ export interface DemoTask extends TaskDetail {
   run: string | null
 }
 
-type ProjectOptions = Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements' | 'runs'> & Partial<Pick<DemoOptions, 'leftovers'>>
+type ProjectOptions = Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements' | 'runs'> & Partial<Pick<DemoOptions, 'leftovers' | 'sample'>>
 
 /** The in-memory project behind the demo. Writes change it, so later reads show them. */
 export class DemoProject {
@@ -43,10 +43,10 @@ export class DemoProject {
     return this._revision
   }
 
-  constructor({ scenario, issues, changes, requirements, runs, leftovers = 'off' }: ProjectOptions) {
+  constructor({ scenario, issues, changes, requirements, runs, leftovers = 'off', sample = 'harbor' }: ProjectOptions) {
     const documents = new Map<string, Record<string, string>>()
     if (scenario !== 'empty' && scenario !== 'gascity-only' && scenario !== 'beads-only') {
-      for (const { info, files } of [...loadChanges(changes), ...(leftovers === 'on' ? LEFTOVER_FILES : [])]) {
+      for (const { info, files } of [...loadChanges(changes, sample), ...(leftovers === 'on' ? LEFTOVER_FILES : [])]) {
         this.changes.push(info)
         documents.set(info.name, files)
       }
@@ -66,7 +66,7 @@ export class DemoProject {
     this.specs = new DemoSpecs(this.changes, name => this.changeProgress(name), requirements, documents)
     if (scenario === 'empty' || scenario === 'openspec-only' || scenario === 'gascity-only') return
 
-    for (const { comments, ...task } of loadTasks(issues, changes)) {
+    for (const { comments, ...task } of loadTasks(issues, changes, sample)) {
       const labels = scenario === 'unlabelled' ? task.labels.filter(label => !/^(branch|repo|worktree):/.test(label)) : task.labels
       this.insert({ ...task, labels, ...(scenario === 'all-closed' && { status: 'closed' }) })
       if (comments.length > 0) this.comments.set(task.id, comments)
