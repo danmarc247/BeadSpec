@@ -1,6 +1,6 @@
 # Agent environments
 
-Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev are programs that run coding agents, often several at once. They are optional. If you use one, BeadSpec shows what works with it, and can open your work in some of them.
+Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca are programs that run coding agents, often several at once. They are optional. If you use one, BeadSpec shows what works with it, and can open your work in some of them.
 
 Open **Settings → Agent environments** and choose a program. Its page says:
 
@@ -27,6 +27,7 @@ Issues and plans always stay in your project. The programs keep their own data:
 | Paseo | Agents and conversations, in `~/.paseo/paseo.db` |
 | Rex | Sessions with their history, in `~/.local/state/rex` (Linux), `~/Library/Application Support/rex` (macOS) or `%LocalAppData%\rex` (Windows) |
 | Paradev | Projects and workspaces, in `host.db` below `~/.paradev/host`, and worktrees in `~/.paradev/worktrees` |
+| Orca | Projects and settings, in `~/.config/orca` (Linux), `~/Library/Application Support/orca` (macOS) or `%APPDATA%\orca` (Windows), and worktrees in `~/orca/workspaces` |
 
 ## One setup in the coding agent
 
@@ -38,6 +39,7 @@ MCP servers and skills belong to the coding agent inside the program, for exampl
 | T3 Code, Paseo | If you gave them a separate settings folder for an agent, set up the agent for that folder too. |
 | Herdr, Rex | Set up the agent on the computer where it runs. The Windows app of Herdr can run agents inside WSL. |
 | Paradev | With several Claude or Codex accounts, set up the default one. |
+| Orca | For projects inside WSL, on an SSH host or on an Orca server, set up the agent there. |
 
 ## Gas City: two different questions
 
@@ -51,6 +53,8 @@ Herdr in the terminal and the Herdr desktop app do not share agents, and add-ons
 
 **Look for …** searches on this computer and, for a project in WSL or on an SSH host, there too. It never starts the program or its server, and it changes nothing. For Paradev it only looks at files. Another program with the same name, such as one of the many called `rex`, is reported as not recognised.
 
+On Linux, Orca's command is `orca-ide`, and `orca` is usually the screen reader of GNOME. BeadSpec never starts a program called `orca` that is not part of the Orca app.
+
 ## Open your work
 
 Switch on **I use this**. It is off for each program at first. Issues then have a button **Open in**:
@@ -63,12 +67,13 @@ Switch on **I use this**. It is off for each program at first. Issues then have 
 | Rex | The project folder, on macOS and Windows. |
 | OpenChamber | The OpenCode session of an issue, if its assignee is one (`opencode:ses_…`). |
 | Paradev | Nothing. It has no way to open a folder from outside. Copy the prompt. |
+| Orca | For an issue, a new worktree with the ID of the issue as its name, each time you click. No agent starts, and the setup script of the project does not run. For a project, a new window. Needs the command of Orca (in Orca, **Settings → General → Orca CLI**). |
 
 You see the whole text first. It has the ID and title of the issue, and never its description. Only projects on this computer can be opened, not those in WSL or on an SSH host.
 
 ## Add-ons by other people
 
-Each page lists add-ons with author, licence, last activity, and whether they change your data. BeadSpec did not test them and does not install them. Read their page before you do. An add-on without a licence may not be changed or shared.
+Each page lists add-ons with author, licence, last activity, and whether they change your data. BeadSpec did not test them and does not install them. Read their page before you do. Those for Orca are community plugins that nobody at Orca has reviewed. An add-on without a licence may not be changed or shared.
 
 ## Not finished yet
 

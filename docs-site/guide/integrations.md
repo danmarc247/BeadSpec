@@ -45,7 +45,7 @@ BeadSpec comes with an [MCP server](/guide/mcp-server) through which coding agen
 
 ## Agent environments
 
-Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev run coding agents. BeadSpec explains what works with each, and can open your work in some of them. This is off at first. See [Agent environments](/guide/agent-environments).
+Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca run coding agents. BeadSpec explains what works with each, and can open your work in some of them. This is off at first. See [Agent environments](/guide/agent-environments).
 
 ## When a program is missing
 

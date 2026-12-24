@@ -45,7 +45,7 @@ describe('agent environments', () => {
   it('are off at first: no call and no "Open in", even while reading a guide', async () => {
     const { calls } = await render([])
     expect(queryButton('Open in')).toBeUndefined()
-    for (const name of ['T3 Code', 'Paseo', 'Herdr', 'Rex', 'Paradev', 'OpenChamber']) {
+    for (const name of ['T3 Code', 'Paseo', 'Herdr', 'Rex', 'Paradev', 'OpenChamber', 'Orca']) {
       await click(button(`Guide for ${name}`))
       expect(text()).toContain('Not tested')
       expect(text()).toContain('2026-12-23')
@@ -60,6 +60,20 @@ describe('agent environments', () => {
     await click(button('Look for Rex'))
     expect(argsOf('find_agent_apps')).toEqual([{ targetPath: PROJECT, apps: ['rex'] }])
     expect(text()).toContain('A program with this name that BeadSpec does not recognise as Rex')
+  })
+
+  it('says that another program called orca was found, and not started', async () => {
+    const report: AgentAppsReport = {
+      places: [{
+        kind: 'local', label: 'This computer', os: 'linux', error: null,
+        apps: [{ app: 'orca', state: 'not_recognised', path: '/usr/bin/orca', version: null }],
+      }],
+      mcp_program: null,
+    }
+    await render(['orca'], { find_agent_apps: () => report })
+    await click(button('Guide for Orca, switched On'))
+    expect(text()).toContain('Another program called orca, such as the screen reader of GNOME. BeadSpec did not start it.')
+    expect(text()).toContain('Nobody at Orca has reviewed them')
   })
 
   it('switching one on offers it for issues and keeps the choice', async () => {
@@ -137,6 +151,14 @@ describe('"Open in" for an issue', () => {
     expect(queryButton('Why not Paradev?')).toBeDefined()
     await click(button('Open the folder in Paseo'))
     expect(argsOf('open_in_agent_app')).toEqual([{ agentApp: 'paseo', request: { kind: 'folder', path: PROJECT } }])
+  })
+
+  it('makes a worktree in Orca for an issue, and says that no agent starts', async () => {
+    const { argsOf } = await render(['orca'], {}, ISSUE, false)
+    await click(button('Open in'))
+    expect(text()).toContain('A new worktree, without an agent.')
+    await click(button('Create a worktree in Orca'))
+    expect(argsOf('open_in_agent_app')).toEqual([{ agentApp: 'orca', request: { kind: 'worktree', path: PROJECT, issue: 'h-1' } }])
   })
 
   it('opens the OpenCode session that has the issue', async () => {

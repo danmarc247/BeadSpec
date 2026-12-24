@@ -199,6 +199,38 @@ export const ENVIRONMENTS_ABOUT: readonly EnvironmentAbout[] = [
       missing: MISSING,
     },
   },
+  {
+    id: 'orca',
+    name: 'Orca',
+    needed: false,
+    summary: 'A free app for running several coding agents at once, each in its own copy of your project.',
+    stores: {
+      manager: 'A list of your projects, its settings, and the copies of the project that agents work in. Issues and plans stay in the project.',
+      developer: 'Projects and settings, in `~/.config/orca` on Linux, `~/Library/Application Support/orca` on macOS and `%APPDATA%\\orca` on Windows. The worktrees are in `~/orca/workspaces`, unless you choose another place. Conversations of agents in its terminals stay in the files of each agent. Issues and plans stay in the project.',
+    },
+    storesSources: [
+      { label: 'Orca source: profile folder', url: 'https://github.com/stablyai/orca/blob/v1.4.321/src/cli/runtime/profile/metadata.ts' },
+      { label: 'Orca source: profiles', url: 'https://github.com/stablyai/orca/blob/v1.4.321/src/shared/orca-profiles/constants.ts' },
+      { label: 'Orca docs: worktrees', url: 'https://orca.dev/docs/model/worktrees' },
+      { label: 'Orca docs: session history', url: 'https://orca.dev/docs/agents/session-history' },
+    ],
+    details: {
+      use: {
+        manager: 'Developers give each agent its own copy of the project, so that agents do not disturb each other. They can also follow the agents from a phone.',
+        developer: 'You create a worktree for each task and start an agent in it, such as Claude Code or Codex. You can follow the agents from a phone.',
+      },
+      example: {
+        manager: 'Maya opens the issue about the tide table import in BeadSpec and chooses **Open in**. Orca creates a copy of the project for it. She starts an agent there and gives it the prompt from BeadSpec.',
+        developer: 'On `harbor-4fd` you choose **Open in**, then Orca. It creates the worktree `harbor-4fd`. You start an agent there and paste the prompt from BeadSpec.',
+      },
+      limits: {
+        manager: 'It shows issues and plans only with add-ons by other people, which we did not test. Orca can show tasks from GitHub, GitLab, Linear and Jira.',
+        developer: 'It shows Beads issues and OpenSpec changes only with community plugins, which we did not test and nobody at Orca has reviewed. Its own task page has GitHub, GitLab, Linear and Jira. BeadSpec cannot fill in a prompt there. Work that you have not committed is missing from a new worktree.',
+      },
+      need: NOT_NEEDED,
+      missing: MISSING,
+    },
+  },
 ]
 
 /** `environmentAbout('herdr').summary` */

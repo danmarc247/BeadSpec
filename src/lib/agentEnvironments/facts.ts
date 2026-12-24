@@ -37,6 +37,11 @@ const PARADEV_BUILD = link('Paradev docs: build a plugin', `${PARADEV}/apps/docs
 const PARADEV_WINDOWS = link('Paradev issue 10711', 'https://github.com/ParadevAI/Paradev/issues/10711')
 const CHAMBER_MCP = link('OpenChamber docs: MCP', `${CHAMBER}/packages/docs/content/docs/mcp.mdx`)
 const CHAMBER_DIRECTORY = link('OpenChamber extensions', 'https://openchamber.dev/extensions/')
+const ORCA_DOCS = 'https://orca.dev/docs'
+const ORCA_AGENTS = link('Orca docs: agents', `${ORCA_DOCS}/agents/supported`)
+const ORCA_MCP = link('Orca docs: MCP servers', `${ORCA_DOCS}/agents/mcp-servers`)
+const ORCA_WSL = link('Orca docs: WSL', `${ORCA_DOCS}/wsl-hosts`)
+const ORCA_PLUGINS = link('Orca community plugins', 'https://github.com/stablyai/orca-community-plugins')
 const OPENCODE_CLAUDE = link(
   'OpenCode source: Claude Agent',
   `${OPENCODE}/packages/core/src/plugin/provider/claude-agent/claude/query-options.ts`,
@@ -473,6 +478,82 @@ export const ENVIRONMENTS: readonly Environment[] = [
         wsl: claim('no', 'docs', 'There is no Windows version. The Linux command inside WSL is not documented.', PARADEV_WINDOWS),
       },
       addOns: [],
+    }],
+  },
+  {
+    id: 'orca',
+    name: 'Orca',
+    homepage: 'https://orca.dev',
+    license: 'MIT',
+    platforms: 'Windows, macOS, Linux, iOS and Android',
+    connection: 'Orca runs the coding agents that you already have, each in a worktree of your project. An agent that is connected to BeadSpec can read your issues and plans in Orca as well.',
+    agentSetup: 'One setup in the agent is enough, on the computer where the agent runs. BeadSpec finds the project from the worktree.',
+    agentExceptions: [
+      'For projects inside WSL, on an SSH host or on an Orca server, set up the agents there.',
+      'Orca also has its own list of MCP servers. Grok, Cursor, Droid and Antigravity in the terminal do not read that list. Orca asks before it changes their files.',
+    ],
+    goodToKnow: [
+      'On Linux the command is orca-ide. A program called orca is usually the screen reader of GNOME there. BeadSpec never starts that one.',
+      'Orca starts agents with their permission checks switched off. To change this, choose Manual in Orca under Settings → Agents → Agent Permissions. To let agents read but not change issues through BeadSpec, add --read-only to its MCP server. That does not limit bd itself.',
+      'Work that you have not committed is missing from a new worktree, OpenSpec changes included. Files that Git ignores are missing too.',
+      'Orca sends usage data to its makers. You can switch this off in Orca under Settings → Privacy.',
+    ],
+    open: 'For an issue: creates a new worktree with the ID of the issue as its name. No agent starts, and the setup script of the project does not run. Each click creates another worktree. For a project: adds it to Orca and opens it in a new window. Orca’s docs describe no way to fill in a prompt without sending it, so copy the prompt and paste it there.',
+    products: [{
+      app: 'orca',
+      name: 'Orca',
+      version: '1.4.321',
+      setup: [
+        {
+          text: 'Install Orca from its download page, or with Homebrew. The Homebrew cask that is only called orca is another program.',
+          commands: [{ where: 'macOS with Homebrew', text: 'brew install --cask stablyai/orca/orca' }],
+        },
+        { text: 'In Orca, open Settings → General → Orca CLI and register the command. “Open in” needs it.' },
+        { text: 'Connect BeadSpec to each coding agent that you use: in BeadSpec, under Settings → Coding agents.' },
+        { text: 'Add your project in Orca, start a new agent in it and ask: “Which BeadSpec project is this?”' },
+        {
+          text: 'Instead of step 3 you can add the server once in Orca, under Settings → MCP servers. It then reaches new sessions, with the exceptions named above. Use only one of the two ways.',
+          commands: [{ where: 'Name', text: 'beadspec' }, { where: 'Command', text: '{beadspec-mcp}' }],
+        },
+      ],
+      support: {
+        beads: claim('limits', 'source', 'Agents can run bd in Orca. Orca itself shows no issues from Beads. For that you need a community plugin.', ORCA_AGENTS,
+          link('Orca issue 7268', 'https://github.com/stablyai/orca/issues/7268')),
+        openspec: claim('limits', 'conclusion', 'Agents can run openspec in Orca. To see plans in Orca you need a community plugin.', ORCA_AGENTS, ORCA_PLUGINS),
+        gitnexus: claim('limits', 'conclusion', 'Works through the setup of each agent. A new worktree may have no index of its own yet.', ORCA_AGENTS,
+          link('GitNexus pull request 3954', 'https://github.com/abhigyanpatwari/GitNexus/pull/3954')),
+        gascity_runs: claim('no', 'source', 'We found no way to run Gas City’s agents in Orca.', ORCA_AGENTS),
+        gascity_shown: claim('no', 'source', 'Orca shows no Gas City agents, and we found no plugin for that. You can still type gc in one of its terminals.', ORCA_PLUGINS),
+        mcp: claim('limits', 'docs', 'Set it up in each agent, or once in Orca. Some agents do not read Orca’s list.', ORCA_MCP),
+        wsl: claim('limits', 'docs', 'The Windows app can work inside a WSL 2 distribution, but not with WSL 1. BeadSpec cannot open such a project there.', ORCA_WSL),
+      },
+      addOnsNote: 'Orca calls them community plugins. They are checked automatically. Nobody at Orca has reviewed them. All of these ask for full access, and plugins are an experimental part of Orca (Settings → Plugins).',
+      addOns: [
+        {
+          name: 'Beads Side Panel', author: 'awallsr', url: 'https://github.com/awallsr/orca-beads', license: 'MIT', lastActivity: '2026-12-03',
+          what: 'Shows issues next to your work. Links an issue to a worktree whose name begins with its ID. Not on Windows.', writes: 'Yes: creates, claims, closes and reopens issues, creates worktrees and starts agents',
+        },
+        {
+          name: 'Beads Board', author: 'Roflochinsky', url: 'https://github.com/Roflochinsky/beads-orca', license: 'MIT', lastActivity: '2026-11-07',
+          what: 'A board of issues. Needs Beads 1.3.2 or newer and Python 3. Not on Windows.', writes: 'Yes: creates, changes, claims, closes, reopens and comments on issues, and can start agents',
+        },
+        {
+          name: 'Beads UI', author: 'maximechbt', url: 'https://github.com/maximechbt/beads-orca-ui', license: 'MIT', lastActivity: '2026-11-21',
+          what: 'Shows and edits issues and the memory of Beads.', writes: 'Yes: changes and deletes issues, changes the memory, runs bd sync and starts agents',
+        },
+        {
+          name: 'OpenSpec', author: 'cmdaltctr', url: 'https://github.com/cmdaltctr/orca-plugin-openspec', license: 'MIT', lastActivity: '2026-12-11',
+          what: 'Shows OpenSpec changes and gives work to agents.', writes: 'Yes: order and pins in .openspec.yaml, and it starts agents',
+        },
+        {
+          name: 'OpenSpec', author: 'jameslatajan', url: 'https://github.com/jameslatajan/orca-openspec', license: 'Apache-2.0', lastActivity: '2026-11-21',
+          what: 'A board of OpenSpec changes.', writes: 'Yes: OpenSpec’s config.yaml and a file for the board. Its agents apply and archive changes',
+        },
+        {
+          name: 'OpenSpec Logbook', author: 'arigalil', url: 'https://github.com/arigalil/orca-openspec-logbook', license: 'MIT', lastActivity: '2026-12-23',
+          what: 'Shows OpenSpec changes.', writes: 'No, but its optional hooks for Claude Code write a time log',
+        },
+      ],
     }],
   },
 ]

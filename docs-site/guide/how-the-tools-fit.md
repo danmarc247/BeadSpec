@@ -17,7 +17,7 @@ The same page is in BeadSpec under **Learn**, where project managers get their o
 | GitNexus | Reads the code and maps what calls what, so that you can see what a change may affect. | An index, the map of your code, in the project’s `.gitnexus` folder. It also holds copies of your source text, and Git ignores it. It describes one commit and is out of date after new ones, until you update it. |
 | Ruflo | Keeps notes that agents save for later sessions. | A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec’s Memory view shows the notes of the open project. |
 | Linear, Jira, GitHub and GitLab | Hold issues that the team tracks elsewhere. | Their own servers. `bd` can copy issues in both directions. Each copy in Beads names its original in the field `external_ref`. |
-| T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber | A place to run and watch coding agents. | Their own sessions. Issues and plans stay in the project. |
+| T3 Code, Paseo, Herdr, Rex, Paradev, OpenChamber and Orca | A place to run and watch coding agents. | Their own sessions. Issues and plans stay in the project. |
 | BeadSpec | This app. It shows the data of all these tools in one window, and lets you edit issues. | Mainly its settings, unsaved text, and the marks and comments you make when you review a change. They stay on your computer. The work itself stays in the other tools. |
 | BeadSpec’s MCP server | Gives coding agents the same issues and changes that you see in BeadSpec. The program is `beadspec-mcp`. | No data of its own. What an agent changes with it is stored in Beads. |
 
@@ -84,7 +84,7 @@ Colleagues who do not use Beads continue to work there. You copy issues with `bd
 - **Do you need it?** No. If you use both, agree on one place where changes are made.
 - **If it is missing:** BeadSpec works without them. To copy issues, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first. To compare both sides, switch on **Issue tracker** in Settings > Task source.
 
-### T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber
+### T3 Code, Paseo, Herdr, Rex, Paradev, OpenChamber and Orca
 
 You keep several agents open and switch between them. Each agent reaches your issues as it does in any terminal, with `bd` or BeadSpec’s MCP server.
 

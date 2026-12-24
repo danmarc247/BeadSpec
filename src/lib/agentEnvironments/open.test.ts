@@ -4,9 +4,9 @@ import { issuePrompt, openAction, projectPrompt, readEnvironmentIds } from './op
 import type { EnvironmentId } from './types'
 
 const PROJECT = '/work/app'
-const actions = (id: EnvironmentId, assignee?: string | null, project = PROJECT) =>
+const actions = (id: EnvironmentId, assignee?: string | null, project = PROJECT, issue?: string) =>
   ENVIRONMENTS.find(environment => environment.id === id)!.products.map(product =>
-    openAction(product, { project, prompt: 'Hello', repository: 'acme/app', assignee }))
+    openAction(product, { project, prompt: 'Hello', repository: 'acme/app', assignee, issue }))
 
 describe('the prompt for an issue', () => {
   it('has the ID and the title, and nothing else from the issue', () => {
@@ -36,6 +36,7 @@ describe('what BeadSpec offers to open', () => {
     expect(actions('paseo')).toEqual([{ app: 'paseo', ...folder }])
     expect(actions('herdr')).toEqual([{ app: 'herdr_terminal', ...folder }, { app: 'herdr_desktop', ...folder }])
     expect(actions('rex')).toEqual([{ app: 'rex', ...folder }])
+    expect(actions('orca')).toEqual([{ app: 'orca', ...folder }])
     expect(actions('paradev')).toEqual([null])
     expect(actions('openchamber')).toEqual([null])
   })
@@ -49,9 +50,18 @@ describe('what BeadSpec offers to open', () => {
     }
   })
 
+  it('makes a worktree in Orca for an issue, and sends no prompt with it', () => {
+    expect(actions('orca', null, PROJECT, 'h-1.2')).toEqual([
+      { app: 'orca', label: 'Create a worktree', request: { kind: 'worktree', path: PROJECT, issue: 'h-1.2' } },
+    ])
+    expect(actions('paseo', null, PROJECT, 'h-1.2')[0]?.request.kind).toBe('folder')
+  })
+
   it.each(['ssh://build/srv/app', '\\\\wsl.localhost\\Ubuntu\\home\\dev\\app', 'wsl://Ubuntu/home/dev/app'])(
     'opens no folder of another computer: %s', project => {
       expect(actions('paseo', null, project)).toEqual([null])
+      expect(actions('orca', null, project)).toEqual([null])
+      expect(actions('orca', null, project, 'h-1')).toEqual([null])
       expect(actions('t3code', null, project)[0]?.request.kind).toBe('draft')
     })
 })

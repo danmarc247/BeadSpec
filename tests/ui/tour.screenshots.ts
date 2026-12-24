@@ -133,7 +133,7 @@ const previewCommand = async (page: Page, action: string, tool: string) => {
 }
 
 /** Each guide, scrolled to what works and what does not. */
-const ENVIRONMENTS = ['Herdr', 'OpenChamber', 'T3 Code', 'Paseo', 'Rex', 'Paradev'].map((name): Stop => ({
+const ENVIRONMENTS = ['Herdr', 'OpenChamber', 'T3 Code', 'Paseo', 'Rex', 'Paradev', 'Orca'].map((name): Stop => ({
   name: `environment-${name.toLowerCase().replace(' ', '-')}`,
   query: { environments: 'on' },
   prepare: async page => {

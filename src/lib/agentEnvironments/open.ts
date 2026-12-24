@@ -33,12 +33,14 @@ export interface OpenContext {
   /** `owner/name` on GitHub. */
   repository: string | null
   assignee?: string | null
+  /** The ID of the issue, if this is about one. */
+  issue?: string
 }
 
 const isOnThisComputer = (project: string) => !/^ssh:/i.test(project) && !parseWslPath(project)
 
 /** The one way to open something in this program, or null if we know of none. */
-export function openAction({ app }: Product, { project, prompt, repository, assignee }: OpenContext): OpenAction | null {
+export function openAction({ app }: Product, { project, prompt, repository, assignee, issue }: OpenContext): OpenAction | null {
   switch (app) {
     case 't3code':
       return { app, label: 'Open a draft', request: { kind: 'draft', prompt, repository } }
@@ -47,6 +49,11 @@ export function openAction({ app }: Product, { project, prompt, repository, assi
     case 'herdr_desktop':
     case 'rex':
       return isOnThisComputer(project) ? { app, label: 'Open the folder', request: { kind: 'folder', path: project } } : null
+    case 'orca':
+      if (!isOnThisComputer(project)) return null
+      return issue
+        ? { app, label: 'Create a worktree', request: { kind: 'worktree', path: project, issue } }
+        : { app, label: 'Open the folder', request: { kind: 'folder', path: project } }
     case 'openchamber': {
       const id = /^opencode:(ses_[A-Za-z0-9]+)$/.exec(assignee ?? '')?.[1]
       return id ? { app, label: 'Open the session', request: { kind: 'session', id } } : null

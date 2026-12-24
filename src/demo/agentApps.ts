@@ -9,6 +9,7 @@ const FOUND: AgentAppFinding[] = [
   { app: 'herdr_desktop', state: 'used_before', path: '/Users/dev/.config/herdr-app', version: null },
   { app: 'rex', state: 'not_recognised', path: '/usr/local/bin/rex', version: null },
   { app: 'openchamber', state: 'found', path: '/Applications/OpenChamber.app', version: '2.11.2' },
+  { app: 'orca', state: 'found', path: '/usr/local/bin/orca', version: '1.4.321' },
 ]
 
 export function demoAgentAppsReport(apps: AgentApp[]): AgentAppsReport {

@@ -1,6 +1,6 @@
 import type { AgentApp } from '../../bindings'
 
-export const ENVIRONMENT_IDS = ['herdr', 'openchamber', 't3code', 'paseo', 'rex', 'paradev'] as const
+export const ENVIRONMENT_IDS = ['herdr', 'openchamber', 't3code', 'paseo', 'rex', 'paradev', 'orca'] as const
 export type EnvironmentId = (typeof ENVIRONMENT_IDS)[number]
 
 /** Every product answers every one of these, in this order. */
@@ -66,6 +66,8 @@ export interface Product {
   setup: readonly SetupStep[]
   support: Record<TopicId, Claim>
   addOns: readonly AddOn[]
+  /** What the makers of the tool say about them. */
+  addOnsNote?: string
 }
 
 export interface Environment {

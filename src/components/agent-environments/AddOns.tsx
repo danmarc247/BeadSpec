@@ -10,6 +10,7 @@ export function AddOns({ product }: { product: Product }) {
       <p className="text-sm text-(--color-fg-muted)">
         These add-ons are untested, and BeadSpec does not install them. They run with the rights of your user account, so check them before you install one.
       </p>
+      {product.addOnsNote && <p className="text-sm text-(--color-fg-muted)">{product.addOnsNote}</p>}
       <ul className="divide-y divide-(--color-border) border-y border-(--color-border)">
         {product.addOns.map(addOn => (
           <li key={addOn.url + addOn.name} className="flex flex-col gap-0.5 py-2.5 text-sm">

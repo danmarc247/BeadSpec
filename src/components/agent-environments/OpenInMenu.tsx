@@ -40,6 +40,7 @@ export function OpenInMenu({ issue, project }: { issue: Issue; project: string }
 const HINTS = {
   draft: 'A draft with this prompt. Nothing is sent until you send it.',
   folder: 'The project folder. Copy the prompt and paste it there.',
+  worktree: 'A new worktree, without an agent. Copy the prompt and paste it there.',
   session: 'The session that works on this issue.',
 }
 
@@ -60,7 +61,7 @@ function Choices({ issue, project, environments, close }: {
       <PromptPreview prompt={prompt} repository={hasT3Code ? repository : null} />
       <ul className="divide-y divide-(--color-border) border-t border-(--color-border)">
         {products.map(({ environment, product }) => {
-          const action = openAction(product, { project, prompt, repository, assignee: issue.assignee })
+          const action = openAction(product, { project, prompt, repository, assignee: issue.assignee, issue: issue.id })
           return (
             <li key={product.app} className="flex items-center justify-between gap-3 py-2">
               <div className="min-w-0">

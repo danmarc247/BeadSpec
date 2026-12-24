@@ -83,7 +83,7 @@ Sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with
 
 ## Agent environments
 
-Has a guide for Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev. **I use this** is off for each at first. See [Agent environments](/guide/agent-environments).
+Has a guide for Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca. **I use this** is off for each at first. See [Agent environments](/guide/agent-environments).
 
 ## Binary Paths
 

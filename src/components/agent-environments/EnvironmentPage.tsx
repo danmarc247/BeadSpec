@@ -215,9 +215,13 @@ function findingText(finding: AgentAppFinding, environment: Environment): string
     case 'used_before':
       return `Only settings of ${name}. It was used here once.`
     case 'not_recognised':
-      return finding.app === 'paradev'
-        ? 'A folder of Paradev under its old name, Superset, or of Apache Superset, which is another program.'
-        : `A program with this name that BeadSpec does not recognise as ${name}.`
+      if (finding.app === 'paradev') {
+        return 'A folder of Paradev under its old name, Superset, or of Apache Superset, which is another program.'
+      }
+      if (finding.app === 'orca') {
+        return 'Another program called orca, such as the screen reader of GNOME. BeadSpec did not start it.'
+      }
+      return `A program with this name that BeadSpec does not recognise as ${name}.`
   }
 }
 

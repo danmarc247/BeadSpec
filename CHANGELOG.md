@@ -11,7 +11,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Coding agents:** Claude Code, Codex, OpenCode, Antigravity and Pi can be set up in Settings with a skill and the new MCP server `beadspec-mcp`. Agents can read and change issues and read OpenSpec changes, but not delete anything. Changes to an agent's configuration are shown before they are written. An agent can open an issue or a change in the BeadSpec window if this is allowed in Settings
 - **Issue trackers:** compares Beads issues with Linear, Jira, GitHub or GitLab, and lists what is missing or different. Read-only and off by default
 - **Guide to connect an issue tracker**, in the setup, Settings, the help and the documentation: Linear, Jira Cloud and Data Center, GitHub.com, ghe.com and Enterprise Server, GitLab.com, Dedicated and self-managed. It covers the token and its rights, the address, environment variables, copying issues with `bd`, and the causes of errors
-- **Agent environments:** compatibility notes for Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev, and buttons to open a project in them. Off by default
+- **Agent environments:** compatibility notes for Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca, and buttons to open a project in them. For an issue, Orca creates a worktree without an agent. Off by default
 - **Notifications** in the app when an issue or a plan is finished while Live Mode is on
 - **Stuck Gas City agents:** tasks that an agent does not start or finish are listed with the likely causes and what to do. Repeated mail is grouped
 - **Tools & Updates:** Beads, OpenSpec, Gas City and GitNexus can be installed, updated and removed on this computer, in WSL and over SSH. Each command is shown first and has to be confirmed

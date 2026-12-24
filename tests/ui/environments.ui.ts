@@ -48,6 +48,25 @@ test('an issue gets "Open in" only after an environment is switched on', async (
   await expect(page.getByText('This is the demo. Nothing is opened.')).toBeVisible()
 })
 
+test('Orca offers a worktree for an issue, and the project on its page', async ({ page, openDemo }) => {
+  await openDemo()
+  await expect(issueRow(page, ISSUE.title)).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('orca')
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Settings' })
+  await dialog.getByRole('button', { name: 'Guide for Orca' }).click()
+  await dialog.getByRole('switch', { name: 'Use Orca with BeadSpec' }).press('Space')
+  await expect(dialog.getByText('Orca 1.4.321').first()).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Open this project in Orca' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close settings' }).click()
+
+  await issueRow(page, ISSUE.title).click()
+  await page.getByRole('button', { name: 'Open in' }).press('Enter')
+  await page.getByRole('button', { name: 'Create a worktree in Orca' }).press('Enter')
+  await expect(page.getByText('This is the demo. Nothing is opened.')).toBeVisible()
+})
+
 test('only the page scrolls, never the settings window around it', async ({ page, openDemo }) => {
   await openDemo({ environments: 'on' })
   const dialog = await openGuides(page)

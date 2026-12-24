@@ -98,6 +98,6 @@ export const APP_ACTIONS: readonly Action[] = [
   { id: 'app.shortcuts', group: 'app', label: 'Keyboard shortcuts', icon: 'Keyboard', level: 'A', undo: 'nothing', keywords: 'keys help', run: ({ services }) => services.openShortcuts() },
   { id: 'app.settings', group: 'app', label: 'Settings', icon: 'Settings', shortcut: 'settings', level: 'A', undo: 'nothing', keywords: 'preferences options', run: ({ services }) => services.openSettings() },
   { id: 'app.codingAgents', group: 'app', label: 'Set up coding agents', icon: 'Bot', level: 'A', undo: 'nothing', keywords: 'claude codex opencode antigravity pi mcp skill', run: ({ services }) => services.openSettings('Coding agents') },
-  { id: 'app.agentEnvironments', group: 'app', label: 'Agent environments: what works with BeadSpec', icon: 'AppWindow', level: 'A', undo: 'nothing', keywords: 't3 code paseo herdr rex paradev superset openchamber open in', run: ({ services }) => services.openSettings('Agent environments') },
+  { id: 'app.agentEnvironments', group: 'app', label: 'Agent environments: what works with BeadSpec', icon: 'AppWindow', level: 'A', undo: 'nothing', keywords: 't3 code paseo herdr rex paradev superset openchamber orca open in', run: ({ services }) => services.openSettings('Agent environments') },
   ...SETTINGS,
 ]

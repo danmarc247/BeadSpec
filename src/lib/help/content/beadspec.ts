@@ -206,7 +206,7 @@ An agent that you start with another settings folder needs a setup of its own.`,
     {
       id: 'beadspec.agent-environments',
       kind: 'explain',
-      title: 'Herdr, OpenChamber, T3 Code, Paseo, Rex and Paradev',
+      title: 'Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca',
       text: {
         manager: `These programs run coding agents, often several at once. You don't need any of them to use BeadSpec.
 
@@ -219,9 +219,11 @@ These programs often say “idle” for an agent. It means that the agent is wai
 
 MCP servers and skills belong to the coding agent inside the program. For most, one setup under Coding agents is enough. OpenChamber is different: set up OpenCode there.
 
+For an issue, Orca creates a worktree without an agent. The other programs open a draft, the project folder or a session.
+
 **I use this** is off at first. It lets BeadSpec look for the program, without starting it, and adds **Open in** to issues. You see the text before it leaves BeadSpec, and the description is never part of it.`,
       },
-      keywords: ['t3 code', 'paseo', 'herdr', 'rex', 'paradev', 'superset', 'openchamber', 'open in', 'environment', 'idle', 'worktree app'],
+      keywords: ['t3 code', 'paseo', 'herdr', 'rex', 'paradev', 'superset', 'openchamber', 'orca', 'open in', 'environment', 'idle', 'worktree app'],
       related: ['beadspec.coding-agents'],
       shortcuts: ['settings'],
       source: { label: 'Agent environments', url: guideLink('agent-environments') },

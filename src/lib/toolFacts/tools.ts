@@ -218,7 +218,7 @@ export const TOOLS = [
   },
   {
     id: 'environments',
-    name: 'T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber',
+    name: 'T3 Code, Paseo, Herdr, Rex, Paradev, OpenChamber and Orca',
     needed: false,
     summary: 'A place to run and watch coding agents.',
     stores: {

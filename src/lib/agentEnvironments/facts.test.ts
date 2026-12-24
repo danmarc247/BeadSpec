@@ -6,10 +6,10 @@ const products = ENVIRONMENTS.flatMap(environment =>
   environment.products.map(product => [product.name, product] as const))
 
 describe('what BeadSpec says about agent environments', () => {
-  it('covers all six, with both programs that are called Herdr', () => {
+  it('covers all of them, with both programs that are called Herdr', () => {
     expect(ENVIRONMENTS.map(environment => environment.id)).toEqual([...ENVIRONMENT_IDS])
     expect(products.map(([, product]) => product.app)).toEqual([
-      'herdr_terminal', 'herdr_desktop', 'openchamber', 't3code', 'paseo', 'rex', 'paradev',
+      'herdr_terminal', 'herdr_desktop', 'openchamber', 't3code', 'paseo', 'rex', 'paradev', 'orca',
     ])
   })
 
@@ -45,6 +45,13 @@ describe('what BeadSpec says about agent environments', () => {
     expect(addOns.filter(addOn => addOn.license === null).map(addOn => `${addOn.author}/${addOn.name}`)).toEqual([
       'rodrigosetti/herdr-beads', 'gcaton/herdr-beads-mod', 'seniorkonung/paseo-openspec-orchestrator', 'johnstegeman/rex-config',
     ])
+  })
+
+  it('says that nobody at Orca has reviewed the plugins, and what Orca lets an agent do', () => {
+    const orca = ENVIRONMENTS.find(({ id }) => id === 'orca')!
+    expect(orca.products[0].addOns.length).toBeGreaterThan(0)
+    expect(orca.products[0].addOnsNote).toContain('Nobody at Orca has reviewed them')
+    expect(orca.goodToKnow.join(' ')).toMatch(/screen reader.*permission checks/)
   })
 
   it('names no tool whose licence shuts people out', () => {
