@@ -217,6 +217,34 @@
   --gutter: 1.25rem;
   --shell-gap: 0.5rem; /* around and between panels */
 
+  /* Space by role, on the scale 0 2 4 8 12 16 24 32 48. The parent sets it; a part has no outer margin.
+     See docs-site/contributing/design-system.md. --gutter goes away when every view uses --space-page-x. */
+  --space-inline: 0.5rem;       /* icon and text, chips in a row */
+  --space-control-x: 0.75rem;   /* sides of buttons, fields, menu entries */
+  --space-stack-tight: 0.25rem; /* a title and its second line */
+  --space-stack: 0.75rem;       /* fields and rows of one group */
+  --space-section: 1.5rem;      /* between groups */
+  --space-panel: 1rem;          /* inside panels and cards */
+  --space-dialog: 1.5rem;       /* inside dialogs */
+  --space-page-x: 1.5rem;       /* left and right edge of a view */
+  --space-page-y: 1rem;         /* top and bottom edge of a view */
+
+  /* Sizes. --control-h above is the usual height of a control. */
+  --control-h-sm: 1.5rem;       /* controls inside a row */
+  --control-h-lg: 2.5rem;       /* setup, main action of a page */
+  --target-min: 1.5rem;         /* smallest area that can be pressed */
+  --icon-sm: 0.75rem;
+  --icon-md: 1rem;
+  --icon-lg: 1.25rem;
+  --width-text: 72ch;           /* reading text */
+  --width-narrow: 40rem;
+  --width-normal: 55rem;
+  --width-wide: 75rem;
+
+  /* Lines. Their colours are --color-border, -strong and -control. */
+  --line: 1px;
+  --line-mark: 2px;             /* the open tab, the selected row, the focus */
+
   /* Secondary buttons: one plane above what they stand on */
   --fill: var(--color-surface-hi);
   --fill-hover: var(--color-surface-active);
@@ -247,6 +275,15 @@
   --control-h: 1.75rem;
   --nav-h: 1.875rem;
   --gutter: 0.75rem;
+  --space-control-x: 0.5rem;
+  --space-stack-tight: 0.125rem;
+  --space-stack: 0.5rem;
+  --space-section: 1rem;
+  --space-panel: 0.75rem;
+  --space-dialog: 1rem;
+  --space-page-x: 0.75rem;
+  --space-page-y: 0.5rem;
+  --control-h-lg: 2.25rem;
   --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
@@ -267,6 +304,11 @@
   --row2-h: 4.25rem;
   --control-h: 2.25rem;
   --nav-h: 2.375rem;
+  --space-stack: 1rem;
+  --space-section: 2rem;
+  --space-panel: 1.5rem;
+  --space-page-y: 1.5rem;
+  --control-h-lg: 2.75rem;
 }
 
 @media (pointer: coarse) {
@@ -275,6 +317,9 @@
     --row-h: 2.75rem;
     --row2-h: 4.25rem;
     --control-h: 2.75rem;
+    --control-h-sm: 2.75rem;
+    --control-h-lg: 2.75rem;
+    --target-min: 2.75rem;
     --nav-h: 2.75rem;
   }
 }

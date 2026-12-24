@@ -79,6 +79,7 @@ export default defineConfig({
           { text: 'Getting Started', link: '/contributing/' },
           { text: 'Architecture', link: '/contributing/architecture' },
           { text: 'OpenSpec Workflow', link: '/contributing/openspec-workflow' },
+          { text: 'Design System', link: '/contributing/design-system' },
           { text: 'Testing', link: '/contributing/testing' },
           { text: 'Introductions', link: '/contributing/introductions' },
           { text: 'Release Process', link: '/contributing/release-process' },

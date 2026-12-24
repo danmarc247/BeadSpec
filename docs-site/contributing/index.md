@@ -6,6 +6,7 @@ Please read [CODE_OF_CONDUCT.md](https://github.com/danmarc247/BeadSpec/blob/mai
 
 - [Architecture](./architecture.md): how BeadSpec is structured
 - [OpenSpec workflow](./openspec-workflow.md): when a change needs a spec
+- [Design system](./design-system.md): spacing, sizes and shared parts of the interface
 - [Testing](./testing.md): how to run the tests
 - [Release process](./release-process.md): how a version is released
 
