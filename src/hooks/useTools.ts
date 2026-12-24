@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { AppRelease, ConfirmedAction, LatestCheck, ToolActionResult, ToolsEnvironmentReport } from '../bindings'
 import { checkAppRelease, inspectTools, runToolAction } from '../ipc'
 import { useToolUpdatesStore } from '../stores/toolUpdatesStore'
@@ -56,14 +56,15 @@ export function useAppRelease() {
   return useQuery<AppRelease, unknown>({ queryKey: APP_RELEASE_KEY, queryFn: () => lookAtRelease('known'), staleTime: Infinity, retry: false })
 }
 
-/** After a change: everything that depends on which tools are there. */
+/** Looks again at everything that depends on which tools are there. */
+export async function lookAgainAtTools(client: QueryClient, targetPath: string | null): Promise<void> {
+  await Promise.allSettled([toolsQueryKey(targetPath), ['gitnexus-status'], ['gas-city'], ['ruflo-available'], ['ruflo-sessions']]
+    .map(queryKey => client.invalidateQueries({ queryKey })))
+}
+
 export function useRefreshTools(targetPath: string | null) {
   const queryClient = useQueryClient()
-  return useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: toolsQueryKey(targetPath) })
-    void queryClient.invalidateQueries({ queryKey: ['gitnexus-status'] })
-    void queryClient.invalidateQueries({ queryKey: ['gas-city'] })
-  }, [queryClient, targetPath])
+  return useCallback(() => void lookAgainAtTools(queryClient, targetPath), [queryClient, targetPath])
 }
 
 export function useRunToolAction(targetPath: string | null) {

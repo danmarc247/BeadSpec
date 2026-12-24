@@ -188,7 +188,7 @@ export function SetupCommand({ command }: { command: string }) {
 interface InstallStepProps {
   number: number
   /** Id in the tools report. */
-  id: 'bd' | 'openspec' | 'gc' | 'gitnexus'
+  id: 'bd' | 'openspec' | 'gc' | 'gitnexus' | 'ruflo'
   name: string
   project: string | null
   /** The view found out itself that the version is too old. */

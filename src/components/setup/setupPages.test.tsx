@@ -15,7 +15,7 @@ const noCity = { cities: [], gc: { found: false, path: null, version: null, note
 
 const handlers = (more: AppOptions['handlers'] = {}): AppOptions['handlers'] => ({
   detect_project_capabilities: () => NOTHING,
-  inspect_tools: ({ targetPath }) => noTools.inspectTools(targetPath === null ? null : String(targetPath), false),
+  inspect_tools: ({ targetPath }) => noTools.inspectTools(targetPath === null ? null : String(targetPath), 'known'),
   list_gas_cities: () => noCity,
   get_gitnexus_status: () => ({ project_path: '/projects/harbor', repo_root: '/projects/harbor', state: 'not_installed', indexed_at: null, commits_behind: null, worktree: false, analyzing: false, analyzing_seconds: null, analyze_error: null, files: 12 }),
   ruflo_version_probe: () => { throw 'ruflo CLI not found' },
@@ -59,16 +59,42 @@ describe('the setup page', () => {
 
   it('shows the exact command again before it installs', async () => {
     const app = await open({ view: 'changes' }, {
-      handlers: handlers({ inspect_tools: ({ targetPath }) => ({ ...noTools.inspectTools(String(targetPath), false), read_only: false }), run_tool_action: () => { throw 'not run' } }),
+      handlers: handlers({ inspect_tools: ({ targetPath }) => ({ ...noTools.inspectTools(String(targetPath), 'known'), read_only: false }), run_tool_action: () => { throw 'not run' } }),
     })
     await click(find('button', 'Install OpenSpec'))
     expect(app.calls.filter(call => call.command === 'run_tool_action')).toEqual([])
     await click(find('button', 'Run this command'))
-    expect(app.calls.find(call => call.command === 'run_tool_action')?.args).toMatchObject({ toolId: 'openspec', action: 'install', confirmedCommand: 'npm install -g @fission-ai/openspec@latest' })
+    expect(app.calls.find(call => call.command === 'run_tool_action')?.args).toMatchObject({ confirmed: { tool_id: 'openspec', action: 'install', command: 'npm install -g @fission-ai/openspec@latest' } })
+  })
+
+  it.each([['changes', 'openspec'], ['gascity', 'gc'], ['processes', 'gitnexus'], ['memory', 'ruflo'], ['all', 'bd']])('shows the command of Tools & Updates in %s', async (view, id) => {
+    const report = noTools.inspectTools('/projects/harbor', 'known')
+    const command = `winget install --id Example.${id}`
+    const tools = report.tools.map(tool => tool.id === id ? { ...tool, plans: { ...tool.plans, install: { ...tool.plans.install, supported: true, command_preview: command } } } : tool)
+    await open({ view }, { handlers: handlers({ inspect_tools: () => ({ ...report, tools }) }) })
+    expect(page().textContent).toContain(command)
+  })
+
+  it('opens Memory once Ruflo was installed from the page', async () => {
+    let installed = false
+    await open({ view: 'memory' }, {
+      handlers: handlers({
+        inspect_tools: () => ({ ...(installed ? allTools : noTools).inspectTools('/projects/harbor', 'known'), read_only: false }),
+        ruflo_version_probe: () => { if (!installed) throw 'ruflo CLI not found'; return 'ruflo v3.88.1' },
+        run_tool_action: () => {
+          installed = true
+          return { tool_id: 'ruflo', action: 'install', outcome: 'succeeded', message: 'Ruflo 3.88.1 is installed.', environment_label: 'This computer', command_preview: '', output: '', truncated: false }
+        },
+      }),
+    })
+    await click(find('button', 'Install Ruflo'))
+    await click(find('button', 'Run this command'))
+    await settle()
+    expect(document.querySelector('article[aria-labelledby^=setup-]')).toBeNull()
   })
 
   it('ticks what is there', async () => {
-    await open({ view: 'changes' }, { handlers: handlers({ inspect_tools: ({ targetPath }) => allTools.inspectTools(String(targetPath), false) }) })
+    await open({ view: 'changes' }, { handlers: handlers({ inspect_tools: ({ targetPath }) => allTools.inspectTools(String(targetPath), 'known') }) })
     expect(page().textContent).toContain('OpenSpec is installed, version 2.4.1 (done)')
     expect(() => find('button', 'Install OpenSpec')).toThrow()
   })
@@ -88,7 +114,7 @@ describe('the setup page', () => {
     await open({ view: 'all' }, {
       handlers: handlers({
         detect_project_capabilities: () => found,
-        inspect_tools: ({ targetPath }) => allTools.inspectTools(String(targetPath), false),
+        inspect_tools: ({ targetPath }) => allTools.inspectTools(String(targetPath), 'known'),
         preview_beads_setup: ({ address }) => ({ address, environment_label: 'This computer', beads_installed: true, command_preview: 'bd init --prefix harbor', prefix: 'harbor', starts_git: false }),
         run_beads_setup: () => { found = { ...NOTHING, has_beads: true }; return { succeeded: true, message: '', output: '', truncated: false } },
       }),
@@ -152,7 +178,7 @@ describe('the place of the project', () => {
   })
 
   it('has no steps for Gas City on Windows, where it cannot run', async () => {
-    const report = noTools.inspectTools(null, false)
+    const report = noTools.inspectTools(null, 'known')
     const reason = 'Gas City has no Windows version. Open a project that is inside WSL to install it there.'
     const tools = report.tools.map(tool => tool.id === 'gc' ? { ...tool, plans: { ...tool.plans, install: { ...tool.plans.install, supported: false, command_preview: '', notes: [reason] } } } : tool)
     await open({ view: 'gascity' }, { handlers: handlers({ inspect_tools: () => ({ ...report, os: 'windows', tools }) }) })

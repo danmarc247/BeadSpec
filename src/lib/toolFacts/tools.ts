@@ -120,7 +120,7 @@ export const TOOLS = [
       need: 'No. People can do all the work themselves. The providers of the AI models charge for their use.',
       missing: {
         manager: 'Ask a developer which agent your team may use, and who pays for it.',
-        developer: 'Install one from its maker, sign in, and start it in the project folder. BeadSpec does not install coding agents.',
+        developer: 'Install one in Settings > Tools & Updates or from its maker, sign in, and start it in the project folder.',
       },
     },
   },

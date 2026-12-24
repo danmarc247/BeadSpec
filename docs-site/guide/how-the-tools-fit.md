@@ -48,7 +48,7 @@ You start one in the project folder and give it an issue, for example “Do harb
 - **Example:** The agent reads `harbor-9k2.3` with `bd show harbor-9k2.3`, reads the requirement “Search reservations” in the change, writes the endpoint and its tests, and commits.
 - **What it does not do:** When an agent reports that it is finished, the result has not been checked yet. An agent uses your issues and changes only if its instructions or your message tell it to.
 - **Do you need it?** No. People can do all the work themselves. The providers of the AI models charge for their use.
-- **If it is missing:** Install one from its maker, sign in, and start it in the project folder. BeadSpec does not install coding agents.
+- **If it is missing:** Install one in Settings > Tools & Updates or from its maker, sign in, and start it in the project folder.
 
 ### Gas City
 

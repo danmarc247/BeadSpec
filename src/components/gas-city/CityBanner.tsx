@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useToolsReport } from '../../hooks/useTools'
 import { cn } from '../../lib/cn'
 import { Icon, type IconName } from '../ui/Icon'
 import { CopyCommand } from './shared/CopyCommand'
@@ -7,13 +8,22 @@ import { Term } from './shared/Term'
 import { TONE_BOX, TONE_TEXT, type Tone } from './shared/tone'
 import { needsMissingGc, useCity } from './shared/cityContext'
 
+/** The same command, or the same reason for none, as in Tools & Updates. */
+function InstallGc({ place }: { place: string }) {
+  const plan = useToolsReport(place).data?.tools.find(tool => tool.id === 'gc')?.plans.install
+  if (!plan) return null
+  return plan.supported
+    ? <CopyCommand label={`Install it with ${plan.method_label}`} command={plan.command_preview} />
+    : <p className="text-xs">{plan.notes.join(' ')}</p>
+}
+
 /** Says why a city shows less than it could, and what to do about it. */
 export function CityBanner() {
   const { city, gc } = useCity()
   const host = hostOf(city.path)
   if (needsMissingGc(city, gc)) {
     return (
-      <Banner tone="warning" icon="Unplug" title={`BeadSpec cannot find gc${host ? ` on ${host}` : ''}`} command={<CopyCommand label="Install it with Homebrew" command="brew install gascity" />}>
+      <Banner tone="warning" icon="Unplug" title={`BeadSpec cannot find gc${host ? ` on ${host}` : ''}`} command={<InstallGc place={city.path} />}>
         Only the information in the city’s files is shown. For more, gc must be installed and on the PATH{host ? ' of that computer' : ''}. {gc.note}
       </Banner>
     )

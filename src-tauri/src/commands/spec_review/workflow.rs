@@ -93,7 +93,7 @@ pub struct ArchivePreview {
     pub fingerprint: String,
 }
 
-const NOT_FOUND: &str = "The OpenSpec command was not found. Install it with “npm install -g @fission-ai/openspec”, or set its path in Settings.";
+const NOT_FOUND: &str = "The OpenSpec command was not found. Install it in Settings, under Tools & Updates, or set its path there, under Binary Paths.";
 const LOCAL_ONLY: &str =
     "This is not available for SSH projects. Run it on the project's own computer.";
 const OUTPUT_LIMIT: usize = 64 * 1024 * 1024;

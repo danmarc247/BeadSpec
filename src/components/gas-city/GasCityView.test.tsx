@@ -250,7 +250,7 @@ describe('other situations', () => {
   const info = (state: CitySummary['state']): SectionInfo => ({ ...(stopped.get_city_overview.info as SectionInfo), state })
 
   it('explains Gas City and how to install it when gc is missing', async () => {
-    const tools = createToolsHandlers(parseOptions(new URLSearchParams({ gascity: 'not-installed' }))).inspectTools(null, false)
+    const tools = createToolsHandlers(parseOptions(new URLSearchParams({ gascity: 'not-installed' }))).inspectTools(null, 'known')
     await show({ ...running, inspect_tools: tools, list_gas_cities: { ...none, gc: { found: false, path: null, version: null, note: '/usr/bin/gc did not answer as Gas City. Graphviz has a tool with the same name.' } } })
     expect(text()).toContain('Gas City is not installed')
     expect(text()).toContain('brew install gascity')
@@ -280,8 +280,11 @@ describe('other situations', () => {
   const noGc = { found: false, path: null, version: null, note: 'gc: command not found' }
 
   it.each([['supervisor_off', CITY], ['remote', 'ssh://dev@host/srv/city']] as const)('offers no gc action when gc is missing and the city is %s', async (state, path) => {
-    await show({ ...stopped, list_gas_cities: { ...withState(state, path), gc: noGc }, get_city_overview: { ...stopped.get_city_overview, info: info(state) } })
+    const tools = createToolsHandlers(parseOptions(new URLSearchParams({ gascity: 'not-installed' }))).inspectTools(path, 'known')
+    const calls = await show({ ...stopped, inspect_tools: tools, list_gas_cities: { ...withState(state, path), gc: noGc }, get_city_overview: { ...stopped.get_city_overview, info: info(state) } })
     expect(text()).toContain('BeadSpec cannot find gc')
+    expect(text()).toContain('brew install gascity')
+    expect(calls.find(call => call.command === 'inspect_tools')?.args).toEqual({ targetPath: path, check: 'known' })
     expect(text()).toContain('gc: command not found')
     expect(text()).not.toContain('gc start')
     expect(findButton('Load the overview')).toBeUndefined()

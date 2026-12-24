@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { connectProjectWithContext, useProjectStore } from '../../hooks/useProject'
-import { toolsQueryKey } from '../../hooks/useTools'
+import { lookAgainAtTools } from '../../hooks/useTools'
 import { commands, unwrap } from '../../ipc'
 
 /** What the open project has now. A work list that is new has to be opened as well. */
@@ -22,7 +22,7 @@ export function useLookAgain(project: string | null) {
     setState('looking')
     const [read] = await Promise.allSettled([
       project ? readProjectAgain(project) : Promise.resolve(),
-      ...[toolsQueryKey(project), ['gitnexus-status'], ['gas-city'], ['ruflo-available'], ['ruflo-sessions']].map(queryKey => client.invalidateQueries({ queryKey })),
+      lookAgainAtTools(client, project),
     ])
     setState(read.status === 'rejected' ? 'failed' : 'done')
   }
