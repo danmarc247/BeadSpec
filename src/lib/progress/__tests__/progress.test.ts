@@ -302,11 +302,9 @@ describe('periods', () => {
   })
 
   describe('of closed plans', () => {
-    const HOME = process.env.TZ
-    afterEach(() => {
-      if (HOME === undefined) delete process.env.TZ
-      else process.env.TZ = HOME
-    })
+    // Set again by name: on Windows, a zone stays in use after the variable is deleted.
+    const HOME = Intl.DateTimeFormat().resolvedOptions().timeZone
+    afterEach(() => { process.env.TZ = HOME })
     const closed = (day: string) => ({
       name: day, folder: `${day}-x`, slug: 'x', closed_on: day, items: 1, left_open: 0,
     })
