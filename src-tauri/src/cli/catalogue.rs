@@ -151,10 +151,12 @@ pub struct CliRequest {
     /// A saved remote city of `gc`, instead of a city folder.
     pub context: Option<String>,
     pub rig: Option<String>,
+    /// Opens a terminal, also for a command that does not need one.
+    #[serde(default)]
+    pub terminal: bool,
 }
 
 pub struct Checked {
-    pub command: &'static CliCommand,
     pub args: Vec<String>,
     pub risk: CliRisk,
     pub mode: CliMode,
@@ -184,20 +186,25 @@ fn check_value(flag: &CliFlag, value: &str) -> Result<(), String> {
 }
 
 impl CliRequest {
-    /// Finds the command and turns the values into arguments. `city` is the folder of the city
-    /// on the computer where it runs.
-    pub fn check(&self, city: Option<&str>) -> Result<Checked, String> {
-        let command = catalogue(self.program)
+    /// The command of the list. Commands of packs are not in it.
+    pub fn known(&self) -> Option<&'static CliCommand> {
+        catalogue(self.program)
             .commands
             .iter()
             .find(|command| command.path == self.command)
-            .ok_or_else(|| {
-                format!(
-                    "BeadSpec+ does not know the command {} {}",
-                    self.program.name(),
-                    self.command.join(" ")
-                )
-            })?;
+    }
+
+    pub fn unknown(&self) -> String {
+        format!(
+            "BeadSpec+ does not know the command {} {}",
+            self.program.name(),
+            self.command.join(" ")
+        )
+    }
+
+    /// Turns the values into arguments. `city` is the folder of the city on the computer where
+    /// the command runs.
+    pub fn check(&self, command: &CliCommand, city: Option<&str>) -> Result<Checked, String> {
         let mut args = self.place(command, city)?;
         args.extend(command.path.iter().cloned());
         let mut risk = command.risk;
@@ -268,12 +275,10 @@ impl CliRequest {
         if args.iter().map(String::len).sum::<usize>() > MAX_INPUT {
             return Err("These values are too long for one command".into());
         }
-        Ok(Checked {
-            command,
-            args,
-            risk,
-            mode,
-        })
+        if self.terminal && mode == CliMode::Run {
+            mode = CliMode::Terminal;
+        }
+        Ok(Checked { args, risk, mode })
     }
 
     /// The flags of `gc` that say which city and rig a command is for.
@@ -318,6 +323,7 @@ mod tests {
             city_path: None,
             context: None,
             rig: None,
+            terminal: false,
         }
     }
     fn flag(name: &str, values: &[&str]) -> CliFlagValue {
@@ -326,8 +332,11 @@ mod tests {
             values: values.iter().map(|v| (*v).to_owned()).collect(),
         }
     }
+    fn check(request: &CliRequest, city: Option<&str>) -> Result<Checked, String> {
+        request.check(request.known().ok_or_else(|| request.unknown())?, city)
+    }
     fn error(request: &CliRequest) -> String {
-        request.check(None).err().expect("must be refused")
+        check(request, None).err().expect("must be refused")
     }
 
     #[test]
@@ -370,9 +379,9 @@ mod tests {
         }
         // This only shows what it would do, until it is forced.
         let mut close = request(CliProgram::Gc, "convoy delete", &[&["c-1"]]);
-        assert_eq!(close.check(None).unwrap().risk, CliRisk::Read);
+        assert_eq!(check(&close, None).unwrap().risk, CliRisk::Read);
         close.flags = vec![flag("force", &[])];
-        assert_eq!(close.check(None).unwrap().risk, CliRisk::Destructive);
+        assert_eq!(check(&close, None).unwrap().risk, CliRisk::Destructive);
         assert_eq!(
             risk(CliProgram::Openspec, "store remove"),
             CliRisk::Destructive
@@ -396,7 +405,7 @@ mod tests {
         assert!(error(&send).contains("hyphen"));
         send.args[1] = vec!["$(id) `id` \"x\"".into()];
         send.flags = vec![flag("subject", &["--all"])];
-        let checked = send.check(Some("/a city")).unwrap();
+        let checked = check(&send, Some("/a city")).unwrap();
         assert_eq!(
             checked.args,
             [
@@ -409,7 +418,7 @@ mod tests {
             ]
         );
         send.args[1] = vec!["a\0b".into()];
-        assert!(send.check(None).is_err());
+        assert!(check(&send, None).is_err());
         send.args[1] = vec!["x".repeat(MAX_INPUT)];
         assert!(error(&send).contains("too long"));
     }
@@ -434,7 +443,7 @@ mod tests {
         assert!(error(&archive).contains("number"));
         archive.flags = vec![flag("limit", &["10"])];
         assert_eq!(
-            archive.check(None).unwrap().args,
+            check(&archive, None).unwrap().args,
             ["mail", "archive", "--limit=10", "a", "b"]
         );
         assert!(error(&request(CliProgram::Gc, "rig remove", &[])).contains("Enter a value"));
@@ -455,7 +464,7 @@ mod tests {
                     let mut ask = request(program, &command.path.join(" "), &[]);
                     ask.args = command.args.iter().map(|_| vec!["x".into()]).collect();
                     ask.flags = vec![flag(&risky.name, &value)];
-                    assert_eq!(Some(ask.check(None).unwrap().risk), risky.risk);
+                    assert_eq!(Some(check(&ask, None).unwrap().risk), risky.risk);
                 }
             }
         }
@@ -466,7 +475,7 @@ mod tests {
         let mode = |command: &str, args: &[&[&str]], name: &str| {
             let mut ask = request(CliProgram::Gc, command, args);
             ask.flags = vec![flag(name, &[])];
-            ask.check(None).unwrap().mode
+            check(&ask, None).unwrap().mode
         };
         assert_eq!(mode("events", &[], "follow"), CliMode::Terminal);
         assert_eq!(mode("supervisor logs", &[], "follow"), CliMode::Terminal);
@@ -482,16 +491,19 @@ mod tests {
         let mut ask = request(CliProgram::Gc, "status", &[]);
         ask.rig = Some("app".into());
         assert_eq!(
-            ask.check(Some("/city")).unwrap().args,
+            check(&ask, Some("/city")).unwrap().args,
             ["--city=/city", "--rig=app", "status"]
         );
         ask.context = Some("prod".into());
-        assert_eq!(ask.check(Some("/city")).unwrap().args[0], "--context=prod");
+        assert_eq!(
+            check(&ask, Some("/city")).unwrap().args[0],
+            "--context=prod"
+        );
         ask.context = Some("--city=/other".into());
-        assert!(ask.check(None).is_err());
+        assert!(check(&ask, None).is_err());
         let machine = request(CliProgram::Gc, "supervisor status", &[]);
         assert_eq!(
-            machine.check(Some("/city")).unwrap().args,
+            check(&machine, Some("/city")).unwrap().args,
             ["supervisor", "status"]
         );
     }
@@ -499,6 +511,6 @@ mod tests {
     #[test]
     fn arguments_for_another_program_may_be_flags() {
         let ask = request(CliProgram::Gc, "bd", &[&["list", "--json"]]);
-        assert_eq!(ask.check(None).unwrap().args, ["bd", "list", "--json"]);
+        assert_eq!(check(&ask, None).unwrap().args, ["bd", "list", "--json"]);
     }
 }

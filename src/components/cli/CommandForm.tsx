@@ -35,13 +35,12 @@ export function CommandForm({ program, command, place, rigs, onOpenView }: Comma
   const [draft, setDraft] = useState<CliDraft>(NO_DRAFT)
   const [rig, setRig] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
-  const request = () => toRequest(program, command, draft, { ...place, rig })
   const isTerminal = opensTerminal(command, draft)
-  const start = () => {
+  const start = (inTerminal = false) => {
     const reason = missing(command, draft)
     setProblem(reason)
     terminal.reset()
-    if (!reason) check.mutate(request())
+    if (!reason) check.mutate(toRequest(program, command, draft, { ...place, rig }, inTerminal))
   }
   const change = (kind: 'args' | 'flags', name: string, value: string) => {
     setLine(null)
@@ -81,9 +80,12 @@ export function CommandForm({ program, command, place, rigs, onOpenView }: Comma
       <InstalledHelp program={program} command={command} address={place.context ? null : place.cityPath ?? place.projectPath} />
       {problem && <p role="alert" className="text-(--color-danger-fg)">{problem}</p>}
       {check.error && <Notice tone="danger" role="alert">{errorMessage(check.error)}</Notice>}
-      <Button type="submit" variant={command.risk === 'read' && command.mode === 'run' ? 'primary' : 'secondary'} loading={check.isPending}>
-        {command.mode === 'agent' ? 'Show command' : isTerminal ? 'Open in terminal…' : command.risk === 'read' ? 'Run' : 'Review…'}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant={command.risk === 'read' && command.mode === 'run' ? 'primary' : 'secondary'} loading={check.isPending}>
+          {command.mode === 'agent' ? 'Show command' : isTerminal ? 'Open in terminal…' : command.risk === 'read' ? 'Run' : 'Review…'}
+        </Button>
+        {!isTerminal && command.mode === 'run' && <Button variant="ghost" disabled={check.isPending} onClick={() => start(true)}>Open in terminal…</Button>}
+      </div>
       {terminal.isSuccess && <p role="status">The command is open in your terminal.</p>}
       {terminal.error && <Notice tone="danger" role="alert">{errorMessage(terminal.error)}</Notice>}
       {line && (command.mode === 'agent' || terminal.isError) && <CopyCommand command={line} />}

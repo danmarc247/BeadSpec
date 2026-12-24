@@ -38,7 +38,7 @@ export function opensTerminal(command: CliCommand, draft: CliDraft): boolean {
   return inUse.some(flag => flag.mode === 'terminal') || (command.mode === 'terminal' && !inUse.some(flag => flag.mode === 'run'))
 }
 
-export function toRequest(program: CliProgram, command: CliCommand, draft: CliDraft, place: CliPlace): CliRequest_Deserialize {
+export function toRequest(program: CliProgram, command: CliCommand, draft: CliDraft, place: CliPlace, terminal = false): CliRequest_Deserialize {
   return {
     program,
     command: command.path,
@@ -53,6 +53,7 @@ export function toRequest(program: CliProgram, command: CliCommand, draft: CliDr
     city_path: place.cityPath ?? null,
     context: place.context ?? null,
     rig: place.rig || null,
+    terminal,
   }
 }
 

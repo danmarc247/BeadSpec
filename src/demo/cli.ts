@@ -1,22 +1,40 @@
-import type { CliCatalogue, CliProgram, CliRequest_Deserialize } from '../bindings'
+import type { CliCatalogue, CliCommand, CliProgram, CliRequest_Deserialize } from '../bindings'
 import { fail, type CommandHandlers } from './ipc'
 
-type CliHandlers = Pick<CommandHandlers, 'listCliCommands' | 'previewCliCommand' | 'runCliCommand' | 'openCliInTerminal' | 'cancelCliCommand' | 'readCliHelp'>
+type CliHandlers = Pick<CommandHandlers, 'listCliCommands' | 'listPackCommands' | 'previewCliCommand' | 'runCliCommand' | 'openCliInTerminal' | 'cancelCliCommand' | 'readCliHelp'>
 
 const LISTS: Record<CliProgram, () => Promise<CliCatalogue>> = {
   gc: async () => (await import('../../src-tauri/src/cli/gc.json')).default as CliCatalogue,
   openspec: async () => (await import('../../src-tauri/src/cli/openspec.json')).default as CliCatalogue,
 }
 
+/** What the pack of the Dolt server adds to every usual city: name, description and whether it only reads. */
+const DOLT: [string, string, boolean][] = [
+  ['cleanup', 'Find and remove orphaned Dolt databases', false],
+  ['health', 'Check Dolt data-plane health', true],
+  ['list', 'List Dolt databases', true],
+  ['pull', 'Pull databases from configured remotes', false],
+  ['restart', 'Stop and start the Dolt server (force restart when start would no-op)', false],
+  ['rollback', 'List or restore from migration backups', false],
+  ['status', 'Check if the Dolt server is running', true],
+  ['sync', 'Push databases to configured remotes', false],
+]
+const PACK_COMMANDS = DOLT.map(([name, title, reads]): CliCommand => ({
+  path: ['dolt', name], group: 'Pack “dolt”', title, description: title, usage: `gc dolt ${name} [arguments]`, examples: [], risk: reads ? 'read' : 'destructive', mode: 'run', why: '',
+  scope: 'project', json: false, passthrough: true, view: null, args: [{ name: 'arguments', required: false, many: true }], flags: [], secret_flags: [],
+  note: reads ? null : 'This runs a script of the pack “dolt”. BeadSpec+ has no information about what the script changes.',
+}))
+
 /** The real lists. Nothing runs in the sample, but every question is shown as in the app. */
 export function createCliHandlers(folder: string): CliHandlers {
   let count = 0
   const find = async (request: CliRequest_Deserialize) => {
     const list = await LISTS[request.program]()
-    return list.commands.find(command => command.path.join(' ') === request.command.join(' ')) ?? fail('BeadSpec+ does not know this command')
+    return [...list.commands, ...PACK_COMMANDS].find(command => command.path.join(' ') === request.command.join(' ')) ?? fail('BeadSpec+ does not know this command')
   }
   return {
     listCliCommands: program => LISTS[program](),
+    listPackCommands: () => PACK_COMMANDS,
     previewCliCommand: async request => {
       const command = await find(request)
       const order = ['read', 'change', 'cost', 'publish', 'destructive'] as const
@@ -25,7 +43,7 @@ export function createCliHandlers(folder: string): CliHandlers {
       const flags = request.flags.flatMap(({ name, values }) => (values.length ? values.map(value => `--${name}=${value}`) : [`--${name}`]))
       return {
         command: [request.program, ...request.command, ...flags, ...request.args.flat()].join(' '),
-        folder: request.city_path ?? request.project_path ?? folder, host: null, risk, mode: command.mode, asks: risk !== 'read', notes: [], token: String(++count),
+        folder: request.city_path ?? request.project_path ?? folder, host: null, risk, mode: request.terminal && command.mode === 'run' ? 'terminal' : command.mode, asks: risk !== 'read' || request.terminal === true, notes: command.note ? [command.note] : [], token: String(++count),
       }
     },
     runCliCommand: () => fail('Nothing runs in the sample project. Open your own project to use this.'),

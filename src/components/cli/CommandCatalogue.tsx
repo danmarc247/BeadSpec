@@ -44,18 +44,25 @@ export function CommandCatalogue({ program, place, rigs = [], onOpenView }: Comm
     queryKey: ['cli-version', program, address], queryFn: () => unwrap(commands.readCliHelp(program, [], address)),
     retry: false, staleTime: 5 * 60_000, refetchOnWindowFocus: false,
   })
+  // What the packs add depends on the city, so its own gc is asked. That starts nothing.
+  const city = program === 'gc' && !place.context ? place.cityPath ?? null : null
+  const packs = useQuery({
+    queryKey: ['pack-commands', city], queryFn: () => unwrap(commands.listPackCommands(city!)), enabled: city !== null,
+    retry: false, staleTime: 5 * 60_000, refetchOnWindowFocus: false,
+  })
+  const every = useMemo(() => [...list.data?.commands ?? [], ...packs.data ?? []], [list.data, packs.data])
   const groups = useMemo(() => {
-    const all = (list.data?.commands ?? []).filter(command => (withAgents || command.mode !== 'agent') && found(command, search))
+    const all = every.filter(command => (withAgents || command.mode !== 'agent') && found(command, search))
     const byGroup = new Map<string, CliCommand[]>()
     for (const command of all) byGroup.set(command.group, [...(byGroup.get(command.group) ?? []), command])
     return [...byGroup].sort(([a], [b]) => a.localeCompare(b))
-  }, [list.data, search, withAgents])
+  }, [every, search, withAgents])
 
   if (list.isError) return <ErrorState title="Could not read the list of commands" description={errorMessage(list.error)} retry={() => void list.refetch()} />
   if (!list.data) return <div role="status" aria-label="Reading the commands"><Skeleton className="h-40 w-full" /></div>
 
   const { version } = list.data
-  const command = list.data.commands.find(other => nameOf(other) === chosen)
+  const command = every.find(other => nameOf(other) === chosen)
   const count = groups.reduce((sum, [, rows]) => sum + rows.length, 0)
   const other = installed.data?.version && installed.data.version !== version ? installed.data.version : null
 
@@ -63,6 +70,7 @@ export function CommandCatalogue({ program, place, rigs = [], onOpenView }: Comm
     <div className="@container space-y-3 text-sm" data-slot="command-catalogue">
       {installed.isError && <Notice tone="warning">{errorMessage(installed.error)}</Notice>}
       {other && <Notice tone="warning">This list was made for {program} {version}, and {other} is installed. A command or option can differ. Read the installed help of a command before you use it.</Notice>}
+      {packs.isError && <Notice tone="warning">Commands of the packs are missing. {errorMessage(packs.error)}</Notice>}
       <div className="grid min-w-0 gap-4 @3xl:grid-cols-[19rem_minmax(0,1fr)]">
         <div className={cn('min-w-0 space-y-2', command && 'hidden @3xl:block')}>
           <SearchField label="Search commands and options" value={search} onChange={setSearch} />

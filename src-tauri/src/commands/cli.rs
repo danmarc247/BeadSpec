@@ -1,5 +1,5 @@
 //! Every command of `gc` and `openspec`. See [`crate::cli`].
-use crate::cli::catalogue::{catalogue, CliCatalogue, CliProgram, CliRequest};
+use crate::cli::catalogue::{catalogue, CliCatalogue, CliCommand, CliProgram, CliRequest};
 use crate::cli::{Cli, CliHelp, CliOutcome, CliPreview, Programs};
 use crate::commands::spec_review::workflow::find_openspec;
 use crate::gascity::GasCity;
@@ -28,6 +28,16 @@ fn programs<'a>(gas: &'a GasCity, settings: &Mutex<AppSettings>) -> Programs<'a>
 #[tauri::command]
 pub fn list_cli_commands(program: CliProgram) -> CliCatalogue {
     catalogue(program).clone()
+}
+
+/// Commands that the packs of a city add to `gc`. Asks the `gc` of the city for its help.
+#[tauri::command]
+pub async fn list_pack_commands(
+    city_path: String,
+    gas: Gas<'_>,
+    settings: Settings<'_>,
+) -> Result<Vec<CliCommand>, String> {
+    crate::cli::packs::list(&programs(&gas, &settings), &city_path).await
 }
 
 /// The exact command and where it would run. Nothing runs yet.

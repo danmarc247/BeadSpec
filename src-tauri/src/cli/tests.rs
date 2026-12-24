@@ -66,6 +66,7 @@ impl Setup {
             city_path: None,
             context: None,
             rig: None,
+            terminal: false,
         }
     }
 }
@@ -223,4 +224,119 @@ async fn a_missing_program_is_named() {
     let request = setup.request(CliProgram::Openspec, "list", &[]);
     let reason = error(Cli::default().preview(&programs, &request).await);
     assert!(reason.starts_with("openspec was not found"));
+}
+
+/// `gc` of a city whose pack `tools` has a group, and which also lists one of its own commands.
+const WITH_PACKS: &str = r#"#!/bin/sh
+[ "$1" = version ] && { echo '{"ok":true,"version":"1.5.3"}'; exit 0; }
+last=; for last in "$@"; do :; done
+city=$1; [ "$last" = --help ] || { echo "ran $*"; exit 0; }
+shift
+case "$*" in
+  --help) printf 'Usage:\n  gc\n\nAvailable Commands:\n  rig    Commands from the rig import\n  status Show the city\n  tools  Commands from the tools import\n  dolt   Commands from the dolt import\n\nFlags:\n  -h\n';;
+  'tools --help') printf 'Commands from the tools import\n\nUsage:\n\nAvailable Commands:\n  greet   Say hello\n  repo    \n  help    Help\n\nFlags:\n';;
+  'tools repo --help') printf 'Usage:\n\nAvailable Commands:\n  sync  \n\nFlags:\n';;
+  'dolt --help') printf 'Usage:\n\nAvailable Commands:\n  list   List Dolt databases\n  status Not the known one\n  sql    Open an interactive Dolt SQL shell\n\nFlags:\n';;
+  'tools greet --help') printf 'Says hello to everyone.\n\nMore.\n\nUsage:\n  gc tools greet [flags]\n';;
+  *) printf 'Usage:\n  gc x [flags]\n';;
+esac
+"#;
+
+#[tokio::test]
+async fn commands_of_packs_are_listed_and_run_like_the_others() {
+    let setup = Setup::new();
+    std::fs::write(&setup.program, WITH_PACKS).unwrap();
+    let (cli, programs) = (Cli::default(), setup.programs());
+    let city = setup.at("city");
+    let list = packs::list(&programs, &city).await.unwrap();
+    let names: Vec<_> = list.iter().map(|command| command.path.join(" ")).collect();
+    assert_eq!(
+        names,
+        [
+            "dolt list",
+            "dolt sql",
+            "dolt status",
+            "tools greet",
+            "tools repo sync"
+        ]
+    );
+    let (read, shell, other, greet, sync) = (&list[0], &list[1], &list[2], &list[3], &list[4]);
+    assert_eq!((read.risk, &read.note), (CliRisk::Read, &None));
+    assert_eq!(shell.mode, CliMode::Terminal);
+    // Only the name is that of a known command.
+    assert_eq!(other.risk, CliRisk::Destructive);
+    assert_eq!(
+        (&*greet.title, &*greet.description),
+        ("Say hello", "Say hello")
+    );
+    assert_eq!(
+        (&*sync.title, &*sync.group),
+        ("tools repo sync", "Pack “tools”")
+    );
+
+    let mut request = setup.request(CliProgram::Gc, "tools greet", &["--loud"]);
+    request.city_path = Some(city.clone());
+    let preview = cli.preview(&programs, &request).await.unwrap();
+    assert_eq!(
+        preview.command,
+        format!("gc --city={city} tools greet --loud")
+    );
+    assert!(
+        preview.asks
+            && preview
+                .notes
+                .iter()
+                .any(|note| note.contains("script of the pack"))
+    );
+    let done = cli.run(&programs, &request, &preview.token).await.unwrap();
+    assert!(
+        done.output.contains("tools greet --loud"),
+        "{}",
+        done.output
+    );
+
+    request.command = vec!["dolt".into(), "list".into()];
+    let preview = cli.preview(&programs, &request).await.unwrap();
+    assert_eq!(preview.risk, CliRisk::Destructive);
+
+    for unknown in [
+        "tools",
+        "tools repo",
+        "tools gone",
+        "tools --help",
+        "rig nothing",
+    ] {
+        request.command = unknown.split(' ').map(str::to_owned).collect();
+        let reason = error(cli.preview(&programs, &request).await);
+        assert!(reason.contains("does not know"), "{unknown}: {reason}");
+    }
+    request.command = vec!["tools".into(), "greet".into()];
+    request.city_path = None;
+    assert!(cli.preview(&programs, &request).await.is_err());
+}
+
+#[tokio::test]
+async fn any_command_can_run_in_a_terminal_instead() {
+    let setup = Setup::new();
+    let (cli, programs) = (Cli::default(), setup.programs());
+    let mut request = setup.request(CliProgram::Openspec, "list", &[]);
+    request.terminal = true;
+    let preview = cli.preview(&programs, &request).await.unwrap();
+    assert_eq!(preview.mode, CliMode::Terminal);
+    let reason = error(cli.run(&programs, &request, &preview.token).await);
+    assert!(reason.contains("terminal"));
+}
+
+#[tokio::test]
+async fn a_pack_explains_its_own_command() {
+    let setup = Setup::new();
+    std::fs::write(&setup.program, WITH_PACKS).unwrap();
+    let programs = setup.programs();
+    let command = ["tools".to_owned(), "greet".to_owned()];
+    let city = setup.at("city");
+    let found = help(&programs, CliProgram::Gc, &command, Some(&city)).await;
+    assert_eq!(found.unwrap().help, "Says hello to everyone.\n\nMore.");
+    assert!(help(&programs, CliProgram::Gc, &command, None)
+        .await
+        .is_err());
 }

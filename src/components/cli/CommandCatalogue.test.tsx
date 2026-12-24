@@ -25,6 +25,7 @@ const shown = () => document.body.textContent ?? ''
 function setup(handlers: Parameters<typeof mockCommands>[0] = {}) {
   return mockCommands({
     list_cli_commands: () => ({ program: 'gc', version: '1.5.3', commands: COMMANDS }),
+    list_pack_commands: () => [command('dolt sync', { title: 'Push databases', group: 'Pack “dolt”', risk: 'destructive', passthrough: true, args: [{ name: 'arguments', required: false, many: true }] })],
     read_cli_help: () => ({ version: '1.5.3', help: '' }),
     preview_cli_command: () => preview,
     run_cli_command: () => ({ end: 'finished', exit_code: 0, output: '{"rigs":[]}', truncated: false }),
@@ -43,7 +44,7 @@ describe('the list of commands', () => {
   it('finds a command by its title, name and flags, and hides those of agents at first', async () => {
     setup()
     await open()
-    expect(shown()).toContain('3 commands')
+    expect(shown()).toContain('4 commands')
     expect(findButton(/Run a hook/)).toBeUndefined()
     await click(button('Show commands for agents'))
     expect(findButton(/Run a hook/)).toBeTruthy()
@@ -52,6 +53,32 @@ describe('the list of commands', () => {
     expect(findButton(/List rigs/)).toBeUndefined()
     await search('nothing like it')
     expect(shown()).toContain('No command matches')
+  })
+
+  it('lists what the packs of the city add', async () => {
+    const calls = setup()
+    await open()
+    expect(calls.find(call => call.command === 'list_pack_commands')?.args).toEqual({ cityPath: '/city' })
+    await click(button(/Push databases/))
+    await type(document.querySelector<HTMLTextAreaElement>('textarea')!, '--db\nmain')
+    await click(button('Review…'))
+    expect(calls.find(call => call.command === 'preview_cli_command')?.args).toMatchObject({ request: { command: ['dolt', 'sync'], args: [['--db', 'main']] } })
+  })
+
+  it('still works when the packs cannot be read', async () => {
+    setup({ list_pack_commands: () => { throw 'pack.toml is not valid' } })
+    await open()
+    expect(shown()).toContain('pack.toml is not valid')
+    expect(findButton(/List rigs/)).toBeTruthy()
+  })
+
+  it('opens any command in a terminal when that is asked for', async () => {
+    const calls = setup({ preview_cli_command: () => ({ ...preview, mode: 'terminal' }) })
+    await open()
+    await click(button(/List rigs/))
+    await click(button('Open in terminal…'))
+    expect(calls.find(call => call.command === 'preview_cli_command')?.args).toMatchObject({ request: { terminal: true } })
+    expect(document.querySelector('[role=dialog]')!.textContent).toContain('Open terminal')
   })
 
   it('runs a command that only reads without a question', async () => {

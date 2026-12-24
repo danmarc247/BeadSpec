@@ -3,6 +3,7 @@
 //! The window asks for a preview and gets a token for exactly these arguments. Only a request
 //! with that token runs, once.
 pub mod catalogue;
+pub mod packs;
 mod terminal;
 
 use crate::actions::{shown, Questions};
@@ -10,7 +11,7 @@ use crate::gascity::model::CityState;
 use crate::gascity::GasCity;
 use crate::tools::exec::{run_chosen, ChosenCommand, ExecEnd};
 use crate::tools::probe::{local_os, TargetEnvironment, ThisComputer};
-use catalogue::{Checked, CliMode, CliProgram, CliRequest, CliRisk, CliScope};
+use catalogue::{Checked, CliCommand, CliMode, CliProgram, CliRequest, CliRisk, CliScope};
 use serde::Serialize;
 use specta::Type;
 use std::collections::HashMap;
@@ -126,6 +127,17 @@ impl Programs<'_> {
         })
     }
 
+    async fn command(&self, request: &CliRequest) -> Result<CliCommand, String> {
+        if let Some(command) = request.known() {
+            return Ok(command.clone());
+        }
+        let found = match (request.program, &request.context, &request.city_path) {
+            (CliProgram::Gc, None, Some(city)) => packs::find(self, city, &request.command).await?,
+            _ => None,
+        };
+        found.ok_or_else(|| request.unknown())
+    }
+
     async fn prepare(&self, request: &CliRequest) -> Result<Prepared, String> {
         // Saved remote cities belong to the settings of gc on this computer.
         let address = match &request.context {
@@ -159,8 +171,13 @@ impl Programs<'_> {
                 }
             }
         }
-        let checked = request.check(city.as_deref())?;
-        if checked.command.scope == CliScope::Machine {
+        let command = self.command(request).await?;
+        let mut checked = request.check(&command, city.as_deref())?;
+        // With arguments, a script of a pack can do something else.
+        if request.known().is_none() && request.args.iter().any(|values| !values.is_empty()) {
+            checked.risk = CliRisk::Destructive;
+        }
+        if command.scope == CliScope::Machine {
             is_quiet = true;
             notes.clear();
         }
@@ -168,8 +185,8 @@ impl Programs<'_> {
         if matches!(target, TargetEnvironment::Local) && !Path::new(&folder).is_dir() {
             return Err(format!("{folder} is not a folder on this computer"));
         }
-        notes.extend(checked.command.note.clone());
-        for name in &checked.command.secret_flags {
+        notes.extend(command.note.clone());
+        for name in &command.secret_flags {
             notes.push(format!("--{name} takes a secret, so it is not offered here. Other programs on the computer can read the arguments of a command. Enter it in a terminal."));
         }
         let program = self.program(request.program, &target).await?;
@@ -374,7 +391,7 @@ fn find_program(name: &str) -> Option<PathBuf> {
         .find(|path| crate::agent_env::find::is_program(path))
 }
 
-/// The help of the installed program. A version other than that of the list can differ.
+/// The help of the installed program, or what a pack says about its command. A version other than that of the list can differ.
 pub async fn help(
     programs: &Programs<'_>,
     program: CliProgram,
@@ -382,7 +399,12 @@ pub async fn help(
     address: Option<&str>,
 ) -> Result<CliHelp, String> {
     let known = &catalogue::catalogue(program).commands;
-    if !command.is_empty() && !known.iter().any(|known| known.path == command) {
+    let is_known = command.is_empty() || known.iter().any(|known| known.path == command);
+    let of_pack = match (program, address) {
+        (CliProgram::Gc, Some(city)) if !is_known => packs::find(programs, city, command).await?,
+        _ => None,
+    };
+    if !is_known && of_pack.is_none() {
         return Err("BeadSpec+ does not know this command".into());
     }
     let target = TargetEnvironment::resolve(address)?;
@@ -409,6 +431,8 @@ pub async fn help(
     let version = ask(vec![version.into()]).await?;
     let help = if command.is_empty() {
         String::new()
+    } else if let Some(command) = of_pack {
+        command.description
     } else {
         // `gc bd --help` is passed on to bd.
         let mut args = command.to_vec();

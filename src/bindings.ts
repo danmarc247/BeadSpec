@@ -151,6 +151,8 @@ export const commands = {
 	runChatAction: (cityPath: string, action: ChatAction, confirmedCommand: string, options?: InvokeOptions) => typedError<ChatResult, string>(__TAURI_INVOKE("run_chat_action", { cityPath, action, confirmedCommand }, options)),
 	/** Every command with its arguments, flags and risk. Starts no program. */
 	listCliCommands: (program: CliProgram, options?: InvokeOptions) => __TAURI_INVOKE<CliCatalogue>("list_cli_commands", { program }, options),
+	/** Commands that the packs of a city add to `gc`. Asks the `gc` of the city for its help. */
+	listPackCommands: (cityPath: string, options?: InvokeOptions) => typedError<CliCommand[], string>(__TAURI_INVOKE("list_pack_commands", { cityPath }, options)),
 	/** The exact command and where it would run. Nothing runs yet. */
 	previewCliCommand: (request: CliRequest_Deserialize, options?: InvokeOptions) => typedError<CliPreview, string>(__TAURI_INVOKE("preview_cli_command", { request }, options)),
 	/** Runs a command that was previewed with the same values. */
@@ -1945,6 +1947,8 @@ export type CliRequest_Deserialize = {
 	/**  A saved remote city of `gc`, instead of a city folder. */
 	context?: string | null,
 	rig?: string | null,
+	/**  Opens a terminal, also for a command that does not need one. */
+	terminal?: boolean,
 };
 
 export type CliRequest = {
@@ -1959,6 +1963,8 @@ export type CliRequest = {
 	/**  A saved remote city of `gc`, instead of a city folder. */
 	context: string | null,
 	rig: string | null,
+	/**  Opens a terminal, also for a command that does not need one. */
+	terminal: boolean,
 };
 
 /**  In the order of how careful one has to be. */

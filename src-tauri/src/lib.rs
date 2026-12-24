@@ -180,6 +180,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::chat::preview_chat_action,
         commands::chat::run_chat_action,
         commands::cli::list_cli_commands,
+        commands::cli::list_pack_commands,
         commands::cli::preview_cli_command,
         commands::cli::run_cli_command,
         commands::cli::open_cli_in_terminal,

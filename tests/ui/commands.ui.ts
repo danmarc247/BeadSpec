@@ -23,3 +23,13 @@ for (const [name, viewport] of Object.entries({ 'a computer': { width: 1280, hei
     expect(await pastTheEdge(page)).toBe(0)
   })
 }
+
+test('commands of the packs are in the list of their city', async ({ page, openDemo }) => {
+  await openDemo()
+  await openView(page, 'Gas City')
+  await openTab(page, 'All commands')
+  await page.getByText('Pack “dolt”').click()
+  await page.getByRole('button', { name: /gc dolt sync/ }).click()
+  await page.getByRole('button', { name: 'Review…' }).click()
+  await expect(page.getByRole('dialog')).toContainText('This runs a script of the pack')
+})

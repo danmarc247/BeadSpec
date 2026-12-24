@@ -17,7 +17,7 @@ describe('the form of a command', () => {
     expect(toRequest('gc', command, draft, place)).toEqual({
       program: 'gc', command: ['mail', 'send'], args: [['mayor'], ['a', 'b']],
       flags: [{ name: 'all', values: [] }, { name: 'message', values: ['one\ntwo'] }, { name: 'include', values: ['x', 'y'] }],
-      project_path: '/p', city_path: '/c', context: null, rig: null,
+      project_path: '/p', city_path: '/c', context: null, rig: null, terminal: false,
     })
   })
   it('leaves out what is empty and can switch a flag off', () => {

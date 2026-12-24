@@ -106,7 +106,7 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       id: 'gas-city.commands',
       kind: 'task',
       title: 'Run any command of Gas City',
-      text: 'All commands lists everything that gc can do, with a form for each command. Search for a word, choose a command and fill in what it needs. A command that only reads runs at once. For every other one you first see the exact command and what it can change. Commands that ask questions open in your terminal.',
+      text: 'All commands lists everything that gc can do, with a form for each command. Search for a word, choose a command and fill in what it needs. A command that only reads runs at once. For every other one you first see the exact command and what it can change. Commands that ask questions open in your terminal, and any other command can be opened there too. Packs can add commands of their own, such as gc dolt sync. They are read from your city.',
       keywords: ['terminal', 'cli', 'flag', 'option', 'command line'],
       related: ['gas-city.health', 'gas-city.contexts'],
     },
