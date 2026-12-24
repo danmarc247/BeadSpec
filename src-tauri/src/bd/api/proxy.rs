@@ -76,7 +76,9 @@ pub(super) async fn end_after(beads_dir: &Path, before: Option<i64>) {
 async fn is_served(beads_dir: &Path) -> bool {
     let beads_dir = canonical(beads_dir);
     tokio::task::spawn_blocking(move || {
-        let mut system = System::new();
+        let Ok(mut system) = System::new() else {
+            return true;
+        };
         system.refresh_processes_specifics(
             ProcessesToUpdate::All,
             true,

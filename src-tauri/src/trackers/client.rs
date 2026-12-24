@@ -1,6 +1,7 @@
 //! Requests that only read, to one host, with limits on time and size.
 use super::connection::Place;
 use super::{Token, TrackerError, TrackerErrorKind, TrackerKind};
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use reqwest::header::{HeaderMap, HeaderValue};
 use reqwest::{Response, StatusCode, Url};
 use serde_json::Value;
@@ -369,29 +370,11 @@ fn authorization(place: &Place, token: &Token) -> (&'static str, String) {
         (TrackerKind::Linear, _) => ("authorization", token.to_owned()),
         (TrackerKind::Jira, Some(account)) => (
             "authorization",
-            format!("Basic {}", base64(format!("{account}:{token}").as_bytes())),
+            format!("Basic {}", STANDARD.encode(format!("{account}:{token}"))),
         ),
         (TrackerKind::Gitlab, _) => ("private-token", token.to_owned()),
         _ => ("authorization", format!("Bearer {token}")),
     }
-}
-
-fn base64(bytes: &[u8]) -> String {
-    const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut text = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    for group in bytes.chunks(3) {
-        let bits = group.iter().enumerate().fold(0u32, |bits, (i, byte)| {
-            bits | u32::from(*byte) << (16 - 8 * i)
-        });
-        for i in 0..4 {
-            if i <= group.len() {
-                text.push(char::from(LETTERS[(bits >> (18 - 6 * i) & 63) as usize]));
-            } else {
-                text.push('=');
-            }
-        }
-    }
-    text
 }
 
 fn number(headers: &HeaderMap, name: &str) -> Option<u64> {
@@ -434,18 +417,4 @@ fn pause(headers: &HeaderMap) -> Option<Duration> {
         // Linear counts in milliseconds.
         .or_else(|| number(headers, "x-ratelimit-requests-reset").map(|time| time / 1000))?;
     Some(Duration::from_secs(reset.saturating_sub(now).max(1)))
-}
-
-#[cfg(test)]
-#[test]
-fn encodes_base64() {
-    for (text, encoded) in [
-        ("", ""),
-        ("f", "Zg=="),
-        ("fo", "Zm8="),
-        ("foo", "Zm9v"),
-        ("a:b?~\u{ff}", "YTpiP37Dvw=="),
-    ] {
-        assert_eq!(base64(text.as_bytes()), encoded);
-    }
 }

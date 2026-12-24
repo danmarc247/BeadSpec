@@ -695,7 +695,9 @@ fn shim_target(folder: &Path, file: &Path) -> Option<PathBuf> {
 /// The program and first argument of everything that runs here.
 fn local_processes() -> Vec<String> {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
-    let mut system = System::new();
+    let Ok(mut system) = System::new() else {
+        return Vec::new();
+    };
     let details = ProcessRefreshKind::nothing()
         .with_cmd(UpdateKind::Always)
         .with_exe(UpdateKind::Always);

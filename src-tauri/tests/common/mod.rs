@@ -104,7 +104,7 @@ impl Project {
         let record = std::fs::read(self.dir.path().join(".beads/dolt/proxy.pid")).ok()?;
         let record: Value = serde_json::from_slice(&record).ok()?;
         let pid = sysinfo::Pid::from_u32(record["pid"].as_u64()? as u32);
-        let mut system = sysinfo::System::new();
+        let mut system = sysinfo::System::new().ok()?;
         system.refresh_processes_specifics(
             sysinfo::ProcessesToUpdate::Some(&[pid]),
             true,

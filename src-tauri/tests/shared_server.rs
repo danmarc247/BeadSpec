@@ -11,7 +11,7 @@ fn proxy(project: &Project) -> sysinfo::Pid {
 }
 
 fn runs(pid: sysinfo::Pid) -> bool {
-    let mut system = sysinfo::System::new();
+    let mut system = sysinfo::System::new().unwrap();
     system.refresh_processes(sysinfo::ProcessesToUpdate::Some(&[pid]), true);
     system
         .process(pid)

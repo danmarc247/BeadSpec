@@ -48,9 +48,9 @@ tauri-specta = { version = "=2.0.0-rc.25", features = ["derive", "typescript"] }
 # Structured error handling
 thiserror = "2"
 # OpenSpec filesystem change detection
-notify = "8"
+notify = "9"
 # Finds the Dolt proxy that `bd` started
-sysinfo = "0.39"
+sysinfo = "0.40"
 # Gas City settings (city.toml, site.toml, cities.toml)
 toml = "1"
 # Real paths without the \\?\ prefix that Windows adds
@@ -67,14 +67,14 @@ rmcp = { version = "3.17", default-features = false, features = ["server", "tran
 # Changes one entry in the configuration files of coding agents and keeps comments
 jsonc-parser = { version = "0.34.2", features = ["cst", "serde_json"] }
 toml_edit = "0.25"
-# Configuration files that come from WSL or an SSH host
-base64 = "0.22"
+# Configuration files that come from WSL or an SSH host, and the sign-in for Jira
+base64 = "0.23"
 
 [target.'cfg(windows)'.dependencies]
 # The follow channel: a named pipe with a random name that only its owner can open.
 # Job objects end `bd serve` together with the program that started it.
 uuid = { version = "1", features = ["v4"] }
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_JobObjects", "Win32_System_Threading"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [target.'cfg(unix)'.dependencies]
 # Ends a timed-out tool together with the workers it started
