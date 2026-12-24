@@ -194,6 +194,10 @@ To take only some, add a filter: `bun run screenshots -g "task-list|settings"`. 
 
 `bun run screenshots:tour` takes a larger set for reviewing the app as a whole: every view with an entry opened, and every dialog, in the OLED black theme at 1280 x 800. Set `SCREENSHOT_THEME` to `dark`, `light` or `cream` for another theme. It writes numbered PNG files to `build/tour/`, or to `SCREENSHOT_DIR`. Pictures of a feature that this version does not have are skipped with a message. The list is in `tests/ui/tour.screenshots.ts`; add an entry when you add a view or a dialog. The [accessibility check](#accessibility-check) uses the same list.
 
+## Edges and sizes
+
+`bunx playwright test --config playwright.measure.config.ts` opens every view at 1280 and 720 pixels. It writes the left edges of header, toolbar and content, the heights of the controls and the gaps between them to `build/alignment/`, with a picture of each view. It reports and does not fail. Use it before and after a view is moved to the tokens of the [design system](./design-system.md). `SCREENSHOT_THEME` and `MEASURE_DIR` set the theme and the folder.
+
 ## Test data and integration tests
 
 The browser demo, docs screenshots, disposable test projects, and backend integration tests all share one fictional sample project in `test-data/harbor/` (see `test-data/harbor/README.md`). All scripts run on Node only so they work on Linux, macOS, and Windows.
