@@ -13,13 +13,18 @@ impl BeadsDataSource {
         let plan = plan.to_string();
         let output = if self.inner.target.is_linux_remote() {
             let _turn = self.turn(&["create"]).await?;
+            let own = self.inner.store.own_writes.begin(&["create"]);
             let command = remote_command(self.actor(), &plan, self.is_attached());
             let command: Vec<&str> = command.iter().map(String::as_str).collect();
-            match &self.inner.target {
+            let output = match &self.inner.target {
                 WorkspaceTarget::Ssh(remote) => remote.text_of_script(&command, LONG).await?,
                 WorkspaceTarget::Wsl(wsl) => wsl.text_within(&command, &[], LONG).await?,
                 WorkspaceTarget::Local => unreachable!("not a remote project"),
+            };
+            if let Some(own) = own {
+                own.done(&output);
             }
+            output
         } else {
             // bd reads a plan only from a file.
             let file = tempfile::Builder::new()

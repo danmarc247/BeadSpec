@@ -172,6 +172,16 @@ export const commands = {
 	answerQuestion: (projectPath: string, issueId: string, text: string, then: AnswerThen, commentAdded: boolean, options?: InvokeOptions) => typedError<AnswerOutcome, string>(__TAURI_INVOKE("answer_question", { projectPath, issueId, text, then, commentAdded }, options)),
 	closeQuestion: (projectPath: string, issueId: string, options?: InvokeOptions) => typedError<AnswerOutcome, string>(__TAURI_INVOKE("close_question", { projectPath, issueId }, options)),
 	sendComment: (projectPath: string, issueId: string, text: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("send_comment", { projectPath, issueId, text }, options)),
+	getUnseenIssues: (projectPath: string, options?: InvokeOptions) => typedError<UnseenIssues, string>(__TAURI_INVOKE("get_unseen_issues", { projectPath }, options)),
+	getUnseenPlans: (projectPath: string, options?: InvokeOptions) => typedError<UnseenPlan[], string>(__TAURI_INVOKE("get_unseen_plans", { projectPath }, options)),
+	/** The user looked at these issues and plans. */
+	markSeen: (projectPath: string, issues: string[], plans: string[], options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("mark_seen", { projectPath, issues, plans }, options)),
+	/** `plans` is false while OpenSpec is switched off: they were not on screen then. */
+	markAllSeen: (projectPath: string, plans: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("mark_all_seen", { projectPath, plans }, options)),
+	/** Takes the last `mark_all_seen` back. False when the app was started again since then. */
+	undoMarkAllSeen: (projectPath: string, options?: InvokeOptions) => typedError<boolean, string>(__TAURI_INVOKE("undo_mark_all_seen", { projectPath }, options)),
+	/** The user is there. True when a new visit begins with this. */
+	noteVisit: (projectPath: string, options?: InvokeOptions) => typedError<boolean, string>(__TAURI_INVOKE("note_visit", { projectPath }, options)),
 	/** List all OpenSpec changes (active and archived) for the given project. */
 	listChanges: (projectPath: string, options?: InvokeOptions) => typedError<ChangeInfo[], string>(__TAURI_INVOKE("list_changes", { projectPath }, options)),
 	/**
@@ -3012,6 +3022,15 @@ export type Shown = {
 	updated_at: string | null,
 };
 
+/**  What happened between the last visit and now. Counts the same items as the Progress view. */
+export type SinceVisit = {
+	/**  When the user was last here, in milliseconds. */
+	since_ms: number | null,
+	finished: VisitGroup,
+	started: VisitGroup,
+	added: VisitGroup,
+};
+
 /**  What happened between two of the boundaries that the frontend sent. */
 export type SlotCount = {
 	slot: number,
@@ -3714,6 +3733,50 @@ export type UndoOutcome = { kind: "undone"; now: IssueState } |
 /**  The issue is not as the change left it. Nothing was written. */
 { kind: "changed_since"; now: IssueState | null } | { kind: "failed"; error: string };
 
+/**  What is new about an issue. */
+export type UnseenIssue_Deserialize = {
+	id: string,
+	/**  The user has never looked at it. Then nothing else is set. */
+	is_new: boolean,
+	/**  The status it had before, if that changed. */
+	status_before?: string | null,
+	text: boolean,
+	comments: number,
+};
+
+/**  What is new about an issue. */
+export type UnseenIssue = {
+	id: string,
+	/**  The user has never looked at it. Then nothing else is set. */
+	is_new: boolean,
+	/**  The status it had before, if that changed. */
+	status_before: string | null,
+	text: boolean,
+	comments: number,
+};
+
+export type UnseenIssues_Deserialize = {
+	issues: UnseenIssue_Deserialize[],
+	/**  `None` during the first visit. */
+	visit?: SinceVisit | null,
+};
+
+export type UnseenIssues = {
+	issues: UnseenIssue[],
+	/**  `None` during the first visit. */
+	visit: SinceVisit | null,
+};
+
+/**  What is new about a plan. */
+export type UnseenPlan = {
+	slug: string,
+	is_new: boolean,
+	closed: boolean,
+	text: boolean,
+	/**  More tasks are ticked. Zero for a plan whose tasks are issues, which have marks of their own. */
+	tasks_done: number,
+};
+
 export type UpdateWarning = {
 	kind: UpdateWarningKind,
 	text: string,
@@ -3800,6 +3863,11 @@ export type ValidationReport = {
 export type ValidationResult = {
 	valid: boolean,
 	errors: string[],
+};
+
+export type VisitGroup = {
+	total: number,
+	items: ItemRef[],
 };
 
 export type WaitingItem_Deserialize = {

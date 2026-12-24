@@ -153,6 +153,7 @@ impl State {
 #[derive(Default)]
 pub(super) struct SnapshotStore {
     state: std::sync::Mutex<State>,
+    pub own_writes: OwnWrites,
     /// Held during a refresh, so there is never more than one.
     refreshing: Mutex<()>,
 }

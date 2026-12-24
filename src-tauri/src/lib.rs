@@ -18,6 +18,7 @@ mod process;
 pub mod progress;
 mod quick_capture;
 pub mod ruflo;
+pub mod seen;
 pub mod settings;
 mod ssh;
 #[cfg(all(test, unix))]
@@ -174,6 +175,12 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::needs_you::answer_question,
         commands::needs_you::close_question,
         commands::needs_you::send_comment,
+        commands::seen::get_unseen_issues,
+        commands::seen::get_unseen_plans,
+        commands::seen::mark_seen,
+        commands::seen::mark_all_seen,
+        commands::seen::undo_mark_all_seen,
+        commands::seen::note_visit,
         commands::openspec::list_changes,
         commands::openspec::list_change_summaries,
         commands::openspec::read_change_artifact,
@@ -245,10 +252,12 @@ pub fn run() {
         .manage(trackers::TrackerCredentials::default())
         .manage(follow::window::Follow::default())
         .manage(commands::needs_you::ReplyCache::default())
+        .manage(Arc::new(seen::plans::TextCache::default()))
         .setup(move |app| {
             builder.mount_events(app)?;
             let data_dir = app.path().app_data_dir().ok();
             app.manage(needs_you::reminders::Reminders::new(data_dir.as_deref()));
+            app.manage(seen::Seen::new(data_dir.as_deref()));
             app.manage(tools::latest::VersionBook::new(
                 data_dir,
                 tools::latest::Endpoints::default(),

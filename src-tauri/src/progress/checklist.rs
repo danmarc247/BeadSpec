@@ -7,7 +7,7 @@
 use crate::commands::openspec::ChangeProgress;
 
 /// `Some(done)` for a line that OpenSpec counts as a step.
-fn step(line: &str) -> Option<bool> {
+pub fn step(line: &str) -> Option<bool> {
     let line = line.trim_start();
     let after_marker = line.strip_prefix(['-', '*', '+']).or_else(|| {
         let digits = line.bytes().take_while(u8::is_ascii_digit).count();

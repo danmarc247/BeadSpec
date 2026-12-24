@@ -10,6 +10,7 @@ mod proxy;
 #[path = "api/store.rs"]
 mod store;
 
+use super::own_writes::OwnWrites;
 use super::runner::{apply_no_window, find_bd};
 use crate::ssh::SshWorkspace;
 use crate::wsl::{normalize_linux_path, WslWorkspace};
@@ -459,6 +460,10 @@ impl BeadsDataSource {
     pub fn workspace(&self) -> &str {
         &self.inner.workspace
     }
+    /// What the app changed itself, for all worktrees of the workspace.
+    pub fn own_writes(&self) -> &OwnWrites {
+        &self.inner.store.own_writes
+    }
     pub(crate) fn beads_dir(&self) -> &Path {
         &self.inner.beads_dir
     }
@@ -507,9 +512,10 @@ impl BeadsDataSource {
     }
     async fn run_cli_within(&self, args: &[&str], timeout: Duration) -> Result<String, String> {
         let _turn = self.turn(args).await?;
+        let own = self.inner.store.own_writes.begin(args);
         let mut actor_args = vec!["--actor", self.actor()];
         actor_args.extend_from_slice(args);
-        run_bd(
+        let output = run_bd(
             &self.inner.target,
             &self.inner.binary,
             &self.project_path,
@@ -517,7 +523,11 @@ impl BeadsDataSource {
             self.is_attached(),
             timeout,
         )
-        .await
+        .await?;
+        if let Some(own) = own {
+            own.done(&output);
+        }
+        Ok(output)
     }
     fn is_attached(&self) -> bool {
         field(&self.inner.context, "backend") == "http"
@@ -907,6 +917,7 @@ impl BeadsDataSource {
             }
         }
         let _write = self.inner.store.writing(Effect::Journaled);
+        let own = self.inner.store.own_writes.begin(args);
         // No retry/fallback past this dispatch boundary: a lost response may have committed.
         let response = self.request(method, path, &[], Some(&body)).await?;
         let status = response.status();
@@ -937,7 +948,14 @@ impl BeadsDataSource {
                     "Beads created an issue but returned no ID; refresh before retrying".into(),
                 );
             }
-            return Ok(format!("Created issue: {id}"));
+            let created = format!("Created issue: {id}");
+            if let Some(own) = own {
+                own.done(&created);
+            }
+            return Ok(created);
+        }
+        if let Some(own) = own {
+            own.done("");
         }
         Ok(value.to_string())
     }

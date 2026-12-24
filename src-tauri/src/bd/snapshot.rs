@@ -58,6 +58,23 @@ pub struct IssueRow {
     text_hash: u64,
     /// Unknown after a journaled comment: the journal carries the comment, not the count.
     comments: Option<i64>,
+    /// The last known count, and the IDs of the comments that the journal brought since then.
+    comments_before: i64,
+    new_comments: Vec<String>,
+    /// Of the title and the texts, the same whichever way the issue was read and after a restart.
+    text_mark: u64,
+}
+
+/// FNV-1a. The hasher of the standard library can change with a new Rust version.
+pub fn stable_hash<'a>(parts: impl IntoIterator<Item = &'a str>) -> u64 {
+    const START: u64 = 0xcbf2_9ce4_8422_2325;
+    let step = |hash: u64, byte: u8| (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+    parts
+        .into_iter()
+        // 0xff is in no UTF-8 text, so it separates the parts.
+        .fold(START, |hash, part| {
+            step(part.bytes().fold(hash, step), 0xff)
+        })
 }
 
 fn parse_paused_note(notes: &str) -> Option<String> {
@@ -186,6 +203,18 @@ impl IssueRow {
             committed: value["ephemeral"] != true && value["no_history"] != true,
             text_hash: hasher.finish(),
             comments: value["comment_count"].as_i64(),
+            comments_before: value["comment_count"].as_i64().unwrap_or(0),
+            new_comments: Vec::new(),
+            text_mark: stable_hash(
+                [
+                    "title",
+                    "description",
+                    "design",
+                    "acceptance_criteria",
+                    "notes",
+                ]
+                .map(|key| value[key].as_str().unwrap_or("")),
+            ),
         }
     }
 
@@ -215,6 +244,14 @@ impl IssueRow {
     /// `None` when a comment came in without a new count.
     pub fn comment_count(&self) -> Option<i64> {
         self.comments
+    }
+    /// The number of comments, counted from the journal while bd has not been asked again.
+    pub fn comments_so_far(&self) -> i64 {
+        self.comments
+            .unwrap_or(self.comments_before + self.new_comments.len() as i64)
+    }
+    pub fn text_mark(&self) -> u64 {
+        self.text_mark
     }
     pub fn is_deleted(&self) -> bool {
         self.task.status == "deleted"
@@ -438,7 +475,7 @@ impl IssueSnapshot {
 
     /// The snapshot after `records`, or `None` when they cannot be applied reliably and
     /// everything has to be read again. Applying a record twice changes nothing.
-    pub(super) fn with_records(&self, records: &[JournalRecord]) -> Option<Self> {
+    pub(crate) fn with_records(&self, records: &[JournalRecord]) -> Option<Self> {
         let mut changed: HashMap<&str, Option<IssueRow>> = HashMap::new();
         for record in records {
             let id = record.issue_id.as_str();
@@ -465,9 +502,22 @@ impl IssueSnapshot {
                 .parent
                 .or_else(|| before.and_then(|row| row.parent.clone()));
             row.comments = before.map_or(Some(0), |row| row.comments);
+            if let Some(before) = before {
+                row.comments_before = before.comments_before;
+                row.new_comments.clone_from(&before.new_comments);
+            }
             match record.op.as_str() {
                 "create" | "update" | "close" => {}
-                "comment" => row.comments = None,
+                "comment" => {
+                    row.comments = None;
+                    let id = record
+                        .comment
+                        .as_ref()
+                        .map_or("", |c| c["id"].as_str().unwrap_or(""));
+                    if !row.new_comments.iter().any(|known| known == id) {
+                        row.new_comments.push(id.to_owned());
+                    }
+                }
                 "dep_add" | "dep_remove" => {
                     let dep = record.dep.as_ref()?;
                     let target = dep["target"]
