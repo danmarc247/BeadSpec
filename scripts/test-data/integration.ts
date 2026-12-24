@@ -74,6 +74,16 @@ await runCli(async () => {
     }
   }
 
+  if (desktop) await runAll('that open windows', 'embedded', desktopTests, ({ env }) => {
+    // Windows checks that redirected known folders exist before giving their paths to Tauri.
+    if (process.platform === 'win32') {
+      mkdirSync(env.APPDATA!, { recursive: true })
+      mkdirSync(env.LOCALAPPDATA!, { recursive: true })
+    }
+    return {}
+  }, desktop)
+  else console.log(`\nSkipped the tests that open windows (${DESKTOP_TESTS.join(', ')}): they need Linux with xvfb-run and dbus-run-session.`)
+
   for (const backend of BACKENDS) {
     await runAll(`with the ${backend} backend`, backend, programs.slice(0, PROJECT_TESTS.length), ({ project }) => ({
       BEADSPEC_TEST_PROJECT: project, BEADSPEC_TEST_BACKEND: backend,
@@ -85,7 +95,5 @@ await runCli(async () => {
     mkdirSync(temporary, { recursive: true })
     return { BEADSPEC_TEST_BD: requireProgram('bd', 'https://github.com/gastownhall/beads'), TMPDIR: temporary, TEMP: temporary, TMP: temporary }
   })
-  if (desktop) await runAll('that open windows', 'embedded', desktopTests, () => ({}), desktop)
-  else console.log(`\nSkipped the tests that open windows (${DESKTOP_TESTS.join(', ')}): they need Linux with xvfb-run and dbus-run-session.`)
   if (failed.length > 0) throw new UserError(`Integration tests failed: ${failed.join(', ')}`)
 })
