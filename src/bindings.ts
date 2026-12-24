@@ -250,10 +250,9 @@ export const commands = {
 	/**  Return the current quick-capture shortcut and whether it's available. */
 	getShortcutStatus: () => __TAURI_INVOKE<ShortcutStatus>("get_shortcut_status"),
 	/**
-	 *  Section 6.1: Unregister the old quick-capture shortcut and register a new one.
+	 *  Open Quick Capture with `shortcut` from now on.
 	 * 
-	 *  Returns `Err` if the new shortcut string is invalid or conflicts with another app.
-	 *  On success, updates `AppState` with the new shortcut string.
+	 *  Returns `Err` if it is invalid or taken by another program. The old one then still works.
 	 */
 	registerQuickCaptureShortcut: (shortcut: string) => typedError<null, string>(__TAURI_INVOKE("register_quick_capture_shortcut", { shortcut })),
 	/**

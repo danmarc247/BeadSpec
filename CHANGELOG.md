@@ -5,6 +5,10 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 ## [Unreleased]
 
 ## [0.4.0] - 2026-12-24
+### Fixed
+- **Quick Capture shortcut:** the old shortcut keeps working when the new one is invalid or used by another program
+
+## [0.4.0] - 2026-12-23
 
 ### Added
 - **Needs you:** a list of questions, decisions, stuck or failed work, Gas City mail, and finished work whose issue is still open. Entries can be answered, handed back or put off there

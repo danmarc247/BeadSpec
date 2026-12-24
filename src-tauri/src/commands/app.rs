@@ -1,6 +1,4 @@
-use std::sync::Arc;
-use tauri::Manager;
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use std::sync::{Arc, Mutex};
 
 // ── Binary path validation ────────────────────────────────────────────────────
 
@@ -40,58 +38,41 @@ pub async fn validate_binary_path(path: String) -> Result<(), String> {
     validate_binary_path_impl(&path)
 }
 
+fn shortcut_status(state: &Mutex<crate::AppState>) -> crate::ShortcutStatus {
+    let state = state.lock().unwrap();
+    crate::ShortcutStatus {
+        shortcut: state.quick_capture_shortcut.clone(),
+        available: state.quick_capture_shortcut_available,
+    }
+}
+
 /// Return the current quick-capture shortcut and whether it's available.
 #[tauri::command]
 #[specta::specta]
 pub fn get_shortcut_status(
-    state: tauri::State<'_, Arc<std::sync::Mutex<crate::AppState>>>,
+    state: tauri::State<'_, Arc<Mutex<crate::AppState>>>,
 ) -> crate::ShortcutStatus {
-    let s = state.lock().unwrap();
-    crate::ShortcutStatus {
-        shortcut: s.quick_capture_shortcut.clone(),
-        available: s.quick_capture_shortcut_available,
-    }
+    shortcut_status(&state)
 }
 
-/// Section 6.1: Unregister the old quick-capture shortcut and register a new one.
+/// Open Quick Capture with `shortcut` from now on.
 ///
-/// Returns `Err` if the new shortcut string is invalid or conflicts with another app.
-/// On success, updates `AppState` with the new shortcut string.
+/// Returns `Err` if it is invalid or taken by another program. The old one then still works.
 #[tauri::command]
 #[specta::specta]
 pub async fn register_quick_capture_shortcut(
     app: tauri::AppHandle,
     shortcut: String,
-    app_state: tauri::State<'_, Arc<std::sync::Mutex<crate::AppState>>>,
+    app_state: tauri::State<'_, Arc<Mutex<crate::AppState>>>,
 ) -> Result<(), String> {
-    // Unregister the previous shortcut
-    let old = {
-        let s = app_state.lock().map_err(|e| e.to_string())?;
-        s.quick_capture_shortcut.clone()
-    };
-    app.global_shortcut().unregister(old.as_str()).ok();
-
-    // Register the new shortcut
-    app.global_shortcut()
-        .on_shortcut(shortcut.as_str(), move |app_handle, _shortcut, event| {
-            if event.state() == ShortcutState::Pressed {
-                if let Some(window) = app_handle.get_webview_window("quick-capture") {
-                    let visible = window.is_visible().unwrap_or(false);
-                    if visible {
-                        window.hide().ok();
-                    } else {
-                        window.show().ok();
-                        window.set_focus().ok();
-                    }
-                }
-            }
-        })
-        .map_err(|e| format!("Shortcut registration failed: {e}"))?;
-
-    // Persist to AppState
-    let mut s = app_state.lock().map_err(|e| e.to_string())?;
-    s.quick_capture_shortcut = shortcut;
-    s.quick_capture_shortcut_available = true;
+    // One at a time: pressing Enter and leaving the field ask for the same change twice. The
+    // state is not locked meanwhile, because registering waits for the main thread.
+    static CHANGE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _change = CHANGE.lock().await;
+    crate::quick_capture::replace(&app, &shortcut_status(&app_state), &shortcut)?;
+    let mut state = app_state.lock().unwrap();
+    state.quick_capture_shortcut = shortcut;
+    state.quick_capture_shortcut_available = true;
     Ok(())
 }
 

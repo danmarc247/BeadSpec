@@ -10,8 +10,8 @@ export function QuickCapturePage() {
   const [error, setError] = useState<string | null>(null)
 
   const save = useCallback(async () => {
-    if (shortcut === settings.quickCaptureShortcut) return
     setError(null)
+    if (shortcut === settings.quickCaptureShortcut) return
     try {
       await unwrap(commands.registerQuickCaptureShortcut(shortcut))
       updateSettings({ quickCaptureShortcut: shortcut })

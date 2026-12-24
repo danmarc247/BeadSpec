@@ -16,6 +16,7 @@ pub mod openspec_tasks;
 pub mod paths;
 mod process;
 pub mod progress;
+mod quick_capture;
 pub mod ruflo;
 pub mod settings;
 mod ssh;
@@ -302,40 +303,12 @@ pub fn run() {
             // If registration fails (e.g. conflict with another app), log a warning
             // and set available=false — the app continues to work without the shortcut.
             if desktop_hooks {
-                use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
-
-                let shortcut_str = {
-                    let s = app_state.lock().unwrap();
-                    s.quick_capture_shortcut.clone()
-                };
-
-                let state_clone = app_state.clone();
-                match app.handle().global_shortcut().on_shortcut(
-                    shortcut_str.as_str(),
-                    move |app_handle, _shortcut, event| {
-                        if event.state() == ShortcutState::Pressed {
-                            if let Some(window) = app_handle.get_webview_window("quick-capture") {
-                                let visible = window.is_visible().unwrap_or(false);
-                                if visible {
-                                    window.hide().ok();
-                                } else {
-                                    window.show().ok();
-                                    window.set_focus().ok();
-                                }
-                            }
-                        }
-                    },
-                ) {
-                    Ok(_) => {
-                        let mut s = state_clone.lock().unwrap();
-                        s.quick_capture_shortcut_available = true;
-                    }
-                    Err(e) => {
-                        let mut s = state_clone.lock().unwrap();
-                        s.quick_capture_shortcut_available = false;
-                        eprintln!("[warn] quick-capture global shortcut conflict: {e}");
-                    }
+                let shortcut = app_state.lock().unwrap().quick_capture_shortcut.clone();
+                let registered = quick_capture::GlobalKeys::register(app.handle(), &shortcut);
+                if let Err(error) = &registered {
+                    eprintln!("[warn] quick-capture global shortcut conflict: {error}");
                 }
+                app_state.lock().unwrap().quick_capture_shortcut_available = registered.is_ok();
             }
 
             Ok(())
