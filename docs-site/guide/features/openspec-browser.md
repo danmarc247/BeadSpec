@@ -34,8 +34,11 @@ For an existing local project, choose **OpenSpec tools → Manage OpenSpec**. Ev
 - **Link a local preset** reads `openspec-presets/presets/NAME.yaml` in your project and shows it for review. Only link a trusted preset. Its instructions can include automatic actions, and later edits take effect immediately. See [OpenSpec presets](https://openspec.dev/docs/presets).
 - **Register this project as a store** gives this planning folder a local ID. OpenSpec may create `.openspec-store/store.yaml`. **Forget a store** removes its registration and leaves files in place. Projects that depend on the store may need to register it again.
 - **Create a workset** saves this project and up to 32 other registered store folders as a personal working view on this computer. The current folder comes first. **Forget a workset** removes the saved view and leaves all its member folders in place.
+- **Export a VS Code workspace** previews the folders in the current OpenSpec context. Enter a name such as `fleet` to create `fleet.code-workspace` in the project folder. Choose a different name if that file exists.
 - Use lowercase names starting with a letter, with digits and single hyphens, up to 64 characters. Use the terminal for existing registrations outside this format.
 - **Restore the core profile** replaces the global selection of workflows on this computer. Existing projects still need an update to pick up the change. See [OpenSpec profiles](https://openspec.dev/docs/profiles).
+
+Open a change and choose **Show workflow instructions** to read the instructions for a specific artifact, including custom ones, or for applying or archiving the change. Reading instructions leaves lifecycle actions untouched.
 
 ## Finding a change
 

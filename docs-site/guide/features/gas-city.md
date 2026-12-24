@@ -36,6 +36,14 @@ Under **Agents**, expand **Session and tools** to see a worker’s skills and MC
 
 In WSL, open a project in the target distribution to discover its cities and rigs. Live local supervisor controls are unavailable over WSL and SSH. **Remote cities** uses saved HTTPS contexts for status and, where supported, pause and resume. Use the CLI for special certificates, credential helpers or signed writes.
 
+### Provider settings and extensions
+
+In **Health → Provider settings**, create a provider based on an existing one. You can rename the display label or remove a custom provider. Use the city configuration file for custom commands and environment variables.
+
+Under **Packs → Local registries and publishing**, adding or removing a registry changes settings across this computer. Adding an address saves it without fetching the catalogue. The pack browser still shows the public catalogue. Previewing a publish request runs a dry run. Review the result before using the terminal command to submit it.
+
+Use the Gas City CLI for script-based gates, event triggers, credentials and extension-specific setup beyond the [chat controls](./gas-city-chat.md).
+
 ## Send work to a city
 
 **Send to Gas City…** hands issues to an agent. You find it:
