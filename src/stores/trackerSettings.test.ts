@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { StorageLike } from './moduleSettings'
+import type { StorageLike } from '../lib/storage'
 import { connectionOf, createTrackerSettingsStore, DEFAULT_TRACKER_SETTINGS } from './trackerSettings'
 import { TRACKER_SETTINGS_KEY } from '../lib/trackers/trackers'
 

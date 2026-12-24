@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import type { StorageLike } from '../lib/storage'
 import {
   createModuleSettingsStore,
   DEFAULT_MODULE_SETTINGS,
   isGitContextLabel,
   MODULE_SETTINGS_STORAGE_KEY,
   readPersistedModuleSettings,
-  type StorageLike,
 } from './moduleSettings'
 
 function memoryStorage(initial: Record<string, string> = {}): StorageLike & { data: Record<string, string> } {

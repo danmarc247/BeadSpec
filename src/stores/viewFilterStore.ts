@@ -3,6 +3,7 @@
  */
 import { create } from 'zustand'
 import { load } from '@tauri-apps/plugin-store'
+import { isRecord } from '../lib/isRecord'
 import type { SavedFilterState } from '../lib/view-filters'
 
 const STORE_FILE = 'layout.json'
@@ -14,9 +15,6 @@ type SavedViews = Record<string, unknown>
 type SavedProjects = Record<string, SavedViews>
 
 export const useViewFilterStore = create<{ projects: SavedProjects }>(() => ({ projects: {} }))
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const openFile = () => load(STORE_FILE, { defaults: {}, autoSave: false })
 

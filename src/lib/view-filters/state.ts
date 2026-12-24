@@ -1,3 +1,4 @@
+import { isRecord } from '../isRecord'
 import { isDay, rangeText, type DatePreset, type DateRange } from './dates'
 import { choiceLabel, type ViewFilters } from './definition'
 
@@ -108,9 +109,6 @@ export function serializeFilterState(state: FilterState): SavedFilterState {
     ...(sort !== null && { sort }),
   }
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const record = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {})
 

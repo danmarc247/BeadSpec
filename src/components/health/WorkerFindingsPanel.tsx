@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useActiveProject } from '../../hooks/useProject'
 import { useWorkerFindings } from '../../hooks/useWorkerFindings'
+import { errorMessage } from '../../lib/errorMessage'
 import { formatAbsolute } from '../../lib/format/date'
 import { findPriority } from '../../lib/priority'
 import { formatSeverityBreakdown } from '../../lib/worker-findings'
@@ -13,12 +14,6 @@ import { EmptyState } from '../ui/EmptyState'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { Tooltip } from '../ui/Tooltip'
-
-function errorMessage(error: unknown): string {
-  if (typeof error === 'string') return error
-  if (error instanceof Error) return error.message
-  return 'Failed to load worker findings.'
-}
 
 function priorityClass(priority: number) {
   const textClass = findPriority(priority)?.textClass ?? 'text-(--color-fg-subtle)'
@@ -55,7 +50,7 @@ export function WorkerFindingsPanel() {
   if (error) {
     return (
       <WorkerFindingsFrame>
-        <ErrorState title="Could not load worker findings" description={errorMessage(error)} />
+        <ErrorState title="Could not load worker findings" description={errorMessage(error, 'Failed to load worker findings.')} />
       </WorkerFindingsFrame>
     )
   }

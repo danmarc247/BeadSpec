@@ -7,6 +7,7 @@ import { useOpenTask } from '../../hooks/useOpenTask'
 import { commands, unwrap } from '../../ipc'
 import { claimTask, getEpicReadySnapshot, runOpenspecValidate } from '../../ipc'
 import type { Task } from '../../bindings'
+import { errorMessage } from '../../lib/errorMessage'
 import { STATUS_PALETTE } from '../../lib/palettes'
 import { isGitContextLabel, useGitViews } from '../../stores/moduleSettings'
 import { labelChipClass, formatLabel } from '../task-list/TaskListItem'
@@ -21,12 +22,6 @@ import { useToast } from '../ui/useToast'
 function paletteClass(status: string) {
   const palette = STATUS_PALETTE[status] ?? STATUS_PALETTE.open
   return `${palette.bg} ${palette.text} ${palette.border}`
-}
-
-function messageFromError(error: unknown, fallback: string) {
-  if (error instanceof Error) return error.message
-  if (typeof error === 'string') return error
-  return fallback
 }
 
 export function EpicDashboard({ change, epicId }: { change: string; epicId: string }) {
@@ -104,13 +99,13 @@ export function EpicDashboard({ change, epicId }: { change: string; epicId: stri
       {snapshot.error ? (
         <ErrorState
           title="Could not load epic progress"
-          description={messageFromError(snapshot.error, 'The epic snapshot could not be loaded.')}
+          description={errorMessage(snapshot.error, 'The epic snapshot could not be loaded.')}
           retry={() => snapshot.refetch()}
         />
       ) : childQuery.error ? (
         <ErrorState
           title="Could not load epic tasks"
-          description={messageFromError(childQuery.error, 'The epic task list could not be loaded.')}
+          description={errorMessage(childQuery.error, 'The epic task list could not be loaded.')}
           retry={() => childQuery.refetch()}
         />
       ) : children.length === 0 ? (
@@ -156,7 +151,7 @@ function EpicTaskRow({ task, paused, project, onClaimed }: { task: Task; paused:
       toast('Task claimed')
       onClaimed()
     },
-    onError: (error) => toast(`Claim failed: ${messageFromError(error, 'Could not claim task.')}`),
+    onError: (error) => toast(`Claim failed: ${errorMessage(error, 'Could not claim task.')}`),
   })
   return (
     <div className="flex items-center gap-3 px-4 py-2">

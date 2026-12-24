@@ -1,15 +1,11 @@
 import { create } from 'zustand'
 import { formatRelative } from '../lib/format/date'
+import { browserStorage, type StorageLike } from '../lib/storage'
 
 export const LIVE_MODE_STORAGE_KEY = 'beadspec:live-mode'
 export const LIVE_MODE_INTERVALS = [5_000, 15_000, 30_000] as const
 export type LiveModeIntervalMs = (typeof LIVE_MODE_INTERVALS)[number]
 export const DEFAULT_LIVE_MODE_INTERVAL_MS: LiveModeIntervalMs = 5_000
-
-export interface StorageLike {
-  getItem: (key: string) => string | null
-  setItem: (key: string, value: string) => void
-}
 
 interface PersistedLiveMode {
   enabled: boolean
@@ -31,25 +27,7 @@ function isValidInterval(value: unknown): value is LiveModeIntervalMs {
   return typeof value === 'number' && (LIVE_MODE_INTERVALS as readonly number[]).includes(value)
 }
 
-function isStorageLike(candidate: unknown): candidate is StorageLike {
-  return (
-    typeof candidate === 'object' &&
-    candidate !== null &&
-    typeof (candidate as Partial<StorageLike>).getItem === 'function' &&
-    typeof (candidate as Partial<StorageLike>).setItem === 'function'
-  )
-}
-
-function getDefaultStorage(): StorageLike | null {
-  try {
-    if (typeof window === 'undefined') return null
-    return isStorageLike(window.localStorage) ? window.localStorage : null
-  } catch {
-    return null
-  }
-}
-
-export function readPersistedLiveMode(storage: StorageLike | null = getDefaultStorage()): PersistedLiveMode {
+export function readPersistedLiveMode(storage: StorageLike | null = browserStorage()): PersistedLiveMode {
   const defaults: PersistedLiveMode = {
     enabled: false,
     intervalMs: DEFAULT_LIVE_MODE_INTERVAL_MS,
@@ -80,7 +58,7 @@ function writePersistedLiveMode(value: PersistedLiveMode, storage: StorageLike |
 }
 
 export function createLiveModeStore(storageOverride?: StorageLike | null) {
-  const resolveStorage = () => (storageOverride !== undefined ? storageOverride : getDefaultStorage())
+  const resolveStorage = () => (storageOverride !== undefined ? storageOverride : browserStorage())
   const initial = readPersistedLiveMode(resolveStorage())
   return create<LiveModeState>((set, get) => ({
     enabled: initial.enabled,

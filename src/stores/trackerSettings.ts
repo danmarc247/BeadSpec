@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import type { TrackerConnection, TrackerKind } from '../bindings'
+import { isRecord } from '../lib/isRecord'
+import { browserStorage, type StorageLike } from '../lib/storage'
 import { isTrackerKind, TRACKER_KINDS, TRACKER_SETTINGS_KEY } from '../lib/trackers/trackers'
-import type { StorageLike } from './moduleSettings'
 
 export type TrackerChoice = 'none' | TrackerKind
 type Place = Omit<TrackerConnection, 'kind'>
@@ -26,9 +27,6 @@ interface TrackerSettingsState {
   disconnect: (project: string) => void
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
 function parsePlace(value: unknown): Place | null {
   if (!isRecord(value)) return null
   const { address, project, account } = value
@@ -47,14 +45,6 @@ function parse(value: unknown): TrackerSettings {
     if (place) places[kind] = place
   }
   return { enabled: value.enabled === true, tracker: isTrackerKind(value.tracker) ? value.tracker : 'none', places }
-}
-
-function browserStorage(): StorageLike | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage
-  } catch {
-    return null
-  }
 }
 
 function read(storage: StorageLike | null): Record<string, TrackerSettings> {

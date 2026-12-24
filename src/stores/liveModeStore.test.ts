@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { StorageLike } from '../lib/storage'
 import {
   DEFAULT_LIVE_MODE_INTERVAL_MS,
   LIVE_MODE_INTERVALS,
@@ -8,7 +9,6 @@ import {
   formatSyncAge,
   readPersistedLiveMode,
   useLiveModeStore,
-  type StorageLike,
 } from './liveModeStore'
 
 function createMemoryStorage(): StorageLike & { data: Map<string, string> } {

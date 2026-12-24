@@ -37,6 +37,7 @@ import { useAppStateValue, useSetAppState } from "../../contexts/HashStateContex
 import { useModuleSettingsStore } from "../../stores/moduleSettings";
 import { useTasksValue } from "../../hooks/useTasks";
 import { findScopeChangeChild } from "../../lib/findScopeChangeChild";
+import { errorMessage } from "../../lib/errorMessage";
 import { formatAbsolute } from "../../lib/format/date";
 import { Button } from "../ui/Button";
 import { ActionMenu } from "../actions/ActionMenu";
@@ -288,7 +289,7 @@ function TaskHeaderActions({ task, project }: { task: TaskDetail; project: strin
     },
     onError: (error, _variables, context) => {
       rollback(context?.previous);
-      toast(`Claim failed: ${messageFromError(error, "Could not claim task.")}`);
+      toast(`Claim failed: ${errorMessage(error, "Could not claim task.")}`);
     },
     onSettled: invalidateTask,
   });
@@ -426,8 +427,3 @@ function formatDate(iso: string): string {
   return formatAbsolute(iso) || iso;
 }
 
-function messageFromError(error: unknown, fallback: string) {
-  if (error instanceof Error) return error.message;
-  if (typeof error === "string") return error;
-  return fallback;
-}

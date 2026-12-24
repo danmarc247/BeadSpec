@@ -8,6 +8,7 @@ import { useViewFilters } from '../../hooks/useViewFilters'
 import { rufloMemoryDelete, rufloMemoryFirstLines, rufloMemoryList, rufloMemoryStore } from '../../ipc'
 import type { MemoryEntry, NotesPlace } from '../../bindings'
 import { formatAbsolute, formatDayOrTime } from '../../lib/format/date'
+import { errorMessage } from '../../lib/errorMessage'
 import { isSshProject } from '../../lib/projectPath'
 import { cn } from '../../lib/cn'
 import { outcomeChipClass } from '../../lib/palettes'
@@ -37,12 +38,6 @@ const iconButtonClass = 'inline-flex h-7 w-7 items-center justify-center rounded
 const DESCRIPTION = 'What agents noted down with Ruflo, by issue and plan'
 
 const listKey = (project: string, place: NotesPlace) => ['ruflo-memory', 'list', project, place]
-
-function messageFromError(error: unknown, fallback: string) {
-  if (error instanceof Error) return error.message
-  if (typeof error === 'string') return error
-  return fallback
-}
 
 /** The newest notes to load. */
 const NOTES_LIMIT = 1000
@@ -131,7 +126,7 @@ function Notes({ project }: { project: string }) {
         ) : query.error ? (
           <ErrorState
             title="Could not load memory"
-            description={messageFromError(query.error, 'Memory entries could not be loaded.')}
+            description={errorMessage(query.error, 'Memory entries could not be loaded.')}
             retry={() => query.refetch()}
           />
         ) : query.isLoading ? (
@@ -273,7 +268,7 @@ function MemoryDrawer({ project, place, note, onClose }: { project: string; plac
     },
     onError: (error, _variables, context) => {
       if (context?.previous) queryClient.setQueryData(list, context.previous)
-      toast(`Delete failed: ${messageFromError(error, 'Could not delete memory entry.')}`)
+      toast(`Delete failed: ${errorMessage(error, 'Could not delete memory entry.')}`)
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['ruflo-memory'] })
@@ -347,7 +342,7 @@ function StoreDialog({ project, namespace, onClose }: { project: string; namespa
         <p id="memory-key-hint" className="mb-2 text-xs text-(--color-fg-subtle)">Separate the parts of the key with commas.</p>
         <label className="sr-only" htmlFor="memory-value">Value</label>
         <textarea id="memory-value" value={value} onChange={e => setValue(e.target.value)} className="h-40 w-full rounded-md border border-(--color-border-control) bg-(--color-surface) px-3 py-2 text-sm" placeholder="Text of the note" />
-        {store.error && <p role="alert" className="mt-2 text-xs text-(--color-danger-fg)">Not stored. {messageFromError(store.error, '')}</p>}
+        {store.error && <p role="alert" className="mt-2 text-xs text-(--color-danger-fg)">Not stored. {errorMessage(store.error, '')}</p>}
         <div className="mt-3 flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
           <Button variant="primary" size="sm" onClick={() => store.mutate()} disabled={!key || !value || store.isPending}>Store</Button>

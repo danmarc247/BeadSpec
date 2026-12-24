@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { browserStorage, type StorageLike } from '../lib/storage'
 import { readHidden, type TabKey } from '../lib/tabs'
 
 export const MODULE_SETTINGS_STORAGE_KEY = 'beadspec:module-settings'
@@ -8,11 +9,6 @@ export type WorkspacePreset = (typeof WORKSPACE_PRESETS)[number]
 
 /** Who uses this window. Decides the wording and the first view; modules only decide what is shown. */
 export type WorkspaceRole = 'manager' | 'developer'
-
-export interface StorageLike {
-  getItem: (key: string) => string | null
-  setItem: (key: string, value: string) => void
-}
 
 export interface PersistedModuleSettings {
   enableOpenSpec: boolean
@@ -81,26 +77,8 @@ function readRole(preset: WorkspacePreset, stored: unknown): WorkspaceRole {
   return preset === 'pm' ? 'manager' : 'developer'
 }
 
-function isStorageLike(candidate: unknown): candidate is StorageLike {
-  return (
-    typeof candidate === 'object' &&
-    candidate !== null &&
-    typeof (candidate as Partial<StorageLike>).getItem === 'function' &&
-    typeof (candidate as Partial<StorageLike>).setItem === 'function'
-  )
-}
-
-function getDefaultStorage(): StorageLike | null {
-  try {
-    if (typeof window === 'undefined') return null
-    return isStorageLike(window.localStorage) ? window.localStorage : null
-  } catch {
-    return null
-  }
-}
-
 export function readPersistedModuleSettings(
-  storage: StorageLike | null = getDefaultStorage(),
+  storage: StorageLike | null = browserStorage(),
 ): PersistedModuleSettings {
   if (!storage) return { ...DEFAULT_MODULE_SETTINGS }
   try {
@@ -155,7 +133,7 @@ function pickPersisted(state: ModuleSettingsState): PersistedModuleSettings {
 }
 
 export function createModuleSettingsStore(storageOverride?: StorageLike | null) {
-  const resolveStorage = () => (storageOverride !== undefined ? storageOverride : getDefaultStorage())
+  const resolveStorage = () => (storageOverride !== undefined ? storageOverride : browserStorage())
   const initial = readPersistedModuleSettings(resolveStorage())
 
   return create<ModuleSettingsState>((set, get) => {

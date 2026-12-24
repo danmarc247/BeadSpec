@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { createNote, type Note } from '../lib/notifications/note'
 import { MAX_NOTES, MAX_PROJECTS, NOTIFICATION_STORAGE_KEY, createNotificationStore, unreadCount } from './notificationStore'
-import type { StorageLike } from './liveModeStore'
+import type { StorageLike } from '../lib/storage'
 
 const HARBOR = '/projects/harbor'
 const memory = (initial?: string): StorageLike & { text: () => string | null } => {

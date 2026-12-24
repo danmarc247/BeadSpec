@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { Note, NoteItem } from '../lib/notifications/note'
-import type { StorageLike } from './liveModeStore'
+import { isRecord } from '../lib/isRecord'
+import { browserStorage, type StorageLike } from '../lib/storage'
 
 export const NOTIFICATION_STORAGE_KEY = 'beadspec:notifications'
 export const MAX_NOTES = 50
@@ -26,9 +27,6 @@ interface NotificationState {
 }
 
 export const unreadCount = (notes: Note[] | undefined) => (notes ?? []).filter(note => !note.read).length
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const isItem = (value: unknown): value is NoteItem =>
   isRecord(value) && (value.kind === 'issue' || value.kind === 'plan') && (value.how === 'finished' || value.how === 'closed') &&
@@ -58,14 +56,6 @@ function read(storage: StorageLike | null): NotesByProject {
 function trim(notes: Note[]): Note[] {
   let items = 0
   return notes.slice(0, MAX_NOTES).filter(note => (items += note.items.length) <= MAX_ITEMS)
-}
-
-function browserStorage(): StorageLike | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage ?? null
-  } catch {
-    return null
-  }
 }
 
 export function createNotificationStore(storage: StorageLike | null) {
