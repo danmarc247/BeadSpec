@@ -133,11 +133,13 @@ function SpecDetail({ project, summary, query, onNavigate }: { project: string; 
         const requirement = requirements[index - 1]
         return (
           <article className="mx-auto max-w-3xl rounded-lg border border-(--color-border) bg-(--color-surface) px-4 py-4 @sm:px-5">
-            <h3 className="mb-2 flex flex-wrap items-center gap-2 text-base font-semibold text-(--color-fg)">
-              {requirement.name}
-              {!requirement.recognised && <Chip tone="warning">Ignored by OpenSpec</Chip>}
-              {file && <OpenInEditor project={project} root="project" path={file.path} line={requirement.range.start + 1} className="ml-auto" />}
-            </h3>
+            <div className="mb-2 flex items-start gap-2">
+              <h3 className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-base font-semibold text-(--color-fg)">
+                {requirement.name}
+                {!requirement.recognised && <Chip tone="warning">Ignored by OpenSpec</Chip>}
+              </h3>
+              {file && <OpenInEditor project={project} root="project" path={file.path} line={requirement.range.start + 1} />}
+            </div>
             <RequirementText view={plainView(requirement)} />
           </article>
         )
