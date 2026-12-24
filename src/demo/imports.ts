@@ -1,5 +1,5 @@
 import type {
-  ImportChoices, ImportIssue, ImportPreview, ImportRecord, ImportResult, ImportTask, ImportUndoOutcome, IssueMark,
+  ImportChoices, ImportIssue, ImportPreview, ImportRecord_Deserialize, ImportResult, ImportTask, ImportUndoOutcome, IssueMark,
   TaskDifference,
 } from '../bindings'
 import { fail } from './ipc'
@@ -122,7 +122,7 @@ export class DemoImports {
     }
   }
 
-  undo({ created, renamed }: ImportRecord): ImportUndoOutcome {
+  undo({ created, renamed }: ImportRecord_Deserialize): ImportUndoOutcome {
     const { project } = this
     const isChanged = (mark: { id: string }) => !project.tasks.has(mark.id) || JSON.stringify(this.mark(mark.id)) !== JSON.stringify(mark)
     const ids = [...created, ...renamed.map(issue => issue.after)].filter(isChanged).map(mark => mark.id)

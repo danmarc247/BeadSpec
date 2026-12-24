@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
-import type { CommandOutput } from '../../bindings'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { useActiveProject } from '../../hooks/useProject'
 import { useViewFilters } from '../../hooks/useViewFilters'
@@ -17,6 +16,12 @@ import { PourConfirmDialog } from './PourConfirmDialog'
 import { HelpLink } from '../help/HelpLink'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
+
+interface CommandOutput {
+  stdout: string
+  stderr: string
+  exit_code: number
+}
 
 interface PourResult {
   output: CommandOutput
