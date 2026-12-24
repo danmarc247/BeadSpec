@@ -17,7 +17,7 @@ BeadSpec can install Beads, OpenSpec, Gas City and GitNexus from this page, set 
 
 If you do not want to use a tool, **Hide this tab** at the end of the page removes its tab from the navigation. See [Hiding tabs](/guide/features/settings#tabs).
 
-GitNexus and Ruflo cannot be used in SSH projects. The page then says so and has no steps.
+GitNexus and Ruflo cannot be used in SSH projects. The page then says so and has no steps. Gas City does not run on Windows: open a project inside WSL to get its steps. BeadSpec does not show a city inside WSL yet.
 
 ## Enabling and disabling
 
@@ -28,7 +28,7 @@ The switches are in **Settings → Your view** and take effect at once:
 
 ## Binary paths
 
-If a program is not on your `PATH`, enter its full path in **Settings → Binary Paths**. An empty field means that the program is looked up on the `PATH`. The field `dolt` has no effect at present.
+If a program is not on your `PATH`, enter its full path in **Settings → Binary Paths**. An empty field means that the program is looked up on the `PATH`. The paths apply to this computer only: inside WSL and on an SSH host, the program has to be on the `PATH` there. The field `dolt` has no effect at present.
 
 ## OpenSpec
 

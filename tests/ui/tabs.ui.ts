@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { ISSUE, expect, issueRow, mainNav, openTab, openView, test } from './demo'
+import { ISSUE, expect, issueRow, mainNav, openTab, openView, test, workspaceTabs } from './demo'
 
 const navTab = (page: Page, name: string) => mainNav(page).getByRole('button', { name, exact: true })
 const hideWith = (page: Page) => page.getByRole('menuitem', { name: 'Hide this tab' })
@@ -51,8 +51,10 @@ test.describe('Switching tabs off and on', () => {
     await page.keyboard.type('what happened')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('note')).toContainText('You hid this tab.')
-    await page.getByRole('button', { name: 'Show it again' }).click()
+    await page.getByRole('button', { name: 'Show it again' }).focus()
+    await page.keyboard.press('Enter')
     await expect(page.getByRole('note')).toHaveCount(0)
+    await expect(navTab(page, 'Activity')).toBeFocused()
     await openView(page, 'All')
     await expect(navTab(page, 'Activity')).toBeVisible()
   })
@@ -83,5 +85,32 @@ test.describe('Switching tabs off and on', () => {
     await page.getByRole('tab', { name: 'Checks' }).click({ button: 'right' })
     await hideWith(page).click()
     await expect(page.getByRole('tab', { name: 'Worker findings' })).toHaveAttribute('aria-selected', 'true')
+  })
+  test('hiding a tab that is not open changes neither pane, also after Undo', async ({ page, openDemo }) => {
+    await openDemo()
+    await issueRow(page, ISSUE.title).click()
+    await workspaceTabs(page).click({ button: 'right' })
+    await page.getByRole('button', { name: 'Split Right' }).click()
+    await page.getByText('Where do you want to start?').click()
+    await issueRow(page, 'Berth reservations v2').click()
+    const panes = page.locator('[data-issue-detail]')
+    await expect(panes).toHaveCount(2)
+    await panes.first().getByRole('tab', { name: /^Dependencies/ }).click()
+    await panes.last().getByRole('tab', { name: 'Code changes' }).click()
+    const unchanged = async () => {
+      // The focus moves a moment after the menu closed.
+      await page.waitForTimeout(200)
+      await expect(panes.first().getByRole('tab', { name: /^Dependencies/ })).toHaveAttribute('aria-selected', 'true')
+      await expect(panes.last().getByRole('tab', { name: 'Code changes' })).toHaveAttribute('aria-selected', 'true')
+      await expect(panes.last().getByRole('tab', { name: 'Code changes' })).toBeFocused()
+    }
+
+    await panes.last().getByRole('tab', { name: 'Activity' }).click({ button: 'right' })
+    await hideWith(page).click()
+    await expect(panes.getByRole('tab', { name: 'Activity' })).toHaveCount(0)
+    await unchanged()
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(panes.getByRole('tab', { name: 'Activity' })).toHaveCount(2)
+    await unchanged()
   })
 })

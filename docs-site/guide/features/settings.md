@@ -40,8 +40,8 @@ Every tab has a switch of its own:
 You can also hide a tab where it is: right-click it, or focus it and press `Shift+F10` or the menu key, and choose **Hide this tab**. The message offers **Undo**. The button at the end of the navigation opens the switches.
 
 - At least one tab stays in the navigation, one in Health, and **Details** in an issue.
-- If the hidden tab was open, the next one opens.
-- Links and the command palette still open a hidden tab. It then says that it is hidden, and **Show it again** switches it on.
+- If the hidden tab was open, an issue goes to **Details**. Elsewhere the next tab opens, or the one before it if it was the last.
+- The command palette still opens hidden views and hidden tabs of Health, and links do too. They then say that they are hidden, and **Show it again** switches them on. A hidden tab of an issue is shown again here, in the settings.
 - Hiding **Needs you** stops nothing. The bell at the top shows how many items wait, and its list opens them.
 - The choice applies to all projects and is kept after a restart.
 
