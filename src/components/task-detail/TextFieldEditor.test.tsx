@@ -240,8 +240,11 @@ describe('changes made elsewhere', () => {
     await changeElsewhere(client, 'from an agent')
     expect(textarea().value).toBe('mine')
     expect(alertText(host)).toContain('changed elsewhere')
-    await settle()
-    expect(other(host)).toBe('from an agent')
+    // The other version is formatted by a part that loads on demand.
+    await vi.waitFor(async () => {
+      await settle()
+      expect(other(host)).toBe('from an agent')
+    })
 
     await blur(textarea())
     expect(writes()).toEqual([])

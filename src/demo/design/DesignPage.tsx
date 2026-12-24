@@ -12,6 +12,7 @@ import { Icon, type IconName } from '../../components/ui/Icon'
 import { IconButton } from '../../components/ui/IconButton'
 import * as icons from '../../components/ui/icons'
 import { Kbd } from '../../components/ui/Kbd'
+import { Logo } from '../../components/ui/Logo'
 import { Menu, MenuHeading, MenuItem, MenuSeparator } from '../../components/ui/Menu'
 import { Panel } from '../../components/ui/Panel'
 import { Popover } from '../../components/ui/Popover'
@@ -337,6 +338,7 @@ function Floating() {
 function Icons() {
   return (
     <Section title="Icons">
+      <p className="mb-3 flex items-center gap-3 text-sm"><Logo className="size-6" /><Logo className="size-10" />The app’s own icon</p>
       <ul className="flex flex-wrap gap-(--space-stack)">
         {(Object.keys(icons) as IconName[]).map(name => <li key={name} title={name}><Icon name={name} aria-label={name} role="img" /></li>)}
       </ul>

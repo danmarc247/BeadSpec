@@ -347,7 +347,7 @@ async fn a_beads_that_cannot_be_used_says_why() {
     crate::test_programs::write_program(&program, "#!/bin/sh\nexec sleep 60\n");
     let folder = project.path().to_string_lossy();
     let limit = Duration::from_millis(300);
-    let error = native(&program, &folder, &["list"], false, limit).await;
+    let error = native(&program, &folder, &["list"], false, None, limit).await;
     assert_eq!(
         error.unwrap_err(),
         "bd command timed out; its outcome may be uncertain"

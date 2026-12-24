@@ -238,7 +238,7 @@ export function TokensPage({ chat }: PageProps) {
     <StepPage title="Enter the tokens" lead="With them, the city signs in to Slack. They stay on the computer of the city." primary={{ label: 'Save and continue', onClick: () => void proceed(), loading: form.saving }}>
       <form onSubmit={event => { event.preventDefault(); void proceed() }}>
         <SlackValuesForm chat={chat} form={form} />
-        <button type="submit" hidden aria-hidden tabIndex={-1} />
+        <Button type="submit" className="hidden" aria-hidden tabIndex={-1} />
       </form>
     </StepPage>
   )
