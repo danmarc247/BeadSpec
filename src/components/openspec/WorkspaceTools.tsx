@@ -6,6 +6,7 @@ import { commands, unwrap } from '../../ipc'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
+import { CommandCatalogue } from '../cli/CommandCatalogue'
 import { StoreControls } from './StoreControls'
 import { CustomizeOpenSpec } from './CustomizeOpenSpec'
 import { ManageOpenSpec } from './ManageOpenSpec'
@@ -169,6 +170,7 @@ export function WorkspaceTools({ project, onClose }: { project: string; onClose:
               {!isSshProject(project) && !isWslProject(project) && <option value="manage">Manage OpenSpec</option>}
               {!isSshProject(project) && !isWslProject(project) && <option value="external">External stores and worksets</option>}
               {!isSshProject(project) && !isWslProject(project) && <option value="custom">Customize OpenSpec</option>}
+              <option value="commands">All commands</option>
               <option value="guide">Terminal commands and agent prompts</option>
               <option value="feedback">Draft OpenSpec feedback</option>
             </select>
@@ -178,7 +180,7 @@ export function WorkspaceTools({ project, onClose }: { project: string; onClose:
               <p>{report[2]}</p>
               <ReportPanel key={report[0]} project={project} report={report[0]} />
             </>
-          ) : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'custom' ? <CustomizeOpenSpec key={project} project={project} onBusy={setBusy} /> : selected === 'external' ? <StoreControls key={project} project={project} onBusy={setBusy} /> : selected === 'manage' ? <ManageOpenSpec project={project} onBusy={setBusy} /> : <TerminalGuide />}
+          ) : selected === 'commands' ? <CommandCatalogue program="openspec" place={{ projectPath: project }} /> : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'custom' ? <CustomizeOpenSpec key={project} project={project} onBusy={setBusy} /> : selected === 'external' ? <StoreControls key={project} project={project} onBusy={setBusy} /> : selected === 'manage' ? <ManageOpenSpec project={project} onBusy={setBusy} /> : <TerminalGuide />}
         </Dialog.Body>
         <Dialog.Footer><Button disabled={busy} onClick={onClose}>Close</Button></Dialog.Footer>
       </Dialog.Content>

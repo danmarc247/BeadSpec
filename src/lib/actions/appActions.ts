@@ -64,6 +64,11 @@ const SUB_VIEWS: SimpleAction[] = [
   city('mail', 'Gas City: mail', 'Mail'),
   city('packs', 'Gas City: packs', 'Package'),
   city('activity', 'Gas City: activity', 'Activity'),
+  city('formulas', 'Gas City: formulas', 'Workflow'),
+  city('waits', 'Gas City: waits and loops', 'Clock'),
+  city('health', 'Gas City: health', 'HeartPulse'),
+  city('contexts', 'Gas City: remote cities', 'Globe'),
+  city('commands', 'Gas City: all commands', 'SquareTerminal'),
   city('about', 'What is Gas City?', 'CircleHelp'),
 ]
 

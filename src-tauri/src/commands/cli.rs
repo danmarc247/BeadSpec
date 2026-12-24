@@ -1,0 +1,91 @@
+//! Every command of `gc` and `openspec`. See [`crate::cli`].
+use crate::cli::catalogue::{catalogue, CliCatalogue, CliProgram, CliRequest};
+use crate::cli::{Cli, CliHelp, CliOutcome, CliPreview, Programs};
+use crate::commands::spec_review::workflow::find_openspec;
+use crate::gascity::GasCity;
+use crate::settings::AppSettings;
+use crate::tools::probe::ThisComputer;
+use std::sync::{Arc, Mutex};
+use tauri::State;
+
+type Gas<'a> = State<'a, Arc<GasCity>>;
+type Settings<'a> = State<'a, Arc<Mutex<AppSettings>>>;
+
+fn programs<'a>(gas: &'a GasCity, settings: &Mutex<AppSettings>) -> Programs<'a> {
+    let paths = settings
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .binary_paths
+        .clone();
+    Programs {
+        gas,
+        openspec: find_openspec(&paths.openspec),
+        here: ThisComputer::new(paths),
+    }
+}
+
+/// Every command with its arguments, flags and risk. Starts no program.
+#[tauri::command]
+pub fn list_cli_commands(program: CliProgram) -> CliCatalogue {
+    catalogue(program).clone()
+}
+
+/// The exact command and where it would run. Nothing runs yet.
+#[tauri::command]
+pub async fn preview_cli_command(
+    request: CliRequest,
+    cli: State<'_, Cli>,
+    gas: Gas<'_>,
+    settings: Settings<'_>,
+) -> Result<CliPreview, String> {
+    cli.preview(&programs(&gas, &settings), &request).await
+}
+
+/// Runs a command that was previewed with the same values.
+#[tauri::command]
+pub async fn run_cli_command(
+    request: CliRequest,
+    token: String,
+    cli: State<'_, Cli>,
+    gas: Gas<'_>,
+    settings: Settings<'_>,
+) -> Result<CliOutcome, String> {
+    cli.run(&programs(&gas, &settings), &request, &token).await
+}
+
+/// Opens a command that was previewed in the user's terminal.
+#[tauri::command]
+pub async fn open_cli_in_terminal(
+    request: CliRequest,
+    token: String,
+    cli: State<'_, Cli>,
+    gas: Gas<'_>,
+    settings: Settings<'_>,
+) -> Result<(), String> {
+    cli.open_terminal(&programs(&gas, &settings), &request, &token)
+        .await
+}
+
+/// Stops a running command. Returns false when it has already ended.
+#[tauri::command]
+pub fn cancel_cli_command(token: String, cli: State<'_, Cli>) -> bool {
+    cli.stop(&token)
+}
+
+/// Version and help of the installed program.
+#[tauri::command]
+pub async fn read_cli_help(
+    program: CliProgram,
+    command: Vec<String>,
+    address: Option<String>,
+    gas: Gas<'_>,
+    settings: Settings<'_>,
+) -> Result<CliHelp, String> {
+    crate::cli::help(
+        &programs(&gas, &settings),
+        program,
+        &command,
+        address.as_deref(),
+    )
+    .await
+}

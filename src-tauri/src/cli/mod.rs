@@ -1,0 +1,428 @@
+//! Runs any command of the [`catalogue`], after the user has seen it.
+//!
+//! The window asks for a preview and gets a token for exactly these arguments. Only a request
+//! with that token runs, once.
+pub mod catalogue;
+mod terminal;
+
+use crate::actions::{shown, Questions};
+use crate::gascity::model::CityState;
+use crate::gascity::GasCity;
+use crate::tools::exec::{run_chosen, ChosenCommand, ExecEnd};
+use crate::tools::probe::{local_os, TargetEnvironment, ThisComputer};
+use catalogue::{Checked, CliMode, CliProgram, CliRequest, CliRisk, CliScope};
+use serde::Serialize;
+use specta::Type;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
+use std::time::Duration;
+use tokio::sync::watch;
+
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct CliPreview {
+    /// The complete command, to read and to copy.
+    pub command: String,
+    pub folder: String,
+    /// The computer or distribution, or nothing for this computer.
+    pub host: Option<String>,
+    pub risk: CliRisk,
+    pub mode: CliMode,
+    /// Whether the user has to agree before it runs.
+    pub asks: bool,
+    /// What else has to be known, each a sentence or two.
+    pub notes: Vec<String>,
+    pub token: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CliEnd {
+    Finished,
+    Stopped,
+    TimedOut,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct CliOutcome {
+    pub end: CliEnd,
+    pub exit_code: Option<i32>,
+    /// Without colours and without values that look like secrets.
+    pub output: String,
+    /// Only the end of the output is kept.
+    pub truncated: bool,
+}
+
+/// Help and version of the program that is installed where the command would run.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct CliHelp {
+    pub version: Option<String>,
+    pub help: String,
+}
+
+/// Previews that wait for an answer, and the commands that run.
+#[derive(Default)]
+pub struct Cli {
+    questions: Mutex<Questions>,
+    running: Mutex<HashMap<String, watch::Sender<bool>>>,
+}
+
+/// Forgets a command when it has ended in any way.
+struct Running<'a> {
+    cli: &'a Cli,
+    token: String,
+    stop: watch::Receiver<bool>,
+}
+
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        locked(&self.cli.running).remove(&self.token);
+    }
+}
+
+fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|error| error.into_inner())
+}
+
+/// What the commands of this module need from the app.
+pub struct Programs<'a> {
+    pub gas: &'a GasCity,
+    pub here: ThisComputer,
+    pub openspec: Option<PathBuf>,
+}
+
+/// A checked command and where it runs.
+struct Prepared {
+    checked: Checked,
+    target: TargetEnvironment,
+    folder: String,
+    /// The resolved program on this computer, or its name elsewhere.
+    program: String,
+    notes: Vec<String>,
+    asks: bool,
+}
+
+impl Programs<'_> {
+    async fn program(
+        &self,
+        program: CliProgram,
+        target: &TargetEnvironment,
+    ) -> Result<String, String> {
+        if !matches!(target, TargetEnvironment::Local) {
+            return Ok(program.name().into());
+        }
+        match program {
+            CliProgram::Gc => self.gas.program().await,
+            CliProgram::Openspec => self
+                .openspec
+                .as_ref()
+                .map(|path| path.to_string_lossy().into_owned()),
+        }
+        .ok_or_else(|| {
+            format!(
+                "{} was not found. Install it in Settings, under Tools & Updates.",
+                program.name()
+            )
+        })
+    }
+
+    async fn prepare(&self, request: &CliRequest) -> Result<Prepared, String> {
+        // Saved remote cities belong to the settings of gc on this computer.
+        let address = match &request.context {
+            Some(_) => None,
+            None => request
+                .city_path
+                .as_deref()
+                .or(request.project_path.as_deref()),
+        };
+        let target = TargetEnvironment::resolve(address)?;
+        let mut notes = Vec::new();
+        let mut is_quiet = true;
+        let mut city = None;
+        if let (CliProgram::Gc, None, Some(path)) =
+            (request.program, &request.context, &request.city_path)
+        {
+            let (folder, state) = self.gas.command_place(path).await?;
+            city = Some(folder);
+            match state {
+                CityState::Running | CityState::Starting => {}
+                CityState::Remote => {
+                    is_quiet = false;
+                    notes.push("BeadSpec+ cannot tell whether this city runs. If it does not, the command can start its databases, which then keep running.".into());
+                }
+                _ => {
+                    is_quiet = false;
+                    notes.push(
+                        "This city does not run. The command can start its databases, which then keep running."
+                            .into(),
+                    );
+                }
+            }
+        }
+        let checked = request.check(city.as_deref())?;
+        if checked.command.scope == CliScope::Machine {
+            is_quiet = true;
+            notes.clear();
+        }
+        let folder = city.unwrap_or_else(|| folder_of(&target, address));
+        if matches!(target, TargetEnvironment::Local) && !Path::new(&folder).is_dir() {
+            return Err(format!("{folder} is not a folder on this computer"));
+        }
+        notes.extend(checked.command.note.clone());
+        for name in &checked.command.secret_flags {
+            notes.push(format!("--{name} takes a secret, so it is not offered here. Other programs on the computer can read the arguments of a command. Enter it in a terminal."));
+        }
+        let program = self.program(request.program, &target).await?;
+        let asks = checked.risk != CliRisk::Read || !is_quiet;
+        Ok(Prepared {
+            checked,
+            target,
+            folder,
+            program,
+            notes,
+            asks,
+        })
+    }
+}
+
+fn folder_of(target: &TargetEnvironment, address: Option<&str>) -> String {
+    match (target, address) {
+        (TargetEnvironment::Ssh(ssh), _) => ssh.path.clone(),
+        (TargetEnvironment::Wsl(wsl), _) => wsl.linux_path.clone(),
+        (TargetEnvironment::Local, Some(path)) => path.to_owned(),
+        (TargetEnvironment::Local, None) => crate::paths::home_dir()
+            .unwrap_or_else(std::env::temp_dir)
+            .to_string_lossy()
+            .into_owned(),
+    }
+}
+
+impl Prepared {
+    fn line(&self, program: CliProgram) -> String {
+        std::iter::once(program.name().to_owned())
+            .chain(self.checked.args.iter().map(|arg| self.quoted(arg)))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// Ready to paste into a shell on the computer where it belongs.
+    fn quoted(&self, arg: &str) -> String {
+        let is_plain = !arg.is_empty()
+            && arg
+                .chars()
+                .all(|c| c.is_alphanumeric() || "-_./:=,@+".contains(c));
+        let is_windows = cfg!(windows) && matches!(self.target, TargetEnvironment::Local);
+        match (is_plain, is_windows) {
+            (true, _) => arg.to_owned(),
+            (_, true) => shown(arg),
+            (_, false) => crate::wsl::quote_posix(arg),
+        }
+    }
+
+    fn host(&self) -> Option<String> {
+        match &self.target {
+            TargetEnvironment::Local => None,
+            TargetEnvironment::Ssh(ssh) => Some(ssh.destination.clone()),
+            TargetEnvironment::Wsl(wsl) => Some(format!("WSL: {}", wsl.distro)),
+        }
+    }
+
+    /// Everything that the user has agreed to.
+    fn about(&self) -> String {
+        format!(
+            "{:?}\n{}\n{}\n{:?}",
+            self.host(),
+            self.folder,
+            self.program,
+            self.checked.args
+        )
+    }
+}
+
+/// `gc metrics` is about the usage reports themselves, so it sees the real setting.
+fn environment(request: &CliRequest) -> Vec<(&'static str, &'static str)> {
+    let mut env = vec![("NO_COLOR", "1"), ("TERM", "dumb")];
+    if request.command.first().map(String::as_str) != Some("metrics") {
+        env.push(("DO_NOT_TRACK", "1"));
+        if request.program == CliProgram::Gc {
+            env.push(("GC_DISABLE_USAGE_METRICS", "1"));
+        }
+    }
+    env
+}
+
+impl Cli {
+    pub async fn preview(
+        &self,
+        programs: &Programs<'_>,
+        request: &CliRequest,
+    ) -> Result<CliPreview, String> {
+        let prepared = programs.prepare(request).await?;
+        Ok(CliPreview {
+            command: prepared.line(request.program),
+            host: prepared.host(),
+            risk: prepared.checked.risk,
+            mode: prepared.checked.mode,
+            asks: prepared.asks,
+            token: locked(&self.questions).ask(prepared.about()),
+            folder: prepared.folder,
+            notes: prepared.notes,
+        })
+    }
+
+    async fn agreed(
+        &self,
+        programs: &Programs<'_>,
+        request: &CliRequest,
+        token: &str,
+    ) -> Result<Prepared, String> {
+        let prepared = programs.prepare(request).await?;
+        if locked(&self.questions).is_answer(Some(token), &prepared.about()) {
+            Ok(prepared)
+        } else {
+            Err("The command has changed or was left open for too long. Look at it again.".into())
+        }
+    }
+
+    pub async fn run(
+        &self,
+        programs: &Programs<'_>,
+        request: &CliRequest,
+        token: &str,
+    ) -> Result<CliOutcome, String> {
+        let prepared = self.agreed(programs, request, token).await?;
+        match prepared.checked.mode {
+            CliMode::Run => {}
+            CliMode::Terminal => return Err("This command needs a terminal".into()),
+            CliMode::Agent => return Err("Only agents use this command".into()),
+        }
+        let (sender, stop) = watch::channel(false);
+        locked(&self.running).insert(token.to_owned(), sender);
+        let running = Running {
+            cli: self,
+            token: token.to_owned(),
+            stop,
+        };
+        let chosen = ChosenCommand {
+            program: prepared.program,
+            args: prepared.checked.args,
+            folder: &prepared.folder,
+            env: &environment(request),
+        };
+        let done = run_chosen(&prepared.target, &programs.here, chosen, &running.stop).await?;
+        let (end, exit_code) = match done.end {
+            ExecEnd::Exited(code) => (CliEnd::Finished, code),
+            ExecEnd::Cancelled => (CliEnd::Stopped, None),
+            ExecEnd::TimedOut => (CliEnd::TimedOut, None),
+        };
+        Ok(CliOutcome {
+            end,
+            exit_code,
+            output: done.output,
+            truncated: done.truncated,
+        })
+    }
+
+    pub async fn open_terminal(
+        &self,
+        programs: &Programs<'_>,
+        request: &CliRequest,
+        token: &str,
+    ) -> Result<(), String> {
+        let prepared = self.agreed(programs, request, token).await?;
+        if prepared.checked.mode == CliMode::Agent {
+            return Err("Only agents use this command".into());
+        }
+        let line = prepared.line(request.program);
+        let wanted = terminal::Wanted {
+            target: &prepared.target,
+            folder: &prepared.folder,
+            line: &line,
+            program: &prepared.program,
+            args: &prepared.checked.args,
+        };
+        let opening = terminal::opening(local_os(), &wanted, &find_program)?;
+        let folder = match prepared.target {
+            TargetEnvironment::Local => PathBuf::from(&prepared.folder),
+            _ => std::env::temp_dir(),
+        };
+        terminal::open(opening, &folder).await
+    }
+
+    /// Asks a running command to stop. Returns false when it has already ended.
+    pub fn stop(&self, token: &str) -> bool {
+        locked(&self.running)
+            .get(token)
+            .is_some_and(|sender| sender.send(true).is_ok())
+    }
+
+    /// For closing the app: no command may outlive it.
+    pub async fn stop_all(&self) {
+        for sender in locked(&self.running).values() {
+            let _ = sender.send(true);
+        }
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(8);
+        while !locked(&self.running).is_empty() && tokio::time::Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    }
+}
+
+fn find_program(name: &str) -> Option<PathBuf> {
+    std::env::split_paths(&std::env::var_os("PATH")?)
+        .map(|dir| dir.join(name))
+        .find(|path| crate::agent_env::find::is_program(path))
+}
+
+/// The help of the installed program. A version other than that of the list can differ.
+pub async fn help(
+    programs: &Programs<'_>,
+    program: CliProgram,
+    command: &[String],
+    address: Option<&str>,
+) -> Result<CliHelp, String> {
+    let known = &catalogue::catalogue(program).commands;
+    if !command.is_empty() && !known.iter().any(|known| known.path == command) {
+        return Err("BeadSpec+ does not know this command".into());
+    }
+    let target = TargetEnvironment::resolve(address)?;
+    let folder = folder_of(&target, address);
+    let path = programs.program(program, &target).await?;
+    let (_sender, never) = watch::channel(false);
+    let ask = |args: Vec<String>| {
+        let chosen = ChosenCommand {
+            program: path.clone(),
+            args,
+            folder: &folder,
+            env: &[
+                ("NO_COLOR", "1"),
+                ("DO_NOT_TRACK", "1"),
+                ("GC_DISABLE_USAGE_METRICS", "1"),
+            ],
+        };
+        run_chosen(&target, &programs.here, chosen, &never)
+    };
+    let version = match program {
+        CliProgram::Gc => "version",
+        CliProgram::Openspec => "--version",
+    };
+    let version = ask(vec![version.into()]).await?;
+    let help = if command.is_empty() {
+        String::new()
+    } else {
+        // `gc bd --help` is passed on to bd.
+        let mut args = command.to_vec();
+        match program {
+            CliProgram::Gc => args.insert(0, "help".into()),
+            CliProgram::Openspec => args.push("--help".into()),
+        }
+        ask(args).await?.output
+    };
+    Ok(CliHelp {
+        version: crate::tools::version::parse_version(&version.output).map(|v| v.to_string()),
+        help,
+    })
+}
+
+#[cfg(all(test, unix))]
+mod tests;

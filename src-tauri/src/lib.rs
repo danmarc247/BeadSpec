@@ -2,6 +2,7 @@ pub mod actions;
 pub mod agent_env;
 pub mod agents;
 pub mod bd;
+pub mod cli;
 pub mod code_scan;
 pub mod commands;
 #[cfg(test)]
@@ -178,6 +179,12 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::chat::delete_slack_values,
         commands::chat::preview_chat_action,
         commands::chat::run_chat_action,
+        commands::cli::list_cli_commands,
+        commands::cli::preview_cli_command,
+        commands::cli::run_cli_command,
+        commands::cli::open_cli_in_terminal,
+        commands::cli::cancel_cli_command,
+        commands::cli::read_cli_help,
         commands::gascity::get_gas_city_context,
         commands::gascity::list_gas_cities,
         commands::gascity::get_city_overview,
@@ -324,6 +331,7 @@ pub fn run() {
         .manage(settings_state.clone())
         .manage(Arc::new(gascity::GasCity::default()))
         .manage(actions::Actions::default())
+        .manage(cli::Cli::default())
         .manage(gascity::chat::Chat::default())
         .manage(trackers::TrackerCredentials::default())
         .manage(follow::window::Follow::default())
@@ -424,6 +432,7 @@ pub fn run() {
 async fn stop_programs(app: &tauri::AppHandle) {
     follow::window::stop(app).await;
     crate::tools::exec::stop_running().await;
+    app.state::<cli::Cli>().stop_all().await;
     let registry = app.state::<Arc<db::pool::ProjectRegistry>>();
     registry.stop_all().await;
 }

@@ -30,6 +30,7 @@ export const CITY_TAB_TOPICS: Record<string, TopicId | undefined> = {
   waits: 'gas-city.waits',
   health: 'gas-city.health',
   contexts: 'gas-city.contexts',
+  commands: 'gas-city.commands',
   mail: 'gas-city.mail',
   packs: 'gas-city.packs',
   chat: 'gas-city.chat',

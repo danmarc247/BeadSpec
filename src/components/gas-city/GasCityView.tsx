@@ -14,6 +14,7 @@ import { Popover } from '../ui/Popover'
 import { Skeleton } from '../ui/Skeleton'
 import { Tabs } from '../ui/Tabs'
 import { AboutTab } from './about/AboutTab'
+import { CityCommands } from './commands/CommandsTab'
 import { PacksPage } from './packs/PacksPage'
 import { CityBanner } from './CityBanner'
 import { ActionMenu } from './control/ActionButtons'
@@ -66,11 +67,24 @@ export function GasCityView() {
       </div>
     )
   }
+  if (!city && state.gasCityTab === 'commands') {
+    return (
+      <div className="@container h-full overflow-y-auto">
+        <div className="mx-auto max-w-6xl space-y-5 p-5">
+          <header className="space-y-2">
+            <Button variant="link" size="sm" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={() => setState({ gasCityTab: undefined })}>Set up Gas City</Button>
+            <h2 className="text-lg font-semibold">All commands of Gas City</h2>
+          </header>
+          <CityCommands project={project} city={null} />
+        </div>
+      </div>
+    )
+  }
   if (!city) {
     return (
       <div data-tour="gas-city" className="@container flex h-full flex-col">
         {list.data.problems.length > 0 && <div className="p-5 pb-0"><Problems title="BeadSpec+ could not read the list of cities." problems={list.data.problems} /></div>}
-        <div className="min-h-0 flex-1"><SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} more={<><RemoteCities /><PacksLink onOpen={() => setState({ gasCityTab: 'packs', gasCityPack: undefined })} /><AboutTab /></>} /></div>
+        <div className="min-h-0 flex-1"><SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} more={<><RemoteCities /><PacksLink onOpen={() => setState({ gasCityTab: 'packs', gasCityPack: undefined })} /><p className="mb-8 text-sm"><Button variant="link" onClick={() => setState({ gasCityTab: 'commands' })}>All commands of Gas City</Button></p><AboutTab /></>} /></div>
       </div>
     )
   }

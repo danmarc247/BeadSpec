@@ -4,6 +4,7 @@ import type { IconName } from '../ui/Icon'
 import { AboutTab } from './about/AboutTab'
 import { ActivityTab } from './activity/ActivityTab'
 import { AgentsTab } from './agents/AgentsTab'
+import { CommandsTab } from './commands/CommandsTab'
 import { ChatTab } from './chat/ChatTab'
 import { ConvoysTab } from './convoys/ConvoysTab'
 import { MailTab } from './mail/MailTab'
@@ -40,5 +41,6 @@ export const CITY_TABS: readonly CityTab[] = [
   { id: 'chat', label: 'Chat', icon: 'MessageSquare', Component: ChatTab, chat: true },
   { id: 'activity', label: 'Activity', icon: 'Activity', Component: ActivityTab },
   { id: 'contexts', label: 'Remote cities', icon: 'Globe', Component: RemoteCities },
+  { id: 'commands', label: 'All commands', icon: 'SquareTerminal', Component: CommandsTab },
   { id: 'about', label: 'What is Gas City?', icon: 'CircleHelp', Component: AboutTab },
 ]

@@ -6,7 +6,7 @@ use std::time::Duration;
 
 #[derive(Clone, Debug)]
 pub(crate) struct SshWorkspace {
-    destination: String,
+    pub(crate) destination: String,
     port: Option<u16>,
     pub(crate) path: String,
 }
@@ -214,6 +214,27 @@ impl SshWorkspace {
         }
         ssh_args.extend(["--", &self.destination, &command]);
         Ok(ssh_args.into_iter().map(str::to_owned).collect())
+    }
+
+    /// Arguments for `ssh` in a terminal, where it may ask for a password.
+    pub(crate) fn terminal_args(&self, script: &str) -> Result<Vec<String>, String> {
+        let mut args = [
+            "-t",
+            "-a",
+            "-x",
+            "-o",
+            "RemoteCommand=none",
+            "-o",
+            "PermitLocalCommand=no",
+        ]
+        .map(str::to_owned)
+        .to_vec();
+        if let Some(port) = self.port {
+            args.extend(["-p".into(), port.to_string()]);
+        }
+        let command = remote_command(&self.path, &["sh", "-c", script])?;
+        args.extend(["--".into(), self.destination.clone(), command]);
+        Ok(args)
     }
 
     pub(crate) async fn text(&self, args: &[&str]) -> Result<String, String> {

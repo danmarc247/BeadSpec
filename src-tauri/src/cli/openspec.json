@@ -1,0 +1,3114 @@
+{
+ "program": "openspec",
+ "version": "2.4.2",
+ "commands": [
+  {
+   "path": [
+    "version"
+   ],
+   "group": "Installation",
+   "title": "Show the installed OpenSpec version",
+   "description": "Report the installed OpenSpec version and update availability",
+   "usage": "openspec version [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "check",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Check the registry for a newer version",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "init"
+   ],
+   "group": "Project setup",
+   "title": "Set up OpenSpec in a project",
+   "description": "Initialize OpenSpec in your project\n\nUse \"all\", \"none\", or a comma-separated list of: amp, antigravity, atomcode, auggie, bob, claude, cline, command-code, codeartsagent, codex, dsh, devin, forgecode, codebuddy, codestudio, continue, costrict, crush, cursor, easycode, factory, gemini, github-copilot, gigacode, grok, gsd, hermes, iflow, junie, kilocode, kimi, kiro, lingma, minimax-code, vibe, oh-my-pi, opencode, pi, codeassistant, qoder, qwen, rovodev, roocode, trae, veai, warp, zed, zcode, agents, aider-desk, antigravity-cli, astrbot, autohand-code, openclaw, codemaker, cortex, deepagents, dexto, eve, firebender, fx, goose, inference-sh, jazz, kimchi, kode, loaf, mcpjam, moxby, mux, openhands, ona, posit-assistant, qoder-cn, replit, reasonix, sarvam-code, tabnine-cli, terramind, tinycloud, trae-cn, zencoder, zenflow, neovate, pochi, promptscript, adal. Also accepted: windsurf (now devin).",
+   "usage": "openspec init [options] [path]",
+   "examples": [],
+   "risk": "destructive",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": "It also removes files of older OpenSpec versions from this project without asking again.",
+   "args": [
+    {
+     "name": "path",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "tools",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "tools",
+     "default": null,
+     "help": "Configure all, none, or a comma-separated list of tool IDs",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "language",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "language",
+     "default": null,
+     "help": "Write new OpenSpec artifacts in this language",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "force",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Clean up legacy files and discard affected global skill edits without prompting",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "profile",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "profile",
+     "default": null,
+     "help": "Override global config profile (core or custom)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-animation",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Show a static welcome screen instead of the animated one",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "copilot-cloud",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Set up GitHub Copilot cloud coding-agent files without prompting",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-copilot-cloud",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Skip GitHub Copilot cloud coding-agent files without prompting",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "scope",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "scope",
+     "default": null,
+     "help": "Where the skills go: global (this machine, for every project) or project",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "update"
+   ],
+   "group": "Project setup",
+   "title": "Update OpenSpec instruction files",
+   "description": "Update OpenSpec instruction files",
+   "usage": "openspec update [options] [path]",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "path",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "force",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Rewrite current skills and discard affected global skill edits without prompting",
+     "risk": "destructive",
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "dry-run",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Report what the update would change without writing anything",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "With --dry-run, print the planned changes as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "install"
+   ],
+   "group": "Installation",
+   "title": "Install the standalone OpenSpec program",
+   "description": "Install the standalone openspec, which runs without Node.js (latest release\nunless [version] is given)",
+   "usage": "openspec install [options] [version]",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "version",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "list"
+   ],
+   "group": "Changes and specs",
+   "title": "List changes and specs",
+   "description": "List items (changes by default). Use --specs to list specs.",
+   "usage": "openspec list [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "specs",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "List specs instead of changes",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "changes",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "List changes explicitly (default)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "archived",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Show only archived changes",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "all",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Show both active and archived changes",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "sort",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "order",
+     "default": "recent",
+     "help": "Sort order: \"recent\" (default) or \"name\" (default: \"recent\")",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON (for programmatic use)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "store",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id to use as the OpenSpec root (a store is a standalone OpenSpec repo you've registered)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "view"
+   ],
+   "group": "Changes and specs",
+   "title": "Show the planning dashboard",
+   "description": "Display an interactive dashboard of specs and changes",
+   "usage": "openspec view [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "store",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id to use as the OpenSpec root (a store is a standalone OpenSpec repo you've registered)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "change",
+    "show"
+   ],
+   "group": "Deprecated commands",
+   "title": "Show a change (old command)",
+   "description": "Show a change proposal in JSON or markdown format",
+   "usage": "openspec change show [options] [change-name]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "change-name",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "deltas-only",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Show only deltas (JSON only)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "requirements-only",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Alias for --deltas-only (deprecated)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "diff",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Show per-requirement diffs for delta specs",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-interactive",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Disable interactive prompts",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "change",
+    "list"
+   ],
+   "group": "Deprecated commands",
+   "title": "List changes (old command)",
+   "description": "List all active changes (DEPRECATED: use \"openspec list\" instead)",
+   "usage": "openspec change list [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "long",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Show id and title with counts",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "change",
+    "validate"
+   ],
+   "group": "Deprecated commands",
+   "title": "Check a change (old command)",
+   "description": "Validate a change proposal",
+   "usage": "openspec change validate [options] [change-name]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "change-name",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "strict",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Enable strict validation mode",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output validation report as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-interactive",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Disable interactive prompts",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "archive"
+   ],
+   "group": "Changes and specs",
+   "title": "Archive a finished change",
+   "description": "Archive a completed change and update main specs\n\nWhen working with an AI agent, use the archive skill. The CLI's deterministic spec merge is in maintenance mode. Existing CLI workflows remain supported.\nSee https://github.com/Fission-AI/OpenSpec/issues/2033.",
+   "usage": "openspec archive [options] [change-name]",
+   "examples": [],
+   "risk": "destructive",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "change-name",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "yes",
+     "short": "y",
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Skip confirmation prompts",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "skip-specs",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Skip spec update operations (useful for infrastructure, tooling, or doc-only changes)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-validate",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Skip validation (not recommended, requires confirmation)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON (non-interactive)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "store",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id to use as the OpenSpec root (a store is a standalone OpenSpec repo you've registered)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "spec",
+    "show"
+   ],
+   "group": "Deprecated commands",
+   "title": "Show a spec (old command)",
+   "description": "Display a specific specification",
+   "usage": "openspec spec show [options] [spec-id]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "spec-id",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "requirements",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "JSON only: Show only requirements (exclude scenarios)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-scenarios",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "JSON only: Exclude scenario content",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "requirement",
+     "short": "r",
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "JSON only: Show specific requirement by ID (1-based)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-interactive",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Disable interactive prompts",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "spec",
+    "list"
+   ],
+   "group": "Deprecated commands",
+   "title": "List specs (old command)",
+   "description": "List all available specifications",
+   "usage": "openspec spec list [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "long",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Show id and title with counts",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "spec",
+    "validate"
+   ],
+   "group": "Deprecated commands",
+   "title": "Check a spec (old command)",
+   "description": "Validate a specification structure",
+   "usage": "openspec spec validate [options] [spec-id]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "spec-id",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "strict",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Enable strict validation mode",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output validation report as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-interactive",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Disable interactive prompts",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "config",
+    "path"
+   ],
+   "group": "Global settings",
+   "title": "Show the settings file location",
+   "description": "Show config file location",
+   "usage": "openspec config path [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": null,
+   "note": null,
+   "args": [],
+   "flags": [],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "config",
+    "list"
+   ],
+   "group": "Global settings",
+   "title": "Show all global settings",
+   "description": "Show all current settings",
+   "usage": "openspec config list [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "config",
+    "get"
+   ],
+   "group": "Global settings",
+   "title": "Read one global setting",
+   "description": "Get a specific value (raw, scriptable)",
+   "usage": "openspec config get [options] <key>",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "key",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "config",
+    "set"
+   ],
+   "group": "Global settings",
+   "title": "Change a global setting",
+   "description": "Set a value (auto-coerce types)",
+   "usage": "openspec config set [options] <key> <value>",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "key",
+     "required": true,
+     "many": false
+    },
+    {
+     "name": "value",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "string",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Force value to be stored as string",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "allow-unknown",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Allow setting unknown keys",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "config",
+    "unset"
+   ],
+   "group": "Global settings",
+   "title": "Restore one setting to default",
+   "description": "Remove a key (revert to default)",
+   "usage": "openspec config unset [options] <key>",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "key",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "config",
+    "reset"
+   ],
+   "group": "Global settings",
+   "title": "Reset all global settings",
+   "description": "Reset configuration to defaults",
+   "usage": "openspec config reset [options]",
+   "examples": [],
+   "risk": "destructive",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": null,
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "all",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Reset all configuration (required)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "yes",
+     "short": "y",
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Skip confirmation prompts",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "config",
+    "edit"
+   ],
+   "group": "Global settings",
+   "title": "Edit the settings file",
+   "description": "Open config in $EDITOR",
+   "usage": "openspec config edit [options]",
+   "examples": [],
+   "risk": "change",
+   "mode": "terminal",
+   "why": "It starts $EDITOR or $VISUAL on the settings file and waits until the editor closes.",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": null,
+   "note": null,
+   "args": [],
+   "flags": [],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "config",
+    "profile"
+   ],
+   "group": "Global settings",
+   "title": "Choose the workflow profile",
+   "description": "Configure workflow profile (interactive picker, or by name)",
+   "usage": "openspec config profile [options] [name]",
+   "examples": [],
+   "risk": "change",
+   "mode": "terminal",
+   "why": "Without a name it shows a picker that needs a terminal; only \"config profile core\" finishes by itself.",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "name",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "preset",
+    "add"
+   ],
+   "group": "Presets",
+   "title": "Link presets to a project",
+   "description": "Link presets from a repo or a local folder",
+   "usage": "openspec preset add <preset...> <repo-or-path>",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "preset",
+     "required": true,
+     "many": true
+    },
+    {
+     "name": "repo-or-path",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "preset",
+    "update"
+   ],
+   "group": "Presets",
+   "title": "Update linked presets",
+   "description": "Move linked presets to the latest commit of their repos",
+   "usage": "openspec preset update [repo]",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "repo",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "preset",
+    "extract"
+   ],
+   "group": "Presets",
+   "title": "Move project setup into a preset",
+   "description": "Move a project's setup into a new preset",
+   "usage": "openspec preset extract <preset> <path>",
+   "examples": [],
+   "risk": "destructive",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "preset",
+     "required": true,
+     "many": false
+    },
+    {
+     "name": "path",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "schema",
+    "which"
+   ],
+   "group": "Workflows",
+   "title": "Show where a workflow comes from",
+   "description": "Show where a schema resolves from",
+   "usage": "openspec schema which [options] [name]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "name",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "all",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "List all schemas with their resolution sources",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "schema",
+    "validate"
+   ],
+   "group": "Workflows",
+   "title": "Check a workflow and its templates",
+   "description": "Validate a schema structure and templates",
+   "usage": "openspec schema validate [options] [name]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "name",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "verbose",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Show detailed validation steps",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "schema",
+    "fork"
+   ],
+   "group": "Workflows",
+   "title": "Copy a workflow to customize",
+   "description": "Copy an existing schema to project for customization",
+   "usage": "openspec schema fork [options] <source> [name]",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "source",
+     "required": true,
+     "many": false
+    },
+    {
+     "name": "name",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "force",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Overwrite existing destination",
+     "risk": "destructive",
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "schema",
+    "init"
+   ],
+   "group": "Workflows",
+   "title": "Create a project workflow",
+   "description": "Create a new project-local schema",
+   "usage": "openspec schema init [options] <name>",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "name",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "description",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "text",
+     "default": null,
+     "help": "Schema description",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "artifacts",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "list",
+     "default": null,
+     "help": "Comma-separated artifact IDs (proposal,specs,design,tasks)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "default",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Set as project default schema",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-default",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Do not prompt to set as default",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "force",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Overwrite existing schema",
+     "risk": "destructive",
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "store",
+    "setup"
+   ],
+   "group": "Stores",
+   "title": "Create a planning store",
+   "description": "Create and register a local store",
+   "usage": "openspec store setup [options] [id]",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "id",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "path",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "path",
+     "default": null,
+     "help": "Folder where the store should live (for example ~/openspec/<id>)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "init-git",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Initialize a Git repository with an initial commit (default)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-init-git",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Skip every Git action: no init, no initial commit",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "remote",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "url",
+     "default": null,
+     "help": "Canonical clone source recorded in store.yaml",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "store",
+    "register"
+   ],
+   "group": "Stores",
+   "title": "Register an existing store",
+   "description": "Register an existing local store",
+   "usage": "openspec store register [options] [path]",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "path",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "id",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id; defaults to metadata or folder name",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "yes",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Confirm creating store identity metadata for a healthy OpenSpec root",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "store",
+    "unregister"
+   ],
+   "group": "Stores",
+   "title": "Forget a store registration",
+   "description": "Forget a local store registration without deleting files",
+   "usage": "openspec store unregister [options] <id>",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "id",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "store",
+    "bind"
+   ],
+   "group": "Stores",
+   "title": "Bind a store checkout",
+   "description": "Bind a store checkout to this project",
+   "usage": "openspec store bind [options] <path>",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "path",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "store",
+    "unbind"
+   ],
+   "group": "Stores",
+   "title": "Unbind the store checkout",
+   "description": "Unbind the store checkout without deleting files",
+   "usage": "openspec store unbind [options]",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "store",
+    "remove"
+   ],
+   "group": "Stores",
+   "title": "Delete a store and its folder",
+   "description": "Forget a local store registration and delete its local folder",
+   "usage": "openspec store remove [options] <id>",
+   "examples": [],
+   "risk": "destructive",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": null,
+   "note": null,
+   "args": [
+    {
+     "name": "id",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "yes",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Confirm local store folder deletion",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "store",
+    "list"
+   ],
+   "group": "Stores",
+   "title": "List registered stores",
+   "description": "List locally registered stores",
+   "usage": "openspec store list|ls [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "store",
+    "doctor"
+   ],
+   "group": "Stores",
+   "title": "Check store registrations",
+   "description": "Check local store registration and metadata",
+   "usage": "openspec store doctor [options] [id]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "id",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "doctor"
+   ],
+   "group": "Checks",
+   "title": "Check project planning links",
+   "description": "Report relationship health for the resolved OpenSpec root",
+   "usage": "openspec doctor [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "store",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id to use as the OpenSpec root (a store is a standalone OpenSpec repo you've registered)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "context"
+   ],
+   "group": "Stores",
+   "title": "Show the working context",
+   "description": "Print the working context for the resolved OpenSpec root",
+   "usage": "openspec context [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "store",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id to use as the OpenSpec root (a store is a standalone OpenSpec repo you've registered)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output the agent brief as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "code-workspace",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "path",
+     "default": null,
+     "help": "Also write a VS Code workspace file for the set",
+     "risk": "change",
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "force",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Overwrite an existing --code-workspace file",
+     "risk": "destructive",
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "workset",
+    "create"
+   ],
+   "group": "Worksets",
+   "title": "Save a group of folders",
+   "description": "Compose and save a named working view of folders you choose",
+   "usage": "openspec workset create [options] [name]",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "name",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "member",
+     "short": null,
+     "kind": "text",
+     "many": true,
+     "value_name": "member",
+     "default": null,
+     "help": "Member folder as <path> or <name>=<path>; repeatable, first is the primary (default: [])",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "tool",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Preferred tool to open this workset with",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "workset",
+    "list"
+   ],
+   "group": "Worksets",
+   "title": "List saved worksets",
+   "description": "Show saved worksets with their members",
+   "usage": "openspec workset list|ls [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "workset",
+    "open"
+   ],
+   "group": "Worksets",
+   "title": "Open a workset in an editor",
+   "description": "Open a saved workset in your tool (editor window or agent session)",
+   "usage": "openspec workset open [options] <name>",
+   "examples": [],
+   "risk": "change",
+   "mode": "terminal",
+   "why": "It opens an editor with this terminal's input and output; VS Code and Cursor return at once, but custom launchers, and Claude Code or Codex when OPENSPEC_ENABLE_CLI_AGENT_OPENERS=1, take over the terminal.",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "name",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "tool",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Open with this tool just this once",
+     "risk": "cost",
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "workset",
+    "remove"
+   ],
+   "group": "Worksets",
+   "title": "Delete a saved workset",
+   "description": "Delete a saved workset (member folders are never touched)",
+   "usage": "openspec workset remove [options] <name>",
+   "examples": [],
+   "risk": "destructive",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "name",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "yes",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Confirm removal non-interactively",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "validate"
+   ],
+   "group": "Checks",
+   "title": "Check changes and specs",
+   "description": "Validate changes and specs",
+   "usage": "openspec validate [options] [item-name]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "item-name",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "all",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Validate all changes and specs",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "changes",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Validate all changes",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "specs",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Validate all specs",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "archived",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Validate that archived changes have all tasks completed (for pre-commit linting)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "report",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "full|findings",
+     "default": null,
+     "help": "Select bulk report content: full|findings; combine with --json for JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "type",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "type",
+     "default": null,
+     "help": "Specify item type when ambiguous: change|spec",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "strict",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Enable strict validation mode",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output validation results as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "concurrency",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "n",
+     "default": null,
+     "help": "Max concurrent validations (defaults to env OPENSPEC_CONCURRENCY or 6)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-interactive",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Disable interactive prompts",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "store",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id to use as the OpenSpec root (a store is a standalone OpenSpec repo you've registered)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "show"
+   ],
+   "group": "Changes and specs",
+   "title": "Show a change or spec",
+   "description": "Show a change or spec",
+   "usage": "openspec show [options] [item-name]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "item-name",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "type",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "type",
+     "default": null,
+     "help": "Specify item type when ambiguous: change|spec",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-interactive",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Disable interactive prompts",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "deltas-only",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Show only deltas (JSON only, change)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "requirements-only",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Alias for --deltas-only (deprecated, change)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "diff",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Show per-requirement diffs for delta specs (change)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "requirements",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "JSON only: Show only requirements (exclude scenarios)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "no-scenarios",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "JSON only: Exclude scenario content",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "requirement",
+     "short": "r",
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "JSON only: Show specific requirement by ID (1-based)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "store",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id to use as the OpenSpec root (a store is a standalone OpenSpec repo you've registered)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "feedback"
+   ],
+   "group": "Feedback",
+   "title": "Send feedback to OpenSpec",
+   "description": "Submit feedback about OpenSpec",
+   "usage": "openspec feedback [options] <message>",
+   "examples": [],
+   "risk": "publish",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "message",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "body",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "text",
+     "default": null,
+     "help": "Detailed description for the feedback",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "completion",
+    "generate"
+   ],
+   "group": "Shell completion",
+   "title": "Print a shell completion script",
+   "description": "Generate completion script for a shell (outputs to stdout)",
+   "usage": "openspec completion generate [options] [shell]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": null,
+   "note": null,
+   "args": [
+    {
+     "name": "shell",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "completion",
+    "install"
+   ],
+   "group": "Shell completion",
+   "title": "Install shell completion",
+   "description": "Install completion script for a shell",
+   "usage": "openspec completion install [options] [shell]",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "shell",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "verbose",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Show detailed installation output",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "completion",
+    "uninstall"
+   ],
+   "group": "Shell completion",
+   "title": "Remove shell completion",
+   "description": "Uninstall completion script for a shell",
+   "usage": "openspec completion uninstall [options] [shell]",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": false,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "shell",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "yes",
+     "short": "y",
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Skip confirmation prompts",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "status"
+   ],
+   "group": "Changes and specs",
+   "title": "Show document status of changes",
+   "description": "Display artifact completion status for a change",
+   "usage": "openspec status [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "change",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Change name to show status for",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "all",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Show status for all active changes",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "schema",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "name",
+     "default": null,
+     "help": "Schema override (auto-detected from config.yaml)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "store",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id to use as the OpenSpec root (a store is a standalone OpenSpec repo you've registered)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "instructions"
+   ],
+   "group": "Workflows",
+   "title": "Show instructions for a workflow step",
+   "description": "Output enriched instructions for artifacts, create, apply, or archive",
+   "usage": "openspec instructions [options] [artifact]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "artifact",
+     "required": false,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "change",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Change name",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "schema",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "name",
+     "default": null,
+     "help": "Schema override (auto-detected from config.yaml)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "preset",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "name",
+     "default": "the first linked preset",
+     "help": "Linked preset to use, for create (default: the first linked preset)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "store",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id to use as the OpenSpec root (a store is a standalone OpenSpec repo you've registered)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "lifecycle",
+    "actions"
+   ],
+   "group": "Workflows",
+   "title": "List lifecycle actions by hook",
+   "description": "List lifecycle actions by hook (read-only; runs nothing)",
+   "usage": "openspec lifecycle actions [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "at",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "hook",
+     "default": null,
+     "help": "Show the actions for one hook, in trigger order",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "store",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id to use as the OpenSpec root (a store is a standalone OpenSpec repo you've registered)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "templates"
+   ],
+   "group": "Workflows",
+   "title": "Show document template paths",
+   "description": "Show resolved template paths for all artifacts in a schema",
+   "usage": "openspec templates [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "schema",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "name",
+     "default": "spec-driven",
+     "help": "Schema to use (default: spec-driven)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON mapping artifact IDs to template paths",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "schemas"
+   ],
+   "group": "Workflows",
+   "title": "List available workflows",
+   "description": "List available workflow schemas with descriptions",
+   "usage": "openspec schemas [options]",
+   "examples": [],
+   "risk": "read",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [],
+   "flags": [
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON (for agent use)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "store",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id to use as the OpenSpec root (a store is a standalone OpenSpec repo you've registered)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  },
+  {
+   "path": [
+    "new",
+    "change"
+   ],
+   "group": "Changes and specs",
+   "title": "Create a new change",
+   "description": "Create a new change directory",
+   "usage": "openspec new change [options] <name>",
+   "examples": [],
+   "risk": "change",
+   "mode": "run",
+   "why": "",
+   "scope": "project",
+   "json": true,
+   "passthrough": false,
+   "view": "openspec",
+   "note": null,
+   "args": [
+    {
+     "name": "name",
+     "required": true,
+     "many": false
+    }
+   ],
+   "flags": [
+    {
+     "name": "description",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "text",
+     "default": null,
+     "help": "Description to add to README.md",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "goal",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "text",
+     "default": null,
+     "help": "Optional goal metadata to store with the change",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "preset",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "name",
+     "default": "the first linked preset",
+     "help": "Linked preset to use (default: the first linked preset)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "schema",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "name",
+     "default": "spec-driven",
+     "help": "Workflow schema to use, with no preset (default: spec-driven)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "json",
+     "short": null,
+     "kind": "switch",
+     "many": false,
+     "value_name": null,
+     "default": null,
+     "help": "Output as JSON",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "store",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "id",
+     "default": null,
+     "help": "Store id to use as the OpenSpec root (a store is a standalone OpenSpec repo you've registered)",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    }
+   ],
+   "secret_flags": []
+  }
+ ]
+}

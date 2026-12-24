@@ -27,6 +27,8 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
     'openInEditor',
     // The branch and the folder of the project, for the labels of a new issue.
     'getWorkspaceContext',
+    // For Gas City and for OpenSpec. The first argument says for which.
+    'listCliCommands', 'previewCliCommand', 'runCliCommand', 'openCliInTerminal', 'cancelCliCommand', 'readCliHelp',
     'findSimilarIssues', 'pickScanFile', 'readCodeScan', 'importCodeFindings', 'showMainWindow',
   ]),
   ...all(['openspec'], [

@@ -9,6 +9,7 @@ pub mod city_external_chat;
 pub mod city_formulas;
 pub mod city_registry;
 pub mod city_stream;
+pub mod cli;
 pub mod code_scan;
 pub mod editors;
 pub mod external;

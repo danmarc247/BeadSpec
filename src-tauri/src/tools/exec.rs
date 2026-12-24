@@ -92,10 +92,6 @@ impl ActionSlot {
         *running = Some(sender);
         Ok(Self { cancelled })
     }
-
-    pub(super) fn is_cancelled(&self) -> bool {
-        *self.cancelled.borrow()
-    }
 }
 
 impl Drop for ActionSlot {
@@ -223,10 +219,65 @@ fn tethered(kind: &str, path_script: &str, program: &str, args: &[String]) -> St
     format!("{{\n{path_script}set -- {kind} {command}\n{TARGET_PATH_SCRIPT}{TETHER_SCRIPT}}}\n")
 }
 
+/// One command of the catalogue. It is not a change of a tool, so it needs no slot.
+pub(crate) struct ChosenCommand<'a> {
+    /// The resolved program on this computer, or its name elsewhere.
+    pub program: String,
+    pub args: Vec<String>,
+    pub folder: &'a str,
+    pub env: &'a [(&'a str, &'a str)],
+}
+
+pub(crate) async fn run_chosen(
+    target: &TargetEnvironment,
+    here: &ThisComputer,
+    chosen: ChosenCommand<'_>,
+    cancelled: &watch::Receiver<bool>,
+) -> Result<ExecOutcome, String> {
+    let ChosenCommand {
+        program,
+        args,
+        folder,
+        env,
+    } = chosen;
+    if matches!(target, TargetEnvironment::Local) {
+        let launch = Launch {
+            program,
+            args,
+            folder: Some(folder.to_owned()),
+            tether: None,
+        };
+        return run_until(launch, &here.path(), env, cancelled, ACTION_TIMEOUT).await;
+    }
+    let mut remote: Vec<String> = env
+        .iter()
+        .map(|(key, value)| format!("{key}={value}"))
+        .collect();
+    remote.push(program);
+    remote.extend(args);
+    let plan = ExecutablePlan::Argv {
+        program: "env".into(),
+        args: remote,
+    };
+    let mut launch = launch(target, &plan).await?;
+    launch.tether = launch.tether.map(|script| in_folder(folder, &script));
+    run_until(launch, &here.path(), &[], cancelled, ACTION_TIMEOUT).await
+}
+
 async fn run(
     launch: Launch,
     path: &OsStr,
     slot: &ActionSlot,
+    limit: Duration,
+) -> Result<ExecOutcome, String> {
+    run_until(launch, path, &[], &slot.cancelled, limit).await
+}
+
+async fn run_until(
+    launch: Launch,
+    path: &OsStr,
+    env: &[(&str, &str)],
+    cancelled: &watch::Receiver<bool>,
     limit: Duration,
 ) -> Result<ExecOutcome, String> {
     let ended = |end| ExecOutcome {
@@ -234,7 +285,7 @@ async fn run(
         output: String::new(),
         truncated: false,
     };
-    if slot.is_cancelled() {
+    if *cancelled.borrow() {
         return Ok(ended(ExecEnd::Cancelled));
     }
     let mut command = Command::new(&launch.program);
@@ -248,6 +299,7 @@ async fn run(
         )
         .env("PATH", path)
         .env("WSL_UTF8", "1")
+        .envs(env.iter().copied())
         .stdin(if launch.tether.is_some() {
             Stdio::piped()
         } else {
@@ -292,7 +344,7 @@ async fn run(
         let _ = pipe.flush().await;
     }
 
-    let mut cancelled = slot.cancelled.clone();
+    let mut cancelled = cancelled.clone();
     let stopped = tokio::select! {
         biased;
         status = child.wait() => {
@@ -397,9 +449,9 @@ pub(super) mod tests {
         assert!(!cancel_running());
         let slot = ActionSlot::take().unwrap();
         assert!(ActionSlot::take().is_err());
-        assert!(cancel_running() && slot.is_cancelled());
+        assert!(cancel_running() && *slot.cancelled.borrow());
         drop(slot);
-        assert!(!ActionSlot::take().unwrap().is_cancelled());
+        assert!(!*ActionSlot::take().unwrap().cancelled.borrow());
     }
 
     #[test]

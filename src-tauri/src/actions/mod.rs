@@ -88,13 +88,13 @@ pub struct Actions {
 }
 
 #[derive(Default)]
-struct Questions {
+pub(crate) struct Questions {
     next: u64,
     open: HashMap<String, (String, Instant)>,
 }
 
 impl Questions {
-    fn ask(&mut self, about: String) -> String {
+    pub(crate) fn ask(&mut self, about: String) -> String {
         self.open
             .retain(|_, (_, asked)| asked.elapsed() < TOKEN_AGE);
         self.next += 1;
@@ -103,7 +103,7 @@ impl Questions {
         token
     }
     /// Whether this was the answer to a question about the same thing. Works once.
-    fn is_answer(&mut self, token: Option<&str>, about: &str) -> bool {
+    pub(crate) fn is_answer(&mut self, token: Option<&str>, about: &str) -> bool {
         let asked = token.and_then(|token| self.open.remove(token));
         asked.is_some_and(|(asked, at)| asked == about && at.elapsed() < TOKEN_AGE)
     }
@@ -222,7 +222,7 @@ impl<'a> Prepared<'a> {
 }
 
 /// For reading only: this is never run.
-fn shown(arg: &str) -> String {
+pub(crate) fn shown(arg: &str) -> String {
     let plain = |c: char| c.is_alphanumeric() || "-_./:=".contains(c);
     if !arg.is_empty() && arg.chars().all(plain) {
         arg.to_owned()

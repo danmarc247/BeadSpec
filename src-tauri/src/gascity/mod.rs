@@ -394,6 +394,21 @@ impl GasCity {
         }
     }
 
+    /// `gc` on this computer.
+    pub(crate) async fn program(&self) -> Option<String> {
+        self.install().await.path
+    }
+
+    /// The folder of a city on its computer, and what is known about whether it runs.
+    pub(crate) async fn command_place(&self, address: &str) -> Result<(String, CityState), String> {
+        let city = self.open(address).await?;
+        // Without city.toml, gc writes into a folder that only looks like a city.
+        if !city.files.exists {
+            return Err(format!("{} has no city.toml", city.files.path));
+        }
+        Ok((city.files.path, city.state))
+    }
+
     async fn open(&self, address: &str) -> Result<City, String> {
         let (host, path) = Host::resolve(address, &self.tools)?;
         let files = detect::city(&host, &path).await?;

@@ -61,6 +61,7 @@ test('the tabs work with the arrow keys and fit in a narrow window', async ({ pa
     ['Packs', 'is a ready-made addition to a city'],
     ['Activity', 'The tide service answered 503'],
     ['Remote cities', 'Saved contexts'],
+    ['All commands', 'Show commands for agents'],
     ['What is Gas City?', 'How the parts fit together'],
   ]) {
     await page.keyboard.press('ArrowRight')

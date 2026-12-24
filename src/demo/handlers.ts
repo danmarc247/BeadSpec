@@ -6,6 +6,7 @@ import {
 import { filterTasks } from './filterTasks'
 import { createCodeScanHandlers } from './codeScan'
 import { createFinishedWork } from './finishedWork'
+import { createCliHandlers } from './cli'
 import { createChatHandlers } from './chat'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
@@ -274,6 +275,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ...createToolActionHandlers(project),
     ...createFormulaHandlers(project),
     ...createCodeScanHandlers(options, project),
+    ...createCliHandlers(activePath),
     ...createTraceHandlers(options, project),
     ...createGitnexusHandlers(
       scenario === 'openspec-only' || scenario === 'gascity-only' || scenario === 'beads-only' ? 'off' : gitnexus,

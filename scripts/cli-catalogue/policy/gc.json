@@ -1,0 +1,2698 @@
+[
+ {
+  "path": "gc agent add",
+  "group": "Agents",
+  "title": "Add an agent",
+  "risk": "cost",
+  "riskyFlags": [
+   {
+    "flag": "--suspended",
+    "risk": "change"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "agents"
+ },
+ {
+  "path": "gc agent is-foreign",
+  "group": "Agents",
+  "title": "Check whose agent claimed work",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "agent",
+  "why": "Verdict for scripts that clean up claims: the answer is the exit code (1 means foreign, 2 means unknown), not a failure to show to a person.",
+  "secretFlags": []
+ },
+ {
+  "path": "gc agent list",
+  "group": "Agents",
+  "title": "List the agents",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "agents"
+ },
+ {
+  "path": "gc agent resume",
+  "group": "Agents",
+  "title": "Resume a paused agent",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc agent suspend",
+  "group": "Agents",
+  "title": "Pause an agent",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc agent-script",
+  "group": "Agents",
+  "title": "Run a scripted test agent",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "agent",
+  "why": "Experimental stand-in for a real agent: it asks gc hook for work once and carries out YAML actions inside an agent session or container.",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc analyze reliability",
+  "group": "Diagnostics",
+  "title": "Show how reliable sessions are",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "health"
+ },
+ {
+  "path": "gc bd",
+  "group": "Issues",
+  "title": "Run a bd command",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "passthrough": true
+ },
+ {
+  "path": "gc beads city migrate-proxied",
+  "group": "Issue database",
+  "title": "Move city to proxied database server",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc beads city use-external",
+  "group": "Issue database",
+  "title": "Use an external database server",
+  "risk": "publish",
+  "riskyFlags": [
+   {
+    "flag": "--adopt-unverified",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc beads city use-managed",
+  "group": "Issue database",
+  "title": "Let Gas City manage the database",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc beads health",
+  "group": "Issue database",
+  "title": "Check and recover the database",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "note": "It can restart the database server of the city."
+ },
+ {
+  "path": "gc beads list",
+  "group": "Issues",
+  "title": "List issues of all rigs",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc beads metadata-cas",
+  "group": "Issues",
+  "title": "Change issue metadata if unchanged",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "agent",
+  "why": "Compare-and-set building block for scripts and agents that coordinate: a conflict is a normal result that the caller has to handle.",
+  "secretFlags": []
+ },
+ {
+  "path": "gc beads show",
+  "group": "Issues",
+  "title": "Show one issue",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc build-image",
+  "group": "Containers",
+  "title": "Build a container image for agents",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--push",
+    "risk": "publish"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc cities",
+  "group": "Cities",
+  "title": "List registered cities",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine"
+ },
+ {
+  "path": "gc cities list",
+  "group": "Cities",
+  "title": "List registered cities",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine"
+ },
+ {
+  "path": "gc completion bash",
+  "group": "Shell setup",
+  "title": "Print completion script for Bash",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc completion fish",
+  "group": "Shell setup",
+  "title": "Print completion script for fish",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc completion powershell",
+  "group": "Shell setup",
+  "title": "Print completion script for PowerShell",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc completion zsh",
+  "group": "Shell setup",
+  "title": "Print completion script for Zsh",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc config explain",
+  "group": "City settings",
+  "title": "Show where settings come from",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc config show",
+  "group": "City settings",
+  "title": "Show the complete city settings",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc context add",
+  "group": "Remote cities",
+  "title": "Save a remote city",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--insecure-skip-verify",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false,
+  "note": "A credential or grant command is stored and run later by gc. Do not put a token into it."
+ },
+ {
+  "path": "gc context current",
+  "group": "Remote cities",
+  "title": "Show which city is targeted",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc context list",
+  "group": "Remote cities",
+  "title": "List saved remote cities",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false,
+  "view": "contexts"
+ },
+ {
+  "path": "gc context remove",
+  "group": "Remote cities",
+  "title": "Remove a saved remote city",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc context show",
+  "group": "Remote cities",
+  "title": "Show a saved remote city",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false,
+  "view": "contexts"
+ },
+ {
+  "path": "gc context use",
+  "group": "Remote cities",
+  "title": "Choose the default remote city",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc converge approve",
+  "group": "Loops",
+  "title": "Approve and finish a loop",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "waits"
+ },
+ {
+  "path": "gc converge create",
+  "group": "Loops",
+  "title": "Start a loop",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "waits"
+ },
+ {
+  "path": "gc converge iterate",
+  "group": "Loops",
+  "title": "Run the next loop iteration",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "waits"
+ },
+ {
+  "path": "gc converge list",
+  "group": "Loops",
+  "title": "List loops",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "waits"
+ },
+ {
+  "path": "gc converge retry",
+  "group": "Loops",
+  "title": "Start an ended loop again",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc converge status",
+  "group": "Loops",
+  "title": "Show one loop",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "waits"
+ },
+ {
+  "path": "gc converge stop",
+  "group": "Loops",
+  "title": "Stop a loop",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "waits"
+ },
+ {
+  "path": "gc converge test-gate",
+  "group": "Loops",
+  "title": "Test the gate of a loop",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc converge test-trigger",
+  "group": "Loops",
+  "title": "Test the trigger of a loop",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc convoy add",
+  "group": "Convoys",
+  "title": "Add an issue to a convoy",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "convoys"
+ },
+ {
+  "path": "gc convoy check",
+  "group": "Convoys",
+  "title": "Close convoys that are done",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc convoy close",
+  "group": "Convoys",
+  "title": "Close a convoy",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "convoys"
+ },
+ {
+  "path": "gc convoy control",
+  "group": "Convoys",
+  "title": "Process workflow control beads",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "agent",
+  "why": "Plumbing of the control-dispatcher agent of a city. With --serve it never ends.",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc convoy create",
+  "group": "Convoys",
+  "title": "Create a convoy",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "agents"
+ },
+ {
+  "path": "gc convoy delete",
+  "group": "Convoys",
+  "title": "Close or delete a workflow",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   },
+   {
+    "flag": "--delete",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "overview"
+ },
+ {
+  "path": "gc convoy delete-source",
+  "group": "Convoys",
+  "title": "Close workflows of an issue",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--apply",
+    "risk": "destructive"
+   },
+   {
+    "flag": "--delete",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "overview"
+ },
+ {
+  "path": "gc convoy land",
+  "group": "Convoys",
+  "title": "Finish an owned convoy",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
+   },
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "convoys"
+ },
+ {
+  "path": "gc convoy list",
+  "group": "Convoys",
+  "title": "List open convoys",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "convoys"
+ },
+ {
+  "path": "gc convoy reopen-source",
+  "group": "Convoys",
+  "title": "Reopen an issue after cleanup",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc convoy status",
+  "group": "Convoys",
+  "title": "Show a convoy and its issues",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "convoys"
+ },
+ {
+  "path": "gc convoy stranded",
+  "group": "Convoys",
+  "title": "Find convoy issues without agents",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "convoys"
+ },
+ {
+  "path": "gc convoy target",
+  "group": "Convoys",
+  "title": "Set target branch of a convoy",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc costs",
+  "group": "Costs",
+  "title": "Show cost per run",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "health"
+ },
+ {
+  "path": "gc dashboard",
+  "group": "Dashboard",
+  "title": "Open the web dashboard",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "terminal",
+  "why": "Opens the default browser unless --no-open is given.",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false,
+  "runFlags": [
+   "--no-open"
+  ]
+ },
+ {
+  "path": "gc dashboard serve",
+  "group": "Dashboard",
+  "title": "Show the dashboard address",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc doctor",
+  "group": "Diagnostics",
+  "title": "Check the city for problems",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--fix",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "note": "Installed packs can bring their own checks. Those are scripts that run on this computer with your rights.",
+  "view": "health"
+ },
+ {
+  "path": "gc dolt-cleanup",
+  "group": "Diagnostics",
+  "title": "Find leftover Dolt databases",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc event emit",
+  "group": "Events",
+  "title": "Record an event",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc events",
+  "group": "Events",
+  "title": "Show events",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "terminalFlags": [
+   "--follow",
+   "--watch"
+  ],
+  "view": "activity"
+ },
+ {
+  "path": "gc events reemit-execution",
+  "group": "Events",
+  "title": "Rebuild the events of a run",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--apply",
+    "risk": "change"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc events rotate",
+  "group": "Events",
+  "title": "Archive the event log",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc extmsg bind",
+  "group": "External conversations",
+  "title": "Connect a conversation",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "chat"
+ },
+ {
+  "path": "gc extmsg handoff",
+  "group": "External conversations",
+  "title": "Hand a conversation to another agent",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "chat"
+ },
+ {
+  "path": "gc extmsg unbind",
+  "group": "External conversations",
+  "title": "Disconnect a conversation",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "chat"
+ },
+ {
+  "path": "gc formula cook",
+  "group": "Formulas",
+  "title": "Create work items from a formula",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc formula list",
+  "group": "Formulas",
+  "title": "List workflow formulas",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "formulas"
+ },
+ {
+  "path": "gc formula show",
+  "group": "Formulas",
+  "title": "Show the steps of a formula",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "formulas"
+ },
+ {
+  "path": "gc formula version-check",
+  "group": "Formulas",
+  "title": "Check if a formula changed since",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc github pr backfill",
+  "group": "GitHub",
+  "title": "Check pull request monitors",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--create-repair-beads",
+    "risk": "cost"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "health"
+ },
+ {
+  "path": "gc graph",
+  "group": "Work",
+  "title": "Show what blocks which issue",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "convoys"
+ },
+ {
+  "path": "gc handoff",
+  "group": "Sessions",
+  "title": "Hand off and restart a session",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--auto",
+    "risk": "change"
+   }
+  ],
+  "mode": "agent",
+  "why": "Without --target it mails the calling session and asks for its own restart, so it needs the session variables of an agent; only --target works from outside.",
+  "secretFlags": [],
+  "view": "mail"
+ },
+ {
+  "path": "gc hook",
+  "group": "Agent internals",
+  "title": "Find routed work for an agent",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--drain-ack",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "agent",
+  "why": "An agent session calls it to find or claim its next task; for a person it only helps to diagnose why an agent gets no work.",
+  "secretFlags": []
+ },
+ {
+  "path": "gc hook current",
+  "group": "Agent internals",
+  "title": "Print the issue this session claimed",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "agent",
+  "why": "It reads GC_SESSION_ID and fails outside an agent session.",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc hook run",
+  "group": "Agent internals",
+  "title": "Run a hook with time limit",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "agent",
+  "why": "A wrapper for provider hooks that runs any gc command given after --, so its risk is that of the inner command.",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc import add",
+  "group": "Packs",
+  "title": "Add a pack to a city",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "packs"
+ },
+ {
+  "path": "gc import check",
+  "group": "Packs",
+  "title": "Check the packs of a city",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "packs"
+ },
+ {
+  "path": "gc import credential add",
+  "group": "Pack access",
+  "title": "Add access for private packs",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "note": "A helper is stored and run later by gc. Do not put a token into it."
+ },
+ {
+  "path": "gc import credential list",
+  "group": "Pack access",
+  "title": "List access for private packs",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc import credential remove",
+  "group": "Pack access",
+  "title": "Remove access for private packs",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc import install",
+  "group": "Packs",
+  "title": "Install the packs of a city",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "packs"
+ },
+ {
+  "path": "gc import list",
+  "group": "Packs",
+  "title": "List the packs of a city",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "packs"
+ },
+ {
+  "path": "gc import prune",
+  "group": "Packs",
+  "title": "Find unused pack downloads",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--apply",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc import remove",
+  "group": "Packs",
+  "title": "Remove a pack from a city",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "packs"
+ },
+ {
+  "path": "gc import status",
+  "group": "Packs",
+  "title": "Show pack versions and pins",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "packs"
+ },
+ {
+  "path": "gc import upgrade",
+  "group": "Packs",
+  "title": "Update the packs of a city",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "packs"
+ },
+ {
+  "path": "gc import why",
+  "group": "Packs",
+  "title": "Explain why a pack is there",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc init",
+  "group": "City",
+  "title": "Create a city",
+  "risk": "cost",
+  "riskyFlags": [
+   {
+    "flag": "--no-start",
+    "risk": "change"
+   }
+  ],
+  "mode": "terminal",
+  "why": "Without a path, --template and --default-provider it asks questions in a wizard; with all of them (and --yes) it can run captured.",
+  "secretFlags": [],
+  "scope": "machine",
+  "note": "This can restart the background service, which interrupts every city on the computer. Without “Preserve existing” it replaces pack.toml, city.toml and prompts that are already in the folder."
+ },
+ {
+  "path": "gc lint",
+  "group": "Pack authoring",
+  "title": "Check a pack for mistakes",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine"
+ },
+ {
+  "path": "gc login",
+  "group": "Hosted account",
+  "title": "Sign in to hosted Gas City",
+  "risk": "publish",
+  "riskyFlags": [],
+  "mode": "terminal",
+  "why": "It opens a browser or prints a device code and waits up to 15 minutes for the sign-in.",
+  "secretFlags": [
+   "--token"
+  ],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc logout",
+  "group": "Hosted account",
+  "title": "Sign out of hosted Gas City",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc mail archive",
+  "group": "Mail",
+  "title": "Archive messages",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "mail"
+ },
+ {
+  "path": "gc mail check",
+  "group": "Mail",
+  "title": "Check for unread mail",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--inject",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "overview"
+ },
+ {
+  "path": "gc mail count",
+  "group": "Mail",
+  "title": "Count messages",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc mail delete",
+  "group": "Mail",
+  "title": "Delete messages",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "mail"
+ },
+ {
+  "path": "gc mail inbox",
+  "group": "Mail",
+  "title": "Show unread mail",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "mail"
+ },
+ {
+  "path": "gc mail mark-read",
+  "group": "Mail",
+  "title": "Mark a message as read",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "mail"
+ },
+ {
+  "path": "gc mail mark-unread",
+  "group": "Mail",
+  "title": "Mark a message as unread",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "mail"
+ },
+ {
+  "path": "gc mail peek",
+  "group": "Mail",
+  "title": "Show a message, keep it unread",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "mail"
+ },
+ {
+  "path": "gc mail read",
+  "group": "Mail",
+  "title": "Read a message",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "mail"
+ },
+ {
+  "path": "gc mail reply",
+  "group": "Mail",
+  "title": "Reply to a message",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "mail"
+ },
+ {
+  "path": "gc mail send",
+  "group": "Mail",
+  "title": "Send a message",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "mail"
+ },
+ {
+  "path": "gc mail thread",
+  "group": "Mail",
+  "title": "Show a mail thread",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "mail"
+ },
+ {
+  "path": "gc maintenance dolt-gc",
+  "group": "Maintenance",
+  "title": "Clean up the databases now",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "health"
+ },
+ {
+  "path": "gc maintenance status",
+  "group": "Maintenance",
+  "title": "Show database maintenance",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "health"
+ },
+ {
+  "path": "gc mcp list",
+  "group": "Agents",
+  "title": "Show MCP servers of an agent",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "health"
+ },
+ {
+  "path": "gc metrics example",
+  "group": "Usage metrics",
+  "title": "Show what metrics would send",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine"
+ },
+ {
+  "path": "gc metrics off",
+  "group": "Usage metrics",
+  "title": "Turn off usage metrics",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc metrics on",
+  "group": "Usage metrics",
+  "title": "Turn on usage metrics",
+  "risk": "publish",
+  "riskyFlags": [],
+  "mode": "terminal",
+  "why": "It shows a disclosure and accepts it only on a real terminal.",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc metrics status",
+  "group": "Usage metrics",
+  "title": "Show the usage metrics status",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "view": "health"
+ },
+ {
+  "path": "gc nudge drop",
+  "group": "Reminders",
+  "title": "Discard waiting reminders",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc nudge status",
+  "group": "Reminders",
+  "title": "Show waiting and failed reminders",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc order check",
+  "group": "Orders",
+  "title": "Show which orders are due",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "note": "It runs the condition script of each order on this computer with your rights.",
+  "view": "orders"
+ },
+ {
+  "path": "gc order history",
+  "group": "Orders",
+  "title": "Show past order runs",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "orders"
+ },
+ {
+  "path": "gc order list",
+  "group": "Orders",
+  "title": "List orders",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "orders"
+ },
+ {
+  "path": "gc order run",
+  "group": "Orders",
+  "title": "Run an order now",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "orders"
+ },
+ {
+  "path": "gc order show",
+  "group": "Orders",
+  "title": "Show details of an order",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "orders"
+ },
+ {
+  "path": "gc order sweep-nudge-mail",
+  "group": "Orders",
+  "title": "Clean up old reminders and mail",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc order sweep-tracking",
+  "group": "Orders",
+  "title": "Clean up old order records",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc pack fetch",
+  "group": "Packs",
+  "title": "Download and update remote packs",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc pack list",
+  "group": "Packs",
+  "title": "List remote pack sources",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc pack registry add",
+  "group": "Pack registries",
+  "title": "Add a pack registry",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "view": "packs"
+ },
+ {
+  "path": "gc pack registry list",
+  "group": "Pack registries",
+  "title": "List pack registries",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "view": "packs"
+ },
+ {
+  "path": "gc pack registry login",
+  "group": "Pack registries",
+  "title": "Sign in to the pack registry",
+  "risk": "publish",
+  "riskyFlags": [],
+  "mode": "terminal",
+  "why": "It opens a browser or prints a device code and waits up to 15 minutes for the sign-in.",
+  "secretFlags": [
+   "--token"
+  ],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc pack registry publish",
+  "group": "Pack authoring",
+  "title": "Publish a pack",
+  "risk": "publish",
+  "riskyFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [
+   "--token",
+   "--csrf-token",
+   "--session-cookie"
+  ],
+  "scope": "machine",
+  "json": false,
+  "view": "packs"
+ },
+ {
+  "path": "gc pack registry refresh",
+  "group": "Pack registries",
+  "title": "Refresh the pack lists",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "view": "packs"
+ },
+ {
+  "path": "gc pack registry remove",
+  "group": "Pack registries",
+  "title": "Remove a pack registry",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "view": "packs"
+ },
+ {
+  "path": "gc pack registry requests",
+  "group": "Pack authoring",
+  "title": "Show your publish requests",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--registry-url",
+    "risk": "publish"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [
+   "--token"
+  ],
+  "scope": "machine"
+ },
+ {
+  "path": "gc pack registry search",
+  "group": "Pack registries",
+  "title": "Search packs in registries",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--refresh",
+    "risk": "change"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "view": "packs"
+ },
+ {
+  "path": "gc pack registry show",
+  "group": "Pack registries",
+  "title": "Show a pack from a registry",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--refresh",
+    "risk": "change"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "view": "packs"
+ },
+ {
+  "path": "gc pack registry whoami",
+  "group": "Pack registries",
+  "title": "Show your registry account",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--registry-url",
+    "risk": "publish"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [
+   "--token"
+  ],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc pack release hash",
+  "group": "Pack authoring",
+  "title": "Compute a pack hash",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc pack release stamp",
+  "group": "Pack authoring",
+  "title": "Record a release in a registry",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--replace",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc pack release validate",
+  "group": "Pack authoring",
+  "title": "Check all release hashes",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc pack release verify",
+  "group": "Pack authoring",
+  "title": "Check one pack hash",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc prime",
+  "group": "Agents",
+  "title": "Show the instructions of an agent",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--hook",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc prompt synth",
+  "group": "Agents",
+  "title": "Write agent instructions with AI",
+  "risk": "cost",
+  "riskyFlags": [
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc ready",
+  "group": "Work",
+  "title": "List work that can start",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc register",
+  "group": "City",
+  "title": "Add an existing city",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "note": "This can restart the background service, which interrupts every city on the computer.",
+  "view": "overview"
+ },
+ {
+  "path": "gc reload",
+  "group": "City",
+  "title": "Reload the city settings",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--soft",
+    "risk": "change"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc restart",
+  "group": "City",
+  "title": "Restart a city",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc resume",
+  "group": "City",
+  "title": "Resume a paused city",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc rig add",
+  "group": "Rigs",
+  "title": "Add a project as a rig",
+  "risk": "cost",
+  "riskyFlags": [
+   {
+    "flag": "--start-suspended",
+    "risk": "change"
+   },
+   {
+    "flag": "--git-url",
+    "risk": "publish"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "rigs"
+ },
+ {
+  "path": "gc rig list",
+  "group": "Rigs",
+  "title": "List the rigs of a city",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "rigs"
+ },
+ {
+  "path": "gc rig remove",
+  "group": "Rigs",
+  "title": "Remove a rig from the city",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "rigs"
+ },
+ {
+  "path": "gc rig restart",
+  "group": "Rigs",
+  "title": "Restart all agents of a rig",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc rig resume",
+  "group": "Rigs",
+  "title": "Let agents of a rig work",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc rig set-endpoint",
+  "group": "Rigs",
+  "title": "Choose the database of a rig",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
+   },
+   {
+    "flag": "--external",
+    "risk": "publish"
+   },
+   {
+    "flag": "--adopt-unverified",
+    "risk": "destructive"
+   },
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc rig status",
+  "group": "Rigs",
+  "title": "Show one rig and its agents",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "rigs"
+ },
+ {
+  "path": "gc rig suspend",
+  "group": "Rigs",
+  "title": "Pause a rig",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc runtime check",
+  "group": "Runtimes",
+  "title": "Test a runtime program",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc runtime conformance",
+  "group": "Runtimes",
+  "title": "Run all runtime conformance tests",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc runtime drain",
+  "group": "Sessions",
+  "title": "Let a session finish, then stop",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc runtime drain-ack",
+  "group": "Agent internals",
+  "title": "Confirm that a session can stop",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "agent",
+  "why": "An agent calls it from its own session once it has finished its work after a drain signal; the controller then stops that session.",
+  "secretFlags": []
+ },
+ {
+  "path": "gc runtime drain-check",
+  "group": "Agent internals",
+  "title": "Check if a session is stopping",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "agent",
+  "why": "It answers with an exit code for the scripts and hooks of an agent, by default for the session it is called from.",
+  "secretFlags": []
+ },
+ {
+  "path": "gc runtime heartbeat",
+  "group": "Agent internals",
+  "title": "Keep a long task alive",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "agent",
+  "why": "It works on the session it is called from and is meant for the agent in that session, not for a person.",
+  "secretFlags": []
+ },
+ {
+  "path": "gc runtime request-restart",
+  "group": "Agent internals",
+  "title": "Restart the calling session",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "agent",
+  "why": "It works on the session it is called from and is meant for the agent in that session, not for a person.",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc runtime undrain",
+  "group": "Sessions",
+  "title": "Cancel the stop of a session",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc service doctor",
+  "group": "Services",
+  "title": "Show details of a service",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "health"
+ },
+ {
+  "path": "gc service list",
+  "group": "Services",
+  "title": "List the services of a city",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "health"
+ },
+ {
+  "path": "gc service restart",
+  "group": "Services",
+  "title": "Restart a service",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "health"
+ },
+ {
+  "path": "gc session attach",
+  "group": "Sessions",
+  "title": "Open a session in a terminal",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "terminal",
+  "why": "It connects the terminal of the user to the terminal of the agent.",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc session close",
+  "group": "Sessions",
+  "title": "End a conversation for good",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc session kill",
+  "group": "Sessions",
+  "title": "Restart a stuck session now",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc session list",
+  "group": "Sessions",
+  "title": "List all sessions",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "agents"
+ },
+ {
+  "path": "gc session logs",
+  "group": "Sessions",
+  "title": "Read the log of a session",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "terminalFlags": [
+   "--follow"
+  ],
+  "view": "agents"
+ },
+ {
+  "path": "gc session new",
+  "group": "Sessions",
+  "title": "Start a new session",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "terminal",
+  "why": "It attaches the terminal to the new session unless --no-attach is given; with --no-attach it finishes by itself.",
+  "secretFlags": [],
+  "runFlags": [
+   "--no-attach"
+  ],
+  "view": "agents"
+ },
+ {
+  "path": "gc session nudge",
+  "group": "Sessions",
+  "title": "Type text into a session",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "agents"
+ },
+ {
+  "path": "gc session peek",
+  "group": "Sessions",
+  "title": "Show the screen of a session",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "agents"
+ },
+ {
+  "path": "gc session pin",
+  "group": "Sessions",
+  "title": "Keep a session awake",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "agents"
+ },
+ {
+  "path": "gc session prune",
+  "group": "Sessions",
+  "title": "Close old sleeping sessions",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--state",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc session rename",
+  "group": "Sessions",
+  "title": "Rename a session",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "agents"
+ },
+ {
+  "path": "gc session reset",
+  "group": "Sessions",
+  "title": "Restart with a new conversation",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc session submit",
+  "group": "Sessions",
+  "title": "Send a message to a session",
+  "risk": "cost",
+  "riskyFlags": [
+   {
+    "flag": "--intent",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "agents"
+ },
+ {
+  "path": "gc session suspend",
+  "group": "Sessions",
+  "title": "Put a session to sleep",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc session unpin",
+  "group": "Sessions",
+  "title": "Let a session sleep again",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "agents"
+ },
+ {
+  "path": "gc session wait",
+  "group": "Waits",
+  "title": "Wake a session after other issues",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc session wake",
+  "group": "Sessions",
+  "title": "Wake a session",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc shell install",
+  "group": "Command line",
+  "title": "Install tab completion for gc",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc shell remove",
+  "group": "Command line",
+  "title": "Remove tab completion for gc",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc shell status",
+  "group": "Command line",
+  "title": "Check tab completion for gc",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine"
+ },
+ {
+  "path": "gc skill list",
+  "group": "Agents",
+  "title": "List the skills of agents",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "health"
+ },
+ {
+  "path": "gc sling",
+  "group": "Work",
+  "title": "Send work to an agent",
+  "risk": "cost",
+  "riskyFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
+   },
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   },
+   {
+    "flag": "--merge",
+    "risk": "publish"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "terminalFlags": [
+   "--stdin"
+  ],
+  "view": "agents"
+ },
+ {
+  "path": "gc start",
+  "group": "City",
+  "title": "Start a city",
+  "risk": "cost",
+  "riskyFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
+   },
+   {
+    "flag": "--allow-supervisor-mismatch",
+    "risk": "cost"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "note": "This can restart the background service, which interrupts every city on the computer.",
+  "view": "overview"
+ },
+ {
+  "path": "gc status",
+  "group": "City",
+  "title": "Show the state of a city",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc stop",
+  "group": "City",
+  "title": "Stop a city and its agents",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc storage migrate",
+  "group": "Storage",
+  "title": "Move internal data to its store",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--from-backup",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc storage preflight",
+  "group": "Storage",
+  "title": "Check whether storage can move",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc storage recover-stranded",
+  "group": "Storage",
+  "title": "Recover internal data left behind",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "change"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc storage repair-sequence",
+  "group": "Storage",
+  "title": "Check or repair issue numbering",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--floor",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc storage status",
+  "group": "Storage",
+  "title": "Show where city data is kept",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc supervisor install",
+  "group": "Background service",
+  "title": "Install the background service",
+  "risk": "cost",
+  "riskyFlags": [
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc supervisor logs",
+  "group": "Background service",
+  "title": "Show the background service log",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false,
+  "terminalFlags": [
+   "--follow"
+  ]
+ },
+ {
+  "path": "gc supervisor reload",
+  "group": "Background service",
+  "title": "Reread all cities now",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine"
+ },
+ {
+  "path": "gc supervisor run",
+  "group": "Background service",
+  "title": "Run Gas City in a terminal",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "terminal",
+  "why": "It stays in the foreground and runs until it is stopped.",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc supervisor start",
+  "group": "Background service",
+  "title": "Start Gas City in the background",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine"
+ },
+ {
+  "path": "gc supervisor status",
+  "group": "Background service",
+  "title": "Check the background service",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine"
+ },
+ {
+  "path": "gc supervisor stop",
+  "group": "Background service",
+  "title": "Stop Gas City and all cities",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine"
+ },
+ {
+  "path": "gc supervisor uninstall",
+  "group": "Background service",
+  "title": "Remove the background service",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc suspend",
+  "group": "City",
+  "title": "Pause a city",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "overview"
+ },
+ {
+  "path": "gc trace cycle",
+  "group": "Diagnostics",
+  "title": "Show one cycle of the controller",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc trace reasons",
+  "group": "Diagnostics",
+  "title": "List the reasons in the trace",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc trace show",
+  "group": "Diagnostics",
+  "title": "Show the trace of sessions",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "health"
+ },
+ {
+  "path": "gc trace start",
+  "group": "Diagnostics",
+  "title": "Start tracing an agent",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc trace status",
+  "group": "Diagnostics",
+  "title": "Show which agents are traced",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc trace stop",
+  "group": "Diagnostics",
+  "title": "Stop tracing an agent",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc trace tail",
+  "group": "Diagnostics",
+  "title": "Follow the trace",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "terminal",
+  "why": "It follows new records and never ends by itself.",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "gc unregister",
+  "group": "City",
+  "title": "Take a city off the list",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine"
+ },
+ {
+  "path": "gc version",
+  "group": "Command line",
+  "title": "Show the Gas City version",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "scope": "machine"
+ },
+ {
+  "path": "gc wait cancel",
+  "group": "Waits",
+  "title": "Cancel a wait",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc wait inspect",
+  "group": "Waits",
+  "title": "Show details of a wait",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "waits"
+ },
+ {
+  "path": "gc wait list",
+  "group": "Waits",
+  "title": "List what sessions wait for",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "waits"
+ },
+ {
+  "path": "gc wait ready",
+  "group": "Waits",
+  "title": "End a wait now",
+  "risk": "cost",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "gc whoami",
+  "group": "Account",
+  "title": "Show the signed-in hosted account",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--at",
+    "risk": "publish"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [
+   "--token"
+  ],
+  "scope": "machine",
+  "json": false
+ },
+ {
+  "path": "gc worktree cleanup",
+  "group": "Agent internals",
+  "title": "Remove the worktree of an agent",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "agent",
+  "why": "Formulas and agent hooks call it with the bead, creator, generation and owner of one provisioning attempt, which a person does not have at hand.",
+  "secretFlags": []
+ },
+ {
+  "path": "gc worktree ensure",
+  "group": "Agent internals",
+  "title": "Prepare a worktree for an agent",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
+   }
+  ],
+  "mode": "agent",
+  "why": "Formulas and agent hooks call it with the bead, creator, generation and owner of one provisioning attempt, which a person does not have at hand.",
+  "secretFlags": []
+ },
+ {
+  "path": "gc worktree verify",
+  "group": "Agent internals",
+  "title": "Check the worktree of an agent",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "agent",
+  "why": "Formulas and agent hooks call it with the bead, creator, generation and owner of one provisioning attempt, which a person does not have at hand.",
+  "secretFlags": []
+ }
+]

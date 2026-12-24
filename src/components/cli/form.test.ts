@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import type { CliCommand, CliFlag } from '../../bindings'
+import { missing, readable, toRequest } from './form'
+
+const flag = (name: string, kind: CliFlag['kind'], many = false): CliFlag => ({ name, kind, many, short: null, value_name: null, default: null, help: '', risk: null, mode: null, choices: [] })
+const command: CliCommand = {
+  path: ['mail', 'send'], group: 'Mail', title: 'Send', description: '', usage: '', examples: [], risk: 'change', mode: 'run', why: '', scope: 'project',
+  json: false, passthrough: false, view: null, note: null, secret_flags: [],
+  args: [{ name: 'to', required: true, many: false }, { name: 'ids', required: false, many: true }],
+  flags: [flag('all', 'switch'), flag('message', 'text'), flag('include', 'text', true)],
+}
+const place = { projectPath: '/p', cityPath: '/c', rig: '' }
+
+describe('the form of a command', () => {
+  it('sends one value per line only where several are allowed', () => {
+    const draft = { args: { to: 'mayor', ids: 'a\n\n b ' }, flags: { all: 'true', message: 'one\ntwo', include: 'x\ny' } }
+    expect(toRequest('gc', command, draft, place)).toEqual({
+      program: 'gc', command: ['mail', 'send'], args: [['mayor'], ['a', 'b']],
+      flags: [{ name: 'all', values: [] }, { name: 'message', values: ['one\ntwo'] }, { name: 'include', values: ['x', 'y'] }],
+      project_path: '/p', city_path: '/c', context: null, rig: null,
+    })
+  })
+  it('leaves out what is empty and can switch a flag off', () => {
+    expect(toRequest('gc', command, { args: {}, flags: { all: 'false', message: '' } }, place).flags).toEqual([{ name: 'all', values: ['false'] }])
+    expect(missing(command, { args: { ids: 'x' }, flags: {} })).toBe('Enter “To” first.')
+    expect(missing(command, { args: { to: 'x' }, flags: {} })).toBeNull()
+  })
+  it('formats JSON and lines of JSON, and nothing else', () => {
+    expect(readable('{"a":1}')).toBe('{\n  "a": 1\n}')
+    expect(readable('{"a":1}\n{"b":2}')).toBe('{\n  "a": 1\n}\n{\n  "b": 2\n}')
+    expect(readable('plain\ntext')).toBe('plain\ntext')
+    expect(readable('{"a":1}\n{broken')).toBe('{"a":1}\n{broken')
+  })
+})

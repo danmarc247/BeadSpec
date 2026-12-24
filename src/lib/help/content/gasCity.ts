@@ -103,6 +103,14 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       related: ['gas-city.agents', 'gas-city.sandbox'],
     },
     {
+      id: 'gas-city.commands',
+      kind: 'task',
+      title: 'Run any command of Gas City',
+      text: 'All commands lists everything that gc can do, with a form for each command. Search for a word, choose a command and fill in what it needs. A command that only reads runs at once. For every other one you first see the exact command and what it can change. Commands that ask questions open in your terminal.',
+      keywords: ['terminal', 'cli', 'flag', 'option', 'command line'],
+      related: ['gas-city.health', 'gas-city.contexts'],
+    },
+    {
       id: 'gas-city.contexts',
       kind: 'explain',
       title: 'Use a saved remote city',

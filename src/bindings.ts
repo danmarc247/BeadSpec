@@ -149,6 +149,18 @@ export const commands = {
 	previewChatAction: (cityPath: string, action: ChatAction, options?: InvokeOptions) => typedError<ChatPlan, string>(__TAURI_INVOKE("preview_chat_action", { cityPath, action }, options)),
 	/** Runs the commands that `preview_chat_action` showed and the user confirmed. */
 	runChatAction: (cityPath: string, action: ChatAction, confirmedCommand: string, options?: InvokeOptions) => typedError<ChatResult, string>(__TAURI_INVOKE("run_chat_action", { cityPath, action, confirmedCommand }, options)),
+	/** Every command with its arguments, flags and risk. Starts no program. */
+	listCliCommands: (program: CliProgram, options?: InvokeOptions) => __TAURI_INVOKE<CliCatalogue>("list_cli_commands", { program }, options),
+	/** The exact command and where it would run. Nothing runs yet. */
+	previewCliCommand: (request: CliRequest_Deserialize, options?: InvokeOptions) => typedError<CliPreview, string>(__TAURI_INVOKE("preview_cli_command", { request }, options)),
+	/** Runs a command that was previewed with the same values. */
+	runCliCommand: (request: CliRequest_Deserialize, token: string, options?: InvokeOptions) => typedError<CliOutcome, string>(__TAURI_INVOKE("run_cli_command", { request, token }, options)),
+	/** Opens a command that was previewed in the user's terminal. */
+	openCliInTerminal: (request: CliRequest_Deserialize, token: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("open_cli_in_terminal", { request, token }, options)),
+	/** Stops a running command. Returns false when it has already ended. */
+	cancelCliCommand: (token: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_cli_command", { token }, options),
+	/** Version and help of the installed program. */
+	readCliHelp: (program: CliProgram, command: string[], address: string | null, options?: InvokeOptions) => typedError<CliHelp, string>(__TAURI_INVOKE("read_cli_help", { program, command, address }, options)),
 	/** Which city a project belongs to. Reads files and starts nothing. */
 	getGasCityContext: (projectPath: string, options?: InvokeOptions) => typedError<GasCityContext, string>(__TAURI_INVOKE("get_gas_city_context", { projectPath }, options)),
 	/** Cities on the project's machine, or on this one without a project. */
@@ -1742,6 +1754,223 @@ export type CityUsage = {
 	today: UsageWindow | null,
 	last_24h: UsageWindow | null,
 };
+
+export type CliArgument = {
+	name: string,
+	required: boolean,
+	many: boolean,
+};
+
+export type CliCatalogue_Deserialize = {
+	program: CliProgram,
+	/**  The version whose help the list was made from. */
+	version: string,
+	commands: CliCommand_Deserialize[],
+};
+
+export type CliCatalogue = {
+	program: CliProgram,
+	/**  The version whose help the list was made from. */
+	version: string,
+	commands: CliCommand[],
+};
+
+export type CliCommand_Deserialize = {
+	path: string[],
+	group: string,
+	title: string,
+	description: string,
+	usage: string,
+	examples: string[],
+	risk: CliRisk,
+	mode: CliMode,
+	/**  Why it cannot simply run. */
+	why: string,
+	scope: CliScope,
+	json: boolean,
+	/**  The arguments belong to another program and may start with a hyphen. */
+	passthrough: boolean,
+	/**  The part of the app that offers the same with more help. */
+	view?: string | null,
+	/**  What one has to know before it runs. */
+	note?: string | null,
+	args: CliArgument[],
+	flags: CliFlag_Deserialize[],
+	/**  Flags that take a secret. They are not offered: other programs can read arguments. */
+	secret_flags: string[],
+};
+
+export type CliCommand = {
+	path: string[],
+	group: string,
+	title: string,
+	description: string,
+	usage: string,
+	examples: string[],
+	risk: CliRisk,
+	mode: CliMode,
+	/**  Why it cannot simply run. */
+	why: string,
+	scope: CliScope,
+	json: boolean,
+	/**  The arguments belong to another program and may start with a hyphen. */
+	passthrough: boolean,
+	/**  The part of the app that offers the same with more help. */
+	view: string | null,
+	/**  What one has to know before it runs. */
+	note: string | null,
+	args: CliArgument[],
+	flags: CliFlag[],
+	/**  Flags that take a secret. They are not offered: other programs can read arguments. */
+	secret_flags: string[],
+};
+
+export type CliEnd = "finished" | "stopped" | "timed_out";
+
+export type CliFlagKind = "switch" | "text" | "number";
+
+export type CliFlagValue = {
+	name: string,
+	/**  Empty for a switch that is on. */
+	values: string[],
+};
+
+export type CliFlag_Deserialize = {
+	name: string,
+	short?: string | null,
+	kind: CliFlagKind,
+	many: boolean,
+	value_name?: string | null,
+	default?: string | null,
+	help: string,
+	/**  The risk of the command with this flag, when it is another one. */
+	risk?: CliRisk | null,
+	/**  How the command runs with this flag, when it is another way. */
+	mode?: CliMode | null,
+	choices: string[],
+};
+
+export type CliFlag = {
+	name: string,
+	short: string | null,
+	kind: CliFlagKind,
+	many: boolean,
+	value_name: string | null,
+	default: string | null,
+	help: string,
+	/**  The risk of the command with this flag, when it is another one. */
+	risk: CliRisk | null,
+	/**  How the command runs with this flag, when it is another way. */
+	mode: CliMode | null,
+	choices: string[],
+};
+
+/**  Help and version of the program that is installed where the command would run. */
+export type CliHelp_Deserialize = {
+	version?: string | null,
+	help: string,
+};
+
+/**  Help and version of the program that is installed where the command would run. */
+export type CliHelp = {
+	version: string | null,
+	help: string,
+};
+
+export type CliMode = "run" | 
+/**  Asks questions, opens an editor or never ends. */
+"terminal" | 
+/**  Only makes sense inside an agent session or a hook. */
+"agent";
+
+export type CliOutcome_Deserialize = {
+	end: CliEnd,
+	exit_code?: number | null,
+	/**  Without colours and without values that look like secrets. */
+	output: string,
+	/**  Only the end of the output is kept. */
+	truncated: boolean,
+};
+
+export type CliOutcome = {
+	end: CliEnd,
+	exit_code: number | null,
+	/**  Without colours and without values that look like secrets. */
+	output: string,
+	/**  Only the end of the output is kept. */
+	truncated: boolean,
+};
+
+export type CliPreview_Deserialize = {
+	/**  The complete command, to read and to copy. */
+	command: string,
+	folder: string,
+	/**  The computer or distribution, or nothing for this computer. */
+	host?: string | null,
+	risk: CliRisk,
+	mode: CliMode,
+	/**  Whether the user has to agree before it runs. */
+	asks: boolean,
+	/**  What else has to be known, each a sentence or two. */
+	notes: string[],
+	token: string,
+};
+
+export type CliPreview = {
+	/**  The complete command, to read and to copy. */
+	command: string,
+	folder: string,
+	/**  The computer or distribution, or nothing for this computer. */
+	host: string | null,
+	risk: CliRisk,
+	mode: CliMode,
+	/**  Whether the user has to agree before it runs. */
+	asks: boolean,
+	/**  What else has to be known, each a sentence or two. */
+	notes: string[],
+	token: string,
+};
+
+export type CliProgram = "gc" | "openspec";
+
+export type CliRequest_Deserialize = {
+	program: CliProgram,
+	command: string[],
+	/**  The values of each argument, in the order of the catalogue. */
+	args: string[][],
+	flags: CliFlagValue[],
+	/**  The project it runs in. A command of the whole computer needs none. */
+	project_path?: string | null,
+	city_path?: string | null,
+	/**  A saved remote city of `gc`, instead of a city folder. */
+	context?: string | null,
+	rig?: string | null,
+};
+
+export type CliRequest = {
+	program: CliProgram,
+	command: string[],
+	/**  The values of each argument, in the order of the catalogue. */
+	args: string[][],
+	flags: CliFlagValue[],
+	/**  The project it runs in. A command of the whole computer needs none. */
+	project_path: string | null,
+	city_path: string | null,
+	/**  A saved remote city of `gc`, instead of a city folder. */
+	context: string | null,
+	rig: string | null,
+};
+
+/**  In the order of how careful one has to be. */
+export type CliRisk = "read" | "change" | 
+/**  Agents may work, which can cost money. */
+"cost" | 
+/**  Something leaves this computer. */
+"publish" | 
+/**  Deletes or stops something for good. */
+"destructive";
+
+export type CliScope = "project" | "machine";
 
 /**  Everything that stands in the way of closing, because `force` overrides all of it at once. */
 export type CloseRefusal_Deserialize = {

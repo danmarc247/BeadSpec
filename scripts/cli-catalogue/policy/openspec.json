@@ -1,0 +1,694 @@
+[
+ {
+  "path": "openspec archive",
+  "group": "Changes and specs",
+  "title": "Archive a finished change",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--yes",
+    "risk": "destructive"
+   },
+   {
+    "flag": "--skip-specs",
+    "risk": "destructive"
+   },
+   {
+    "flag": "--no-validate",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec change list",
+  "group": "Deprecated commands",
+  "title": "List changes (old command)",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec change show",
+  "group": "Deprecated commands",
+  "title": "Show a change (old command)",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec change validate",
+  "group": "Deprecated commands",
+  "title": "Check a change (old command)",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec completion generate",
+  "group": "Shell completion",
+  "title": "Print a shell completion script",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "openspec completion install",
+  "group": "Shell completion",
+  "title": "Install shell completion",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec completion uninstall",
+  "group": "Shell completion",
+  "title": "Remove shell completion",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--yes",
+    "risk": "change"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec config edit",
+  "group": "Global settings",
+  "title": "Edit the settings file",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "terminal",
+  "why": "It starts $EDITOR or $VISUAL on the settings file and waits until the editor closes.",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "openspec config get",
+  "group": "Global settings",
+  "title": "Read one global setting",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec config list",
+  "group": "Global settings",
+  "title": "Show all global settings",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec config path",
+  "group": "Global settings",
+  "title": "Show the settings file location",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "openspec config profile",
+  "group": "Global settings",
+  "title": "Choose the workflow profile",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "terminal",
+  "why": "Without a name it shows a picker that needs a terminal; only \"config profile core\" finishes by itself.",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec config reset",
+  "group": "Global settings",
+  "title": "Reset all global settings",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--all",
+    "risk": "destructive"
+   },
+   {
+    "flag": "--yes",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false
+ },
+ {
+  "path": "openspec config set",
+  "group": "Global settings",
+  "title": "Change a global setting",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--allow-unknown",
+    "risk": "change"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec config unset",
+  "group": "Global settings",
+  "title": "Restore one setting to default",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec context",
+  "group": "Stores",
+  "title": "Show the working context",
+  "risk": "read",
+  "riskyFlags": [
+   {
+    "flag": "--code-workspace",
+    "risk": "change"
+   },
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec doctor",
+  "group": "Checks",
+  "title": "Check project planning links",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec feedback",
+  "group": "Feedback",
+  "title": "Send feedback to OpenSpec",
+  "risk": "publish",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec init",
+  "group": "Project setup",
+  "title": "Set up OpenSpec in a project",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "note": "It also removes files of older OpenSpec versions from this project without asking again.",
+  "view": "openspec"
+ },
+ {
+  "path": "openspec install",
+  "group": "Installation",
+  "title": "Install the standalone OpenSpec program",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec instructions",
+  "group": "Workflows",
+  "title": "Show instructions for a workflow step",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec lifecycle actions",
+  "group": "Workflows",
+  "title": "List lifecycle actions by hook",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec list",
+  "group": "Changes and specs",
+  "title": "List changes and specs",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec new change",
+  "group": "Changes and specs",
+  "title": "Create a new change",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec preset add",
+  "group": "Presets",
+  "title": "Link presets to a project",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec preset extract",
+  "group": "Presets",
+  "title": "Move project setup into a preset",
+  "risk": "destructive",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec preset update",
+  "group": "Presets",
+  "title": "Update linked presets",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec schema fork",
+  "group": "Workflows",
+  "title": "Copy a workflow to customize",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec schema init",
+  "group": "Workflows",
+  "title": "Create a project workflow",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   },
+   {
+    "flag": "--default",
+    "risk": "change"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec schema validate",
+  "group": "Workflows",
+  "title": "Check a workflow and its templates",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec schema which",
+  "group": "Workflows",
+  "title": "Show where a workflow comes from",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec schemas",
+  "group": "Workflows",
+  "title": "List available workflows",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec show",
+  "group": "Changes and specs",
+  "title": "Show a change or spec",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec spec list",
+  "group": "Deprecated commands",
+  "title": "List specs (old command)",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec spec show",
+  "group": "Deprecated commands",
+  "title": "Show a spec (old command)",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec spec validate",
+  "group": "Deprecated commands",
+  "title": "Check a spec (old command)",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec status",
+  "group": "Changes and specs",
+  "title": "Show document status of changes",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec store bind",
+  "group": "Stores",
+  "title": "Bind a store checkout",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec store doctor",
+  "group": "Stores",
+  "title": "Check store registrations",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec store list",
+  "group": "Stores",
+  "title": "List registered stores",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec store register",
+  "group": "Stores",
+  "title": "Register an existing store",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--yes",
+    "risk": "change"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec store remove",
+  "group": "Stores",
+  "title": "Delete a store and its folder",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--yes",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": []
+ },
+ {
+  "path": "openspec store setup",
+  "group": "Stores",
+  "title": "Create a planning store",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec store unbind",
+  "group": "Stores",
+  "title": "Unbind the store checkout",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec store unregister",
+  "group": "Stores",
+  "title": "Forget a store registration",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec templates",
+  "group": "Workflows",
+  "title": "Show document template paths",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec update",
+  "group": "Project setup",
+  "title": "Update OpenSpec instruction files",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--force",
+    "risk": "destructive"
+   },
+   {
+    "flag": "--dry-run",
+    "risk": "read"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec validate",
+  "group": "Checks",
+  "title": "Check changes and specs",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec version",
+  "group": "Installation",
+  "title": "Show the installed OpenSpec version",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec view",
+  "group": "Changes and specs",
+  "title": "Show the planning dashboard",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec workset create",
+  "group": "Worksets",
+  "title": "Save a group of folders",
+  "risk": "change",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec workset list",
+  "group": "Worksets",
+  "title": "List saved worksets",
+  "risk": "read",
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ },
+ {
+  "path": "openspec workset open",
+  "group": "Worksets",
+  "title": "Open a workset in an editor",
+  "risk": "change",
+  "riskyFlags": [
+   {
+    "flag": "--tool",
+    "risk": "cost"
+   }
+  ],
+  "mode": "terminal",
+  "why": "It opens an editor with this terminal's input and output; VS Code and Cursor return at once, but custom launchers, and Claude Code or Codex when OPENSPEC_ENABLE_CLI_AGENT_OPENERS=1, take over the terminal.",
+  "secretFlags": [],
+  "json": false,
+  "view": "openspec"
+ },
+ {
+  "path": "openspec workset remove",
+  "group": "Worksets",
+  "title": "Delete a saved workset",
+  "risk": "destructive",
+  "riskyFlags": [
+   {
+    "flag": "--yes",
+    "risk": "destructive"
+   }
+  ],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "view": "openspec"
+ }
+]

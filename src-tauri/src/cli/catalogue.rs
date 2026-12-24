@@ -1,0 +1,504 @@
+//! Every command of `gc` and `openspec`, and how a request becomes arguments.
+//!
+//! The lists are written by `scripts/cli-catalogue`. The window sends names and values; only what
+//! is in the list can run, and a value can never become a flag.
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use std::sync::OnceLock;
+
+/// Less than Windows allows for a whole command line.
+const MAX_INPUT: usize = 24_000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CliProgram {
+    Gc,
+    Openspec,
+}
+
+impl CliProgram {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Gc => "gc",
+            Self::Openspec => "openspec",
+        }
+    }
+}
+
+/// In the order of how careful one has to be.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CliRisk {
+    Read,
+    Change,
+    /// Agents may work, which can cost money.
+    Cost,
+    /// Something leaves this computer.
+    Publish,
+    /// Deletes or stops something for good.
+    Destructive,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CliMode {
+    Run,
+    /// Asks questions, opens an editor or never ends.
+    Terminal,
+    /// Only makes sense inside an agent session or a hook.
+    Agent,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CliScope {
+    Project,
+    Machine,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CliFlagKind {
+    Switch,
+    Text,
+    Number,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CliArgument {
+    pub name: String,
+    pub required: bool,
+    pub many: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CliFlag {
+    pub name: String,
+    pub short: Option<String>,
+    pub kind: CliFlagKind,
+    pub many: bool,
+    pub value_name: Option<String>,
+    pub default: Option<String>,
+    pub help: String,
+    /// The risk of the command with this flag, when it is another one.
+    pub risk: Option<CliRisk>,
+    /// How the command runs with this flag, when it is another way.
+    pub mode: Option<CliMode>,
+    pub choices: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CliCommand {
+    pub path: Vec<String>,
+    pub group: String,
+    pub title: String,
+    pub description: String,
+    pub usage: String,
+    pub examples: Vec<String>,
+    pub risk: CliRisk,
+    pub mode: CliMode,
+    /// Why it cannot simply run.
+    pub why: String,
+    pub scope: CliScope,
+    pub json: bool,
+    /// The arguments belong to another program and may start with a hyphen.
+    pub passthrough: bool,
+    /// The part of the app that offers the same with more help.
+    pub view: Option<String>,
+    /// What one has to know before it runs.
+    pub note: Option<String>,
+    pub args: Vec<CliArgument>,
+    pub flags: Vec<CliFlag>,
+    /// Flags that take a secret. They are not offered: other programs can read arguments.
+    pub secret_flags: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CliCatalogue {
+    pub program: CliProgram,
+    /// The version whose help the list was made from.
+    pub version: String,
+    pub commands: Vec<CliCommand>,
+}
+
+pub fn catalogue(program: CliProgram) -> &'static CliCatalogue {
+    static GC: OnceLock<CliCatalogue> = OnceLock::new();
+    static OPENSPEC: OnceLock<CliCatalogue> = OnceLock::new();
+    let (cell, text) = match program {
+        CliProgram::Gc => (&GC, include_str!("gc.json")),
+        CliProgram::Openspec => (&OPENSPEC, include_str!("openspec.json")),
+    };
+    cell.get_or_init(|| serde_json::from_str(text).expect("the generated list is valid"))
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct CliFlagValue {
+    pub name: String,
+    /// Empty for a switch that is on.
+    pub values: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct CliRequest {
+    pub program: CliProgram,
+    pub command: Vec<String>,
+    /// The values of each argument, in the order of the catalogue.
+    pub args: Vec<Vec<String>>,
+    pub flags: Vec<CliFlagValue>,
+    /// The project it runs in. A command of the whole computer needs none.
+    pub project_path: Option<String>,
+    pub city_path: Option<String>,
+    /// A saved remote city of `gc`, instead of a city folder.
+    pub context: Option<String>,
+    pub rig: Option<String>,
+}
+
+pub struct Checked {
+    pub command: &'static CliCommand,
+    pub args: Vec<String>,
+    pub risk: CliRisk,
+    pub mode: CliMode,
+}
+
+fn is_name(value: &str) -> bool {
+    !value.is_empty()
+        && !value.starts_with('-')
+        && value.len() <= 256
+        && !value.chars().any(char::is_control)
+}
+
+fn check_value(flag: &CliFlag, value: &str) -> Result<(), String> {
+    let name = &flag.name;
+    match flag.kind {
+        CliFlagKind::Switch if !matches!(value, "true" | "false") => {
+            Err(format!("--{name} is either on or off"))
+        }
+        CliFlagKind::Number if value.parse::<f64>().map_or(true, |n| !n.is_finite()) => {
+            Err(format!("--{name} needs a number"))
+        }
+        _ if !flag.choices.is_empty() && !flag.choices.iter().any(|known| known == value) => {
+            Err(format!("--{name} can be {}", flag.choices.join(", ")))
+        }
+        _ => Ok(()),
+    }
+}
+
+impl CliRequest {
+    /// Finds the command and turns the values into arguments. `city` is the folder of the city
+    /// on the computer where it runs.
+    pub fn check(&self, city: Option<&str>) -> Result<Checked, String> {
+        let command = catalogue(self.program)
+            .commands
+            .iter()
+            .find(|command| command.path == self.command)
+            .ok_or_else(|| {
+                format!(
+                    "BeadSpec+ does not know the command {} {}",
+                    self.program.name(),
+                    self.command.join(" ")
+                )
+            })?;
+        let mut args = self.place(command, city)?;
+        args.extend(command.path.iter().cloned());
+        let mut risk = command.risk;
+        let mut mode = command.mode;
+
+        for (at, given) in self.flags.iter().enumerate() {
+            let flag = command
+                .flags
+                .iter()
+                .find(|flag| flag.name == given.name)
+                .ok_or_else(|| format!("This command has no flag --{}", given.name))?;
+            if self.flags[..at]
+                .iter()
+                .any(|other| other.name == given.name)
+            {
+                return Err(format!("--{} is there twice", given.name));
+            }
+            if given.values.len() > 1 && !flag.many {
+                return Err(format!("--{} takes one value", flag.name));
+            }
+            if given.values.is_empty() && flag.kind != CliFlagKind::Switch {
+                return Err(format!("--{} needs a value", flag.name));
+            }
+            for value in &given.values {
+                check_value(flag, value)?;
+            }
+            let is_off = given.values.iter().any(|value| value == "false")
+                && flag.kind == CliFlagKind::Switch;
+            if !is_off {
+                risk = risk.max(flag.risk.unwrap_or(risk));
+                // One flag that never ends is enough to need a terminal.
+                mode = match flag.mode {
+                    Some(CliMode::Run) => CliMode::Run,
+                    Some(CliMode::Terminal) => CliMode::Terminal,
+                    _ => mode,
+                };
+            }
+            if given.values.is_empty() {
+                args.push(format!("--{}", flag.name));
+            }
+            args.extend(given.values.iter().map(|v| format!("--{}={v}", flag.name)));
+        }
+
+        if self.args.len() > command.args.len() {
+            return Err("This command takes fewer values".into());
+        }
+        for (at, argument) in command.args.iter().enumerate() {
+            let values = self.args.get(at).map_or(&[][..], Vec::as_slice);
+            if values.is_empty() && argument.required {
+                return Err(format!("Enter a value for “{}”", argument.name));
+            }
+            if values.len() > 1 && !argument.many {
+                return Err(format!("“{}” takes one value", argument.name));
+            }
+            for value in values {
+                if value.is_empty() {
+                    return Err(format!("“{}” is empty", argument.name));
+                }
+                if value.starts_with('-') && !command.passthrough {
+                    return Err(format!("“{}” cannot start with a hyphen", argument.name));
+                }
+                args.push(value.clone());
+            }
+        }
+        if args.iter().any(|arg| arg.contains('\0')) {
+            return Err("A value has a character that cannot be sent".into());
+        }
+        if args.iter().map(String::len).sum::<usize>() > MAX_INPUT {
+            return Err("These values are too long for one command".into());
+        }
+        Ok(Checked {
+            command,
+            args,
+            risk,
+            mode,
+        })
+    }
+
+    /// The flags of `gc` that say which city and rig a command is for.
+    fn place(&self, command: &CliCommand, city: Option<&str>) -> Result<Vec<String>, String> {
+        let mut args = Vec::new();
+        if self.program != CliProgram::Gc || command.scope == CliScope::Machine {
+            return Ok(args);
+        }
+        let is_own = |name: &str| command.flags.iter().any(|flag| flag.name == name);
+        if let Some(context) = &self.context {
+            if !is_name(context) {
+                return Err("Choose a saved remote city".into());
+            }
+            args.push(format!("--context={context}"));
+        } else if let Some(city) = city.filter(|_| !is_own("city")) {
+            args.push(format!("--city={city}"));
+        }
+        if let Some(rig) = self.rig.as_deref().filter(|_| !is_own("rig")) {
+            if !is_name(rig) {
+                return Err("Choose a rig of the city".into());
+            }
+            args.push(format!("--rig={rig}"));
+        }
+        Ok(args)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn request(program: CliProgram, command: &str, args: &[&[&str]]) -> CliRequest {
+        CliRequest {
+            program,
+            command: command.split(' ').map(str::to_owned).collect(),
+            args: args
+                .iter()
+                .map(|values| values.iter().map(|v| (*v).to_owned()).collect())
+                .collect(),
+            flags: vec![],
+            project_path: None,
+            city_path: None,
+            context: None,
+            rig: None,
+        }
+    }
+    fn flag(name: &str, values: &[&str]) -> CliFlagValue {
+        CliFlagValue {
+            name: name.into(),
+            values: values.iter().map(|v| (*v).to_owned()).collect(),
+        }
+    }
+    fn error(request: &CliRequest) -> String {
+        request.check(None).err().expect("must be refused")
+    }
+
+    #[test]
+    fn lists_are_complete_enough_to_use() {
+        for program in [CliProgram::Gc, CliProgram::Openspec] {
+            let list = catalogue(program);
+            assert_eq!(list.program, program);
+            for command in &list.commands {
+                let name = command.path.join(" ");
+                assert!(
+                    !command.title.is_empty() && !command.group.is_empty(),
+                    "{name}"
+                );
+                assert!(
+                    command.mode == CliMode::Run || !command.why.is_empty(),
+                    "{name}"
+                );
+                for flag in &command.flags {
+                    assert!(!command.secret_flags.contains(&flag.name), "{name}");
+                    assert!(
+                        flag.risk.is_none_or(|risk| risk > command.risk),
+                        "{name} --{}",
+                        flag.name
+                    );
+                }
+            }
+        }
+        assert!(catalogue(CliProgram::Gc).commands.len() > 200);
+        assert!(catalogue(CliProgram::Openspec).commands.len() > 50);
+    }
+
+    #[test]
+    fn what_deletes_stops_or_costs_is_never_called_harmless() {
+        let risk = |program, name: &str| {
+            let find = |c: &&CliCommand| c.path.join(" ") == name;
+            catalogue(program).commands.iter().find(find).unwrap().risk
+        };
+        for name in ["mail delete", "rig remove", "stop", "session kill"] {
+            assert_eq!(risk(CliProgram::Gc, name), CliRisk::Destructive, "{name}");
+        }
+        // This only shows what it would do, until it is forced.
+        let mut close = request(CliProgram::Gc, "convoy delete", &[&["c-1"]]);
+        assert_eq!(close.check(None).unwrap().risk, CliRisk::Read);
+        close.flags = vec![flag("force", &[])];
+        assert_eq!(close.check(None).unwrap().risk, CliRisk::Destructive);
+        assert_eq!(
+            risk(CliProgram::Openspec, "store remove"),
+            CliRisk::Destructive
+        );
+        for name in ["start", "session new", "sling"] {
+            assert!(risk(CliProgram::Gc, name) >= CliRisk::Cost, "{name}");
+        }
+        assert_eq!(
+            risk(CliProgram::Gc, "pack registry publish"),
+            CliRisk::Publish
+        );
+    }
+
+    #[test]
+    fn values_stay_values() {
+        let mut send = request(
+            CliProgram::Gc,
+            "mail send",
+            &[&["mayor"], &["--all; rm -rf /"]],
+        );
+        assert!(error(&send).contains("hyphen"));
+        send.args[1] = vec!["$(id) `id` \"x\"".into()];
+        send.flags = vec![flag("subject", &["--all"])];
+        let checked = send.check(Some("/a city")).unwrap();
+        assert_eq!(
+            checked.args,
+            [
+                "--city=/a city",
+                "mail",
+                "send",
+                "--subject=--all",
+                "mayor",
+                "$(id) `id` \"x\""
+            ]
+        );
+        send.args[1] = vec!["a\0b".into()];
+        assert!(send.check(None).is_err());
+        send.args[1] = vec!["x".repeat(MAX_INPUT)];
+        assert!(error(&send).contains("too long"));
+    }
+
+    #[test]
+    fn only_known_commands_flags_and_numbers_run() {
+        assert!(error(&request(CliProgram::Gc, "rm -rf", &[])).contains("does not know"));
+        assert!(error(&request(CliProgram::Gc, "rig", &[])).contains("does not know"));
+        let mut list = request(CliProgram::Openspec, "list", &[]);
+        for (given, reason) in [
+            (vec![flag("exec", &["x"])], "no flag"),
+            (vec![flag("json", &[]), flag("json", &[])], "twice"),
+            (vec![flag("json", &["maybe"])], "on or off"),
+            (vec![flag("sort", &[])], "needs a value"),
+            (vec![flag("sort", &["name", "recent"])], "one value"),
+        ] {
+            list.flags = given;
+            assert!(error(&list).contains(reason), "{reason}");
+        }
+        let mut archive = request(CliProgram::Gc, "mail archive", &[&["a", "b"]]);
+        archive.flags = vec![flag("limit", &["ten"])];
+        assert!(error(&archive).contains("number"));
+        archive.flags = vec![flag("limit", &["10"])];
+        assert_eq!(
+            archive.check(None).unwrap().args,
+            ["mail", "archive", "--limit=10", "a", "b"]
+        );
+        assert!(error(&request(CliProgram::Gc, "rig remove", &[])).contains("Enter a value"));
+        assert!(error(&request(CliProgram::Gc, "rig remove", &[&["a"], &["b"]])).contains("fewer"));
+    }
+
+    #[test]
+    fn a_flag_can_raise_the_risk() {
+        for program in [CliProgram::Gc, CliProgram::Openspec] {
+            for command in &catalogue(program).commands {
+                for risky in command.flags.iter().filter(|flag| flag.risk.is_some()) {
+                    let value = match (risky.kind, risky.choices.first()) {
+                        (CliFlagKind::Switch, _) => vec![],
+                        (_, Some(choice)) => vec![choice.as_str()],
+                        (CliFlagKind::Number, _) => vec!["1"],
+                        _ => vec!["x"],
+                    };
+                    let mut ask = request(program, &command.path.join(" "), &[]);
+                    ask.args = command.args.iter().map(|_| vec!["x".into()]).collect();
+                    ask.flags = vec![flag(&risky.name, &value)];
+                    assert_eq!(Some(ask.check(None).unwrap().risk), risky.risk);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_flag_can_need_a_terminal_or_make_it_unnecessary() {
+        let mode = |command: &str, args: &[&[&str]], name: &str| {
+            let mut ask = request(CliProgram::Gc, command, args);
+            ask.flags = vec![flag(name, &[])];
+            ask.check(None).unwrap().mode
+        };
+        assert_eq!(mode("events", &[], "follow"), CliMode::Terminal);
+        assert_eq!(mode("supervisor logs", &[], "follow"), CliMode::Terminal);
+        assert_eq!(
+            mode("session new", &[&["mayor"]], "no-attach"),
+            CliMode::Run
+        );
+        assert_eq!(mode("dashboard", &[], "no-open"), CliMode::Run);
+    }
+
+    #[test]
+    fn a_command_goes_to_the_chosen_city_and_rig() {
+        let mut ask = request(CliProgram::Gc, "status", &[]);
+        ask.rig = Some("app".into());
+        assert_eq!(
+            ask.check(Some("/city")).unwrap().args,
+            ["--city=/city", "--rig=app", "status"]
+        );
+        ask.context = Some("prod".into());
+        assert_eq!(ask.check(Some("/city")).unwrap().args[0], "--context=prod");
+        ask.context = Some("--city=/other".into());
+        assert!(ask.check(None).is_err());
+        let machine = request(CliProgram::Gc, "supervisor status", &[]);
+        assert_eq!(
+            machine.check(Some("/city")).unwrap().args,
+            ["supervisor", "status"]
+        );
+    }
+
+    #[test]
+    fn arguments_for_another_program_may_be_flags() {
+        let ask = request(CliProgram::Gc, "bd", &[&["list", "--json"]]);
+        assert_eq!(ask.check(None).unwrap().args, ["bd", "list", "--json"]);
+    }
+}
