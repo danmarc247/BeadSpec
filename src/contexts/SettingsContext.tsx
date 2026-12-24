@@ -18,14 +18,12 @@ function migrateFromLocalStorage(loaded: AppSettings): AppSettings {
     return loaded
   }
   let migrated = loaded
-  let changed = false
 
   const density = localStorage.getItem('density')
   if (density && loaded.density === DEFAULT_SETTINGS.density) {
     const valid = ['compact', 'default', 'comfortable'] as const
     if (valid.includes(density as typeof valid[number])) {
       migrated = { ...migrated, density: density as AppSettings['density'] }
-      changed = true
     }
     localStorage.removeItem('density')
   }
@@ -33,7 +31,6 @@ function migrateFromLocalStorage(loaded: AppSettings): AppSettings {
   const actor = localStorage.getItem('beads-actor')
   if (actor && loaded.actor === DEFAULT_SETTINGS.actor) {
     migrated = { ...migrated, actor }
-    changed = true
     localStorage.removeItem('beads-actor')
   }
 
@@ -43,30 +40,32 @@ function migrateFromLocalStorage(loaded: AppSettings): AppSettings {
       const { enabled } = readNotificationPrefs(JSON.parse(rawPrefs))
       if (!enabled && loaded.notificationPrefs.enabled) {
         migrated = { ...migrated, notificationPrefs: { ...loaded.notificationPrefs, enabled } }
-        changed = true
       }
     } catch { /* ignore */ }
     localStorage.removeItem('notification-prefs')
   }
 
-  if (changed) saveSettings(migrated)
   return migrated
 }
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
   const settingsRef = useRef<AppSettings>(DEFAULT_SETTINGS)
-  const pendingPatchRef = useRef<Partial<AppSettings>>({})
+  const pendingPatchRef = useRef<Partial<AppSettings> | null>({})
+  const [loadedSettings, setLoadedSettings] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     loadSettings().then(loaded => {
       if (cancelled) return
       const migrated = migrateFromLocalStorage(loaded)
-      const merged = { ...migrated, ...pendingPatchRef.current }
+      const pending = pendingPatchRef.current ?? {}
+      pendingPatchRef.current = null
+      const merged = { ...migrated, ...pending }
       settingsRef.current = merged
       setSettings(merged)
-      if (Object.keys(pendingPatchRef.current).length > 0) {
+      setLoadedSettings(true)
+      if (migrated !== loaded || Object.keys(pending).length > 0) {
         void saveSettings(merged)
       }
     })
@@ -77,15 +76,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
   useEffect(() => {
-    void saveModuleSwitches({ enableOpenSpec, enableGasCity, enableGitCodeViews })
-  }, [enableOpenSpec, enableGasCity, enableGitCodeViews])
+    if (loadedSettings) void saveModuleSwitches({ enableOpenSpec, enableGasCity, enableGitCodeViews })
+  }, [loadedSettings, enableOpenSpec, enableGasCity, enableGitCodeViews])
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
-    pendingPatchRef.current = { ...pendingPatchRef.current, ...patch }
     const next = { ...settingsRef.current, ...patch }
     settingsRef.current = next
     setSettings(next)
-    void saveSettings(next)
+    if (pendingPatchRef.current) {
+      Object.assign(pendingPatchRef.current, patch)
+    } else {
+      void saveSettings(next)
+    }
   }, [])
 
   return (

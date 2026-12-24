@@ -8,12 +8,14 @@ pub mod commands;
 #[cfg(test)]
 mod contracts;
 pub mod db;
+mod desktop_stores;
 pub mod editors;
 pub mod env_fix;
 pub mod events;
 pub mod follow;
 pub mod gascity;
 pub mod gitnexus;
+mod instance;
 mod launch;
 pub mod locations;
 mod main_window;
@@ -363,11 +365,12 @@ pub fn run() {
     let builder = make_specta_builder();
 
     tauri::Builder::default()
+        .plugin(instance::plugin())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         // The window gets no permission for its commands. It uses `commands::self_update`.
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_store::Builder::default().build())
+        .plugin(desktop_stores::DesktopStores::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(
             tauri_plugin_window_state::Builder::default()

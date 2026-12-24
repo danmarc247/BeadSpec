@@ -257,7 +257,10 @@ const DetailPanel = memo(function DetailPanel() {
 
 function saveListWidth(width: number) {
   load('layout.json')
-    .then(store => store.set('pane-left-width', width))
+    .then(async store => {
+      await store.set('pane-left-width', width)
+      await store.save()
+    })
     .catch(() => { /* The width is only a convenience. The next start uses the last one that was saved. */ })
 }
 
