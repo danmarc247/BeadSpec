@@ -220,7 +220,7 @@
      "value_name": null,
      "default": null,
      "help": "Report what the update would change without writing anything",
-     "risk": null,
+     "risk": "read",
      "mode": "run",
      "choices": []
     },

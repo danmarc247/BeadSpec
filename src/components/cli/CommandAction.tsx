@@ -14,6 +14,13 @@ import { missing, opensTerminal, toRequest, type CliDraft, type CliPlace } from 
 import { RunResult } from './RunResult'
 import { useCommandRun } from './useCommandRun'
 
+interface NextStep {
+  label: string
+  /** Changes what was used for the first run. An empty value takes an option away. */
+  preset: Partial<CliDraft>
+  intro: ReactNode
+}
+
 interface CommandActionProps extends Pick<ButtonProps, 'variant' | 'size' | 'className' | 'disabled' | 'leadingIcon' | 'aria-label'> {
   program: CliProgram
   /** The command without the program, such as `rig remove`. */
@@ -35,6 +42,8 @@ interface CommandActionProps extends Pick<ButtonProps, 'variant' | 'size' | 'cla
   confirm?: string
   /** Explains the command here. Otherwise its own description is shown. */
   intro?: ReactNode
+  /** Offered after a run without an error, such as the deletion after its preview. */
+  next?: readonly NextStep[]
   /** The command ended without an error. */
   onDone?: (outcome: CliOutcome) => void
   /** The button. Ends with “…” when something is asked. */
@@ -42,12 +51,12 @@ interface CommandActionProps extends Pick<ButtonProps, 'variant' | 'size' | 'cla
 }
 
 /** A button for one command of the list, in the place where it is needed. */
-export function CommandAction({ program, command, place, preset, fields = [], suggested, needed, choices, folders, confirm, intro, onDone, children, ...button }: CommandActionProps) {
+export function CommandAction({ program, command, place, preset, fields = [], suggested, needed, choices, folders, confirm, intro, next, onDone, children, ...button }: CommandActionProps) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <Button size="sm" {...button} onClick={() => setOpen(true)}>{children}</Button>
-      {open && <CommandDialog {...{ program, command, place, preset, fields, suggested, needed, choices, folders, confirm, intro, onDone }} onClose={() => setOpen(false)} />}
+      {open && <CommandDialog {...{ program, command, place, preset, fields, suggested, needed, choices, folders, confirm, intro, next, onDone }} onClose={() => setOpen(false)} />}
     </>
   )
 }
@@ -74,11 +83,12 @@ export function CommandDialog({ command: name, ...props }: CommandDialogProps) {
 }
 
 /** Fields, then the question, then the result, all in one dialog. */
-function Steps({ program, command, place, preset, fields = [], suggested, needed, choices, folders = [], confirm, intro, onDone, onClose }: Omit<CommandDialogProps, 'command'> & { command: CliCommand }) {
+function Steps({ program, command, place, preset, fields = [], suggested, needed, choices, folders = [], confirm, intro, next, onDone, onClose }: Omit<CommandDialogProps, 'command'> & { command: CliCommand }) {
   const id = useId()
   const [entered, setEntered] = useState<CliDraft>({ args: { ...suggested?.args }, flags: { ...suggested?.flags } })
   const [typed, setTyped] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
+  const [following, setFollowing] = useState<NextStep | null>(null)
   const { check, terminal, run, question, setQuestion, line, token, reset } = useCommandRun(program, command, outcome => {
     if (outcome.end === 'finished' && outcome.exit_code === 0) onDone?.(outcome)
   })
@@ -102,9 +112,16 @@ function Steps({ program, command, place, preset, fields = [], suggested, needed
     wasStarted.current = true
     start()
   })
-  const back = () => { reset(); setProblem(null); setTyped('') }
-  const about = <div className="text-(--color-fg-muted)">{intro ?? <p className="whitespace-pre-line">{command.description.split('\n\n')[0]}</p>}</div>
+  const back = () => { reset(); setProblem(null); setTyped(''); setFollowing(null) }
+  const goOn = (step: NextStep) => {
+    reset()
+    setFollowing(step)
+    check.mutate(toRequest(program, command, { args: { ...draft.args, ...step.preset.args }, flags: { ...draft.flags, ...step.preset.flags } }, place))
+  }
+  const about = <div className="text-(--color-fg-muted)">{(following ? following.intro : intro) ?? <p className="whitespace-pre-line">{command.description.split('\n\n')[0]}</p>}</div>
   const isOver = result !== undefined || terminal.isSuccess
+  const isDone = result?.state === 'ended' && result.outcome?.end === 'finished' && result.outcome.exit_code === 0
+  const nextSteps = !following && isDone ? next ?? [] : []
 
   return (
     <Dialog.Root open onOpenChange={open => { if (!open && !isBusy) onClose() }}>
@@ -115,7 +132,7 @@ function Steps({ program, command, place, preset, fields = [], suggested, needed
             : terminal.isSuccess ? <p role="status">The command is open in your terminal.</p>
             : question ? (
               <>
-                {!hasFields && about}
+                {(following || !hasFields) && about}
                 <QuestionText preview={question.preview} />
                 {confirm && (
                   <Field id={`${id}-confirm`} label={`Type “${confirm}” to confirm`}>
@@ -127,13 +144,13 @@ function Steps({ program, command, place, preset, fields = [], suggested, needed
             : (
               <form id={id} className="space-y-4" onSubmit={event => { event.preventDefault(); start() }}>
                 {about}
-                {args.map(argument => (
+                {!following && args.map(argument => (
                   <Fragment key={argument.name}>
                     <ArgumentField id={`${id}-arg-${argument.name}`} argument={needed?.includes(argument.name) ? { ...argument, required: true } : argument} value={entered.args[argument.name] ?? ''} onChange={value => change('args', argument.name, value)} />
                     {folders.includes(argument.name) && <ChooseFolder start={place.projectPath} onChoose={path => change('args', argument.name, path)} />}
                   </Fragment>
                 ))}
-                {flags.map(flag => (
+                {!following && flags.map(flag => (
                   <Fragment key={flag.name}>
                     <OptionField id={`${id}-${flag.name}`} flag={flag} value={entered.flags[flag.name] ?? ''} onChange={value => change('flags', flag.name, value)} />
                     {folders.includes(flag.name) && <ChooseFolder start={place.projectPath} onChoose={path => change('flags', flag.name, flag.many ? [entered.flags[flag.name], path].filter(Boolean).join('\n') : path)} />}
@@ -151,17 +168,18 @@ function Steps({ program, command, place, preset, fields = [], suggested, needed
           {isOver ? (
             <>
               {hasFields && result?.state !== 'running' && <Button onClick={back}>Back</Button>}
-              <Button variant="primary" onClick={onClose}>Close</Button>
+              <Button variant={nextSteps.length > 0 ? 'secondary' : 'primary'} onClick={onClose}>Close</Button>
+              {nextSteps.map(step => <Button key={step.label} variant="danger" onClick={() => goOn(step)}>{step.label}</Button>)}
             </>
           ) : question ? (
             <>
-              <Button disabled={isBusy} onClick={() => (hasFields ? setQuestion(null) : onClose())}>{hasFields ? 'Back' : 'Cancel'}</Button>
+              <Button disabled={isBusy} onClick={() => (hasFields && !following ? setQuestion(null) : onClose())}>{hasFields && !following ? 'Back' : 'Cancel'}</Button>
               <QuestionButton question={question} isOpening={terminal.isPending} disabled={confirm !== undefined && typed.trim() !== confirm} onRun={() => void run(question)} onTerminal={() => terminal.mutate(question)} />
             </>
           ) : (
             <>
               <Button disabled={isBusy} onClick={onClose}>Cancel</Button>
-              <Button type="submit" form={id} variant="primary" loading={check.isPending}>{command.risk === 'read' && !isTerminal ? 'Run' : 'Review…'}</Button>
+              <Button type={following ? 'button' : 'submit'} form={id} onClick={following ? () => goOn(following) : undefined} variant="primary" loading={check.isPending}>{command.risk === 'read' && !isTerminal ? 'Run' : 'Review…'}</Button>
             </>
           )}
         </Dialog.Footer>

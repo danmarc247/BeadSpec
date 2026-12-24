@@ -99,7 +99,8 @@
   "group": "Issue database",
   "title": "Move city to proxied database server",
   "risk": "destructive",
-  "riskyFlags": [
+  "riskyFlags": [],
+  "saferFlags": [
    {
     "flag": "--dry-run",
     "risk": "read"
@@ -130,7 +131,8 @@
   "group": "Issue database",
   "title": "Let Gas City manage the database",
   "risk": "change",
-  "riskyFlags": [
+  "riskyFlags": [],
+  "saferFlags": [
    {
     "flag": "--dry-run",
     "risk": "read"
@@ -572,12 +574,14 @@
   "risk": "destructive",
   "riskyFlags": [
    {
-    "flag": "--dry-run",
-    "risk": "read"
-   },
-   {
     "flag": "--force",
     "risk": "destructive"
+   }
+  ],
+  "saferFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
    }
   ],
   "mode": "run",
@@ -1140,7 +1144,8 @@
   "group": "Mail",
   "title": "Archive messages",
   "risk": "destructive",
-  "riskyFlags": [
+  "riskyFlags": [],
+  "saferFlags": [
    {
     "flag": "--dry-run",
     "risk": "read"
@@ -1446,7 +1451,8 @@
   "group": "Orders",
   "title": "Clean up old reminders and mail",
   "risk": "destructive",
-  "riskyFlags": [
+  "riskyFlags": [],
+  "saferFlags": [
    {
     "flag": "--dry-run",
     "risk": "read"
@@ -1462,7 +1468,8 @@
   "group": "Orders",
   "title": "Clean up old order records",
   "risk": "destructive",
-  "riskyFlags": [
+  "riskyFlags": [],
+  "saferFlags": [
    {
     "flag": "--dry-run",
     "risk": "read"
@@ -1539,7 +1546,8 @@
   "group": "Pack authoring",
   "title": "Publish a pack",
   "risk": "publish",
-  "riskyFlags": [
+  "riskyFlags": [],
+  "saferFlags": [
    {
     "flag": "--dry-run",
     "risk": "read"
@@ -1871,10 +1879,6 @@
   "risk": "change",
   "riskyFlags": [
    {
-    "flag": "--dry-run",
-    "risk": "read"
-   },
-   {
     "flag": "--external",
     "risk": "publish"
    },
@@ -1885,6 +1889,12 @@
    {
     "flag": "--force",
     "risk": "destructive"
+   }
+  ],
+  "saferFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
    }
   ],
   "mode": "run",
@@ -2289,16 +2299,18 @@
   "risk": "cost",
   "riskyFlags": [
    {
-    "flag": "--dry-run",
-    "risk": "read"
-   },
-   {
     "flag": "--force",
     "risk": "destructive"
    },
    {
     "flag": "--merge",
     "risk": "publish"
+   }
+  ],
+  "saferFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
    }
   ],
   "mode": "run",
@@ -2316,12 +2328,14 @@
   "risk": "cost",
   "riskyFlags": [
    {
-    "flag": "--dry-run",
-    "risk": "read"
-   },
-   {
     "flag": "--allow-supervisor-mismatch",
     "risk": "cost"
+   }
+  ],
+  "saferFlags": [
+   {
+    "flag": "--dry-run",
+    "risk": "read"
    }
   ],
   "mode": "run",
@@ -2391,7 +2405,8 @@
   "group": "Storage",
   "title": "Recover internal data left behind",
   "risk": "destructive",
-  "riskyFlags": [
+  "riskyFlags": [],
+  "saferFlags": [
    {
     "flag": "--dry-run",
     "risk": "change"
@@ -2738,7 +2753,8 @@
   "group": "Agent internals",
   "title": "Prepare a worktree for an agent",
   "risk": "change",
-  "riskyFlags": [
+  "riskyFlags": [],
+  "saferFlags": [
    {
     "flag": "--dry-run",
     "risk": "read"

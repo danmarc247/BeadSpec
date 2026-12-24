@@ -412,6 +412,11 @@ mod tests {
         assert_eq!(check(&close, None).unwrap().risk, CliRisk::Read);
         close.flags = vec![flag("force", &[])];
         assert_eq!(check(&close, None).unwrap().risk, CliRisk::Destructive);
+        let mut land = request(CliProgram::Gc, "convoy land", &[&["c-1"]]);
+        land.flags = vec![flag("force", &[]), flag("dry-run", &[])];
+        assert_eq!(check(&land, None).unwrap().risk, CliRisk::Read);
+        land.flags[1] = flag("dry-run", &["false"]);
+        assert_eq!(check(&land, None).unwrap().risk, CliRisk::Destructive);
         assert_eq!(
             risk(CliProgram::Openspec, "store remove"),
             CliRisk::Destructive

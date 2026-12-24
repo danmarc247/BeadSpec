@@ -59,6 +59,25 @@ describe('one command in its place', () => {
     expect(dialog()!.textContent).toContain('Run command')
   })
 
+  it('shows a preview first and asks before the second step', async () => {
+    const calls = setup({ preview_cli_command: ({ request }) => ({ ...preview, asks: JSON.stringify(request).includes('force') }) })
+    const next = [{ label: 'Remove…', preset: { flags: { 'dry-run': '', force: 'true' } }, intro: <p>It is removed for good.</p> }]
+    await renderApp(<CommandAction program="gc" command="rig remove" place={place} preset={{ args: { name: 'app' }, flags: { 'dry-run': 'true' } }} next={next}>Look…</CommandAction>)
+    await click(button('Look…'))
+    await settle()
+    await settle()
+    const runs = () => calls.filter(call => call.command === 'run_cli_command').map(call => (call.args.request as { flags: { name: string }[] }).flags.map(({ name }) => name))
+    expect(runs()).toEqual([['dry-run']])
+    await click(button('Remove…'))
+    await settle()
+    expect(dialog()!.textContent).toContain('It is removed for good.')
+    expect(runs()).toHaveLength(1)
+    await click(button('Run command'))
+    await settle()
+    expect(runs()).toEqual([['dry-run'], ['force']])
+    expect(dialog()!.textContent).not.toContain('Remove…')
+  })
+
   it('says why a command failed, and lets the reader go back', async () => {
     let done = 0
     setup({ run_cli_command: () => ({ end: 'finished', exit_code: 3, output: 'rig is busy', truncated: false }) })

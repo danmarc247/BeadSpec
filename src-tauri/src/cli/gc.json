@@ -464,7 +464,7 @@
      "value_name": null,
      "default": null,
      "help": "report the plan without migrating anything",
-     "risk": null,
+     "risk": "read",
      "mode": null,
      "choices": []
     },
@@ -610,7 +610,7 @@
      "value_name": null,
      "default": null,
      "help": "show the canonical changes without writing files",
-     "risk": null,
+     "risk": "read",
      "mode": null,
      "choices": []
     }
@@ -2708,7 +2708,7 @@
      "value_name": null,
      "default": null,
      "help": "preview what would happen",
-     "risk": null,
+     "risk": "read",
      "mode": null,
      "choices": []
     },
@@ -5563,7 +5563,7 @@
      "value_name": null,
      "default": null,
      "help": "list matching messages without archiving them",
-     "risk": null,
+     "risk": "read",
      "mode": null,
      "choices": []
     },
@@ -6922,7 +6922,7 @@
      "value_name": null,
      "default": null,
      "help": "log what would be closed; make no changes",
-     "risk": null,
+     "risk": "read",
      "mode": null,
      "choices": []
     },
@@ -7012,7 +7012,7 @@
      "value_name": null,
      "default": null,
      "help": "report stale order-tracking and order wisp beads without closing them",
-     "risk": null,
+     "risk": "read",
      "mode": null,
      "choices": []
     },
@@ -7369,7 +7369,7 @@
      "value_name": null,
      "default": null,
      "help": "print the publish request without submitting",
-     "risk": null,
+     "risk": "read",
      "mode": null,
      "choices": []
     },
@@ -9005,7 +9005,7 @@
      "value_name": null,
      "default": null,
      "help": "show the canonical changes without writing files",
-     "risk": null,
+     "risk": "read",
      "mode": null,
      "choices": []
     },
@@ -10794,7 +10794,7 @@
      "value_name": null,
      "default": null,
      "help": "show what would be done without executing",
-     "risk": null,
+     "risk": "read",
      "mode": null,
      "choices": []
     },
@@ -11032,7 +11032,7 @@
      "value_name": null,
      "default": null,
      "help": "preview what agents would start without starting them",
-     "risk": null,
+     "risk": "read",
      "mode": null,
      "choices": []
     },
@@ -11305,7 +11305,7 @@
      "value_name": null,
      "default": null,
      "help": "report the gap and write the dump without touching the binding or the manifest",
-     "risk": null,
+     "risk": "change",
      "mode": null,
      "choices": []
     },
@@ -12758,7 +12758,7 @@
      "value_name": null,
      "default": null,
      "help": "plan without mutating anything",
-     "risk": null,
+     "risk": "read",
      "mode": null,
      "choices": []
     },
