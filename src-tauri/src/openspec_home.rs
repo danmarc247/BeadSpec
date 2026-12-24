@@ -307,6 +307,11 @@ pub(crate) async fn folder(project_path: &str) -> Result<String, String> {
     Ok(home(project_path).await?.folder)
 }
 
+/// The store a person chose for a project in BeadSpec+.
+pub(crate) fn chosen(project_path: &str) -> Option<String> {
+    HOMES.choice(project_path)
+}
+
 /// The folder that was found last. It costs no time.
 pub(crate) fn last_folder(project_path: &str) -> String {
     let known = lock(&HOMES.folders).get(project_path).cloned();

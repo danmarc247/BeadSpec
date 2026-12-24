@@ -61,7 +61,7 @@ A store is a separate folder with changes and specs that several projects share.
 
 Choose **OpenSpec tools → Stores and worksets** to manage them. The commands run on the computer of the project, also in WSL and over SSH.
 
-- **Work in this store** shows another registered store in this project. New changes, edits, checks and archived changes then go to that store. **Leave this store** returns to the files of the project. The choice is kept in BeadSpec+ and does not change the project.
+- **Work in this store** shows another registered store in this project. New changes, edits, checks and archived changes then go to that store. Commands from the command list get `--store` with its name. **Leave this store** returns to the files of the project. The choice is kept in BeadSpec+ and does not change the project.
 - **Create a store** makes a folder and registers it. Git is set up in it with a first commit, unless you select **No init git**. A remote address is noted down in the store, and nothing is sent to it.
 - **Register a folder** adds a folder that has OpenSpec plans already, such as a cloned store.
 - **Forget** removes a store from the list and keeps its folder. **Delete with folder** also deletes the folder with all changes and specs in it. It asks for the name of the store first and cannot be undone.

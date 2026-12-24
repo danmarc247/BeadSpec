@@ -188,6 +188,25 @@ fn check_value(flag: &CliFlag, value: &str) -> Result<(), String> {
 }
 
 impl CliRequest {
+    /// Adds `--store`, unless the command has no such option or already names a store.
+    #[must_use]
+    pub fn in_store(mut self, store: String) -> Self {
+        let has_option =
+            |command: &CliCommand| command.flags.iter().any(|flag| flag.name == "store");
+        let is_named = self
+            .flags
+            .iter()
+            .any(|flag| flag.name == "store" && flag.values.iter().any(|value| !value.is_empty()));
+        if self.known().is_some_and(has_option) && !is_named {
+            self.flags.retain(|flag| flag.name != "store");
+            self.flags.push(CliFlagValue {
+                name: "store".into(),
+                values: vec![store],
+            });
+        }
+        self
+    }
+
     /// The command of the list. Commands of packs are not in it.
     pub fn known(&self) -> Option<&'static CliCommand> {
         catalogue(self.program)

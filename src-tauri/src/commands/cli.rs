@@ -24,6 +24,18 @@ fn programs<'a>(gas: &'a GasCity, settings: &Mutex<AppSettings>) -> Programs<'a>
     }
 }
 
+/// Commands of a project work in the store that was chosen for it, like the rest of the app.
+fn in_chosen_store(request: CliRequest) -> CliRequest {
+    let chosen = match (request.program, &request.project_path) {
+        (CliProgram::Openspec, Some(project)) => crate::openspec_home::chosen(project),
+        _ => None,
+    };
+    match chosen {
+        Some(store) => request.in_store(store),
+        None => request,
+    }
+}
+
 /// Every command with its arguments, flags and risk. Starts no program.
 #[tauri::command]
 pub fn list_cli_commands(program: CliProgram) -> CliCatalogue {
@@ -48,6 +60,7 @@ pub async fn preview_cli_command(
     gas: Gas<'_>,
     settings: Settings<'_>,
 ) -> Result<CliPreview, String> {
+    let request = in_chosen_store(request);
     cli.preview(&programs(&gas, &settings), &request).await
 }
 
@@ -60,6 +73,7 @@ pub async fn run_cli_command(
     gas: Gas<'_>,
     settings: Settings<'_>,
 ) -> Result<CliOutcome, String> {
+    let request = in_chosen_store(request);
     let outcome = cli.run(&programs(&gas, &settings), &request, &token).await;
     if matches!(request.program, CliProgram::Openspec) {
         crate::openspec_home::forget();
@@ -76,6 +90,7 @@ pub async fn open_cli_in_terminal(
     gas: Gas<'_>,
     settings: Settings<'_>,
 ) -> Result<(), String> {
+    let request = in_chosen_store(request);
     cli.open_terminal(&programs(&gas, &settings), &request, &token)
         .await
 }

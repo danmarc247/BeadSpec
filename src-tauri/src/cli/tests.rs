@@ -370,3 +370,23 @@ async fn a_pack_explains_its_own_command() {
         .await
         .is_err());
 }
+
+#[tokio::test]
+async fn a_chosen_store_is_added_where_a_command_can_use_it() {
+    let setup = Setup::new();
+    let programs = setup.programs();
+    let line = |request: CliRequest| {
+        let programs = &programs;
+        async move {
+            let preview = Cli::default().preview(programs, &request).await.unwrap();
+            preview.command
+        }
+    };
+    let request = |command: &str, args: &[&str]| setup.request(CliProgram::Openspec, command, args);
+    let archive = request("archive", &["add-x"]).in_store("team".into());
+    assert!(line(archive.clone()).await.contains("--store=team"));
+    let other = archive.in_store("other".into());
+    assert!(line(other).await.contains("--store=team"));
+    let update = request("update", &[]).in_store("team".into());
+    assert!(!line(update).await.contains("--store"));
+}
