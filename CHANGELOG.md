@@ -17,6 +17,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Tools & Updates:** Beads, OpenSpec, Gas City and GitNexus can be installed, updated and removed on this computer, in WSL and over SSH. Each command is shown first and has to be confirmed
 - Parts of the app, such as OpenSpec, Gas City and the code views, can be switched off. Projects without Beads can be opened
 - **Every tab can be hidden:** the views of the navigation, the tabs in an issue and the tabs in Health, in Settings > Your view or with a right click on the tab. The message offers Undo, and links and the command palette still open a hidden tab
+- **A setup page for every missing tool:** OpenSpec, Gas City, Code flows, Impact, Memory, Sessions, the issue tracker and the issue views now show the same page when their tool is not installed or not set up in the project. It says what the tool is for, lists the steps with the finished ones ticked, and names what it changes. The commands fit this computer, WSL or SSH
 - **Help** (`F1`) with search, keyboard shortcuts and explanations of the tools and their terms. Available offline
 - **Learn:** explains what each tool does and how they work together, with step-by-step introductions to Beads, OpenSpec, Gas City, GitNexus, issue trackers and coding agents. The steps are done in a separate sample project. Available offline, with separate texts for project managers and developers
 - **First setup** for project managers and for developers: your role, how the tools work together, a project, the tools it needs and the parts you want. Every step can be skipped, and you find it again in Settings, the help and the command palette. If you used BeadSpec before, it does not open automatically
@@ -46,6 +47,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - When the project of the last session cannot be opened, one page says why, what to do next and lets you try again. Before, a short message disappeared and the window said that no project was open
 - Health says that a check is not available when Beads does not have it for the kind of database, in place of a red failure
 - When every issue is closed, the list says that everything is finished and offers the closed issues. Before, it said that nothing matches the filters
+- Plan documents open in a project without Beads
 - Rows of tabs no longer show a small vertical scrollbar on Windows
 - Health no longer shows a green tick when `bd doctor` gave no answer, and no longer stops after switching projects
 - **Memory shows the notes of the open project.** Before, BeadSpec read the notes of the home folder, so related memories, trajectories, reviews and validation history were missing too. Notes that BeadSpec kept in the home folder are under **Home folder** in the Memory view

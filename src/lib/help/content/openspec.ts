@@ -159,7 +159,7 @@ Archiving merges the requirements into \`openspec/specs/\` and moves the folder 
       title: 'Start a new change',
       text: {
         manager: 'Choose **New change** in the OpenSpec view and give it a short name that says what gets better. Then write down why it is needed. A developer can add the design and the tasks.',
-        developer: 'Choose **New change** in the OpenSpec view, or run the command. The name is lower case with hyphens, such as `add-berth-reservations`. In a project without OpenSpec, run `openspec init` first. It also offers to install instruction files for coding agents.',
+        developer: 'Choose **New change** in the OpenSpec view, or run the command. The name is lower case with hyphens, such as `add-berth-reservations`. In a project without OpenSpec, the view shows how to set it up. `openspec init` also offers to install instruction files for coding agents.',
       },
       keywords: ['create', 'proposal', 'init', 'propose'],
       related: ['openspec.change', 'openspec.requirement'],

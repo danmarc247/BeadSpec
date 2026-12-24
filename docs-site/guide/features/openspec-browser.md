@@ -1,6 +1,6 @@
 # OpenSpec Browser
 
-> **Optional.** Appears when **Settings → Your view → OpenSpec** is on. Validating, creating and archiving changes needs the `openspec` program. See [Integrations](/guide/integrations#openspec).
+> **Optional.** Appears when **Settings → Your view → OpenSpec** is on. In a project without a folder `openspec`, it shows [how to set it up](/guide/integrations#the-setup-page-of-a-tool). Validating, creating and archiving changes needs the `openspec` program. See [Integrations](/guide/integrations#openspec).
 
 The OpenSpec view shows the change proposals and specs of a project, together with the Beads issues that belong to them.
 

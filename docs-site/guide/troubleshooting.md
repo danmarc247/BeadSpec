@@ -32,12 +32,13 @@ The activity feed contains retained journal and session activity, bounded to sev
 
 ## OpenSpec features missing
 
-**Symptom**: The OpenSpec view does not appear in the navigation, or its checks fail.
+**Symptom**: The OpenSpec view does not appear in the navigation, says that OpenSpec is not set up, or its checks fail.
 
 **Fix**:
-1. Check that **OpenSpec** is on in **Settings → Your view**.
-2. If the checks fail, run `openspec --version` in a terminal to see whether the program is installed and on your `PATH`.
-3. If it is installed elsewhere, enter its path in **Settings → Binary Paths**. An empty field means that the `PATH` is used.
+1. Check that **OpenSpec** and **OpenSpec tab** are on in **Settings → Your view**.
+2. If the view says that OpenSpec is not set up in this project, follow the steps there and choose **Look again**.
+3. If the checks fail, run `openspec --version` in a terminal to see whether the program is installed and on your `PATH`.
+4. If it is installed elsewhere, enter its path in **Settings → Binary Paths**. An empty field means that the `PATH` is used.
 
 ## Ruflo panel doesn't appear
 
@@ -46,7 +47,7 @@ The activity feed contains retained journal and session activity, bounded to sev
 **Fix**:
 1. Run `ruflo --version` in a terminal to check that it is installed.
 2. If it is installed but not on your `PATH`, enter its path in **Settings → Binary Paths**.
-3. If it is not installed, the Ruflo parts stay hidden. See [Integrations → Ruflo](/guide/integrations#ruflo).
+3. If it is not installed, the notes in issues stay hidden, and **Memory** shows how to install it. See [Integrations → Ruflo](/guide/integrations#ruflo).
 
 ## A Gas City agent does not start on its task
 

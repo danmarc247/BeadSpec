@@ -1,8 +1,23 @@
 # Optional Integrations
 
-BeadSpec needs only `bd`. **OpenSpec** and **Ruflo** add features when their command-line tools are installed. Issue trackers, coding agents and agent environments are described at the end of this page.
+BeadSpec needs only `bd`. **OpenSpec**, **Ruflo**, **Gas City** and **GitNexus** add features when they are installed and set up. Issue trackers, coding agents and agent environments are described at the end of this page.
 
-OpenSpec and Ruflo are switched on at first, and BeadSpec looks for their programs automatically. If a program is missing, the rest of the app works as usual.
+They are switched on at first, and BeadSpec looks for their programs automatically. If a program is missing, the rest of the app works as usual.
+
+## The setup page of a tool
+
+A tab whose tool is not installed, or not set up in the project, shows how to add it. The page has the same parts for every tool:
+
+1. What the tool is, whether it is optional, and what it is useful for.
+2. The steps, with those already done ticked. The commands fit the place of the project: this computer, WSL or an SSH host.
+3. What the tool changes on the computer and in the project.
+4. Links to its introduction, the help and its own documentation.
+
+BeadSpec can install Beads, OpenSpec, Gas City and GitNexus from this page, set up Beads and index the project. You see each command before it runs. Ruflo and the setup of OpenSpec and Gas City need a terminal. After a step in a terminal, choose **Look again**.
+
+If you do not want to use a tool, **Hide this tab** at the end of the page removes its tab from the navigation. See [Hiding tabs](/guide/features/settings#tabs).
+
+GitNexus and Ruflo cannot be used in SSH projects. The page then says so and has no steps.
 
 ## Enabling and disabling
 
@@ -33,7 +48,7 @@ Changes can be read without the `openspec` program. It is needed to validate, cr
 - **Memory**: the notes that Ruflo keeps in the current project, in the [Memory view](/guide/features/ruflo-memory) and in issues.
 - **Ruflo filters**: filters for labels whose name contains `ruflo`.
 
-If the `ruflo` program is not found, these parts are hidden and no error is shown.
+If the `ruflo` program is not found, Memory shows [how to install it](#the-setup-page-of-a-tool), and the notes and filters are hidden. In the view for project managers, Memory is then not listed.
 
 ## Issue trackers
 
@@ -51,6 +66,8 @@ Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca run coding agents. Bea
 
 | Program | Effect |
 |---|---|
-| `openspec` | Changes can be read. Validating, creating and archiving them fails with a message |
-| `ruflo` | The Memory view and the Ruflo parts of issues are hidden |
+| `openspec` | Changes can be read. Validating, creating and archiving them fails with a message. Without a folder `openspec` in the project, the view shows its setup page |
+| `ruflo` | Memory and **Health → Sessions** show the setup page. The Ruflo parts of issues are hidden |
+| `gc` | Gas City shows the setup page |
+| `gitnexus` | Code flows and the Impact tab show the setup page |
 | `bd` | A Beads project cannot be opened. BeadSpec shows the reason and a button to **Settings → Tools & Updates** |

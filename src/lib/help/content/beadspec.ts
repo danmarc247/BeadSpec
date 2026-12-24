@@ -152,7 +152,7 @@ The guide has the steps for each: creating the token, the address to enter, keep
       title: 'Memory: notes that agents keep',
       text: {
         manager: 'Memory shows notes that coding agents saved for this project with a tool called Ruflo. It appears only when that tool is installed. It is mostly useful for developers.',
-        developer: 'Memory shows what agents saved with Ruflo in the open project, under the title of the issue or plan. The key of a note is in its details. It appears only when Ruflo is installed and switched on in Settings > Your view. A project inside WSL needs Ruflo inside WSL. SSH projects are not supported.\n\n**Home folder** shows notes that BeadSpec 0.3 and older kept there.',
+        developer: 'Memory shows what agents saved with Ruflo in the open project, under the title of the issue or plan. The key of a note is in its details. Without Ruflo, the view shows how to install it. You can switch it off in Settings > Your view. A project inside WSL needs Ruflo inside WSL. SSH projects are not supported.\n\n**Home folder** shows notes that BeadSpec 0.3 and older kept there.',
       },
       keywords: ['ruflo', 'agentdb', 'notes', 'namespace'],
       related: ['beadspec.modules'],
@@ -342,6 +342,8 @@ BeadSpec checks the folder before it opens it, and offers to set up Beads in an 
       text: `1. Open Settings > Tools & Updates. It lists the tools and whether they are installed where the project is.
 2. Choose **Install** or **Update**. BeadSpec shows the exact command first.
 3. Choose **Run this command**. Nothing happens before that.
+
+A tab whose tool is missing has the same button, together with what the tool is for, all the steps and what it changes. Choose **Look again** there after a step in a terminal.
 
 **Check for updates** asks GitHub and npm for the newest versions. BeadSpec never does that automatically.`,
       keywords: ['install', 'update', 'upgrade', 'uninstall', 'version', 'homebrew', 'npm', 'winget'],
