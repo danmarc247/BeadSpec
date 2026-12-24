@@ -33,7 +33,7 @@ interface Target {
 export function ImpactPanel({ task, project }: { task: TaskDetail; project: string; paneId: string }) {
   if (!project) return null
   return (
-    <GitnexusGate project={project}>
+    <GitnexusGate project={project} tab="issue.impact">
       {status => <ImpactSearch task={task} project={project} status={status} />}
     </GitnexusGate>
   )
@@ -126,7 +126,7 @@ function ImpactSearch({ task, project, status }: { task: TaskDetail; project: st
           ) : impact.isPending ? (
             <div role="status" aria-label="Analyzing"><TaskRowSkeleton /><TaskRowSkeleton /></div>
           ) : !impact.data ? (
-            <GitnexusProblem project={project} error={impact.error} retry={() => void impact.refetch()} />
+            <GitnexusProblem project={project} tab="issue.impact" error={impact.error} retry={() => void impact.refetch()} />
           ) : impact.data.status === 'ambiguous' ? (
             <CandidatePicker
               name={target.name}

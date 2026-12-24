@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
 import type { OpenSpecState } from '../../hooks/useHashState'
-import { useActiveProject } from '../../hooks/useProject'
+import { useActiveProject, useProjectCapabilities } from '../../hooks/useProject'
 import { isRemote, useSpecEvents } from '../../hooks/useSpecReview'
 import { cn } from '../../lib/cn'
 import { ChangesBrowser } from '../changes-browser/ChangesBrowser'
 import { LearnButton } from '../learn/LearnButton'
+import { OpenSpecSetup } from '../setup/OpenSpecSetup'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Tabs } from '../ui/Tabs'
@@ -17,6 +18,8 @@ import { ValidateAllDialog } from './ValidateAllDialog'
 /** The OpenSpec view: the list of changes, the main specs, and one open change. */
 export function OpenSpecView() {
   const project = useActiveProject()
+  const isMissing = useProjectCapabilities()?.has_openspec === false
+  if (project && isMissing) return <OpenSpecSetup project={project} />
   return project ? <ProjectOpenSpec key={project} project={project} /> : <ChangesBrowser />
 }
 

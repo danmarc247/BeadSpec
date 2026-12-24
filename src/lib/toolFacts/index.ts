@@ -3,7 +3,7 @@ import { TOOLS } from './tools'
 import type { Setup } from './togetherTypes'
 import type { ToolFacts, ToolId } from './types'
 
-export { TOOLS, TOOLS_CHECKED } from './tools'
+export { TOOL_SITES, TOOLS, TOOLS_CHECKED } from './tools'
 export * from './together'
 export type * from './types'
 export type * from './togetherTypes'

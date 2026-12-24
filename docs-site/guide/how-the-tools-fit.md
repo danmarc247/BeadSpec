@@ -27,6 +27,7 @@ You look for an issue that nothing blocks (`bd ready`), claim it, comment on it 
 
 - **Example:** `harbor-9k2.4`, the calendar, waits for `harbor-9k2.2` and `harbor-9k2.3`. When both are closed, `bd ready` lists it. Its status does not have to be changed for that.
 - **What it does not do:** It does not detect a commit or a merge: the issue has to be closed by a person or an agent. “Closed” means that the work was reported as finished. It may not have been reviewed.
+- **What it changes:** On the computer: the program `bd`. In the project: the folder `.beads` and entries in `.gitignore`. `bd init` can make a commit, and it starts a Git repository if there is none.
 - **Do you need it?** Yes, for everything about issues. Beads alone is enough to track work.
 - **If it is missing:** Install it in Settings > Tools & Updates. Then run `bd init` in the project folder. That makes a Git commit; `bd init --stealth --skip-agents` does not.
 
@@ -36,8 +37,9 @@ You write a change before the code and review it like code. After the work you a
 
 - **Example:** The change `add-berth-reservations` has the requirement “Reject overlapping reservations”. Its scenario says: berth 4 is reserved from 11:00 to 13:00, so a request for 10:00 to 12:00 fails with status 409.
 - **What it does not do:** It does not record who agreed, and `openspec validate` checks the form of the files, not your code. It has no link to Beads; BeadSpec connects the tasks to the issues.
+- **What it changes:** On the computer: the program `openspec`. It sends anonymous usage numbers unless `OPENSPEC_TELEMETRY=0` is set. In the project: the folder `openspec`. `openspec init` also adds instruction files for the agents that you choose, which can be in your home folder.
 - **Do you need it?** No. It helps when people or agents have to agree on behaviour first. A typo does not need a change.
-- **If it is missing:** Install it in Settings > Tools & Updates, then run `openspec init` in the project folder. It asks for which agents it should add instruction files.
+- **If it is missing:** The OpenSpec view shows the steps: install it, then run `openspec init` in the project folder. It asks for which agents it should add instruction files.
 
 ### Coding agents (Claude Code, Codex and others)
 
@@ -54,6 +56,7 @@ You hand an issue to an agent with `gc sling`, watch the agents in the Gas City 
 
 - **Example:** In the sample, the agent `harbor/coder-1` has the issue `harbor-t1a`. Another agent, `mayor`, has sent you mail: “Email or text message for skippers?”. `gc mail inbox` lists that mail.
 - **What it does not do:** It has no link to OpenSpec. It reviews work only if you choose a workflow (formula) with a review step. We found no spending limit in it, so set one with your model provider.
+- **What it changes:** On the computer: the program `gc` and the programs it needs, a folder for the city, and a background service that starts with the computer. `gc supervisor uninstall` removes the service. In the project: `gc rig add` sets up Beads, edits `.gitignore` and may make a commit.
 - **Do you need it?** No. It is not needed for one agent that you start yourself. It needs Beads.
 - **If it is missing:** Install it in Settings > Tools & Updates. Then follow the steps in the Gas City view: `gc init <folder>` makes a city, and `gc rig add <folder>` adds your project.
 
@@ -63,6 +66,7 @@ Before you change a function, you look at the **Impact** tab of the issue to see
 
 - **Example:** For `createReservation`, Impact lists `handlePost` and `importSpreadsheet` as direct callers. The import is easy to forget, so you test it as well.
 - **What it does not do:** “No callers” means that GitNexus found none. It does not prove that the code is unused. BeadSpec does not update the index automatically.
+- **What it changes:** On the computer: the program `gitnexus`, about 1.9 GB. In the project: the folder `.gitnexus`, which Git ignores. Your own files are not changed.
 - **Do you need it?** No. Everything except Impact and Code flows works without it. It is free for noncommercial use only.
 - **If it is missing:** Read the licence first. Then open **Code flows**: BeadSpec installs GitNexus there and makes the index with `gitnexus analyze --index-only`.
 
@@ -72,8 +76,9 @@ Agents save a note at the end of a session and search the notes in the next one.
 
 - **Example:** While it works on `harbor-4fd`, an agent stores: “The importer drops the last row if the file has no final newline.” The next session finds the note with `ruflo memory search`.
 - **What it does not do:** A note changes nothing in Beads or OpenSpec, and is not corrected automatically when it is no longer true. Decisions belong in the issue or the change.
+- **What it changes:** On the computer: the program `ruflo`. In the project: the folder `.swarm`, once a note is saved. Only `ruflo init` adds many more files, among them `CLAUDE.md`. BeadSpec does not need it.
 - **Do you need it?** No. It is useful only if your agents already work with it. BeadSpec uses only its notes, saved sessions and reviews.
-- **If it is missing:** You do not have to do anything: the Memory view is hidden, and everything else works. If you want it, read its documentation first, because `ruflo init` adds many files to a project, among them `CLAUDE.md`.
+- **If it is missing:** You do not have to do anything: everything else works. If you want it, the Memory view shows the steps. You can also hide that view.
 
 ### Linear, Jira, GitHub and GitLab
 
@@ -81,6 +86,7 @@ Colleagues who do not use Beads continue to work there. You copy issues with `bd
 
 - **Example:** The harbour office reports a problem in Jira. You run `bd jira sync --pull`, and the issue is in Beads. After the work is closed, `bd jira sync --push` updates Jira.
 - **What it does not do:** Issues are copied only when one of these commands is run. If both sides changed, `bd` keeps the newer version by default. BeadSpec does not run them. Its tracker view only reads, and compares title, status and priority of both sides.
+- **What it changes:** Nothing is installed, and nothing changes in the project or in the tracker. BeadSpec keeps the address and the token on this computer.
 - **Do you need it?** No. If you use both, agree on one place where changes are made.
 - **If it is missing:** BeadSpec works without them. To copy issues, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first. To compare both sides, switch on **Issue tracker** in Settings > Task source.
 

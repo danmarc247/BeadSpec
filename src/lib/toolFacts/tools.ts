@@ -8,6 +8,15 @@ export const TOOLS_CHECKED = {
   developer: 'Checked on 23 December 2026 with `bd` 1.4.1, `openspec` 2.4.2, `gc` 1.5.3 and `gitnexus` 1.6.12. The texts about Ruflo 3.88.1 and the agent environments are based on their source and documentation; those tools were not run.',
 } as const
 
+/** The makers' own pages. */
+export const TOOL_SITES = {
+  beads: { label: 'Beads on GitHub', url: 'https://github.com/gastownhall/beads' },
+  openspec: { label: 'OpenSpec on GitHub', url: 'https://github.com/Fission-AI/OpenSpec' },
+  gasCity: { label: 'Gas City documentation', url: 'https://docs.gascity.com/getting-started/installation' },
+  gitnexus: { label: 'GitNexus on GitHub', url: 'https://github.com/abhigyanpatwari/GitNexus' },
+  ruflo: { label: 'Ruflo on GitHub', url: 'https://github.com/ruvnet/ruflo' },
+} as const
+
 export const TOOLS = [
   {
     id: 'beads',
@@ -18,6 +27,11 @@ export const TOOLS = [
       manager: 'A database in the project folder. It is the reference for the state of the work.',
       developer: 'A Dolt database (Dolt keeps versions of data, as Git does of files), normally in the project’s `.beads` folder. It is the reference for the state of the work. Git ignores the database; `bd dolt push` sends it to others, once a Dolt remote is set up.',
     },
+    changes: {
+      manager: 'On the computer: one program. In the project: a folder with the work list. Setting it up can add an entry to the history of the project.',
+      developer: 'On the computer: the program `bd`. In the project: the folder `.beads` and entries in `.gitignore`. `bd init` can make a commit, and it starts a Git repository if there is none.',
+    },
+    site: TOOL_SITES.beads,
     details: {
       use: {
         manager: 'You look up what is in progress, what is stuck and what can start. You add issues, set their priority, and answer the questions that wait for you.',
@@ -50,6 +64,11 @@ export const TOOLS = [
       manager: 'Text files in the project folder. They are the reference for what should be built.',
       developer: 'Markdown files in the project’s `openspec` folder, which you commit. Plans are in `openspec/changes/`. The specs in `openspec/specs/` say what the software must do today. They are the reference for what should be built.',
     },
+    changes: {
+      manager: 'On the computer: one program, which sends anonymous usage numbers to its makers unless that is switched off. In the project: a folder for the plans. It can also add instructions for the coding agents that you choose.',
+      developer: 'On the computer: the program `openspec`. It sends anonymous usage numbers unless `OPENSPEC_TELEMETRY=0` is set. In the project: the folder `openspec`. `openspec init` also adds instruction files for the agents that you choose, which can be in your home folder.',
+    },
+    site: TOOL_SITES.openspec,
     details: {
       use: {
         manager: 'You read a plan before the work starts, comment on its promises, and later look up what the product is supposed to do.',
@@ -68,8 +87,8 @@ export const TOOLS = [
         developer: 'No. It helps when people or agents have to agree on behaviour first. A typo does not need a change.',
       },
       missing: {
-        manager: 'Open Settings > Tools & Updates to install it. Then a developer sets it up in the project once.',
-        developer: 'Install it in Settings > Tools & Updates, then run `openspec init` in the project folder. It asks for which agents it should add instruction files.',
+        manager: 'Open Settings > Tools & Updates to install it. Then a developer sets it up in the project once. The OpenSpec view shows the steps.',
+        developer: 'The OpenSpec view shows the steps: install it, then run `openspec init` in the project folder. It asks for which agents it should add instruction files.',
       },
     },
   },
@@ -117,6 +136,11 @@ export const TOOLS = [
       manager: 'Its own settings, in a folder called a city. Its messages are kept in Beads. The issues stay in the list of each project.',
       developer: 'Its configuration, in a folder of its own called a city. Messages, sessions and groups of issues (convoys) are entries in Beads. Each project in the city, called a rig, keeps its own list of issues.',
     },
+    changes: {
+      manager: 'On the computer: some programs, a folder for the city, and a background service that starts with the computer. In the project: a work list if there is none, and changed project files.',
+      developer: 'On the computer: the program `gc` and the programs it needs, a folder for the city, and a background service that starts with the computer. `gc supervisor uninstall` removes the service. In the project: `gc rig add` sets up Beads, edits `.gitignore` and may make a commit.',
+    },
+    site: TOOL_SITES.gasCity,
     details: {
       use: {
         manager: 'You look at which agents work, which are stuck, and which wait for an answer from you. Developers hand out the work.',
@@ -147,6 +171,8 @@ export const TOOLS = [
     needed: false,
     summary: 'Reads the code and maps what calls what, so that you can see what a change may affect.',
     stores: 'An index, the map of your code, in the project’s `.gitnexus` folder. It also holds copies of your source text, and Git ignores it. It describes one commit and is out of date after new ones, until you update it.',
+    changes: 'On the computer: the program `gitnexus`, about 1.9 GB. In the project: the folder `.gitnexus`, which Git ignores. Your own files are not changed.',
+    site: TOOL_SITES.gitnexus,
     details: {
       use: 'Before you change a function, you look at the **Impact** tab of the issue to see what calls it. In **Code flows** you follow a path through code that you do not know.',
       example: 'For `createReservation`, Impact lists `handlePost` and `importSpreadsheet` as direct callers. The import is easy to forget, so you test it as well.',
@@ -164,6 +190,11 @@ export const TOOLS = [
       manager: 'A database of its own on the computer where the agent works.',
       developer: 'A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec’s Memory view shows the notes of the open project.',
     },
+    changes: {
+      manager: 'On the computer: one program. In the project: a small database, once an agent has saved a note.',
+      developer: 'On the computer: the program `ruflo`. In the project: the folder `.swarm`, once a note is saved. Only `ruflo init` adds many more files, among them `CLAUDE.md`. BeadSpec does not need it.',
+    },
+    site: TOOL_SITES.ruflo,
     details: {
       use: {
         manager: 'It is used by agents. If you wonder why an agent did something, the Memory view may have a note about it.',
@@ -182,8 +213,8 @@ export const TOOLS = [
         developer: 'No. It is useful only if your agents already work with it. BeadSpec uses only its notes, saved sessions and reviews.',
       },
       missing: {
-        manager: 'You do not have to do anything. The Memory view is hidden, and everything else works.',
-        developer: 'You do not have to do anything: the Memory view is hidden, and everything else works. If you want it, read its documentation first, because `ruflo init` adds many files to a project, among them `CLAUDE.md`.',
+        manager: 'You do not have to do anything: everything else works. If your agents should keep notes, ask a developer. The Memory view shows the steps.',
+        developer: 'You do not have to do anything: everything else works. If you want it, the Memory view shows the steps. You can also hide that view.',
       },
     },
   },
@@ -196,6 +227,7 @@ export const TOOLS = [
       manager: 'Their own servers. Beads can keep copies of their issues, and each copy is linked to its original.',
       developer: 'Their own servers. `bd` can copy issues in both directions. Each copy in Beads names its original in the field `external_ref`.',
     },
+    changes: 'Nothing is installed, and nothing changes in the project or in the tracker. BeadSpec keeps the address and the token on this computer.',
     details: {
       use: {
         manager: 'Colleagues who do not use BeadSpec continue to work there. A developer copies the issues between the tracker and Beads.',

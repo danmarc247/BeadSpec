@@ -1,6 +1,6 @@
 // GitNexus is under the PolyForm Noncommercial licence. Every text here is our own; copy nothing
 // from its README, its help output or its website. Checked against `gitnexus` 1.6.12.
-import { aboutTool, toolFacts } from '../../toolFacts'
+import { aboutTool, TOOL_SITES, toolFacts } from '../../toolFacts'
 import type { ProductHelp } from '../types'
 
 export const GITNEXUS_LICENCE = {
@@ -16,7 +16,7 @@ export const GITNEXUS_HELP = {
   developerOnly: true,
   checked: { version: '1.6.12', date: '2026-12-23' },
   licence: GITNEXUS_LICENCE.name,
-  source: { label: 'GitNexus on GitHub', url: 'https://github.com/abhigyanpatwari/GitNexus' },
+  source: TOOL_SITES.gitnexus,
   topics: [
     {
       id: 'gitnexus.what',

@@ -16,13 +16,14 @@ import { RefreshButton } from './RefreshButton'
 import { LiveModeToggle } from './LiveModeToggle'
 import { onDemand } from '../onDemand'
 import { useViews } from './useViews'
+import { hasDocumentTab, useWorkspaceStore } from '../../stores/workspace'
 import { HiddenTabNote } from './useTabMenu'
 import { tabKey } from '../../lib/tabs'
 import type { TopLevelView } from './viewSelection'
 import { SettingsButton } from './SettingsButton'
 import { HelpButton } from './HelpButton'
 import { useSettings } from '../../contexts/SettingsContext'
-import { useHasBeads, useProjectCapabilities, useProjectStore } from '../../hooks/useProject'
+import { useActiveProject, useHasBeads, useProjectCapabilities, useProjectStore } from '../../hooks/useProject'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useThemeEffect } from '../../lib/theme'
 import { Icon } from '../ui/Icon'
@@ -39,6 +40,10 @@ const PAGES: Partial<Record<TopLevelView, ComponentType>> = {
   gascity: onDemand(async () => (await import('../gas-city/GasCityView')).GasCityView),
   tracker: onDemand(async () => (await import('../trackers/TrackerView')).TrackerView),
 }
+
+const BeadsSetup = onDemand(async () => (await import('../setup/BeadsSetup')).BeadsSetup)
+/** Views that need the issues of the project. */
+const ISSUE_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'focus', 'ready', 'health'])
 
 export function AppLayout() {
   const [leftWidth, setLeftWidth] = useState(30)
@@ -86,7 +91,10 @@ export function AppLayout() {
   const onMouseUp = useCallback(() => { dragging.current = false }, [])
 
   const hasBeads = useHasBeads()
+  const project = useActiveProject()
+  const hasDocuments = useWorkspaceStore(hasDocumentTab)
   const { activeView } = useViews()
+  const needsSetup = !hasBeads && ISSUE_VIEWS.has(activeView) && !(activeView === 'all' && hasDocuments)
   const Page = PAGES[activeView]
   const failure = useProjectStore(s => s.failure)
 
@@ -103,6 +111,10 @@ export function AppLayout() {
         {failure ? (
           <div className="flex-1 overflow-hidden">
             <ConnectionFailed failure={failure} />
+          </div>
+        ) : project && needsSetup ? (
+          <div className="flex-1 overflow-hidden">
+            <BeadsSetup key={project} project={project} view={activeView} />
           </div>
         ) : Page ? (
           <div className="flex-1 overflow-hidden">

@@ -8,6 +8,7 @@ import { PanelHeader } from '../shared/PanelHeader'
 import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
+import { RufloSetup } from '../setup/RufloSetup'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
@@ -50,6 +51,8 @@ export function SessionsTab({ project }: { project: string }) {
       .catch(error => toast(`Copy failed: ${error instanceof Error ? error.message : 'Clipboard write failed.'}`))
   }
 
+  if (error?.includes('ruflo CLI not found')) return <RufloSetup project={project} tab="health.sessions" />
+
   return (
     <div className="h-full overflow-hidden flex flex-col">
       <PanelHeader
@@ -62,13 +65,7 @@ export function SessionsTab({ project }: { project: string }) {
         )}
       />
       <div className="flex-1 overflow-auto p-5">
-      {error?.includes('ruflo CLI not found') ? (
-        <ErrorState
-          title="Ruflo is not installed"
-          description="Sessions come from Ruflo. Install it, or set its path in Settings, then try again."
-          retry={load}
-        />
-      ) : error ? (
+      {error ? (
         <ErrorState title="Could not load the sessions" details={error} retry={load} />
       ) : isLoading ? (
         <div className="overflow-hidden rounded border border-(--color-border)/60">

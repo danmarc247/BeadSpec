@@ -15,6 +15,8 @@ import { NoMatches } from '../filters/NoMatches'
 import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { RawOutput } from '../health/RawOutput'
 import { VirtualList } from '../openspec/VirtualList'
+import { RufloSetup } from '../setup/RufloSetup'
+import { useRufloAvailable } from './useRufloAvailable'
 import { noteFilters, noteFiltersWithGit } from './noteFilters'
 import { groupNotes, noteId, notesIn, readNote, type NoteRow } from './notes'
 import { NoteText } from './NoteText'
@@ -47,6 +49,7 @@ const NOTES_LIMIT = 1000
 
 export function MemoryBrowser() {
   const project = useActiveProject()
+  const ruflo = useRufloAvailable()
   if (!project) return (
     <div className="h-full flex flex-col overflow-hidden">
       <PanelHeader title="Memory" description={DESCRIPTION} help="beadspec.memory" />
@@ -57,6 +60,8 @@ export function MemoryBrowser() {
       />
     </div>
   )
+  if (ruflo.loading) return <div role="status" aria-label="Looking for Ruflo"><TaskRowSkeleton /><TaskRowSkeleton /><TaskRowSkeleton /></div>
+  if (!ruflo.available) return <RufloSetup project={project} tab="view.memory" />
   return <Notes key={project} project={project} />
 }
 

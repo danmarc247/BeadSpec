@@ -18,6 +18,7 @@ import { EmptyState } from '../ui/EmptyState'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { TaskRowSkeleton } from '../ui/Skeleton'
+import { TrackerSetup } from '../setup/TrackerSetup'
 import { MappingDetails } from './MappingDetails'
 import { MappingList } from './MappingList'
 import { ReadButton, ReadingProblem, ReadingSummary } from './ReadingStatus'
@@ -60,14 +61,7 @@ export function TrackerView() {
       />
       {connection
         ? <Mapping key={JSON.stringify(connection)} facts={facts} connection={connection} />
-        : (
-          <EmptyState
-            icon={<Icon name="Link2" size="lg" />}
-            title={`${facts.name} is not set up yet`}
-            description="BeadSpec needs to know where the issues are, and a token to read them. It takes about a minute."
-            action={<Button variant="primary" onClick={() => setOpen(true)}>Set up {facts.name}</Button>}
-          />
-        )}
+        : <TrackerSetup facts={facts} />}
     </div>
   )
 }

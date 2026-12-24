@@ -1,5 +1,5 @@
 // Own words, checked against `openspec` 2.4.2. OpenSpec is under the MIT licence; nothing is copied from it.
-import { aboutTool, toolFacts } from '../../toolFacts'
+import { aboutTool, TOOL_SITES, toolFacts } from '../../toolFacts'
 import type { ProductHelp } from '../types'
 
 const DOCS = 'https://github.com/Fission-AI/OpenSpec/blob/main/docs'
@@ -11,7 +11,7 @@ export const OPENSPEC_HELP = {
   module: 'openspec',
   checked: { version: '2.4.2', date: '2026-12-23' },
   licence: 'MIT',
-  source: { label: 'OpenSpec on GitHub', url: 'https://github.com/Fission-AI/OpenSpec' },
+  source: TOOL_SITES.openspec,
   topics: [
     {
       id: 'openspec.what',

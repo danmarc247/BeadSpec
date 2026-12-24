@@ -13,10 +13,11 @@ export function docsPage(): string {
     '', '## What each tool does',
     '', '| Tool | What it does | What it stores, and where |', '|---|---|---|',
     ...TOOLS.map(tool => `| ${text(tool.name)} | ${text(tool.summary)} | ${text(tool.stores)} |`),
-    ...TOOLS.flatMap(({ name, details }: ToolFacts) => [
+    ...TOOLS.flatMap(({ name, details, changes }: ToolFacts) => [
       '', `### ${text(name)}`, '', text(details.use), '',
       `- **Example:** ${text(details.example)}`,
       `- **What it does not do:** ${text(details.limits)}`,
+      ...(changes ? [`- **What it changes:** ${text(changes)}`] : []),
       `- **Do you need it?** ${text(details.need)}`,
       `- **If it is missing:** ${text(details.missing)}`,
     ]),

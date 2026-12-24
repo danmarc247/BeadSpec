@@ -14,6 +14,10 @@ export interface ToolFacts {
   readonly summary: Wording
   /** What it stores, and where. */
   readonly stores: Wording
+  /** What installing it and setting it up changes, on the computer and in the project. */
+  readonly changes?: Wording
+  /** The makers' own page. */
+  readonly site?: { readonly label: string; readonly url: string }
   readonly details: {
     /** What you do with it day to day. */
     readonly use: Wording

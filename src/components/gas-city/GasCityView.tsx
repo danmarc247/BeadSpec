@@ -45,12 +45,9 @@ export function GasCityView() {
   const city = chooseCity(list.data.cities, state.gasCity, context.data)
   if (!city) {
     return (
-      <div data-tour="gas-city" className="@container h-full overflow-y-auto">
-        <div className="mx-auto max-w-6xl space-y-8 p-5">
-          {list.data.problems.length > 0 && <Problems title="BeadSpec could not read the list of cities." problems={list.data.problems} />}
-          <SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} />
-          <AboutTab />
-        </div>
+      <div data-tour="gas-city" className="@container flex h-full flex-col">
+        {list.data.problems.length > 0 && <div className="p-5 pb-0"><Problems title="BeadSpec could not read the list of cities." problems={list.data.problems} /></div>}
+        <div className="min-h-0 flex-1"><SetupGuide gc={list.data.gc} unsure={list.data.problems.length > 0} more={<AboutTab />} /></div>
       </div>
     )
   }

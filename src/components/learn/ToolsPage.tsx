@@ -99,6 +99,7 @@ function ToolRow({ tool, read }: { tool: ToolFacts; read: (text: Wording) => str
           <Fact name="Day to day">{read(use)}</Fact>
           <Fact name="Example">{read(example)}</Fact>
           <Fact name="What it does not do">{read(limits)}</Fact>
+          {tool.changes && <Fact name="What it changes">{read(tool.changes)}</Fact>}
           <Fact name="Do you need it?">{read(need)}</Fact>
           <Fact name="If it is missing">{read(missing)}</Fact>
           {intro && <div className="content-end"><Button size="sm" leadingIcon={<Icon name="GraduationCap" size="sm" />} onClick={() => openIntroduction(intro.id)}>Try it step by step</Button></div>}
