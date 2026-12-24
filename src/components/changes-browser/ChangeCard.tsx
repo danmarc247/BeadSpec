@@ -103,7 +103,7 @@ function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
         onClick={handleClick}
         disabled={!present}
         className={[
-          'h-auto px-2 py-0.5 text-2xs font-mono',
+          'text-2xs font-mono',
           present
             ? 'border-(--color-border-strong) text-(--color-fg-muted) hover:text-(--color-fg) hover:border-(--color-fg-subtle) cursor-pointer'
             : 'border-(--color-border) text-(--color-fg-faint) cursor-not-allowed',
@@ -135,25 +135,15 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
     if (importedEpicId) openEpic(change.name, importedEpicId)
   }
 
-  // The import dialog sits beside the card: clicks in it would also reach the card's handler.
   return (
     <>
     <div
       data-testid="change-card"
       data-tour="openspec-change"
       data-tour-item={change.name}
-      role={importedEpicId ? 'button' : undefined}
-      tabIndex={importedEpicId ? 0 : undefined}
-      aria-label={importedEpicId ? `Open ${change.name} dashboard` : undefined}
-      onClick={importedEpicId ? openDashboard : undefined}
-      onKeyDown={importedEpicId ? (e) => {
-        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
-        e.preventDefault()
-        openDashboard()
-      } : undefined}
       className={[
-        'border rounded-lg px-4 py-3 flex flex-col gap-2.5 transition-colors',
-        importedEpicId ? 'cursor-pointer' : '',
+        // The name of an imported change opens its dashboard and reaches over the whole card. The other buttons lie above it.
+        'relative border rounded-lg px-4 py-3 flex flex-col gap-2.5 transition-colors [&_button:not([data-card])]:relative',
         change.is_archived
           ? 'border-(--color-border) bg-(--color-surface)/40 opacity-75'
           : 'border-(--color-border) bg-(--color-surface)/70 hover:border-(--color-border-strong)',
@@ -162,9 +152,21 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
       {/* Header row */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-sm font-medium text-(--color-fg) truncate font-mono">
-            {change.name}
-          </span>
+          {importedEpicId ? (
+            <Button
+              variant="ghost"
+              data-card
+              aria-label={`Open ${change.name} dashboard`}
+              onClick={openDashboard}
+              className="block h-6 min-w-0 shrink truncate border-0 p-0 font-mono text-(--color-fg) after:absolute after:inset-0 after:rounded-lg hover:bg-transparent active:bg-transparent focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--color-accent-text)"
+            >
+              {change.name}
+            </Button>
+          ) : (
+            <span className="text-sm font-medium text-(--color-fg) truncate font-mono">
+              {change.name}
+            </span>
+          )}
           <span className={`flex-shrink-0 rounded border px-1.5 py-0.5 text-2xs ${changeStatusClass(changeStatus)}`}>
             {CHANGE_STATUS_LABELS[changeStatus]}
           </span>
@@ -173,7 +175,7 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
               variant="ghost"
               size="xs"
               onClick={(e) => { e.stopPropagation(); openTask(importedEpicId) }}
-              className="h-auto px-1.5 py-0.5 text-2xs bg-(--color-accent-subtle) text-(--color-accent-text) border-(--color-accent-border) flex-shrink-0 hover:bg-(--color-accent-subtle)/80"
+              className="px-1.5 text-2xs bg-(--color-accent-subtle) text-(--color-accent-text) border-(--color-accent-border) flex-shrink-0 hover:bg-(--color-accent-subtle)/80"
             >
               imported → {importedEpicId}
             </Button>
@@ -242,7 +244,7 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
               variant="ghost"
               size="xs"
               onClick={(e) => { e.stopPropagation(); openDoc(change.name, `specs/${specId}/spec.md`) }}
-              className="h-auto px-2 py-0.5 text-xs bg-(--color-surface-hi) text-(--color-fg-muted) hover:bg-(--color-surface-active)"
+              className="bg-(--color-surface-hi) text-(--color-fg-muted) hover:bg-(--color-surface-active)"
             >
               spec: {specId}
             </Button>
@@ -328,7 +330,7 @@ function DependencyChipRow({ label, links, direction, changesBySlug, onOpenEpic 
               onClick={(e) => { e.stopPropagation(); onOpenEpic(link.epic_id) }}
               aria-label={`${label} ${link.slug}, open epic ${link.epic_id}`}
               className={[
-                'h-auto px-1.5 py-0.5 text-2xs font-mono',
+                'px-1.5 text-2xs font-mono',
                 chipPalette,
                 archived ? 'opacity-60' : '',
               ].join(' ')}

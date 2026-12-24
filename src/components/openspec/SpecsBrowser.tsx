@@ -74,7 +74,7 @@ export function SpecsBrowser({ project, selected, onNavigate }: {
                     <span className="truncate font-mono text-xs text-(--color-fg)">{id}</span>
                     <span className="flex items-center gap-2 text-xs font-normal text-(--color-fg-subtle)">
                       {spec ? requirementCount(spec.requirements.length) : 'Not archived yet'}
-                      {changes.length > 0 && <span className="text-(--color-info)">{changes.length} active {changes.length === 1 ? 'change' : 'changes'}</span>}
+                      {changes.length > 0 && <span className="text-(--color-info-fg)">{changes.length} active {changes.length === 1 ? 'change' : 'changes'}</span>}
                     </span>
                   </Button>
                 )

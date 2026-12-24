@@ -252,7 +252,9 @@ export function TrendChart({
           </p>
 
           {showTable && (
-            <div className="mt-3 max-h-56 overflow-y-auto rounded-md border border-(--color-border) bg-(--color-surface)">
+            // A scrolling area has to be reachable with the keyboard.
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            <div tabIndex={0} role="region" aria-label="Values of the chart" className="mt-3 max-h-56 overflow-y-auto rounded-md border border-(--color-border) bg-(--color-surface)">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-(--color-border) text-(--color-fg-subtle)">

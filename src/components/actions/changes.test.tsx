@@ -54,7 +54,7 @@ describe('one issue', () => {
   it('changes at once and is taken back with the button in the message', async () => {
     const { issues } = await start()
     await click(row(B))
-    await click(find('button', 'Priority: High'))
+    await click(find('button', 'Priority: P1 High'))
     await click(find('button', /Backlog$/, document.querySelector('[data-radix-popper-content-wrapper]')!))
     expect(issues.get(B).priority).toBe(4)
     expect(text()).toContain(`${B}: priority is now P4 Backlog`)
@@ -66,7 +66,7 @@ describe('one issue', () => {
   it('takes the offer to undo away once the keyboard has undone it', async () => {
     await start()
     await click(row(B))
-    await click(find('button', 'Priority: High'))
+    await click(find('button', 'Priority: P1 High'))
     await click(find('button', /Backlog$/, document.querySelector('[data-radix-popper-content-wrapper]')!))
     await undoKey()
     await settle(30)

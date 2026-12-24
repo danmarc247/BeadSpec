@@ -179,7 +179,7 @@ function NewIssueForm({ project }: { project: string }) {
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="text-sm font-medium text-(--color-fg)">Parent issue</span>
                 <div className="flex items-center gap-1">
-                  <Button className="min-w-0 flex-1 shrink justify-start font-normal" onClick={() => setPickingParent(true)} aria-label={draft.parent ? `Parent issue: ${draft.parent.id} ${draft.parent.title}. Change` : 'Choose a parent issue'}>
+                  <Button className="min-w-0 flex-1 shrink justify-start font-normal" onClick={() => setPickingParent(true)} aria-label={draft.parent ? `Parent issue: ${draft.parent.id} · ${draft.parent.title}. Change` : 'Parent issue: None. Choose'}>
                     <span className="truncate">{draft.parent ? `${draft.parent.id} · ${draft.parent.title}` : 'None'}</span>
                   </Button>
                   {draft.parent && <IconButton label="Remove the parent" onClick={() => edit({ parent: null })}><Icon name="X" size="sm" /></IconButton>}

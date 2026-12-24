@@ -6,7 +6,7 @@
 # TypeScript type check
 bun run typecheck
 
-# ESLint (no errors, no new warnings)
+# ESLint (no errors, no warnings)
 bun run lint
 
 # Rust unit tests
@@ -169,6 +169,12 @@ A test also fails if the page logs an error, calls a command without a handler, 
 
 To test two worktrees at the same time, give one another port: `DEMO_PORT=5300 bun run test:ui`. If a test fails, Playwright prints the command that opens its trace.
 
+### Accessibility check
+
+`tests/ui/accessibility.ui.ts` checks the app with [axe](https://github.com/dequelabs/axe-core) against WCAG 2.2, levels A and AA, in the dark and in the light theme. It opens every tab of `src/lib/tabs.ts` with the texts for developers and for project managers, and every stop of the tour in `tests/ui/tour.screenshots.ts`: the views with an entry opened, the dialogs, and the pages of the setup. A new tab is checked automatically; add a stop to the tour for a new dialog.
+
+To check one stop: `bun run test:ui accessibility -g "command-palette"`. A failure names the rule, the element and the theme. Fix the cause. If an exception cannot be avoided, write the reason next to it. axe finds only a part of all problems, so also use a new view with the keyboard alone.
+
 ## Screenshots for the README and the docs
 
 `bun run screenshots` takes pictures of the demo in both themes and writes them to `build/screenshots/` as WebP, at most 1600 pixels wide. It does not change the images in the docs: check the results and copy the ones you need to `docs-site/public/screenshots/`.
@@ -184,7 +190,7 @@ The README and the docs use the OLED black theme: run `SCREENSHOT_THEME=oled bun
 
 To take only some, add a filter: `bun run screenshots -g "task-list|settings"`. The list of screenshots is in `tests/ui/docs.screenshots.ts`.
 
-`bun run screenshots:tour` takes a larger set for reviewing the app as a whole: every view with an entry opened, and every dialog, in the OLED black theme at 1280 x 800. Set `SCREENSHOT_THEME` to `dark`, `light` or `cream` for another theme. It writes numbered PNG files to `build/tour/`, or to `SCREENSHOT_DIR`. Pictures of a feature that this version does not have are skipped with a message. The list is in `tests/ui/tour.screenshots.ts`; add an entry when you add a view or a dialog.
+`bun run screenshots:tour` takes a larger set for reviewing the app as a whole: every view with an entry opened, and every dialog, in the OLED black theme at 1280 x 800. Set `SCREENSHOT_THEME` to `dark`, `light` or `cream` for another theme. It writes numbered PNG files to `build/tour/`, or to `SCREENSHOT_DIR`. Pictures of a feature that this version does not have are skipped with a message. The list is in `tests/ui/tour.screenshots.ts`; add an entry when you add a view or a dialog. The [accessibility check](#accessibility-check) uses the same list.
 
 ## Test data and integration tests
 

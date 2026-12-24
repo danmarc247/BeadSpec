@@ -52,7 +52,7 @@ test('short menus are as wide as their choices need', async ({ page, openDemo })
   await openDemo()
   await issueRow(page, ISSUE.title).click()
   const menuWidth = async () => (await box(page.getByRole('dialog'))).width
-  for (const name of ['in progress', 'Priority: Critical']) {
+  for (const name of ['in progress', 'Priority: P0 Critical']) {
     await page.getByRole('button', { name, exact: true }).click()
     await expect.poll(menuWidth).toBeLessThan(200)
     await page.keyboard.press('Escape')

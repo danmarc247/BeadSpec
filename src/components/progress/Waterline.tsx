@@ -34,10 +34,16 @@ interface WaterlineColumn {
   isMore: boolean
   hasActiveWork: boolean
   figure: PieceFigures | null
-  ariaLabel: string
+  /** Everything in one line, for the pointer. */
+  summary: string
+  /** What the drawing shows and the text next to it does not. */
+  rest: string
 }
 
 const MAX_COLUMNS = 11
+
+const describeRest = ({ done, total }: { done: number; total: number }, stuck: number) =>
+  `${done} of ${total} done${stuck > 0 ? `, ${stuck} stuck` : ''}`
 
 function describePiece(fig: PieceFigures): string {
   const parts = [`${fig.piece.title}: ${formatPct(fig.unit.done, fig.unit.total)} (${fig.unit.done} of ${fig.unit.total})`]
@@ -77,7 +83,8 @@ export function Waterline({
         isMore: false,
         hasActiveWork: fig.hasActiveWork,
         figure: fig,
-        ariaLabel: describePiece(fig),
+        summary: describePiece(fig),
+        rest: describeRest(fig.unit, fig.counts.stuck),
       }))
     }
 
@@ -101,7 +108,8 @@ export function Waterline({
         isMore: false,
         hasActiveWork: fig.hasActiveWork,
         figure: fig,
-        ariaLabel: describePiece(fig),
+        summary: describePiece(fig),
+        rest: describeRest(fig.unit, fig.counts.stuck),
       })),
       {
         id: 'more',
@@ -115,7 +123,8 @@ export function Waterline({
         isMore: true,
         hasActiveWork: restActive > 0,
         figure: null,
-        ariaLabel: `${rest.length} more plans and groups: ${formatPct(restDone, restTotal)} (${restDone} of ${restTotal})`,
+        summary: `${rest.length} more plans and groups: ${formatPct(restDone, restTotal)} (${restDone} of ${restTotal})`,
+        rest: describeRest({ done: restDone, total: restTotal }, restStuck),
       },
     ]
   }, [summary.measured])
@@ -277,8 +286,6 @@ export function Waterline({
                     variant="ghost"
                     size="sm"
                     tabIndex={idx === focusedIndex ? 0 : -1}
-                    aria-label={col.ariaLabel}
-                    title={col.ariaLabel}
                     onKeyDown={(e) => handleKeyDown(idx, e)}
                     onClick={() => {
                       if (col.isMore || !col.figure) onFocusFullList()
@@ -291,6 +298,8 @@ export function Waterline({
                     ].join(' ')}
                   >
                     <div
+                      aria-hidden
+                      title={col.summary}
                       className={[
                         'flex h-52 flex-col overflow-hidden rounded-lg bg-(--color-chart-rest) transition-all duration-(--dur-1) group-hover:brightness-95',
                         col.hasActiveWork
@@ -327,13 +336,14 @@ export function Waterline({
                         {col.hasActiveWork && (
                           <span className="inline-flex items-center gap-0.5 rounded-sm bg-(--color-accent) px-1 py-0.5 text-2xs font-semibold text-(--color-accent-fg) tabular-nums">
                             <Icon name="Play" size="sm" />
-                            <span>{col.active}</span>
+                            <span>{col.active}<span className="sr-only"> in progress</span></span>
                           </span>
                         )}
                       </div>
                       <span className="mt-0.5 line-clamp-2 block text-xs text-(--color-fg-muted) group-hover:text-(--color-fg)">
                         {col.name}
                       </span>
+                      <span className="sr-only"> ({col.rest})</span>
                     </div>
                   </Button>
                 )
@@ -359,7 +369,6 @@ export function Waterline({
                     key={col.id}
                     variant="ghost"
                     size="sm"
-                    aria-label={col.ariaLabel}
                     onClick={() => {
                       if (col.isMore || !col.figure) onFocusFullList()
                       else onOpenPlan(col.figure)
@@ -374,12 +383,13 @@ export function Waterline({
                         {col.hasActiveWork && (
                           <span className="inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-(--color-accent) px-1.5 py-0.5 text-2xs font-semibold text-(--color-accent-fg) tabular-nums">
                             <Icon name="Play" size="sm" />
-                            <span>{col.active}</span>
+                            <span>{col.active}<span className="sr-only"> in progress</span></span>
                           </span>
                         )}
                       </span>
                       <span className="shrink-0 text-sm font-semibold text-(--color-fg) tabular-nums">
                         {col.underOnePct ? 'under 1%' : `${col.pct}%`}
+                        <span className="sr-only"> ({col.rest})</span>
                       </span>
                     </div>
                     <div

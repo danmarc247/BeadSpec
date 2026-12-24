@@ -51,26 +51,15 @@ export function KpiBar() {
         {total} <span className="text-xs font-normal text-(--color-fg-subtle)">{total === 1 ? 'issue' : 'issues'}</span>
       </Button>
 
-      {/* Proportional segmented bar */}
-      <div className="flex flex-1 h-1.5 rounded-full overflow-hidden bg-(--color-surface-hi)/60 min-w-8">
+      {/* Proportional segmented bar. Only a picture: the counts next to it are the filters. */}
+      <div aria-hidden className="flex flex-1 h-1.5 rounded-full overflow-hidden bg-(--color-surface-hi)/60 min-w-8">
         {statuses.map(key => {
           const count = statusCounts[key] ?? 0
           if (count === 0) return null
-          const isActive = activeStatuses.includes(key)
           const palette = STATUS_PALETTE[key] ?? STATUS_PALETTE.open
           return (
             <Tooltip key={key} label={`${count} ${statusLabel(key)}`}>
-              <Button
-                variant="ghost"
-                aria-label={`Filter by ${statusLabel(key)}: ${count}`}
-                style={{ flexBasis: `${(count / total) * 100}%` }}
-                onClick={() => toggle('status', activeStatuses, key)}
-                className={[
-                  'h-full rounded-none border-0 p-0 transition-all duration-150 hover:brightness-125 motion-reduce:transition-none flex-shrink-0',
-                  palette.dot,
-                  isActive ? 'ring-1 ring-inset ring-(--color-fg)' : '',
-                ].join(' ')}
-              />
+              <span style={{ flexBasis: `${(count / total) * 100}%` }} className={`h-full shrink-0 ${palette.dot}`} />
             </Tooltip>
           )
         })}

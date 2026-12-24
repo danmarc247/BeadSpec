@@ -449,7 +449,7 @@ function OpenSpecPanelBody({
               variant="link"
               size="xs"
               onClick={() => openDocTab(changeName, `specs/${specId}/spec.md`)}
-              className="block h-auto justify-start truncate text-(--color-fg-muted)"
+              className="block h-auto min-h-6 justify-start truncate text-(--color-fg-muted)"
             >
               {specId}/spec.md
             </Button>

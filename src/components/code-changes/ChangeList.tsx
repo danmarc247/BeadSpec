@@ -153,22 +153,25 @@ function Row({ id, icon, title, item, reasons, onOpen, action, children }: {
   const describedBy = useId()
   return (
     <li className="flex items-start gap-1 border-b border-(--color-border) py-1">
-      <Button
-        variant="ghost" data-change={id} aria-label={title} aria-describedby={describedBy} onClick={onOpen}
-        className="h-auto min-w-0 flex-1 shrink items-start justify-start gap-2 px-1.5 py-1.5 text-left font-normal whitespace-normal"
-      >
+      <div className="relative flex min-w-0 flex-1 items-start gap-2 rounded-md px-1.5 py-1.5 transition-colors duration-(--dur-1) hover:bg-(--color-surface-hi)">
         <Icon name={icon} size="sm" className="mt-0.5 shrink-0 text-(--color-fg-subtle)" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm text-(--color-fg) [overflow-wrap:anywhere]">{title}</span>
-          <span id={describedBy} className="block text-xs text-(--color-fg-subtle)">
+        <div className="min-w-0 flex-1">
+          {/* The button reaches over the whole row, so its name is only the title. */}
+          <Button
+            variant="ghost" data-change={id} aria-describedby={describedBy} onClick={onOpen}
+            className="h-auto w-full justify-start border-0 p-0 text-left text-sm font-normal whitespace-normal text-(--color-fg) [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-md hover:bg-transparent active:bg-transparent focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-(--color-accent-text)"
+          >
+            {title}
+          </Button>
+          <div id={describedBy} className="text-xs text-(--color-fg-subtle)">
             <span className="flex flex-wrap gap-x-2.5">{children}</span>
             {reasons.map(reason => {
               const text = reasonText(reason, item)
               return <span key={text} className="block text-(--color-fg-muted) [overflow-wrap:anywhere]">{text}</span>
             })}
-          </span>
-        </span>
-      </Button>
+          </div>
+        </div>
+      </div>
       {action && <div className="pt-1">{action}</div>}
     </li>
   )

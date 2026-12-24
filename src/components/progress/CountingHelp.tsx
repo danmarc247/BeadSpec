@@ -16,6 +16,9 @@ export function CountingHelp() {
       </Popover.Trigger>
       <Popover.Content
         align="start"
+        // It holds only text, and must scroll with the keyboard too.
+        tabIndex={0}
+        aria-label="How progress is counted"
         className="w-[min(28rem,calc(100vw-2rem))] p-4 text-sm"
       >
         <h3 className="text-sm font-semibold text-(--color-fg)">How progress is counted</h3>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { TaskDetail } from '../../bindings'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
-import { PRIORITIES, priorityName } from '../../lib/priority'
+import { PRIORITIES, priorityLabel, priorityName } from '../../lib/priority'
 import { Popover } from '../ui/Popover'
 import { Button } from '../ui/Button'
 import { PriorityChip } from '../ui/PriorityChip'
@@ -26,10 +26,12 @@ export function PrioritySelector({ task, project }: Props) {
         <Button
           variant="ghost"
           size="xs"
-          aria-label={`Priority: ${priorityName(task.priority)}`}
+          aria-label={`Priority: ${priorityLabel(task.priority)}`}
           className="h-auto gap-1.5 border-0 rounded px-1.5 py-1 text-(--color-fg-subtle) hover:text-(--color-fg) hover:bg-(--color-surface-hi)/60"
         >
           <PriorityChip value={task.priority} size="md" />
+          {/* The space separates both parts for speech input. It takes no room. */}
+          {' '}
           <span className="text-xs text-(--color-fg-muted)">{priorityName(task.priority)}</span>
         </Button>
       </Popover.Trigger>

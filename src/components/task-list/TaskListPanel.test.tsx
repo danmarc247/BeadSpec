@@ -242,7 +242,7 @@ describe('rows', () => {
     await press({ key: 'Enter', code: 'Enter' })
     expect(row('harbor-yrh').textContent).toContain('dockside')
 
-    await click(find('button', 'Priority: High'))
+    await click(find('button', 'Priority: P1 High'))
     await click(find('button', /Backlog$/, document.querySelector('[data-radix-popper-content-wrapper]')!))
     expect(row('harbor-yrh').querySelector('[aria-label="Priority 4, backlog"]')).not.toBeNull()
   })

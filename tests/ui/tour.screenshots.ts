@@ -1,17 +1,13 @@
-import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import {
-  ISSUE, addProject, expect, issueRow, mainNav, openAddProject, openTab, openView, setup, test, walkSetup, workspaceTabs,
+  ISSUE, addProject, expect, issueRow, mainNav, openAddProject, openTab, openView, setup, walkSetup, workspaceTabs,
   type DemoQuery, type SetupRole,
 } from './demo'
 
-// A tour of the app: every view with an entry opened, and every dialog. The pictures are
-// for looking at the app as a whole, not for the docs (see docs.screenshots.ts for those).
-// The number in a file name is the position in the list below.
-const OUTPUT_DIR = process.env.SCREENSHOT_DIR ?? 'build/tour'
-const THEME = process.env.SCREENSHOT_THEME ?? 'oled'
+// A tour of the app: every view with an entry opened, and every dialog. tour.pictures.ts takes
+// a picture of each stop, and accessibility.ui.ts checks each for accessibility faults.
 
-interface Stop {
+export interface Stop {
   name: string
   query?: DemoQuery
   viewport?: { width: number; height: number }
@@ -938,7 +934,7 @@ const DIALOGS: Stop[] = [
     prepare: async page => {
       await openSettings(page, 'Your view')
       await dialog(page).getByRole('searchbox', { name: 'Search settings' }).fill('path')
-      await expect(dialog(page).getByRole('button', { name: /dolt/ })).toBeVisible()
+      await expect(dialog(page).getByRole('button', { name: /gitnexus/ })).toBeVisible()
     },
   },
   {
@@ -1406,23 +1402,17 @@ const DIALOGS: Stop[] = [
   { name: 'learn-step-trackers', prepare: page => openStep(page, 'Project manager', 'Jira and other trackers: issues from outside', 2) },
 ]
 
-const STOPS = [...VIEWS, ...DIALOGS, ...SETUP, ...MISSING, ...TABS]
+export const STOPS = [...VIEWS, ...DIALOGS, ...SETUP, ...MISSING, ...TABS]
 
-STOPS.forEach(({ name, query, viewport, preset, keepPointer, prepare }, index) => {
-  const file = `${String(index + 1).padStart(2, '0')}-${name}`
-  test(file, async ({ page, openDemo }) => {
-    if (viewport) await page.setViewportSize(viewport)
-    // A fixed clock keeps dates in the pictures the same from run to run.
-    await page.clock.setFixedTime('2026-11-05T14:00:00Z')
-    if (preset === 'pm') {
-      await page.addInitScript(() => localStorage.setItem('beadspec:module-settings', JSON.stringify({ preset: 'pm', enableGitCodeViews: false })))
-    }
-    await openDemo({ theme: THEME, ...query })
-    if (THEME !== 'system') await expect(page.locator('html')).toHaveAttribute('data-theme', THEME)
-    await prepare(page)
-    if (!keepPointer) await page.mouse.move(0, 0)
-    // Popovers and the panels below them move into place for a moment.
-    await page.waitForTimeout(400)
-    await page.screenshot({ path: join(OUTPUT_DIR, `${file}.png`), animations: 'disabled', caret: 'hide' })
-  })
-})
+/** Opens the app the way this stop needs it, and brings it into the state to look at. */
+export async function visit({ query, viewport, preset, prepare }: Stop, page: Page, openDemo: (query?: DemoQuery) => Promise<void>, theme: string) {
+  if (viewport) await page.setViewportSize(viewport)
+  // A fixed clock keeps the dates the same from run to run.
+  await page.clock.setFixedTime('2026-11-05T14:00:00Z')
+  if (preset === 'pm') {
+    await page.addInitScript(() => localStorage.setItem('beadspec:module-settings', JSON.stringify({ preset: 'pm', enableGitCodeViews: false })))
+  }
+  await openDemo({ theme, ...query })
+  if (theme !== 'system') await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+  await prepare(page)
+}

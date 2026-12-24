@@ -22,7 +22,7 @@ export function ExternalLink({ label, url }: SourceLink) {
   return (
     <a
       href={url}
-      className="text-(--color-accent-text) underline-offset-4 hover:underline"
+      className="text-(--color-accent-text) underline decoration-(--color-accent-border) underline-offset-4 hover:decoration-current"
       onClick={event => {
         event.preventDefault()
         openUrl(url).catch(() => toast('Could not open the browser'))

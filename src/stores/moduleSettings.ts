@@ -44,7 +44,7 @@ export const DEFAULT_MODULE_SETTINGS: PersistedModuleSettings = {
 const HIDDEN_FROM_MANAGERS: TabKey[] = ['view.board']
 
 /** Raised with every new tab that a role starts without, so that it is hidden once and stays on after that. */
-const TABS_VERSION = 2
+export const TABS_VERSION = 2
 
 const USUAL: Record<WorkspaceRole, PersistedModuleSettings> = {
   developer: DEFAULT_MODULE_SETTINGS,

@@ -156,8 +156,7 @@ describe('opening an issue', () => {
       },
     }
     const cases: Array<[() => Promise<unknown>, string]> = [
-      [() => click(find('[role=button]', 'Open berths dashboard')), 'epic:berths'],
-      [() => press({ key: 'Enter', code: 'Enter' }, find('[role=button]', 'Open berths dashboard')), 'epic:berths'],
+      [() => click(find('button', 'Open berths dashboard')), 'epic:berths'],
       [() => click(find('button', /^imported/)), EPIC],
       [() => click(find('button', /^Blocked by tides/)), IMPORTER],
       [() => click(find('button', 'proposal')), 'doc:berths:proposal.md'],
@@ -185,7 +184,7 @@ describe('opening an issue', () => {
     const tasks = [child, ...HARBOR.tasks.filter(t => t.id !== REPORT)]
     for (const [name, id] of [['View full graph', EPIC], [/Berth conflict report/, REPORT]] as const) {
       const app = await renderApp({ hash: { view: 'changes' }, handlers: changeHandlers, tasks })
-      await click(find('[role=button]', 'Open berths dashboard'))
+      await click(find('button', 'Open berths dashboard'))
       await click(find('button', name, document.querySelector('[aria-label="Issues"]')!.parentElement!.nextElementSibling!.nextElementSibling!))
       expectOpen(app, id)
       await closeApp()

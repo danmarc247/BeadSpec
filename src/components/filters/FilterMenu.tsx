@@ -37,6 +37,8 @@ export function FilterMenu({ label, name = label, selected = 0, icon, className,
           )}
         >
           <span className="truncate">{label}</span>
+          {/* The space separates name and number for speech input. It takes no room. */}
+          {selected > 0 && ' '}
           {selected > 0 && <span className="font-semibold tabular-nums">{selected}</span>}
         </Button>
       </Popover.Trigger>

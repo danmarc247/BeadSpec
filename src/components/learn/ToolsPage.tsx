@@ -95,15 +95,17 @@ function ToolRow({ tool, read }: { tool: ToolFacts; read: (text: Wording) => str
             <Text>{`**Stores:** ${read(tool.stores)}`}</Text>
           </span>
         </summary>
-        <dl className="grid gap-x-8 gap-y-4 pb-6 pl-7 @regular:grid-cols-2 @regular:pl-[17.75rem]">
-          <Fact name="Day to day">{read(use)}</Fact>
-          <Fact name="Example">{read(example)}</Fact>
-          <Fact name="What it does not do">{read(limits)}</Fact>
-          {tool.changes && <Fact name="What it changes">{read(tool.changes)}</Fact>}
-          <Fact name="Do you need it?">{read(need)}</Fact>
-          <Fact name="If it is missing">{read(missing)}</Fact>
-          {intro && <div className="content-end"><Button size="sm" leadingIcon={<Icon name="GraduationCap" size="sm" />} onClick={() => openIntroduction(intro.id)}>Try it step by step</Button></div>}
-        </dl>
+        <div className="pb-6 pl-7 @regular:pl-[17.75rem]">
+          <dl className="grid gap-x-8 gap-y-4 @regular:grid-cols-2">
+            <Fact name="Day to day">{read(use)}</Fact>
+            <Fact name="Example">{read(example)}</Fact>
+            <Fact name="What it does not do">{read(limits)}</Fact>
+            {tool.changes && <Fact name="What it changes">{read(tool.changes)}</Fact>}
+            <Fact name="Do you need it?">{read(need)}</Fact>
+            <Fact name="If it is missing">{read(missing)}</Fact>
+          </dl>
+          {intro && <Button size="sm" className="mt-4" leadingIcon={<Icon name="GraduationCap" size="sm" />} onClick={() => openIntroduction(intro.id)}>Try it step by step</Button>}
+        </div>
       </details>
     </li>
   )

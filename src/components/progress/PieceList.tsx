@@ -123,14 +123,6 @@ export function PieceList({
         {visible.map((fig) => {
           const note = buildRowStatusParts(fig, period, beadsFailed)
           const pctLabel = fig.basis !== null ? formatPct(fig.unit.done, fig.unit.total) : ''
-          const accessibleLabel = [
-            fig.piece.title,
-            pctLabel,
-            fig.counts.active > 0 ? `${fig.counts.active} in progress` : null,
-            fig.counts.stuck > 0 ? `${fig.counts.stuck} stuck` : null,
-          ]
-            .filter(Boolean)
-            .join(', ')
 
           return (
             <li
@@ -145,7 +137,6 @@ export function PieceList({
               <Button
                 variant="ghost"
                 size="sm"
-                aria-label={accessibleLabel}
                 onClick={() => onOpenPiece(fig)}
                 className="group grid h-auto min-w-0 flex-1 grid-cols-[minmax(0,1fr)_5.5rem_3.25rem] items-center gap-x-3 gap-y-0.5 whitespace-normal border-0 p-0 text-left font-normal hover:bg-transparent active:bg-transparent @regular:grid-cols-[minmax(0,1fr)_8rem_3.5rem] @regular:gap-x-4"
               >

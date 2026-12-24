@@ -56,13 +56,15 @@ export function FinishStep() {
 
 function Summary({ icon, name, onChange, children }: { icon: IconName; name: string; onChange: () => void; children: string }) {
   return (
-    <div className="flex items-center gap-3.5 py-3.5">
-      <Icon name={icon} size="lg" className="shrink-0 text-(--color-fg-muted)" />
-      <div className="min-w-0 flex-1">
-        <dt className="text-xs text-(--color-fg-subtle)">{name}</dt>
-        <dd className="truncate text-sm font-medium">{children}</dd>
-      </div>
-      <Button variant="ghost" aria-label={`Change: ${name}`} onClick={onChange}>Change</Button>
+    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 py-3.5">
+      <dt className="contents">
+        <Icon name={icon} size="lg" className="row-span-2 text-(--color-fg-muted)" />
+        <span className="text-xs text-(--color-fg-subtle)">{name}</span>
+      </dt>
+      <dd className="col-start-2 truncate text-sm font-medium">{children}</dd>
+      <dd className="col-start-3 row-span-2 row-start-1">
+        <Button variant="ghost" aria-label={`Change: ${name}`} onClick={onChange}>Change</Button>
+      </dd>
     </div>
   )
 }
