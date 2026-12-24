@@ -1,6 +1,6 @@
 ## Why
 
-Today, the BeadSpec workflow toolchain produces a rich stream of signal that vanishes into stderr or scattered corners of memory: `ruflo-pre-commit.sh` emits risk scores on every `git commit`, `gitnexus-impact-reminder.sh` acknowledges impact analyses, TDD hooks nudge on missing coverage, worker findings are filed as plain bd issues indistinguishable from human-created ones, and session-save snapshots are written silently. There is no single surface to scan recent workflow activity, correlate a `bd close` against the commit that produced it, or notice that a worker just filed a high-severity issue.
+Today, the BeadSpec+ workflow toolchain produces a rich stream of signal that vanishes into stderr or scattered corners of memory: `ruflo-pre-commit.sh` emits risk scores on every `git commit`, `gitnexus-impact-reminder.sh` acknowledges impact analyses, TDD hooks nudge on missing coverage, worker findings are filed as plain bd issues indistinguishable from human-created ones, and session-save snapshots are written silently. There is no single surface to scan recent workflow activity, correlate a `bd close` against the commit that produced it, or notice that a worker just filed a high-severity issue.
 
 Critically, Beads change events are already polled via `dolt_log()` and dispatched on the `task_list_changed` Tauri topic — the infrastructure for a feed is 80% built. What is missing is a first-class view that gathers those events, adds hook and GitNexus signals, and presents them chronologically.
 

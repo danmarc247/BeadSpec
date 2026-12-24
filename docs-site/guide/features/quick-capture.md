@@ -11,7 +11,7 @@ Quick Capture is a small window for creating an issue while another app is in fr
 | macOS | `⌘⇧N` |
 | Windows / Linux | `Ctrl+Shift+N` |
 
-The shortcut works even when BeadSpec is not in the foreground. BeadSpec must be running; its window can be minimized or hidden. On Windows and Linux, closing the main window ends BeadSpec, and the shortcut stops working. See [System Tray](./tray.md#closing-the-main-window).
+The shortcut works even when BeadSpec+ is not in the foreground. BeadSpec+ must be running; its window can be minimized or hidden. On Windows and Linux, closing the main window ends BeadSpec+, and the shortcut stops working. See [System Tray](./tray.md#closing-the-main-window).
 
 The shortcut can be changed in **Settings → Quick Capture**.
 
@@ -34,7 +34,7 @@ Press `Escape` to close the window. Your text is still there when you open it ag
 ## Troubleshooting
 
 **The shortcut doesn't work**:
-- Confirm BeadSpec is running (check the menu bar / system tray)
-- On macOS, go to System Settings → Privacy & Security → Accessibility and confirm BeadSpec has permission
+- Confirm BeadSpec+ is running (check the menu bar / system tray)
+- On macOS, go to System Settings → Privacy & Security → Accessibility and confirm BeadSpec+ has permission
 - Check for shortcut conflicts with other global shortcut apps (e.g. Raycast, Alfred)
 - Try changing the shortcut in **Settings → Quick Capture** if the default conflicts with another app

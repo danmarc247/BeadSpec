@@ -10,7 +10,7 @@ export interface GuideField {
 }
 
 export interface GuideProblem {
-  /** The beginning of the message in BeadSpec. */
+  /** The beginning of the message in BeadSpec+. */
   readonly message: string
   /** The status in the technical details, if there is one. */
   readonly status?: string
@@ -58,6 +58,6 @@ export interface TrackerGuide {
   /** Null if there is only one. */
   readonly question: string | null
   readonly variants: readonly GuideVariant[]
-  /** What BeadSpec compares, and what it leaves out. */
+  /** What BeadSpec+ compares, and what it leaves out. */
   readonly compared: readonly string[]
 }

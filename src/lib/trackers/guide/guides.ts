@@ -67,7 +67,7 @@ const GITHUB: TrackerGuide = {
   kind: 'github',
   name: 'GitHub',
   question: 'Which GitHub?',
-  compared: ['GitHub has no priority, and does not record that work has started. BeadSpec does not report these as differences. The label `status::in_progress`, which `bd` sets, counts as started.', 'Pull requests are left out.'],
+  compared: ['GitHub has no priority, and does not record that work has started. BeadSpec+ does not report these as differences. The label `status::in_progress`, which `bd` sets, counts as started.', 'Pull requests are left out.'],
   variants: [
     {
       id: 'cloud',
@@ -82,7 +82,7 @@ const GITHUB: TrackerGuide = {
         page: github, pageLabel: 'Create the token on GitHub',
       },
       fields: [GITHUB_PROJECT],
-      problems: githubProblems('GitHub allows 5,000 requests per hour and user. BeadSpec needs one request per 100 issues.'),
+      problems: githubProblems('GitHub allows 5,000 requests per hour and user. BeadSpec+ needs one request per 100 issues.'),
       copy: ({ project }) => githubCopy(null, project),
       sources: [
         GITHUB_TOKEN_DOCS,
@@ -103,10 +103,10 @@ const GITHUB: TrackerGuide = {
         page: github, pageLabel: 'Create the token on your GitHub',
       },
       fields: [
-        { label: 'Address', example: 'https://harbor.ghe.com', where: 'The address of your GitHub in the browser, up to `ghe.com`. BeadSpec changes it to the address for programs, `https://api.harbor.ghe.com`.' },
+        { label: 'Address', example: 'https://harbor.ghe.com', where: 'The address of your GitHub in the browser, up to `ghe.com`. BeadSpec+ changes it to the address for programs, `https://api.harbor.ghe.com`.' },
         GITHUB_PROJECT,
       ],
-      problems: githubProblems('GitHub limits the requests per hour and user. BeadSpec needs one request per 100 issues.'),
+      problems: githubProblems('GitHub limits the requests per hour and user. BeadSpec+ needs one request per 100 issues.'),
       copy: ({ address, project }) => githubCopy(address.replace('https://', 'https://api.'), project),
       sources: [
         { label: 'GitHub: REST API on ghe.com', url: 'https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/getting-started-with-the-rest-api' },
@@ -126,10 +126,10 @@ const GITHUB: TrackerGuide = {
         page: github, pageLabel: 'Create the token on your server',
       },
       fields: [
-        { label: 'Address', example: 'https://github.company.example', where: 'The address of your GitHub in the browser, only up to the host name and port. BeadSpec adds `/api/v3`.' },
+        { label: 'Address', example: 'https://github.company.example', where: 'The address of your GitHub in the browser, only up to the host name and port. BeadSpec+ adds `/api/v3`.' },
         GITHUB_PROJECT,
       ],
-      problems: githubProblems('An administrator of the server sets the limit. BeadSpec needs one request per 100 issues.'),
+      problems: githubProblems('An administrator of the server sets the limit. BeadSpec+ needs one request per 100 issues.'),
       copy: ({ address, project }) => githubCopy(`${address}/api/v3`, project),
       sources: [
         { label: 'GitHub Enterprise Server: Personal access tokens', url: 'https://docs.github.com/en/enterprise-server@latest/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens' },
@@ -187,7 +187,7 @@ const GITLAB: TrackerGuide = {
   kind: 'gitlab',
   name: 'GitLab',
   question: 'Which GitLab?',
-  compared: ['GitLab has no priority that BeadSpec compares, and does not record that work has started. BeadSpec does not report these as differences. The label `status::in_progress`, which `bd` sets, counts as started.'],
+  compared: ['GitLab has no priority that BeadSpec+ compares, and does not record that work has started. BeadSpec+ does not report these as differences. The label `status::in_progress`, which `bd` sets, counts as started.'],
   variants: [
     {
       id: 'cloud',
@@ -202,7 +202,7 @@ const GITLAB: TrackerGuide = {
         page: gitlabPage, pageLabel: 'Create the token on GitLab.com',
       },
       fields: [GITLAB_PROJECT],
-      problems: gitlabProblems('GitLab.com limits the requests per minute and user. BeadSpec needs one request per 100 issues.'),
+      problems: gitlabProblems('GitLab.com limits the requests per minute and user. BeadSpec+ needs one request per 100 issues.'),
       copy: ({ project }) => gitlabCopy('https://gitlab.com', project, false),
       sources: [...GITLAB_SOURCES, { label: 'GitLab.com: Rate limits', url: 'https://docs.gitlab.com/user/gitlab_com/rate_limits/' }],
     },
@@ -222,7 +222,7 @@ const GITLAB: TrackerGuide = {
         { label: 'Address', example: 'https://gitlab.company.example', where: 'The address of your GitLab in the browser, without the project. If GitLab is in a folder, include it: `https://company.example/gitlab`. GitLab Dedicated has an address such as `https://harbor.gitlab-dedicated.com`, or one of your company.' },
         GITLAB_PROJECT,
       ],
-      problems: gitlabProblems('An administrator of the server sets the limit. BeadSpec needs one request per 100 issues.'),
+      problems: gitlabProblems('An administrator of the server sets the limit. BeadSpec+ needs one request per 100 issues.'),
       copy: ({ address, project }) => gitlabCopy(address, project, true),
       sources: [
         ...GITLAB_SOURCES,
@@ -279,7 +279,7 @@ const JIRA: TrackerGuide = {
         name: 'API token without scopes',
         steps: [
           'Open the page **API tokens** of your Atlassian account.',
-          'Select **Create API token**. Do not select **Create API token with scopes**: such tokens use another address and do not work in BeadSpec.',
+          'Select **Create API token**. Do not select **Create API token with scopes**: such tokens use another address and do not work in BeadSpec+.',
           'Enter a name and an expiration date.',
           'Select **Create** and copy the token.',
         ],
@@ -288,7 +288,7 @@ const JIRA: TrackerGuide = {
         page: () => 'https://id.atlassian.com/manage-profile/security/api-tokens', pageLabel: 'Create the token at Atlassian',
       },
       fields: [
-        { label: 'Address', example: 'https://harbor.atlassian.net', where: 'The address of your Jira in the browser. BeadSpec removes the part after the host name.' },
+        { label: 'Address', example: 'https://harbor.atlassian.net', where: 'The address of your Jira in the browser. BeadSpec+ removes the part after the host name.' },
         JIRA_KEY,
         { label: 'Email address of your account', example: 'maya@harbor.example', where: 'The address that you sign in to Atlassian with. The token must belong to this account.' },
       ],
@@ -366,13 +366,13 @@ const LINEAR: TrackerGuide = {
       problems: [
         { message: 'Linear does not accept the token', status: '401', causes: ['The key is incomplete or was deleted. Create a new one.'] },
         { message: 'Linear does not find this project', causes: ['The team key is wrong. Enter only the letters before the hyphen.', 'The key is limited to other teams, or your account does not see this private team.'] },
-        ...commonProblems('Linear', 'Linear allows 2,500 requests per hour and user. BeadSpec needs one request per 100 issues.'),
+        ...commonProblems('Linear', 'Linear allows 2,500 requests per hour and user. BeadSpec+ needs one request per 100 issues.'),
       ],
       copy: () => ({
         rights: 'To copy from Linear, the permission **Read** is enough. To copy to Linear, the key also needs **Write**.',
         variables: [{ name: 'LINEAR_API_KEY', value: null }],
         commands: [
-          { command: 'bd linear teams', does: 'Lists your teams with their IDs. `bd` needs the ID, where BeadSpec needs the key.', changes: null },
+          { command: 'bd linear teams', does: 'Lists your teams with their IDs. `bd` needs the ID, where BeadSpec+ needs the key.', changes: null },
           config('linear.team_id', TEAM_ID, 'Sets the team. Replace the zeros with the ID from the list.'),
           config('linear.state_map.backlog', 'open', 'Assigns the states of Linear to those of Beads. Without these settings, `bd` copies nothing.'),
           config('linear.state_map.unstarted', 'open', 'Issues that are planned.'),
@@ -397,9 +397,9 @@ export const GUIDES: Record<TrackerKind, TrackerGuide> = { linear: LINEAR, jira:
 export const guideVariant = (kind: TrackerKind, id: string): GuideVariant =>
   GUIDES[kind].variants.find(variant => variant.id === id) ?? GUIDES[kind].variants[0]
 
-/** What BeadSpec does with the issues of every service. */
+/** What BeadSpec+ does with the issues of every service. */
 export const COMPARED = [
-  'A bead belongs to an issue if its field `external_ref` names that issue. BeadSpec never guesses a pair from similar titles.',
+  'A bead belongs to an issue if its field `external_ref` names that issue. BeadSpec+ never guesses a pair from similar titles.',
   'The title, the status and the priority of each pair are compared.',
   'Assignees and labels of the tracker are shown, but not compared. Descriptions, comments, attachments and links between issues are not read.',
   'At most 10,000 issues are read, the most recently changed first.',

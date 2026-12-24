@@ -48,7 +48,7 @@ The "View memory entries from this session" action SHALL compute a `[from, to)` 
 - **THEN** the action SHALL copy a key fragment `|ts:<from>-<to>|` to the clipboard and show a toast explaining the fallback
 
 ### Requirement: Restore conversation context via clipboard
-The "Restore conversation context" action SHALL copy the snapshot's ID to the system clipboard and display a toast instructing the user to paste it into a fresh Claude Code session as `ruflo session restore <id>`. BeadSpec SHALL NOT invoke `ruflo session restore` itself.
+The "Restore conversation context" action SHALL copy the snapshot's ID to the system clipboard and display a toast instructing the user to paste it into a fresh Claude Code session as `ruflo session restore <id>`. BeadSpec+ SHALL NOT invoke `ruflo session restore` itself.
 
 #### Scenario: User activates restore action
 - **WHEN** the user clicks "Restore conversation context"

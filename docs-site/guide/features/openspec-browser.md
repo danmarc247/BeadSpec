@@ -33,12 +33,12 @@ Add the label to issues that you create yourself for a change, such as follow-up
 
 ## When tasks and issues differ
 
-BeadSpec ticks a task in `tasks.md` when all its issues are closed. It never removes a tick. When a task is ticked but its issue is still open, the overview of the change lists it under **Tasks and issues that differ**, with links to the task and the issue. The OpenSpec section of the issue shows it too.
+BeadSpec+ ticks a task in `tasks.md` when all its issues are closed. It never removes a tick. When a task is ticked but its issue is still open, the overview of the change lists it under **Tasks and issues that differ**, with links to the task and the issue. The OpenSpec section of the issue shows it too.
 
 - If the work is done, choose **Close issue**. You can undo it.
 - If the work is not done, remove the tick in `tasks.md` yourself.
 
-The list also names tasks whose text changed, issues whose task was removed from `tasks.md`, and tasks that fit several issues. BeadSpec offers no button for these, because the matching task or issue is not certain. Archived changes are not compared. In SSH projects BeadSpec only compares; it does not tick tasks there.
+The list also names tasks whose text changed, issues whose task was removed from `tasks.md`, and tasks that fit several issues. BeadSpec+ offers no button for these, because the matching task or issue is not certain. Archived changes are not compared. In SSH projects BeadSpec+ only compares; it does not tick tasks there.
 
 ## Importing a change to Beads
 
@@ -47,18 +47,18 @@ The list also names tasks whose text changed, issues whose task was removed from
 The preview lists:
 - the new tasks. Each one gets an issue with its number and text, below one epic for the change. Clear the checkbox of a task, or of a whole section, to leave it out
 - the labels that the new issues get
-- the order: which issue waits for which. BeadSpec suggests it from texts such as “(after 1.2)”. You can choose **One after another** or **Any order** instead, or set it for a single task
+- the order: which issue waits for which. BeadSpec+ suggests it from texts such as “(after 1.2)”. You can choose **One after another** or **Any order** instead, or set it for a single task
 - the tasks whose number or text changed since the last import. The issue stays as it is, unless you choose **Rename the issue** or **Create another issue**
 - the issues whose task is no longer in `tasks.md`. They stay as they are
 - the tasks that have an issue already, the finished tasks, and other issues of the change
 
 You can run the import again at any time. Tasks with an issue never get a second one, unless you choose that for a task whose text changed. If the tasks or issues change while the preview is open, nothing is imported, and the preview is shown again.
 
-**Undo the import** in the result, or `Ctrl+Z` later, deletes the new issues and gives renamed ones their old title. This is possible until you close BeadSpec, and only while none of these issues was changed. If one was, all of them stay as they are.
+**Undo the import** in the result, or `Ctrl+Z` later, deletes the new issues and gives renamed ones their old title. This is possible until you close BeadSpec+, and only while none of these issues was changed. If one was, all of them stay as they are.
 
 ## Copying a prompt for a coding agent
 
-**Copy prompt** next to the name of a change shows a text that you can paste into any coding agent. BeadSpec does not start the agent. The command palette has the same action while a change is open.
+**Copy prompt** next to the name of a change shows a text that you can paste into any coding agent. BeadSpec+ does not start the agent. The command palette has the same action while a change is open.
 
 | Prompt | Shown | What it asks for |
 |---|---|---|
@@ -74,9 +74,9 @@ If T3 Code is switched on under **Settings → Agent environments**, **Open as d
 
 The tab **Clean up** helps to put away what is done. It changes nothing until you confirm it.
 
-**Finished changes** lists the changes whose tasks are all ticked and whose issues are all closed, with the result of the check. A change with errors cannot be archived. Select one or more changes and choose **Archive**. A preview shows what each one changes in the main specs. BeadSpec then archives them one after another and shows a result for each. If one fails, the others continue. Archiving cannot be undone in BeadSpec; in a Git project you can go back to the last commit. In SSH projects BeadSpec lists the changes but does not archive them.
+**Finished changes** lists the changes whose tasks are all ticked and whose issues are all closed, with the result of the check. A change with errors cannot be archived. Select one or more changes and choose **Archive**. A preview shows what each one changes in the main specs. BeadSpec+ then archives them one after another and shows a result for each. If one fails, the others continue. Archiving cannot be undone in BeadSpec+; in a Git project you can go back to the last commit. In SSH projects BeadSpec+ lists the changes but does not archive them.
 
-If the epic of an archived change is still open, BeadSpec offers to close it.
+If the epic of an archived change is still open, BeadSpec+ offers to close it.
 
 **Nearly finished changes** are those where only the tasks or only the issues are done.
 
@@ -85,7 +85,7 @@ If the epic of an archived change is still open, BeadSpec offers to close it.
 - they are in progress, but were not changed for 14 days
 - they have no assignee and were not changed for 90 days
 
-Deferred issues and the steps of workflow runs are not listed. Paused issues are only listed if their change is archived or missing. Select issues and choose **Close** or **Still needed**. Closing can be undone. An issue that is still needed is listed again only when there is a new reason. BeadSpec stores this on your computer, not in Beads.
+Deferred issues and the steps of workflow runs are not listed. Paused issues are only listed if their change is archived or missing. Select issues and choose **Close** or **Still needed**. Closing can be undone. An issue that is still needed is listed again only when there is a new reason. BeadSpec+ stores this on your computer, not in Beads.
 
 ## Validating a change
 

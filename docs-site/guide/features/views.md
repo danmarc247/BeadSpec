@@ -51,7 +51,7 @@ The tab is hidden at first in the view for project managers: agents move the car
 
 Shows how much of each plan is done, what is worked on now, what is stuck and what can start next. A plan is an OpenSpec change or a group of issues.
 
-**Since your last visit** says how many items others finished, started and added while you were away, and how long ago you were last here. **Show items** lists them. A visit ends when BeadSpec was not used for 30 minutes. The line is missing during your first visit.
+**Since your last visit** says how many items others finished, started and added while you were away, and how long ago you were last here. **Show items** lists them. A visit ends when BeadSpec+ was not used for 30 minutes. The line is missing during your first visit.
 
 **Period:** 1 hour, 6 hours, 24 hours, 7 days or 30 days, always ending now. It sets what counts as finished, added and closed. The chart shows the period and the one before it.
 

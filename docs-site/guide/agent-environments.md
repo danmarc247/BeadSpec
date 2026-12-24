@@ -1,13 +1,13 @@
 # Agent environments
 
-Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca are programs that run coding agents, often several at once. They are optional. If you use one, BeadSpec shows what works with it, and can open your work in some of them.
+Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca are programs that run coding agents, often several at once. They are optional. If you use one, BeadSpec+ shows what works with it, and can open your work in some of them.
 
 Open **Settings → Agent environments** and choose a program. Its page says:
 
 1. what it does
 2. what it stores, and where
 3. how it works with your tools
-4. what works, or works with limits: Beads, OpenSpec, GitNexus, Gas City, BeadSpec's MCP server and projects inside WSL
+4. what works, or works with limits: Beads, OpenSpec, GitNexus, Gas City, BeadSpec+'s MCP server and projects inside WSL
 5. what does not work
 6. what has not been tested
 7. how to set it up, with the exact commands, and which add-ons by other people exist
@@ -53,7 +53,7 @@ Herdr in the terminal and the Herdr desktop app do not share agents, and add-ons
 
 **Look for …** searches on this computer and, for a project in WSL or on an SSH host, there too. It never starts the program or its server, and it changes nothing. For Paradev it only looks at files. Another program with the same name, such as one of the many called `rex`, is reported as not recognised.
 
-On Linux, Orca's command is `orca-ide`, and `orca` is usually the screen reader of GNOME. BeadSpec never starts a program called `orca` that is not part of the Orca app.
+On Linux, Orca's command is `orca-ide`, and `orca` is usually the screen reader of GNOME. BeadSpec+ never starts a program called `orca` that is not part of the Orca app.
 
 ## Open your work
 
@@ -73,8 +73,8 @@ You see the whole text first. It has the ID and title of the issue, and never it
 
 ## Add-ons by other people
 
-Each page lists add-ons with author, licence, last activity, and whether they change your data. BeadSpec did not test them and does not install them. Read their page before you do. Those for Orca are community plugins that nobody at Orca has reviewed. An add-on without a licence may not be changed or shared.
+Each page lists add-ons with author, licence, last activity, and whether they change your data. BeadSpec+ did not test them and does not install them. Read their page before you do. Those for Orca are community plugins that nobody at Orca has reviewed. An add-on without a licence may not be changed or shared.
 
 ## Not finished yet
 
-BeadSpec does not show whether an agent is working in one of these programs. When one of them shows "idle", the agent is waiting. The status of the issue shows whether the work is done.
+BeadSpec+ does not show whether an agent is working in one of these programs. When one of them shows "idle", the agent is waiting. The status of the issue shows whether the work is done.

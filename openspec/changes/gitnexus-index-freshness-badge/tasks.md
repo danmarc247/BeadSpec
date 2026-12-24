@@ -42,7 +42,7 @@
 
 - [x] 7.1 `cargo test -p beadspec_lib gitnexus_status::tests` passes (all unit + integration tests from section 3).
 - [x] 7.2 `bun tsc --noEmit` passes after bindings regen.
-- [x] 7.3 Manual: open BeadSpec on this repo (5,545 symbols); confirm badge shows green chip with age ≤30 min. Back-date `.gitnexus/` mtime by 2 h and confirm amber; by 5 h and confirm red.
+- [x] 7.3 Manual: open BeadSpec+ on this repo (5,545 symbols); confirm badge shows green chip with age ≤30 min. Back-date `.gitnexus/` mtime by 2 h and confirm amber; by 5 h and confirm red.
 - [x] 7.4 Manual: click "Re-analyze", verify progress log chunks stream into the popover, badge refreshes to green after completion.
 - [x] 7.5 Manual: rename `npx` temporarily or point `project_path` at a non-gitnexus directory; confirm grey "Index: unknown" chip and install-hint in popover.
 - [x] 7.6 `openspec validate gitnexus-index-freshness-badge` returns zero errors.

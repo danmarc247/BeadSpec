@@ -1,6 +1,6 @@
 ## Context
 
-The BeadSpec workflow instructs agents to run `code-review:code-review`, `security-review`, and `gitnexus-pr-review` at key moments, but the output of those skills is ephemeral — it exists only in the agent transcript for the duration of the session. The Ruflo memory system (`ruflo memory store / search`) already handles structured key-value storage backed by AgentDB (WASM SQLite). Review capture is a thin wrapper on top of that plumbing: a shell script to write and Tauri commands to read.
+The BeadSpec+ workflow instructs agents to run `code-review:code-review`, `security-review`, and `gitnexus-pr-review` at key moments, but the output of those skills is ephemeral — it exists only in the agent transcript for the duration of the session. The Ruflo memory system (`ruflo memory store / search`) already handles structured key-value storage backed by AgentDB (WASM SQLite). Review capture is a thin wrapper on top of that plumbing: a shell script to write and Tauri commands to read.
 
 The two UI surfaces that benefit most are:
 1. `TaskDetailPanel` — already has an Activity tab with multiple sections (OpenSpec, Related Memories, Git history). Reviews are another section in that tab, scoped per-issue by its `branch:` label.

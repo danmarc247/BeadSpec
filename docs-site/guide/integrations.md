@@ -1,8 +1,8 @@
 # Optional Integrations
 
-BeadSpec needs only `bd`. **OpenSpec**, **Ruflo**, **Gas City** and **GitNexus** add features when they are installed and set up. Issue trackers, coding agents and agent environments are described at the end of this page.
+BeadSpec+ needs only `bd`. **OpenSpec**, **Ruflo**, **Gas City** and **GitNexus** add features when they are installed and set up. Issue trackers, coding agents and agent environments are described at the end of this page.
 
-They are switched on at first, and BeadSpec looks for their programs automatically. If a program is missing, the rest of the app works as usual.
+They are switched on at first, and BeadSpec+ looks for their programs automatically. If a program is missing, the rest of the app works as usual.
 
 ## The setup page of a tool
 
@@ -13,11 +13,11 @@ A tab whose tool is not installed, or not set up in the project, shows how to ad
 3. What the tool changes on the computer and in the project.
 4. Links to its introduction, the help and its own documentation.
 
-BeadSpec can install Beads, OpenSpec, Gas City, GitNexus and Ruflo from this page, with the same commands as [Tools & Updates](./features/tools-and-updates.md). It can also set up Beads and index the project. You see each command before it runs. The setup of OpenSpec and Gas City needs a terminal. After a step in a terminal, choose **Look again**.
+BeadSpec+ can install Beads, OpenSpec, Gas City, GitNexus and Ruflo from this page, with the same commands as [Tools & Updates](./features/tools-and-updates.md). It can also set up Beads and index the project. You see each command before it runs. The setup of OpenSpec and Gas City needs a terminal. After a step in a terminal, choose **Look again**.
 
 If you do not want to use a tool, **Hide this tab** at the end of the page removes its tab from the navigation. See [Hiding tabs](./features/settings.md#tabs).
 
-GitNexus and Ruflo cannot be used in SSH projects. The page then says so and has no steps. Gas City does not run on Windows: open a project inside WSL to get its steps. BeadSpec does not show a city inside WSL yet.
+GitNexus and Ruflo cannot be used in SSH projects. The page then says so and has no steps. Gas City does not run on Windows: open a project inside WSL to get its steps. BeadSpec+ does not show a city inside WSL yet.
 
 ## Enabling and disabling
 
@@ -32,7 +32,7 @@ If a program is not on your `PATH`, enter its full path in **Settings → Binary
 
 ## OpenSpec
 
-[OpenSpec](https://github.com/Fission-AI/OpenSpec) keeps written plans for changes, with requirements and tasks. BeadSpec adds:
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) keeps written plans for changes, with requirements and tasks. BeadSpec+ adds:
 
 - **OpenSpec view**: the open and archived changes in `openspec/changes/`, and the main specs. See [OpenSpec Browser](./features/openspec-browser.md).
 - **Document tabs**: the proposal, design, tasks and specs of a change open as read-only tabs in the workspace.
@@ -43,7 +43,7 @@ Changes can be read without the `openspec` program. It is needed to validate, cr
 
 ## Ruflo
 
-[Ruflo](https://github.com/ruvnet/ruflo) is a command-line tool that stores notes of coding agents. BeadSpec adds:
+[Ruflo](https://github.com/ruvnet/ruflo) is a command-line tool that stores notes of coding agents. BeadSpec+ adds:
 
 - **Memory**: the notes that Ruflo keeps in the current project, in the [Memory view](./features/ruflo-memory.md) and in issues.
 - **Ruflo filters**: filters for labels whose name contains `ruflo`.
@@ -52,15 +52,15 @@ If the `ruflo` program is not found, Memory shows [how to install it](#the-setup
 
 ## Issue trackers
 
-BeadSpec can show the Linear, Jira, GitHub or GitLab issues that belong to your beads. It only reads them, and it is off at first. See [Issue Trackers](./features/issue-trackers.md).
+BeadSpec+ can show the Linear, Jira, GitHub or GitLab issues that belong to your beads. It only reads them, and it is off at first. See [Issue Trackers](./features/issue-trackers.md).
 
 ## Coding agents
 
-BeadSpec comes with an [MCP server](./mcp-server.md) through which coding agents can work with the same issues and changes. It can set up Claude Code, Codex, OpenCode, Antigravity and Pi: see [Coding agents](./coding-agents.md).
+BeadSpec+ comes with an [MCP server](./mcp-server.md) through which coding agents can work with the same issues and changes. It can set up Claude Code, Codex, OpenCode, Antigravity and Pi: see [Coding agents](./coding-agents.md).
 
 ## Agent environments
 
-Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca run coding agents. BeadSpec explains what works with each, and can open your work in some of them. This is off at first. See [Agent environments](./agent-environments.md).
+Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca run coding agents. BeadSpec+ explains what works with each, and can open your work in some of them. This is off at first. See [Agent environments](./agent-environments.md).
 
 ## When a program is missing
 
@@ -70,4 +70,4 @@ Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca run coding agents. Bea
 | `ruflo` | Memory and **Health → Sessions** show the setup page. The Ruflo parts of issues are hidden |
 | `gc` | Gas City shows the setup page |
 | `gitnexus` | Code flows and the Impact tab show the setup page |
-| `bd` | A Beads project cannot be opened. BeadSpec shows the reason and a button to **Settings → Tools & Updates** |
+| `bd` | A Beads project cannot be opened. BeadSpec+ shows the reason and a button to **Settings → Tools & Updates** |

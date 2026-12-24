@@ -7,22 +7,22 @@ Define how the desktop opens Beads HTTP attachments and uses local OpenSpec and 
 ## Requirements
 
 ### Requirement: Beads HTTP attachments
-BeadSpec SHALL use native Beads commands for workspaces attached with bd connect.
+BeadSpec+ SHALL use native Beads commands for workspaces attached with bd connect.
 
 #### Scenario: An attached Gas City rig is opened
 - **WHEN** Beads reports the HTTP backend for the selected workspace
-- **THEN** BeadSpec reads and writes through the native client without starting a local Beads server.
+- **THEN** BeadSpec+ reads and writes through the native client without starting a local Beads server.
 
 ### Requirement: OpenSpec validation
-BeadSpec SHALL use the installed OpenSpec CLI to validate changes.
+BeadSpec+ SHALL use the installed OpenSpec CLI to validate changes.
 
 #### Scenario: A user validates an active change
-- **WHEN** the user requests validation in BeadSpec
+- **WHEN** the user requests validation in BeadSpec+
 - **THEN** the application reports the validity and errors returned by OpenSpec.
 
 ### Requirement: OpenSpec task import
-BeadSpec SHALL use native Beads commands to import unchecked numbered OpenSpec tasks as children of a change-labeled epic.
+BeadSpec+ SHALL use native Beads commands to import unchecked numbered OpenSpec tasks as children of a change-labeled epic.
 
 #### Scenario: An interrupted import is retried
 - **WHEN** a user retries an import with tasks already linked to the change
-- **THEN** BeadSpec reuses the existing epic and imports only missing tasks.
+- **THEN** BeadSpec+ reuses the existing epic and imports only missing tasks.

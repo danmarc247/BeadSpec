@@ -1,6 +1,6 @@
 ## Why
 
-BeadSpec is dark-only today, hardcoded at `bg-neutral-950`. The `@theme` token block from `ui-design-foundation` maps every surface, border, text, and semantic color to a named CSS custom property. A light mode is now a ~30-line CSS override block and a theme toggle in Settings — no component rewrites required, provided hardcoded color classes are replaced with tokens first.
+BeadSpec+ is dark-only today, hardcoded at `bg-neutral-950`. The `@theme` token block from `ui-design-foundation` maps every surface, border, text, and semantic color to a named CSS custom property. A light mode is now a ~30-line CSS override block and a theme toggle in Settings — no component rewrites required, provided hardcoded color classes are replaced with tokens first.
 
 ## What Changes
 

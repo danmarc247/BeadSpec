@@ -4,7 +4,7 @@ A project is a folder that holds a Beads work list, OpenSpec plans, a Gas City, 
 
 ## The first start
 
-The first time BeadSpec opens, a short setup asks one thing per page:
+The first time BeadSpec+ opens, a short setup asks one thing per page:
 
 1. **How you work.** "I plan and follow progress" starts with Progress and leaves out everything about code. "I write code" starts with the work that is ready and shows all parts.
 2. **How the work moves.** One piece of work in six steps, from the plan to the result. For details, see [What each tool does](../how-the-tools-fit.md).
@@ -13,11 +13,11 @@ The first time BeadSpec opens, a short setup asks one thing per page:
 5. **Parts.** Switches for OpenSpec, Gas City, and Git and code. From here you can also connect an [issue tracker](./issue-trackers.md) and, as a developer, set up your coding agents and see what works with your [agent environments](../agent-environments.md).
 6. **A next step** that fits your role.
 
-You can skip the setup at any time. It goes on where you stopped when you open it again: in **Settings → Your view**, from the help, or with **Set up BeadSpec** in the command palette. If you used BeadSpec before, it does not open automatically.
+You can skip the setup at any time. It goes on where you stopped when you open it again: in **Settings → Your view**, from the help, or with **Set up BeadSpec+** in the command palette. If you used BeadSpec+ before, it does not open automatically.
 
 ## Add a project
 
-Open the project menu at the top left and choose **Add project**. BeadSpec looks into the folder before it opens it, shows what it found, and changes nothing.
+Open the project menu at the top left and choose **Add project**. BeadSpec+ looks into the folder before it opens it, shows what it found, and changes nothing.
 
 | Source | What you enter |
 |---|---|
@@ -26,7 +26,7 @@ Open the project menu at the top left and choose **Add project**. BeadSpec looks
 | SSH | A name from your SSH settings, or `user@host` or `user@host:port`, and the folder. **Test connection** lists the projects there |
 | Gas City | A city of this computer, or one of its rigs |
 
-`~` stands for your home folder on the computer that you chose. For a Gas City on another computer, enter the folder of the city: BeadSpec then lists its rigs.
+`~` stands for your home folder on the computer that you chose. For a Gas City on another computer, enter the folder of the city: BeadSpec+ then lists its rigs.
 
 These addresses work in the folder field too:
 
@@ -38,11 +38,11 @@ ssh://me@build-box:2222/srv/project
 
 ### A folder without Beads
 
-If a folder has neither Beads nor OpenSpec, choose **Set up Beads here**. BeadSpec shows the exact `bd init` command and runs it only after you agree. Beads keeps its history with Git, so it starts a Git repository if the folder has none. If Beads is not installed there, BeadSpec offers to install it first.
+If a folder has neither Beads nor OpenSpec, choose **Set up Beads here**. BeadSpec+ shows the exact `bd init` command and runs it only after you agree. Beads keeps its history with Git, so it starts a Git repository if the folder has none. If Beads is not installed there, BeadSpec+ offers to install it first.
 
 ## SSH and your keys
 
-BeadSpec runs the `ssh` program of your system with your own settings and keys. It never asks for a password, and it stores no key. On Windows it uses the OpenSSH of Windows, not the one inside WSL.
+BeadSpec+ runs the `ssh` program of your system with your own settings and keys. It never asks for a password, and it stores no key. On Windows it uses the OpenSSH of Windows, not the one inside WSL.
 
 | Message | What to do |
 |---|---|
@@ -52,6 +52,6 @@ BeadSpec runs the `ssh` program of your system with your own settings and keys. 
 | No computer with this name was found | Check the spelling, or connect to your VPN |
 | The computer does not answer | Check that it is running and reachable |
 
-BeadSpec never accepts an unknown or changed host key for you.
+BeadSpec+ never accepts an unknown or changed host key for you.
 
 The tools run where the project is. `bd` has to be on the `PATH` of non-interactive SSH commands. On Ubuntu, set `PATH` on the first line of the remote `~/.bashrc`, because the default file stops early for such commands.

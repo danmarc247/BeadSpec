@@ -1,6 +1,6 @@
 # Architecture
 
-BeadSpec is a [Tauri 2](https://tauri.app/) application: a Rust backend and a web frontend in the web view of the system.
+BeadSpec+ is a [Tauri 2](https://tauri.app/) application: a Rust backend and a web frontend in the web view of the system.
 
 ## Directory layout
 
@@ -57,7 +57,7 @@ Issue queries and supported mutations use an app-owned loopback Beads HTTP API. 
 
 ### IPC
 
-BeadSpec uses `specta` + `tauri-specta` to auto-generate typed TypeScript bindings from the Rust command signatures. The generated file is `src/bindings.ts`.
+BeadSpec+ uses `specta` + `tauri-specta` to auto-generate typed TypeScript bindings from the Rust command signatures. The generated file is `src/bindings.ts`.
 
 **Rule**: never call `invoke()` with a raw string. Always use the typed wrappers from `src/bindings.ts`. After any change to a `#[tauri::command]` signature, run:
 

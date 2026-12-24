@@ -18,7 +18,7 @@ BeadSpec+ is based on [BeadSpec](https://github.com/boardthatpowder/BeadSpec) by
 
 The plus stands for what was added in this project: Gas City with its agents, the Progress and Needs you views, the introductions in Learn, links to other issue trackers, an MCP server, projects over SSH, and more use of GitNexus. BeadSpec+ is a separate project with its own releases. The name keeps the origin visible and avoids confusion with the original.
 
-The repository is called `BeadSpecPlus`, because GitHub does not allow a plus sign in names. The help texts and the installers still use the name BeadSpec. This will change in a later version.
+The repository is called `BeadSpecPlus`, because GitHub does not allow a plus sign in names. The help texts and the installers still use the name BeadSpec+. This will change in a later version.
 
 **Thank you, Dean Hart**, for creating BeadSpec and publishing it under an open licence. The issue list, the dependency graph, the OpenSpec browser, Quick Capture and the first GitNexus integration began in the original, and BeadSpec+ is built on that work.
 
@@ -33,7 +33,7 @@ Only Beads is required for working with issues. The other tools are optional, an
 | Gas City | Which coding agents run, what they work on, and their mail |
 | GitNexus | An index of the code: which function calls which |
 
-BeadSpec reads this data and runs the tools' own commands to change it. Issues and plans are stored by the tools, so they can still be used without BeadSpec.
+BeadSpec+ reads this data and runs the tools' own commands to change it. Issues and plans are stored by the tools, so they can still be used without BeadSpec+.
 
 At the first start you choose between two roles. The project manager role opens with the Progress view and hides everything about Git and code. The developer role shows all views. The role can be changed in Settings.
 
@@ -65,9 +65,9 @@ flowchart LR
 
 | Step | Done by | Automatic |
 |---|---|---|
-| Import the tasks of a change as issues | BeadSpec, on request | No |
-| Tick a task when its issue is closed | BeadSpec, while the project is open | Yes, except over SSH |
-| Link commits and pull requests to an issue | BeadSpec, by the issue ID in the message | Yes |
+| Import the tasks of a change as issues | BeadSpec+, on request | No |
+| Tick a task when its issue is closed | BeadSpec+, while the project is open | Yes, except over SSH |
+| Link commits and pull requests to an issue | BeadSpec+, by the issue ID in the message | Yes |
 | Close an issue after a commit or merge | People or agents | No |
 | Update the GitNexus index after new commits | GitNexus, on request | No |
 | Archive a finished change into the specs | OpenSpec, on request | No |
@@ -112,7 +112,7 @@ Explains what each tool does and how they work together. The introductions are d
 
 ### Coding agents
 
-BeadSpec includes an [MCP server](docs-site/guide/mcp-server.md) through which coding agents can read and change issues and read OpenSpec changes. It can be [set up](docs-site/guide/coding-agents.md) in Settings for Claude Code, Codex, OpenCode, Antigravity and Pi. Each change to an agent's configuration is shown before it is written.
+BeadSpec+ includes an [MCP server](docs-site/guide/mcp-server.md) through which coding agents can read and change issues and read OpenSpec changes. It can be [set up](docs-site/guide/coding-agents.md) in Settings for Claude Code, Codex, OpenCode, Antigravity and Pi. Each change to an agent's configuration is shown before it is written.
 
 ![Coding agents in Settings, with a pending change](docs-site/public/screenshots/coding-agents.webp)
 
@@ -130,7 +130,7 @@ BeadSpec includes an [MCP server](docs-site/guide/mcp-server.md) through which c
 
 Install Beads first. Version 1.3 or newer is required, and 1.4.1 for Gas City rigs and Beads servers.
 
-| System | Beads | BeadSpec, from the [latest release](https://github.com/danmarc247/BeadSpecPlus/releases/latest) |
+| System | Beads | BeadSpec+, from the [latest release](https://github.com/danmarc247/BeadSpecPlus/releases/latest) |
 |---|---|---|
 | macOS (Apple Silicon) | `brew install beads` | `.dmg` |
 | Windows | [Download `bd`](https://github.com/gastownhall/beads/releases) and add it to `PATH` | `-setup.exe` or `.msi` |
@@ -151,7 +151,7 @@ The setup asks for your role and a project, and checks which tools are installed
 
 ![First page of the setup](docs-site/public/screenshots/first-setup.webp)
 
-To start without a project, open **Learn** and choose the introduction to Beads. To create a project, choose **Add project** and select an empty folder. BeadSpec then offers to run `bd init` there.
+To start without a project, open **Learn** and choose the introduction to Beads. To create a project, choose **Add project** and select an empty folder. BeadSpec+ then offers to run `bd init` there.
 
 ## Projects in WSL and over SSH
 
@@ -169,7 +169,7 @@ Commands run where the project is stored. Their arguments are passed as a list, 
 
 ```mermaid
 flowchart LR
-    app["BeadSpec"]
+    app["BeadSpec+"]
     local["This computer<br/>bd, openspec, gc, gitnexus, git"]
     wsl["WSL distribution<br/>bd, openspec, gc, gitnexus, git"]
     remote["Remote computer<br/>bd, openspec, gc"]
@@ -184,8 +184,8 @@ Error messages are explained in [Projects and environments](docs-site/guide/feat
 ## Limits
 
 - OpenSpec files are read-only in SSH projects.
-- An issue is closed when someone closes it. BeadSpec does not check the work.
-- Agents are run by Gas City or by you, not by BeadSpec. Their AI models are billed by the provider.
+- An issue is closed when someone closes it. BeadSpec+ does not check the work.
+- Agents are run by Gas City or by you, not by BeadSpec+. Their AI models are billed by the provider.
 - There is no automatic update. New versions are published on the releases page.
 
 ## Documentation
@@ -199,14 +199,14 @@ Error messages are explained in [Projects and environments](docs-site/guide/feat
 
 ## Architecture
 
-BeadSpec is a [Tauri 2](https://tauri.app/) app with a React frontend and a Rust backend. The backend has no database of its own for issues or plans. It reads them from the tools and runs the tools to change them.
+BeadSpec+ is a [Tauri 2](https://tauri.app/) app with a React frontend and a Rust backend. The backend has no database of its own for issues or plans. It reads them from the tools and runs the tools to change them.
 
 ```mermaid
 flowchart TB
     user["User"]
     agent["Coding agent"]
 
-    subgraph app["BeadSpec"]
+    subgraph app["BeadSpec+"]
         ui["Interface<br/>React, TanStack Query, Zustand"]
         mcp["beadspec-mcp<br/>MCP server"]
         core["Backend<br/>Rust"]
@@ -240,7 +240,7 @@ The interface calls the backend through Tauri commands. Their TypeScript types a
 
 ### Reading and changing issues
 
-For projects that use a Dolt server, on this computer or in WSL, BeadSpec starts a private `bd serve` and reads issues over HTTP. Projects with an embedded database and SSH projects are read with the `bd` command. Changes are made with the command as well in WSL, and in projects with Beads hooks or with policies that only the command applies.
+For projects that use a Dolt server, on this computer or in WSL, BeadSpec+ starts a private `bd serve` and reads issues over HTTP. Projects with an embedded database and SSH projects are read with the `bd` command. Changes are made with the command as well in WSL, and in projects with Beads hooks or with policies that only the command applies.
 
 ```mermaid
 sequenceDiagram
@@ -321,7 +321,7 @@ Tests and contribution rules are described in [CONTRIBUTING.md](CONTRIBUTING.md)
 | `src-tauri/src/gascity`, `gitnexus`, `trackers`, `traceability` | Access to the other tools, Git and GitHub |
 | `src-tauri/src/tools`, `agents`, `agent_env` | Installing tools, setting up coding agents, opening agent environments |
 | `src-tauri/src/mcp`, `follow` | MCP server and its connection to the window |
-| `openspec`, `.beads` | Specs and issues of BeadSpec itself |
+| `openspec`, `.beads` | Specs and issues of BeadSpec+ itself |
 
 The [architecture page](docs-site/contributing/architecture.md) has the details.
 

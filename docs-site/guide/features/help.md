@@ -1,6 +1,6 @@
 # Help
 
-The built-in help explains BeadSpec, Beads, OpenSpec, Gas City and GitNexus. It works offline.
+The built-in help explains BeadSpec+, Beads, OpenSpec, Gas City and GitNexus. It works offline.
 
 Open it with the **?** button in the top bar, with `F1`, or with `?` when no input is focused. The help opens beside your work, at the topic for the current view. In a narrow window it covers the right side. `Escape` closes it and puts the focus back where it was.
 

@@ -1,6 +1,6 @@
 ## Why
 
-BeadSpec's frontend has grown to 20+ components with no shared primitive layer: five button styles, eight hand-rolled modal overlays, ~80 inline SVGs, and no design tokens — the result of a rapid dashboard-shipping pace that outpaced the UI foundation. The gap is now user-visible as visual inconsistency and developer-visible as duplicated boilerplate in every new component.
+BeadSpec+'s frontend has grown to 20+ components with no shared primitive layer: five button styles, eight hand-rolled modal overlays, ~80 inline SVGs, and no design tokens — the result of a rapid dashboard-shipping pace that outpaced the UI foundation. The gap is now user-visible as visual inconsistency and developer-visible as duplicated boilerplate in every new component.
 
 ## What Changes
 

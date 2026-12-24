@@ -1,6 +1,6 @@
 ## Why
 
-BeadSpec is blind to the 277 GitNexus execution flows indexed on this repo. Today, understanding "what calls this function?" or "trace the auth flow" requires either grepping the codebase or invoking `mcp__gitnexus__context` from a chat window — neither is persistent or navigable. A first-class Processes browser in BeadSpec turns execution-flow exploration into a top-level navigation surface, and tightens the loop between an OpenSpec change's symbol set and the Beads issues touching it.
+BeadSpec+ is blind to the 277 GitNexus execution flows indexed on this repo. Today, understanding "what calls this function?" or "trace the auth flow" requires either grepping the codebase or invoking `mcp__gitnexus__context` from a chat window — neither is persistent or navigable. A first-class Processes browser in BeadSpec+ turns execution-flow exploration into a top-level navigation surface, and tightens the loop between an OpenSpec change's symbol set and the Beads issues touching it.
 
 ## What Changes
 

@@ -1,6 +1,6 @@
 ## Why
 
-BeadSpec lost text that people had written. The rich text editor rewrote markdown on save, so one typed character removed generics, placeholders, tables, images and comments from a description. The comment box dropped list and emphasis markers. Answers to decisions left the screen before `bd` had accepted them, and a failure was only logged.
+BeadSpec+ lost text that people had written. The rich text editor rewrote markdown on save, so one typed character removed generics, placeholders, tables, images and comments from a description. The comment box dropped list and emphasis markers. Answers to decisions left the screen before `bd` had accepted them, and a failure was only logged.
 
 ## What Changes
 

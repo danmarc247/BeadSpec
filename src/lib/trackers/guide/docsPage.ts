@@ -23,7 +23,7 @@ function variantPart({ kind, name, question }: TrackerGuide, variant: GuideVaria
     '', `${level} Create the token`, '', ...steps(variant.token.steps),
     '', page ? `Page: <${page}>` : `The page on your server: \`${variant.token.page(variant.exampleAddress, '')}\``,
     '', `- **Rights:** ${variant.token.rights}`, `- **Expiry:** ${variant.token.expires}`,
-    '', `${level} Enter in BeadSpec`,
+    '', `${level} Enter in BeadSpec+`,
     '', '| Field | Example | Where to find it |', '|---|---|---|',
     ...variant.fields.map(field => `| ${field.label} | \`${field.example}\` | ${field.where} |`),
     '', `The environment variable for the token is \`${TRACKERS[kind].tokenVariable}\`. See [Keep the token](#keep-the-token).`,
@@ -47,7 +47,7 @@ export function guidePage(): string {
   return [
     '<!-- Made from src/lib/trackers/guide/. Change it there, then run: bunx vitest run src/lib/trackers -u -->',
     '', '# Connect an Issue Tracker',
-    '', 'Steps for Linear, Jira, GitHub and GitLab, in the cloud and on your own server. The same guide is in BeadSpec under **Settings → Task source → Open the guide**. What the view shows is described in [Issue Trackers](./issue-trackers.md).',
+    '', 'Steps for Linear, Jira, GitHub and GitLab, in the cloud and on your own server. The same guide is in BeadSpec+ under **Settings → Task source → Open the guide**. What the view shows is described in [Issue Trackers](./issue-trackers.md).',
     '', `The menus, permissions and limits were checked in the documentation of each service on ${GUIDE_CHECKED}.`,
     ...Object.values(GUIDES).flatMap(guide => ['', `## ${guide.name}`, ...guide.variants.flatMap(variant => variantPart(guide, variant))]),
     '', '## Keep the token', '', TOKEN_KEPT.replace('below', 'of your tracker'),

@@ -63,7 +63,7 @@ The tests in `src-tauri/tests/mcp/` start the real `beadspec-mcp` program and ta
 
 ### Outside products
 
-`src-tauri/src/contracts.rs` lists every product that BeadSpec talks to or looks for: Beads, OpenSpec, Gas City, GitNexus, git, GitHub CLI, Ruflo, Dolt, the coding agents, the agent environments, the issue trackers, the MCP server, SSH, WSL and the package registries. For each one it names the tests for a missing, old or broken copy, real answers, the switch that turns it off, failures, timeouts, installing, updating and removing, the interface, Windows and WSL. A question can have a reason in place of a test.
+`src-tauri/src/contracts.rs` lists every product that BeadSpec+ talks to or looks for: Beads, OpenSpec, Gas City, GitNexus, git, GitHub CLI, Ruflo, Dolt, the coding agents, the agent environments, the issue trackers, the MCP server, SSH, WSL and the package registries. For each one it names the tests for a missing, old or broken copy, real answers, the switch that turns it off, failures, timeouts, installing, updating and removing, the interface, Windows and WSL. A question can have a reason in place of a test.
 
 `cargo test --lib contracts::` fails when a product has no entry, when a named test is gone, or when the code starts a program without an entry. So a new integration starts with an entry there.
 
@@ -122,7 +122,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `place` | What **Add project** finds: `found`, `empty`, `plans-only` (OpenSpec without Beads), or a problem: `folder-missing`, `not-a-folder`, `no-permission`, `ssh-missing`, `host-key-unknown`, `host-key-changed`, `not-signed-in`, `host-not-found`, `host-unreachable`, `wsl-missing`, `distribution-missing`, `other` |
 | `found` | `some`, `none` (no project in the usual folders) |
 | `wsl` | `on`, `off` (a computer without WSL) |
-| `agents` | `mixed`, `no-server` (Settings > Coding agents without BeadSpec's MCP server) |
+| `agents` | `mixed`, `no-server` (Settings > Coding agents without BeadSpec+'s MCP server) |
 | `tracker` | `off`, `none` (switched on without a tracker), `unfinished` (no address yet), `linear`, `jira`, `github`, `gitlab` |
 | `trackerState` | `ready`, `no-token`, `wrong-token`, `offline`, `rate-limited` |
 | `trackerIssues` | Number of extra generated issues in the tracker, such as `5000` |
@@ -259,7 +259,7 @@ bun run test:integration openspec
 
 ## Windows screenshots
 
-`bun run visual:windows` photographs BeadSpec on Windows, in both themes and at two window sizes. Run it on Windows, or in WSL on a Windows machine. It uses the debugging port of the app's web view: it never moves the mouse, types, or captures the screen, and the window stays hidden.
+`bun run visual:windows` photographs BeadSpec+ on Windows, in both themes and at two window sizes. Run it on Windows, or in WSL on a Windows machine. It uses the debugging port of the app's web view: it never moves the mouse, types, or captures the screen, and the window stays hidden.
 
 ```bash
 # The real app. Get beadspec.exe from the workflow "Windows visual test build".
@@ -271,7 +271,7 @@ bun run visual:windows -- --demo --scale 1,1.25,1.5
 
 The images and an `index.md` with problems and console errors go to `build/visual-windows/<time>/`. `--help` lists all options, for example a project to open.
 
-- The test build has its own identifier (`src-tauri/tauri.visual-test.conf.json`), so it never touches the data of an installed BeadSpec. It adds no tray icon and no global shortcut.
+- The test build has its own identifier (`src-tauri/tauri.visual-test.conf.json`), so it never touches the data of an installed BeadSpec+. It adds no tray icon and no global shortcut.
 - Everything on the Windows side is in `%LOCALAPPDATA%\BeadSpecVisualTest`. You can delete that folder. From WSL, the first run downloads Node.js for Windows into it.
 - To photograph a new view of the app, add one entry to `scripts/visual-windows/views.mjs`. The demo run uses the list in `tests/ui/docs.screenshots.ts`.
 

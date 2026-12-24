@@ -9,7 +9,7 @@ export function docsPage(): string {
     '<!-- Made from src/lib/toolFacts/. Change it there, then run: bunx vitest run src/lib/toolFacts -u -->',
     '', '# What each tool does and how they work together',
     '', text(INTRO),
-    '', 'The same page is in BeadSpec under **Learn**, where project managers get their own wording.',
+    '', 'The same page is in BeadSpec+ under **Learn**, where project managers get their own wording.',
     '', '## What each tool does',
     '', '| Tool | What it does | What it stores, and where |', '|---|---|---|',
     ...TOOLS.map(tool => `| ${text(tool.name)} | ${text(tool.summary)} | ${text(tool.stores)} |`),

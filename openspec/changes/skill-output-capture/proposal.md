@@ -2,7 +2,7 @@
 
 Three review skills — `code-review:code-review`, `security-review`, and `gitnexus-pr-review` — produce rich markdown output that currently lives only in the Claude Code agent transcript. Once the session ends, that output is gone; there is no way to recall what a past review said, correlate it with an issue, or share it with a teammate looking at the same change. The workflow produces high-value signal; the UI surfaces none of it.
 
-Capturing review output into Ruflo memory under a structured key and surfacing it in two existing panels closes the largest remaining gap between "what the workflow produces" and "what BeadSpec shows."
+Capturing review output into Ruflo memory under a structured key and surfacing it in two existing panels closes the largest remaining gap between "what the workflow produces" and "what BeadSpec+ shows."
 
 ## What Changes
 

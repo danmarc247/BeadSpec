@@ -43,4 +43,4 @@ When OpenSpec is switched on, the documents of a change (proposal, specs, design
 
 ## Persistence
 
-The open tabs and panes are saved in `layout.json` in the app's data folder and restored when you reopen BeadSpec.
+The open tabs and panes are saved in `layout.json` in the app's data folder and restored when you reopen BeadSpec+.

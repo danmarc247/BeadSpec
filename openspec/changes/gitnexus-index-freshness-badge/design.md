@@ -2,7 +2,7 @@
 
 The `gitnexus-impact-reminder.sh` and `gitnexus-detect-reminder.sh` hooks write ACK marker files under `.claude/cache/` whenever Claude acknowledges a freshness nudge. The hooks derive staleness from the mtime of those markers and from the mtime of the `.gitnexus/` directory produced by `npx gitnexus analyze`. The project CLAUDE.md says: "If any GitNexus tool warns the index is stale, run `npx gitnexus analyze` in terminal first." That workflow is fully functional — but invisible in the UI. The user must read hook stderr or check file mtimes manually.
 
-This change makes the same freshness signal available in the BeadSpec top bar as a passive, always-visible badge. The badge is not a workflow gate — it does not block the user — but it answers the question "is my index current?" without leaving the app.
+This change makes the same freshness signal available in the BeadSpec+ top bar as a passive, always-visible badge. The badge is not a workflow gate — it does not block the user — but it answers the question "is my index current?" without leaving the app.
 
 The badge lives in the top bar (rightmost chrome strip) because freshness is a project-level health signal, not a task-level detail. It must be visible in every view. The popover surfaces the one concrete action the user can take: run `npx gitnexus analyze` — the same command the hooks recommend.
 

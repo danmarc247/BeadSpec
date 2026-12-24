@@ -1,6 +1,6 @@
 ## Context
 
-BeadSpec's `gitnexus-impact-reminder.sh` hook fires before every edit and prints a GitNexus impact reminder to stderr — but the output is ephemeral and disappears when the agent session ends. The Tier-1 ★ recommendation in the gap review was to surface this signal inside `TaskDetailPanel`. Two pieces of existing infrastructure make this cheap:
+BeadSpec+'s `gitnexus-impact-reminder.sh` hook fires before every edit and prints a GitNexus impact reminder to stderr — but the output is ephemeral and disappears when the agent session ends. The Tier-1 ★ recommendation in the gap review was to surface this signal inside `TaskDetailPanel`. Two pieces of existing infrastructure make this cheap:
 
 1. `getGitRefsForIssue` already returns a `GitRefs` object including a `diff` string used by the Activity tab's branch badge. The diff names changed symbols — we can parse candidates from it without any new IPC.
 2. The existing `external::*` command pattern in `src-tauri/src/commands/external.rs` already shells out to user-installed CLIs (`bd`, etc.) using a shell-resolved PATH and stderr capture. The new `gitnexus.rs` module reuses that pattern verbatim.
@@ -119,9 +119,9 @@ Results live in component state only. Re-mounting the tab re-renders the empty s
 
 ## Risks / Trade-offs
 
-- **`npx gitnexus impact --json` output shape uncertainty** — the CLI's exact JSON schema isn't pinned in BeadSpec sources. **Mitigation:** Task 2.1 snapshots the fixture before authoring the parser; add an integration test asserting known fields (`risk`, `upstream`, `downstream`, process grouping). If grouping requires a second `context` call, `run_gitnexus_impact` chains both server-side; the IPC contract stays unchanged.
+- **`npx gitnexus impact --json` output shape uncertainty** — the CLI's exact JSON schema isn't pinned in BeadSpec+ sources. **Mitigation:** Task 2.1 snapshots the fixture before authoring the parser; add an integration test asserting known fields (`risk`, `upstream`, `downstream`, process grouping). If grouping requires a second `context` call, `run_gitnexus_impact` chains both server-side; the IPC contract stays unchanged.
 - **Stale-index false positives** — ack mtime vs. HEAD time will mark "re-analyzed, no commits since" as stale if the user re-analyzed but didn't commit. **Mitigation:** callout is informational, not blocking.
 - **Diff-symbol regex over/under-fires** — heuristic extraction misses anonymous fns and may false-positive on local variables. **Mitigation:** manual input is always available; candidates are labelled as suggestions.
-- **Timeout pessimism on cold cache** — first impact call after `npx gitnexus analyze` can be slow. **Mitigation:** 15s is generous for BeadSpec scale; expose via Settings in a follow-up if needed.
+- **Timeout pessimism on cold cache** — first impact call after `npx gitnexus analyze` can be slow. **Mitigation:** 15s is generous for BeadSpec+ scale; expose via Settings in a follow-up if needed.
 - **Shell environment** — `npx` needs to find `gitnexus`. The existing `external::*` shell-resolved PATH handles this. Reuse verbatim; do not roll a new spawn path.
 - **No `Activity` regression** — the new tab does not change behaviour of the three existing tabs. The `task-detail` spec delta only adds to the tab set; all existing scenarios remain valid.

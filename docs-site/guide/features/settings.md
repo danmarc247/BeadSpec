@@ -15,7 +15,7 @@ Choose what fits your work:
 | For project managers | Plans, progress and decisions, without code terms |
 | For developers | All parts, including Git, code flows and what a change can affect |
 
-The choice only sets the switches below and the wording of the app. You can change each part and each tab afterwards. BeadSpec then says that something differs from the usual view, and **Use the usual ones again** goes back.
+The choice only sets the switches below and the wording of the app. You can change each part and each tab afterwards. BeadSpec+ then says that something differs from the usual view, and **Use the usual ones again** goes back.
 
 | Part | Description |
 |---|---|
@@ -86,7 +86,7 @@ Type a new shortcut in the field and click away (or press `Tab`) to save it. If 
 
 ## Tools & Updates
 
-Shows which programs are installed where the open project lives, with their versions, and new versions of BeadSpec. Tools can be installed and updated here. Each command is shown first and has to be confirmed. See [Tools & Updates](./tools-and-updates.md).
+Shows which programs are installed where the open project lives, with their versions, and new versions of BeadSpec+. Tools can be installed and updated here. Each command is shown first and has to be confirmed. See [Tools & Updates](./tools-and-updates.md).
 
 | Setting | Description |
 |---|---|

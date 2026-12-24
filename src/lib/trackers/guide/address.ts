@@ -7,7 +7,7 @@ export type GuidePlace = Pick<TrackerConnection, 'address' | 'project' | 'accoun
 export const JIRA_CLOUD = '.atlassian.net'
 export const GITHUB_RESIDENCY = '.ghe.com'
 
-/** Null unless the text is an address that BeadSpec would use. */
+/** Null unless the text is an address that BeadSpec+ would use. */
 function parse(address: string): URL | null {
   try {
     const url = new URL(address.trim())

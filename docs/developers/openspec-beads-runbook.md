@@ -51,16 +51,16 @@ checkout with `bd context --json`.
 
 For a project with an initialized Beads ledger, register the checkout with
 `gc --city <city-path> rig add <project-path> --adopt --prefix <existing-prefix>`.
-Open that same checkout in BeadSpec. Compare `gc --city <city-path> bd list
+Open that same checkout in BeadSpec+. Compare `gc --city <city-path> bd list
 --rig <rig-name>` with `bd -C <project-path> list` to confirm that both resolve
 the rig ledger.
 
 For an HTTP-backed rig, run `bd connect <server-url>` in the checkout before
-registering the rig and keep the attachment sidecar local. BeadSpec delegates
+registering the rig and keep the attachment sidecar local. BeadSpec+ delegates
 credentials, server identity, and routing to the native Beads client for
 attached workspaces. Beads 1.4.1 does not provide journal tailing through that
 client, so these projects need a refresh to see changes by other clients.
-BeadSpec supports Gas City's Beads-backed rigs, including proxied Dolt and HTTP
+BeadSpec+ supports Gas City's Beads-backed rigs, including proxied Dolt and HTTP
 attachments. Gas City file and exec providers have separate storage interfaces.
 
 ### SSH workspaces
@@ -68,7 +68,7 @@ attachments. Gas City file and exec providers have separate storage interfaces.
 1. Confirm OpenSSH can reach the host without an interactive prompt. Verify its
    host identity through your normal SSH setup and load any required key into
    your SSH agent.
-2. In BeadSpec's project switcher, choose **Add project**. Enter a checkout
+2. In BeadSpec+'s project switcher, choose **Add project**. Enter a checkout
    address such as `ssh://dev-host/srv/my project`. The app accepts an SSH
    config alias, an optional username and port, and a literal absolute path.
    For an IPv6 host or a jump host, use an OpenSSH config alias.

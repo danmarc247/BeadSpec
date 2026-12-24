@@ -61,7 +61,7 @@ These keys do nothing while you type in a field. In a field, `⌘Z` / `Ctrl+Z` u
 
 ## Quick Capture
 
-The Quick Capture global shortcut (default: `⌘⇧N` / `Ctrl+Shift+N`) works even when BeadSpec is not in the foreground. It can be changed in **Settings → Quick Capture**.
+The Quick Capture global shortcut (default: `⌘⇧N` / `Ctrl+Shift+N`) works even when BeadSpec+ is not in the foreground. It can be changed in **Settings → Quick Capture**.
 
 | Shortcut | Action |
 |---|---|

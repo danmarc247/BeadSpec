@@ -1,6 +1,6 @@
 // What each tool does. The only place for these texts: the Learn page, the help and the user docs
 // read them from here. No UI in this folder. Own words, checked against `--help` of the versions
-// in TOOLS_CHECKED and BeadSpec's code; Ruflo and the agent environments against their source and docs.
+// in TOOLS_CHECKED and BeadSpec+'s code; Ruflo and the agent environments against their source and docs.
 import type { ToolFacts } from './types'
 
 export const TOOLS_CHECKED = {
@@ -35,7 +35,7 @@ export const TOOLS = [
     details: {
       use: {
         manager: 'You look up what is in progress, what is stuck and what can start. You add issues, set their priority, and answer the questions that wait for you.',
-        developer: 'You look for an issue that nothing blocks (`bd ready`), claim it, comment on it and close it. In BeadSpec you do the same with the mouse or the keyboard. Agents use `bd` too.',
+        developer: 'You look for an issue that nothing blocks (`bd ready`), claim it, comment on it and close it. In BeadSpec+ you do the same with the mouse or the keyboard. Agents use `bd` too.',
       },
       example: {
         manager: 'The calendar of Harbor waits for two issues: refusing double bookings, which is assigned to Maya, and the search, which is not assigned. The next step is to find a person or an agent for the search.',
@@ -80,7 +80,7 @@ export const TOOLS = [
       },
       limits: {
         manager: 'It does not record who agreed to a plan, and it cannot tell whether the finished work does what the plan says.',
-        developer: 'It does not record who agreed, and `openspec validate` checks the form of the files, not your code. It has no link to Beads; BeadSpec connects the tasks to the issues.',
+        developer: 'It does not record who agreed, and `openspec validate` checks the form of the files, not your code. It has no link to Beads; BeadSpec+ connects the tasks to the issues.',
       },
       need: {
         manager: 'No. It helps when several people have to agree before the work starts. A small correction does not need a plan.',
@@ -176,9 +176,9 @@ export const TOOLS = [
     details: {
       use: 'Before you change a function, you look at the **Impact** tab of the issue to see what calls it. In **Code flows** you follow a path through code that you do not know.',
       example: 'For `createReservation`, Impact lists `handlePost` and `importSpreadsheet` as direct callers. The import is easy to forget, so you test it as well.',
-      limits: '“No callers” means that GitNexus found none. It does not prove that the code is unused. BeadSpec does not update the index automatically.',
+      limits: '“No callers” means that GitNexus found none. It does not prove that the code is unused. BeadSpec+ does not update the index automatically.',
       need: 'No. Everything except Impact and Code flows works without it. It is free for noncommercial use only.',
-      missing: 'Read the licence first. Then open **Code flows**: BeadSpec installs GitNexus there and makes the index with `gitnexus analyze --index-only`.',
+      missing: 'Read the licence first. Then open **Code flows**: BeadSpec+ installs GitNexus there and makes the index with `gitnexus analyze --index-only`.',
     },
   },
   {
@@ -188,11 +188,11 @@ export const TOOLS = [
     summary: 'Keeps notes that agents save for later sessions.',
     stores: {
       manager: 'A database of its own on the computer where the agent works.',
-      developer: 'A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec’s Memory view shows the notes of the open project.',
+      developer: 'A database of its own, by default `.swarm/memory.db` in the project where the command ran. BeadSpec+’s Memory view shows the notes of the open project.',
     },
     changes: {
       manager: 'On the computer: one program. In the project: a small database, once an agent has saved a note.',
-      developer: 'On the computer: the program `ruflo`. In the project: the folder `.swarm`, once a note is saved. Only `ruflo init` adds many more files, among them `CLAUDE.md`. BeadSpec does not need it.',
+      developer: 'On the computer: the program `ruflo`. In the project: the folder `.swarm`, once a note is saved. Only `ruflo init` adds many more files, among them `CLAUDE.md`. BeadSpec+ does not need it.',
     },
     site: TOOL_SITES.ruflo,
     details: {
@@ -210,7 +210,7 @@ export const TOOLS = [
       },
       need: {
         manager: 'No. It is useful only if your agents already work with it.',
-        developer: 'No. It is useful only if your agents already work with it. BeadSpec uses only its notes, saved sessions and reviews.',
+        developer: 'No. It is useful only if your agents already work with it. BeadSpec+ uses only its notes, saved sessions and reviews.',
       },
       missing: {
         manager: 'You do not have to do anything: everything else works. If your agents should keep notes, ask a developer. The Memory view shows the steps.',
@@ -227,10 +227,10 @@ export const TOOLS = [
       manager: 'Their own servers. Beads can keep copies of their issues, and each copy is linked to its original.',
       developer: 'Their own servers. `bd` can copy issues in both directions. Each copy in Beads names its original in the field `external_ref`.',
     },
-    changes: 'Nothing is installed, and nothing changes in the project or in the tracker. BeadSpec keeps the address and the token on this computer.',
+    changes: 'Nothing is installed, and nothing changes in the project or in the tracker. BeadSpec+ keeps the address and the token on this computer.',
     details: {
       use: {
-        manager: 'Colleagues who do not use BeadSpec continue to work there. A developer copies the issues between the tracker and Beads.',
+        manager: 'Colleagues who do not use BeadSpec+ continue to work there. A developer copies the issues between the tracker and Beads.',
         developer: 'Colleagues who do not use Beads continue to work there. You copy issues with `bd linear sync`, `bd jira sync`, `bd github sync` or `bd gitlab sync`.',
       },
       example: {
@@ -238,13 +238,13 @@ export const TOOLS = [
         developer: 'The harbour office reports a problem in Jira. You run `bd jira sync --pull`, and the issue is in Beads. After the work is closed, `bd jira sync --push` updates Jira.',
       },
       limits: {
-        manager: 'Nothing is copied automatically. If both sides were changed, Beads normally keeps the newer version. BeadSpec can show which issues belong together and where they differ, but it never changes the outside issue.',
-        developer: 'Issues are copied only when one of these commands is run. If both sides changed, `bd` keeps the newer version by default. BeadSpec does not run them. Its tracker view only reads, and compares title, status and priority of both sides.',
+        manager: 'Nothing is copied automatically. If both sides were changed, Beads normally keeps the newer version. BeadSpec+ can show which issues belong together and where they differ, but it never changes the outside issue.',
+        developer: 'Issues are copied only when one of these commands is run. If both sides changed, `bd` keeps the newer version by default. BeadSpec+ does not run them. Its tracker view only reads, and compares title, status and priority of both sides.',
       },
       need: 'No. If you use both, agree on one place where changes are made.',
       missing: {
-        manager: 'BeadSpec works without them. If part of your team works there, switch on Issue tracker in Settings, under Task source, and ask a developer to copy the issues.',
-        developer: 'BeadSpec works without them. To copy issues, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first. To compare both sides, switch on **Issue tracker** in Settings > Task source.',
+        manager: 'BeadSpec+ works without them. If part of your team works there, switch on Issue tracker in Settings, under Task source, and ask a developer to copy the issues.',
+        developer: 'BeadSpec+ works without them. To copy issues, start with `bd jira --help` or the same for your tracker, and try `bd jira sync --dry-run` first. To compare both sides, switch on **Issue tracker** in Settings > Task source.',
       },
     },
   },
@@ -260,26 +260,26 @@ export const TOOLS = [
     details: {
       use: {
         manager: 'Developers keep several agents open there, and see which ones are busy.',
-        developer: 'You keep several agents open and switch between them. Each agent reaches your issues as it does in any terminal, with `bd` or BeadSpec’s MCP server.',
+        developer: 'You keep several agents open and switch between them. Each agent reaches your issues as it does in any terminal, with `bd` or BeadSpec+’s MCP server.',
       },
       example: {
-        manager: 'Maya has two agents open side by side. One writes the reservation search, the other repairs the tide table import. In BeadSpec you see both issues in progress.',
-        developer: 'One agent works on `harbor-9k2.3`, another on `harbor-4fd`. BeadSpec next to it shows both issues in progress once the agents have claimed them.',
+        manager: 'Maya has two agents open side by side. One writes the reservation search, the other repairs the tide table import. In BeadSpec+ you see both issues in progress.',
+        developer: 'One agent works on `harbor-9k2.3`, another on `harbor-4fd`. BeadSpec+ next to it shows both issues in progress once the agents have claimed them.',
       },
       limits: {
         manager: '“Idle” there means that an agent is waiting. Its issue may not be finished.',
         developer: 'Without add-ons they do not show your issues or plans. “Idle” there means that an agent is waiting. Its issue may not be finished.',
       },
       need: {
-        manager: 'No. Agents run without them, and BeadSpec needs none of them.',
-        developer: 'No. Agents also run in a normal terminal, and BeadSpec needs none of them.',
+        manager: 'No. Agents run without them, and BeadSpec+ needs none of them.',
+        developer: 'No. Agents also run in a normal terminal, and BeadSpec+ needs none of them.',
       },
-      missing: 'BeadSpec works without them. They can help if you often have several agents open.',
+      missing: 'BeadSpec+ works without them. They can help if you often have several agents open.',
     },
   },
   {
     id: 'beadspec',
-    name: 'BeadSpec',
+    name: 'BeadSpec+',
     needed: true,
     summary: 'This app. It shows the data of all these tools in one window, and lets you edit issues.',
     stores: {
@@ -296,26 +296,26 @@ export const TOOLS = [
         developer: 'The page of `harbor-9k2.2` shows its description, what it blocks, its history and the commits that name it.',
       },
       limits: {
-        manager: 'It does not do the work or make decisions. If the data in one of the tools is wrong or out of date, it is also wrong or out of date in BeadSpec.',
-        developer: 'It does not run coding agents automatically, and it does not commit, push or merge your code. If the data in one of the tools is out of date, BeadSpec shows old data.',
+        manager: 'It does not do the work or make decisions. If the data in one of the tools is wrong or out of date, it is also wrong or out of date in BeadSpec+.',
+        developer: 'It does not run coding agents automatically, and it does not commit, push or merge your code. If the data in one of the tools is out of date, BeadSpec+ shows old data.',
       },
-      need: 'No. Every tool here works without BeadSpec. With it, you do not have to open each of them separately.',
+      need: 'No. Every tool here works without BeadSpec+. With it, you do not have to open each of them separately.',
       missing: 'If you read this in the app, it is already installed.',
     },
   },
   {
     id: 'mcp',
-    name: { manager: 'BeadSpec’s connection for agents', developer: 'BeadSpec’s MCP server' },
+    name: { manager: 'BeadSpec+’s connection for agents', developer: 'BeadSpec+’s MCP server' },
     needed: false,
     summary: {
-      manager: 'Gives coding agents the same issues and plans that you see in BeadSpec.',
-      developer: 'Gives coding agents the same issues and changes that you see in BeadSpec. The program is `beadspec-mcp`.',
+      manager: 'Gives coding agents the same issues and plans that you see in BeadSpec+.',
+      developer: 'Gives coding agents the same issues and changes that you see in BeadSpec+. The program is `beadspec-mcp`.',
     },
     stores: 'No data of its own. What an agent changes with it is stored in Beads.',
     details: {
       use: {
         manager: 'A developer sets it up once for each agent. After that, the agent can look up issues and plans, and write comments that you see.',
-        developer: 'You add it once to the settings of your agent. MCP is a common way for agents to use other programs. The agent starts the server when needed; the BeadSpec window does not have to be open.',
+        developer: 'You add it once to the settings of your agent. MCP is a common way for agents to use other programs. The agent starts the server when needed; the BeadSpec+ window does not have to be open.',
       },
       example: {
         manager: 'You ask an agent “What can start now in Harbor?”. It looks at the same list as you and names the reservation search.',
@@ -331,7 +331,7 @@ export const TOOLS = [
       },
       missing: {
         manager: 'Ask a developer to set it up, in Settings under Coding agents.',
-        developer: 'Open **Settings > Coding agents**. BeadSpec shows what it would write to the settings of your agent, and writes it when you agree.',
+        developer: 'Open **Settings > Coding agents**. BeadSpec+ shows what it would write to the settings of your agent, and writes it when you agree.',
       },
     },
   },

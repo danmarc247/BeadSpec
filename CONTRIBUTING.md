@@ -1,8 +1,8 @@
-# Contributing to BeadSpec
+# Contributing to BeadSpec+
 
-BeadSpec is a desktop app for the [Beads](https://github.com/gastownhall/beads) issue tracker. This guide covers the development setup, the architecture and pull requests.
+BeadSpec+ is a desktop app for the [Beads](https://github.com/gastownhall/beads) issue tracker. This guide covers the development setup, the architecture and pull requests.
 
-Contributions are dual-licensed under MIT and Apache-2.0, matching BeadSpec's own license. By submitting a PR you agree that your contribution is released under both licenses.
+Contributions are dual-licensed under MIT and Apache-2.0, matching BeadSpec+'s own license. By submitting a PR you agree that your contribution is released under both licenses.
 
 ---
 
@@ -48,7 +48,7 @@ Install these tools first:
 ```bash
 # 1. Clone
 git clone https://github.com/danmarc247/BeadSpecPlus.git
-cd BeadSpec
+cd BeadSpecPlus
 
 # 2. Install JS deps
 bun install
@@ -74,9 +74,9 @@ bun run tauri build   # Full production installer
 
 ## Architecture Overview
 
-BeadSpec reads and writes issues through Beads:
+BeadSpec+ reads and writes issues through Beads:
 
-- **Supported projects** use the HTTP API of a local `bd serve` that BeadSpec starts.
+- **Supported projects** use the HTTP API of a local `bd serve` that BeadSpec+ starts.
 - **Embedded projects**, and operations that need hooks or other policies, use `bd` commands.
 
 See [Architecture](docs-site/contributing/architecture.md) for details.
@@ -104,7 +104,7 @@ Key layers:
 
 ## Project Workflow
 
-BeadSpec uses **OpenSpec** for agreed behavior and **Beads** (`bd`) for task tracking.
+BeadSpec+ uses **OpenSpec** for agreed behavior and **Beads** (`bd`) for task tracking.
 
 - `openspec/specs/`: the specs of the current behavior, one directory per feature area.
 - `openspec/changes/`: open change proposals (spec changes, tasks and design decisions).

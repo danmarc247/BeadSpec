@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to BeadSpec are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases use [Semantic Versioning](https://semver.org/).
+All notable changes to BeadSpec+ are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases use [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
@@ -9,7 +9,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Gas City packs:** the new tab Packs lists the packs of a city and those of registry.gascity.com, with search. The page of a pack shows its agents, orders, formulas and commands, and what runs on the computer and when. Works without a city and, after the first time, without a connection
 - **Packs can be added, updated, repaired and removed** in a city on this computer. Each change is first tried in a copy of the settings, then shown with the command, the changed files and what starts automatically. A change that does not work is taken back, and the last one can be undone
 - **Open in editor** for files of plans, code changes and Code flows, at the right line. The editor is chosen the first time and in **Settings → Editor**. VS Code and Cursor also open files on SSH hosts
-- **Copy prompt** for an OpenSpec change: a text to explore, draft or build it with any coding agent, with its files, open tasks and issues. It is shown before it is copied, and BeadSpec starts no agent
+- **Copy prompt** for an OpenSpec change: a text to explore, draft or build it with any coding agent, with its files, open tasks and issues. It is shown before it is copied, and BeadSpec+ starts no agent
 - **Try the sample project:** opens an invented project in the whole window, without any tool installed. It is in the setup, on the page without a project, on the page for a project that cannot be opened, and in the command palette. Nothing in it is saved
 - The issue list shows each **workflow run** as one row with its progress. The row opens to show the steps, and a switch above the list shows every step separately
 - Formulas with variables can be started from **Health → Formulas**: a form checks the values, and a preview lists the issues before they are created
@@ -18,7 +18,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Board:** issues as cards in columns by status, assignee, priority or plan. Cards move by mouse, keyboard or menu, with undo. The tab is hidden at first for project managers
 - Issues can be moved from one plan to another
 - **More actions in the menu of an issue:** add a note, mark an issue as related to, a duplicate of or replaced by another one, and delete it. Notes are shown below the description
-- **Undo for these actions,** with the message or `Ctrl+Z`, also after a restart. BeadSpec saves the affected issues in its data folder first, for up to 30 days. It asks before it deletes several issues, and where an undo is not possible or not tested yet, such as in WSL and over SSH
+- **Undo for these actions,** with the message or `Ctrl+Z`, also after a restart. BeadSpec+ saves the affected issues in its data folder first, for up to 30 days. It asks before it deletes several issues, and where an undo is not possible or not tested yet, such as in WSL and over SSH
 - **Send to Gas City:** hands an OpenSpec change or selected issues to an agent of a city. The issues, the agent's settings and the commands are shown first, then the progress
 - **Gas City sessions:** what an agent says and shows in its terminal, with a field to write to it
 - **Control a city:** start, stop and pause a city, pause rigs and agents, put sessions to sleep or end them, and answer and write mail. What cannot be undone asks first
@@ -29,13 +29,13 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Clean up** in the OpenSpec view lists finished changes and archives several one after another, with a preview first and a result for each. It also lists open issues that look forgotten, with the reason
 
 ### Changed
-- The project is now called **BeadSpec+**, and its repository `BeadSpecPlus`. Old links and the search for new versions in installed copies still work. Help texts and installers still use the name BeadSpec
+- The project is now called **BeadSpec+**, and its repository `BeadSpecPlus`. Old links and the search for new versions in installed copies still work. Help texts and installers still use the name BeadSpec+
 - A new icon, **BS+**, in the app, its installers, the tray and the web pages
 - The divider between the issue list and the open issue can be moved with the arrow keys
 - **Flag for decision** is no longer in the header of an issue. Use **Ask a person to decide** in its menu
 
 ### Fixed
-- **Projects joined with `bd connect`:** comments, activity and questions are shown again, and checks that a shared Beads server does not have are no longer reported as failures. When the server refuses the token, BeadSpec shows where it goes
+- **Projects joined with `bd connect`:** comments, activity and questions are shown again, and checks that a shared Beads server does not have are no longer reported as failures. When the server refuses the token, BeadSpec+ shows where it goes
 - **Parts that are off:** with OpenSpec off, no tasks are ticked in the plans. With Ruflo off, Sessions and Reviews are gone from Health, and Ruflo is not started for them
 - **Tools & Updates** says when a tool is there but does not work, for example without Node.js, in place of showing a wrong version
 - Issue IDs in the output of a check or a formula are links for every ID prefix, and the ID of a child issue opens the child instead of its parent. Words such as `UTF-8` are no longer links

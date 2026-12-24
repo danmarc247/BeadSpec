@@ -1,10 +1,10 @@
 # Issue Trackers
 
-BeadSpec can show which bead belongs to which issue in Linear, Jira, GitHub or GitLab, what is linked, what is missing on either side, and what differs.
+BeadSpec+ can show which bead belongs to which issue in Linear, Jira, GitHub or GitLab, what is linked, what is missing on either side, and what differs.
 
 This is optional and off at first. A project without a tracker loses nothing.
 
-BeadSpec only reads. It never changes a bead or an issue, and it does not run `bd` sync, pull or push.
+BeadSpec+ only reads. It never changes a bead or an issue, and it does not run `bd` sync, pull or push.
 
 ## Set it up
 
@@ -13,7 +13,7 @@ BeadSpec only reads. It never changes a bead or an issue, and it does not run `b
 3. For Jira, GitHub and GitLab, choose the cloud service or your own server. The form then shows the fields that it needs.
 4. Enter where the issues are, and a token.
 
-[Connect an Issue Tracker](./connect-issue-tracker.md) has the steps for each tracker: which token to create and with which rights, what to enter, how to keep the token, how to copy issues with `bd`, and what to do about errors. In BeadSpec, **Open the guide** shows the same steps.
+[Connect an Issue Tracker](./connect-issue-tracker.md) has the steps for each tracker: which token to create and with which rights, what to enter, how to keep the token, how to copy issues with `bd`, and what to do about errors. In BeadSpec+, **Open the guide** shows the same steps.
 
 These services can be connected:
 
@@ -26,15 +26,15 @@ These services can be connected:
 
 ## Where the token is kept
 
-BeadSpec keeps a token that you enter in memory until you close the app. It never saves it, so you enter it again next time. To avoid that, [set an environment variable](./connect-issue-tracker.md#keep-the-token). An entered token takes precedence over the variable.
+BeadSpec+ keeps a token that you enter in memory until you close the app. It never saves it, so you enter it again next time. To avoid that, [set an environment variable](./connect-issue-tracker.md#keep-the-token). An entered token takes precedence over the variable.
 
-The token is sent only to the host that Settings shows, and only over `https`. BeadSpec does not follow redirects to other addresses. Projects with the same tracker, address and account share the token, so **Forget token** and **Disconnect** apply to all of them.
+The token is sent only to the host that Settings shows, and only over `https`. BeadSpec+ does not follow redirects to other addresses. Projects with the same tracker, address and account share the token, so **Forget token** and **Disconnect** apply to all of them.
 
 ## Read the issues
 
-The links are already in your beads, in the field `external_ref`. BeadSpec shows them at once, without contacting the tracker.
+The links are already in your beads, in the field `external_ref`. BeadSpec+ shows them at once, without contacting the tracker.
 
-To compare both sides, select **Read from Linear** (or your tracker). BeadSpec contacts the tracker only when you select this button. The page then says how many issues it read, from where and when. This is kept until you close the app.
+To compare both sides, select **Read from Linear** (or your tracker). BeadSpec+ contacts the tracker only when you select this button. The page then says how many issues it read, from where and when. This is kept until you close the app.
 
 A long reading can be ended with **Stop reading**. It also ends when you switch the module off, disconnect, or forget the token.
 
@@ -54,7 +54,7 @@ The view has the name of your tracker. Issues are on the left and beads on the r
 
 The list starts with unfinished work. Remove the filter to see everything. Use the arrow keys, `Home` and `End` to move through it.
 
-GitHub and GitLab have no priority, and do not record that work has started. BeadSpec does not report these as differences.
+GitHub and GitLab have no priority, and do not record that work has started. BeadSpec+ does not report these as differences.
 
 Two more places use the same data:
 
@@ -63,6 +63,6 @@ Two more places use the same data:
 
 ## Limits
 
-- BeadSpec reads up to 10,000 issues, the most recently changed first. If there are more, it says so and does not call an issue missing.
+- BeadSpec+ reads up to 10,000 issues, the most recently changed first. If there are more, it says so and does not call an issue missing.
 - A GitLab project needs its path. Its number does not work.
-- If a tracker allows no more requests, the page says when to try again. BeadSpec does not repeat the request automatically.
+- If a tracker allows no more requests, the page says when to try again. BeadSpec+ does not repeat the request automatically.

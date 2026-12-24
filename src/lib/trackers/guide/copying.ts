@@ -17,7 +17,7 @@ export function syncCommands(kind: TrackerKind, name: string): HelpCommand[] {
   ]
 }
 
-export const COPY_INTRO = 'BeadSpec never copies issues. The command-line program `bd` does that, in a terminal in the folder of the project. It has its own settings and reads the token from an environment variable. After a copy, the issues appear in BeadSpec with their link.'
+export const COPY_INTRO = 'BeadSpec+ never copies issues. The command-line program `bd` does that, in a terminal in the folder of the project. It has its own settings and reads the token from an environment variable. After a copy, the issues appear in BeadSpec+ with their link.'
 
 /** Reads the token from the keyboard, so that it does not end up in the history of the shell. */
 export const enterToken = (variable: string) => `read -rs ${variable} && export ${variable}`

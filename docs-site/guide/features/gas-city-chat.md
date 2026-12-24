@@ -1,6 +1,6 @@
 # Chat from Slack and Discord
 
-People can write to the agents of a Gas City from Slack or Discord, and the agents can answer there. BeadSpec explains what it is good for and sets up Slack step by step. For Discord, it shows the way and leaves the commands to you.
+People can write to the agents of a Gas City from Slack or Discord, and the agents can answer there. BeadSpec+ explains what it is good for and sets up Slack step by step. For Discord, it shows the way and leaves the commands to you.
 
 It is optional and off at first. Switch it on in **Settings → Your view → Chat from Slack and Discord**, below Gas City. The city then has the tab **Chat**.
 
@@ -27,7 +27,7 @@ The Slack pack has no list of allowed people, so the members of the channels dec
 
 ## Slack
 
-BeadSpec uses the pack [Slack Channel](https://github.com/gastownhall/gascity-packs/tree/main/slack-channel) in version 0.1.2, by the makers of Gas City, under the MIT licence. It connects with Socket Mode: the computer of the city opens the connection, so it needs no public address.
+BeadSpec+ uses the pack [Slack Channel](https://github.com/gastownhall/gascity-packs/tree/main/slack-channel) in version 0.1.2, by the makers of Gas City, under the MIT licence. It connects with Socket Mode: the computer of the city opens the connection, so it needs no public address.
 
 ### What you need
 
@@ -40,7 +40,7 @@ BeadSpec uses the pack [Slack Channel](https://github.com/gastownhall/gascity-pa
 
 1. **Create the app.** The setup has a text (a manifest) to paste at Slack. It sets the name of the bot, its permissions and Socket Mode.
 2. **Enter the tokens:** the bot token (`xoxb-`), the app-level token (`xapp-`) and the ID of the workspace.
-3. **Connect the city.** Choose the default agent. BeadSpec shows the commands and every file that changes, and runs them after your click. The first start takes a few minutes, because the program is built on that computer.
+3. **Connect the city.** Choose the default agent. BeadSpec+ shows the commands and every file that changes, and runs them after your click. The first start takes a few minutes, because the program is built on that computer.
 4. **Give channels their own agent**, if you want. This can be done later.
 5. **Try it.** Invite the bot to a channel and mention it. The page shows how far the message got, and what to do if it does not arrive.
 
@@ -60,7 +60,7 @@ You can close the setup at any time. It goes on at the same step, but tokens tha
 
 ### The tokens
 
-BeadSpec hands the tokens to the computer of the city as input of a program. They are not in a command line, in a log, in the settings of BeadSpec or in a file of the project, and BeadSpec does not show them again.
+BeadSpec+ hands the tokens to the computer of the city as input of a program. They are not in a command line, in a log, in the settings of BeadSpec+ or in a file of the project, and BeadSpec+ does not show them again.
 
 Agents run as the same user. An agent can therefore read the file and the values of the service. If that is a risk for you, run the city under a user of its own.
 
@@ -85,7 +85,7 @@ The tab names the cause and has the button for the repair.
 
 ## Discord
 
-The [Discord pack](https://github.com/gastownhall/gascity-packs/tree/main/discord) of Gas City has no licence at the moment. BeadSpec therefore contains none of its files and runs none of its commands. The setup shows the command that adds the pack, for you to run, and links to its page. After that, the tab shows whether the pack is installed and running.
+The [Discord pack](https://github.com/gastownhall/gascity-packs/tree/main/discord) of Gas City has no licence at the moment. BeadSpec+ therefore contains none of its files and runs none of its commands. The setup shows the command that adds the pack, for you to run, and links to its page. After that, the tab shows whether the pack is installed and running.
 
 - Python 3.11 or newer has to be on the computer of the city.
 - Pass the bot token as a file, as its page describes. Other programs can read a token in a command.

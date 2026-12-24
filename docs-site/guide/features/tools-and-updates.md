@@ -1,6 +1,6 @@
 # Tools & Updates
 
-**Settings → Tools & Updates** lists the programs that BeadSpec works with, their installed and newest versions, and the commands that install, update or remove them. It also shows new versions of BeadSpec.
+**Settings → Tools & Updates** lists the programs that BeadSpec+ works with, their installed and newest versions, and the commands that install, update or remove them. It also shows new versions of BeadSpec+.
 
 ![Tools & Updates with several updates](../../public/screenshots/tools-updates.webp)
 
@@ -10,7 +10,7 @@ The tools are searched where the open project lives: on this computer, in WSL or
 
 | Group | Tools |
 |---|---|
-| Tools that BeadSpec shows | Beads, OpenSpec, Gas City, GitNexus |
+| Tools that BeadSpec+ shows | Beads, OpenSpec, Gas City, GitNexus |
 | Helper programs | Dolt, Ruflo, GitHub CLI |
 | Coding agents | Claude Code, Codex, OpenCode, Antigravity, Pi |
 | Agent environments | Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev, Orca |
@@ -19,11 +19,11 @@ Only the command-line programs are listed. Desktop apps of the same tools instal
 
 Paradev is not started to read its version, because its command can change files. Its version is shown only for copies from Homebrew.
 
-The command of Orca is `orca-ide` on Linux and `orca` on macOS and Windows. Other programs are called `orca` too, such as the screen reader of GNOME. BeadSpec recognises Orca by its folder and does not start the others. Orca is updated in Orca itself.
+The command of Orca is `orca-ide` on Linux and `orca` on macOS and Windows. Other programs are called `orca` too, such as the screen reader of GNOME. BeadSpec+ recognises Orca by its folder and does not start the others. Orca is updated in Orca itself.
 
 ## How a copy was installed
 
-An update has to use the same installer as the copy that is there. BeadSpec reads the installer from the real location of the program, behind all links, and on Linux also from the package database.
+An update has to use the same installer as the copy that is there. BeadSpec+ reads the installer from the real location of the program, behind all links, and on Linux also from the package database.
 
 | Installed with | Update | Go back to the old version |
 |---|---|---|
@@ -55,7 +55,7 @@ These updates have a warning and are not selected at first:
 
 - The tool is running, or it is not known whether it is running. This matters for coding agents, agent environments, Gas City and Dolt servers.
 - The first number of the version changes.
-- The version of Beads is newer than the one BeadSpec was tested with.
+- The version of Beads is newer than the one BeadSpec+ was tested with.
 
 The selected updates run one after another. If one fails, the next one still runs. **Stop** ends the running command and starts no further update. Each entry shows its own result.
 
@@ -67,7 +67,7 @@ After an update of a copy from npm, Bun, pnpm or Yarn, **Go back to** installs t
 
 **Check for updates** requests the newest versions once.
 
-**Check for new versions automatically** is off at first. It can be turned on here or during the setup. BeadSpec then checks:
+**Check for new versions automatically** is off at first. It can be turned on here or during the setup. BeadSpec+ then checks:
 
 - at most once a day for each installed tool
 - only where the open project lives. An SSH host is contacted only while one of its projects is open
@@ -75,8 +75,8 @@ After an update of a copy from npm, Bun, pnpm or Yarn, **Go back to** installs t
 
 New versions are counted next to **Tools & Updates** and listed once under the bell. If a site cannot be reached or refuses the request, the last known version stays and the check is repeated after an hour, without a message.
 
-The versions come from the npm registry, formulae.brew.sh and GitHub, depending on the installer. The request contains the name of the package and the version of BeadSpec, and no data about you or your projects.
+The versions come from the npm registry, formulae.brew.sh and GitHub, depending on the installer. The request contains the name of the package and the version of BeadSpec+, and no data about you or your projects.
 
-## BeadSpec itself
+## BeadSpec+ itself
 
-The page shows the installed version of BeadSpec. For a new release it shows the changes and the name of the file for this computer, and opens the download page. BeadSpec does not install its own updates.
+The page shows the installed version of BeadSpec+. For a new release it shows the changes and the name of the file for this computer, and opens the download page. BeadSpec+ does not install its own updates.

@@ -48,7 +48,7 @@ Gap risk: a missed Stop hook can leave a session boundary with an unusually larg
 
 ### 5. Restore action = clipboard copy only
 
-`ruflo session restore <id>` mutates the running Claude Code environment. Invoking it from a desktop app would be unpredictable. BeadSpec exposes only the snapshot ID via `navigator.clipboard.writeText(id)` plus a toast with the exact command string. Alternative considered: spawn `ruflo session restore` as a Tauri sidecar — rejected (out of scope; mutates a live session).
+`ruflo session restore <id>` mutates the running Claude Code environment. Invoking it from a desktop app would be unpredictable. BeadSpec+ exposes only the snapshot ID via `navigator.clipboard.writeText(id)` plus a toast with the exact command string. Alternative considered: spawn `ruflo session restore` as a Tauri sidecar — rejected (out of scope; mutates a live session).
 
 ### 6. Empty / error state branches
 

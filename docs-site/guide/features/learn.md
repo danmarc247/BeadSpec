@@ -1,10 +1,10 @@
 # Learn
 
-Learn explains the tools that BeadSpec works with, and lets you try them on a made-up project. It works offline, and none of the tools has to be installed.
+Learn explains the tools that BeadSpec+ works with, and lets you try them on a made-up project. It works offline, and none of the tools has to be installed.
 
 Open it with **Learn what each tool does** beside the issue list while no issue is open, with **Learn** in the help, or from the command palette. The button **Introduction** in the views OpenSpec, Gas City, Code flows and Issue tracker opens the introduction to that tool.
 
-![An introduction: one step on the left, BeadSpec with the sample project on the right](../../public/screenshots/learn.webp)
+![An introduction: one step on the left, BeadSpec+ with the sample project on the right](../../public/screenshots/learn.webp)
 
 ## What each tool does
 
@@ -22,7 +22,7 @@ The developer wording is also [in this guide](../how-the-tools-fit.md).
 |---|---|---|
 | Beads | Read an issue, see what blocks it, claim it and close it | 8 |
 | OpenSpec | Read a plan, review its requirements, follow it into Beads | 7 |
-| Coding agents | Give an agent a clear issue, connect it to BeadSpec, and check what it calls done | 5 |
+| Coding agents | Give an agent a clear issue, connect it to BeadSpec+, and check what it calls done | 5 |
 | Gas City | See which agent works on what, answer its question, know what it costs, how to stop it, and what to look at when you start a real one | 8 |
 | Jira and other trackers | See which outside issue belongs to which bead, where the two disagree, and what has no copy | 5 |
 | GitNexus | Follow a path through the code and look up what depends on a function | 7 |
@@ -35,7 +35,7 @@ Each step says what you see and why it matters, outlines the place, and asks you
 
 Before you start a real Gas City, read [Before you start a city](./gas-city.md#before-you-start-a-city).
 
-The sample is a second BeadSpec inside the window, with the invented project Harbor. It cannot reach your projects, and it starts no agents.
+The sample is a second BeadSpec+ inside the window, with the invented project Harbor. It cannot reach your projects, and it starts no agents.
 
 ## Open the sample project
 

@@ -25,7 +25,7 @@ Non-goals (explicit):
 ## Capabilities
 
 ### New Capabilities
-- `gitnexus-index-status`: the first GitNexus-facing surface in BeadSpec. Defined as its own capability so future GitNexus changes (e.g., `gitnexus-impact-panel`, `process-flow-browser`) can extend it independently rather than colonising `layout-shell`.
+- `gitnexus-index-status`: the first GitNexus-facing surface in BeadSpec+. Defined as its own capability so future GitNexus changes (e.g., `gitnexus-impact-panel`, `process-flow-browser`) can extend it independently rather than colonising `layout-shell`.
 
 ### Modified Capabilities
 - `layout-shell`: adds one requirement — the top bar SHALL host a GitNexus index-status badge slot between the human-queue chip and the Refresh button.

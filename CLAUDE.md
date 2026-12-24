@@ -114,7 +114,7 @@ cargo clippy          # Rust lints
 
 ## Architecture Overview
 
-BeadSpec is a Tauri 2.0 desktop app (Rust backend + React/TypeScript frontend) for managing Beads issue-tracking projects.
+BeadSpec+ is a Tauri 2.0 desktop app (Rust backend + React/TypeScript frontend) for managing Beads issue-tracking projects.
 
 ```
 React UI → Tauri IPC (specta bindings) → Rust commands → Beads HTTP API / native bd

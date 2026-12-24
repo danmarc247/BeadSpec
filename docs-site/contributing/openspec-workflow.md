@@ -1,6 +1,6 @@
 # OpenSpec Workflow
 
-BeadSpec uses **OpenSpec** for all feature changes that are not trivial.
+BeadSpec+ uses **OpenSpec** for all feature changes that are not trivial.
 
 ## What is OpenSpec?
 
@@ -45,7 +45,7 @@ The maintainer will create the OpenSpec artifacts as needed and link them to the
 
 ## How issues link back to changes
 
-When you use **Import to Beads** (via the OpenSpec Browser in BeadSpec, or the `openspec-beads-import` skill), each created Beads issue is automatically labelled `openspec:<change-id>`. The OpenSpec view uses that label to find related issues and count progress.
+When you use **Import to Beads** (via the OpenSpec Browser in BeadSpec+, or the `openspec-beads-import` skill), each created Beads issue is automatically labelled `openspec:<change-id>`. The OpenSpec view uses that label to find related issues and count progress.
 
 Add the same label to follow-up issues that you create yourself:
 

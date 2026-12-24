@@ -1,10 +1,10 @@
-# Contributing to BeadSpec
+# Contributing to BeadSpec+
 
 Please read [CODE_OF_CONDUCT.md](https://github.com/danmarc247/BeadSpecPlus/blob/main/CODE_OF_CONDUCT.md) first.
 
 ## Quick links
 
-- [Architecture](./architecture.md): how BeadSpec is structured
+- [Architecture](./architecture.md): how BeadSpec+ is structured
 - [OpenSpec workflow](./openspec-workflow.md): when a change needs a spec
 - [Design system](./design-system.md): spacing, sizes and shared parts of the interface
 - [Testing](./testing.md): how to run the tests
@@ -36,7 +36,7 @@ sudo apt-get install libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-d
 
 ```bash
 git clone https://github.com/danmarc247/BeadSpecPlus.git
-cd BeadSpec
+cd BeadSpecPlus
 bun install
 bun run tauri dev
 ```
@@ -52,4 +52,4 @@ bun run tauri dev
 
 ## License
 
-By contributing to BeadSpec, you agree your contributions are dual-licensed under MIT and Apache-2.0, matching BeadSpec's own license.
+By contributing to BeadSpec+, you agree your contributions are dual-licensed under MIT and Apache-2.0, matching BeadSpec+'s own license.

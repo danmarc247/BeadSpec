@@ -4,7 +4,7 @@ The **Health** view has five tabs: **Checks**, **Worker findings**, **Formulas**
 
 ## Checks
 
-BeadSpec runs these checks when you open the tab, and again with **Check again**. Each one says in a sentence what it found, and lists the issues it is about. Click an issue to open it.
+BeadSpec+ runs these checks when you open the tab, and again with **Check again**. Each one says in a sentence what it found, and lists the issues it is about. Click an issue to open it.
 
 | Check | Command | What it tells you |
 |---|---|---|
@@ -12,7 +12,7 @@ BeadSpec runs these checks when you open the tab, and again with **Check again**
 | Complete descriptions | `bd lint` | Issues without a section that Beads recommends, such as acceptance criteria |
 | Forgotten issues | `bd stale` | Issues that have not changed for 30 days or more |
 | Finished, but still open | `bd orphans` | Open issues that a commit mentions |
-| Before a pull request | `bd preflight` | A checklist to work through. BeadSpec does not check its items |
+| Before a pull request | `bd preflight` | A checklist to work through. BeadSpec+ does not check its items |
 
 ![Checks with a sentence for each result](../../public/screenshots/health-checks.webp)
 
@@ -38,7 +38,7 @@ The Formulas tab lists the `bd` workflow formulas available for the connected pr
 
 **To start a formula:**
 1. Find the formula in the list and click **Start**
-2. Fill in the values. Each one shows its description, and a default is filled in already. BeadSpec checks required values, choices, whole numbers and patterns while you type
+2. Fill in the values. Each one shows its description, and a default is filled in already. BeadSpec+ checks required values, choices, whole numbers and patterns while you type
 3. Read the preview. It lists the issues that `bd` would create, and changes with the values
 4. Click **Create … issues**
 
@@ -46,6 +46,6 @@ The new issues get the labels of the current branch, worktree and repository. **
 
 Values that you typed are kept when you close the dialog, until the formula is started. If no answer comes back from `bd`, the dialog says that the issues may exist. Look for them before you start the formula again.
 
-Two kinds of formulas have no **Start** button: expansions and aspects. They change the steps of other formulas. A formula can also recommend temporary issues (`bd mol wisp`). BeadSpec says so, and creates permanent ones.
+Two kinds of formulas have no **Start** button: expansions and aspects. They change the steps of other formulas. A formula can also recommend temporary issues (`bd mol wisp`). BeadSpec+ says so, and creates permanent ones.
 
 Click **Refresh** to reload the list after formulas were added elsewhere.

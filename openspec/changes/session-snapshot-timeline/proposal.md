@@ -8,7 +8,7 @@ The Ruflo Stop hook writes an auto-snapshot (`ruflo session save -n auto-<YYYYMM
 - The Sessions tab renders a chronological list (newest first) of session snapshots: timestamp, auto/manual marker (derived from whether the snapshot name begins with `auto-`), and optional metadata (issue count, files-changed count when present in the snapshot manifest).
 - Clicking a row opens a side drawer showing the snapshot's full metadata JSON plus two actions:
   1. **View memory entries from this session** — navigates to the Memory view pre-filtered by a `[from, to)` timestamp window computed from the snapshot's `created_at` and the next snapshot's `created_at` (or "now" if this is the newest). Falls back to copying a key fragment `|ts:<from>-<to>|` to clipboard if the Memory view does not yet honour the filter params.
-  2. **Restore conversation context** — copies the snapshot ID to the clipboard with a toast: "Snapshot ID copied. Paste into a fresh Claude Code session: `ruflo session restore <id>`." BeadSpec does not invoke restore itself.
+  2. **Restore conversation context** — copies the snapshot ID to the clipboard with a toast: "Snapshot ID copied. Paste into a fresh Claude Code session: `ruflo session restore <id>`." BeadSpec+ does not invoke restore itself.
 - New Tauri command `list_session_snapshots(project_path) -> Vec<SessionSnapshot>` wraps `ruflo session list --json`. Returns an empty list when `ruflo` is not on PATH or no snapshots exist; surfaces a structured error only on JSON parse failure.
 
 Non-goals (explicit):

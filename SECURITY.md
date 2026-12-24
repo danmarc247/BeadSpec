@@ -15,7 +15,7 @@ This fork does not take security reports at the moment, neither as GitHub issues
 
 ## Scope
 
-These count as security problems of BeadSpec:
+These count as security problems of BeadSpec+:
 - Remote code execution
 - Privilege escalation
 - Credential or token exposure

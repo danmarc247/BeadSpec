@@ -60,5 +60,5 @@
 - [x] 12.1 Run `bun run typecheck` — zero errors
 - [x] 12.2 Run `bun test` — all existing tests pass, new smoke tests pass
 - [x] 12.3 Run `bun run lint` — zero errors
-- [x] 12.4 Run `bun run dev`, open BeadSpec, walk every view — confirm zero visual regressions
+- [x] 12.4 Run `bun run dev`, open BeadSpec+, walk every view — confirm zero visual regressions
 - [x] 12.5 Run `openspec validate ui-design-foundation` — passes

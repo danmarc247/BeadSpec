@@ -1,4 +1,4 @@
-# BeadSpec issue tracking
+# BeadSpec+ issue tracking
 
 Use [Beads 1.4.1](https://github.com/gastownhall/beads/releases/tag/v1.4.1) with
 this repository. From the project root, run `bd prime` for current agent

@@ -54,7 +54,7 @@ The OpenSpec panel SHALL show the last-known `openspec validate` result for the 
 - **THEN** the last validate result and timestamp are shown without re-running the command
 
 ### Requirement: Differences between issue status and tasks.md ticks
-The OpenSpec panel SHALL show when the task of the issue is ticked in `tasks.md` while the issue is not closed. Task and issue SHALL be linked by the `spec_id` or the task number, with the same rules as the sync that ticks tasks. The panel SHALL state both facts, link to `tasks.md`, and offer to close the issue. BeadSpec SHALL NOT remove a tick by itself. The overview of the change SHALL list the same differences for all its issues.
+The OpenSpec panel SHALL show when the task of the issue is ticked in `tasks.md` while the issue is not closed. Task and issue SHALL be linked by the `spec_id` or the task number, with the same rules as the sync that ticks tasks. The panel SHALL state both facts, link to `tasks.md`, and offer to close the issue. BeadSpec+ SHALL NOT remove a tick by itself. The overview of the change SHALL list the same differences for all its issues.
 
 #### Scenario: Task ticked but issue open
 - **WHEN** the open issue is not closed and its task is ticked in `tasks.md`

@@ -50,7 +50,7 @@ bun run test:unit       # Includes the tests of the mocks themselves
 bun run test:trackers   # Runs the real bd against the mocks, about 4 minutes
 ```
 
-`test:trackers` also runs the reader of BeadSpec (`src-tauri/src/trackers`) against the mocks: `scripts/trackers/reader.integration.ts` starts them and `src-tauri/tests/trackers.rs` has the tests. This part needs Rust, but not `bd`. The certificates of a company's own authority and proxies are tested in `src-tauri/tests/tracker_network.rs`, which needs no mocks.
+`test:trackers` also runs the reader of BeadSpec+ (`src-tauri/src/trackers`) against the mocks: `scripts/trackers/reader.integration.ts` starts them and `src-tauri/tests/trackers.rs` has the tests. This part needs Rust, but not `bd`. The certificates of a company's own authority and proxies are tested in `src-tauri/tests/tracker_network.rs`, which needs no mocks.
 
 `test:trackers` skips the tests that need `bd` if it is not installed. In CI that is an error. The integration workflow runs it on Linux and Windows.
 
@@ -99,14 +99,14 @@ it('pulls a new title', async () => {
 
 ## Mistakes in bd
 
-Tests that start with `KNOWN DEFECT` describe mistakes in `bd` 1.4.1 that BeadSpec has to guard against. The most important ones:
+Tests that start with `KNOWN DEFECT` describe mistakes in `bd` 1.4.1 that BeadSpec+ has to guard against. The most important ones:
 
 - A pull replaces the metadata of a bead, including the Gas City route, and removes labels that the tracker does not have.
 - Jira and GitLab: a refused push ends with exit code 0. Check `errors` in the JSON.
 - Jira: a closed bead is sent as "To Do", and the next sync opens the bead again.
 - GitHub Enterprise: every push creates the issue again if the address does not contain `github.com`.
 
-If such a test fails after an update of `bd`, the mistake may be fixed. Check the guard in BeadSpec, then change the test.
+If such a test fails after an update of `bd`, the mistake may be fixed. Check the guard in BeadSpec+, then change the test.
 
 ## Limits
 

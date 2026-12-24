@@ -2,12 +2,12 @@
 layout: home
 
 hero:
-  name: BeadSpec
+  name: BeadSpec+
   text: Desktop app for Beads, OpenSpec, Gas City and GitNexus
   tagline: For macOS, Windows and Linux, with projects in WSL and over SSH.
   image:
     src: /screenshots/progress.webp
-    alt: The Progress view of BeadSpec
+    alt: The Progress view of BeadSpec+
   actions:
     - theme: brand
       text: Installation

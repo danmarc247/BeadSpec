@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Access Beads-backed projects and their OpenSpec changes from BeadSpec over SSH.
+Access Beads-backed projects and their OpenSpec changes from BeadSpec+ over SSH.
 
 ## Requirements
 
 ### Requirement: SSH project connection
-BeadSpec SHALL connect to a remote checkout using the installed OpenSSH client, existing authentication, and a trusted host key. It SHALL run Beads commands in the selected remote checkout.
+BeadSpec+ SHALL connect to a remote checkout using the installed OpenSSH client, existing authentication, and a trusted host key. It SHALL run Beads commands in the selected remote checkout.
 
 #### Scenario: An SSH project is opened
 - **WHEN** a user opens an SSH destination with an absolute checkout path
@@ -18,7 +18,7 @@ BeadSpec SHALL connect to a remote checkout using the installed OpenSSH client, 
 - **THEN** the app reports the failure and leaves the previous project available.
 
 ### Requirement: Gas City rig discovery
-BeadSpec SHALL list rigs in a user-selected remote Gas City directory and allow opening a Beads-backed rig. It SHALL read the city's files and SHALL NOT run `gc` for this.
+BeadSpec+ SHALL list rigs in a user-selected remote Gas City directory and allow opening a Beads-backed rig. It SHALL read the city's files and SHALL NOT run `gc` for this.
 
 #### Scenario: A rig is selected
 - **WHEN** a user chooses a rig from a remote city's rig list
@@ -29,7 +29,7 @@ BeadSpec SHALL list rigs in a user-selected remote Gas City directory and allow 
 - **THEN** the app says so and does not run `gc` in it.
 
 ### Requirement: Remote OpenSpec access
-BeadSpec SHALL browse remote change artifacts and run validation on the SSH host. Import SHALL use the remote tasks file and remote Beads ledger.
+BeadSpec+ SHALL browse remote change artifacts and run validation on the SSH host. Import SHALL use the remote tasks file and remote Beads ledger.
 
 #### Scenario: An OpenSpec change is viewed remotely
 - **WHEN** a user browses or validates a change in an SSH project

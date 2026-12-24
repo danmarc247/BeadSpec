@@ -2,15 +2,15 @@
 
 > **Optional.** Requires the `ruflo` CLI and **Settings → Your view → Ruflo integration** enabled. If Ruflo is not installed, Memory shows [how to install it](../integrations.md#the-setup-page-of-a-tool), and the notes in issues are hidden.
 
-Agents can save notes with [Ruflo](https://github.com/ruvnet/ruflo), a separate CLI tool. Ruflo keeps them per project, in the folder `.swarm`. BeadSpec shows the notes of the project you have open.
+Agents can save notes with [Ruflo](https://github.com/ruvnet/ruflo), a separate CLI tool. Ruflo keeps them per project, in the folder `.swarm`. BeadSpec+ shows the notes of the project you have open.
 
 ## The Memory view
 
 The list shows the notes of each issue and each plan under its title, with the kind of note, the project, the branch and the date. Search and filter it by kind, by what a note is about, by date or by branch. Select a note to read its text. From there you can open its issue or delete the note. The key that Ruflo uses is under **Technical details**, and the search finds it too.
 
-Select **+** to store a note yourself. Separate the parts of its key with commas, for example `type:decision,issue:harbor-1`. Ruflo refuses some characters in a key, such as `|`. BeadSpec still reads older notes that have it.
+Select **+** to store a note yourself. Separate the parts of its key with commas, for example `type:decision,issue:harbor-1`. Ruflo refuses some characters in a key, such as `|`. BeadSpec+ still reads older notes that have it.
 
-**Home folder** shows the notes that BeadSpec 0.3 and older kept in your home folder. New notes always go to the project.
+**Home folder** shows the notes that BeadSpec+ 0.3 and older kept in your home folder. New notes always go to the project.
 
 ## Notes in task detail
 
@@ -26,7 +26,7 @@ Select **+** to store a note yourself. Separate the parts of its key with commas
 | Inside WSL | The one installed in that WSL distribution |
 | Over SSH | Not available |
 
-BeadSpec never starts Ruflo's background daemon. While the Activity view is open, it looks for new events in Ruflo notes every 30 seconds.
+BeadSpec+ never starts Ruflo's background daemon. While the Activity view is open, it looks for new events in Ruflo notes every 30 seconds.
 
 ## Ruflo filter chips
 

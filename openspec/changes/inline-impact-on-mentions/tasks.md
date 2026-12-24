@@ -41,7 +41,7 @@
 - [x] 7.1 `cargo test -p beadspec_lib gitnexus_symbols::tests` passes.
 - [x] 7.2 `bun tsc --noEmit` passes after bindings regen.
 - [x] 7.3 `bun test` passes (all frontend unit + integration tests).
-- [x] 7.4 Manual: open a task whose description mentions a real symbol from the BeadSpec codebase; verify dotted underline appears, popover opens on hover with qualified path + risk badge + callers + CTA, and CTA switches to the Impact tab (or no-ops if `gitnexus-impact-panel` has not yet landed).
+- [x] 7.4 Manual: open a task whose description mentions a real symbol from the BeadSpec+ codebase; verify dotted underline appears, popover opens on hover with qualified path + risk badge + callers + CTA, and CTA switches to the Impact tab (or no-ops if `gitnexus-impact-panel` has not yet landed).
 - [x] 7.5 Manual: open a task description containing only `useEffect` and plain English words; confirm zero decorations are applied.
 - [x] 7.6 Manual: temporarily rename `gitnexus` off PATH; confirm the editor loads normally, no underlines appear, no UI error is shown.
 - [x] 7.7 `openspec validate inline-impact-on-mentions` passes.

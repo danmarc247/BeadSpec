@@ -1,4 +1,4 @@
-# BeadSpec: features and ideas
+# BeadSpec+: features and ideas
 
 Every idea found in the plans, reports and requests of the overhaul, listed once and grouped by topic.
 State: 23 December 2026, `main` with PR #25 and PR #18 merged.
@@ -35,8 +35,8 @@ The last column names the report with the details. The reports are working notes
 | Several remote machines, local and demo as environments | Planned `.35` | 7 |
 | Web view for the browser and the phone | Planned `.36` | 7 |
 | Show commits and pull requests with changed lines for a bead or change | In progress `.37` | 9 |
-| A complete BeadSpec MCP server that keeps the app in step with a coding tool beside it | Planned `.39` | 7 |
-| Use BeadSpec with only some of the tools, and a project manager preset | In review `.40` | 7 |
+| A complete BeadSpec+ MCP server that keeps the app in step with a coding tool beside it | Planned `.39` | 7 |
+| Use BeadSpec+ with only some of the tools, and a project manager preset | In review `.40` | 7 |
 | Use what the evaluated workflow frameworks and Beads tools offer | Evaluated `.15`, building planned `.26` `.27` `.28` | 5, 8 |
 | Update all dependencies | In progress on `chore/update-dependencies`, not tracked | 13 |
 | One small real Gas City test with Codex, with little spending | Not tracked | 13 |
@@ -203,7 +203,7 @@ All are part of the **request** in `.7`. The design with mockups is finished. Th
 | Releases with the scope that was added later. | Not tracked | ecosystem/REPORT.md |
 | How long work takes, shown as a spread and not as one average. | Not tracked | ecosystem/REPORT.md |
 | Map of remaining work, sized by amount. | Not tracked | ecosystem/REPORT.md |
-| Read-only page to share with people who do not have BeadSpec. | Not tracked | INTEGRATION-PLAN.md |
+| Read-only page to share with people who do not have BeadSpec+. | Not tracked | INTEGRATION-PLAN.md |
 | Live view for a second screen. | Not tracked | ecosystem/REPORT.md |
 
 ## 7. Platform, environments and access
@@ -227,8 +227,8 @@ All are part of the **request** in `.7`. The design with mockups is finished. Th
 | **Request:** Web view for the browser and as a phone app, reached privately over Tailscale Serve. | Planned `.36` | Beads issue |
 | Compact form of the web view that fits in the preview pane of a coding tool. | Not tracked (fits `.36`) | IDEAS-handoff.md |
 | Small native iPhone app around the web view, with Face ID and push messages. | Not tracked, later | Session notes |
-| **Request:** BeadSpec MCP server for projects, sync, Beads, OpenSpec, Gas City, GitNexus and traceability. | Planned `.39` | Beads issue |
-| **Request:** "Follow MCP context": BeadSpec opens the project and issue that the coding tool beside it works on. | Planned `.39` | Beads issue |
+| **Request:** BeadSpec+ MCP server for projects, sync, Beads, OpenSpec, Gas City, GitNexus and traceability. | Planned `.39` | Beads issue |
+| **Request:** "Follow MCP context": BeadSpec+ opens the project and issue that the coding tool beside it works on. | Planned `.39` | Beads issue |
 | First start and recovery screen: no Beads, no project, or a failed connection, each with a way forward. Includes a folder picker. | Partly planned in `.16` and `.40`, rest not tracked | PLAN.md |
 | Larger start window with a sensible minimum. It still opens at 800 x 600. | Not tracked (fits `.21`) | PLAN.md, SPEC.md |
 | Test against a shared Beads server. | Planned `.29` | INTEGRATION-PLAN.md |
@@ -238,7 +238,7 @@ All are part of the **request** in `.7`. The design with mockups is finished. Th
 | Notifications for "assigned to you" and "no longer blocked". The switches in Settings do nothing today: finish or remove them. | Not tracked | PLAN.md |
 | Quieter notifications: badge only for "Needs you", and hidden titles on a lock screen. | Not tracked | design-inspiration/REPORT.md |
 | Tray: a working create form and a count, or remove both. | Not tracked | docs/report.md, SPEC.md |
-| App updates: BeadSpec shows new releases and opens the download page. Installing them from within the app needs this fork's own signing key. | Needs a decision (section 15) | PLAN.md |
+| App updates: BeadSpec+ shows new releases and opens the download page. Installing them from within the app needs this fork's own signing key. | Needs a decision (section 15) | PLAN.md |
 
 ## 8. Trackers and other tools
 
@@ -249,7 +249,7 @@ All are part of the **request** in `.7`. The design with mockups is finished. Th
 | **Request:** Linear and Jira sync through Beads' own commands. Off by default, with a wizard or a plain form, a preview, and tokens in the system keychain. | Planned `.19` | TRACKERS.md |
 | First version only sends, or only reads. Each read is guarded, because Beads can drop links and other data on a pull. | Planned `.19` | TRACKERS.md |
 | **Request:** Local mock servers for Linear, Jira, GitHub Issues and GitLab Issues, for development, tests and the sample data. | In progress `.19` | TRACKERS.md |
-| **Request:** Install native BeadSpec skills and the MCP server for Claude Code, Codex, Antigravity, OpenCode and Pi from Settings. | Planned `.41` | Beads issue |
+| **Request:** Install native BeadSpec+ skills and the MCP server for Claude Code, Codex, Antigravity, OpenCode and Pi from Settings. | Planned `.41` | Beads issue |
 | **Request:** T3 Code as an optional integration: shared context, prefilled drafts that are never sent automatically, later small views in the chat. | Planned `.42` | Beads issue |
 | **Request:** Paseo as an optional integration: shared context, links, later a small plugin. Recommend the existing Paseo Beads plugin instead of rebuilding it. | Planned `.42` | Beads issue |
 | **Request:** Tests for every integration: missing, too old, broken, working, switched off, and setup in a temporary folder. | Planned `.43` | Beads issue |
@@ -385,7 +385,7 @@ None of these has its own issue in the overhaul epic, unless a number is given. 
 
 | Question | Recommendation |
 |---|---|
-| May BeadSpec start the user's own Claude Code? Check the terms first. | Build the parts of `.12` that need no agent first |
+| May BeadSpec+ start the user's own Claude Code? Check the terms first. | Build the parts of `.12` that need no agent first |
 | Search in past sessions: own small search, an optional outside tool, or none? | Own small search on a library with a plain MIT licence |
 | May "Add tools" link to programs with a restricted licence? | Not until the owner decides |
 | Where are screenshots on issues stored: in the project or only on this computer? | None yet |
@@ -396,7 +396,7 @@ None of these has its own issue in the overhaul epic, unless a number is given. 
 | Which size field should the estimate use? | Estimate field first, then size labels |
 | Which spending and time limits should agents have by default? | Low limits that the user can change |
 
-Already decided: the app never removes a tick by itself, amber has one meaning, GitHub Issues stay off, and BeadSpec itself stays a separate app. Small companion plugins that open it are allowed.
+Already decided: the app never removes a tick by itself, amber has one meaning, GitHub Issues stay off, and BeadSpec+ itself stays a separate app. Small companion plugins that open it are allowed.
 
 ## 16. Looked at and left out
 

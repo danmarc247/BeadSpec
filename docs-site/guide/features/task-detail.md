@@ -39,7 +39,7 @@ HTML is shown as text. Images from the web are not loaded; click their name to o
 
 ### When somebody else changed the same field
 
-An agent or a colleague can change a field while you are editing it. BeadSpec compares the field with what you saw before it writes, and overwrites nothing. It shows your value and the one that is in the issue now:
+An agent or a colleague can change a field while you are editing it. BeadSpec+ compares the field with what you saw before it writes, and overwrites nothing. It shows your value and the one that is in the issue now:
 
 - **Use mine** saves your value.
 - **Use the other version** or **Keep the other** drops yours. The message that appears can undo that.

@@ -2,7 +2,7 @@
 
 # Connect an Issue Tracker
 
-Steps for Linear, Jira, GitHub and GitLab, in the cloud and on your own server. The same guide is in BeadSpec under **Settings → Task source → Open the guide**. What the view shows is described in [Issue Trackers](./issue-trackers.md).
+Steps for Linear, Jira, GitHub and GitLab, in the cloud and on your own server. The same guide is in BeadSpec+ under **Settings → Task source → Open the guide**. What the view shows is described in [Issue Trackers](./issue-trackers.md).
 
 The menus, permissions and limits were checked in the documentation of each service on 2026-12-23.
 
@@ -27,7 +27,7 @@ Page: <https://linear.app/settings/account/security>
 - **Rights:** Permission **Read**, for one team.
 - **Expiry:** The documentation of Linear names no expiry date. Delete the key on the same page when you no longer need it.
 
-### Enter in BeadSpec
+### Enter in BeadSpec+
 
 | Field | Example | Where to find it |
 |---|---|---|
@@ -45,7 +45,7 @@ To copy from Linear, the permission **Read** is enough. To copy to Linear, the k
 read -rs LINEAR_API_KEY && export LINEAR_API_KEY
 ```
 
-Lists your teams with their IDs. `bd` needs the ID, where BeadSpec needs the key. Only reads.
+Lists your teams with their IDs. `bd` needs the ID, where BeadSpec+ needs the key. Only reads.
 
 ```bash
 bd linear teams
@@ -120,11 +120,11 @@ bd linear sync --push --issues <bead>
 |---|---|---|
 | Linear does not accept the token | 401 | The key is incomplete or was deleted. Create a new one. |
 | Linear does not find this project |  | The team key is wrong. Enter only the letters before the hyphen.<br>The key is limited to other teams, or your account does not see this private team. |
-| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec again. |
+| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec+ again. |
 | The certificate of ... is not accepted |  | The authority of your company is missing on this computer. Ask your IT department for its certificate. On Windows it belongs in **Trusted Root Certification Authorities**, on macOS in the **System** keychain with **Always Trust**. On Debian and Ubuntu, copy the `.crt` file to `/usr/local/share/ca-certificates` and run `sudo update-ca-certificates`. On Fedora, copy it to `/etc/pki/ca-trust/source/anchors` and run `sudo update-ca-trust`.<br>The certificate has expired or belongs to another host name. An administrator has to renew it. |
 | The proxy of your network asks for a sign-in |  | Put the user name and password into `HTTPS_PROXY`: `http://user:password@proxy.company.example:8080`. Proxies that accept only a Windows sign-in do not work. |
-| Linear sends BeadSpec to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec does not follow redirects, so that the token reaches no other host. |
-| Linear allows no more requests for now | 429 | Linear allows 2,500 requests per hour and user. BeadSpec needs one request per 100 issues. BeadSpec waits up to 10 seconds. After that, the message says when to try again, if Linear names a time. |
+| Linear sends BeadSpec+ to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec+ does not follow redirects, so that the token reaches no other host. |
+| Linear allows no more requests for now | 429 | Linear allows 2,500 requests per hour and user. BeadSpec+ needs one request per 100 issues. BeadSpec+ waits up to 10 seconds. After that, the message says when to try again, if Linear names a time. |
 | The answer does not look like Linear |  | The address leads to another program, or a proxy or sign-in page answers in place of the server. Open the address in your browser. |
 
 Documentation: [Linear: API and webhooks](https://linear.app/docs/api-and-webhooks), [Linear: Rate limiting](https://linear.app/developers/rate-limiting), [Linear: Teams](https://linear.app/docs/teams)
@@ -143,7 +143,7 @@ The address ends with atlassian.net.
 #### Create the token
 
 1. Open the page **API tokens** of your Atlassian account.
-2. Select **Create API token**. Do not select **Create API token with scopes**: such tokens use another address and do not work in BeadSpec.
+2. Select **Create API token**. Do not select **Create API token with scopes**: such tokens use another address and do not work in BeadSpec+.
 3. Enter a name and an expiration date.
 4. Select **Create** and copy the token.
 
@@ -152,11 +152,11 @@ Page: <https://id.atlassian.com/manage-profile/security/api-tokens>
 - **Rights:** A token without scopes can do everything that your account can do in Jira, including changes. Atlassian has no read-only variant of it. For a strict limit, use an account that may only read the project.
 - **Expiry:** After 1 to 365 days. The default is one year.
 
-#### Enter in BeadSpec
+#### Enter in BeadSpec+
 
 | Field | Example | Where to find it |
 |---|---|---|
-| Address | `https://harbor.atlassian.net` | The address of your Jira in the browser. BeadSpec removes the part after the host name. |
+| Address | `https://harbor.atlassian.net` | The address of your Jira in the browser. BeadSpec+ removes the part after the host name. |
 | Project key | `HRB` | The first part of an issue name: HRB in HRB-101. The key is also in the address of the project. |
 | Email address of your account | `maya@harbor.example` | The address that you sign in to Atlassian with. The token must belong to this account. |
 
@@ -225,11 +225,11 @@ bd jira sync --push --issues <bead>
 | Jira does not accept the token | 401 | The email address belongs to another account than the token.<br>The token was created with scopes. Create one with **Create API token**.<br>The token has expired. Create a new one. |
 | The token may not read the issues | 403 | Your account may not use this Jira. Ask an administrator. |
 | Jira does not find this project | 400 or 404 | The project key is wrong, or your account may not see the project. Open an issue of the project in the browser to check both. |
-| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec again. |
+| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec+ again. |
 | The certificate of ... is not accepted |  | The authority of your company is missing on this computer. Ask your IT department for its certificate. On Windows it belongs in **Trusted Root Certification Authorities**, on macOS in the **System** keychain with **Always Trust**. On Debian and Ubuntu, copy the `.crt` file to `/usr/local/share/ca-certificates` and run `sudo update-ca-certificates`. On Fedora, copy it to `/etc/pki/ca-trust/source/anchors` and run `sudo update-ca-trust`.<br>The certificate has expired or belongs to another host name. An administrator has to renew it. |
 | The proxy of your network asks for a sign-in |  | Put the user name and password into `HTTPS_PROXY`: `http://user:password@proxy.company.example:8080`. Proxies that accept only a Windows sign-in do not work. |
-| Jira sends BeadSpec to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec does not follow redirects, so that the token reaches no other host. |
-| Jira allows no more requests for now | 429 | Atlassian limits the requests of an account. BeadSpec waits up to 10 seconds. After that, the message says when to try again, if Jira names a time. |
+| Jira sends BeadSpec+ to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec+ does not follow redirects, so that the token reaches no other host. |
+| Jira allows no more requests for now | 429 | Atlassian limits the requests of an account. BeadSpec+ waits up to 10 seconds. After that, the message says when to try again, if Jira names a time. |
 | The answer does not look like Jira |  | The address leads to another program, or a proxy or sign-in page answers in place of the server. Open the address in your browser. |
 
 Documentation: [Atlassian: Manage API tokens](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/), [Jira Cloud: Rate limiting](https://developer.atlassian.com/cloud/jira/platform/rate-limiting/)
@@ -256,7 +256,7 @@ The page on your server: `https://jira.company.example/secure/ViewProfile.jspa`
 - **Rights:** The token can do everything that your account can do in Jira, including changes. For a strict limit, use an account that may only read the project.
 - **Expiry:** You choose the date. An administrator can set a maximum, which is 365 days by default.
 
-#### Enter in BeadSpec
+#### Enter in BeadSpec+
 
 | Field | Example | Where to find it |
 |---|---|---|
@@ -333,11 +333,11 @@ bd jira sync --push --issues <bead>
 | Jira does not accept the token | 401 | The token has expired or was revoked. Create a new one.<br>The token is an API token of Jira Cloud. Data Center needs a personal access token. |
 | The token may not read the issues | 403 | Your account may not use this Jira. Ask an administrator. |
 | Jira does not find this project | 400 or 404 | The project key is wrong, or your account may not see the project. Open an issue of the project in the browser to check both.<br>Jira is in a folder of the server, and the folder is missing in the address. |
-| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec again. |
+| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec+ again. |
 | The certificate of ... is not accepted |  | The authority of your company is missing on this computer. Ask your IT department for its certificate. On Windows it belongs in **Trusted Root Certification Authorities**, on macOS in the **System** keychain with **Always Trust**. On Debian and Ubuntu, copy the `.crt` file to `/usr/local/share/ca-certificates` and run `sudo update-ca-certificates`. On Fedora, copy it to `/etc/pki/ca-trust/source/anchors` and run `sudo update-ca-trust`.<br>The certificate has expired or belongs to another host name. An administrator has to renew it. |
 | The proxy of your network asks for a sign-in |  | Put the user name and password into `HTTPS_PROXY`: `http://user:password@proxy.company.example:8080`. Proxies that accept only a Windows sign-in do not work. |
-| Jira sends BeadSpec to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec does not follow redirects, so that the token reaches no other host. |
-| Jira allows no more requests for now | 429 | An administrator of the server sets the limit. BeadSpec waits up to 10 seconds. After that, the message says when to try again, if Jira names a time. |
+| Jira sends BeadSpec+ to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec+ does not follow redirects, so that the token reaches no other host. |
+| Jira allows no more requests for now | 429 | An administrator of the server sets the limit. BeadSpec+ waits up to 10 seconds. After that, the message says when to try again, if Jira names a time. |
 | The answer does not look like Jira |  | The address leads to another program, or a proxy or sign-in page answers in place of the server. Open the address in your browser. |
 
 Documentation: [Atlassian: Personal access tokens in Data Center](https://confluence.atlassian.com/enterprise/using-personal-access-tokens-1026032365.html)
@@ -367,7 +367,7 @@ Page: <https://github.com/settings/personal-access-tokens/new?name=BeadSpec&issu
 - **Rights:** Repository permission **Issues: Read-only**, for this repository only.
 - **Expiry:** The default is 30 days. After that, create a new token.
 
-#### Enter in BeadSpec
+#### Enter in BeadSpec+
 
 | Field | Example | Where to find it |
 |---|---|---|
@@ -426,11 +426,11 @@ bd github sync --push-only --issues <bead>
 | This organization uses single sign-on | 403 | A classic token needs an extra approval: **Settings** > **Developer settings** > **Personal access tokens** > **Tokens (classic)** > **Configure SSO** > **Authorize**. Fine-grained tokens are approved when they are created. |
 | The token may not read the issues | 403 | The permission **Issues: Read-only** is missing, or the organization blocks this kind of token. |
 | GitHub does not find this project | 404 | GitHub gives the same answer for a private repository that the token may not read. Check **Resource owner** and **Repository access** of the token, and whether its approval is pending.<br>The name is wrong. Enter `owner/name`, without the address.<br>You are an outside collaborator. Fine-grained tokens do not cover that. Use a classic token with the scope `repo`, which also allows changes. |
-| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec again. |
+| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec+ again. |
 | The certificate of ... is not accepted |  | The authority of your company is missing on this computer. Ask your IT department for its certificate. On Windows it belongs in **Trusted Root Certification Authorities**, on macOS in the **System** keychain with **Always Trust**. On Debian and Ubuntu, copy the `.crt` file to `/usr/local/share/ca-certificates` and run `sudo update-ca-certificates`. On Fedora, copy it to `/etc/pki/ca-trust/source/anchors` and run `sudo update-ca-trust`.<br>The certificate has expired or belongs to another host name. An administrator has to renew it. |
 | The proxy of your network asks for a sign-in |  | Put the user name and password into `HTTPS_PROXY`: `http://user:password@proxy.company.example:8080`. Proxies that accept only a Windows sign-in do not work. |
-| GitHub sends BeadSpec to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec does not follow redirects, so that the token reaches no other host. |
-| GitHub allows no more requests for now | 429 | GitHub allows 5,000 requests per hour and user. BeadSpec needs one request per 100 issues. BeadSpec waits up to 10 seconds. After that, the message says when to try again, if GitHub names a time. |
+| GitHub sends BeadSpec+ to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec+ does not follow redirects, so that the token reaches no other host. |
+| GitHub allows no more requests for now | 429 | GitHub allows 5,000 requests per hour and user. BeadSpec+ needs one request per 100 issues. BeadSpec+ waits up to 10 seconds. After that, the message says when to try again, if GitHub names a time. |
 | The answer does not look like GitHub |  | The address leads to another program, or a proxy or sign-in page answers in place of the server. Open the address in your browser. |
 
 Documentation: [GitHub: Managing your personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens), [GitHub: Tokens and single sign-on](https://docs.github.com/en/enterprise-cloud@latest/authentication/authenticating-with-single-sign-on/authorizing-a-personal-access-token-for-use-with-single-sign-on), [GitHub: Rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
@@ -458,11 +458,11 @@ The page on your server: `https://harbor.ghe.com/settings/personal-access-tokens
 - **Rights:** Repository permission **Issues: Read-only**, for this repository only.
 - **Expiry:** The default is 30 days. After that, create a new token.
 
-#### Enter in BeadSpec
+#### Enter in BeadSpec+
 
 | Field | Example | Where to find it |
 |---|---|---|
-| Address | `https://harbor.ghe.com` | The address of your GitHub in the browser, up to `ghe.com`. BeadSpec changes it to the address for programs, `https://api.harbor.ghe.com`. |
+| Address | `https://harbor.ghe.com` | The address of your GitHub in the browser, up to `ghe.com`. BeadSpec+ changes it to the address for programs, `https://api.harbor.ghe.com`. |
 | Project | `harbor-example/harbor` | The two parts after the host name in the address of the repository: owner and name. |
 
 The environment variable for the token is `GITHUB_TOKEN`. See [Keep the token](#keep-the-token).
@@ -529,11 +529,11 @@ bd github sync --push-only --issues <bead>
 | This organization uses single sign-on | 403 | A classic token needs an extra approval: **Settings** > **Developer settings** > **Personal access tokens** > **Tokens (classic)** > **Configure SSO** > **Authorize**. Fine-grained tokens are approved when they are created. |
 | The token may not read the issues | 403 | The permission **Issues: Read-only** is missing, or the organization blocks this kind of token. |
 | GitHub does not find this project | 404 | GitHub gives the same answer for a private repository that the token may not read. Check **Resource owner** and **Repository access** of the token, and whether its approval is pending.<br>The name is wrong. Enter `owner/name`, without the address.<br>You are an outside collaborator. Fine-grained tokens do not cover that. Use a classic token with the scope `repo`, which also allows changes. |
-| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec again. |
+| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec+ again. |
 | The certificate of ... is not accepted |  | The authority of your company is missing on this computer. Ask your IT department for its certificate. On Windows it belongs in **Trusted Root Certification Authorities**, on macOS in the **System** keychain with **Always Trust**. On Debian and Ubuntu, copy the `.crt` file to `/usr/local/share/ca-certificates` and run `sudo update-ca-certificates`. On Fedora, copy it to `/etc/pki/ca-trust/source/anchors` and run `sudo update-ca-trust`.<br>The certificate has expired or belongs to another host name. An administrator has to renew it. |
 | The proxy of your network asks for a sign-in |  | Put the user name and password into `HTTPS_PROXY`: `http://user:password@proxy.company.example:8080`. Proxies that accept only a Windows sign-in do not work. |
-| GitHub sends BeadSpec to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec does not follow redirects, so that the token reaches no other host. |
-| GitHub allows no more requests for now | 429 | GitHub limits the requests per hour and user. BeadSpec needs one request per 100 issues. BeadSpec waits up to 10 seconds. After that, the message says when to try again, if GitHub names a time. |
+| GitHub sends BeadSpec+ to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec+ does not follow redirects, so that the token reaches no other host. |
+| GitHub allows no more requests for now | 429 | GitHub limits the requests per hour and user. BeadSpec+ needs one request per 100 issues. BeadSpec+ waits up to 10 seconds. After that, the message says when to try again, if GitHub names a time. |
 | The answer does not look like GitHub |  | The address leads to another program, or a proxy or sign-in page answers in place of the server. Open the address in your browser. |
 
 Documentation: [GitHub: REST API on ghe.com](https://docs.github.com/en/enterprise-cloud@latest/rest/using-the-rest-api/getting-started-with-the-rest-api), [GitHub: Managing your personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
@@ -562,11 +562,11 @@ The page on your server: `https://github.company.example/settings/personal-acces
 - **Rights:** Repository permission **Issues: Read-only**, for this repository only. If your server has no fine-grained tokens, use a classic token with the scope `repo`. That scope also allows changes.
 - **Expiry:** You choose the date. An administrator can set a maximum.
 
-#### Enter in BeadSpec
+#### Enter in BeadSpec+
 
 | Field | Example | Where to find it |
 |---|---|---|
-| Address | `https://github.company.example` | The address of your GitHub in the browser, only up to the host name and port. BeadSpec adds `/api/v3`. |
+| Address | `https://github.company.example` | The address of your GitHub in the browser, only up to the host name and port. BeadSpec+ adds `/api/v3`. |
 | Project | `harbor-example/harbor` | The two parts after the host name in the address of the repository: owner and name. |
 
 The environment variable for the token is `GITHUB_TOKEN`. See [Keep the token](#keep-the-token).
@@ -633,11 +633,11 @@ bd github sync --push-only --issues <bead>
 | This organization uses single sign-on | 403 | A classic token needs an extra approval: **Settings** > **Developer settings** > **Personal access tokens** > **Tokens (classic)** > **Configure SSO** > **Authorize**. Fine-grained tokens are approved when they are created. |
 | The token may not read the issues | 403 | The permission **Issues: Read-only** is missing, or the organization blocks this kind of token. |
 | GitHub does not find this project | 404 | GitHub gives the same answer for a private repository that the token may not read. Check **Resource owner** and **Repository access** of the token, and whether its approval is pending.<br>The name is wrong. Enter `owner/name`, without the address.<br>You are an outside collaborator. Fine-grained tokens do not cover that. Use a classic token with the scope `repo`, which also allows changes. |
-| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec again. |
+| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec+ again. |
 | The certificate of ... is not accepted |  | The authority of your company is missing on this computer. Ask your IT department for its certificate. On Windows it belongs in **Trusted Root Certification Authorities**, on macOS in the **System** keychain with **Always Trust**. On Debian and Ubuntu, copy the `.crt` file to `/usr/local/share/ca-certificates` and run `sudo update-ca-certificates`. On Fedora, copy it to `/etc/pki/ca-trust/source/anchors` and run `sudo update-ca-trust`.<br>The certificate has expired or belongs to another host name. An administrator has to renew it. |
 | The proxy of your network asks for a sign-in |  | Put the user name and password into `HTTPS_PROXY`: `http://user:password@proxy.company.example:8080`. Proxies that accept only a Windows sign-in do not work. |
-| GitHub sends BeadSpec to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec does not follow redirects, so that the token reaches no other host. |
-| GitHub allows no more requests for now | 429 | An administrator of the server sets the limit. BeadSpec needs one request per 100 issues. BeadSpec waits up to 10 seconds. After that, the message says when to try again, if GitHub names a time. |
+| GitHub sends BeadSpec+ to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec+ does not follow redirects, so that the token reaches no other host. |
+| GitHub allows no more requests for now | 429 | An administrator of the server sets the limit. BeadSpec+ needs one request per 100 issues. BeadSpec+ waits up to 10 seconds. After that, the message says when to try again, if GitHub names a time. |
 | The answer does not look like GitHub |  | The address leads to another program, or a proxy or sign-in page answers in place of the server. Open the address in your browser. |
 
 Documentation: [GitHub Enterprise Server: Personal access tokens](https://docs.github.com/en/enterprise-server@latest/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens), [GitHub Enterprise Server: REST API for issues](https://docs.github.com/en/enterprise-server@latest/rest/issues/issues)
@@ -666,7 +666,7 @@ Page: <https://gitlab.com/-/user_settings/personal_access_tokens?name=BeadSpec&s
 - **Rights:** Scope **read_api**. It allows reading everything that your account can read. A project access token is limited to one project.
 - **Expiry:** Without a date, the token expires after 365 days.
 
-#### Enter in BeadSpec
+#### Enter in BeadSpec+
 
 | Field | Example | Where to find it |
 |---|---|---|
@@ -731,11 +731,11 @@ bd gitlab sync --push-only --issues <bead>
 | GitLab does not accept the token | 401 | The token is incomplete, expired or revoked. Create a new one.<br>The token belongs to another GitLab. Each server has its own tokens. |
 | The token may not read the issues | 403 | The scope **read_api** is missing. The scopes `read_user` and `read_repository` are not enough. |
 | GitLab does not find this project | 404 | GitLab gives the same answer for a private project that the token may not read. Your account, or the project access token, needs at least the role Guest.<br>The path is incomplete. Enter all groups and subgroups, such as `group/subgroup/name`.<br>GitLab is in a folder of the server. Enter the address with that folder, such as `https://company.example/gitlab`. |
-| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec again. |
+| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec+ again. |
 | The certificate of ... is not accepted |  | The authority of your company is missing on this computer. Ask your IT department for its certificate. On Windows it belongs in **Trusted Root Certification Authorities**, on macOS in the **System** keychain with **Always Trust**. On Debian and Ubuntu, copy the `.crt` file to `/usr/local/share/ca-certificates` and run `sudo update-ca-certificates`. On Fedora, copy it to `/etc/pki/ca-trust/source/anchors` and run `sudo update-ca-trust`.<br>The certificate has expired or belongs to another host name. An administrator has to renew it. |
 | The proxy of your network asks for a sign-in |  | Put the user name and password into `HTTPS_PROXY`: `http://user:password@proxy.company.example:8080`. Proxies that accept only a Windows sign-in do not work. |
-| GitLab sends BeadSpec to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec does not follow redirects, so that the token reaches no other host. |
-| GitLab allows no more requests for now | 429 | GitLab.com limits the requests per minute and user. BeadSpec needs one request per 100 issues. BeadSpec waits up to 10 seconds. After that, the message says when to try again, if GitLab names a time. |
+| GitLab sends BeadSpec+ to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec+ does not follow redirects, so that the token reaches no other host. |
+| GitLab allows no more requests for now | 429 | GitLab.com limits the requests per minute and user. BeadSpec+ needs one request per 100 issues. BeadSpec+ waits up to 10 seconds. After that, the message says when to try again, if GitLab names a time. |
 | The answer does not look like GitLab |  | The address leads to another program, or a proxy or sign-in page answers in place of the server. Open the address in your browser. |
 
 Documentation: [GitLab: Personal access tokens](https://docs.gitlab.com/user/profile/personal_access_tokens/), [GitLab: Project access tokens](https://docs.gitlab.com/user/project/settings/project_access_tokens/), [GitLab: Permissions](https://docs.gitlab.com/user/permissions/), [GitLab.com: Rate limits](https://docs.gitlab.com/user/gitlab_com/rate_limits/)
@@ -763,7 +763,7 @@ The page on your server: `https://gitlab.company.example/-/user_settings/persona
 - **Rights:** Scope **read_api**. It allows reading everything that your account can read. A project access token is limited to one project.
 - **Expiry:** Without a date, the token expires after 365 days. An administrator can change the maximum.
 
-#### Enter in BeadSpec
+#### Enter in BeadSpec+
 
 | Field | Example | Where to find it |
 |---|---|---|
@@ -833,32 +833,32 @@ bd gitlab sync --push-only --issues <bead>
 | GitLab does not accept the token | 401 | The token is incomplete, expired or revoked. Create a new one.<br>The token belongs to another GitLab. Each server has its own tokens. |
 | The token may not read the issues | 403 | The scope **read_api** is missing. The scopes `read_user` and `read_repository` are not enough. |
 | GitLab does not find this project | 404 | GitLab gives the same answer for a private project that the token may not read. Your account, or the project access token, needs at least the role Guest.<br>The path is incomplete. Enter all groups and subgroups, such as `group/subgroup/name`.<br>GitLab is in a folder of the server. Enter the address with that folder, such as `https://company.example/gitlab`. |
-| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec again. |
+| ... cannot be reached |  | The host name is wrong. Compare it with the address in your browser.<br>The server is reachable only inside the network of your company. Connect the VPN.<br>Your network requires a proxy. Set `HTTPS_PROXY`, such as `http://proxy.company.example:8080`, and start BeadSpec+ again. |
 | The certificate of ... is not accepted |  | The authority of your company is missing on this computer. Ask your IT department for its certificate. On Windows it belongs in **Trusted Root Certification Authorities**, on macOS in the **System** keychain with **Always Trust**. On Debian and Ubuntu, copy the `.crt` file to `/usr/local/share/ca-certificates` and run `sudo update-ca-certificates`. On Fedora, copy it to `/etc/pki/ca-trust/source/anchors` and run `sudo update-ca-trust`.<br>The certificate has expired or belongs to another host name. An administrator has to renew it. |
 | The proxy of your network asks for a sign-in |  | Put the user name and password into `HTTPS_PROXY`: `http://user:password@proxy.company.example:8080`. Proxies that accept only a Windows sign-in do not work. |
-| GitLab sends BeadSpec to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec does not follow redirects, so that the token reaches no other host. |
-| GitLab allows no more requests for now | 429 | An administrator of the server sets the limit. BeadSpec needs one request per 100 issues. BeadSpec waits up to 10 seconds. After that, the message says when to try again, if GitLab names a time. |
+| GitLab sends BeadSpec+ to another address | 301 to 308 | The address or the name of the project has changed, or a sign-in page of your company is in front of the server. BeadSpec+ does not follow redirects, so that the token reaches no other host. |
+| GitLab allows no more requests for now | 429 | An administrator of the server sets the limit. BeadSpec+ needs one request per 100 issues. BeadSpec+ waits up to 10 seconds. After that, the message says when to try again, if GitLab names a time. |
 | The answer does not look like GitLab |  | The address leads to another program, or a proxy or sign-in page answers in place of the server. Open the address in your browser. |
 
 Documentation: [GitLab: Personal access tokens](https://docs.gitlab.com/user/profile/personal_access_tokens/), [GitLab: Project access tokens](https://docs.gitlab.com/user/project/settings/project_access_tokens/), [GitLab: Permissions](https://docs.gitlab.com/user/permissions/), [GitLab: Installation in a folder](https://docs.gitlab.com/install/relative_url/), [GitLab Dedicated](https://docs.gitlab.com/subscriptions/gitlab_dedicated/)
 
 ## Keep the token
 
-BeadSpec keeps a token that you enter in memory until you close the app. It never saves it. To avoid entering it again after each start, set the environment variable of your tracker. A token entered in BeadSpec takes precedence over the variable.
+BeadSpec+ keeps a token that you enter in memory until you close the app. It never saves it. To avoid entering it again after each start, set the environment variable of your tracker. A token entered in BeadSpec+ takes precedence over the variable.
 
 ### Windows
 
 1. Open the Start menu, search for **environment variables** and select **Edit environment variables for your account**.
 2. Under **User variables**, select **New**.
 3. Enter `GITHUB_TOKEN` as the name and the token as the value. Confirm with **OK**.
-4. Close BeadSpec completely and start it again.
+4. Close BeadSpec+ completely and start it again.
 
-Windows stores the value unencrypted in your user account. BeadSpec for Windows reads the variables of Windows. `bd` inside WSL reads those of the Linux system there.
+Windows stores the value unencrypted in your user account. BeadSpec+ for Windows reads the variables of Windows. `bd` inside WSL reads those of the Linux system there.
 
 ### macOS
 
 1. Run this command in Terminal, paste the token and press Enter. The token is not shown.
-2. Quit BeadSpec and open it again.
+2. Quit BeadSpec+ and open it again.
 
 ```bash
 read -rs TOKEN && launchctl setenv GITHUB_TOKEN "$TOKEN"; unset TOKEN
@@ -869,7 +869,7 @@ The variable is gone after a restart of the Mac. An `export` in `~/.zshrc` has n
 ### Linux
 
 1. Run this command in a terminal, paste the token and press Enter. The token is not shown.
-2. Start BeadSpec from the same terminal.
+2. Start BeadSpec+ from the same terminal.
 
 ```bash
 read -rs GITHUB_TOKEN && export GITHUB_TOKEN
@@ -881,13 +881,13 @@ The examples use GitHub. The other names are `LINEAR_API_KEY`, `JIRA_API_TOKEN` 
 
 ## Test the connection
 
-1. Save the connection. BeadSpec shows the host that will receive the token, and does not contact it yet.
-2. Select **Read from GitHub**. BeadSpec sends requests only when you select this button.
+1. Save the connection. BeadSpec+ shows the host that will receive the token, and does not contact it yet.
+2. Select **Read from GitHub**. BeadSpec+ sends requests only when you select this button.
 3. If it works, the page shows the number of issues, the host and the time. Otherwise a message names the problem.
 
 ## What is compared
 
-- A bead belongs to an issue if its field `external_ref` names that issue. BeadSpec never guesses a pair from similar titles.
+- A bead belongs to an issue if its field `external_ref` names that issue. BeadSpec+ never guesses a pair from similar titles.
 - The title, the status and the priority of each pair are compared.
 - Assignees and labels of the tracker are shown, but not compared. Descriptions, comments, attachments and links between issues are not read.
 - At most 10,000 issues are read, the most recently changed first.
@@ -896,17 +896,17 @@ The examples use GitHub. The other names are `LINEAR_API_KEY`, `JIRA_API_TOKEN` 
 
 **Jira:** The priorities Highest, High, Medium, Low and Lowest correspond to P0 to P4. Priorities with other names are not compared. The status is compared by its category: to do, in progress or done.
 
-**GitHub:** GitHub has no priority, and does not record that work has started. BeadSpec does not report these as differences. The label `status::in_progress`, which `bd` sets, counts as started. Pull requests are left out.
+**GitHub:** GitHub has no priority, and does not record that work has started. BeadSpec+ does not report these as differences. The label `status::in_progress`, which `bd` sets, counts as started. Pull requests are left out.
 
-**GitLab:** GitLab has no priority that BeadSpec compares, and does not record that work has started. BeadSpec does not report these as differences. The label `status::in_progress`, which `bd` sets, counts as started.
+**GitLab:** GitLab has no priority that BeadSpec+ compares, and does not record that work has started. BeadSpec+ does not report these as differences. The label `status::in_progress`, which `bd` sets, counts as started.
 
 ## Own servers, certificates and proxies
 
 - **Address:** only `https://` is accepted, because the token would otherwise be readable on the way. Another port and a folder are possible, such as `https://company.example:8443/jira`.
-- **Certificates of your company:** BeadSpec uses the certificates that the system trusts: the certificate store of Windows, the keychain of macOS, and the CA certificates of the Linux distribution. On Linux, `SSL_CERT_FILE` can name a PEM file to use in place of them.
-- **Proxy:** BeadSpec uses `HTTPS_PROXY` and `NO_PROXY`, and otherwise the proxy address in the settings of Windows or macOS. A user name and password can be part of `HTTPS_PROXY`.
+- **Certificates of your company:** BeadSpec+ uses the certificates that the system trusts: the certificate store of Windows, the keychain of macOS, and the CA certificates of the Linux distribution. On Linux, `SSL_CERT_FILE` can name a PEM file to use in place of them.
+- **Proxy:** BeadSpec+ uses `HTTPS_PROXY` and `NO_PROXY`, and otherwise the proxy address in the settings of Windows or macOS. A user name and password can be part of `HTTPS_PROXY`.
 - **Not supported:** certificates that identify you to the server (mTLS), automatic proxy configuration (PAC files), proxies that need a Windows sign-in, and a sign-in page in front of the server.
 
 ## How copying works
 
-BeadSpec never copies issues. The command-line program `bd` does that, in a terminal in the folder of the project. It has its own settings and reads the token from an environment variable. After a copy, the issues appear in BeadSpec with their link.
+BeadSpec+ never copies issues. The command-line program `bd` does that, in a terminal in the folder of the project. It has its own settings and reads the token from an environment variable. After a copy, the issues appear in BeadSpec+ with their link.

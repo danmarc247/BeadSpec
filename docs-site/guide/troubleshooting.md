@@ -11,11 +11,11 @@
 
 ## A project does not open
 
-If the project of your last session cannot be opened, BeadSpec shows one page with the reason and the next step. **Try again** is enough when the database was still starting. **Choose** opens another project. The original message is under **Technical details**.
+If the project of your last session cannot be opened, BeadSpec+ shows one page with the reason and the next step. **Try again** is enough when the database was still starting. **Choose** opens another project. The original message is under **Technical details**.
 
 ## Beads connection fails
 
-Open **Health → Checks** to inspect read/write transport, journal state and the reported reason. Verify `bd --version` is at least 1.3, check the configured binary path, and reopen the project. For HTTP projects, BeadSpec runs its own local `bd serve`. For embedded projects it runs `bd` commands.
+Open **Health → Checks** to inspect read/write transport, journal state and the reported reason. Verify `bd --version` is at least 1.3, check the configured binary path, and reopen the project. For HTTP projects, BeadSpec+ runs its own local `bd serve`. For embedded projects it runs `bd` commands.
 
 A project can use HTTP reads and CLI writes when hooks or maintenance policies require native commands. This is expected and is shown in the connection status.
 
@@ -25,7 +25,7 @@ A project can use HTTP reads and CLI writes when hooks or maintenance policies r
 
 **Fix**:
 1. Open the file `~/.config/beads/credentials`, or create it. For a project in WSL or on another computer, it is in the home folder there.
-2. Add the lines that BeadSpec shows, with your token. The name in brackets is the address of the server with its port:
+2. Add the lines that BeadSpec+ shows, with your token. The name in brackets is the address of the server with its port:
    ```ini
    [beads.example.com:443]
    password = YOUR_TOKEN
@@ -39,7 +39,7 @@ A project can use HTTP reads and CLI writes when hooks or maintenance policies r
 
 - Open **Health → Checks** and choose **Turn on live updates** if journaling is disabled. This is a per-project opt-in and changes the project journal configuration.
 - Journal updates should appear promptly. Full refreshes run every 30 seconds, including changes from pull, merge and direct database edits that may not create journal events.
-- Return focus to BeadSpec or press `⌘R` / `Ctrl+R` to refresh immediately.
+- Return focus to BeadSpec+ or press `⌘R` / `Ctrl+R` to refresh immediately.
 - If the connection reports an error, reopen the project and inspect the connection reason.
 
 ## Activity history is incomplete
@@ -73,11 +73,11 @@ The activity feed contains retained journal and session activity, bounded to sev
 
 ## Launch at login
 
-BeadSpec has no setting to start when you log in.
+BeadSpec+ has no setting to start when you log in.
 
 ## macOS: App won't open (Gatekeeper)
 
-**Symptom**: macOS says "BeadSpec cannot be opened because the developer cannot be verified."
+**Symptom**: macOS says "BeadSpec+ cannot be opened because the developer cannot be verified."
 
 **Cause**: The app is not notarized by Apple.
 
@@ -88,7 +88,7 @@ xattr -dr com.apple.quarantine /Applications/BeadSpec.app
 
 ## Linux: App won't launch (WebKit missing)
 
-**Symptom**: BeadSpec crashes immediately on Linux.
+**Symptom**: BeadSpec+ crashes immediately on Linux.
 
 **Fix**: Install the WebKit runtime:
 ```bash
@@ -103,6 +103,6 @@ sudo dnf install webkit2gtk4.1
 
 This fork has no public issue list at the moment. If you can fix the problem yourself, open a [pull request](https://github.com/danmarc247/BeadSpecPlus/pulls) and include:
 - Your OS and version
-- Your BeadSpec version, as in the name of the installer
+- Your BeadSpec+ version, as in the name of the installer
 - `bd --version` output
 - The error message or a screenshot

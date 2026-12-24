@@ -1,7 +1,7 @@
 # beads-http-api Specification
 
 ## Purpose
-Describes how BeadSpec reads and changes issues through the HTTP API of `bd serve`, and when it falls back to the `bd` command.
+Describes how BeadSpec+ reads and changes issues through the HTTP API of `bd serve`, and when it falls back to the `bd` command.
 ## Requirements
 ### Requirement: Versioned per-project API transport
 The system SHALL require Beads 1.3 or later, supervise a loopback HTTP service per canonical project when supported, verify workspace identity and readiness, select native CLI for embedded mode, and stop owned processes on disconnect or exit. Core task IPC SHALL remain compatible.

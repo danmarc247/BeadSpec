@@ -1,19 +1,19 @@
 # Quick Start
 
-This guide opens a project in BeadSpec and creates a first issue.
+This guide opens a project in BeadSpec+ and creates a first issue.
 
 ## Prerequisites
 
 - `bd` installed and on your `PATH` (see [Installation](./installation.md))
-- BeadSpec installed
+- BeadSpec+ installed
 
 ::: tip Optional tools
-BeadSpec needs only `bd`. **OpenSpec** adds written plans with requirements and tasks. **Ruflo** adds the notes that coding agents save. Both can be switched on or off in **Settings → Your view**. See [Optional Integrations](./integrations.md).
+BeadSpec+ needs only `bd`. **OpenSpec** adds written plans with requirements and tasks. **Ruflo** adds the notes that coding agents save. Both can be switched on or off in **Settings → Your view**. See [Optional Integrations](./integrations.md).
 :::
 
 ## 1. Create or open a Beads project
 
-BeadSpec can set up Beads in any folder; see [A folder without Beads](./features/projects.md#a-folder-without-beads). You can also do it in a terminal:
+BeadSpec+ can set up Beads in any folder; see [A folder without Beads](./features/projects.md#a-folder-without-beads). You can also do it in a terminal:
 
 ```bash
 mkdir my-project && cd my-project
@@ -22,7 +22,7 @@ bd init
 
 This creates a `.beads/` directory with a Dolt database inside.
 
-## 2. Launch BeadSpec
+## 2. Launch BeadSpec+
 
 The first time, a [short setup](./features/projects.md#the-first-start) asks how you work and which project to open. Choose a project that was found, or the folder that contains `.beads/`. The setup can be skipped.
 
@@ -54,5 +54,5 @@ Open the project menu at the top left. **Add project** opens a folder on this co
 - [Views](./features/views.md)
 - [Workspace Tabs](./features/workspace-tabs.md)
 - [Optional Integrations](./integrations.md): OpenSpec, Ruflo, issue trackers and coding agents
-- [Coding agents](./coding-agents.md): let your coding agents use BeadSpec
-- [Relationship with bd](./relationship-with-bd.md): what BeadSpec does and what `bd` does
+- [Coding agents](./coding-agents.md): let your coding agents use BeadSpec+
+- [Relationship with bd](./relationship-with-bd.md): what BeadSpec+ does and what `bd` does

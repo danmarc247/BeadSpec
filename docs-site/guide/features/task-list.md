@@ -44,9 +44,9 @@ An issue that others changed has a dot, with what changed: the status it had bef
 - The line below the filters counts the changed issues. **Show** lists only those, closed ones included. A folded workflow run says how many of its issues changed.
 - **Mark all as seen** removes all marks in the project, also those of plans. The message has an **Undo** button.
 
-Your own changes in BeadSpec are not marked. Changes by agents, by `bd` in a terminal and by other people are.
+Your own changes in BeadSpec+ are not marked. Changes by agents, by `bd` in a terminal and by other people are.
 
-BeadSpec keeps this on your computer, for up to 20,000 issues per project. Worktrees of the same repository share it, and nothing is written to the project. When a project is opened for the first time, everything counts as seen.
+BeadSpec+ keeps this on your computer, for up to 20,000 issues per project. Worktrees of the same repository share it, and nothing is written to the project. When a project is opened for the first time, everything counts as seen.
 
 ## New issue
 
@@ -76,15 +76,15 @@ The menu of an issue (right click, or `.`) also has these actions:
 | **Connect to another issue → Replaced by…** | Closes the issue and links it to its replacement |
 | **Delete** | Deletes the issue with its comments and its links. In the texts of linked issues, its ID becomes `[deleted:ID]` |
 
-BeadSpec asks first when you delete several issues, when a gate would release other work, and when an undo is not possible or has not been tested. The last case includes projects in WSL and over SSH.
+BeadSpec+ asks first when you delete several issues, when a gate would release other work, and when an undo is not possible or has not been tested. The last case includes projects in WSL and over SSH.
 
 ## Undo
 
-Every message about a change has an **Undo** button, and `⌘Z` / `Ctrl+Z` takes back the last change. Undo skips issues that were changed again since then, and works until you close BeadSpec.
+Every message about a change has an **Undo** button, and `⌘Z` / `Ctrl+Z` takes back the last change. Undo skips issues that were changed again since then, and works until you close BeadSpec+.
 
-The actions under [Notes, links and deleting](#notes-links-and-deleting) can also be undone after a restart. The issues are saved in the data folder of BeadSpec first: for up to 30 days, with at most 50 actions per project and 200 MB in total. An undo restores the ID, texts, times, comments and links. After a deletion, the entries of the audit log in Beads do not come back.
+The actions under [Notes, links and deleting](#notes-links-and-deleting) can also be undone after a restart. The issues are saved in the data folder of BeadSpec+ first: for up to 30 days, with at most 50 actions per project and 200 MB in total. An undo restores the ID, texts, times, comments and links. After a deletion, the entries of the audit log in Beads do not come back.
 
-Comments and closed gates cannot be taken back. BeadSpec says so before you send the comment or close the gate.
+Comments and closed gates cannot be taken back. BeadSpec+ says so before you send the comment or close the gate.
 
 ## Issue detail
 

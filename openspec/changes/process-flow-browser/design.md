@@ -1,6 +1,6 @@
 ## Context
 
-GitNexus has indexed BeadSpec to 5545 symbols, 8288 relationships, and 277 execution flows. These are currently accessible only via MCP tools in agent chat (`mcp__gitnexus__query`, `mcp__gitnexus__context`, `mcp__gitnexus__route_map`). The BeadSpec UI has zero GitNexus surface: no flow viewer, no impact panel, no index-freshness indicator. The CLAUDE.md requires agents to run `gitnexus_impact` before every edit, yet there is no persistent in-app record of those results.
+GitNexus has indexed BeadSpec+ to 5545 symbols, 8288 relationships, and 277 execution flows. These are currently accessible only via MCP tools in agent chat (`mcp__gitnexus__query`, `mcp__gitnexus__context`, `mcp__gitnexus__route_map`). The BeadSpec+ UI has zero GitNexus surface: no flow viewer, no impact panel, no index-freshness indicator. The CLAUDE.md requires agents to run `gitnexus_impact` before every edit, yet there is no persistent in-app record of those results.
 
 The existing `getGitRefsForIssue` IPC call (already in `src/bindings.ts`) returns the branch diff for any Beads issue. This is exactly the data needed to intersect a process's symbol/file set with issues — making "which open issues touch this flow?" answerable without new data collection.
 

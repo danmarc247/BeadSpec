@@ -1,6 +1,6 @@
-# Agent Workflow Guide — BeadSpec
+# Agent Workflow Guide — BeadSpec+
 
-BeadSpec is a Tauri 2.0 desktop application (Rust + React/TypeScript) for managing Beads issue-tracking projects. It uses the Beads HTTP API and native `bd` commands, with live updates from the Beads event journal where supported.
+BeadSpec+ is a Tauri 2.0 desktop application (Rust + React/TypeScript) for managing Beads issue-tracking projects. It uses the Beads HTTP API and native `bd` commands, with live updates from the Beads event journal where supported.
 
 ## Working Agreements
 
