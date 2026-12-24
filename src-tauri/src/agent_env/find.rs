@@ -107,12 +107,12 @@ impl LocalPlaces {
         }
     }
 
-    fn command_names(&self, app: AgentApp) -> Vec<String> {
-        let name = match app {
+    /// What the command of `app` is called on this computer.
+    pub fn command_name(&self, app: AgentApp) -> &'static str {
+        match app {
             AgentApp::Orca if self.os != TargetOs::Linux => ORCA_ELSEWHERE,
             _ => app.command(),
-        };
-        self.file_names(name)
+        }
     }
 
     fn file_names(&self, name: &str) -> Vec<String> {
@@ -140,7 +140,7 @@ impl LocalPlaces {
             AgentApp::Orca => dirs.extend(self.orca_folders()),
             _ => {}
         }
-        programs_in(&dirs, &self.command_names(app))
+        programs_in(&dirs, &self.file_names(self.command_name(app)))
             .filter(|file| app != AgentApp::Orca || self.is_orca(file))
             .collect()
     }

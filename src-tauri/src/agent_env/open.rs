@@ -228,7 +228,7 @@ pub(crate) async fn make_worktree(
     name: &str,
     places: &LocalPlaces,
 ) -> Result<(), String> {
-    let program = find_program(AgentApp::Orca, places).await?;
+    let program = find_program(AgentApp::Orca, places, "Create the worktree").await?;
     ask_orca(&program, folder, Some(name)).await
 }
 
@@ -254,7 +254,7 @@ pub(crate) async fn open_folder(
     if app == AgentApp::Rex && places.os == TargetOs::Linux {
         return Err("Rex has no app for Linux yet.".into());
     }
-    let program = find_program(app, places).await?;
+    let program = find_program(app, places, "Open the folder").await?;
     if app == AgentApp::Orca {
         return ask_orca(&program, folder, None).await;
     }
@@ -263,7 +263,9 @@ pub(crate) async fn open_folder(
         .map(|_| ())
 }
 
-async fn find_program(app: AgentApp, places: &LocalPlaces) -> Result<String, String> {
+/// `task` is what the user can do in the program itself when it is not found.
+async fn find_program(app: AgentApp, places: &LocalPlaces, task: &str) -> Result<String, String> {
+    let command = places.command_name(app);
     match places.command(app).await {
         Some(AgentAppFinding {
             state: FindingState::Found,
@@ -271,14 +273,12 @@ async fn find_program(app: AgentApp, places: &LocalPlaces) -> Result<String, Str
             ..
         }) => Ok(path),
         Some(other) => Err(format!(
-            "{} is not a {} that BeadSpec recognises.",
-            other.path,
-            app.command()
+            "{} is not a {command} that BeadSpec recognises.",
+            other.path
         )),
         None => Err(format!(
-            "BeadSpec cannot find the command {} on this computer. Open the folder in {} yourself.",
-            app.command(),
-            app.name()
+            "BeadSpec cannot find the command {command} of {name} on this computer. {task} in {name} yourself.",
+            name = app.name()
         )),
     }
 }
@@ -562,6 +562,27 @@ mod tests {
         assert_eq!(error.unwrap_err(), "Orca did not do this. no access");
         assert!(!computer.calls().contains("worktree"));
         assert!(!computer.calls().contains("speaking"));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_missing_orca_is_named_as_on_this_computer() {
+        for (os, command) in [
+            (TargetOs::Linux, "orca-ide"),
+            (TargetOs::MacOs, "orca"),
+            (TargetOs::Windows, "orca"),
+        ] {
+            let computer = Computer::new(os);
+            let folder = computer.dir.path();
+            let start =
+                format!("BeadSpec cannot find the command {command} of Orca on this computer. ");
+            let error = open_folder(AgentApp::Orca, folder, &computer.places).await;
+            let advice = "Open the folder in Orca yourself.";
+            assert_eq!(error.unwrap_err(), format!("{start}{advice}"));
+            let error = make_worktree(folder, "h-1", &computer.places).await;
+            let advice = "Create the worktree in Orca yourself.";
+            assert_eq!(error.unwrap_err(), format!("{start}{advice}"));
+        }
     }
 
     #[cfg(unix)]

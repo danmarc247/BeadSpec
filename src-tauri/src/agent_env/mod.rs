@@ -37,7 +37,7 @@ impl AgentApp {
     ];
 
     /// The name of the command, which is also the key in the remote script's output.
-    /// Orca's is `orca` on macOS and Windows; see `LocalPlaces::command_names`.
+    /// Orca's is `orca` on macOS and Windows; see `LocalPlaces::command_name`.
     const fn command(self) -> &'static str {
         match self {
             Self::T3code => "t3",
