@@ -515,13 +515,14 @@ export function activeTabId(state: Pick<WorkspaceState, 'root' | 'activePaneId'>
   return findLeaf(state.root, state.activePaneId)?.activeTabId ?? null
 }
 
-function hasTabs(root: PaneNode): boolean {
-  return root.kind === 'split' ? root.children.some(hasTabs) : root.tabs.length > 0
+/** Whether any tab is open, in any pane. */
+export function hasOpenTab({ root }: Pick<WorkspaceState, 'root'>): boolean {
+  return root.kind === 'split' ? root.children.some(child => hasOpenTab({ root: child })) : root.tabs.length > 0
 }
 
 /** Whether a narrow window shows the tabs in place of the issue list. Without tabs it shows the list. */
 export function areTabsAlone({ isNarrow, side, root }: Pick<WorkspaceState, 'isNarrow' | 'side' | 'root'>): boolean {
-  return isNarrow && side === 'tabs' && hasTabs(root)
+  return isNarrow && side === 'tabs' && hasOpenTab({ root })
 }
 
 /** Whether a plan document is open in any pane. */

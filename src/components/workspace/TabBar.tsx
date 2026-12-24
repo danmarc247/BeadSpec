@@ -63,6 +63,7 @@ export function TabBar({ paneId, tabs, tasks }: TabBarProps) {
       data-scroll-row
       role="list"
       aria-label="Tabs"
+      data-tab-bar
       className={`flex overflow-x-auto overflow-y-hidden border-b border-(--color-border) bg-(--color-bg) shrink-0 relative transition-colors
         ${isBarOver ? 'ring-1 ring-(--color-accent-border) bg-(--color-accent-subtle)' : ''}`}
     >

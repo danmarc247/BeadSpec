@@ -56,7 +56,7 @@ const ids = (views: ReadonlyArray<{ id: string }>) => views.map(view => view.id)
 describe('the views on offer', () => {
   it('leaves out the views of a part that is off, also for links', () => {
     const off = { openspecEnabled: false, gasCityEnabled: false, gitCodeViewsEnabled: false, rufloEnabled: false }
-    expect(ids(getAvailableViews(context(off)))).toEqual(['needs-you', 'all', 'focus', 'ready', 'progress', 'health', 'activity'])
+    expect(ids(getAvailableViews(context(off)))).toEqual(['needs-you', 'all', 'focus', 'ready', 'board', 'progress', 'health', 'activity'])
     expect(choose(off, 'changes').activeView).toBe('all')
   })
 

@@ -13,6 +13,7 @@ const VIEW_ACTIONS: Record<TopLevelView, { label: string | Record<Audience, stri
   },
   focus: { label: 'Focus view: issues assigned to me', icon: 'User', keywords: 'mine my tasks urgent' },
   ready: { label: 'Ready to start: issues nothing blocks', icon: 'CirclePlay', keywords: 'next unblocked' },
+  board: { label: 'Board: issues in columns', icon: 'Columns3', keywords: 'kanban cards columns status swimlane' },
   progress: { label: 'Progress: plans, finished work and active work', icon: 'ChartNoAxesColumn', keywords: 'burndown status report' },
   health: { label: 'Health: checks, formulas, sessions and reviews', icon: 'HeartPulse', keywords: 'doctor' },
   activity: { label: 'Activity: what happened', icon: 'Activity', keywords: 'feed events history' },

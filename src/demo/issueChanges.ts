@@ -1,4 +1,5 @@
 import type { ChangeOutcome, IssueChange_Deserialize, IssueState, IssueState_Deserialize, SeenIssue_Deserialize } from '../bindings'
+import { isPlanLabel, planLabel } from '../lib/planLabels'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import type { DemoProject } from './project'
@@ -33,8 +34,17 @@ export function createIssueChangeHandlers(
     closeReasons.set(id, close_reason ?? null)
   }
 
+  /** Replaces the plan labels. */
+  const setPlans = (id: string, plans: readonly string[]) => {
+    const { labels } = read(id)!
+    for (const label of labels.filter(isPlanLabel)) if (!plans.includes(label)) project.removeLabel(id, label)
+    for (const label of plans) if (!labels.includes(label)) project.addLabel(id, label)
+  }
+  const samePlans = (a: IssueState_Deserialize, b: IssueState_Deserialize) =>
+    JSON.stringify(a.labels.filter(isPlanLabel).sort()) === JSON.stringify(b.labels.filter(isPlanLabel).sort())
+
   const isOutdated = (change: IssueChange_Deserialize, seen: SeenIssue_Deserialize, now: IssueState) => {
-    if (change.kind === 'add_label' || change.kind === 'remove_label') return false
+    if (change.kind === 'add_label' || change.kind === 'remove_label' || change.kind === 'plan') return false
     return seen.status !== now.status
       || (change.kind === 'priority' && seen.priority !== now.priority)
       || ((change.kind === 'assignee' || change.kind === 'release') && (seen.assignee || null) !== now.assignee)
@@ -75,6 +85,12 @@ export function createIssueChangeHandlers(
         if (!before.labels.includes(change.label)) return { kind: 'unchanged' }
         project.removeLabel(seen.id, change.label)
         break
+      case 'plan': {
+        const plans = change.plan ? [planLabel(change.plan)] : []
+        if (samePlans(before, { ...before, labels: plans })) return { kind: 'unchanged' }
+        setPlans(seen.id, plans)
+        break
+      }
       case 'release':
         write(seen.id, { status: 'open', assignee: null, defer_until: null })
         break
@@ -102,6 +118,9 @@ export function createIssueChangeHandlers(
         if (now.labels.includes(change.label) !== added) return { kind: 'changed_since', now }
         if (added) project.removeLabel(now.id, change.label)
         else project.addLabel(now.id, change.label)
+      } else if (change.kind === 'plan') {
+        if (!samePlans(now, after)) return { kind: 'changed_since', now }
+        setPlans(now.id, before.labels.filter(isPlanLabel))
       } else {
         if (now.revision !== after.revision) return { kind: 'changed_since', now }
         write(now.id, before)

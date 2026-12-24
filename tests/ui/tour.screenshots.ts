@@ -17,6 +17,8 @@ interface Stop {
   viewport?: { width: number; height: number }
   /** Module preset of the Settings dialog. Managers get no Git views. */
   preset?: 'pm'
+  /** Leave the pointer where `prepare` put it, for a picture of dragging. */
+  keepPointer?: boolean
   /** Bring the page into the state to capture, and wait until it shows. */
   prepare: (page: Page) => Promise<void>
 }
@@ -231,6 +233,65 @@ const VIEWS: Stop[] = [
     query: { news: 'some' },
     viewport: { width: 720, height: 720 },
     prepare: page => expect(page.getByText('7 changed since you last looked')).toBeVisible(),
+  },
+  {
+    name: 'cards-status',
+    query: { news: 'some', runs: 2 },
+    prepare: async page => {
+      await openView(page, 'Board')
+      await page.locator('[data-board-card="harbor-4fd"]').click()
+      await expect(page.getByRole('complementary', { name: 'Open issue' })).toBeVisible()
+    },
+  },
+  {
+    name: 'cards-run',
+    query: { news: 'some', runs: 2 },
+    prepare: async page => {
+      await openView(page, 'Board')
+      const run = page.locator('[data-board-column="open"] [data-run-row]').first()
+      await run.scrollIntoViewIfNeeded()
+      await run.click()
+      await page.locator('[data-board-card="harbor-mol-1-approve"]').scrollIntoViewIfNeeded()
+    },
+  },
+  {
+    name: 'cards-plan',
+    prepare: async page => {
+      await openView(page, 'Board')
+      await page.getByRole('button', { name: /^Columns:/ }).click()
+      await page.getByRole('menuitemradio', { name: 'Plan' }).click()
+      await expect(page.getByRole('heading', { name: 'No plan' })).toBeVisible()
+    },
+  },
+  {
+    name: 'cards-narrow',
+    viewport: { width: 720, height: 720 },
+    prepare: async page => {
+      await openView(page, 'Board')
+      await expect(page.locator('[data-board-card="harbor-4fd"]')).toBeVisible()
+    },
+  },
+  {
+    name: 'cards-narrow-issue',
+    viewport: { width: 720, height: 720 },
+    prepare: async page => {
+      await openView(page, 'Board')
+      await page.locator('[data-board-card="harbor-4fd"]').click()
+      await expect(page.getByRole('button', { name: 'Back to the board' })).toBeVisible()
+    },
+  },
+  {
+    name: 'cards-drag',
+    keepPointer: true,
+    viewport: { width: 1100, height: 720 },
+    prepare: async page => {
+      await openView(page, 'Board')
+      const from = (await page.locator('[data-board-card="harbor-4fd"]').boundingBox())!
+      await page.mouse.move(from.x + 40, from.y + 12)
+      await page.mouse.down()
+      const to = (await page.locator('[data-board-column="in_progress"]').boundingBox())!
+      await page.mouse.move(to.x + 120, to.y + 260, { steps: 8 })
+    },
   },
   {
     name: 'plans-changed',
@@ -1258,7 +1319,7 @@ const DIALOGS: Stop[] = [
 
 const STOPS = [...VIEWS, ...DIALOGS, ...SETUP, ...MISSING, ...TABS]
 
-STOPS.forEach(({ name, query, viewport, preset, prepare }, index) => {
+STOPS.forEach(({ name, query, viewport, preset, keepPointer, prepare }, index) => {
   const file = `${String(index + 1).padStart(2, '0')}-${name}`
   test(file, async ({ page, openDemo }) => {
     if (viewport) await page.setViewportSize(viewport)
@@ -1270,7 +1331,7 @@ STOPS.forEach(({ name, query, viewport, preset, prepare }, index) => {
     await openDemo({ theme: THEME, ...query })
     if (THEME !== 'system') await expect(page.locator('html')).toHaveAttribute('data-theme', THEME)
     await prepare(page)
-    await page.mouse.move(0, 0)
+    if (!keepPointer) await page.mouse.move(0, 0)
     // Popovers and the panels below them move into place for a moment.
     await page.waitForTimeout(400)
     await page.screenshot({ path: join(OUTPUT_DIR, `${file}.png`), animations: 'disabled', caret: 'hide' })

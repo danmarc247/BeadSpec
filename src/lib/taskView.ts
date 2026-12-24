@@ -21,6 +21,8 @@ export interface TaskViewInput {
   changed?: { has: (id: string) => boolean }
   /** Lists these issues only, whatever their status. */
   only?: ReadonlySet<string> | null
+  /** Leaves out the usual status filter. A status that the user picked still applies. */
+  everyStatus?: boolean
 }
 
 export interface TaskView {
@@ -60,7 +62,7 @@ function isAssignedTo(task: Task, actor: string): boolean {
 
 /** Everything the list, the filter bar and the header show, from one set of rules. */
 export function buildTaskView(input: TaskViewInput): TaskView {
-  const { tasks, ready, actor, scopeLabels, scopeOn, showSystem, foldRuns, changed, only } = input
+  const { tasks, ready, actor, scopeLabels, scopeOn, showSystem, foldRuns, changed, only, everyStatus } = input
   const shown = (list: Task[]) => showSystem ? list : list.filter(t => !t.is_system)
 
   const projectTasks = shown(tasks)
@@ -71,7 +73,7 @@ export function buildTaskView(input: TaskViewInput): TaskView {
   const { status, ...otherFilters } = input.filters
   // A changed issue may be closed by now, which is what the user wants to see.
   const withoutDefault = isDefaultStatusFilter(input.filters) ? otherFilters : { ...otherFilters, status }
-  const filters = ready || only ? withoutDefault : { ...otherFilters, status }
+  const filters = ready || only || everyStatus ? withoutDefault : { ...otherFilters, status }
 
   const scopeUsable = scopeLabels.length > 0 && projectTasks.some(t => hasAllLabels(t, scopeLabels))
   const scopeApplied = scopeOn && scopeUsable

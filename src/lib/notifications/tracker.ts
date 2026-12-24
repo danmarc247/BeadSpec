@@ -1,11 +1,10 @@
 import type { ChangeSummariesResponse, ProgressOverview, Task } from '../../bindings'
+import { planOf, planTitle } from '../planLabels'
 import type { FinishedKind, OwnActions } from './ownActions'
 
 /** Closed again this soon after it was reopened counts as the same finish. */
 export const FLAP_WINDOW_MS = 10 * 60_000
 
-const PLAN_LABEL = 'openspec:'
-const PAUSED_LABEL = 'openspec:paused'
 const MAX_CLOSERS = 1_000
 
 export interface PlanRef { slug: string; title: string }
@@ -34,11 +33,6 @@ export interface FinishedIssues {
 /** `unknown` keeps what was known before, for example when a file could not be read. */
 export type PlanState = 'open' | 'finished' | 'closed' | 'unknown'
 export interface PlanSnapshotEntry { slug: string; folder: string; title: string; state: PlanState }
-
-function planTitle(slug: string): string {
-  const words = slug.split(/[-_]/).filter(Boolean).join(' ')
-  return words ? words[0].toUpperCase() + words.slice(1) : slug
-}
 
 /** Like the Progress view: when a checklist and issues disagree, the lower figure counts. */
 function planState(...measures: Array<{ done: number; total: number } | null>): PlanState {
@@ -70,9 +64,6 @@ export function plansFromProgress({ pieces, closed_plans, items_error, plans_err
   })
   return [...plans, ...closed_plans.map((plan): PlanSnapshotEntry => ({ slug: plan.slug, folder: plan.folder, title: plan.name, state: 'closed' }))]
 }
-
-const planOf = (task: Task) =>
-  task.labels.find(label => label.startsWith(PLAN_LABEL) && label !== PAUSED_LABEL)?.slice(PLAN_LABEL.length) || null
 
 /**
  * Finds what was finished between snapshots the app has loaded anyway. It keeps only the

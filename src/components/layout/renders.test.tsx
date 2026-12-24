@@ -63,7 +63,7 @@ describe('what renders again', () => {
     expect(Object.keys(counts).filter(name => outside.includes(name))).toEqual([])
   })
 
-  it.each(['all', 'ready', 'needs-you', 'health', 'progress', 'changes'])('a refresh that brings nothing new renders nothing in the view %s', async view => {
+  it.each(['all', 'ready', 'board', 'needs-you', 'health', 'progress', 'changes'])('a refresh that brings nothing new renders nothing in the view %s', async view => {
     const { calls } = await renderApp({ hash: { view, filters: {} } })
     calls.length = 0
     const counts = await rendersDuring(() => refresh())

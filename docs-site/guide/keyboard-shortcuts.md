@@ -12,6 +12,7 @@ Press `F1` anywhere, or `?` when no input is focused, to open the [help](./featu
 | `J` | Move selection down (task list, focus only) |
 | `K` | Move selection up (task list, focus only) |
 | `↓` / `↑` | Navigate list, opens preview tab |
+| `←` / `→` | Board: go to the column on the left or right |
 | `Enter` | Pin focused task as a tab |
 | `Backspace` | Navigate back (dependency graph) |
 
@@ -21,6 +22,7 @@ Press `F1` anywhere, or `?` when no input is focused, to open the [help](./featu
 |---|---|
 | `N` | New issue |
 | `Space` | Change the status of the highlighted issue |
+| `Shift+←` / `Shift+→` | Board: move the card one column to the left or right |
 | `P` | Set the priority |
 | `A` | Assign |
 | `L` | Add a label |

@@ -12,11 +12,17 @@ use crate::needs_you::reminders::{Project, Reminders};
 use crate::progress::parse_ts_ms;
 use chrono::{DateTime, FixedOffset, Local, NaiveDate};
 use serde_json::{json, Map, Value};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use tauri::State;
 
 /// The longest title bd accepts.
 const MAX_TITLE: usize = 500;
+
+/// An issue belongs to a plan by the label `openspec:<name of the plan>`.
+const PLAN_PREFIX: &str = "openspec:";
+/// Says that the work rests, and names no plan.
+const PAUSED_LABEL: &str = "openspec:paused";
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -36,6 +42,10 @@ pub enum IssueChange {
     },
     RemoveLabel {
         label: String,
+    },
+    /// Moves the issue to another plan, which is kept as a label. `None` takes it out of its plan.
+    Plan {
+        plan: Option<String>,
     },
     /// Gives up work that somebody started: open again, with no name on it. bd keeps an issue
     /// from everybody else for as long as it has a name.
@@ -186,6 +196,12 @@ impl IssueState {
     fn has_label(&self, label: &str) -> bool {
         self.labels.iter().any(|own| own == label)
     }
+    fn plan_labels(&self) -> BTreeSet<&str> {
+        let labels = self.labels.iter().map(String::as_str);
+        labels
+            .filter(|label| label.starts_with(PLAN_PREFIX) && *label != PAUSED_LABEL)
+            .collect()
+    }
     fn same_fields(&self, other: &Self) -> bool {
         self.status == other.status
             && self.priority == other.priority
@@ -207,6 +223,13 @@ impl IssueChange {
                 assignee: Some(name),
             } if name.trim().is_empty() => Err("Enter a name".into()),
             Self::AddLabel { label } | Self::RemoveLabel { label } => check_label(label),
+            Self::Plan { plan: Some(plan) } => {
+                let label = format!("{PLAN_PREFIX}{plan}");
+                if plan.is_empty() || plan.contains(char::is_whitespace) || label == PAUSED_LABEL {
+                    return Err(format!("'{plan}' is not the name of a plan"));
+                }
+                check_label(&label)
+            }
             Self::PutOff { until } => {
                 if let Some(at) = parse_ts_ms(until) {
                     return if at <= now.timestamp_millis() as f64 {
@@ -237,6 +260,10 @@ impl IssueChange {
             Self::Assignee { assignee } => issue.assignee == *assignee,
             Self::AddLabel { label } => issue.has_label(label),
             Self::RemoveLabel { label } => !issue.has_label(label),
+            Self::Plan { plan } => {
+                let label = plan.as_ref().map(|plan| format!("{PLAN_PREFIX}{plan}"));
+                issue.plan_labels() == label.as_deref().into_iter().collect()
+            }
             Self::Release => {
                 issue.status == "open" && issue.assignee.is_none() && issue.defer_until.is_none()
             }
@@ -253,8 +280,10 @@ impl IssueChange {
     /// Whether something the person based this change on is different now.
     fn is_outdated(&self, seen: &SeenIssue, now: &IssueState) -> bool {
         // A label can be added or removed whatever else happened to the issue.
-        !matches!(self, Self::AddLabel { .. } | Self::RemoveLabel { .. })
-            && seen.status != now.status
+        !matches!(
+            self,
+            Self::AddLabel { .. } | Self::RemoveLabel { .. } | Self::Plan { .. }
+        ) && seen.status != now.status
             || matches!(self, Self::Priority { .. }) && seen.priority != now.priority
             || matches!(self, Self::Assignee { .. } | Self::Release)
                 && seen.assignee != now.assignee
@@ -285,6 +314,10 @@ impl IssueChange {
             }
             Self::AddLabel { label } => return Write::label(id, label, true),
             Self::RemoveLabel { label } => return Write::label(id, label, false),
+            Self::Plan { plan } => {
+                let label = plan.as_ref().map(|plan| format!("{PLAN_PREFIX}{plan}"));
+                return Write::plans(issue, &label.as_deref().into_iter().collect());
+            }
             // In one command, so that never only half of it happens. Without --force, bd leaves
             // work in progress to its holder. That it was given up is what the person says here.
             Self::Release => {
@@ -345,16 +378,32 @@ impl Write {
     fn reopen(id: &str) -> Self {
         Self::new("reopen", id, "issues.reopen", "POST", ":reopen")
     }
+    /// Replaces the plan labels of the issue, in one command.
+    fn plans(now: &IssueState, wanted: &BTreeSet<&str>) -> Self {
+        let own = now.plan_labels();
+        let mut write = Self::update(&now.id);
+        for (add, labels) in [(true, wanted - &own), (false, &own - wanted)] {
+            if !labels.is_empty() {
+                write.change_labels(&labels.into_iter().collect::<Vec<_>>(), add);
+            }
+        }
+        write
+    }
     fn label(id: &str, label: &str, add: bool) -> Self {
         let mut write = Self::update(id);
+        write.change_labels(&[label], add);
+        write
+    }
+    fn change_labels(&mut self, labels: &[&str], add: bool) {
         let (flag, key) = if add {
             ("--add-label", "add_labels")
         } else {
             ("--remove-label", "remove_labels")
         };
-        write.args.push(format!("{flag}={}", list_value(label)));
-        write.patch(key, json!([label]));
-        write
+        for label in labels {
+            self.args.push(format!("{flag}={}", list_value(label)));
+        }
+        self.patch(key, json!(labels));
     }
     fn body(&mut self, key: &str, value: Value) {
         if let Some((_, _, _, body)) = &mut self.request {
@@ -646,6 +695,12 @@ pub async fn undo(
         IssueChange::AddLabel { .. } | IssueChange::RemoveLabel { .. } => {
             return Ok(UndoOutcome::ChangedSince { now: Some(now) });
         }
+        IssueChange::Plan { .. } if now.plan_labels() == after.plan_labels() => {
+            Write::plans(&now, &before.plan_labels())
+        }
+        IssueChange::Plan { .. } => {
+            return Ok(UndoOutcome::ChangedSince { now: Some(now) });
+        }
         _ if now.revision != after.revision || !now.same_fields(after) => {
             return Ok(UndoOutcome::ChangedSince { now: Some(now) });
         }
@@ -665,6 +720,7 @@ pub async fn undo(
     let is_back = |now: &IssueState| match change {
         IssueChange::AddLabel { label } => !now.has_label(label),
         IssueChange::RemoveLabel { label } => now.has_label(label),
+        IssueChange::Plan { .. } => now.plan_labels() == before.plan_labels(),
         // Opening a closed issue also removed a date that no longer meant anything.
         _ if before.status == "closed" => now.status == "closed",
         _ => now.same_fields(before),

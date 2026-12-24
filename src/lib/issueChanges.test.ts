@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { IssueChange } from '../bindings'
-import { changedText, dayAfter, describeChange, describeRefusal, noUndoReason, willChange, type IssueInfo } from './issueChanges'
+import { changedText, dayAfter, describeChange, describeRefusal, noUndoReason, willChange, withChange, type IssueInfo } from './issueChanges'
 
 const issue: IssueInfo = {
   id: 'H-1', title: 'Paint', status: 'open', priority: 2, assignee: null, labels: ['dock'], task_type: 'task',
@@ -14,6 +14,7 @@ describe('issue changes', () => {
       { kind: 'assignee', assignee: null },
       { kind: 'add_label', label: 'dock' },
       { kind: 'remove_label', label: 'pier' },
+      { kind: 'plan', plan: null },
     ]
     const different: IssueChange[] = [
       { kind: 'status', status: 'blocked' },
@@ -21,6 +22,7 @@ describe('issue changes', () => {
       { kind: 'assignee', assignee: 'ann' },
       { kind: 'add_label', label: 'pier' },
       { kind: 'remove_label', label: 'dock' },
+      { kind: 'plan', plan: 'wind-warnings' },
       { kind: 'put_off', until: '2027-01-04' },
       { kind: 'close', reason: null, force: false },
     ]
@@ -34,6 +36,13 @@ describe('issue changes', () => {
     expect(describeChange({ kind: 'assignee', assignee: null })).toBe('Remove the assignee')
     expect(changedText({ kind: 'priority', priority: 1 }, 'H-1')).toBe('H-1: priority is now P1 High')
     expect(changedText({ kind: 'close', reason: null, force: false }, '3 issues')).toBe('3 issues: closed')
+  })
+
+  it('moves an issue from one plan to another, and keeps its other labels', () => {
+    const planned = { ...issue, labels: ['dock', 'openspec:old', 'openspec:paused'] }
+    expect(withChange(planned, { kind: 'plan', plan: 'wind-warnings' }).labels).toEqual(['dock', 'openspec:paused', 'openspec:wind-warnings'])
+    expect(withChange(planned, { kind: 'plan', plan: null }).labels).toEqual(['dock', 'openspec:paused'])
+    expect(changedText({ kind: 'plan', plan: 'wind-warnings' }, 'H-1')).toBe('H-1: now part of the plan Wind warnings')
   })
 
   it('names every reason at once, because closing anyway overrides them all', () => {

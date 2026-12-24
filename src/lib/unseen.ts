@@ -34,6 +34,10 @@ export const newsLabel = (parts: readonly string[]) => capitalize(parts.join(' Â
 const sentence = (what: string, isNew: boolean, parts: readonly string[]) =>
   isNew ? `You have not opened this ${what} yet.` : `Since you last looked: ${parts.join(', ')}.`
 
+/** For a workflow run whose steps are folded. */
+export const runNewsSentence = (changed: number) =>
+  `${changed.toLocaleString()} ${changed === 1 ? 'issue' : 'issues'} of this run changed since you last looked.`
+
 /** The same as a sentence, for the open issue and for screen readers. */
 export function issueNewsSentence(news: IssueNews, status: string): string {
   const parts = issueNewsParts(news)

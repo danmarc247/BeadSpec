@@ -125,4 +125,4 @@ export function isMet(goal: Goal, now: SampleState, before: number): boolean {
   }
 }
 
-const isWorkView = ({ view = 'all' }: AppHashState) => view === 'all' || view === 'focus' || view === 'ready'
+const isWorkView = ({ view = 'all' }: AppHashState) => view === 'all' || view === 'focus' || view === 'ready' || view === 'board'

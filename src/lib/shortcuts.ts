@@ -23,10 +23,14 @@ export const SHORTCUTS = {
   previewPrevious: { group: 'Navigation', description: 'Previous issue, with preview', combos: ['arrowup'] },
   focusNext: { group: 'Navigation', description: 'Next issue, highlight only', combos: ['j'] },
   focusPrevious: { group: 'Navigation', description: 'Previous issue, highlight only', combos: ['k'] },
+  columnLeft: { group: 'Navigation', description: 'Board: column to the left', combos: ['arrowleft'] },
+  columnRight: { group: 'Navigation', description: 'Board: column to the right', combos: ['arrowright'] },
   pinFocused: { group: 'Navigation', description: 'Open highlighted issue in its own tab', combos: ['enter'] },
   goBack: { group: 'Navigation', description: 'Back to the issue you came from, or to the list in a narrow window', combos: ['backspace', 'alt+arrowleft'], display: ['backspace', 'alt+arrowleft'] },
   focusSearch: { group: 'Issues', description: 'Search issues', combos: ['/'] },
   quickStatus: { group: 'Issues', description: 'Change status of highlighted issue', combos: ['space'] },
+  moveLeft: { group: 'Issues', description: 'Board: move the card one column to the left', combos: ['shift+arrowleft'] },
+  moveRight: { group: 'Issues', description: 'Board: move the card one column to the right', combos: ['shift+arrowright'] },
   newIssue: { group: 'Issues', description: 'New issue', combos: ['n'] },
   setPriority: { group: 'Issues', description: 'Set priority', combos: ['p'] },
   assign: { group: 'Issues', description: 'Assign', combos: ['a'] },
@@ -111,7 +115,7 @@ export function matchesCombo(event: KeyPress, combo: string, mac: boolean): bool
 }
 
 const KEY_NAMES: Record<string, string> = {
-  arrowdown: 'Down', arrowup: 'Up', arrowleft: 'Left', enter: 'Enter', space: 'Space',
+  arrowdown: 'Down', arrowup: 'Up', arrowleft: 'Left', arrowright: 'Right', enter: 'Enter', space: 'Space',
   backspace: 'Backspace', escape: 'Esc', tab: 'Tab',
 }
 

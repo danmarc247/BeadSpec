@@ -48,6 +48,7 @@ export {
   Clock,
   Code,
   CodeXml,
+  Columns3,
   Copy,
   Crosshair,
   Database,

@@ -40,14 +40,20 @@ export const DEFAULT_MODULE_SETTINGS: PersistedModuleSettings = {
   hidden: [],
 }
 
+/** The board says little to a manager: agents move the cards every few minutes, and Progress answers more. */
+const HIDDEN_FROM_MANAGERS: TabKey[] = ['view.board']
+
+/** Raised with every new tab that a role starts without, so that it is hidden once and stays on after that. */
+const TABS_VERSION = 2
+
 const USUAL: Record<WorkspaceRole, PersistedModuleSettings> = {
   developer: DEFAULT_MODULE_SETTINGS,
-  manager: { ...DEFAULT_MODULE_SETTINGS, enableGitCodeViews: false, preset: 'pm', role: 'manager' },
+  manager: { ...DEFAULT_MODULE_SETTINGS, enableGitCodeViews: false, preset: 'pm', role: 'manager', hidden: HIDDEN_FROM_MANAGERS },
 }
 
 function withPreset(settings: PersistedModuleSettings): PersistedModuleSettings {
   const usual = USUAL[settings.role]
-  const same = settings.hidden.length === 0
+  const same = settings.hidden.length === usual.hidden.length && settings.hidden.every(tab => usual.hidden.includes(tab))
     && settings.enableOpenSpec === usual.enableOpenSpec
     && settings.enableGasCity === usual.enableGasCity
     && settings.enableGitCodeViews === usual.enableGitCodeViews
@@ -90,6 +96,9 @@ export function readPersistedModuleSettings(
     }
     const record = parsed as Record<string, unknown>
     const preset = isValidPreset(record.preset) ? record.preset : DEFAULT_MODULE_SETTINGS.preset
+    const role = readRole(preset, record.role)
+    const hidden = readHidden(record.hidden)
+    const isNewHere = role === 'manager' && record.tabs !== TABS_VERSION
     return {
       enableOpenSpec: typeof record.enableOpenSpec === 'boolean'
         ? record.enableOpenSpec
@@ -101,8 +110,8 @@ export function readPersistedModuleSettings(
         ? record.enableGitCodeViews
         : DEFAULT_MODULE_SETTINGS.enableGitCodeViews,
       preset,
-      role: readRole(preset, record.role),
-      hidden: readHidden(record.hidden),
+      role,
+      hidden: isNewHere ? [...new Set([...hidden, ...HIDDEN_FROM_MANAGERS])] : hidden,
     }
   } catch {
     return { ...DEFAULT_MODULE_SETTINGS }
@@ -115,7 +124,7 @@ function writePersistedModuleSettings(
 ): void {
   if (!storage) return
   try {
-    storage.setItem(MODULE_SETTINGS_STORAGE_KEY, JSON.stringify(value))
+    storage.setItem(MODULE_SETTINGS_STORAGE_KEY, JSON.stringify({ ...value, tabs: TABS_VERSION }))
   } catch {
     // Ignore quota or storage-denied errors so module toggles keep working in memory.
   }

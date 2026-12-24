@@ -1,6 +1,7 @@
 import type {
   ChangeOutcome, ChangeResult, CloseRefusal, IssueChange, IssueState, NewIssue, SeenIssue, Task, UndoOutcome,
 } from '../bindings'
+import { isPlanLabel, planLabel } from '../lib/planLabels'
 import { HARBOR, detailOf, type Handlers } from './app'
 
 /** Issues that can be changed, for tests of the whole app. The rules of bd itself are tested against the real bd. */
@@ -33,6 +34,7 @@ export function changeableIssues(start: readonly Task[] = HARBOR.tasks) {
       case 'assignee': return { assignee: change.assignee }
       case 'add_label': return { labels: [...now.labels, change.label] }
       case 'remove_label': return { labels: now.labels.filter(label => label !== change.label) }
+      case 'plan': return { labels: [...now.labels.filter(label => !isPlanLabel(label)), ...(change.plan === null ? [] : [planLabel(change.plan)])] }
       case 'release': return { status: 'open', assignee: null }
       case 'put_off': return { status: 'deferred' }
       case 'close': return { status: 'closed' }
@@ -51,7 +53,7 @@ export function changeableIssues(start: readonly Task[] = HARBOR.tasks) {
   const undoOne = (change: IssueChange, before: IssueState, after: IssueState): UndoOutcome => {
     const now = state(after.id)
     if (!now || now.revision !== after.revision) return { kind: 'changed_since', now }
-    set(after.id, change.kind === 'add_label' || change.kind === 'remove_label'
+    set(after.id, change.kind === 'add_label' || change.kind === 'remove_label' || change.kind === 'plan'
       ? { labels: before.labels }
       : { status: before.status, priority: before.priority, assignee: before.assignee })
     return { kind: 'undone', now: state(after.id)! }

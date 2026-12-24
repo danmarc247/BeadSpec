@@ -1,6 +1,7 @@
 import type { CloseRefusal, IssueChange, IssueChange_Deserialize, SeenIssue_Deserialize, Shown, Task } from '../bindings'
 import { HOUR_MS } from './format/duration'
 import { formatUntil, localDay } from './format/date'
+import { isPlanLabel, planLabel, planOf, planTitle } from './planLabels'
 import { priorityLabel } from './priority'
 import { statusLabel } from './status'
 
@@ -21,6 +22,7 @@ export function willChange(issue: IssueInfo, change: IssueChange): boolean {
     case 'assignee': return (issue.assignee || null) !== change.assignee
     case 'add_label': return !issue.labels.includes(change.label)
     case 'remove_label': return issue.labels.includes(change.label)
+    case 'plan': return planOf(issue) !== change.plan
     case 'release': return issue.status !== 'open' || Boolean(issue.assignee)
     case 'put_off': return true
     case 'close': return issue.status !== 'closed'
@@ -35,6 +37,7 @@ export function withChange(issue: IssueInfo, change: IssueChange): IssueInfo {
     case 'assignee': return { ...issue, assignee: change.assignee }
     case 'add_label': return { ...issue, labels: [...issue.labels, change.label] }
     case 'remove_label': return { ...issue, labels: issue.labels.filter(label => label !== change.label) }
+    case 'plan': return { ...issue, labels: [...issue.labels.filter(label => !isPlanLabel(label)), ...(change.plan === null ? [] : [planLabel(change.plan)])] }
     case 'release': return { ...issue, status: 'open', assignee: null }
     case 'put_off': return { ...issue, status: 'deferred' }
     case 'close': return { ...issue, status: 'closed' }
@@ -51,6 +54,7 @@ export function describeChange(change: IssueChange): string {
     case 'assignee': return change.assignee === null ? 'Remove the assignee' : `Assign to ${change.assignee}`
     case 'add_label': return `Add label ${change.label}`
     case 'remove_label': return `Remove label ${change.label}`
+    case 'plan': return change.plan === null ? 'Take it out of its plan' : `Move to the plan ${planTitle(change.plan)}`
     case 'release': return 'Open it for others'
     case 'put_off': return `Put off until ${formatUntil(change.until)}`
     case 'close': return change.force ? 'Close anyway' : 'Close'
@@ -65,6 +69,7 @@ export function changedText(change: IssueChange, what: string): string {
     case 'assignee': return change.assignee === null ? `${what}: no longer assigned` : `${what}: assigned to ${change.assignee}`
     case 'add_label': return `${what}: label ${change.label} added`
     case 'remove_label': return `${what}: label ${change.label} removed`
+    case 'plan': return change.plan === null ? `${what}: no longer part of a plan` : `${what}: now part of the plan ${planTitle(change.plan)}`
     case 'release': return `${what}: open for others again`
     case 'put_off': return `${what}: put off until ${formatUntil(change.until)}`
     case 'close': return `${what}: closed`

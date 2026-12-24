@@ -100,6 +100,10 @@ fn changes() -> Vec<IssueChange> {
             label: text("--force, \"x\" `touch pwned`"),
         },
         IssueChange::RemoveLabel { label: text("a,b") },
+        IssueChange::Plan {
+            plan: Some(text("wind-warnings")),
+        },
+        IssueChange::Plan { plan: None },
         IssueChange::Release,
         IssueChange::PutOff {
             until: text("2098-02-03"),
@@ -132,7 +136,7 @@ async fn every_change_and_its_undo(mode: Mode) {
                 &NewIssue {
                     description: Some(text("--force\n$(touch pwned)")),
                     assignee: Some(text("tester")),
-                    labels: vec![text("a,b"), text("openspec:x")],
+                    labels: vec![text("a,b"), text("openspec:x"), text("openspec:paused")],
                     parent: Some(parent.clone()),
                     ..new_issue("--title $(touch pwned) `id`")
                 },
@@ -142,7 +146,10 @@ async fn every_change_and_its_undo(mode: Mode) {
             let created = app.show(&id);
             assert_eq!(created["title"], "--title $(touch pwned) `id`");
             assert_eq!(created["description"], "--force\n$(touch pwned)");
-            assert_eq!(created["labels"], json!(["a,b", "openspec:x"]));
+            assert_eq!(
+                created["labels"],
+                json!(["a,b", "openspec:paused", "openspec:x"])
+            );
             assert_eq!(created["parent"], json!(parent));
             if let Some(flag) = prepare {
                 project.bd(&["update", &id, flag]);

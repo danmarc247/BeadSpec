@@ -1,5 +1,6 @@
 import type { Task } from '../../bindings'
 import { cn } from '../../lib/cn'
+import { runNewsSentence } from '../../lib/unseen'
 import { runSummary, type WorkflowRun } from '../../lib/workflowRuns'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -61,7 +62,7 @@ export function RunRow({ run, issues, isOpen, height, isFocused, hasActive, sele
               {changed > 0 && (
                 <NewsMark
                   parts={[`${changed.toLocaleString()} changed`]}
-                  sentence={`${changed.toLocaleString()} ${changed === 1 ? 'issue' : 'issues'} of this run changed since you last looked.`}
+                  sentence={runNewsSentence(changed)}
                   className="flex-shrink-0"
                 />
               )}

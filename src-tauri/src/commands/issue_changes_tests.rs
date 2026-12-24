@@ -79,6 +79,33 @@ fn labels_have_no_guard_because_they_do_not_move_the_revision() {
 }
 
 #[test]
+fn moving_to_another_plan_replaces_the_label_in_one_command() {
+    let plan = |name: Option<&str>| IssueChange::Plan {
+        plan: name.map(str::to_owned),
+    };
+    let planned = issue(json!({"labels": ["dock", "openspec:old", "openspec:paused"]}));
+    let write = plan(Some("new")).write(&planned);
+    assert_eq!(
+        args(&write),
+        "update B-1 --add-label=openspec:new --remove-label=openspec:old"
+    );
+    assert_eq!(
+        body(&write),
+        json!({"patch": {"add_labels": ["openspec:new"], "remove_labels": ["openspec:old"]}})
+    );
+    assert_eq!(
+        args(&plan(None).write(&planned)),
+        "update B-1 --remove-label=openspec:old"
+    );
+    assert!(plan(Some("old")).is_done(&planned));
+    assert!(plan(None).is_done(&issue(json!({"labels": ["openspec:paused"]}))));
+    assert!(!plan(None).is_done(&planned));
+    for name in ["", "two words", "paused"] {
+        assert!(plan(Some(name)).check(now()).is_err(), "{name:?}");
+    }
+}
+
+#[test]
 fn an_old_bd_gets_no_guard_it_does_not_know() {
     let old = issue(json!({"revision": null}));
     assert_eq!(

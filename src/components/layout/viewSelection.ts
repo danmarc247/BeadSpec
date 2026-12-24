@@ -23,6 +23,7 @@ export const ALL_VIEWS: ViewItem[] = [
   { id: 'all', label: 'All', description: 'All tasks across the project' },
   { id: 'focus', label: 'Focus', description: 'Tasks assigned to you' },
   { id: 'ready', label: 'Ready', description: 'Tasks with no blockers' },
+  { id: 'board', label: 'Board', description: 'Issues as cards in columns, by status, assignee, priority or plan' },
   { id: 'progress', label: 'Progress', description: 'How far open plans and items are, and what is active now' },
   { id: 'health', label: 'Health', description: 'Checks, formulas, sessions and reviews' },
   { id: 'activity', label: 'Activity', description: 'What happened, newest first' },
@@ -77,6 +78,7 @@ export function getAvailableViews(ctx: ViewContext): AvailableView[] {
         return [withoutBeads && ctx.openspecEnabled && ctx.hasOpenDocuments ? DOCUMENTS_VIEW : view]
       case 'focus':
       case 'ready':
+      case 'board':
       case 'health':
         // One tab is enough to say that the project has no Beads.
         return [{ ...view, unlisted: withoutBeads }]

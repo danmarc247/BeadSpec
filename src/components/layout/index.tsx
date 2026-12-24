@@ -33,6 +33,7 @@ import { Icon } from '../ui/Icon'
 /** Views that fill the window. Their code is not in the first load. The others show the issue list next to the tabs. */
 const PAGES: Partial<Record<TopLevelView, ComponentType>> = {
   'needs-you': onDemand(async () => (await import('../needs-you/NeedsYouView')).NeedsYouView),
+  board: onDemand(async () => (await import('../board/BoardView')).BoardView),
   progress: onDemand(async () => (await import('../progress/ProgressView')).ProgressView),
   health: onDemand(async () => (await import('../health/HealthPanel')).HealthPanel),
   changes: onDemand(async () => (await import('../openspec/OpenSpecView')).OpenSpecView),
@@ -46,7 +47,7 @@ const PAGES: Partial<Record<TopLevelView, ComponentType>> = {
 const BeadsSetup = onDemand(async () => (await import('../setup/BeadsSetup')).BeadsSetup)
 const ConnectionFailed = onDemand(async () => (await import('../projects/ConnectionFailed')).ConnectionFailed)
 /** Views that need the issues of the project. */
-const ISSUE_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'focus', 'ready', 'health'])
+const ISSUE_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'focus', 'ready', 'board', 'health'])
 
 /** Share of the issue list, in percent. */
 const LIST_WIDTH = { min: 15, max: 60, usual: 30, step: 5 }

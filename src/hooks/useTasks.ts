@@ -5,6 +5,7 @@ import type { ReadyIssue, Task } from '../bindings'
 import { useAppStateValue } from '../contexts/HashStateContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { listState, sharedTaskView } from '../lib/taskView'
+import { useBoard } from '../stores/board'
 import { useChangedOnly } from '../stores/changedOnly'
 import { isGitContextKey, useGitViews } from '../stores/moduleSettings'
 import { useActiveProject, useHasBeads, useProjectStore, useWorkspaceContext } from './useProject'
@@ -76,6 +77,8 @@ export function useTaskView() {
   const only = changedOnly ? kept ?? NONE : null
   const { settings } = useSettings()
   const gitViews = useGitViews()
+  // The columns show the statuses, so the usual status filter would only leave out columns.
+  const everyStatus = useBoard(state => state.by === 'status') && requested === 'board'
   const mode = requested === 'ready' || requested === 'focus' ? requested : 'all'
   const isReady = mode === 'ready'
 
@@ -102,7 +105,8 @@ export function useTaskView() {
     foldRuns,
     changed,
     only,
-  }), [allTasks, readyIssues, isReady, actor, workspace, gitViews, filters, scopeOff, showSystem, foldRuns, changed, only])
+    everyStatus,
+  }), [allTasks, readyIssues, isReady, actor, workspace, gitViews, filters, scopeOff, showSystem, foldRuns, changed, only, everyStatus])
 
   const hasData = all.hasData && (!isReady || ready.hasData)
   const error = all.error ?? (isReady ? ready.error : null)

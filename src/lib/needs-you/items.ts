@@ -2,6 +2,7 @@ import type {
   AttentionItem, ChangeSummary, CityMessage, CityNeeds, FailedStep, NeedsYouItem, ReplyItem, SessionRow,
 } from '../../bindings'
 import { groupRepeated } from '../gas-city/repeated'
+import { planTitle } from '../planLabels'
 import { parseOptions, type AnswerOption } from './options'
 
 /** What a person has to do, in the order it is asked for. */
@@ -140,11 +141,6 @@ export function fromPlans(changes: readonly ChangeSummary[]): NeedItem[] {
 function fromSeconds(time: string | null): string | null {
   const seconds = time === null ? NaN : Number.parseInt(time, 10)
   return Number.isNaN(seconds) ? null : new Date(seconds * 1000).toISOString()
-}
-
-function planTitle(slug: string): string {
-  const words = slug.split(/[-_]/).filter(Boolean).join(' ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 export function fromMentioned(issues: readonly MentionedIssue[]): NeedItem[] {

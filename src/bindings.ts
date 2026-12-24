@@ -1932,6 +1932,8 @@ export type InstallMethod = "homebrew" | "npm" | "bun" | "pnpm" | "yarn" | "wing
 export type IssueChange_Deserialize = { kind: "status"; status: string } | { kind: "priority"; priority: number } | 
 /**  `None` takes the assignee away. */
 { kind: "assignee"; assignee?: string | null } | { kind: "add_label"; label: string } | { kind: "remove_label"; label: string } | 
+/**  Moves the issue to another plan, which is kept as a label. `None` takes it out of its plan. */
+{ kind: "plan"; plan?: string | null } | 
 /**
  *  Gives up work that somebody started: open again, with no name on it. bd keeps an issue
  *  from everybody else for as long as it has a name.
@@ -1945,6 +1947,8 @@ export type IssueChange_Deserialize = { kind: "status"; status: string } | { kin
 export type IssueChange = { kind: "status"; status: string } | { kind: "priority"; priority: number } | 
 /**  `None` takes the assignee away. */
 { kind: "assignee"; assignee: string | null } | { kind: "add_label"; label: string } | { kind: "remove_label"; label: string } | 
+/**  Moves the issue to another plan, which is kept as a label. `None` takes it out of its plan. */
+{ kind: "plan"; plan: string | null } | 
 /**
  *  Gives up work that somebody started: open again, with no name on it. bd keeps an issue
  *  from everybody else for as long as it has a name.

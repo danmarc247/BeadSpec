@@ -8,6 +8,7 @@ The navigation bar at the top of the window lists the views. Which ones appear d
 | **All** | All issues of the project | With Beads |
 | **Focus** | Issues assigned to you | With Beads |
 | **Ready** | Issues without open blockers | With Beads |
+| **Board** | Issues as cards in columns | With Beads. Hidden at first for project managers |
 | **Progress** | How far open plans and items are | With Beads or OpenSpec |
 | **Health** | Checks, worker findings, formulas, sessions and reviews | With Beads |
 | **Activity** | Recent events in the project | Always |
@@ -30,6 +31,21 @@ Shows the issues assigned to you. The name is set in **Settings → Your view �
 ## Ready
 
 Shows the issues that can be started because no open issue blocks them. A note at an issue says what unblocked it and how many issues it unblocks.
+
+## Board
+
+Shows the issues as cards in columns. **Columns** chooses what the columns stand for: status, assignee, priority or plan. The choice and the folded columns are kept. Search, filters, menus and keys are the same as in the [Task List](./task-list.md), and an open issue is shown next to the board.
+
+To move an issue, drag its card to another column, press `Shift` with `←` or `→`, or use the menu of the card. If several cards are selected, they move together after a preview. Every move can be undone.
+
+- **Closed** closes the issue. If something is in the way, such as an open blocker, a dialog names it, as in the list.
+- **Deferred** asks until when.
+- **Hooked** and **Pinned** are set by Beads and its agents, so cards cannot be moved there.
+- By plan, a move replaces the label `openspec:<plan>` of the issue. The label `openspec:paused` stays.
+
+With columns by status, the board shows closed issues too, unless a status filter is set. With other columns it uses the same status filter as the list.
+
+The tab is hidden at first in the view for project managers: agents move the cards every few minutes, and **Progress** answers most questions sooner. **Settings → Your view** shows it, and the command palette always opens it.
 
 ## Progress
 

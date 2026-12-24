@@ -1,6 +1,7 @@
 import type { IssueChange } from '../../bindings'
 import { dayAfter, putOffChoices, willChange, type IssueInfo } from '../issueChanges'
 import { formatDay, formatUntil } from '../format/date'
+import { isPlanLabel, planLabel, planOf, planTitle } from '../planLabels'
 import { PRIORITIES, priorityLabel } from '../priority'
 import { isGitContextLabel } from '../../stores/moduleSettings'
 import { CORE_STATUSES, statusLabel } from '../status'
@@ -88,6 +89,26 @@ const removeLabel: ChoiceAction = {
     .map(label => option(context, `label:${label}`, label, { kind: 'remove_label', label })),
 }
 
+const PLAN = /^[\p{L}\p{N}][\p{L}\p{N}._-]*$/u
+
+const plan: ChoiceAction = {
+  id: 'issue.plan', group: 'issue', label: 'Move to a plan', icon: 'FileText', module: 'openspec', level: 'A', undo: 'real',
+  keywords: 'openspec change label group',
+  applies: some,
+  options: context => [
+    ...(context.issues.some(planOf) ? [option(context, 'none', 'No plan', { kind: 'plan', plan: null })] : []),
+    ...context.known().labels.filter(isPlanLabel).map(label => planOf({ labels: [label] })!)
+      .map(slug => option(context, `plan:${slug}`, planTitle(slug), { kind: 'plan', plan: slug })),
+  ],
+  typed: {
+    placeholder: 'Name of the plan, as add-sign-in',
+    parse: (text, context) => {
+      const slug = text.trim()
+      return PLAN.test(slug) && isPlanLabel(planLabel(slug)) ? option(context, `plan:${slug}`, `Move to ${planTitle(slug)}`, { kind: 'plan', plan: slug }) : 'Enter the name of a plan, without spaces'
+    },
+  },
+}
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 const putOff: ChoiceAction = {
@@ -148,6 +169,7 @@ export const ISSUE_ACTIONS: readonly Action[] = [
   claim,
   addLabel,
   removeLabel,
+  plan,
   putOff,
   close,
   flag,

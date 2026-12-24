@@ -126,14 +126,24 @@ describe('useModuleSettingsStore', () => {
 
   })
 
-  it('shows every tab after an update from a version without tab switches, and keeps what was chosen there', () => {
+  it('hides the board from managers once, and leaves it on after they switched it on', () => {
+    const storage = memoryStorage({ [MODULE_SETTINGS_STORAGE_KEY]: JSON.stringify({ preset: 'pm', enableGitCodeViews: false, hidden: [] }) })
+    const store = createModuleSettingsStore(storage)
+    expect(store.getState()).toMatchObject({ preset: 'pm', hidden: ['view.board'] })
+    store.getState().setTabHidden('view.board', false)
+    expect(createModuleSettingsStore(storage).getState()).toMatchObject({ preset: 'custom', role: 'manager', hidden: [] })
+    store.getState().applyPreset('developer')
+    expect(store.getState()).toMatchObject({ preset: 'developer', hidden: [] })
+  })
+
+  it('shows the other tabs after an update from a version without tab switches, and keeps what was chosen there', () => {
     const storage = memoryStorage({
       [MODULE_SETTINGS_STORAGE_KEY]: JSON.stringify({ enableOpenSpec: true, enableGasCity: false, enableGitCodeViews: false, preset: 'custom', role: 'manager' }),
     })
     const store = createModuleSettingsStore(storage)
-    expect(store.getState()).toMatchObject({ enableGasCity: false, enableGitCodeViews: false, preset: 'custom', role: 'manager', hidden: [] })
+    expect(store.getState()).toMatchObject({ enableGasCity: false, enableGitCodeViews: false, preset: 'custom', role: 'manager', hidden: ['view.board'] })
     store.getState().setTabHidden('view.focus', true)
-    expect(createModuleSettingsStore(storage).getState()).toMatchObject({ enableGasCity: false, role: 'manager', hidden: ['view.focus'] })
+    expect(createModuleSettingsStore(storage).getState()).toMatchObject({ enableGasCity: false, role: 'manager', hidden: ['view.board', 'view.focus'] })
   })
 
   it('counts a hidden tab as a change of the usual view, until it is shown again', () => {
@@ -141,9 +151,9 @@ describe('useModuleSettingsStore', () => {
     store.getState().applyPreset('pm')
     store.getState().setTabHidden('view.ready', true)
     store.getState().setTabHidden('view.ready', true)
-    expect(store.getState()).toMatchObject({ preset: 'custom', role: 'manager', hidden: ['view.ready'] })
+    expect(store.getState()).toMatchObject({ preset: 'custom', role: 'manager', hidden: ['view.board', 'view.ready'] })
     store.getState().setTabHidden('view.ready', false)
-    expect(store.getState()).toMatchObject({ preset: 'pm', role: 'manager', hidden: [] })
+    expect(store.getState()).toMatchObject({ preset: 'pm', role: 'manager', hidden: ['view.board'] })
     store.getState().setEnableGasCity(false)
     store.getState().setEnableGasCity(true)
     expect(store.getState().preset).toBe('pm')

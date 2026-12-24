@@ -1,7 +1,9 @@
 // Keyboard shortcuts for tabs and panes. Mounted once by the app layout.
 import { useQueryClient } from '@tanstack/react-query'
 import { useFeatureFlag } from '../contexts/SettingsContext'
+import { useAppStateValue } from '../contexts/HashStateContext'
 import { useShortcut } from '../components/shortcuts/useShortcut'
+import { useBoard } from '../stores/board'
 import { activeTabId, areTabsAlone, useWorkspaceStore } from '../stores/workspace'
 import { findLeaf, isOpenSpecTab } from '../utils/paneTree'
 import { useNavigationHistory } from './useNavigationHistory'
@@ -32,7 +34,10 @@ export function useWorkspaceShortcuts() {
   const tabsAlone = useWorkspaceStore(areTabsAlone)
   const hasBeads = useHasBeads()
   // A narrow window can hide the tabs behind the list. Nobody should close or split what they do not see.
-  const seesTabs = !useWorkspaceStore(s => s.isNarrow) || tabsAlone || !hasBeads
+  const isNarrow = useWorkspaceStore(s => s.isNarrow)
+  const isBoard = useAppStateValue(s => s.view === 'board')
+  const panelOpen = useBoard(s => s.panelOpen)
+  const seesTabs = (!isNarrow || tabsAlone || !hasBeads) && (!isBoard || panelOpen)
 
   useShortcut('goBack', () => {
     const { trail } = useNavigationHistory.getState()
@@ -47,7 +52,10 @@ export function useWorkspaceShortcuts() {
     const tab = leaf?.tabs.find(t => t.id === leaf.activeTabId)
     if (leaf && tab) useWorkspaceStore.getState().closeTab(leaf.id, tab.id)
   }, seesTabs)
-  useShortcut('reopenTab', () => useWorkspaceStore.getState().reopenLast())
+  useShortcut('reopenTab', () => {
+    useWorkspaceStore.getState().reopenLast()
+    if (isBoard) useBoard.getState().setPanelOpen(true)
+  })
   useShortcut('splitRight', () => {
     const { activePaneId, splitPane } = useWorkspaceStore.getState()
     splitPane(activePaneId, 'horizontal')
