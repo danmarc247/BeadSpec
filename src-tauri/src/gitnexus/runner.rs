@@ -3,18 +3,16 @@
 //! Output goes to temporary files instead of pipes: the CLI writes its JSON
 //! with a single `writeSync`, which a pipe cuts at 65,536 bytes with exit 0.
 use super::error::{GitnexusError, GitnexusErrorKind};
-use crate::process::HideConsole;
+use crate::process::ProcessTree;
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
-use tokio::process::{Child, Command};
+use tokio::process::Command;
 
 const MAX_OUTPUT_BYTES: u64 = 64 * 1024 * 1024;
-/// How long a timed-out process may take to close its database.
-const STOP_GRACE: Duration = Duration::from_secs(3);
 
 pub(super) struct Output {
     pub stdout: Vec<u8>,
@@ -151,15 +149,11 @@ pub(super) async fn run(
     if let Some(path) = path_with_binary_dir(binary, std::env::var_os("PATH")) {
         command.env("PATH", path);
     }
-    #[cfg(unix)]
-    command.process_group(0);
-    command.hide_console();
-
-    let mut child = command.spawn().map_err(|error| match error.kind() {
-        std::io::ErrorKind::NotFound => GitnexusError::not_installed(),
-        _ => io_error(error),
-    })?;
-    let mut tree = ProcessTree::of(&child);
+    let (mut child, mut tree) =
+        ProcessTree::spawn(&mut command).map_err(|error| match error.kind() {
+            std::io::ErrorKind::NotFound => GitnexusError::not_installed(),
+            _ => io_error(error),
+        })?;
     let status = match tokio::time::timeout(limit, child.wait()).await {
         Ok(status) => status.map_err(io_error)?,
         Err(_) => {
@@ -215,66 +209,6 @@ fn describe_duration(limit: Duration) -> String {
         secs if secs >= 120 => format!("{} minutes", secs / 60),
         secs => format!("{secs} seconds"),
     }
-}
-
-/// The CLI and the workers it starts. Killing only the CLI leaves the workers
-/// running, so the whole tree is ended on timeout or when the call is dropped.
-pub(crate) struct ProcessTree {
-    pid: Option<u32>,
-}
-
-impl ProcessTree {
-    pub(crate) fn of(child: &Child) -> Self {
-        Self { pid: child.id() }
-    }
-
-    pub(crate) fn finished(&mut self) {
-        self.pid = None;
-    }
-
-    pub(crate) async fn stop(&mut self, child: &mut Child) {
-        let Some(pid) = self.pid.take() else { return };
-        #[cfg(unix)]
-        signal_group(pid, libc::SIGTERM);
-        #[cfg(windows)]
-        kill_tree(pid);
-        let _ = tokio::time::timeout(STOP_GRACE, child.wait()).await;
-        // Workers may outlive the CLI, so finish the group either way.
-        #[cfg(unix)]
-        signal_group(pid, libc::SIGKILL);
-        let _ = child.start_kill();
-        let _ = tokio::time::timeout(STOP_GRACE, child.wait()).await;
-    }
-}
-
-impl Drop for ProcessTree {
-    fn drop(&mut self) {
-        let Some(pid) = self.pid else { return };
-        #[cfg(unix)]
-        signal_group(pid, libc::SIGKILL);
-        #[cfg(windows)]
-        kill_tree(pid);
-    }
-}
-
-#[cfg(unix)]
-fn signal_group(pid: u32, signal: i32) {
-    if let Ok(group) = i32::try_from(pid) {
-        // SAFETY: kill has no memory effects. The child was started as the
-        // leader of its own group, so the group id is its process id.
-        unsafe { libc::kill(-group, signal) };
-    }
-}
-
-#[cfg(windows)]
-fn kill_tree(pid: u32) {
-    let _ = std::process::Command::new("taskkill")
-        .args(["/PID", &pid.to_string(), "/T", "/F"])
-        .hide_console()
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
 }
 
 #[cfg(test)]

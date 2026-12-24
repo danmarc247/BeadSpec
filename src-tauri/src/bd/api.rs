@@ -1,6 +1,8 @@
 //! Workspace-owned Beads transport. Never retries a dispatched mutation.
 #[path = "api/graph.rs"]
 mod graph;
+#[path = "api/input.rs"]
+mod input;
 #[path = "api/journal.rs"]
 mod journal;
 #[path = "api/policy.rs"]
@@ -26,11 +28,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 use store::{effect_of, Effect, SnapshotStore};
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, RwLock};
 
-use crate::process::{tethered_script, HideConsole};
+use crate::process::tethered_script;
 
 /// Long enough for every command that reads, or that changes a few issues.
 const SHORT: Duration = Duration::from_secs(30);
@@ -193,34 +195,21 @@ async fn native(
         // Beads 1.4 refuses to open an HTTP client with its local journal enabled.
         command.env("BD_EVENTS_JOURNAL", "false");
     }
-    let mut child = command
+    command
         .current_dir(project)
         .args(["-C", project])
         .args(args)
-        .env("BD_NON_INTERACTIVE", "1")
-        .stdin(if input.is_some() {
-            Stdio::piped()
-        } else {
-            Stdio::null()
-        })
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .hide_console()
-        .spawn()
-        .map_err(|e| format!("Cannot start bd: {e}"))?;
-    let stdin = child.stdin.take();
-    let send = async move {
-        // bd may stop reading early. What it says about that is in its own output.
-        if let (Some(mut stdin), Some(input)) = (stdin, input) {
-            let _ = stdin.write_all(input.as_bytes()).await;
-        }
-    };
-    let run = async { tokio::join!(send, child.wait_with_output()).1 };
-    let output = tokio::time::timeout(timeout, run)
-        .await
-        .map_err(|_| "bd command timed out; its outcome may be uncertain".to_string())?
-        .map_err(|e| e.to_string())?;
+        .env("BD_NON_INTERACTIVE", "1");
+    // Native bd returns entire issue collections, so retain its full output.
+    let output =
+        super::runner::run_piped(&mut command, timeout, usize::MAX, input.map(str::as_bytes))
+            .await
+            .map_err(|error| match error {
+                super::runner::SpawnError::Timeout { .. } => {
+                    "bd command timed out; its outcome may be uncertain".to_owned()
+                }
+                super::runner::SpawnError::Io(error) => format!("Cannot start bd: {error}"),
+            })?;
     if !output.status.success() {
         return Err(format!(
             "bd command failed: {}\n{}",
@@ -568,8 +557,7 @@ impl BeadsDataSource {
     ) -> Result<String, String> {
         let _turn = self.turn(args).await?;
         let own = self.inner.store.own_writes.begin(args);
-        let mut actor_args = vec!["--actor", self.actor()];
-        actor_args.extend_from_slice(args);
+        let (actor_args, input) = input::prepare(&self.inner.target, self.actor(), args, input)?;
         let output = run_bd(
             &self.inner.target,
             &self.inner.binary,
@@ -1601,7 +1589,7 @@ esac
     #[cfg(unix)]
     #[tokio::test]
     async fn base_serializes_proxy_cleanup_before_restarting_server() {
-        use tokio::io::AsyncReadExt;
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
         let dir = tempfile::tempdir().unwrap();
         let beads_dir = dir.path().join(".beads");

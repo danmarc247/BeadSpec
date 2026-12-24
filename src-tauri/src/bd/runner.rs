@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::process::Stdio;
 use tokio::process::Command;
 
-use crate::process::HideConsole;
+use crate::process::{HideConsole, ProcessTree};
 
 pub(crate) fn apply_no_window(command: &mut Command) {
     command.hide_console();
@@ -133,8 +133,8 @@ pub(crate) fn lacks_node(stderr: &str) -> bool {
 /// # Behaviour
 /// - The child is created with `kill_on_drop(true)` so it is always reaped even
 ///   if the future is cancelled.
-/// - If `timeout` elapses before the child exits, `child.kill()` is called
-///   explicitly followed by a 2-second inner wait.  `SpawnError::Timeout` is
+/// - If `timeout` elapses before the child exits, its entire group is killed
+///   followed by a 2-second inner wait. `SpawnError::Timeout` is
 ///   then returned.
 /// - Combined output is capped at `MAX_OUTPUT_BYTES`.  When the cap is exceeded
 ///   the data is truncated and `ManagedOutput::truncated` is set to `true`.
@@ -168,115 +168,121 @@ pub(crate) async fn spawn_managed_full(
     limit: usize,
     stdin_data: Option<&[u8]>,
 ) -> Result<ManagedOutput, SpawnError> {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-
     let mut builder = Command::new(cmd);
-    apply_no_window(&mut builder);
     builder
         .args(args)
         .current_dir(cwd)
-        .stdin(if stdin_data.is_some() {
+        .envs(env.iter().copied());
+    let output = run_piped(&mut builder, timeout, limit, stdin_data).await?;
+    let mut stdout = output.stdout;
+    let mut stderr = output.stderr;
+    let truncated = stdout.len() + stderr.len() > limit;
+    if truncated {
+        eprintln!("warn: spawn_managed: output truncated for command {cmd}");
+        stdout.truncate(limit);
+        stderr.truncate(limit - stdout.len());
+    }
+    Ok(ManagedOutput {
+        stdout,
+        stderr,
+        exit_code: output.status.code(),
+        truncated,
+    })
+}
+
+/// The deadline belongs to the command. A helper may inherit an output pipe
+/// and keep it open long after the command has returned its exit status.
+pub(super) async fn run_piped(
+    command: &mut Command,
+    timeout: std::time::Duration,
+    limit: usize,
+    input: Option<&[u8]>,
+) -> Result<std::process::Output, SpawnError> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    async fn collect(
+        mut pipe: impl tokio::io::AsyncRead + Unpin,
+        bytes: &mut Vec<u8>,
+        limit: usize,
+    ) -> std::io::Result<()> {
+        // Keep one extra byte to detect truncation, then drain without allocating.
+        (&mut pipe)
+            .take(limit.saturating_add(1) as u64)
+            .read_to_end(bytes)
+            .await?;
+        tokio::io::copy(&mut pipe, &mut tokio::io::sink()).await?;
+        Ok(())
+    }
+
+    command
+        .stdin(if input.is_some() {
             Stdio::piped()
         } else {
             Stdio::null()
         })
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .hide_console();
-    for (k, v) in env {
-        builder.env(k, v);
-    }
-    let mut child = builder.spawn()?;
-
-    let timeout_ms = timeout.as_millis() as u64;
-
-    // Extract pipes before waiting so we retain a handle to the child for killing.
-    let mut stdin_pipe = child.stdin.take();
-    let mut stdout_pipe = child.stdout.take().expect("stdout is piped");
-    let mut stderr_pipe = child.stderr.take().expect("stderr is piped");
-
-    // Read stdout and stderr concurrently while writing stdin (if any) and waiting.
-    async fn collect(
-        mut pipe: impl tokio::io::AsyncRead + Unpin,
-        limit: usize,
-    ) -> std::io::Result<Vec<u8>> {
-        let mut result = Vec::new();
-        (&mut pipe)
-            .take(limit as u64 + 1)
-            .read_to_end(&mut result)
-            .await?;
-        tokio::io::copy(&mut pipe, &mut tokio::io::sink()).await?;
-        Ok(result)
-    }
-    let write_stdin = async move {
-        if let (Some(mut pipe), Some(bytes)) = (stdin_pipe.take(), stdin_data) {
-            // Ignore BrokenPipe: the child may exit early before reading all of stdin.
-            let _ = pipe.write_all(bytes).await;
-            let _ = pipe.shutdown().await;
-            drop(pipe);
-        }
-    };
-    let collect_output = async {
-        let ((), stdout, stderr) = tokio::join!(
-            write_stdin,
-            collect(&mut stdout_pipe, limit),
-            collect(&mut stderr_pipe, limit),
-        );
-        Ok::<(Vec<u8>, Vec<u8>), std::io::Error>((stdout?, stderr?))
-    };
-
-    // Race the output collection + wait against the timeout.
-    let wait_and_collect = async {
-        let (out_result, status) = tokio::join!(collect_output, child.wait());
-        let status = status?;
-        let (stdout, stderr) = out_result?;
-        Ok::<(Vec<u8>, Vec<u8>, std::process::ExitStatus), std::io::Error>((stdout, stderr, status))
-    };
-
-    match tokio::time::timeout(timeout, wait_and_collect).await {
-        Ok(Ok((mut stdout, mut stderr, status))) => {
-            let total = stdout.len() + stderr.len();
-            let truncated = total > limit;
-            if truncated {
-                eprintln!("warn: spawn_managed: output truncated for command {cmd}");
-                // Trim stdout first, then stderr to fill remaining budget.
-                if stdout.len() > limit {
-                    stdout.truncate(limit);
-                    stderr.clear();
-                } else {
-                    let stderr_cap = limit - stdout.len();
-                    stderr.truncate(stderr_cap);
+        .stderr(Stdio::piped());
+    let (mut child, mut tree) = ProcessTree::spawn(command)?;
+    let stdin = child.stdin.take();
+    let out = child.stdout.take().expect("stdout is piped");
+    let err = child.stderr.take().expect("stderr is piped");
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let status = {
+        let send = async move {
+            if let (Some(mut pipe), Some(bytes)) = (stdin, input) {
+                // A command may exit early and explain why on stderr.
+                let _ = pipe.write_all(bytes).await;
+            }
+        };
+        let pipes = async {
+            let ((), out, err) = tokio::join!(
+                send,
+                collect(out, &mut stdout, limit),
+                collect(err, &mut stderr, limit)
+            );
+            out.and(err)
+        };
+        tokio::pin!(pipes);
+        let wait = tokio::time::timeout(timeout, child.wait());
+        tokio::pin!(wait);
+        let (status, drained) = tokio::select! {
+            result = &mut wait => (result, false),
+            read = &mut pipes => {
+                read?;
+                (wait.await, true)
+            }
+        };
+        if matches!(status, Ok(Ok(_))) {
+            tree.finished();
+            // Preserve what we already read even if a descendant never closes the pipe.
+            if !drained {
+                if let Ok(read) =
+                    tokio::time::timeout(std::time::Duration::from_millis(250), pipes).await
+                {
+                    read?;
                 }
             }
-            Ok(ManagedOutput {
-                stdout,
-                stderr,
-                exit_code: status.code(),
-                truncated,
-            })
         }
-        Ok(Err(io_err)) => Err(SpawnError::Io(io_err)),
-        Err(_elapsed) => {
-            let _ = child.kill().await;
-            // Drain whatever the process wrote to stderr before being killed.
-            let mut stderr_bytes = Vec::new();
-            let _ = tokio::time::timeout(
-                std::time::Duration::from_millis(500),
-                (&mut stderr_pipe)
-                    .take(limit as u64)
-                    .read_to_end(&mut stderr_bytes),
-            )
-            .await;
-            let _ = tokio::time::timeout(std::time::Duration::from_secs(2), child.wait()).await;
-            let stderr = String::from_utf8_lossy(&stderr_bytes).trim().to_string();
-            if !stderr.is_empty() {
-                eprintln!("warn: spawn_managed timeout for {cmd}: {stderr}");
-            }
+        status
+    };
+    match status {
+        Ok(status) => Ok(std::process::Output {
+            status: status?,
+            stdout,
+            stderr,
+        }),
+        Err(_) => {
+            tree.kill(&mut child).await;
+            stderr.truncate(limit);
             Err(SpawnError::Timeout {
-                cmd: cmd.to_string(),
-                timeout_ms,
-                stderr,
+                cmd: command
+                    .as_std()
+                    .get_program()
+                    .to_string_lossy()
+                    .into_owned(),
+                timeout_ms: timeout.as_millis() as u64,
+                stderr: String::from_utf8_lossy(&stderr).trim().to_owned(),
             })
         }
     }
@@ -360,37 +366,93 @@ mod tests {
         }
     }
 
-    // Windows process-group killing is unreliable: child.kill() on cmd.exe does
-    // not guarantee the subprocess tree (e.g. ping.exe) exits, so child.wait()
-    // can block indefinitely. Skip this test on Windows.
-    #[cfg(not(target_os = "windows"))]
+    const FIXTURE: [&str; 3] = ["--exact", "bd::runner::tests::pipe_fixture", "--nocapture"];
+
+    // Use this test binary for both generations so Windows and Unix exercise
+    // the same real inherited pipes and delayed writes without a shell.
+    #[test]
+    #[allow(
+        clippy::zombie_processes,
+        reason = "The fixture must exit before its helper to reproduce inherited pipes"
+    )]
+    fn pipe_fixture() {
+        let Ok(mode) = std::env::var("BEADSPEC_PIPE_FIXTURE") else {
+            return;
+        };
+        if mode == "worker" {
+            std::fs::write("ready", "started").unwrap();
+            for _ in 0..200 {
+                if std::path::Path::new("release").exists() {
+                    let _ = std::fs::write("changed", "still running");
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            return;
+        }
+        let mut worker = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(FIXTURE)
+            .env("BEADSPEC_PIPE_FIXTURE", "worker")
+            .hide_console()
+            .spawn()
+            .unwrap();
+        println!("command output");
+        if mode == "wait" {
+            worker.wait().unwrap();
+        } else {
+            // The helper deliberately outlives the command, keeping its pipes.
+            std::process::exit(7);
+        }
+    }
+
     #[tokio::test]
     async fn spawn_managed_times_out_and_kills_child() {
+        let dir = tempfile::tempdir().unwrap();
         let start = std::time::Instant::now();
-        let tmp = std::env::temp_dir();
-
         let result = spawn_managed(
-            "sh",
-            &["-c", "sleep 100"],
-            &tmp,
-            Duration::from_millis(100),
-            &[],
+            std::env::current_exe().unwrap().to_str().unwrap(),
+            &FIXTURE,
+            dir.path(),
+            Duration::from_secs(3),
+            &[("BEADSPEC_PIPE_FIXTURE", "wait")],
         )
         .await;
+        assert!(matches!(result, Err(SpawnError::Timeout { .. })));
+        assert!(
+            start.elapsed() < Duration::from_secs(8),
+            "waited for the worker"
+        );
+        assert!(dir.path().join("ready").exists(), "worker never started");
+        std::fs::write(dir.path().join("release"), "").unwrap();
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        assert!(
+            !dir.path().join("changed").exists(),
+            "worker survived the timeout"
+        );
+    }
 
-        let elapsed = start.elapsed();
-        assert!(
-            matches!(result, Err(SpawnError::Timeout { .. })),
-            "expected SpawnError::Timeout, got: {:?}",
-            result.err()
-        );
-        // Should complete well within 200ms of the 100ms timeout (plus 2s kill wait,
-        // but kill should be near-instant for sleep).  We allow up to 3 seconds total
-        // to avoid flakiness on slow CI, while still catching obvious hangs.
-        assert!(
-            elapsed < Duration::from_secs(3),
-            "timed out but took too long to return ({elapsed:?})"
-        );
+    #[tokio::test]
+    async fn inherited_pipes_do_not_hide_the_real_exit_status() {
+        let dir = tempfile::tempdir().unwrap();
+        let output = spawn_managed(
+            std::env::current_exe().unwrap().to_str().unwrap(),
+            &FIXTURE,
+            dir.path(),
+            Duration::from_secs(5),
+            &[("BEADSPEC_PIPE_FIXTURE", "exit")],
+        )
+        .await
+        .unwrap();
+        assert_eq!(output.exit_code, Some(7));
+        assert!(String::from_utf8_lossy(&output.stdout).contains("command output"));
+        std::fs::write(dir.path().join("release"), "").unwrap();
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while !dir.path().join("changed").exists() {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        })
+        .await
+        .expect("a normal exit must leave background services running");
     }
 
     #[tokio::test]

@@ -27,6 +27,7 @@ export function RunResult({ run, open }: { run: CliRun; open: boolean }) {
         {run.state === 'running' && (
           <Button size="sm" loading={stopping} onClick={() => { setStopping(true); void commands.cancelCliCommand(run.token) }}>Stop</Button>
         )}
+        {run.outcome?.end === 'timed_out' && <p role="alert">The result is unknown. Check what changed before trying again.</p>}
         {run.error && <p role="alert">{run.error}</p>}
         {run.outcome?.truncated && <p className="text-xs text-(--color-fg-muted)">Only the end of the output is shown.</p>}
         {output && (

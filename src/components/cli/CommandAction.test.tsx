@@ -78,6 +78,18 @@ describe('one command in its place', () => {
     expect(dialog()!.textContent).not.toContain('Remove…')
   })
 
+  it('warns before retrying a timed-out write and refreshes the view', async () => {
+    setup({ run_cli_command: () => ({ end: 'timed_out', exit_code: null, output: '', truncated: false }) })
+    const { client } = await renderApp(<CommandAction program="gc" command="rig remove" place={place} preset={{ args: { name: 'app' } }}>Remove</CommandAction>)
+    client.setQueryData(['rigs', '/city'], ['app'])
+    await click(button('Remove'))
+    await settle()
+    await click(button('Run command'))
+    await settle()
+    expect(dialog()!.textContent).toContain('The result is unknown')
+    expect(client.getQueryState(['rigs', '/city'])?.isInvalidated).toBe(true)
+  })
+
   it('says why a command failed, and lets the reader go back', async () => {
     let done = 0
     setup({ run_cli_command: () => ({ end: 'finished', exit_code: 3, output: 'rig is busy', truncated: false }) })

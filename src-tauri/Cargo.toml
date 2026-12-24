@@ -78,7 +78,7 @@ base64 = "0.23"
 # The follow channel: a named pipe with a random name that only its owner can open.
 # Job objects end `bd serve` together with the program that started it.
 uuid = { version = "1", features = ["v4"] }
-windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_JobObjects", "Win32_System_Threading"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [target.'cfg(unix)'.dependencies]
 # Ends a timed-out tool together with the workers it started

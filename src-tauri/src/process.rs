@@ -1,5 +1,8 @@
 //! How BeadSpec+ starts command-line tools.
 
+mod tree;
+pub(crate) use tree::ProcessTree;
+
 /// `CREATE_NO_WINDOW`
 #[cfg(windows)]
 const NO_WINDOW: u32 = 0x0800_0000;
@@ -68,17 +71,26 @@ pub(crate) fn time_limited(args: &[&str], limit: std::time::Duration) -> Vec<Str
 /// own `bd` and other windows share.
 #[cfg(windows)]
 pub(crate) struct Leash {
-    _job: std::os::windows::io::OwnedHandle,
+    job: std::os::windows::io::OwnedHandle,
 }
 
 #[cfg(windows)]
 impl Leash {
     pub(crate) fn on(child: &tokio::process::Child) -> std::io::Result<Self> {
+        use windows_sys::Win32::System::JobObjects::{
+            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK,
+        };
+        Self::attach(
+            child,
+            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK,
+        )
+    }
+
+    fn attach(child: &tokio::process::Child, flags: u32) -> std::io::Result<Self> {
         use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
         use windows_sys::Win32::System::JobObjects::{
             AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
             SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK,
         };
         let checked = |done: i32| match done {
             0 => Err(std::io::Error::last_os_error()),
@@ -95,8 +107,7 @@ impl Leash {
         // SAFETY: the handle is valid and has no other owner.
         let job = unsafe { OwnedHandle::from_raw_handle(job) };
         let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
-        limits.BasicLimitInformation.LimitFlags =
-            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK;
+        limits.BasicLimitInformation.LimitFlags = flags;
         // SAFETY: the handles are open, and `limits` has the type and size given.
         unsafe {
             checked(SetInformationJobObject(
@@ -107,7 +118,7 @@ impl Leash {
             ))?;
             checked(AssignProcessToJobObject(job.as_raw_handle(), process))?;
         }
-        Ok(Self { _job: job })
+        Ok(Self { job })
     }
 }
 

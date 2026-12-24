@@ -516,18 +516,19 @@ pub(crate) fn wsl_shell_script(
     Ok(script)
 }
 
-/// Let the command of a [`wsl_shell_script`] read `input`. It becomes part of the script, whose
-/// own input is the only way into the distribution. A missing line break at the end is added.
+/// Feed the braced script with the shell's built-in printf. A here-document would add a
+/// newline to a description that had none and reserve a line for its delimiter.
 fn with_input(script: &str, input: &str) -> Result<String, String> {
-    const END: &str = "BEADSPEC_END_OF_INPUT";
     let command = script
         .strip_suffix(" </dev/null\n}\n")
         .ok_or("Invalid WSL command")?;
-    if input.contains('\0') || input.lines().any(|line| line == END) {
+    if input.contains('\0') {
         return Err("This text cannot be sent to a WSL distribution".into());
     }
-    let input = input.strip_suffix('\n').unwrap_or(input);
-    Ok(format!("{command} <<'{END}'\n{input}\n{END}\n}}\n"))
+    Ok(format!(
+        "printf '%s' {} | {command}\n}}\n",
+        quote_posix(input)
+    ))
 }
 
 /// Build a braced POSIX `/bin/sh` script that captures stdout into a temporary
@@ -1181,7 +1182,10 @@ mod tests {
         let folder = temp.path().to_str().unwrap();
         let script = wsl_shell_script(folder, &[], &["cat"], None).unwrap();
         // Longer than the block that a shell reads ahead.
-        let input = format!("{}\n$(touch pwned) `id` \\ 'x'\n", "ä\n".repeat(20_000));
+        let input = format!(
+            "{}\nBEADSPEC_END_OF_INPUT\n$(touch pwned) `id` \\ 'x'",
+            "🌱ü".repeat(100_000)
+        );
         let script = with_input(&script, &input).unwrap();
         let mut child = std::process::Command::new("/bin/sh")
             .stdin(std::process::Stdio::piped())
@@ -1197,7 +1201,7 @@ mod tests {
         assert_eq!(String::from_utf8(output.stdout).unwrap(), input);
         assert!(!temp.path().join("pwned").exists());
         let script = wsl_shell_script(folder, &[], &["cat"], None).unwrap();
-        assert!(with_input(&script, "a\nBEADSPEC_END_OF_INPUT\nid").is_err());
+        assert!(with_input(&script, "a\0b").is_err());
     }
 
     #[cfg(unix)]

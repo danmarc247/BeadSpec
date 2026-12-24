@@ -9,8 +9,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
 use tokio::process::Command;
 use tokio::sync::watch;
 
-use crate::gitnexus::runner::ProcessTree;
-use crate::process::HideConsole;
+use crate::process::ProcessTree;
 use crate::wsl::{quote_posix, wsl_exec_argv};
 
 use super::plan::ExecutablePlan;
@@ -307,8 +306,7 @@ async fn run_until(
         })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .hide_console();
+        .kill_on_drop(true);
     #[cfg(unix)]
     // SAFETY: setsid is async-signal-safe and touches no memory. The new session
     // is also a new process group, which ProcessTree needs, and has no terminal,
@@ -321,10 +319,8 @@ async fn run_until(
             Ok(())
         });
     }
-    let mut child = command
-        .spawn()
+    let (mut child, mut tree) = ProcessTree::spawn_in_own_group(&mut command)
         .map_err(|error| format!("Could not start {}: {error}", launch.program))?;
-    let mut tree = ProcessTree::of(&child);
 
     let output = Arc::new(Mutex::new(Tail::default()));
     let readers = [
