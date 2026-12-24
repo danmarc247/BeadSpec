@@ -4,7 +4,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-12-23
+## [0.4.0] - 2026-12-24
 
 ### Added
 - **Needs you:** a list of questions, decisions, stuck or failed work, Gas City mail, and finished work whose issue is still open. Entries can be answered, handed back or put off there
@@ -60,16 +60,10 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - "Create new task" in the command palette works
 - Commits and branches of an issue no longer include those of issues with a similar ID, such as `app-1.10` for `app-1.1`
 - **Ticked tasks whose issue is still open** are shown in the overview of an OpenSpec change and in the issue, with a link to both and a button that closes the issue. Before, they were not shown. BeadSpec still never removes a tick
-- Pull requests are found when the project's GitHub remote uses a host alias from the SSH configuration
-- Changed files whose names are not UTF-8 can be opened in Code changes. Unreadable bytes are shown as `\xE9`
-- A merged pull request from a fork is no longer linked to an issue because its branch has the same name as the issue's branch
 - Commands in WSL and over SSH end there too when BeadSpec stops waiting for them
 - Formula names that `bd` would read as an option are refused
-- Reading commits never starts a diff program or text converter from the project's git settings
-- **Issue trackers:** the web address of GitHub Enterprise Cloud with data residency (`name.ghe.com`) works. Before, BeadSpec asked an address that does not exist
-- **Issue trackers:** a refused certificate, a proxy that asks for a sign-in and a missing single sign-on approval on GitHub have their own messages. BeadSpec uses the proxy of the Windows or macOS settings, in addition to `HTTPS_PROXY`
 - When a dialog closes, the keyboard focus goes back to where it was
-- After switching projects, no change, tracker entry or memory filter of the last project stays open
+- After switching projects, no change or memory filter of the last project stays open
 - Links to the guide open the pages of this repository
 - A dragged tab shows its title instead of its ID
 - Closing a project no longer ends the database process that another BeadSpec window, its MCP server or your own `bd serve` still uses
@@ -77,7 +71,6 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **MCP server:** a project on another machine or in WSL can no longer lead an agent to the issues of an unrelated folder there. Before, only projects on this computer were checked
 - **MCP server:** of two answers to a question at the same moment, only the first is saved
 - **MCP server:** linked change folders of another project are left out of the list of changes
-- "Add a project" no longer lists each project of a Mac twice when it looks there over SSH
 
 ### Security
 - Tauri 2.13.1 and current Rust libraries fix known vulnerabilities, among them one that let a window of the app read data meant for another window (GHSA-w28w-mhc8-qvjv). The unused updater, which pointed to the original project, is removed
