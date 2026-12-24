@@ -125,7 +125,7 @@ describe('OpenSpec management', () => {
       { projectPath: project, operation: 'preview-export', value: 'fleet.code-workspace' },
     ])
     await click(button('Confirm · Export a VS Code workspace'))
-    expect(calls.at(-1)?.args).toMatchObject({ operation: 'export', value: 'fleet.code-workspace#t' })
+    expect(calls[calls.length - 1]?.args).toMatchObject({ operation: 'export', value: 'fleet.code-workspace#t' })
   })
 
   it('does not apply an update that needs terminal input', async () => {
