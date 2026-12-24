@@ -29,6 +29,7 @@ import { useThemeEffect } from '../../lib/theme'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { Logo } from '../ui/Logo'
 
 /** Views that fill the window. Their code is not in the first load. The others show the issue list next to the tabs. */
 const PAGES: Partial<Record<TopLevelView, ComponentType>> = {
@@ -128,10 +129,8 @@ const TopBar = memo(function TopBar() {
         {/* Brand + project */}
         <div className="flex min-w-0 items-center gap-3 flex-shrink-0">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center flex-shrink-0">
-              <Icon name="Grid2X2" size="sm" className="text-white" />
-            </div>
-            <span className="text-sm font-semibold text-(--color-fg) tracking-tight">BeadSpec</span>
+            <Logo className="size-6" />
+            <span className="text-sm font-semibold text-(--color-fg) tracking-tight">BeadSpec+</span>
           </div>
           <div className="w-px h-5 bg-(--color-surface-hi)" />
           <ProjectSwitcher />

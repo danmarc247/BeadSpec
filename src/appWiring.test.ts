@@ -22,7 +22,8 @@ describe('events', () => {
 
 it('the docs site has the pictures that its configuration names', () => {
   const config = readFileSync('docs-site/.vitepress/config.ts', 'utf8')
-  const pictures = [...config.matchAll(/'(?:\/BeadSpec)?(\/[^']+\.(?:ico|png|svg))'/g)].map(match => match[1])
-  expect(pictures).toHaveLength(2)
+  const base = /base: '(.+)\/'/.exec(config)![1]
+  const pictures = [...config.matchAll(/'(\/[^']+\.(?:ico|png|svg))'/g)].map(match => match[1].replace(base, ''))
+  expect(pictures).toHaveLength(4)
   expect(pictures.filter(path => !existsSync(`docs-site/public${path}`))).toEqual([])
 })

@@ -1,17 +1,19 @@
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
-  title: 'BeadSpec',
+  title: 'BeadSpec+',
   description: 'A native desktop GUI for the Beads issue tracker',
-  base: '/BeadSpec/',
+  base: '/BeadSpecPlus/',
 
   head: [
-    ['link', { rel: 'icon', href: '/BeadSpec/favicon.ico' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/BeadSpecPlus/favicon.svg' }],
+    ['link', { rel: 'icon', sizes: '16x16 32x32 48x48', href: '/BeadSpecPlus/favicon.ico' }],
+    ['link', { rel: 'apple-touch-icon', href: '/BeadSpecPlus/apple-touch-icon.png' }],
   ],
 
   themeConfig: {
     logo: '/logo.png',
-    siteTitle: 'BeadSpec',
+    siteTitle: 'BeadSpec+',
 
     nav: [
       { text: 'Guide', link: '/guide/installation' },

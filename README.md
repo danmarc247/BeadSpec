@@ -1,3 +1,5 @@
+<img src="docs-site/public/logo.png" alt="BS+, the sign of BeadSpec+" width="112" height="112">
+
 # BeadSpec+
 
 BeadSpec+ is a desktop app for [Beads](https://github.com/gastownhall/beads) issues, [OpenSpec](https://github.com/Fission-AI/OpenSpec) changes, [Gas City](https://docs.gascity.com) agents and [GitNexus](https://www.npmjs.com/package/gitnexus) code maps. It runs on macOS, Windows and Linux, and can open projects in WSL and over SSH.
@@ -12,11 +14,11 @@ BeadSpec+ is a desktop app for [Beads](https://github.com/gastownhall/beads) iss
 
 ## Why BeadSpec+
 
-BeadSpec+ is based on [BeadSpec](https://github.com/boardthatpowder/BeadSpec) by Dean Hart. Its name puts together Beads, which stores the issues, and OpenSpec, which stores the plans.
+BeadSpec+ is based on [BeadSpec](https://github.com/boardthatpowder/BeadSpec) by Dean Hart, which has [a website of its own](https://boardthatpowder.github.io/BeadSpec/). Its name puts together Beads, which stores the issues, and OpenSpec, which stores the plans.
 
 The plus stands for what was added in this project: Gas City with its agents, the Progress and Needs you views, the introductions in Learn, links to other issue trackers, an MCP server, projects over SSH, and more use of GitNexus. BeadSpec+ is a separate project with its own releases. The name keeps the origin visible and avoids confusion with the original.
 
-The repository is called `BeadSpecPlus`, because GitHub does not allow a plus sign in names. The app and its installers still show the name BeadSpec. This will change in a later version.
+The repository is called `BeadSpecPlus`, because GitHub does not allow a plus sign in names. The help texts and the installers still use the name BeadSpec. This will change in a later version.
 
 **Thank you, Dean Hart**, for creating BeadSpec and publishing it under an open licence. The issue list, the dependency graph, the OpenSpec browser, Quick Capture and the first GitNexus integration began in the original, and BeadSpec+ is built on that work.
 

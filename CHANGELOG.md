@@ -17,7 +17,8 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Undo for these actions,** with the message or `Ctrl+Z`, also after a restart. BeadSpec saves the affected issues in its data folder first, for up to 30 days. It asks before it deletes several issues, and where an undo is not possible or not tested yet, such as in WSL and over SSH
 
 ### Changed
-- The project is now called **BeadSpec+**, and its repository `BeadSpecPlus`. Old links and the search for new versions in installed copies still work. The app itself still shows the name BeadSpec
+- The project is now called **BeadSpec+**, and its repository `BeadSpecPlus`. Old links and the search for new versions in installed copies still work. Help texts and installers still use the name BeadSpec
+- A new icon, **BS+**, in the app, its installers, the tray and the web pages
 - The divider between the issue list and the open issue can be moved with the arrow keys
 - **Flag for decision** is no longer in the header of an issue. Use **Ask a person to decide** in its menu
 

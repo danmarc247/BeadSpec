@@ -6,6 +6,7 @@ import { finishSetup, goToStep, leaveSetup, useOnboarding } from '../../stores/o
 import { HelpSheet } from '../help/HelpSheet'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
+import { Logo } from '../ui/Logo'
 import { cn } from '../../lib/cn'
 import { SetupContext, type SetupNavigation } from './setupContext'
 import { SETUP_STEPS } from './setupSteps'
@@ -54,7 +55,7 @@ function Setup() {
         >
           <div className="flex h-full min-w-0 flex-1 flex-col">
             <header className="grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-6">
-              <span className="text-sm font-semibold">BeadSpec</span>
+              <span className="flex items-center gap-2 text-sm font-semibold"><Logo className="size-6" />BeadSpec+</span>
               <Progress current={index + 1} total={steps.length} />
               <Button variant="ghost" className="-mr-3 justify-self-end" onClick={leaveSetup}>{first ? 'Skip setup' : 'Close'}</Button>
             </header>

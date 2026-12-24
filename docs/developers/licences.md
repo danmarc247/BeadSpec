@@ -20,7 +20,7 @@ BeadSpec is under `MIT OR Apache-2.0`. No library that is linked into the progra
 
 - `LICENSE-MIT` and `LICENSE-APACHE` name `Copyright (c) 2026 Dean Hart`. Both are unchanged since the first release and equal to the files in [the original repository](https://github.com/boardthatpowder/BeadSpec).
 - MIT requires that this copyright notice and the licence text stay in every copy. Apache-2.0 requires that notices are kept and that changed files are marked as changed (section 4). A new name for the app changes none of this: **the lines with Dean Hart stay as they are**. A line for later authors can be added below, never instead.
-- Neither licence gives a right to the name or logo of the original. Apache-2.0 says so in section 6; MIT does not mention names. **Open** for Dean Hart: whether the similar name "BeadSpec+" and the original icon are welcome.
+- Neither licence gives a right to the name or logo of the original. Apache-2.0 says so in section 6; MIT does not mention names. **Open** for Dean Hart: whether the similar name "BeadSpec+" is welcome. The original icon is no longer used.
 - `CONTRIBUTING.md` puts contributions under both licences.
 - Most commits name Claude, an AI model, as co-author. Whether text written by an AI model has copyright differs between countries. **Open** for a lawyer. It does not change the duties towards others.
 
@@ -51,8 +51,7 @@ BeadSpec is under `MIT OR Apache-2.0`. No library that is linked into the progra
 |---|---|---|
 | Inter | `@fontsource-variable/inter`, SIL Open Font License 1.1 | Needs the copyright notice and the text. Must not be sold alone. No reserved font name is declared |
 | Icons in the interface | `lucide-react`, ISC; some icons come from Feather, MIT, by Cole Bemis | Both notices are in one file |
-| `public/vite.svg` | Logo of Vite, left over from the project template | Not ours, and used as page icon. To be replaced by the BeadSpec icon |
-| App icon, tray icon | In the first release of the original project | No other source is recorded |
+| `scripts/icons` | The BS+ sign, drawn for this project on 2026-12-24, and all icon files made from it | Own work. Replaces the icon of the original and the Vite logo |
 | Pictures in the docs | Taken from BeadSpec with sample data | |
 | Sample project Harbor | Written for BeadSpec. People and companies are invented | |
 

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg aria-label="BS+" role="img" version="1.1" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="t" x2="0" y2="1">
+   <stop stop-color="#2b2f38" offset="0"/>
+   <stop stop-color="#0d0f13" offset="1"/>
+  </linearGradient>
+  <linearGradient id="p" y2="1">
+   <stop stop-color="#7cc4ff" offset="0"/>
+   <stop stop-color="#3b82f6" offset="1"/>
+  </linearGradient>
+ </defs>
+ <rect width="1024" height="1024" rx="230" fill="url(#t)"/>
+ <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m112 302h107.3a98.7 98.7 0 0 1 0 197.4h-107.3m107.3 0h1.4a111.3 111.3 0 0 1 0 222.6h-108.7v-420" stroke="#fff" stroke-width="92"/>
+  <path d="m652 302h-87.2a100.8 100.8 0 0 0 0 201.6h-14a109.2 109.2 0 0 1 0 218.4h-82.8" stroke="#fff" stroke-width="92"/>
+  <path d="m788 512h128m-64-64v128" stroke="url(#p)" stroke-width="84"/>
+ </g>
+</svg>
