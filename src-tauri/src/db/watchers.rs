@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc, Mutex,
@@ -40,8 +40,8 @@ impl OpenSpecWatcher {
     }
 
     /// Start watching `openspec/changes/` for directory create/remove events.
-    /// Failures are silent — the watcher thread exits, the channel closes,
-    /// and the tokio task terminates cleanly.
+    /// It may not exist yet. Other failures are silent: the watcher thread exits,
+    /// the channel closes, and the tokio task terminates cleanly.
     pub fn start(self) -> OpenSpecWatchHandle {
         let changes_dir = PathBuf::from(&self.project_path).join("openspec/changes");
         let project = self.project_path.clone();
@@ -110,41 +110,9 @@ impl OpenSpecWatcher {
             });
         } else {
             std::thread::spawn(move || {
-                let mut watcher =
-                    match notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
-                        if let Ok(event) = res {
-                            if matches!(
-                                event.kind,
-                                EventKind::Create(_) | EventKind::Remove(_) | EventKind::Modify(_)
-                            ) {
-                                // Only react to .md files or directory-level events (no extension)
-                                // to avoid noise from editor swap/temp files.
-                                let relevant = event.paths.iter().any(|p| {
-                                    matches!(
-                                        p.extension().and_then(|e| e.to_str()),
-                                        Some("md") | None
-                                    )
-                                });
-                                if relevant {
-                                    let _ = tx.try_send(());
-                                }
-                            }
-                        }
-                    }) {
-                        Ok(w) => w,
-                        Err(_) => return,
-                    };
-
-                if watcher
-                    .watch(&changes_dir, RecursiveMode::Recursive)
-                    .is_err()
-                {
-                    return;
-                }
-
-                while running_watch.load(Ordering::SeqCst) {
-                    std::thread::sleep(Duration::from_millis(200));
-                }
+                watch_folder(&changes_dir, &running_watch, move || {
+                    let _ = tx.try_send(());
+                });
             });
         }
 
@@ -170,6 +138,59 @@ impl OpenSpecWatcher {
 
         OpenSpecWatchHandle { running }
     }
+}
+
+const FOLDER_CHECK: Duration = Duration::from_millis(500);
+
+/// Reports changes below `folder` until `running` is false. The folder can appear later, for example
+/// when OpenSpec is set up while the project is open, and can go away and come back with another branch.
+fn watch_folder(folder: &Path, running: &AtomicBool, on_change: impl Fn() + Send + Sync + 'static) {
+    let on_change = Arc::new(on_change);
+    let mut appeared = false;
+    while running.load(Ordering::SeqCst) {
+        if !folder.is_dir() {
+            appeared = true;
+            std::thread::sleep(FOLDER_CHECK);
+            continue;
+        }
+        let report = Arc::clone(&on_change);
+        let Ok(mut watcher) =
+            notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
+                if event.is_ok_and(|event| is_relevant(&event)) {
+                    report();
+                }
+            })
+        else {
+            return;
+        };
+        if watcher.watch(folder, RecursiveMode::Recursive).is_err() {
+            // It went away in this moment. Anything else will not get better.
+            if folder.is_dir() {
+                return;
+            }
+            continue;
+        }
+        // What was written before the watch began has no event of its own.
+        if appeared {
+            on_change();
+        }
+        while running.load(Ordering::SeqCst) && folder.is_dir() {
+            std::thread::sleep(FOLDER_CHECK);
+        }
+    }
+}
+
+/// Only .md files and folders (no extension), to avoid noise from swap and temporary files of editors.
+fn is_relevant(event: &notify::Event) -> bool {
+    matches!(
+        event.kind,
+        EventKind::Create(_) | EventKind::Remove(_) | EventKind::Modify(_)
+    ) && event.paths.iter().any(|path| {
+        matches!(
+            path.extension().and_then(|extension| extension.to_str()),
+            Some("md") | None
+        )
+    })
 }
 
 /// Tracks the active `PollHandle`, `WatchHandle`, and `OpenSpecWatchHandle`
@@ -230,5 +251,49 @@ impl WatcherRegistry {
                 openspec_watch.stop();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc::{channel, Receiver};
+
+    const WAIT: Duration = Duration::from_secs(20);
+
+    /// Waits for a report, then until no more follow for the same change.
+    fn wait_for_change(changes: &Receiver<()>) {
+        changes.recv_timeout(WAIT).expect("a change is reported");
+        while changes.recv_timeout(Duration::from_secs(1)).is_ok() {}
+    }
+
+    #[test]
+    fn watches_a_folder_that_appears_later_and_again_after_it_was_removed() {
+        let project = tempfile::tempdir().unwrap();
+        let folder = project.path().join("openspec/changes");
+        let running = Arc::new(AtomicBool::new(true));
+        let (tx, changes) = channel();
+        let thread = std::thread::spawn({
+            let (folder, running) = (folder.clone(), Arc::clone(&running));
+            move || {
+                watch_folder(&folder, &running, move || {
+                    let _ = tx.send(());
+                })
+            }
+        });
+
+        for change in ["add-berths", "rotate-keys"] {
+            // Long enough for the watcher to see that there is no folder.
+            std::thread::sleep(FOLDER_CHECK * 3);
+            while changes.try_recv().is_ok() {}
+            std::fs::create_dir_all(&folder).unwrap();
+            wait_for_change(&changes);
+            std::fs::create_dir(folder.join(change)).unwrap();
+            wait_for_change(&changes);
+            std::fs::remove_dir_all(project.path().join("openspec")).unwrap();
+        }
+
+        running.store(false, Ordering::SeqCst);
+        thread.join().unwrap();
     }
 }

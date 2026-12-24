@@ -51,6 +51,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - Health says that a check is not available when Beads does not have it for the kind of database, in place of a red failure
 - When every issue is closed, the list says that everything is finished and offers the closed issues. Before, it said that nothing matches the filters
 - Plan documents open in a project without Beads
+- New plans appear without a refresh when OpenSpec was set up while the project was open
 - Rows of tabs no longer show a small vertical scrollbar on Windows
 - Health no longer shows a green tick when `bd doctor` gave no answer, and no longer stops after switching projects
 - **Memory shows the notes of the open project.** Before, BeadSpec read the notes of the home folder, so related memories, trajectories, reviews and validation history were missing too. Notes that BeadSpec kept in the home folder are under **Home folder** in the Memory view
