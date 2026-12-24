@@ -877,7 +877,8 @@ pub(super) mod tests {
         computer.file("local-app-data/Programs/orca/Orca.exe", "");
         let apps = find().await;
         assert_eq!(states(&apps), [(AgentApp::Orca, FindingState::Found, None)]);
-        assert_eq!(apps[0].path, command.to_str().unwrap());
+        // As paths, because Windows accepts both separators.
+        assert_eq!(Path::new(&apps[0].path), command);
     }
 
     #[cfg(unix)]
