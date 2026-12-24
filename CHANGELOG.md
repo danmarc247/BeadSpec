@@ -31,6 +31,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 
 ### Changed
 - Similar issues are found while you type a title even with spelling mistakes, in other languages and in large projects. Quick Capture shows them too
+- **Search and filters** work the same in Progress, OpenSpec changes, Code flows, Reviews, Sessions and Worker findings as in the other views: filters with counts, Clear all, the number of results, sorting, and they stay after a change of view. Accents make no difference in a search
 - The project is now called **BeadSpec+**, and its repository `BeadSpecPlus`. The app, its windows, the tray, the help and the docs show the new name. Files, folders and the installed app are still named `BeadSpec`, so updates and saved data are kept, and old links still work
 - A new icon, **BS+**, in the app, its installers, the tray and the web pages
 - The divider between the issue list and the open issue can be moved with the arrow keys
