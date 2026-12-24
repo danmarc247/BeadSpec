@@ -12,6 +12,8 @@ import { GlobalSettings } from './GlobalSettings'
 import { ManageOpenSpec } from './ManageOpenSpec'
 import { Notice } from './parts'
 import { ProjectSetup } from './ProjectSetup'
+import { ProjectConfiguration } from './planning/ProjectConfiguration'
+import { Workflows } from './planning/Workflows'
 
 const REPORTS = [
   ['doctor', 'Project health', 'Check the planning folder and its links to other repositories.'],
@@ -20,16 +22,15 @@ const REPORTS = [
   ['status --all', 'All changes', 'Check which documents each active change still needs.'],
   ['lifecycle actions', 'Lifecycle actions', 'Inspect the actions configured for each stage. Nothing runs.'],
   ['instructions create', 'Creation guidance', 'Read project guidance and actions for starting a change.'],
-  ['schema which --all', 'Workflow sources', 'See where each workflow comes from and which definitions it overrides.'],
-  ['schema validate', 'Workflow checks', 'Check the structure and templates of project workflows.'],
-  ['templates', 'Templates', 'Find document templates for the default workflow.'],
+  ['templates', 'Templates', 'See which template file each document of a workflow starts from.'],
   ['version', 'Installation', 'Check the installed version and where it came from.'],
 ] as const
 
+/** A page of the dialog “OpenSpec tools”. */
+export type OpenSpecTool = typeof REPORTS[number][0] | 'setup' | 'settings' | 'configuration' | 'workflows' | 'manage' | 'external' | 'custom' | 'commands' | 'guide' | 'feedback'
+
 const EXAMPLES = [
   ['Custom workflows', [
-    ['Create a workflow schema', 'schema init --help'],
-    ['Customize an existing schema', 'schema fork --help'],
     ['Link, update or extract presets', 'preset --help'],
   ]],
 ] as const
@@ -132,9 +133,27 @@ export function ReportPanel({ project, report, showCommand = true }: { project: 
   )
 }
 
-export function WorkspaceTools({ project, start = 'doctor', onClose }: { project: string; start?: string; onClose: () => void }) {
+/** The templates of one workflow. The project's own comes first. */
+function TemplateReport({ project }: { project: string }) {
+  const [schema, setSchema] = useState('')
+  const schemas = useQuery({ queryKey: ['spec-schemas', project], queryFn: () => unwrap(commands.listWorkflowSchemas(project)), retry: false })
+  const report = schema ? `templates:${schema}` : 'templates'
+  return (
+    <>
+      <label className="block">Workflow
+        <select className="mt-1 w-full rounded-md border border-(--color-border-control) bg-(--color-bg) p-2 text-(--color-fg)" value={schema} onChange={event => setSchema(event.target.value)}>
+          <option value="">Workflow of this project</option>
+          {schemas.data?.map(({ name }) => <option key={name}>{name}</option>)}
+        </select>
+      </label>
+      <ReportPanel key={report} project={project} report={report} showCommand={false} />
+    </>
+  )
+}
+
+export function WorkspaceTools({ project, start = 'doctor', onClose }: { project: string; start?: OpenSpecTool; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
-  const [selected, setSelected] = useState(start)
+  const [selected, setSelected] = useState<string>(start)
   const report = REPORTS.find(([id]) => id === selected)
   return (
     <Dialog.Root open onOpenChange={open => { if (!open && !busy) onClose() }}>
@@ -149,6 +168,8 @@ export function WorkspaceTools({ project, start = 'doctor', onClose }: { project
               </optgroup>
               <option value="setup">Setup and coding agents</option>
               <option value="settings">Global settings</option>
+              <option value="configuration">Project configuration</option>
+              <option value="workflows">Workflows and templates</option>
               <option value="manage">Manage OpenSpec</option>
               <option value="external">Stores and worksets</option>
               <option value="custom">Customize OpenSpec</option>
@@ -160,9 +181,9 @@ export function WorkspaceTools({ project, start = 'doctor', onClose }: { project
           {report ? (
             <>
               <p>{report[2]}</p>
-              <ReportPanel key={report[0]} project={project} report={report[0]} />
+              {report[0] === 'templates' ? <TemplateReport project={project} /> : <ReportPanel key={report[0]} project={project} report={report[0]} />}
             </>
-          ) : selected === 'setup' ? <ProjectSetup key={project} project={project} /> : selected === 'settings' ? <GlobalSettings key={project} project={project} /> : selected === 'commands' ? <CommandCatalogue program="openspec" place={{ projectPath: project }} /> : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'custom' ? <CustomizeOpenSpec key={project} project={project} onBusy={setBusy} /> : selected === 'external' ? <StoreControls key={project} project={project} /> : selected === 'manage' ? <ManageOpenSpec project={project} onBusy={setBusy} /> : <TerminalGuide />}
+          ) : selected === 'commands' ? <CommandCatalogue program="openspec" place={{ projectPath: project }} /> : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'setup' ? <ProjectSetup key={project} project={project} /> : selected === 'settings' ? <GlobalSettings key={project} project={project} /> : selected === 'configuration' ? <ProjectConfiguration project={project} /> : selected === 'workflows' ? <Workflows project={project} /> : selected === 'custom' ? <CustomizeOpenSpec key={project} project={project} onBusy={setBusy} /> : selected === 'external' ? <StoreControls key={project} project={project} /> : selected === 'manage' ? <ManageOpenSpec project={project} onBusy={setBusy} /> : <TerminalGuide />}
         </Dialog.Body>
         <Dialog.Footer><Button disabled={busy} onClick={onClose}>Close</Button></Dialog.Footer>
       </Dialog.Content>

@@ -347,7 +347,7 @@ export const commands = {
 	/** List all OpenSpec changes (active and archived) for the given project. */
 	listChanges: (projectPath: string, options?: InvokeOptions) => typedError<ChangeInfo[], string>(__TAURI_INVOKE("list_changes", { projectPath }, options)),
 	/**
-	 * List every OpenSpec change with its `tasks.md` progress, Beads progress,
+	 * List every OpenSpec change with the progress of its tasks, Beads progress,
 	 * and inter-change links in one backend pass using the shared snapshot.
 	 */
 	listChangeSummaries: (projectPath: string, options?: InvokeOptions) => typedError<ChangeSummariesResponse, string>(__TAURI_INVOKE("list_change_summaries", { projectPath }, options)),
@@ -359,7 +359,7 @@ export const commands = {
 	 * cannot be read or if the resolved path escapes the change directory.
 	 */
 	readChangeArtifact: (projectPath: string, change: string, artifact: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("read_change_artifact", { projectPath, change, artifact }, options)),
-	/** Count done/total checkboxes in a change's `tasks.md`. */
+	/** Count done/total checkboxes in a change's task files. */
 	getChangeProgress: (projectPath: string, change: string, options?: InvokeOptions) => typedError<ChangeProgress, string>(__TAURI_INVOKE("get_change_progress", { projectPath, change }, options)),
 	/**
 	 * Count Beads issues tagged `openspec:<slug>` for this change, regardless of
@@ -412,6 +412,23 @@ export const commands = {
 	customizeOpenSpec: (projectPath: string, operation: string, value: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("customize_open_spec", { projectPath, operation, value }, options)),
 	/** For which coding agents OpenSpec is set up here, and what a new setup would clean up. */
 	readOpenSpecSetup: (projectPath: string, options?: InvokeOptions) => typedError<OpenSpecSetup, string>(__TAURI_INVOKE("read_open_spec_setup", { projectPath }, options)),
+	/** Read a document, a template or a settings file. `None` when it does not exist yet. */
+	readPlanningFile: (projectPath: string, path: string, options?: InvokeOptions) => typedError<SpecFile | null, string>(__TAURI_INVOKE("read_planning_file", { projectPath, path }, options)),
+	/**
+	 * Write one of these files, unless it changed since it was read. Without `expected_hash` the
+	 * file is created.
+	 */
+	savePlanningFile: (projectPath: string, path: string, text: string, expectedHash: string | null, acceptWarnings: boolean, options?: InvokeOptions) => typedError<PlanningSave, string>(__TAURI_INVOKE("save_planning_file", { projectPath, path, text, expectedHash, acceptWarnings }, options)),
+	/** The project configuration for a form. */
+	getProjectSettings: (projectPath: string, options?: InvokeOptions) => typedError<SettingsFile<ProjectSettings>, string>(__TAURI_INVOKE("get_project_settings", { projectPath }, options)),
+	/** Save the form. Settings that it does not show stay as they are. */
+	saveProjectSettings: (projectPath: string, form: ProjectSettings, expectedHash: string | null, acceptWarnings: boolean, options?: InvokeOptions) => typedError<PlanningSave, string>(__TAURI_INVOKE("save_project_settings", { projectPath, form, expectedHash, acceptWarnings }, options)),
+	/** The details of a change for a form. */
+	getChangeDetails: (projectPath: string, change: string, options?: InvokeOptions) => typedError<SettingsFile<ChangeDetails>, string>(__TAURI_INVOKE("get_change_details", { projectPath, change }, options)),
+	/** Save the form. Settings that it does not show stay as they are. */
+	saveChangeDetails: (projectPath: string, change: string, form: ChangeDetails, expectedHash: string | null, acceptWarnings: boolean, options?: InvokeOptions) => typedError<PlanningSave, string>(__TAURI_INVOKE("save_change_details", { projectPath, change, form, expectedHash, acceptWarnings }, options)),
+	/** Every workflow that the project can use, with its documents, templates and texts. */
+	listWorkflowDefinitions: (projectPath: string, options?: InvokeOptions) => typedError<WorkflowDefinition[], string>(__TAURI_INVOKE("list_workflow_definitions", { projectPath }, options)),
 	/** Create an empty change. */
 	createChange: (projectPath: string, name: string, description: string, schema: string | null, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("create_change", { projectPath, name, description, schema }, options)),
 	/** Archive a copy of the change and report the result. The project stays as it is. */
@@ -1159,6 +1176,20 @@ export type ChangeDepLink = {
 	epic_id: string,
 };
 
+/**  The details of a change that a form can show. */
+export type ChangeDetails = {
+	schema: string,
+	preset: string,
+	/**  `YYYY-MM-DD`. */
+	created: string,
+	goal: string,
+	affected_areas: string[],
+	initiative_store: string,
+	initiative_id: string,
+	skip_specs: boolean,
+	retire_capabilities: string[],
+};
+
 /**  Metadata for a single OpenSpec change directory. */
 export type ChangeInfo_Deserialize = {
 	name: string,
@@ -1171,7 +1202,10 @@ export type ChangeInfo_Deserialize = {
 	has_proposal: boolean,
 	has_design: boolean,
 	has_tasks: boolean,
+	/**  The files with its tasks, from its folder. A workflow can name others than `tasks.md`. */
+	task_files: string[],
 	last_modified?: string | null,
+	/**  Specs it changes. One in a subfolder has a name such as `identity/keys`. */
 	specs: string[],
 };
 
@@ -1187,7 +1221,10 @@ export type ChangeInfo = {
 	has_proposal: boolean,
 	has_design: boolean,
 	has_tasks: boolean,
+	/**  The files with its tasks, from its folder. A workflow can name others than `tasks.md`. */
+	task_files: string[],
 	last_modified: string | null,
+	/**  Specs it changes. One in a subfolder has a name such as `identity/keys`. */
 	specs: string[],
 };
 
@@ -2888,6 +2925,12 @@ export type DispatchTargets = {
 	targets: DispatchTarget[],
 };
 
+/**  The extra rules for one document of a workflow. */
+export type DocumentRules = {
+	document: string,
+	rules: string[],
+};
+
 /**  A single row from `dolt_diff` for the issues table. */
 export type DoltRevision_Deserialize = {
 	diff_type: string,
@@ -3709,7 +3752,9 @@ export type ImportTaskState =
 "done";
 
 export type ImportTask_Deserialize = {
-	/**  Line in `tasks.md`, counted from 1. Names the task in [`ImportChoices`]. */
+	/**  The file of the task, from the change folder. */
+	file: string,
+	/**  Line in the task files, counted from 1. Names the task in [`ImportChoices`]. */
 	line: number,
 	number: string,
 	text: string,
@@ -3726,7 +3771,9 @@ export type ImportTask_Deserialize = {
 };
 
 export type ImportTask = {
-	/**  Line in `tasks.md`, counted from 1. Names the task in [`ImportChoices`]. */
+	/**  The file of the task, from the change folder. */
+	file: string,
+	/**  Line in the task files, counted from 1. Names the task in [`ImportChoices`]. */
 	line: number,
 	number: string,
 	text: string,
@@ -5015,6 +5062,20 @@ export type PlanningHome = {
 	is_chosen: boolean,
 };
 
+/**  What happened to a file that was to be saved. */
+export type PlanningSave_Deserialize = { outcome: "saved"; file: SpecFile } | 
+/**  The file is no longer the one that was read. Nothing was written. */
+{ outcome: "conflict"; file?: SpecFile | null } | 
+/**  Nothing was written. Without errors, the file can be saved in spite of the warnings. */
+{ outcome: "problems"; errors: string[]; warnings: string[] };
+
+/**  What happened to a file that was to be saved. */
+export type PlanningSave = { outcome: "saved"; file: SpecFile } | 
+/**  The file is no longer the one that was read. Nothing was written. */
+{ outcome: "conflict"; file: SpecFile | null } | 
+/**  Nothing was written. Without errors, the file can be saved in spite of the warnings. */
+{ outcome: "problems"; errors: string[]; warnings: string[] };
+
 export type ProcessDetail_Deserialize = {
 	id: string,
 	name: string,
@@ -5140,7 +5201,8 @@ export type ProgressPiece_Deserialize = {
 	slug?: string | null,
 	epic_id?: string | null,
 	has_proposal: boolean,
-	has_tasks: boolean,
+	/**  The first file with its tasks, from the folder of the plan. */
+	task_file?: string | null,
 	counts: StateCounts,
 	checklist?: ChangeProgress | null,
 	checklist_error: boolean,
@@ -5163,7 +5225,8 @@ export type ProgressPiece = {
 	slug: string | null,
 	epic_id: string | null,
 	has_proposal: boolean,
-	has_tasks: boolean,
+	/**  The first file with its tasks, from the folder of the plan. */
+	task_file: string | null,
 	counts: StateCounts,
 	checklist: ChangeProgress | null,
 	checklist_error: boolean,
@@ -5250,6 +5313,15 @@ export type ProjectMeta = {
 export type ProjectRole = "city" | 
 /**  A folder inside a city that is not one of its rigs. */
 "inside_city" | "rig" | "none";
+
+/**  The settings of a project that a form can show. */
+export type ProjectSettings = {
+	schema: string,
+	context: string,
+	rules: DocumentRules[],
+	apply_guidance: string[],
+	archive_guidance: string[],
+};
 
 export type ProviderCheck_Deserialize = {
 	name: string,
@@ -6070,6 +6142,30 @@ export type SettingsCheck = {
 	warnings: string[],
 };
 
+/**  A settings file, and its content for a form. */
+export type SettingsFile_Deserialize<T> = {
+	path: string,
+	/**  `None` when there is no such file yet. */
+	file?: SpecFile | null,
+	/**  `None` when the file has to be edited as text. `problem` says why. */
+	form?: T | null,
+	problem?: string | null,
+	/**  Settings in the file that the form does not show. */
+	other: string[],
+};
+
+/**  A settings file, and its content for a form. */
+export type SettingsFile<T> = {
+	path: string,
+	/**  `None` when there is no such file yet. */
+	file: SpecFile | null,
+	/**  `None` when the file has to be edited as text. `problem` says why. */
+	form: T | null,
+	problem: string | null,
+	/**  Settings in the file that the form does not show. */
+	other: string[],
+};
+
 export type SetupFile = {
 	path: string,
 	/**  `add`, `update` or `delete`. */
@@ -6537,7 +6633,9 @@ export type TaskDetail = {
 export type TaskDifference_Deserialize = {
 	change: string,
 	kind: DifferenceKind,
-	/**  Line in `tasks.md`, counted from 1. */
+	/**  The task file, from the change folder. */
+	file?: string | null,
+	/**  Line in that file, counted from 1. */
 	line?: number | null,
 	/**  Number and text of the task. */
 	task?: string | null,
@@ -6548,7 +6646,9 @@ export type TaskDifference_Deserialize = {
 export type TaskDifference = {
 	change: string,
 	kind: DifferenceKind,
-	/**  Line in `tasks.md`, counted from 1. */
+	/**  The task file, from the change folder. */
+	file: string | null,
+	/**  Line in that file, counted from 1. */
 	line: number | null,
 	/**  Number and text of the task. */
 	task: string | null,
@@ -7272,6 +7372,55 @@ export type WorkerProblem =
 export type WorkerProvenance = {
 	worker: string,
 	notes_first_line: string,
+};
+
+/**  A workflow with its files. */
+export type WorkflowDefinition_Deserialize = {
+	name: string,
+	description: string,
+	/**  `project`, `user` or `package`. Only a project workflow can be edited. */
+	source: string,
+	folder: string,
+	is_default: boolean,
+	/**  Sources of the same name that this one hides. */
+	hides: string[],
+	documents: WorkflowDocument[],
+	/**  The file with the tasks that are counted while building. */
+	tasks?: string | null,
+	/**  `schema.yaml` and the templates. Paths of a project workflow start at the project. */
+	files: SpecFile[],
+	/**  Why the definition could not be read. */
+	problem?: string | null,
+};
+
+/**  A workflow with its files. */
+export type WorkflowDefinition = {
+	name: string,
+	description: string,
+	/**  `project`, `user` or `package`. Only a project workflow can be edited. */
+	source: string,
+	folder: string,
+	is_default: boolean,
+	/**  Sources of the same name that this one hides. */
+	hides: string[],
+	documents: WorkflowDocument[],
+	/**  The file with the tasks that are counted while building. */
+	tasks: string | null,
+	/**  `schema.yaml` and the templates. Paths of a project workflow start at the project. */
+	files: SpecFile[],
+	/**  Why the definition could not be read. */
+	problem: string | null,
+};
+
+/**  One document that a workflow asks for. */
+export type WorkflowDocument = {
+	id: string,
+	description: string,
+	/**  Path or pattern inside the change folder. */
+	output: string,
+	/**  File below `templates/`. */
+	template: string,
+	requires: string[],
 };
 
 export type WorkflowSchema = {

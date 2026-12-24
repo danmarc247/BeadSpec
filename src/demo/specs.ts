@@ -70,6 +70,17 @@ export class DemoSpecs {
     this.files.set(path, { text, revision: (this.files.get(path)?.revision ?? 0) + 1 })
   }
 
+  /** Writes a document and lists the change with it. */
+  saveDocument(path: string, text: string) {
+    this.write(path, text)
+    const [, , name, ...rest] = path.split('/')
+    const change = this.changes.find(c => c.name === name) ?? fail(`There is no openspec/changes/${name} any more`)
+    const file = rest.join('/')
+    const id = /^specs\/(.+)\/spec\.md$/.exec(file)?.[1]
+    if (id && !change.specs.includes(id)) change.specs = [...change.specs, id].sort()
+    Object.assign(change, file === 'proposal.md' ? { has_proposal: true } : file === 'design.md' ? { has_design: true } : file === 'tasks.md' ? { has_tasks: true, task_files: ['tasks.md'] } : {})
+  }
+
   read(path: string): SpecFile | null {
     const file = this.files.get(path)
     return file ? { path, text: file.text, hash: `r${file.revision}` } : null
@@ -133,7 +144,7 @@ export class DemoSpecs {
     const has = (file: string) => this.document(name, file) !== null
     const hasSpecs = this.source(name).capabilities.length > 0
     const artifact = (id: string, output: string, written: boolean, requires: string[], ready: boolean) =>
-      ({ id, output, requires, status: written ? 'done' : ready ? 'ready' : 'blocked', files: written ? [output] : [] })
+      ({ id, output, requires, status: written ? 'done' : ready ? 'ready' : 'blocked', files: !written ? [] : id === 'specs' ? this.source(name).capabilities.map(c => `specs/${c.id}/spec.md`) : [output] })
     const { done, total } = this.progress(name)
     const [proposal, design] = [has('proposal.md'), has('design.md')]
     const artifacts = [
@@ -179,7 +190,7 @@ export class DemoSpecs {
   create(name: string, description: string) {
     if (this.changes.some(change => change.name === name)) fail(`Change '${name}' already exists`)
     this.changes.unshift({
-      name, slug: name, is_archived: false, has_proposal: false, has_design: false, has_tasks: false,
+      name, slug: name, is_archived: false, has_proposal: false, has_design: false, has_tasks: false, task_files: [],
       last_modified: String(now()), specs: [],
     })
     this.write(`${CHANGES}/${name}/README.md`, `# ${name}\n\n${description}\n`)

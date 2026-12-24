@@ -14,7 +14,7 @@ const reply = (id: string): ReplyItem => ({
   id, title: id, issue_type: 'task', status: 'open', priority: 2, author: 'agent', text: 'Yes', at: '2026-01-01T00:00:00Z', your_text: 'Done?',
 })
 const plan = (slug: string, done: number, total: number, beads: ChangeSummary['beads'] = { state: 'not_imported' }): ChangeSummary => ({
-  info: { name: slug, slug, is_archived: false, has_proposal: true, has_design: true, has_tasks: true, last_modified: null, specs: [] },
+  info: { name: slug, slug, is_archived: false, has_proposal: true, has_design: true, has_tasks: true, task_files: ['tasks.md'], last_modified: null, specs: [] },
   tasks: { state: 'counted', done, total }, beads,
 })
 

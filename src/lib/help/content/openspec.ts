@@ -32,7 +32,7 @@ export const OPENSPEC_HELP = {
 Open a change to see where it stands and what the next step is. “Complete” means that all tasks are ticked. The result may not have been tested.`,
         developer: `A change is a folder in \`openspec/changes/\`. \`proposal.md\` says why, \`design.md\` how, \`tasks.md\` lists the steps, and \`specs/\` holds the requirements it adds, changes or removes.
 
-The status of a change only counts the ticks in \`tasks.md\`.`,
+The status of a change only counts the ticks in \`tasks.md\`. A custom workflow can name other task files. All of them are then counted, and imported to Beads.`,
       },
       keywords: ['proposal', 'plan', 'design', 'tasks.md', 'status', 'draft', 'complete'],
       related: ['openspec.review', 'openspec.requirement', 'openspec.archive', 'openspec.import'],
@@ -236,6 +236,39 @@ BeadSpec+ runs OpenSpec with \`DO_NOT_TRACK=1\`, so these runs send no usage sta
       keywords: ['install', 'skills', 'profile', 'workflows', 'language', 'settings', 'npm', 'node', 'telemetry', 'statistics', 'privacy', 'init', 'tools'],
       related: ['openspec.what', 'openspec.new'],
       source: { label: 'Installation', url: 'https://openspec.dev/docs/installation' },
+    },
+    {
+      id: 'openspec.documents',
+      kind: 'task',
+      title: 'Write the documents of a change',
+      text: {
+        manager: `The overview of a plan lists its documents under **Documents**, also the missing ones. **Create from template** starts a missing one with headings to fill in, and **Edit** changes an existing one.
+
+**Edit details** shows the goal and other settings of the plan.`,
+        developer: `The overview of a change lists the documents of its workflow under **Documents**. **Create from template** starts a missing one, **New delta spec** adds requirements for one spec, and **Edit** opens the whole file. If the file changes on disk meanwhile, it is not overwritten.
+
+**Edit details** is a form for \`.openspec.yaml\`: goal, workflow, preset, affected areas, initiative and the specs that the change retires.`,
+      },
+      keywords: ['proposal.md', 'design.md', 'template', 'delta spec', '.openspec.yaml', 'metadata', 'goal', 'edit'],
+      related: ['openspec.change', 'openspec.workflow', 'openspec.requirement'],
+      commands: [{ command: 'openspec instructions <document> --change <change>', does: 'Prints the template and the instructions for one document.', changes: null }],
+    },
+    {
+      id: 'openspec.workflow',
+      kind: 'task',
+      title: 'Change the workflow or the project configuration',
+      text: {
+        manager: 'A workflow says which documents every plan needs. It is set for the whole project, so agree on a change with the team. A developer can edit it under **OpenSpec tools**.',
+        developer: `**OpenSpec tools → Workflows and templates** lists all workflows with their documents and templates. Create one, or copy an existing one. Then edit \`schema.yaml\` and the templates. **Project configuration** sets the workflow for new changes, the context, and the rules for each document in \`openspec/config.yaml\`.
+
+OpenSpec checks these files in a copy first. A file with errors is not saved.`,
+      },
+      keywords: ['schema', 'schema.yaml', 'config.yaml', 'template', 'context', 'rules', 'custom', 'fork'],
+      related: ['openspec.documents', 'openspec.new'],
+      commands: [
+        { command: 'openspec schemas', does: 'Lists the workflows.', changes: null },
+        { command: 'openspec schema validate <name>', does: 'Checks a workflow of the project.', changes: null },
+      ],
     },
     {
       id: 'openspec.invalid',

@@ -13,6 +13,7 @@ import { loadChanges, loadTasks } from './sample'
 import type { DemoOptions } from './options'
 import { fail } from './ipc'
 import { DemoImports } from './imports'
+import { DemoPlanning } from './planning'
 import { DemoSpecs, LARGE_CHANGE } from './specs'
 import { sampleRuns } from './workflows'
 
@@ -32,6 +33,7 @@ export class DemoProject {
   readonly tasks = new Map<string, DemoTask>()
   readonly changes: ChangeInfo[] = []
   readonly specs: DemoSpecs
+  readonly planning: DemoPlanning
   readonly imports = new DemoImports(this)
   private readonly idsByLabel = new Map<string, Set<string>>()
   private readonly comments = new Map<string, HistoryEntry[]>()
@@ -58,12 +60,14 @@ export class DemoProject {
           has_proposal: true,
           has_design: false,
           has_tasks: false,
+          task_files: [],
           last_modified: String(Math.floor(Date.now() / 1000)),
           specs: ['deadlines', 'exceptions'],
         })
       }
     }
     this.specs = new DemoSpecs(this.changes, name => this.changeProgress(name), requirements, documents)
+    this.planning = new DemoPlanning(this.specs)
     if (scenario === 'empty' || scenario === 'openspec-only' || scenario === 'gascity-only') return
 
     for (const { comments, ...task } of loadTasks(issues, changes, sample)) {

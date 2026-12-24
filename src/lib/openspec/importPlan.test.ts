@@ -6,7 +6,7 @@ import {
 
 const issue = (id: string, status = 'open'): ImportIssue => ({ id, title: `Issue ${id}`, status, labels: [], waits_for: [] })
 const task = (line: number, values: Partial<ImportTask> = {}): ImportTask => ({
-  line, number: `1.${line}`, text: `Task ${line}`, section: null, done: false, state: 'new', issues: [], new_title: null, after: [], ...values,
+  file: 'tasks.md', line, number: `1.${line}`, text: `Task ${line}`, section: null, done: false, state: 'new', issues: [], new_title: null, after: [], ...values,
 })
 const preview = (tasks: ImportTask[], values: Partial<ImportPreview> = {}): ImportPreview => ({
   epic: null, epic_title: 'OpenSpec: berths', labels: ['openspec:berths'], tasks, removed: [], other: [], fingerprint: 'f1', ...values,

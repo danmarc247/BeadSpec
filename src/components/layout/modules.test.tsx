@@ -16,7 +16,7 @@ const WORKSPACE = { branch: 'main', label_branch: 'branch:main', label_worktree:
 
 const CHANGE: ChangeSummary = {
   info: {
-    name: 'berth-plan', slug: 'berth-plan', is_archived: false, has_proposal: true, has_design: false, has_tasks: true,
+    name: 'berth-plan', slug: 'berth-plan', is_archived: false, has_proposal: true, has_design: false, has_tasks: true, task_files: ['tasks.md'],
     last_modified: '1766480000', specs: [],
   },
   tasks: { state: 'counted', done: 1, total: 2 },

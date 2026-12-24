@@ -38,7 +38,9 @@ pub struct ImportIssue {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct ImportTask {
-    /// Line in `tasks.md`, counted from 1. Names the task in [`ImportChoices`].
+    /// The file of the task, from the change folder.
+    pub file: String,
+    /// Line in the task files, counted from 1. Names the task in [`ImportChoices`].
     pub line: u32,
     pub number: String,
     pub text: String,
@@ -164,7 +166,8 @@ fn shorten(title: String) -> String {
 }
 
 /// Compare the tasks of a change with its issues. `issues` must include closed ones.
-pub fn plan_import(change: &str, content: &str, issues: &[Value]) -> ImportPreview {
+pub fn plan_import(change: &str, files: &TaskText, issues: &[Value]) -> ImportPreview {
+    let content = files.text.as_str();
     let tasks = parse_tasks(content);
     let beads = beads_by_change(issues).remove(change).unwrap_or_default();
     let links = link(&tasks, &beads);
@@ -226,6 +229,7 @@ pub fn plan_import(change: &str, content: &str, issues: &[Value]) -> ImportPrevi
             }
         };
         let mut row = ImportTask {
+            file: files.place(task.line).0.to_owned(),
             line: task.line,
             number: task.number.to_owned(),
             text: task.text.clone(),
@@ -422,7 +426,7 @@ pub fn graph_plan(
         let key = task_key(task.line);
         let mut node = json!({
             "key": key, "title": task.title(), "type": "task", "priority": 2,
-            "labels": preview.labels, "spec_id": spec_id(change, &task.number, &task.text),
+            "labels": preview.labels, "spec_id": spec_id(change, &task.file, &task.number, &task.text),
             "metadata": {
                 "openspec_change": change, "task_ref": task.number,
                 "local_key": format!("task-{}", task.number.replace('.', "-")),
@@ -485,7 +489,7 @@ pub fn renames(
         Ok(Rename {
             id: id.clone(),
             title,
-            spec_id: spec_id(change, &task.number, &task.text),
+            spec_id: spec_id(change, &task.file, &task.number, &task.text),
         })
     };
     choices.rename.iter().map(of_issue).collect()

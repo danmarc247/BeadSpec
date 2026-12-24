@@ -1,7 +1,7 @@
 /// Commands for browsing and interacting with OpenSpec change artifacts.
 ///
 /// All paths are resolved relative to the project root stored in `project_path`.
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -13,8 +13,10 @@ use crate::commands::spec_review::workflow::OpenSpec;
 use crate::db::pool::ProjectRegistry;
 use crate::openspec_home;
 use crate::openspec_tasks::{
-    beads_by_change_from_snapshot, parse_tasks, plan_sync, replace_if_unchanged,
-    resolve_inside_project, tick, Bead, TaskDifference, WriteOutcome,
+    beads_by_change_from_snapshot,
+    files::{files_below, TaskRules, TaskText, TASKS},
+    plan_files, replace_if_unchanged, resolve_inside_project, tick, Bead, SyncPlan, TaskDifference,
+    WriteOutcome,
 };
 use crate::settings::AppSettings;
 use crate::ssh::SshWorkspace;
@@ -36,7 +38,10 @@ pub struct ChangeInfo {
     pub has_proposal: bool,
     pub has_design: bool,
     pub has_tasks: bool,
+    /// The files with its tasks, from its folder. A workflow can name others than `tasks.md`.
+    pub task_files: Vec<String>,
     pub last_modified: Option<String>,
+    /// Specs it changes. One in a subfolder has a name such as `identity/keys`.
     pub specs: Vec<String>,
 }
 
@@ -149,25 +154,53 @@ fn archive_dir(project_path: &str) -> std::path::PathBuf {
     Path::new(project_path).join("openspec/changes/archive")
 }
 
-/// Scan `dir/specs/` and return the names of subdirectories that contain a `spec.md`.
-fn collect_spec_ids(dir: &Path) -> Vec<String> {
-    let specs_dir = dir.join("specs");
-    let Ok(entries) = std::fs::read_dir(&specs_dir) else {
-        return Vec::new();
-    };
-    let mut ids: Vec<String> = entries
-        .flatten()
-        .filter_map(|e| {
-            let path = e.path();
-            if path.is_dir() && path.join("spec.md").exists() {
-                path.file_name()?.to_str().map(|s| s.to_string())
-            } else {
-                None
-            }
-        })
+/// The folder of a change, from the project.
+fn change_folder(info: &ChangeInfo) -> String {
+    let archive = if info.is_archived { "archive/" } else { "" };
+    format!("openspec/changes/{archive}{}", info.name)
+}
+
+/// The specs among the files of a change, at any depth, as OpenSpec looks for them.
+fn spec_ids(files: &[String]) -> Vec<String> {
+    let mut ids: Vec<String> = files
+        .iter()
+        .filter_map(|file| file.strip_prefix("specs/")?.strip_suffix("/spec.md"))
+        .map(str::to_owned)
         .collect();
     ids.sort();
     ids
+}
+
+fn change_info(
+    name: &str,
+    is_archived: bool,
+    files: &[String],
+    details: Option<&str>,
+    rules: &TaskRules,
+) -> ChangeInfo {
+    let has = |name: &str| files.iter().any(|file| file == name);
+    let task_files = rules.select(details, files);
+    ChangeInfo {
+        name: name.into(),
+        slug: if is_archived {
+            strip_date_prefix(name)
+        } else {
+            name.into()
+        },
+        is_archived,
+        has_proposal: has("proposal.md"),
+        has_design: has("design.md"),
+        has_tasks: !task_files.is_empty(),
+        task_files,
+        last_modified: None,
+        specs: spec_ids(files),
+    }
+}
+
+/// The files that say when a change was last worked on.
+fn dated_files(info: &ChangeInfo) -> impl Iterator<Item = &str> {
+    let tasks = info.task_files.iter().map(String::as_str);
+    ["proposal.md", "design.md"].into_iter().chain(tasks)
 }
 
 /// Strip a leading `YYYY-MM-DD-` prefix from an archived change directory name,
@@ -189,53 +222,24 @@ fn strip_date_prefix(name: &str) -> String {
 }
 
 /// Collect `ChangeInfo` for a single directory entry (active or archived).
-fn change_info_for_dir(dir: &Path, is_archived: bool) -> Option<ChangeInfo> {
+fn change_info_for_dir(dir: &Path, is_archived: bool, rules: &TaskRules) -> Option<ChangeInfo> {
     if !dir.is_dir() {
         return None;
     }
-    let name = dir.file_name()?.to_str()?.to_string();
-
-    let has_proposal = dir.join("proposal.md").exists();
-    let has_design = dir.join("design.md").exists();
-    let has_tasks = dir.join("tasks.md").exists();
-
-    // Collect spec IDs: subdirs of specs/ that contain a spec.md file.
-    let specs = collect_spec_ids(dir);
-
-    // Use the most recently modified of the three artifact files for
-    // `last_modified`, expressed as an ISO-8601-like string.
-    let last_modified = ["proposal.md", "design.md", "tasks.md"]
-        .iter()
-        .filter_map(|f| {
-            let path = dir.join(f);
-            path.metadata()
-                .ok()
-                .and_then(|m| m.modified().ok())
-                .map(|t| {
-                    // Convert to seconds-since-epoch string (no chrono dep)
-                    let dur = t.duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
-                    dur.as_secs()
-                })
-        })
+    let name = dir.file_name()?.to_str()?;
+    let details = std::fs::read_to_string(dir.join(".openspec.yaml")).ok();
+    let files = files_below(dir);
+    let mut info = change_info(name, is_archived, &files, details.as_deref(), rules);
+    // In seconds since 1970, as text.
+    info.last_modified = dated_files(&info)
+        .filter_map(|file| dir.join(file).metadata().ok()?.modified().ok())
         .max()
-        .map(|secs| secs.to_string());
-
-    let slug = if is_archived {
-        strip_date_prefix(&name)
-    } else {
-        name.clone()
-    };
-
-    Some(ChangeInfo {
-        name,
-        slug,
-        is_archived,
-        has_proposal,
-        has_design,
-        has_tasks,
-        last_modified,
-        specs,
-    })
+        .map(|time| {
+            time.duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+        })
+        .map(|time| time.as_secs().to_string());
+    Some(info)
 }
 
 /// Extract an OpenSpec task number such as `1.2` or `1.2.3`.
@@ -279,32 +283,49 @@ fn parse_progress(tasks_md: &str) -> ChangeProgress {
     ChangeProgress { done, total }
 }
 
+/// Everything about the changes of a WSL or SSH project in one command. Prints records of
+/// `kind NUL name NUL value NUL`, and after the record `files` every file with its path.
 const SSH_CHANGE_MANIFEST: &str = r#"
 [ ! -L openspec ] && [ ! -L openspec/changes ] || exit 1
+record() { printf '%s\000%s\000' "$1" "$2"; }
+text() { head -c 262144 "$1" 2>/dev/null | LC_ALL=C tr -d '\000'; printf '\000'; }
+for file in openspec/config.yaml openspec/config.yml; do
+    [ -f "$file" ] || continue
+    record config "$file"
+    text "$file"
+    break
+done
+for dir in openspec/schemas/* "${XDG_DATA_HOME:-$HOME/.local/share}"/openspec/schemas/*; do
+    [ -f "$dir/schema.yaml" ] || continue
+    record workflow "${dir##*/}"
+    text "$dir/schema.yaml"
+done
 for root in openspec/changes openspec/changes/archive; do
     [ ! -L "$root" ] || continue
     for dir in "$root"/*; do
         [ -d "$dir" ] && [ ! -L "$dir" ] || continue
-        name=${dir##*/}
         [ "$dir" != openspec/changes/archive ] || continue
-        printf '%s\000%s\000\000\000' "$root" "$name"
-        for file in proposal.md design.md tasks.md; do
-            [ -f "$dir/$file" ] && [ ! -L "$dir/$file" ] || continue
-            modified=$(stat -c %Y "$dir/$file" 2>/dev/null || stat -f %m "$dir/$file" 2>/dev/null) || modified=
-            printf '%s\000%s\000%s\000%s\000' "$root" "$name" "$file" "$modified"
-        done
-        [ ! -L "$dir/specs" ] || continue
-        for spec in "$dir"/specs/*; do
-            [ ! -L "$spec" ] && [ ! -L "$spec/spec.md" ] && [ -f "$spec/spec.md" ] || continue
-            printf '%s\000%s\000specs/%s\000\000' "$root" "$name" "${spec##*/}"
+        record change "$dir"
+        printf '\000'
+        if [ -f "$dir/.openspec.yaml" ] && [ ! -L "$dir/.openspec.yaml" ]; then
+            record details "$dir"
+            text "$dir/.openspec.yaml"
+        fi
+        for file in "$dir"/*.md; do
+            [ -f "$file" ] && [ ! -L "$file" ] || continue
+            modified=$(stat -c %Y "$file" 2>/dev/null || stat -f %m "$file" 2>/dev/null) || continue
+            record modified "$file"
+            printf '%s\000' "$modified"
         done
     done
 done
+[ -d openspec/changes ] || exit 0
+printf 'files\000\000\000'
+find openspec/changes -name '.?*' -prune -o -type f -print0
 exit 0
 "#;
 
 fn parse_ssh_change_manifest(manifest: &str) -> Result<Vec<ChangeInfo>, String> {
-    use std::collections::BTreeMap;
     if manifest.is_empty() {
         return Ok(vec![]);
     }
@@ -312,57 +333,59 @@ fn parse_ssh_change_manifest(manifest: &str) -> Result<Vec<ChangeInfo>, String> 
         .strip_suffix('\0')
         .ok_or("Incomplete remote OpenSpec manifest")?;
     let mut fields = entries.split('\0');
-    let mut changes = BTreeMap::new();
-    while let Some(root) = fields.next() {
-        let (Some(name), Some(artifact), Some(modified)) =
-            (fields.next(), fields.next(), fields.next())
-        else {
+    let mut config = None;
+    let mut workflows = Vec::new();
+    // By folder.
+    let mut files: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    let mut details = HashMap::new();
+    let mut modified: HashMap<&str, u64> = HashMap::new();
+    while let Some(kind) = fields.next() {
+        let (Some(name), Some(value)) = (fields.next(), fields.next()) else {
             return Err("Incomplete remote OpenSpec manifest".into());
         };
-        let is_archived = root == "openspec/changes/archive";
-        if !is_archived && root != "openspec/changes" {
-            return Err("Invalid remote OpenSpec manifest".into());
+        match kind {
+            "config" => config = Some(value),
+            "workflow" => workflows.push((name.to_owned(), value.to_owned())),
+            "change" => drop(files.entry(name).or_default()),
+            "details" => drop(details.insert(name, value)),
+            "modified" => drop(value.parse().map(|time| modified.insert(name, time))),
+            "files" => break,
+            _ => return Err("Invalid remote OpenSpec manifest".into()),
         }
-        let info = changes
-            .entry((is_archived, name))
-            .or_insert_with(|| ChangeInfo {
-                name: name.into(),
-                slug: if is_archived {
-                    strip_date_prefix(name)
-                } else {
-                    name.into()
-                },
-                is_archived,
-                has_proposal: false,
-                has_design: false,
-                has_tasks: false,
-                last_modified: None,
-                specs: vec![],
-            });
-        match artifact {
-            "proposal.md" => info.has_proposal = true,
-            "design.md" => info.has_design = true,
-            "tasks.md" => info.has_tasks = true,
-            artifact => {
-                if let Some(spec) = artifact.strip_prefix("specs/") {
-                    info.specs.push(spec.into());
-                }
-            }
-        }
-        if let Ok(timestamp) = modified.parse::<u64>() {
-            let previous = info
-                .last_modified
-                .as_deref()
-                .and_then(|value| value.parse::<u64>().ok());
-            if previous.is_none_or(|value| timestamp > value) {
-                info.last_modified = Some(timestamp.to_string());
+    }
+    for path in fields {
+        let Some(inside) = path.strip_prefix("openspec/changes/") else {
+            continue;
+        };
+        let (depth, inside) = match inside.strip_prefix("archive/") {
+            Some(inside) => ("archive/".len(), inside),
+            None => (0, inside),
+        };
+        if let Some((name, file)) = inside.split_once('/') {
+            let folder = &path[.."openspec/changes/".len() + depth + name.len()];
+            // A change that only `find` saw appeared while the command ran.
+            if let Some(files) = files.get_mut(folder) {
+                files.push(file.to_owned());
             }
         }
     }
-    for info in changes.values_mut() {
-        info.specs.sort();
-    }
-    Ok(changes.into_values().collect())
+    let rules = TaskRules::new(config, workflows);
+    let mut changes: Vec<ChangeInfo> = files
+        .into_iter()
+        .filter_map(|(folder, files)| {
+            let name = folder.rsplit('/').next()?;
+            let is_archived = folder.starts_with("openspec/changes/archive/");
+            let details = details.get(folder).copied();
+            let mut info = change_info(name, is_archived, &files, details, &rules);
+            info.last_modified = dated_files(&info)
+                .filter_map(|file| modified.get(format!("{folder}/{file}").as_str()))
+                .max()
+                .map(u64::to_string);
+            Some(info)
+        })
+        .collect();
+    changes.sort_by(|a, b| (a.is_archived, &a.name).cmp(&(b.is_archived, &b.name)));
+    Ok(changes)
 }
 
 const SSH_READ_ARTIFACT: &str = r#"
@@ -370,13 +393,10 @@ for root in openspec/changes openspec/changes/archive; do
     [ ! -L openspec ] && [ ! -L openspec/changes ] && [ ! -L "$root" ] || continue
     [ "${3:-}" != active-only ] || [ "$root" = openspec/changes ] || continue
     file="$root/$1/$2"
-    [ ! -L "$root/$1" ] && [ ! -L "$file" ] && [ -f "$file" ] || continue
-    case "$2" in
-      specs/*)
-        dir=${file%/*}
-        [ ! -L "$root/$1/specs" ] && [ ! -L "$dir" ] || continue
-        ;;
-    esac
+    [ -f "$file" ] || continue
+    part=$file
+    while [ "$part" != "$root" ] && [ ! -L "$part" ]; do part=${part%/*}; done
+    [ "$part" = "$root" ] || continue
     exec cat "$file"
 done
 printf 'Remote OpenSpec artifact not found\n' >&2
@@ -384,11 +404,18 @@ exit 1
 "#;
 
 /// Counts the tasks of every change with one command: a WSL or SSH project would otherwise
-/// start one process per change. Prints the readable files, each followed by NUL, and then
-/// one line `done total` per file in the same order. The pattern matches [`parse_task_line`].
+/// start one process per change. Reads every `tasks.md` and the files that are given, which are
+/// the ones with another name. Prints the readable files, each followed by NUL, and then one line
+/// `done total` per file in the same order. The pattern matches [`parse_task_line`].
 const REMOTE_TASK_COUNTS: &str = r#"
 [ ! -L openspec ] && [ ! -L openspec/changes ] || exit 1
-set --
+for file do
+    shift
+    part=$file
+    while [ "$part" != openspec/changes ] && [ ! -L "$part" ]; do part=${part%/*}; done
+    [ "$part" = openspec/changes ] && [ -f "$file" ] && [ -r "$file" ] || continue
+    set -- "$@" "$file"
+done
 for root in openspec/changes openspec/changes/archive; do
     [ ! -L "$root" ] || continue
     for dir in "$root"/*; do
@@ -438,8 +465,17 @@ fn parse_remote_task_counts(output: &str) -> Result<HashMap<String, ChangeProgre
 /// The task counts of a WSL or SSH project, or `None` for a local one.
 async fn remote_task_counts(
     project_path: &str,
+    changes: &[ChangeInfo],
 ) -> Result<Option<Result<HashMap<String, ChangeProgress>, String>>, String> {
-    let args = ["sh", "-c", REMOTE_TASK_COUNTS];
+    let others: Vec<String> = changes
+        .iter()
+        .flat_map(|info| {
+            let others = info.task_files.iter().filter(|file| *file != TASKS);
+            others.map(|file| format!("{}/{file}", change_folder(info)))
+        })
+        .collect();
+    let mut args = vec!["sh", "-c", REMOTE_TASK_COUNTS, "openspec-tasks"];
+    args.extend(others.iter().map(String::as_str));
     let output = if let Some(remote) = SshWorkspace::parse(project_path)? {
         remote.text(&args).await
     } else if let Some(wsl) = WslWorkspace::parse(project_path)? {
@@ -454,17 +490,9 @@ async fn remote_task_counts(
 
 fn check_remote_artifact(change: &str, artifact: &str) -> Result<(), String> {
     validate_change_id(change)?;
-    let supported = matches!(artifact, "proposal.md" | "design.md" | "tasks.md")
-        || artifact
-            .strip_prefix("specs/")
-            .and_then(|path| path.strip_suffix("/spec.md"))
-            .is_some_and(|id| {
-                !id.is_empty()
-                    && id != "."
-                    && id != ".."
-                    && !id.contains('/')
-                    && !id.chars().any(char::is_control)
-            });
+    let supported = artifact.split('/').all(|part| {
+        !part.is_empty() && !part.starts_with(['.', '-']) && !part.contains(char::is_control)
+    });
     if !supported {
         return Err("Invalid remote OpenSpec artifact path".into());
     }
@@ -492,6 +520,7 @@ async fn list_changes_in(folder: &str) -> Result<Vec<ChangeInfo>, String> {
     let base = changes_dir(folder);
     let arch = archive_dir(folder);
 
+    let rules = TaskRules::here(Path::new(folder));
     let mut results: Vec<ChangeInfo> = Vec::new();
 
     // Active changes — direct subdirs of openspec/changes/ (skip "archive")
@@ -503,7 +532,7 @@ async fn list_changes_in(folder: &str) -> Result<Vec<ChangeInfo>, String> {
                 if name == "archive" {
                     continue;
                 }
-                if let Some(info) = change_info_for_dir(&path, false) {
+                if let Some(info) = change_info_for_dir(&path, false, &rules) {
                     results.push(info);
                 }
             }
@@ -516,7 +545,7 @@ async fn list_changes_in(folder: &str) -> Result<Vec<ChangeInfo>, String> {
             for entry in entries.flatten() {
                 let path = entry.path();
                 if path.is_dir() {
-                    if let Some(info) = change_info_for_dir(&path, true) {
+                    if let Some(info) = change_info_for_dir(&path, true, &rules) {
                         results.push(info);
                     }
                 }
@@ -620,14 +649,31 @@ pub async fn read_change_artifact(
     std::fs::read_to_string(&canonical_full).map_err(|e| format!("Failed to read artifact: {e}"))
 }
 
-/// Count done/total checkboxes in a change's `tasks.md`.
+/// The task files of a change, read as one text.
+async fn read_task_text(project_path: &str, change: &str) -> Result<TaskText, String> {
+    let info = list_changes(project_path.to_owned())
+        .await?
+        .into_iter()
+        .find(|info| info.name == change)
+        .filter(|info| info.has_tasks)
+        .ok_or_else(|| format!("The change '{change}' has no list of tasks"))?;
+    let mut files = Vec::with_capacity(info.task_files.len());
+    for file in info.task_files {
+        let text = read_change_artifact(project_path.into(), change.into(), file.clone()).await?;
+        files.push((file, text));
+    }
+    Ok(TaskText::new(files))
+}
+
+/// Count done/total checkboxes in a change's task files.
 #[tauri::command]
 pub async fn get_change_progress(
     project_path: String,
     change: String,
 ) -> Result<ChangeProgress, String> {
-    let content = read_change_artifact(project_path, change, "tasks.md".into()).await?;
-    Ok(parse_progress(&content))
+    Ok(parse_progress(
+        &read_task_text(&project_path, &change).await?.text,
+    ))
 }
 
 /// Count Beads issues tagged `openspec:<slug>` for this change, regardless of
@@ -702,7 +748,7 @@ fn change_dependency_links(snapshot: &IssueSnapshot, epic_id: &str) -> ChangeDep
     }
 }
 
-/// List every OpenSpec change with its `tasks.md` progress, Beads progress,
+/// List every OpenSpec change with the progress of its tasks, Beads progress,
 /// and inter-change links in one backend pass using the shared snapshot.
 #[tauri::command]
 pub async fn list_change_summaries(
@@ -721,6 +767,30 @@ pub async fn list_change_summaries(
     load_change_summaries(&project_path, source.as_ref()).await
 }
 
+/// `None` when there is no such file.
+fn read_inside(project_root: &Path, path: &Path) -> Result<Option<String>, String> {
+    let Some(resolved) = resolve_inside_project(project_root, path)? else {
+        return Ok(None);
+    };
+    let bytes = std::fs::read(resolved).map_err(|error| format!("read failed: {error}"))?;
+    String::from_utf8(bytes)
+        .map(Some)
+        .map_err(|error| format!("invalid UTF-8: {error}"))
+}
+
+/// Adds the files of one change up. One file that cannot be read makes the sum wrong.
+fn count_files(
+    mut files: impl Iterator<Item = Result<ChangeProgress, String>>,
+) -> TaskProgressState {
+    let sum = files.try_fold((0, 0), |(done, total), count| {
+        count.map(|count| (done + count.done, total + count.total))
+    });
+    match sum {
+        Ok((done, total)) => TaskProgressState::Counted { done, total },
+        Err(error) => TaskProgressState::Unreadable { error },
+    }
+}
+
 pub(crate) async fn load_change_summaries(
     project_path: &str,
     source: Option<&BeadsDataSource>,
@@ -736,60 +806,34 @@ pub(crate) async fn load_change_summaries(
     };
 
     let remote_counts = if changes.iter().any(|info| info.has_tasks) {
-        remote_task_counts(&folder).await?
+        remote_task_counts(&folder, &changes).await?
     } else {
         None
     };
     let project_root = Path::new(&folder);
-    let active_base = changes_dir(&folder);
-    let archive_base = archive_dir(&folder);
 
     let mut summaries = Vec::with_capacity(changes.len());
     for info in changes {
         let tasks = if !info.has_tasks {
             TaskProgressState::Missing
         } else if let Some(counts) = &remote_counts {
-            let root = if info.is_archived {
-                "openspec/changes/archive"
-            } else {
-                "openspec/changes"
+            let folder = change_folder(&info);
+            let count = |file: &String| match counts {
+                Ok(counts) => counts
+                    .get(&format!("{folder}/{file}"))
+                    .cloned()
+                    .ok_or_else(|| format!("Failed to read {file}")),
+                Err(error) => Err(error.clone()),
             };
-            let path = format!("{root}/{}/tasks.md", info.name);
-            match counts.as_ref().map(|counts| counts.get(&path)) {
-                Ok(Some(progress)) => TaskProgressState::Counted {
-                    done: progress.done,
-                    total: progress.total,
-                },
-                Ok(None) => TaskProgressState::Unreadable {
-                    error: "Failed to read tasks.md".into(),
-                },
-                Err(error) => TaskProgressState::Unreadable {
-                    error: error.clone(),
-                },
-            }
+            count_files(info.task_files.iter().map(count))
         } else {
-            let dir = if info.is_archived {
-                archive_base.join(&info.name)
-            } else {
-                active_base.join(&info.name)
+            let folder = project_root.join(change_folder(&info));
+            let count = |file: &String| {
+                read_inside(project_root, &folder.join(file))?
+                    .map(|text| parse_progress(&text))
+                    .ok_or_else(|| format!("Failed to read {file}"))
             };
-            let tasks_path = dir.join("tasks.md");
-            match resolve_inside_project(project_root, &tasks_path) {
-                Ok(Some(resolved)) => match std::fs::read_to_string(&resolved) {
-                    Ok(content) => {
-                        let progress = parse_progress(&content);
-                        TaskProgressState::Counted {
-                            done: progress.done,
-                            total: progress.total,
-                        }
-                    }
-                    Err(error) => TaskProgressState::Unreadable {
-                        error: format!("Failed to read tasks.md: {error}"),
-                    },
-                },
-                Ok(None) => TaskProgressState::Missing,
-                Err(error) => TaskProgressState::Unreadable { error },
-            }
+            count_files(info.task_files.iter().map(count))
         };
 
         let beads = match (&snapshot, &beads_error) {
@@ -914,7 +958,7 @@ pub(crate) async fn validate_open_spec_with_path(
 
 // ── Checkbox sync ─────────────────────────────────────────────────────────────
 
-/// Reconcile the `tasks.md` of the active OpenSpec changes with the status of their issues,
+/// Reconcile the task files of the active OpenSpec changes with the status of their issues,
 /// or only of the changes in `only_changes`.
 ///
 /// Ticks tasks whose linked Beads issues are all closed. Never removes an existing
@@ -937,40 +981,25 @@ pub async fn reconcile_tasks_checkboxes_from_snapshot(
         }
     };
     let project_path = folder.as_str();
-    let wsl = WslWorkspace::parse(project_path).ok().flatten();
-    let mut change_slugs = if let Some(wsl) = wsl.as_ref() {
-        wsl_active_change_slugs(wsl).await
-    } else {
-        active_change_slugs(project_path)
-    };
-    if let Some(only) = only_changes {
-        change_slugs.retain(|slug| only.contains(slug));
-    }
-    if change_slugs.is_empty() {
-        return empty_sync_report();
-    }
+    let is_wanted = |slug: &String| only_changes.is_none_or(|only| only.contains(slug));
     let by_change = beads_by_change_from_snapshot(snapshot);
-    if let Some(wsl) = wsl.as_ref() {
-        reconcile_wsl_changes_with_beads(wsl, &change_slugs, &by_change).await
-    } else {
-        reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
+    if let Some(wsl) = WslWorkspace::parse(project_path).ok().flatten() {
+        let mut changes = wsl_active_changes(&wsl).await;
+        changes.retain(|change| is_wanted(&change.name));
+        return reconcile_wsl_changes_with_beads(&wsl, &changes, &by_change).await;
     }
+    let mut change_slugs = active_change_slugs(project_path);
+    change_slugs.retain(is_wanted);
+    reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
 }
 
-async fn wsl_active_change_slugs(wsl: &WslWorkspace) -> Vec<String> {
+async fn wsl_active_changes(wsl: &WslWorkspace) -> Vec<ChangeInfo> {
     let Ok(manifest) = wsl.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await else {
         return Vec::new();
     };
-    let Ok(changes) = parse_ssh_change_manifest(&manifest) else {
-        return Vec::new();
-    };
-    let mut change_slugs: Vec<String> = changes
-        .into_iter()
-        .filter(|c| !c.is_archived && c.has_tasks)
-        .map(|c| c.name)
-        .collect();
-    change_slugs.sort();
-    change_slugs
+    let mut changes = parse_ssh_change_manifest(&manifest).unwrap_or_default();
+    changes.retain(|change| !change.is_archived && change.has_tasks);
+    changes
 }
 
 fn active_change_slugs(project_path: &str) -> Vec<String> {
@@ -997,69 +1026,74 @@ fn active_change_slugs(project_path: &str) -> Vec<String> {
     change_slugs
 }
 
+impl SyncReport {
+    /// Adds what a finished comparison found.
+    fn add(&mut self, plan: SyncPlan) {
+        self.lines_already_correct = self
+            .lines_already_correct
+            .saturating_add(plan.already_correct);
+        self.issues_unmatched = self.issues_unmatched.saturating_add(plan.unmatched);
+        self.differences.extend(plan.differences);
+    }
+
+    fn add_ticks(&mut self, ticks: usize) {
+        let ticks = u32::try_from(ticks).unwrap_or(u32::MAX);
+        self.lines_flipped = self.lines_flipped.saturating_add(ticks);
+    }
+}
+
 async fn reconcile_wsl_changes_with_beads(
     wsl: &WslWorkspace,
-    change_slugs: &[String],
+    changes: &[ChangeInfo],
     by_change: &std::collections::HashMap<String, Vec<Bead>>,
 ) -> SyncReport {
     let mut report = empty_sync_report();
-    for change_id in change_slugs {
+    'changes: for change in changes {
+        let change_id = &change.name;
         report.changes_scanned = report.changes_scanned.saturating_add(1);
         if validate_change_id(change_id).is_err() {
             continue;
         }
-        let beads = by_change.get(change_id).map(Vec::as_slice).unwrap_or(&[]);
-        let content = match wsl
-            .text(&[
+        let mut files = Vec::with_capacity(change.task_files.len());
+        for file in &change.task_files {
+            let args = [
                 "sh",
                 "-c",
                 SSH_READ_ARTIFACT,
                 "openspec-artifact",
                 change_id,
-                "tasks.md",
+                file,
                 "active-only",
-            ])
-            .await
-        {
-            Ok(c) => c,
-            Err(_) => continue,
-        };
-        let tasks = parse_tasks(&content);
-        let plan = plan_sync(change_id, &tasks, beads);
-        if plan.ticks.is_empty() {
-            report.lines_already_correct = report
-                .lines_already_correct
-                .saturating_add(plan.already_correct);
-            report.issues_unmatched = report.issues_unmatched.saturating_add(plan.unmatched);
-            report.differences.extend(plan.differences);
-            continue;
+            ];
+            let Ok(text) = wsl.text(&args).await else {
+                continue 'changes;
+            };
+            files.push((file.clone(), text));
         }
-        let updated = match String::from_utf8(tick(&content, &plan.ticks)) {
-            Ok(text) => text,
-            Err(error) => {
-                report
-                    .errors
-                    .push(format!("{change_id}/tasks.md: invalid UTF-8: {error}"));
-                continue;
+        let tasks = TaskText::new(files);
+        let beads = by_change.get(change_id).map(Vec::as_slice).unwrap_or(&[]);
+        let plan = plan_files(change_id, &tasks, beads);
+        let mut has_failed = false;
+        for (file, text, markers) in tasks.split(&plan.ticks) {
+            let written = match String::from_utf8(tick(text, &markers)) {
+                Ok(updated) => {
+                    let path = format!("{}/{file}", change_folder(change));
+                    wsl.write_relative_file_atomic(&path, &updated).await
+                }
+                Err(error) => Err(format!("invalid UTF-8: {error}")),
+            };
+            match written {
+                Ok(()) => report.add_ticks(markers.len()),
+                Err(error) => {
+                    has_failed = true;
+                    report
+                        .errors
+                        .push(format!("{change_id}/{file}: write failed: {error}"));
+                }
             }
-        };
-        let rel = format!("openspec/changes/{change_id}/tasks.md");
-        match wsl.write_relative_file_atomic(&rel, &updated).await {
-            Ok(()) => {
-                report.lines_flipped = report
-                    .lines_flipped
-                    .saturating_add(u32::try_from(plan.ticks.len()).unwrap_or(u32::MAX));
-                report.lines_already_correct = report
-                    .lines_already_correct
-                    .saturating_add(plan.already_correct);
-                report.issues_unmatched = report.issues_unmatched.saturating_add(plan.unmatched);
-                report.differences.extend(plan.differences);
-            }
-            Err(error) => {
-                report
-                    .errors
-                    .push(format!("{change_id}/tasks.md: write failed: {error}"));
-            }
+        }
+        if !has_failed {
+            report.add(plan);
         }
     }
     report
@@ -1100,86 +1134,77 @@ fn reconcile_changes_with_beads(
     by_change: &std::collections::HashMap<String, Vec<Bead>>,
 ) -> SyncReport {
     let mut report = empty_sync_report();
+    if change_slugs.is_empty() {
+        return report;
+    }
     let project_root = Path::new(project_path);
-    let base = changes_dir(project_path);
-
+    let rules = TaskRules::here(project_root);
     for change_id in change_slugs {
         report.changes_scanned = report.changes_scanned.saturating_add(1);
+        let dir = changes_dir(project_path).join(change_id);
         let beads = by_change.get(change_id).map(Vec::as_slice).unwrap_or(&[]);
-        let tasks_path = base.join(change_id).join("tasks.md");
-
-        for attempt in 0..2 {
-            let resolved = match resolve_inside_project(project_root, &tasks_path) {
-                Ok(Some(path)) => path,
-                Ok(None) => break,
-                Err(error) => {
-                    report.errors.push(format!("{change_id}/tasks.md: {error}"));
-                    break;
-                }
-            };
-            let before = match std::fs::read(&resolved) {
-                Ok(bytes) => bytes,
-                Err(error) => {
-                    report
-                        .errors
-                        .push(format!("{change_id}/tasks.md: read failed: {error}"));
-                    break;
-                }
-            };
-            let content = match String::from_utf8(before.clone()) {
-                Ok(text) => text,
-                Err(error) => {
-                    report
-                        .errors
-                        .push(format!("{change_id}/tasks.md: invalid UTF-8: {error}"));
-                    break;
-                }
-            };
-
-            let tasks = parse_tasks(&content);
-            let plan = plan_sync(change_id, &tasks, beads);
-            if plan.ticks.is_empty() {
-                report.lines_already_correct = report
-                    .lines_already_correct
-                    .saturating_add(plan.already_correct);
-                report.issues_unmatched = report.issues_unmatched.saturating_add(plan.unmatched);
-                report.differences.extend(plan.differences);
-                break;
-            }
-
-            let updated = tick(&content, &plan.ticks);
-            match replace_if_unchanged(project_root, &tasks_path, &before, &updated) {
-                Ok(WriteOutcome::Written) => {
-                    report.lines_flipped = report
-                        .lines_flipped
-                        .saturating_add(u32::try_from(plan.ticks.len()).unwrap_or(u32::MAX));
-                    report.lines_already_correct = report
-                        .lines_already_correct
-                        .saturating_add(plan.already_correct);
-                    report.issues_unmatched =
-                        report.issues_unmatched.saturating_add(plan.unmatched);
-                    report.differences.extend(plan.differences);
-                    break;
-                }
-                Ok(WriteOutcome::ChangedSinceRead) if attempt == 0 => continue,
-                Ok(WriteOutcome::ChangedSinceRead) => {
-                    report.errors.push(format!(
-                        "{change_id}/tasks.md: changed while syncing; write skipped"
-                    ));
-                    break;
-                }
-                Err(error) => {
-                    report.errors.push(format!("{change_id}/tasks.md: {error}"));
-                    break;
-                }
-            }
+        let files = change_info_for_dir(&dir, false, &rules).map(|info| info.task_files);
+        if let Err(error) = sync_change(
+            project_root,
+            &dir,
+            change_id,
+            &files.unwrap_or_default(),
+            beads,
+            &mut report,
+        ) {
+            report.errors.push(format!("{change_id}/{error}"));
         }
     }
-
     report
 }
 
-/// Where `tasks.md` of one change and Beads disagree. Reads only: unlike a sync
+/// Ticks the finished tasks of one change. A file that changes meanwhile is compared once more.
+fn sync_change(
+    project_root: &Path,
+    dir: &Path,
+    change_id: &str,
+    files: &[String],
+    beads: &[Bead],
+    report: &mut SyncReport,
+) -> Result<(), String> {
+    for is_last in [false, true] {
+        let mut texts = Vec::with_capacity(files.len());
+        for file in files {
+            match read_inside(project_root, &dir.join(file)) {
+                Ok(Some(text)) => texts.push((file.clone(), text)),
+                Ok(None) => {}
+                Err(error) => return Err(format!("{file}: {error}")),
+            }
+        }
+        if texts.is_empty() {
+            return Ok(());
+        }
+        let tasks = TaskText::new(texts);
+        let plan = plan_files(change_id, &tasks, beads);
+        let mut changed = None;
+        for (file, text, markers) in tasks.split(&plan.ticks) {
+            let updated = tick(text, &markers);
+            match replace_if_unchanged(project_root, &dir.join(file), text.as_bytes(), &updated) {
+                Ok(WriteOutcome::Written) => report.add_ticks(markers.len()),
+                Ok(WriteOutcome::ChangedSinceRead) => changed = Some(file.to_owned()),
+                Err(error) => return Err(format!("{file}: {error}")),
+            }
+        }
+        match changed {
+            None => {
+                report.add(plan);
+                return Ok(());
+            }
+            Some(file) if is_last => {
+                return Err(format!("{file}: changed while syncing; write skipped"));
+            }
+            Some(_) => {}
+        }
+    }
+    Ok(())
+}
+
+/// Where the tasks of one change and Beads disagree. Reads only: unlike a sync
 /// it ticks nothing, so it also works for SSH projects.
 async fn plan_differences(
     project_path: &str,
@@ -1187,11 +1212,10 @@ async fn plan_differences(
     snapshot: &IssueSnapshot,
 ) -> Result<Vec<TaskDifference>, String> {
     check_change_name(change)?;
-    let content =
-        read_change_artifact(project_path.into(), change.into(), "tasks.md".into()).await?;
+    let tasks = read_task_text(project_path, change).await?;
     let by_change = beads_by_change_from_snapshot(snapshot);
     let beads = by_change.get(change).map(Vec::as_slice).unwrap_or(&[]);
-    Ok(plan_sync(change, &parse_tasks(&content), beads).differences)
+    Ok(plan_files(change, &tasks, beads).differences)
 }
 
 /// The tasks of a change that Beads sees differently, for a person to settle.
@@ -1266,43 +1290,141 @@ mod tests {
         source.stop().await;
     }
 
+    const QUICK: &str =
+        "artifacts:\n  - id: plan\n    generates: work/**/*.md\napply:\n  tracks: work/**/*.md\n";
+
+    /// A change with the standard workflow, one with its own, and an archived one.
+    fn project_with_workflows() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        for (path, text) in [
+            ("config.yaml", "schema: quick\n"),
+            ("schemas/quick/schema.yaml", QUICK),
+            ("changes/alpha/.openspec.yaml", "schema: spec-driven\n"),
+            ("changes/alpha/proposal.md", "Why"),
+            ("changes/alpha/design.md", "How"),
+            ("changes/alpha/tasks.md", "- [x] 1.1 A\n- [ ] 1.2 B\n"),
+            ("changes/alpha/specs/keys/spec.md", ""),
+            ("changes/alpha/specs/identity/users/spec.md", ""),
+            ("changes/alpha/specs/notes.md", ""),
+            ("changes/beta/work/api.md", "- [x] 1.1 Route\n"),
+            (
+                "changes/beta/work/page/form.md",
+                "- [ ] 2.1 Form\n- [x] 2.2 Send\n",
+            ),
+            (
+                "changes/beta/tasks.md",
+                "- [ ] 9.9 Not a task of this workflow\n",
+            ),
+            (
+                "changes/archive/2026-01-02-gamma/tasks.md",
+                "- [x] 1.1 Done\n",
+            ),
+        ] {
+            let path = dir.path().join("openspec").join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        dir
+    }
+
+    fn check_listed(changes: &[ChangeInfo]) {
+        let names: Vec<&str> = changes.iter().map(|info| info.name.as_str()).collect();
+        assert_eq!(names, ["alpha", "beta", "2026-01-02-gamma"]);
+        let [alpha, beta, gamma] = changes else {
+            panic!("{changes:?}")
+        };
+        assert!(alpha.has_proposal && alpha.has_design && alpha.has_tasks);
+        assert_eq!(alpha.task_files, ["tasks.md"]);
+        assert_eq!(alpha.specs, ["identity/users", "keys"]);
+        assert!(alpha.last_modified.is_some());
+        assert!(beta.has_tasks && !beta.has_proposal);
+        assert_eq!(beta.task_files, ["work/api.md", "work/page/form.md"]);
+        assert!(gamma.is_archived);
+        assert_eq!(gamma.slug, "gamma");
+        assert_eq!(gamma.task_files, ["tasks.md"]);
+    }
+
+    #[tokio::test]
+    async fn counts_the_task_files_that_a_workflow_names() {
+        let dir = project_with_workflows();
+        let project = dir.path().to_str().unwrap();
+        check_listed(&list_changes(project.into()).await.unwrap());
+        let summaries = load_change_summaries(project, None).await.unwrap();
+        let counts: Vec<_> = summaries
+            .changes
+            .iter()
+            .map(|change| &change.tasks)
+            .collect();
+        let counted = |done, total| TaskProgressState::Counted { done, total };
+        assert_eq!(counts, [&counted(1, 2), &counted(2, 3), &counted(1, 1)]);
+        let progress = get_change_progress(project.into(), "beta".into())
+            .await
+            .unwrap();
+        assert_eq!((progress.done, progress.total), (2, 3));
+    }
+
+    #[cfg(unix)]
     #[test]
-    fn remote_manifest_preserves_active_and_archived_artifacts() {
-        let manifest = [
-            "openspec/changes/archive",
-            "2026-01-02-alpha",
-            "tasks.md",
-            "16",
-            "openspec/changes",
-            "alpha",
-            "",
-            "",
-            "openspec/changes",
-            "alpha",
-            "proposal.md",
-            "29",
-            "openspec/changes",
-            "alpha",
-            "design.md",
-            "15",
-            "openspec/changes",
-            "alpha",
-            "specs/capability",
-            "",
-            "",
-        ]
-        .join("\0");
-        let changes = parse_ssh_change_manifest(&manifest).unwrap();
-        assert_eq!(changes.len(), 2);
-        assert!(!changes[0].is_archived);
-        assert!(changes[0].has_proposal);
-        assert!(changes[0].has_design);
-        assert_eq!(changes[0].last_modified.as_deref(), Some("29"));
-        assert_eq!(changes[0].specs, ["capability"]);
-        assert!(changes[1].is_archived);
-        assert!(changes[1].has_tasks);
-        assert_eq!(changes[1].slug, "alpha");
+    fn a_remote_project_lists_and_counts_the_same_files() {
+        let dir = project_with_workflows();
+        let run = |args: &[&str]| {
+            let output = std::process::Command::new("sh")
+                .current_dir(dir.path())
+                .env("XDG_DATA_HOME", dir.path().join("data"))
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            String::from_utf8(output.stdout).unwrap()
+        };
+        let changes = parse_ssh_change_manifest(&run(&["-c", SSH_CHANGE_MANIFEST])).unwrap();
+        check_listed(&changes);
+        let others = [
+            "openspec/changes/beta/work/api.md",
+            "openspec/changes/beta/work/page/form.md",
+            "openspec/changes/beta/gone.md",
+        ];
+        let args = [&["-c", REMOTE_TASK_COUNTS, "tasks"], &others[..]].concat();
+        let counts = parse_remote_task_counts(&run(&args)).unwrap();
+        assert_eq!(counts[others[1]].total, 2);
+        assert!(!counts.contains_key(others[2]));
+        assert_eq!(counts["openspec/changes/alpha/tasks.md"].done, 1);
+        let text = run(&["-c", SSH_READ_ARTIFACT, "x", "beta", "work/page/form.md"]);
+        assert!(text.contains("2.1 Form"));
         assert!(parse_ssh_change_manifest("broken\0").is_err());
+    }
+
+    #[test]
+    fn a_sync_ticks_the_file_that_holds_the_task() {
+        let dir = project_with_workflows();
+        let issues = serde_json::json!([
+            {"id": "b-1", "title": "2.1 Form", "status": "closed", "issue_type": "task",
+                "labels": ["openspec:beta"]},
+            {"id": "b-2", "title": "1.1 Route", "status": "open", "issue_type": "task",
+                "labels": ["openspec:beta"]},
+        ]);
+        let report = reconcile_tasks_with_issues(
+            dir.path().to_str().unwrap(),
+            &["beta".to_string()],
+            Ok(issues.as_array().unwrap().clone()),
+        );
+        assert_eq!(report.errors, Vec::<String>::new());
+        assert_eq!(report.lines_flipped, 1);
+        let read = |file: &str| {
+            let changes = dir.path().join("openspec/changes/beta");
+            std::fs::read_to_string(changes.join(file)).unwrap()
+        };
+        assert_eq!(
+            read("work/page/form.md"),
+            "- [x] 2.1 Form\n- [x] 2.2 Send\n"
+        );
+        assert_eq!(read("work/api.md"), "- [x] 1.1 Route\n");
+        assert_eq!(
+            report.differences[0].file.as_deref(),
+            Some("work/api.md"),
+            "{:?}",
+            report.differences
+        );
     }
 
     #[test]
@@ -1311,7 +1433,10 @@ mod tests {
         assert!(check_remote_artifact("../alpha", "tasks.md").is_err());
         assert!(check_remote_artifact("alpha", "../tasks.md").is_err());
         assert!(check_remote_artifact("alpha", "specs/../spec.md").is_err());
-        assert!(check_remote_artifact("alpha", "specs/a/b/spec.md").is_err());
+        assert!(check_remote_artifact("alpha", "/etc/passwd").is_err());
+        assert!(check_remote_artifact("alpha", "work/.git/config").is_err());
+        assert!(check_remote_artifact("alpha", "specs/a/b/spec.md").is_ok());
+        assert!(check_remote_artifact("alpha", "work/page.md").is_ok());
     }
 
     #[tokio::test]
@@ -1651,6 +1776,7 @@ mod tests {
             [TaskDifference {
                 change: "add-greeting".into(),
                 kind: DifferenceKind::TickedButOpen,
+                file: Some("tasks.md".into()),
                 line: Some(3),
                 task: Some("1.1 First".into()),
                 issue_ids: vec!["b-1".into()],

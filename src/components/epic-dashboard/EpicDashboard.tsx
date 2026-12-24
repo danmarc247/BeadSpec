@@ -4,6 +4,7 @@ import { useActiveProject } from '../../hooks/useProject'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { useOpenTask } from '../../hooks/useOpenTask'
+import { useTaskFiles } from '../../hooks/useSpecReview'
 import { commands, unwrap } from '../../ipc'
 import { claimTask, getEpicReadySnapshot, runOpenspecValidate } from '../../ipc'
 import type { Task } from '../../bindings'
@@ -42,6 +43,7 @@ export function EpicDashboard({ change, epicId }: { change: string; epicId: stri
     },
     enabled: !!project,
   })
+  const taskFiles = useTaskFiles(project, change)
   const children = useMemo(() => (childQuery.data ?? []).filter(t => t.id !== epicId), [childQuery.data, epicId])
   const grouped = groupChildren(children, snapshot.data?.ready ?? [])
 
@@ -72,8 +74,8 @@ export function EpicDashboard({ change, epicId }: { change: string; epicId: stri
         </div>
         <div className="mt-3 flex items-center justify-between gap-3">
           <EpicValidationPill project={project} change={change} />
-          <div className="flex gap-1.5">
-            {(['proposal.md', 'design.md', 'tasks.md'] as const).map(artifact => (
+          <div className="flex flex-wrap justify-end gap-1.5">
+            {['proposal.md', 'design.md', ...(taskFiles?.length ? taskFiles : ['tasks.md'])].map(artifact => (
               <Button key={artifact} variant="secondary" size="xs" onClick={() => openDocTab(change, artifact)}>
                 {artifact}
               </Button>

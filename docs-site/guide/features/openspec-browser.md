@@ -10,7 +10,7 @@ OpenSpec keeps written plans in the `openspec/` directory of the repository. A c
 - `proposal.md`: the problem and its context
 - `specs/<capability>/spec.md`: the requirements that the change adds, modifies or removes
 - `design.md`: technical decisions
-- `tasks.md`: the list of implementation tasks
+- `tasks.md`: the list of implementation tasks. A custom workflow can use other files for its tasks, such as `work/page.md` and `work/api.md`. BeadSpec+ then counts, compares, ticks and imports the tasks of all these files
 
 ## Installing OpenSpec
 
@@ -24,7 +24,7 @@ Choose **OpenSpec tools** above the change list. **Project health** shows which 
 
 Select **Working context** to see related repositories and **Store health** to check registrations. **All changes** checks planning progress across the active changes. Expand a row for the full details. Lists show 25 records at a time.
 
-The other reports cover lifecycle actions, creation guidance, workflow sources and checks, template paths and the installed CLI. Each selection reads only that report on the project's machine. **Refresh** runs it again. The reports can show private paths and project instructions, so review them before sharing.
+The other reports cover lifecycle actions, creation guidance, the templates of a workflow and the installed CLI. Each selection reads only that report on the project's machine. **Refresh** runs it again. The reports can show private paths and project instructions, so review them before sharing.
 
 Choose **Terminal commands and agent prompts** for custom workflows, planning a new change or learning the workflow. Copying a command or prompt does not run it. The sample project hides these machine-specific tools.
 
@@ -58,7 +58,6 @@ Each button shows the command before it runs.
 For a project with a folder `openspec`, choose **OpenSpec tools → Manage OpenSpec**. It works on this computer, in WSL and over SSH. Every action has a review step. Changing your selection discards that review.
 
 - **Update instructions** shows a dry run. Check for changes outside this project, including global settings. If OpenSpec would ask something first, the questions are listed with what happens without an answer. Update without an answer, replace edited files and remove old ones, or answer in a terminal.
-- **Create a schema** starts with proposal, specs, design and tasks. **Copy spec-driven** makes an editable copy of the standard workflow. Both leave the default unchanged.
 - **Link a local preset** reads `openspec-presets/presets/NAME.yaml` in your project and shows it for review. Only link a trusted preset. Its instructions can include automatic actions, and later edits take effect immediately. See [OpenSpec presets](https://openspec.dev/docs/presets).
 - Use lowercase names starting with a letter, with digits and single hyphens, up to 64 characters. Use the terminal for existing registrations outside this format.
 
@@ -66,12 +65,28 @@ Open a change and choose **Show workflow instructions** to read the instructions
 
 ## Customizing OpenSpec
 
-Choose **OpenSpec tools → Customize OpenSpec**. It works on this computer, in WSL and over SSH. To revise a plan, select **Edit a change document**, enter the active change name and a relative Markdown path such as `tasks.md`, then choose **Load file**. Concurrent edits invalidate your review. Select an action and choose **Review customization**. Check the command or the before and after text before confirming. If you edit an input, review the action again.
+Choose **OpenSpec tools → Customize OpenSpec**. It works on this computer, in WSL and over SSH. Select an action and choose **Review customization**. Check the command before confirming. If you edit an input, review the action again.
 
-- **Copy a workflow** takes an installed schema name and a new project schema name. To edit an existing Markdown template in a project schema, enter the schema and the file name without `.md`, then choose **Load file**. **Edit project configuration** opens the local YAML, where you can add language guidance to the context. Check YAML syntax yourself before saving. Both editors reject stale files and accept up to 256 KiB.
 - **Link a remote preset** and **Update linked presets** use an HTTPS Git repository without credentials in the URL. The preview shows the request and current project configuration. The CLI fetches the latest revision when you confirm. Only use sources you trust and inspect changes before running your agent. **Extract a preset** moves settings into `openspec-presets` and may change active plans. Commit your work first.
 
 For lifecycle actions, use **OpenSpec tools → Lifecycle actions** to inspect hooks and copy a review prompt into your agent. Approve only the actions you intend to run.
+
+## Writing the documents of a change
+
+The overview of a change lists its documents under **Documents**, including those that are not written yet.
+
+- **Create from template** starts a missing document with the template of its workflow. Nothing is saved until you choose **Create file**.
+- **New delta spec** adds the requirements for one spec. Choose an existing spec or enter a new name. A slash puts the spec into a subfolder, such as `identity/keys`.
+- **Edit** changes a document. If the file changes on disk while you edit it, BeadSpec+ does not overwrite it. Unsaved text stays until you save or discard it.
+- **Edit details** shows the settings in `.openspec.yaml`: goal, workflow, preset, date, affected areas, initiative, whether the change needs no specs, and the specs it retires. Other settings in the file stay as they are.
+
+## Workflows and project configuration
+
+**OpenSpec tools → Workflows and templates** lists every workflow, also called a schema, with its documents, their order and its templates. **New workflow** asks for the name, the description, the documents and whether new changes use it. **Copy** makes an editable copy of any workflow. The `schema.yaml` and the templates of the project's own workflows can be edited here, and **New template** adds one.
+
+**OpenSpec tools → Project configuration** is a form for `openspec/config.yaml`: the workflow for new changes, the context, the rules for each document and the guidance for building and archiving. **Edit as text** opens the whole file.
+
+OpenSpec checks `schema.yaml`, the configuration and the details of a change in a copy before BeadSpec+ saves them. A file with errors is not saved. A warning can be accepted with **Save anyway**. All of this also works in WSL and SSH projects.
 
 ## Stores and worksets
 
@@ -184,8 +199,8 @@ Checked against the [installation guide](https://openspec.dev/docs/installation)
 | Installation and version | Install, update and remove with npm, Homebrew, pnpm, Bun, Yarn or the standalone installer. Version check, a certain standalone version, shell completion. | Installation with Deno or Nix |
 | Setup and profiles | Setup for one or all projects with agents, language and workflows, a list of the old files it deletes, the installed agents, previewed updates, Copilot cloud, project YAML and all global settings | Adding programs that open worksets to the settings file |
 | Browse and check | List, search, show, dashboard, per-change and all-change status, validation and history | Specialized CLI output formats, flags and deprecated noun aliases |
-| Changes | New change with workflow selection, local Markdown document editing, requirement editing, archive previews, single and batch archive | Creating arbitrary new documents and resolving conflicting spec updates |
-| Workflows | Creation guidance, artifact instructions and status, schema selection, sources, validation, creation, copying installed schemas, editing project Markdown templates, linking local and HTTPS presets, extraction and updates | Other template layouts and presets from SSH repositories |
+| Changes | New change with workflow selection, creating and editing every document from its template, new delta specs, change details, requirement editing, archive previews, single and batch archive | Resolving conflicting spec updates |
+| Workflows | Creation guidance, artifact instructions and status, schema selection, sources, validation, creation with chosen documents, copying installed schemas, editing schemas and templates of the project, project configuration, linking local and HTTPS presets, extraction and updates | Presets from SSH repositories |
 | [Lifecycle actions](https://openspec.dev/docs/lifecycle-actions) | Inspect configured actions and copy a review prompt. An action is a text with instructions for an agent. OpenSpec has no actions that run a script. | Following these instructions, which a coding agent does |
 | [Stores](https://openspec.dev/docs/stores) and [worksets](https://openspec.dev/docs/worksets) | Show and edit the plans of the store a project uses, or of any registered store. Create, register, connect, forget and delete stores. Create, open and remove worksets with any program that OpenSpec knows, and export a VS Code workspace | Changing the program that is saved with a workset, and adding programs to the settings of OpenSpec |
 | Agent skills | Prompts for proposing, exploring, drafting, continuing, revising, building, verifying, syncing and onboarding. The app can scaffold and archive changes directly. | Running the skills themselves in a compatible coding agent with the required profile |

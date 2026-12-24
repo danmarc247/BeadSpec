@@ -592,7 +592,7 @@ describe('Gas City', () => {
 describe('in PM Mode', () => {
   const PM = { preset: 'pm', role: 'manager', enableGitCodeViews: false } as const
   const plan = {
-    info: { name: 'berths', slug: 'berths', is_archived: false, has_proposal: true, has_design: true, has_tasks: true, last_modified: null, specs: [] },
+    info: { name: 'berths', slug: 'berths', is_archived: false, has_proposal: true, has_design: true, has_tasks: true, task_files: ['tasks.md'], last_modified: null, specs: [] },
     tasks: { state: 'counted', done: 2, total: 2 }, beads: { state: 'not_imported' },
   }
 

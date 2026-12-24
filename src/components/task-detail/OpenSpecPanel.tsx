@@ -63,7 +63,6 @@ function isClosedButUnticked(
 // ---------------------------------------------------------------------------
 // Sub-section: Artifact links
 // ---------------------------------------------------------------------------
-const FIXED_ARTIFACTS = ['proposal.md', 'design.md', 'tasks.md'] as const
 
 function ArtifactLink({
   label,
@@ -349,7 +348,7 @@ function DriftWarning() {
   return (
     <div className="flex items-start gap-2 text-xs rounded px-2 py-1.5 bg-(--color-warning-subtle) border border-(--color-warning)/40 text-(--color-warning-fg)">
       <Icon name="AlertTriangle" size="sm" className="flex-shrink-0" />
-      <span>Drift detected: Issue is closed but the matching tasks.md checkbox is still unchecked.</span>
+      <span>Drift detected: Issue is closed but the checkbox of its task is still unchecked.</span>
     </div>
   )
 }
@@ -394,10 +393,11 @@ function OpenSpecPanelBody({
     staleTime: 60_000,
   })
 
-  // tasks.md content for drift detection
+  // The tasks, to see whether the one of this issue is ticked
+  const taskFiles = changeInfo?.task_files.length ? changeInfo.task_files : ['tasks.md']
   const { data: tasksContent } = useQuery<string>({
-    queryKey: ['openspec-artifact', projectRoot, changeName, 'tasks.md'],
-    queryFn: () => readChangeArtifact(projectRoot, changeName, 'tasks.md'),
+    queryKey: ['openspec-artifact', projectRoot, changeName, 'tasks', ...taskFiles],
+    queryFn: async () => (await Promise.all(taskFiles.map(file => readChangeArtifact(projectRoot, changeName, file)))).join('\n'),
     retry: false,
     staleTime: 60_000,
   })
@@ -430,7 +430,7 @@ function OpenSpecPanelBody({
       {/* Artifact links */}
       <div className="flex flex-col gap-1">
         <span className="text-xs text-(--color-fg-muted) mb-0.5">Artifacts</span>
-        {FIXED_ARTIFACTS.map((artifact) => (
+        {['proposal.md', 'design.md', ...taskFiles].map((artifact) => (
           <ArtifactLink
             key={artifact}
             label={artifact}

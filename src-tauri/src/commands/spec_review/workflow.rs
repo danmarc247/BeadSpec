@@ -581,9 +581,6 @@ fn report_args(report: &str) -> Result<&'static [&'static str], String> {
         "store doctor" => &["store", "doctor", "--json"],
         "workset list" => &["workset", "list", "--json"],
         "lifecycle actions" => &["lifecycle", "actions", "--json"],
-        "schema which --all" => &["schema", "which", "--all", "--json"],
-        "schema validate" => &["schema", "validate", "--json"],
-        "templates" => &["templates", "--json"],
         "config list" => &["config", "list", "--json"],
         "version" => &["version", "--json"],
         "status --all" => &["status", "--all", "--json"],
@@ -593,6 +590,12 @@ fn report_args(report: &str) -> Result<&'static [&'static str], String> {
 }
 
 fn inspection_args(report: &str) -> Result<Vec<&str>, String> {
+    if let Some(schema) = report.strip_prefix("templates:") {
+        if !planning::schema_name(schema) {
+            return Err("Invalid workflow name".into());
+        }
+        return Ok(vec!["templates", "--schema", schema, "--json"]);
+    }
     if let Some(request) = report.strip_prefix("artifact:") {
         let (artifact, change) = request.split_once(':').ok_or("Missing change name")?;
         check_change_name(change)?;
@@ -640,16 +643,22 @@ fn shown_settings(config: &Value) -> Value {
 #[tauri::command]
 pub async fn inspect_open_spec(
     project_path: String,
-    report: String,
+    mut report: String,
     settings: Settings<'_>,
 ) -> Result<String, String> {
-    let args = inspection_args(&report)?;
-    // The project itself names no store that was only chosen in BeadSpec+.
+    // The project itself names no store that was only chosen in BeadSpec+. OpenSpec looks for
+    // workflows in the current folder only.
+    let is_about_workflows = report.starts_with("templates");
     let folder = match openspec_home::home(&project_path).await {
-        Ok(home) if home.is_chosen => home.folder,
+        Ok(home) if home.is_chosen || is_about_workflows => home.folder,
         _ => project_path,
     };
-    let mut output = OpenSpec::new(&folder, &settings)?.json(&args).await?;
+    let cli = OpenSpec::new(&folder, &settings)?;
+    if report == "templates" {
+        // Without a name OpenSpec lists the templates of its own workflow.
+        report = format!("templates:{}", planning::project_schema(&cli).await);
+    }
+    let mut output = cli.json(&inspection_args(&report)?).await?;
     if report == "config list" {
         output = shown_settings(&output);
     }
@@ -657,6 +666,7 @@ pub async fn inspect_open_spec(
 }
 
 mod management;
+pub mod planning;
 
 /// Preview a fixed local operation, or apply the matching confirmation.
 #[tauri::command]
@@ -667,10 +677,8 @@ pub async fn manage_open_spec(
     registry: tauri::State<'_, Arc<crate::db::pool::ProjectRegistry>>,
     settings: Settings<'_>,
 ) -> Result<String, String> {
-    // Workflows and presets belong to the changes that use them.
-    let is_for_changes = ["schema", "fork", "preset"]
-        .contains(&operation.strip_prefix("preview-").unwrap_or(&operation));
-    let cli = if is_for_changes {
+    // A preset belongs to the changes that use it.
+    let cli = if operation.strip_prefix("preview-").unwrap_or(&operation) == "preset" {
         openspec_at_home(&project_path, &settings).await?
     } else {
         OpenSpec::new(&project_path, &settings)?
@@ -827,6 +835,10 @@ mod tests {
     #[test]
     fn report_arguments_are_fixed_and_read_only() {
         assert_eq!(
+            inspection_args("templates:team").unwrap(),
+            ["templates", "--schema", "team", "--json"]
+        );
+        assert_eq!(
             inspection_args("artifact:test-plan:my-change").unwrap(),
             [
                 "instructions",
@@ -837,6 +849,8 @@ mod tests {
             ]
         );
         for request in [
+            "templates:--help",
+            "templates:",
             "artifact:--help:x",
             "artifact:specs:../x",
             "artifact:apply:--store",
@@ -845,10 +859,6 @@ mod tests {
             assert!(inspection_args(request).is_err());
         }
         assert_eq!(report_args("doctor").unwrap(), &["doctor", "--json"]);
-        assert_eq!(
-            report_args("schema which --all").unwrap(),
-            &["schema", "which", "--all", "--json"]
-        );
         for request in [
             "",
             "context --code-workspace out",
@@ -927,6 +937,9 @@ mod tests {
     async fn every_run_asks_openspec_to_send_no_statistics() {
         let folder = tempfile::tempdir().unwrap();
         std::fs::create_dir(folder.path().join("openspec")).unwrap();
+        let presets = folder.path().join("openspec-presets/presets");
+        std::fs::create_dir_all(&presets).unwrap();
+        std::fs::write(presets.join("mine.yaml"), "schema: spec-driven").unwrap();
         let program = folder.path().join("fake");
         let seen = folder.path().join("seen");
         crate::test_programs::write_program(
@@ -942,12 +955,12 @@ mod tests {
             dir: folder.path().into(),
         };
         cli.json(&["list"]).await.unwrap();
-        let preview = management::manage(&cli, "preview-schema", "team")
+        let preview = management::manage(&cli, "preview-preset", "mine")
             .await
             .unwrap();
         let preview: Value = serde_json::from_str(&preview).unwrap();
-        let confirmed = format!("team#{}", preview["token"].as_str().unwrap());
-        management::manage(&cli, "schema", &confirmed)
+        let confirmed = format!("mine#{}", preview["token"].as_str().unwrap());
+        management::manage(&cli, "preset", &confirmed)
             .await
             .unwrap();
         let _ = crate::commands::openspec::validate_open_spec_with_path(
@@ -958,7 +971,7 @@ mod tests {
         .await;
         assert_eq!(
             std::fs::read_to_string(seen).unwrap(),
-            "list 1\nschema 1\nvalidate 1\n"
+            "list 1\npreset 1\nvalidate 1\n"
         );
         assert_eq!(
             program::remote_openspec(&["list"]).join(" "),

@@ -2,6 +2,7 @@
 
 use crate::bd::snapshot::{stable_hash, IssueSnapshot};
 use crate::commands::openspec::{list_changes, ChangeInfo};
+use crate::openspec_tasks::files::TASKS;
 use crate::progress::checklist;
 use crate::ssh::SshWorkspace;
 use crate::wsl::WslWorkspace;
@@ -40,8 +41,8 @@ type Texts = HashMap<String, BTreeMap<String, Text>>;
 #[derive(Default)]
 pub struct TextCache(Mutex<HashMap<PathBuf, (SystemTime, u64, Text)>>);
 
-fn read_text(name: &str, text: &str) -> Text {
-    if name != "tasks.md" {
+fn read_text(is_tasks: bool, text: &str) -> Text {
+    if !is_tasks {
         return Text {
             hash: stable_hash(text.lines()),
             done: None,
@@ -65,7 +66,7 @@ fn read_text(name: &str, text: &str) -> Text {
 fn read_folder(
     folder: &Path,
     prefix: &str,
-    depth: usize,
+    task_files: &[String],
     cache: &mut HashMap<PathBuf, (SystemTime, u64, Text)>,
     texts: &mut BTreeMap<String, Text>,
 ) {
@@ -83,8 +84,9 @@ fn read_folder(
         if name.starts_with('.') {
             continue;
         }
-        if kind.is_dir() && depth < MAX_DEPTH {
-            read_folder(&path, &format!("{prefix}{name}/"), depth + 1, cache, texts);
+        if kind.is_dir() && prefix.matches('/').count() < MAX_DEPTH {
+            let prefix = format!("{prefix}{name}/");
+            read_folder(&path, &prefix, task_files, cache, texts);
         } else if kind.is_file() && name.ends_with(".md") {
             let Ok(metadata) = entry.metadata() else {
                 continue;
@@ -95,13 +97,15 @@ fn read_folder(
             if size > MAX_BYTES {
                 continue;
             }
+            let is_tasks = task_files.contains(&format!("{prefix}{name}"));
             let known = cache
                 .get(&path)
                 .filter(|(at, length, _)| (*at, *length) == (modified, size))
+                .filter(|(_, _, text)| text.done.is_some() == is_tasks)
                 .map(|(_, _, text)| *text);
             let text = known.or_else(|| {
                 let content = std::fs::read(&path).ok()?;
-                Some(read_text(&name, &String::from_utf8_lossy(&content)))
+                Some(read_text(is_tasks, &String::from_utf8_lossy(&content)))
             });
             if let Some(text) = text {
                 cache.insert(path, (modified, size, text));
@@ -118,7 +122,8 @@ fn read_local(project: &Path, plans: &[&ChangeInfo], cache: &TextCache) -> Texts
         .iter()
         .map(|plan| {
             let mut texts = BTreeMap::new();
-            read_folder(&base.join(&plan.name), "", 0, &mut known, &mut texts);
+            let folder = base.join(&plan.name);
+            read_folder(&folder, "", &plan.task_files, &mut known, &mut texts);
             (plan.name.clone(), texts)
         })
         .collect();
@@ -137,12 +142,15 @@ fn read_local(project: &Path, plans: &[&ChangeInfo], cache: &TextCache) -> Texts
 }
 
 /// One command for all plans of a WSL or SSH project. Prints a checksum line for each file,
-/// except the lists of tasks, which follow whole, because their ticks do not count as text.
+/// except the lists of tasks, which follow whole, because their ticks do not count as text. These
+/// are every `tasks.md` and the files that are given.
 const REMOTE_TEXTS: &str = r#"
 [ ! -L openspec ] && [ ! -L openspec/changes ] && [ -d openspec/changes ] || exit 0
 find openspec/changes -path openspec/changes/archive -prune -o -type f -name '*.md' ! -name tasks.md -exec cksum {} +
-for file in openspec/changes/*/tasks.md; do
-    [ -f "$file" ] && [ ! -L "$file" ] && [ ! -L "${file%/*}" ] && [ -r "$file" ] || continue
+for file in openspec/changes/*/tasks.md "$@"; do
+    part=$file
+    while [ "$part" != openspec/changes ] && [ ! -L "$part" ]; do part=${part%/*}; done
+    [ "$part" = openspec/changes ] && [ -f "$file" ] && [ -r "$file" ] || continue
     printf '\000%s\000' "$file"
     LC_ALL=C tr -d '\000' < "$file"
 done
@@ -167,7 +175,7 @@ fn parse_remote(output: &str) -> Texts {
         }
     }
     while let (Some(path), Some(content)) = (parts.next(), parts.next()) {
-        add(path, read_text("tasks.md", content));
+        add(path, read_text(true, content));
     }
     texts
 }
@@ -178,7 +186,15 @@ async fn read_texts(
     cache: &std::sync::Arc<TextCache>,
 ) -> Result<Texts, String> {
     let project_path = &crate::openspec_home::folder(project_path).await?;
-    let args = ["sh", "-c", REMOTE_TEXTS];
+    let others: Vec<String> = plans
+        .iter()
+        .flat_map(|plan| {
+            let others = plan.task_files.iter().filter(|file| *file != TASKS);
+            others.map(|file| format!("{CHANGES}/{}/{file}", plan.name))
+        })
+        .collect();
+    let mut args = vec!["sh", "-c", REMOTE_TEXTS, "openspec-texts"];
+    args.extend(others.iter().map(String::as_str));
     if let Some(remote) = SshWorkspace::parse(project_path)? {
         return Ok(parse_remote(&remote.text(&args).await?));
     }
@@ -215,9 +231,12 @@ pub async fn read_plans(
     if active.is_empty() {
         return Ok(plans);
     }
-    let names: Vec<String> = active.iter().map(|change| change.name.clone()).collect();
+    let names: Vec<(String, Vec<String>)> = active
+        .iter()
+        .map(|change| (change.name.clone(), change.task_files.clone()))
+        .collect();
     let texts = read_texts(project_path, active, cache).await?;
-    for name in names {
+    for (name, task_files) in names {
         let has_issues =
             snapshot.is_some_and(|snapshot| snapshot.change_issues(&name).next().is_some());
         let files = texts.get(&name).filter(|files| !files.is_empty());
@@ -229,9 +248,10 @@ pub async fn read_plans(
                     .collect();
                 stable_hash(parts.iter().map(String::as_str))
             }),
-            done: files
-                .filter(|_| !has_issues)
-                .and_then(|files| files.get("tasks.md")?.done),
+            done: files.filter(|_| !has_issues).and_then(|files| {
+                let done = task_files.iter().filter_map(|file| files.get(file)?.done);
+                done.reduce(|sum, done| sum + done)
+            }),
             closed: false,
         };
         plans.insert(name, state);

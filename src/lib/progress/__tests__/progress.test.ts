@@ -55,7 +55,7 @@ function makePiece(overrides: Partial<ProgressPiece> & { key: string; title: str
     slug: overrides.slug ?? overrides.key.replace(/^plan:/, ''),
     epic_id: overrides.epic_id ?? null,
     has_proposal: overrides.has_proposal ?? true,
-    has_tasks: overrides.has_tasks ?? true,
+    task_file: 'tasks.md',
     counts,
     checklist: overrides.checklist ?? null,
     checklist_error: overrides.checklist_error ?? false,

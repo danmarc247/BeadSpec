@@ -45,7 +45,10 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
   const canWrite = !isArchived
   const showsCode = useGitViews()
   const chosen = section === 'code' && !showsCode ? undefined : section
-  const current = chosen ?? (review.items.length > 0 ? 'requirements' : 'overview')
+  // Chosen once, so that the page stays when the first requirement is written on it.
+  const [first, setFirst] = useState<'requirements' | 'overview' | null>(null)
+  if (!first && review.source) setFirst(review.items.length > 0 ? 'requirements' : 'overview')
+  const current = chosen ?? first ?? 'overview'
   const open = (next: NonNullable<OpenSpecState['section']>, key?: string) => onNavigate({ change, section: next, requirement: key })
 
   return (

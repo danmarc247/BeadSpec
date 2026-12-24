@@ -22,7 +22,7 @@ function setup() {
 const ids = (found: { items: { id: string }[] }) => found.items.map(item => item.id)
 
 const change = (slug: string, done: number, total: number, over: Partial<ChangeSummary['info']> = {}, beads?: ChangeSummary['beads']): ChangeSummary => ({
-  info: { name: slug, slug, is_archived: false, has_proposal: true, has_design: false, has_tasks: true, last_modified: null, specs: [], ...over },
+  info: { name: slug, slug, is_archived: false, has_proposal: true, has_design: false, has_tasks: true, task_files: ['tasks.md'], last_modified: null, specs: [], ...over },
   tasks: { state: 'counted', done, total },
   beads: beads ?? { state: 'not_imported' },
 })

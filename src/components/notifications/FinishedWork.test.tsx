@@ -34,7 +34,7 @@ const task = (id: string, over: Partial<Task> = {}): Task => ({
   worker_provenance: null, is_system: false, run_id: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', ...over,
 })
 const plan = (slug: string, done: number, total: number, is_archived = false): ChangeSummary => ({
-  info: { name: is_archived ? `2026-12-23-${slug}` : slug, slug, is_archived, has_proposal: true, has_design: false, has_tasks: true, last_modified: null, specs: [] },
+  info: { name: is_archived ? `2026-12-23-${slug}` : slug, slug, is_archived, has_proposal: true, has_design: false, has_tasks: true, task_files: ['tasks.md'], last_modified: null, specs: [] },
   tasks: { state: 'counted', done, total },
   beads: { state: 'not_imported' },
 })

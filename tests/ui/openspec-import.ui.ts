@@ -57,7 +57,7 @@ test.describe('Importing a change into Beads', () => {
     await openDemo()
     const dialog = await openImport(page, 'add-berth-reservations')
     await expect(dialog.getByText('Creates 2 issues in the epic harbor-9k2. 6 issues stay as they are.')).toBeVisible()
-    await expect(dialog.getByText('No longer in tasks.md (1)')).toBeVisible()
+    await expect(dialog.getByText('No longer in the tasks (1)')).toBeVisible()
     await expect(dialog.getByText('Email the skipper when a berth is reassigned')).toBeVisible()
 
     await dialog.getByRole('button', { name: 'Rename the issue' }).click()

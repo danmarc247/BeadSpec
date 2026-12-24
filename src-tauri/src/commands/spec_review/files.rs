@@ -2,9 +2,8 @@
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 
-use super::{blocking, check_change_name, hex_hash, write_atomically};
+use super::{blocking, check_change_name, hex_hash, write_atomically, GATE};
 use crate::commands::spec_review::remote::RemoteFolder;
 use crate::openspec_home;
 use crate::ssh::SshWorkspace;
@@ -72,7 +71,7 @@ pub enum SaveOutcome {
 }
 
 impl SpecFile {
-    fn new(path: String, bytes: Vec<u8>) -> Self {
+    pub(super) fn new(path: String, bytes: Vec<u8>) -> Self {
         Self {
             path,
             hash: hex_hash(&bytes),
@@ -335,7 +334,9 @@ exit 0
 "#;
 
 /// Reads `path NUL content NUL` pairs up to an empty path or the end.
-fn remote_files(fields: &mut std::str::Split<'_, char>) -> Result<Vec<SpecFile>, String> {
+pub(super) fn remote_files(
+    fields: &mut std::str::Split<'_, char>,
+) -> Result<Vec<SpecFile>, String> {
     let mut files = Vec::new();
     while let Some(path) = fields.next().filter(|path| !path.is_empty()) {
         let text = fields.next().ok_or("The remote file list is incomplete")?;
@@ -419,8 +420,6 @@ fn edited(original: &str, edit: &RequirementEdit) -> Result<String, String> {
 }
 
 fn save_edit(project: &Path, change: &str, edit: &RequirementEdit) -> Result<SaveOutcome, String> {
-    // Two windows may save at once. The check and the write belong together.
-    static GATE: Mutex<()> = Mutex::new(());
     let _gate = GATE.lock().unwrap_or_else(|error| error.into_inner());
 
     let (dir, is_archived) = change_folder(project, change)?;

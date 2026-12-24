@@ -82,6 +82,7 @@ export const commands: typeof generated = countRunning(noted, {
   answerQuestion: ISSUE, closeQuestion: ISSUE, sendComment: ISSUE,
   startFormula: 'A formula is being started.',
   manageOpenSpec: PLAN, customizeOpenSpec: PLAN, runImport: PLAN, undoImport: PLAN, createChange: PLAN, archiveChange: PLAN, saveRequirement: PLAN, updateSpecReview: PLAN,
+  savePlanningFile: PLAN, saveProjectSettings: PLAN, saveChangeDetails: PLAN,
   runBeadsSetup: 'Beads is being set up.', enableProjectJournal: 'Beads is being set up.',
   applyCodingAgentChange: 'The settings of a coding agent are being changed.',
   answerCitySession: CITY, replyToCityMail: CITY, sendCityMail: CITY, writeToSession: CITY, changeCity: CITY, powerCity: CITY,

@@ -7,6 +7,8 @@
 //! openspec/changes/add-greeting/tasks.md#1.2~bf463774
 //! ```
 //!
+//! A workflow can keep the tasks in other files, see [`files`]. The link then names that file.
+//!
 //! A number is never enough: inserting a task renumbers all that follow. What
 //! cannot be decided is reported as a [`TaskDifference`] and left alone.
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -20,7 +22,9 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::commands::read::{issue_labels, string_field};
+use files::TaskText;
 
+pub mod files;
 pub mod import;
 
 // ── tasks.md ──────────────────────────────────────────────────────────────────
@@ -245,23 +249,32 @@ fn text_hash(text: &str) -> String {
 }
 
 /// The link from an issue to its task.
-pub fn spec_id(change: &str, number: &str, text: &str) -> String {
+pub fn spec_id(change: &str, file: &str, number: &str, text: &str) -> String {
     format!(
-        "openspec/changes/{change}/tasks.md#{number}~{}",
+        "openspec/changes/{change}/{file}#{number}~{}",
         text_hash(text)
     )
 }
 
 /// Change, number and text hash of a `spec_id` that points at a task.
 fn parse_spec_id(spec_id: &str) -> Option<(&str, &str, Option<&str>)> {
-    let (change, anchor) = spec_id
+    let (path, anchor) = spec_id
         .strip_prefix("openspec/changes/")?
-        .split_once("/tasks.md#")?;
+        .rsplit_once('#')?;
+    let (change, file) = path.split_once('/')?;
+    if file.starts_with("specs/") {
+        return None;
+    }
     let (number, hash) = match anchor.split_once('~') {
         Some((number, hash)) => (number, Some(hash)),
         None => (anchor, None),
     };
     is_task_number(number).then_some((change, number, hash))
+}
+
+/// The change whose task a `spec_id` names.
+pub fn linked_change(spec_id: &str) -> Option<&str> {
+    parse_spec_id(spec_id).map(|(change, ..)| change)
 }
 
 /// What an issue says about the task it was made from.
@@ -397,8 +410,10 @@ fn quoted_task_line(first_line: Option<&str>, change: &str) -> Vec<String> {
     let quoted = first_line
         .and_then(|line| line.strip_prefix("openspec/changes/"))
         .and_then(|line| line.strip_prefix(change))
-        .and_then(|line| line.strip_prefix("/tasks.md §"))
-        .map(split_number);
+        .and_then(|line| line.strip_prefix('/'))
+        .and_then(|line| line.split_once(" §"))
+        .filter(|(file, _)| !file.contains(char::is_whitespace))
+        .map(|(_, task)| split_number(task));
     let Some((Some(_), text)) = quoted else {
         return Vec::new();
     };
@@ -551,7 +566,9 @@ pub enum DifferenceKind {
 pub struct TaskDifference {
     pub change: String,
     pub kind: DifferenceKind,
-    /// Line in `tasks.md`, counted from 1.
+    /// The task file, from the change folder.
+    pub file: Option<String>,
+    /// Line in that file, counted from 1.
     pub line: Option<u32>,
     /// Number and text of the task.
     pub task: Option<String>,
@@ -569,6 +586,7 @@ fn difference(
     TaskDifference {
         change: change.to_owned(),
         kind,
+        file: task.map(|_| files::TASKS.to_owned()),
         line: task.map(|task| task.line),
         task: task.map(|task| task.title.to_owned()),
         issue_ids,
@@ -606,7 +624,7 @@ pub struct SyncPlan {
 
 /// Tick the tasks whose issues are all closed. Nothing is ever unticked: a tick
 /// that Beads does not confirm was set by a person or an agent.
-pub fn plan_sync(change: &str, tasks: &[Task], beads: &[Bead]) -> SyncPlan {
+fn plan_sync(change: &str, tasks: &[Task], beads: &[Bead]) -> SyncPlan {
     let links = link(tasks, beads);
     let mut plan = SyncPlan::default();
     let mut linked = 0;
@@ -651,6 +669,19 @@ pub fn plan_sync(change: &str, tasks: &[Task], beads: &[Bead]) -> SyncPlan {
             .push(difference(change, DifferenceKind::NotInTasks, None, id));
     }
     plan.unmatched = u32::try_from(beads.len() - linked).unwrap_or(u32::MAX);
+    plan
+}
+
+/// [`plan_sync`] for all task files of a change. The ticks count from the start of `tasks.text`.
+pub fn plan_files(change: &str, tasks: &TaskText, beads: &[Bead]) -> SyncPlan {
+    let mut plan = plan_sync(change, &parse_tasks(&tasks.text), beads);
+    for difference in &mut plan.differences {
+        if let Some(line) = difference.line {
+            let (file, line) = tasks.place(line);
+            difference.file = Some(file.to_owned());
+            difference.line = Some(line);
+        }
+    }
     plan
 }
 

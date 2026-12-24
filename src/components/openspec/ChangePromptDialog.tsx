@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { Task } from '../../bindings'
 import { useHasBeads } from '../../hooks/useProject'
-import { useChangePlan, useChangeReview } from '../../hooks/useSpecReview'
+import { useChangePlan, useChangeReview, useTaskFiles } from '../../hooks/useSpecReview'
 import { commands, unwrap } from '../../ipc'
 import { ENVIRONMENTS } from '../../lib/agentEnvironments/facts'
 import { openAction } from '../../lib/agentEnvironments/open'
@@ -45,6 +45,7 @@ export function ChangePromptDialog() {
 function Content({ project, change }: { project: string; change: string }) {
   const review = useChangeReview(project, change)
   const plan = useChangePlan(project, change)
+  const taskFiles = useTaskFiles(project, change)
   const hasBeads = useHasBeads()
   const slug = change.replace(/^\d{4}-\d\d-\d\d-/, '')
   const issues = useQuery({
@@ -53,7 +54,7 @@ function Content({ project, change }: { project: string; change: string }) {
     enabled: hasBeads,
   })
   const error = review.error ?? plan.error
-  const isReady = review.source && plan.data && (!hasBeads || issues.data || issues.error)
+  const isReady = review.source && plan.data && taskFiles && (!hasBeads || issues.data || issues.error)
 
   return (
     <>
@@ -69,7 +70,7 @@ function Content({ project, change }: { project: string; change: string }) {
       ) : (
         <Prompt
           project={project} change={change} issues={issues.data?.tasks ?? NO_ISSUES} issuesMissing={issues.error !== null}
-          tasks={review.source!.documents.find(({ path }) => path.endsWith('/tasks.md'))?.text ?? null}
+          tasks={review.source!.documents.filter(({ path }) => taskFiles!.some(file => path.endsWith(`/${change}/${file}`))).map(({ text }) => text).join('\n') || null}
           position={{
             plan: plan.data!, review: review.progress, isArchived: review.source!.is_archived,
             openQuestions: review.questions.filter(question => question.answer === null).length,

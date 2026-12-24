@@ -44,6 +44,7 @@ fn active_change(slug: &str, has_tasks: bool) -> ChangeInfo {
         has_proposal: true,
         has_design: true,
         has_tasks,
+        task_files: has_tasks.then(|| "tasks.md".into()).into_iter().collect(),
         last_modified: None,
         specs: vec![],
     }
@@ -57,6 +58,7 @@ fn archived_change(folder: &str, slug: &str) -> ChangeInfo {
         has_proposal: true,
         has_design: false,
         has_tasks: true,
+        task_files: vec!["tasks.md".into()],
         last_modified: None,
         specs: vec![],
     }

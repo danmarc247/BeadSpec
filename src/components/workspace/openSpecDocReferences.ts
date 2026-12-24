@@ -10,7 +10,6 @@ export interface OpenSpecDocReference {
 const FIXED_DOCS = [
   { label: 'proposal.md', artifact: 'proposal.md', present: (change: ChangeInfo) => change.has_proposal },
   { label: 'design.md', artifact: 'design.md', present: (change: ChangeInfo) => change.has_design },
-  { label: 'tasks.md', artifact: 'tasks.md', present: (change: ChangeInfo) => change.has_tasks },
 ] as const
 
 export function buildOpenSpecDocReferences(
@@ -32,6 +31,9 @@ export function buildOpenSpecDocReferences(
       artifact,
       present: present(change),
       current: artifact === currentArtifact,
+    })),
+    ...(change.task_files.length > 0 ? change.task_files : ['tasks.md']).map(artifact => ({
+      label: artifact, artifact, present: change.has_tasks, current: artifact === currentArtifact,
     })),
     ...change.specs.map((specId) => {
       const artifact = `specs/${specId}/spec.md`

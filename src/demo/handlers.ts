@@ -383,15 +383,20 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     validateSpecs: (_path, change) => { needsOpenspec(); return project.specs.validate(change) },
     manageOpenSpec: () => { throw new Error("OpenSpec setup requires a local project.") },
     customizeOpenSpec: () => { throw new Error('OpenSpec customization requires a local project.') },
-    inspectOpenSpec: (_path, report) => JSON.stringify(OPENSPEC_REPORTS[report] ?? { message: "Open a local OpenSpec project to inspect its CLI and workspace." }),
+    inspectOpenSpec: (_path, report) => report.startsWith('artifact:') ? project.planning.instructions(report.split(':')[1]) : JSON.stringify(OPENSPEC_REPORTS[report] ?? { message: "Open a local OpenSpec project to inspect its CLI and workspace." }),
     readOpenSpecSetup: () => { needsOpenspec(); return openSpecSetup(options.has !== 'no-openspec') },
-    listWorkflowSchemas: () => {
-      needsOpenspec()
-      return [
-        { name: 'spec-driven', description: 'Proposal, specs, design, then tasks', artifacts: ['proposal', 'specs', 'design', 'tasks'] },
-        { name: 'quick-fix', description: 'Specs and tasks for small corrections', artifacts: ['specs', 'tasks'] },
-      ]
+    listWorkflowSchemas: () => { needsOpenspec(); return project.planning.schemas() },
+    listWorkflowDefinitions: () => { needsOpenspec(); return project.planning.workflows() },
+    readPlanningFile: (_path, file) => project.planning.read(file),
+    savePlanningFile: async (path, file, text, hash, accepted) => {
+      const answer = project.planning.save(file, text, hash, accepted)
+      await emit('changes_list_changed', { project: path })
+      return answer
     },
+    getProjectSettings: () => project.planning.settings(),
+    saveProjectSettings: (_path, form, hash, accepted) => project.planning.saveSettings(form, hash, accepted),
+    getChangeDetails: (_path, change) => project.planning.details(change),
+    saveChangeDetails: (_path, change, form, hash, accepted) => project.planning.saveDetails(change, form, hash, accepted),
     ...createStoreHandlers(),
     createChange: async (path, name, description) => {
       needsOpenspec()

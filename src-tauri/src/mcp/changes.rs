@@ -128,7 +128,8 @@ pub async fn list(server: &Server, project: &Project, args: ListArgs) -> Result<
         .filter(|change| is_own(&folder, &change.info, ""))
         .map(|mut change| {
             let counted = !matches!(change.tasks, TaskProgressState::Missing);
-            if counted && !is_own(&folder, &change.info, "tasks.md") {
+            let mut files = change.info.task_files.iter();
+            if counted && !files.all(|file| is_own(&folder, &change.info, file)) {
                 change.tasks = TaskProgressState::Missing;
             }
             change

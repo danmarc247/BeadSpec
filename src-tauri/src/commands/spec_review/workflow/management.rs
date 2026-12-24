@@ -21,18 +21,6 @@ fn arguments<'a>(operation: &str, value: &'a str) -> Result<Vec<&'a str>, String
     Ok(match operation {
         "update" if matches!(value, "" | "unanswered") => vec!["update"],
         "update" if value == "force" => vec!["update", "--force"],
-        "schema" if named(value) => vec![
-            "schema",
-            "init",
-            value,
-            "--description",
-            value,
-            "--artifacts",
-            "proposal,specs,design,tasks",
-            "--no-default",
-            "--json",
-        ],
-        "fork" if named(value) => vec!["schema", "fork", "spec-driven", value, "--json"],
         "preset" if named(value) => vec!["preset", "add", value, "./openspec-presets"],
         _ => {
             return Err(
@@ -42,18 +30,13 @@ fn arguments<'a>(operation: &str, value: &'a str) -> Result<Vec<&'a str>, String
     })
 }
 
-fn check_project(dir: &Path, operation: &str, name: &str) -> Result<(), String> {
+fn check_project(dir: &Path) -> Result<(), String> {
     if !dir.is_absolute() || !dir.is_dir() {
         return Err("Select a local project folder.".into());
     }
     let root = openspec_root(dir).ok_or("Select a project with its own openspec folder.")?;
     if root.join("config.yaml").is_symlink() || root.join("schemas").is_symlink() {
         return Err("Manage linked configuration or schemas in the terminal.".into());
-    }
-    if matches!(operation, "schema" | "fork")
-        && root.join("schemas").join(name).symlink_metadata().is_ok()
-    {
-        return Err("That schema already exists. Choose another name.".into());
     }
     Ok(())
 }
@@ -64,10 +47,6 @@ fail() { printf '%s\n' "$1" >&2; exit 1; }
 [ -d openspec ] && [ ! -L openspec ] || fail "Select a project with its own openspec folder."
 [ ! -L openspec/config.yaml ] && [ ! -L openspec/schemas ] ||
     fail "Manage linked configuration or schemas in the terminal."
-case $1 in
-    schema|fork) [ ! -e "openspec/schemas/$2" ] && [ ! -L "openspec/schemas/$2" ] ||
-        fail "That schema already exists. Choose another name." ;;
-esac
 "#;
 
 fn read_preset(dir: &Path, name: &str) -> Result<String, String> {
@@ -103,9 +82,9 @@ pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<
     let args = arguments(operation, name)?;
     let files = cli.files();
     match &files {
-        ProjectFiles::Here(dir) => check_project(dir, operation, name)?,
+        ProjectFiles::Here(dir) => check_project(dir)?,
         ProjectFiles::There(ssh) => {
-            let args = ["sh", "-c", CHECK, "beadspec", operation, name];
+            let args = ["sh", "-c", CHECK];
             ssh.text(&args).await?;
         }
     }
@@ -190,9 +169,7 @@ mod tests {
             "x\ny",
             "https://example.org",
         ] {
-            for op in ["schema", "fork", "preset"] {
-                assert!(arguments(op, value).is_err());
-            }
+            assert!(arguments("preset", value).is_err());
         }
         assert!(arguments("remove", "team").is_err());
         assert!(arguments("update", "--force").is_err());
@@ -251,12 +228,11 @@ esac
     }
 
     #[tokio::test]
-    async fn rejects_stale_preset_and_never_replaces_a_schema() {
+    async fn rejects_a_stale_preset() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        std::fs::create_dir_all(root.join("openspec/schemas/old")).unwrap();
-        assert!(check_project(root, "fork", "old").is_err());
         std::fs::create_dir_all(root.join("openspec-presets/presets")).unwrap();
+        std::fs::create_dir(root.join("openspec")).unwrap();
         let file = root.join("openspec-presets/presets/lint.yaml");
         std::fs::write(&file, "schema: spec-driven").unwrap();
         let cli = OpenSpec::Local {
@@ -281,17 +257,14 @@ esac
         let (tmp, bin) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         crate::test_programs::write_program(
             &bin.path().join("openspec"),
-            "#!/bin/sh\necho \"$*\"; mkdir -p openspec/schemas/mine\n",
+            "#!/bin/sh\necho \"$*\"; mkdir -p openspec; ln -s ../other.yaml openspec/config.yaml\n",
         );
         let cli = OpenSpec::at(&test_host::address(bin.path(), tmp.path()), "").unwrap();
-        assert!(manage(&cli, "preview-schema", "mine").await.is_err());
+        assert!(manage(&cli, "preview-update", "").await.is_err());
         std::fs::create_dir(tmp.path().join("openspec")).unwrap();
-        let preview = manage(&cli, "preview-schema", "new-one").await.unwrap();
-        let preview: Value = serde_json::from_str(&preview).unwrap();
-        let token = preview["token"].as_str().unwrap();
-        let said = manage(&cli, "schema", &format!("new-one#{token}")).await;
-        assert!(said.unwrap().contains("schema init new-one"));
-        let taken = manage(&cli, "preview-schema", "mine").await.unwrap_err();
-        assert!(taken.contains("already exists"), "{taken}");
+        std::os::unix::fs::symlink("../other.yaml", tmp.path().join("openspec/config.yaml"))
+            .unwrap();
+        let linked = manage(&cli, "preview-update", "").await.unwrap_err();
+        assert!(linked.contains("linked configuration"), "{linked}");
     }
 }

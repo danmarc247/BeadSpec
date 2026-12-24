@@ -29,10 +29,16 @@ fn linked_issues(closed: &[&str]) -> Vec<Value> {
     for issue in &mut issues {
         let title = issue["title"].as_str().unwrap().to_owned();
         if let (Some(number), text) = split_number(&title) {
-            issue["spec_id"] = spec_id(CHANGE, number, text).into();
+            issue["spec_id"] = spec_id(CHANGE, "tasks.md", number, text).into();
         }
     }
     issues
+}
+
+/// The import of a change with one task file.
+fn import_plan(content: &str, issues: &[Value]) -> ImportPreview {
+    let files = TaskText::new([("tasks.md".to_owned(), content.to_owned())]);
+    plan_import(CHANGE, &files, issues)
 }
 
 fn issue(id: &str, title: &str, status: &str) -> Value {
@@ -183,7 +189,7 @@ fn a_renumbered_task_is_ticked_and_the_new_one_is_not() {
         assert!(after.contains("- [x] 2.2 Show the greeting"));
         assert!(after.contains("- [ ] 2.3 Escape"));
         assert!(differences.is_empty(), "{differences:?}");
-        let import = plan_import(CHANGE, &content, &issues);
+        let import = import_plan(&content, &issues);
         assert_eq!(created(&import), ["2.1 Add a page layout"]);
         assert!(held(&import).is_empty());
     }
@@ -233,7 +239,7 @@ fn a_reworded_task_is_neither_ticked_nor_imported_twice() {
             vec!["bs-o4i.4"],
         )];
         assert_eq!(kinds(&differences), expected);
-        let import = plan_import(CHANGE, &content, &issues);
+        let import = import_plan(&content, &issues);
         assert!(created(&import).is_empty());
         let row = task(&import, "2.2");
         assert_eq!(row.state, ImportTaskState::Rewritten);
@@ -346,7 +352,7 @@ fn equal_texts_are_told_apart_by_number_only_while_the_numbers_fit() {
             ),
         ]
     );
-    let import = plan_import(CHANGE, shifted, &issues);
+    let import = import_plan(shifted, &issues);
     assert_eq!(created(&import), ["2.1 New"]);
     assert_eq!(held(&import).len(), 2);
 }
@@ -359,7 +365,7 @@ fn one_more_task_with_an_equal_text_can_still_be_imported() {
     ];
     let content = "- [ ] 1.1 Write tests\n- [ ] 2.1 Write tests\n- [ ] 3.1 Write tests\n";
     assert_eq!(synced(content, &issues).0, content);
-    let import = plan_import(CHANGE, content, &issues);
+    let import = import_plan(content, &issues);
     assert_eq!(created(&import), ["3.1 Write tests"]);
     assert!(held(&import).is_empty());
 
@@ -406,7 +412,7 @@ fn deleted_issues_epics_and_other_changes_are_ignored() {
     other["labels"] = json!(["openspec:other"]);
     // Linked to another change, whatever its label says.
     let mut moved = issue("b-4", "1.1 First", "closed");
-    moved["spec_id"] = spec_id("other", "1.1", "First").into();
+    moved["spec_id"] = spec_id("other", "tasks.md", "1.1", "First").into();
     for row in [epic, issue("b-2", "1.1 First", "deleted"), other, moved] {
         let (after, differences) = synced(content, &[row]);
         assert_eq!(after, content);
@@ -427,7 +433,7 @@ fn follow_up_issues_without_a_task_are_not_differences() {
 
 #[test]
 fn a_first_import_links_every_open_task_through_spec_id() {
-    let preview = plan_import(CHANGE, &sample_tasks(), &[]);
+    let preview = import_plan(&sample_tasks(), &[]);
     assert_eq!(created(&preview).len(), 5);
     assert_eq!(task(&preview, "1.1").state, ImportTaskState::Done);
     assert_eq!(task(&preview, "2.1").section.as_deref(), Some("2. Page"));
@@ -467,7 +473,7 @@ fn an_order_is_read_from_the_texts_of_the_tasks() {
         - [ ] 1.4 Four depends on 1.3\n- [ ] 2.1 Ship once 1.2 - 1.4 are done\n\
         - [ ] 2.2 Update from 1.2 to 1.3\n- [ ] 2.3 Requires 9.9, blocked by 2.3\n\
         - [ ] 2.4 Run after 2.1, and 2.2.\n";
-    let preview = plan_import(CHANGE, content, &[]);
+    let preview = import_plan(content, &[]);
     let after = |number: &str| -> Vec<&str> {
         let lines = &task(&preview, number).after;
         let tasks = preview.tasks.iter();
@@ -498,7 +504,7 @@ fn a_second_import_shows_what_differs_and_adds_to_the_same_epic() {
         );
     let mut issues = linked_issues(&["bs-o4i.2"]);
     issues.push(issue("bs-x", "Follow-up without a number", "open"));
-    let preview = plan_import(CHANGE, &content, &issues);
+    let preview = import_plan(&content, &issues);
     let states: Vec<_> = preview
         .tasks
         .iter()
@@ -539,7 +545,7 @@ fn a_second_import_shows_what_differs_and_adds_to_the_same_epic() {
     assert_eq!(renamed[0].title, "3.1 Test the page after 1.2, 2.1");
     assert_eq!(
         renamed[0].spec_id,
-        spec_id(CHANGE, "3.1", "Test the page after 1.2, 2.1")
+        spec_id(CHANGE, "tasks.md", "3.1", "Test the page after 1.2, 2.1")
     );
     choices.create.push(NewTaskIssue {
         line: rewritten.line,
@@ -558,9 +564,65 @@ fn a_second_import_shows_what_differs_and_adds_to_the_same_epic() {
 }
 
 #[test]
+fn tasks_in_several_files_are_linked_to_their_file() {
+    let files = TaskText::new([
+        (
+            "work/api.md".to_owned(),
+            "- [ ] 1.1 Route\n- [x] 1.2 Store".to_owned(),
+        ),
+        (
+            "work/page.md".to_owned(),
+            "# Page\n- [ ] 2.1 Form\n".to_owned(),
+        ),
+    ]);
+    let preview = plan_import(CHANGE, &files, &[]);
+    assert_eq!(preview.tasks[2].file, "work/page.md");
+    let plan = graph_plan(CHANGE, &preview, &preview.default_choices())
+        .unwrap()
+        .unwrap();
+    let link = plan["nodes"][2]["spec_id"].as_str().unwrap();
+    assert!(link.starts_with("openspec/changes/add-greeting/work/page.md#2.1~"));
+    assert_eq!(linked_change(link), Some(CHANGE));
+
+    let linked = |id: &str, file: &str, number: &str, text: &str, status: &str| {
+        json!({"id": id, "title": "Shortened", "status": status, "issue_type": "task",
+            "spec_id": spec_id(CHANGE, file, number, text)})
+    };
+    let issues = [
+        linked("b-1", "work/api.md", "1.2", "Store", "open"),
+        linked("b-2", "work/page.md", "2.1", "Form", "closed"),
+    ];
+    let beads = beads_by_change(&issues).remove(CHANGE).unwrap();
+    let plan = plan_files(CHANGE, &files, &beads);
+    let ticks: Vec<_> = files.split(&plan.ticks).collect();
+    assert_eq!(ticks.len(), 1);
+    let (file, text, markers) = &ticks[0];
+    assert_eq!(*file, "work/page.md");
+    assert_eq!(tick(text, markers), b"# Page\n- [x] 2.1 Form\n");
+    let [difference] = &plan.differences[..] else {
+        panic!("{:?}", plan.differences)
+    };
+    assert_eq!(difference.file.as_deref(), Some("work/api.md"));
+    assert_eq!(difference.line, Some(2));
+}
+
+#[test]
+fn only_a_task_file_links_an_issue_to_a_task() {
+    for (link, change) in [
+        ("openspec/changes/a/tasks.md#1.2~bf463774", Some("a")),
+        ("openspec/changes/a/work/x.md#1.2", Some("a")),
+        ("openspec/changes/a/specs/x/spec.md#1.2", None),
+        ("openspec/changes/a/tasks.md#intro", None),
+        ("openspec/changes/a#1.2", None),
+        ("docs/tasks.md#1.2", None),
+    ] {
+        assert_eq!(linked_change(link), change, "{link}");
+    }
+}
+
+#[test]
 fn choices_that_do_not_fit_the_preview_are_refused() {
-    let preview = plan_import(
-        CHANGE,
+    let preview = import_plan(
         "- [ ] 1.1 A\n- [ ] 1.2 B\n- [x] 1.3 C\n- [ ] 1.4 D\n",
         &[issue("b-4", "1.4 D", "open")],
     );
@@ -598,7 +660,7 @@ fn choices_that_do_not_fit_the_preview_are_refused() {
 #[test]
 fn a_task_longer_than_a_title_keeps_its_text_in_the_description() {
     let text = "Very löng — 早い. ".repeat(60);
-    let preview = plan_import(CHANGE, &format!("- [ ] 1.1 {text}\n"), &[]);
+    let preview = import_plan(&format!("- [ ] 1.1 {text}\n"), &[]);
     let plan = graph_plan(CHANGE, &preview, &preview.default_choices())
         .unwrap()
         .unwrap();
@@ -606,31 +668,31 @@ fn a_task_longer_than_a_title_keeps_its_text_in_the_description() {
     // bd counts bytes, not characters.
     assert!((497..=500).contains(&node["title"].as_str().unwrap().len()));
     assert_eq!(node["description"], text.trim());
-    assert_eq!(node["spec_id"], spec_id(CHANGE, "1.1", &text));
+    assert_eq!(node["spec_id"], spec_id(CHANGE, "tasks.md", "1.1", &text));
 }
 
 #[test]
 fn the_fingerprint_follows_the_tasks_and_the_issues() {
-    let before = plan_import(CHANGE, &sample_tasks(), &sample_issues(&[])).fingerprint;
+    let before = import_plan(&sample_tasks(), &sample_issues(&[])).fingerprint;
     let mut issues = sample_issues(&[]);
     issues.reverse();
-    let same = plan_import(CHANGE, &sample_tasks(), &issues);
+    let same = import_plan(&sample_tasks(), &issues);
     assert_eq!(same.fingerprint, before);
-    let closed = plan_import(CHANGE, &sample_tasks(), &sample_issues(&["bs-o4i.1"]));
+    let closed = import_plan(&sample_tasks(), &sample_issues(&["bs-o4i.1"]));
     assert_ne!(closed.fingerprint, before);
-    let edited = plan_import(CHANGE, &sample_tasks().replace("file", "text"), &issues);
+    let edited = import_plan(&sample_tasks().replace("file", "text"), &issues);
     assert_ne!(edited.fingerprint, before);
 }
 
 #[test]
 fn closed_issues_are_not_imported_again() {
     let mut issues = sample_issues(&["bs-o4i.1", "bs-o4i.2"]);
-    let plan = plan_import(CHANGE, &sample_tasks(), &issues);
+    let plan = import_plan(&sample_tasks(), &issues);
     assert!(created(&plan).is_empty() && held(&plan).is_empty());
     for issue in &mut issues {
         issue["status"] = "closed".into();
     }
-    let plan = plan_import(CHANGE, &sample_tasks(), &issues);
+    let plan = import_plan(&sample_tasks(), &issues);
     assert!(created(&plan).is_empty());
     let epic = plan.epic.unwrap();
     assert_eq!(
@@ -676,7 +738,7 @@ fn the_import_epic_is_the_open_one_that_carries_the_change_name() {
             "2026-01-03T00:00:00Z",
         ),
     ];
-    let id = |issues: &[Value]| plan_import(CHANGE, "", issues).epic.map(|epic| epic.id);
+    let id = |issues: &[Value]| import_plan("", issues).epic.map(|epic| epic.id);
     assert_eq!(id(&issues).as_deref(), Some("b-3"));
     issues.truncate(2);
     assert_eq!(id(&issues).as_deref(), Some("b-2"));
@@ -708,13 +770,13 @@ fn equal_texts_are_not_imported_after_a_renumbering() {
     ];
     let content = "- [ ] 1.1 Write tests\n- [ ] 2.1 Write tests\n- [ ] 2.2 Ship\n";
     assert_eq!(synced(content, &issues).0, content);
-    let import = plan_import(CHANGE, content, &issues);
+    let import = import_plan(content, &issues);
     assert!(created(&import).is_empty(), "{import:?}");
     assert_eq!(held(&import).len(), 2);
 
     // Wording that tells them apart settles it.
     let content = content.replacen("Write tests", "Write parser tests", 1);
-    let import = plan_import(CHANGE, &content, &issues);
+    let import = import_plan(&content, &issues);
     assert_eq!(created(&import), ["1.1 Write parser tests"]);
     assert!(held(&import).is_empty());
     assert!(synced(&content, &issues)
@@ -745,7 +807,7 @@ fn random_edits_never_tick_the_wrong_task() {
     for _ in 0..500 {
         let mut rows: Vec<(usize, bool)> = (0..12).map(|id| (id, random(4) == 0)).collect();
         let content = write(&rows);
-        let imported = plan_import(CHANGE, &content, &[]);
+        let imported = import_plan(&content, &[]);
         let mut closed = HashSet::new();
         let mut issues = Vec::new();
         let task_id = |title: &str| -> usize { title.split(' ').nth(3).unwrap().parse().unwrap() };
@@ -759,7 +821,7 @@ fn random_edits_never_tick_the_wrong_task() {
             let mut row = issue(&format!("b-{id}"), &title, status);
             if random(2) == 0 {
                 let (number, text) = title.split_once(' ').unwrap();
-                row["spec_id"] = spec_id(CHANGE, number, text).into();
+                row["spec_id"] = spec_id(CHANGE, "tasks.md", number, text).into();
             }
             issues.push(row);
         }
@@ -777,7 +839,7 @@ fn random_edits_never_tick_the_wrong_task() {
         for (task, &(id, checked)) in parse_tasks(&after).iter().zip(&rows) {
             assert_eq!(task.checked, checked || closed.contains(&id), "{after}");
         }
-        let again = plan_import(CHANGE, &content, &issues);
+        let again = import_plan(&content, &issues);
         let old: Vec<usize> = created(&imported)
             .iter()
             .map(|title| task_id(title))

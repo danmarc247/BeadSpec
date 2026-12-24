@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { listen } from '@tauri-apps/api/event'
 import type { ReviewUpdate, StoredReview } from '../bindings'
 import { useToast } from '../components/ui/useToast'
-import { commands, unwrap } from '../ipc'
+import { commands, listChanges, unwrap } from '../ipc'
 import { findQuestions } from '../lib/openspec/openQuestions'
 import {
   applyReviewUpdate, orphanedComments, readChange, reviewItems, reviewProgress, type ReviewItem,
@@ -127,7 +127,13 @@ export const useChangePlan = (project: string, change: string) => useQuery({
   retry: false,
 })
 
-/** Where `tasks.md` and the issues of a change disagree. Compared again when either of them changes. */
+/** The files with the tasks of a change, from its folder. `undefined` while the list of changes loads. */
+export function useTaskFiles(project: string | null, change: string): string[] | undefined {
+  const { data, error } = useQuery({ queryKey: ['openspec-changes', project], queryFn: () => listChanges(project!), enabled: !!project })
+  return error && !data ? ['tasks.md'] : data && (data.find(({ name }) => name === change)?.task_files ?? [])
+}
+
+/** Where the tasks and the issues of a change disagree. Compared again when either of them changes. */
 export const usePlanDifferences = (project: string, change: string) => useQuery({
   queryKey: ['spec-differences', project, change],
   queryFn: () => unwrap(commands.listPlanDifferences(project, change)),

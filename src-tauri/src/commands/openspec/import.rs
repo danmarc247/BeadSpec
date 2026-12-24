@@ -6,6 +6,7 @@ use super::*;
 use crate::openspec_tasks::import::{
     graph_plan, plan_import, renames, task_key, ImportChoices, ImportPreview, EPIC_KEY,
 };
+use crate::openspec_tasks::parse_tasks;
 use std::collections::{HashMap, HashSet};
 
 /// Issues in one `bd show`.
@@ -87,37 +88,55 @@ impl IssueMark {
     }
 }
 
-async fn read_tasks(project_path: &str, change: &str) -> Result<String, String> {
+/// The task files of an active change.
+async fn read_tasks(project_path: &str, change: &str) -> Result<TaskText, String> {
     let project_path = &crate::openspec_home::folder(project_path).await?;
-    let remote = [
-        "sh",
-        "-c",
-        SSH_READ_ARTIFACT,
-        "openspec-artifact",
-        change,
-        "tasks.md",
-        "active-only",
-    ];
-    if let Some(ssh) = SshWorkspace::parse(project_path)? {
-        return ssh.text(&remote).await;
+    let info = list_changes_in(project_path)
+        .await?
+        .into_iter()
+        .find(|info| info.name == change && !info.is_archived && info.has_tasks)
+        .ok_or("Cannot read the tasks of this change: file not found")?;
+    let (ssh, wsl) = (
+        SshWorkspace::parse(project_path)?,
+        WslWorkspace::parse(project_path)?,
+    );
+    let mut files = Vec::with_capacity(info.task_files.len());
+    for file in info.task_files {
+        let remote = [
+            "sh",
+            "-c",
+            SSH_READ_ARTIFACT,
+            "openspec-artifact",
+            change,
+            &file,
+            "active-only",
+        ];
+        let text = if let Some(ssh) = &ssh {
+            ssh.text(&remote).await
+        } else if let Some(wsl) = &wsl {
+            wsl.text(&remote).await
+        } else {
+            let path = changes_dir(project_path).join(change).join(&file);
+            read_inside(Path::new(project_path), &path)
+                .and_then(|text| text.ok_or_else(|| "file not found".into()))
+        };
+        let text = text.map_err(|error| format!("Cannot read {file} of this change: {error}"))?;
+        files.push((file, text));
     }
-    if let Some(wsl) = WslWorkspace::parse(project_path)? {
-        return wsl.text(&remote).await;
-    }
-    let path = changes_dir(project_path).join(change).join("tasks.md");
-    resolve_inside_project(Path::new(project_path), &path)
-        .and_then(|path| path.ok_or_else(|| "file not found".to_string()))
-        .and_then(|path| std::fs::read_to_string(path).map_err(|error| error.to_string()))
-        .map_err(|error| format!("Cannot read this change's tasks.md: {error}"))
+    Ok(TaskText::new(files))
 }
 
 /// Compare the tasks of an active change with its issues. Reads only.
 pub async fn preview(source: &BeadsDataSource, change: &str) -> Result<ImportPreview, String> {
     validate_change_id(change)?;
-    let content = read_tasks(&source.project_path, change).await?;
-    let tasks = parse_tasks(&content);
+    let files = read_tasks(&source.project_path, change).await?;
+    let tasks = parse_tasks(&files.text);
     if tasks.is_empty() {
-        return Err("tasks.md has no numbered tasks, such as “- [ ] 1.1 Add a button”".into());
+        let names: Vec<&str> = files.names().collect();
+        return Err(format!(
+            "There is no numbered task in {}, such as “- [ ] 1.1 Add a button”",
+            names.join(", ")
+        ));
     }
     let mut numbers = HashSet::new();
     if let Some(task) = tasks
@@ -125,13 +144,22 @@ pub async fn preview(source: &BeadsDataSource, change: &str) -> Result<ImportPre
         .find(|task| !task.checked && !numbers.insert(task.number))
     {
         return Err(format!(
-            "Two open tasks have the number {}. Give each task its own number in tasks.md.",
+            "Two open tasks have the number {}. Give each task of this change its own number.",
             task.number
         ));
     }
 
     let label = format!("openspec:{change}");
-    let query = format!("label={label} OR spec=\"openspec/changes/{change}/tasks.md#*\"");
+    let mut query = format!("label={label}");
+    for file in files.names() {
+        // A name with other characters cannot be part of a query. The label finds the issues too.
+        if file
+            .chars()
+            .all(|c| c.is_alphanumeric() || "/._- ".contains(c))
+        {
+            query.push_str(&format!(" OR spec=\"openspec/changes/{change}/{file}#*\""));
+        }
+    }
     let raw = source
         .run_cli(&["query", &query, "--all", "--limit", "0", "--json"])
         .await?;
@@ -139,7 +167,7 @@ pub async fn preview(source: &BeadsDataSource, change: &str) -> Result<ImportPre
         .map_err(|error| format!("Cannot read the issues of this change: {error}"))?
         .unwrap_or_default();
 
-    let mut preview = plan_import(change, &content, &issues);
+    let mut preview = plan_import(change, &files, &issues);
     let context = crate::commands::external::derive_workspace_context(&source.project_path).await?;
     preview.labels.extend([
         context.label_branch,

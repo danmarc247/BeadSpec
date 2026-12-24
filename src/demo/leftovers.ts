@@ -43,7 +43,7 @@ const CHANGES: Leftover[] = [
 export const LEFTOVER_FILES = CHANGES.map(({ name, days, files }) => ({
   files,
   info: {
-    name, slug: name, is_archived: false, has_proposal: true, has_design: false, has_tasks: true, specs: ['arrivals-board'],
+    name, slug: name, is_archived: false, has_proposal: true, has_design: false, has_tasks: true, task_files: ['tasks.md'], specs: ['arrivals-board'],
     last_modified: String(Math.floor(Date.parse(hoursAgo(days * DAY)) / 1000)),
   } satisfies ChangeInfo,
 }))

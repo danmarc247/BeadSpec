@@ -39,9 +39,9 @@ export class DemoImports {
     for (const [index, text] of content.split(/\r?\n/).entries()) {
       if (text.startsWith('## ')) section = text.slice(3).trim()
       const [, mark, number, title] = /^- \[([ x])\] (\d+(?:\.\d+)+) (.+)$/i.exec(text) ?? []
-      if (number) tasks.push({ line: index + 1, number, text: title, section, done: mark !== ' ', state: 'new', issues: [], new_title: null, after: [] })
+      if (number) tasks.push({ file: 'tasks.md', line: index + 1, number, text: title, section, done: mark !== ' ', state: 'new', issues: [], new_title: null, after: [] })
     }
-    if (tasks.length === 0) return fail('tasks.md has no numbered tasks, such as “- [ ] 1.1 Add a button”')
+    if (tasks.length === 0) return fail('There is no numbered task in tasks.md, such as “- [ ] 1.1 Add a button”')
     for (const task of tasks) {
       const found = take(ref => ref.text === task.text)
       if (found.length === 0) continue
@@ -147,9 +147,9 @@ export class DemoImports {
       ...tasks.flatMap(({ state, done, issues, line, number, text }): TaskDifference[] => {
         const open = done && state !== 'rewritten' ? issues.filter(issue => issue.status !== 'closed') : []
         const kind = state === 'rewritten' ? 'text_changed' : open.length > 0 ? 'ticked_but_open' : null
-        return kind ? [{ change, kind, line, task: `${number} ${text}`, issue_ids: ids(kind === 'text_changed' ? issues : open) }] : []
+        return kind ? [{ change, kind, file: 'tasks.md', line, task: `${number} ${text}`, issue_ids: ids(kind === 'text_changed' ? issues : open) }] : []
       }),
-      ...removed.map((issue): TaskDifference => ({ change, kind: 'not_in_tasks', line: null, task: null, issue_ids: [issue.id] })),
+      ...removed.map((issue): TaskDifference => ({ change, kind: 'not_in_tasks', file: null, line: null, task: null, issue_ids: [issue.id] })),
     ]
   }
 

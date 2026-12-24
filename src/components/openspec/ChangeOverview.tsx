@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSetAppState } from '../../contexts/HashStateContext'
-import { useChangePlan, type ChangeReview, type ChangeValidation } from '../../hooks/useSpecReview'
+import { useChangePlan, useTaskFiles, type ChangeReview, type ChangeValidation } from '../../hooks/useSpecReview'
 import { useHasBeads } from '../../hooks/useProject'
 import { getChangeBeadsProgress } from '../../ipc'
 import { cn } from '../../lib/cn'
@@ -18,6 +18,7 @@ import { Icon, type IconName } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
 import { ImportDialog } from './ImportDialog'
 import { PlanDifferences } from './PlanDifferences'
+import { ChangeDocuments } from './planning/ChangeDocuments'
 import { IssueNotice, Notice, ProgressBar, Section } from './parts'
 
 interface ChangeOverviewProps {
@@ -41,6 +42,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
   const name = source!.change
   const isArchived = source!.is_archived
   const plan = useChangePlan(project, name)
+  const taskFiles = useTaskFiles(project, name)
   const { data: issues, error: issuesError } = useQuery({
     queryKey: ['openspec-beads-progress', project, slug],
     queryFn: () => getChangeBeadsProgress(project, slug),
@@ -67,7 +69,6 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
     archive: canWrite && <Button variant="primary" size="sm" onClick={onArchive}>Preview archive</Button>,
     issues: issues && <Button variant="primary" size="sm" onClick={showIssues}>{issues.epic_id ? 'Open linked issues' : 'Import tasks to Beads'}</Button>,
   }
-  const documents = source!.documents.map(({ path }) => path.slice(folder.length))
 
   return (
     <div data-tour="openspec-change-overview" className="@container h-full overflow-y-auto">
@@ -91,6 +92,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
           {!isArchived && plan.data && !isSample() && (
             <ArtifactInstructions key={name} project={project} change={name} artifacts={plan.data.artifacts.map(row => row.id)} />
           )}
+          <ChangeDocuments project={project} source={source!} plan={plan.data} canEdit={canWrite} onOpen={openDocument} />
           {questions.length > 0 && (
             <Section title={openQuestions.length > 0 ? `Open questions (${openQuestions.length})` : 'Questions'}>
               <ul className="divide-y divide-(--color-border) rounded-lg border border-(--color-border)">
@@ -121,7 +123,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
             </Section>
           )}
 
-          {hasBeads && !isArchived && documents.includes('tasks.md') && <PlanDifferences project={project} change={name} />}
+          {hasBeads && !isArchived && !!taskFiles?.length && <PlanDifferences project={project} change={name} />}
 
           {!isArchived && (
             <Section
@@ -150,11 +152,6 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
               {!isArchived && canWrite && next?.action !== 'archive' && (
                 <Button variant="ghost" size="xs" className="mt-1 -ml-2" onClick={onArchive}>Archive early</Button>
               )}
-            </Section>
-          )}
-          {!position && documents.length > 0 && (
-            <Section title="Documents">
-              <ul>{documents.map(path => <li key={path}><Button variant="link" size="xs" className="px-0" onClick={() => openDocument(path)}>{path}</Button></li>)}</ul>
             </Section>
           )}
           {hasBeads && <Section title="Linked issues" tour="openspec-linked-issues">

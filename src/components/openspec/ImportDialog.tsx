@@ -162,7 +162,7 @@ function Plan({ project, preview, error, onChanged, onClose, onStart }: PlanProp
           </Section>
         )}
         {removed.length > 0 && (
-          <Section title={`No longer in tasks.md (${removed.length})`}>
+          <Section title={`No longer in the tasks (${removed.length})`}>
             <Rows>{removed.map(issue => <IssueRow key={issue.id} issue={issue} />)}</Rows>
             <p className="mt-1.5 text-xs">These issues stay as they are. If one is not needed any more, close it yourself.</p>
           </Section>
@@ -172,10 +172,10 @@ function Plan({ project, preview, error, onChanged, onClose, onStart }: PlanProp
             <Folded title="Tasks with an issue" count={linked.length} note="Nothing changes here.">
               {linked.map(task => <LinkedTask key={task.line} task={task} />)}
             </Folded>
-            <Folded title="Finished tasks without an issue" count={done.length} note="They are ticked in tasks.md, so they get no issue.">
+            <Folded title="Finished tasks without an issue" count={done.length} note="They are ticked, so they get no issue.">
               {done.map(task => <TaskLine key={task.line} task={task} />)}
             </Folded>
-            <Folded title="Other issues of this change" count={other.length} note="They have no task in tasks.md. Nothing changes here.">
+            <Folded title="Other issues of this change" count={other.length} note="They belong to no task. Nothing changes here.">
               {other.map(issue => <IssueRow key={issue.id} issue={issue} />)}
             </Folded>
           </div>
@@ -360,7 +360,7 @@ function DifferentTask({ task, preview, draft, waits, onChange }: DifferentTaskP
       <p className="text-xs">
         {DIFFERENCES[task.state]}
         {chosen === 'rename' && ` The issue will be called “${task.new_title}”.`}
-        {task.state === 'rewritten' && !canCreate(task) && ' It is ticked in tasks.md.'}
+        {task.state === 'rewritten' && !canCreate(task) && ' It is ticked.'}
       </p>
       {answers.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5">

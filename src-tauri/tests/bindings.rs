@@ -24,7 +24,9 @@ fn name_what_is_sent(bindings: &str) -> String {
                 .strip_prefix("export type ")
                 .and_then(|rest| rest.split_once(" = "));
             name.is_some_and(|(name, union)| {
-                union == format!("{name}_Serialize | {name}_Deserialize;")
+                // A type with parameters is named `X<T>`.
+                let (name, of) = name.split_at(name.find('<').unwrap_or(name.len()));
+                union == format!("{name}_Serialize{of} | {name}_Deserialize{of};")
             })
         })
     };
@@ -39,10 +41,11 @@ fn name_what_is_sent(bindings: &str) -> String {
 fn a_type_that_rust_sent_has_the_plain_name() {
     let written = "/** A note. */\nexport type Note = Note_Serialize | Note_Deserialize;\n\n\
         /** A note. */\nexport type Note_Deserialize = {\n\ttext?: string | null,\n};\n\n\
-        /** A note. */\nexport type Note_Serialize = {\n\ttext: string | null,\n};\n";
+        /** A note. */\nexport type Note_Serialize = {\n\ttext: string | null,\n};\n\n\
+        export type Page<T> = Page_Serialize<T> | Page_Deserialize<T>;\n";
     assert_eq!(
         name_what_is_sent(written),
         "/** A note. */\nexport type Note_Deserialize = {\n\ttext?: string | null,\n};\n\n\
-        /** A note. */\nexport type Note = {\n\ttext: string | null,\n};\n"
+        /** A note. */\nexport type Note = {\n\ttext: string | null,\n};"
     );
 }

@@ -134,7 +134,7 @@ export function ProgressView() {
         if (piece.epic_id) {
           openEpic(piece.slug, piece.epic_id)
         } else {
-          openDoc(piece.slug, piece.has_tasks ? 'tasks.md' : 'proposal.md')
+          openDoc(piece.slug, piece.task_file ?? 'proposal.md')
         }
       } else if (piece.epic_id) {
         openTask(piece.epic_id)

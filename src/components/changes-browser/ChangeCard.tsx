@@ -207,10 +207,10 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
           <ProgressBar done={taskState.done} total={taskState.total} label={beadsTotal > 0 ? 'spec' : undefined} />
         ) : taskState.state === 'unreadable' ? (
           <span className="text-xs text-(--color-warning-fg)" title={taskState.error}>
-            Could not read tasks.md
+            Could not read the tasks
           </span>
         ) : (
-          <span className="text-xs text-(--color-fg-subtle)">No tasks.md</span>
+          <span className="text-xs text-(--color-fg-subtle)">No tasks</span>
         )}
         {beadsTotal > 0 && (
           <ProgressBar done={beadsDone} total={beadsTotal} color="green" label="beads" />
@@ -232,12 +232,9 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }:
             change={change.name}
             artifact="design.md"
           />
-          <ArtifactLink
-            label="tasks"
-            present={change.has_tasks}
-            change={change.name}
-            artifact="tasks.md"
-          />
+          {(change.task_files.length > 0 ? change.task_files : ['tasks.md']).map(file => (
+            <ArtifactLink key={file} label={file.replace(/\.md$/, '')} present={change.has_tasks} change={change.name} artifact={file} />
+          ))}
           {change.specs?.map((specId) => (
             <Button
               key={specId}

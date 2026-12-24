@@ -341,7 +341,7 @@ function compileSeedPiece(seed: SeedPiece, slotStarts: readonly number[]): Progr
     slug: seed.slug,
     epic_id: seed.epicId,
     has_proposal: seed.hasProposal,
-    has_tasks: seed.hasTasks,
+    task_file: seed.hasTasks ? 'tasks.md' : null,
     counts,
     checklist: seed.checklist ? { done: seed.checklist[0], total: seed.checklist[1] } : null,
     checklist_error: false,

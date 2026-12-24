@@ -11,7 +11,6 @@ import { HelpLink } from '../help/HelpLink'
 import { Button } from '../ui/Button'
 import { Section } from './parts'
 
-const TASKS_FILE = 'tasks.md'
 const FEW = 5
 
 const EXPLANATIONS: Record<DifferenceKind, string | null> = {
@@ -57,7 +56,7 @@ export function PlanDifferences({ project, change, issueId }: PlanDifferencesPro
         <ul className="divide-y divide-(--color-border) rounded-lg border border-(--color-border)">
           {shown.map(difference => (
             <Row
-              key={`${difference.kind}:${difference.line}:${difference.issue_ids.join()}`}
+              key={`${difference.kind}:${difference.file}:${difference.line}:${difference.issue_ids.join()}`}
               project={project} difference={difference} issues={issues} from={issueId}
             />
           ))}
@@ -67,7 +66,7 @@ export function PlanDifferences({ project, change, issueId }: PlanDifferencesPro
         )}
         {differences.some(({ kind }) => kind === 'ticked_but_open') && (
           <p className="mt-2 text-xs leading-5 text-(--color-fg-muted)">
-            If the work is done, close the issue. If it is not, remove the tick in {TASKS_FILE}. BeadSpec+ never does that automatically.
+            If the work is done, close the issue. If it is not, remove the tick in the list of tasks. BeadSpec+ never does that automatically.
           </p>
         )}
       </Section>
@@ -79,6 +78,7 @@ function Row({ project, difference, issues, from }: {
   project: string; difference: TaskDifference; issues: ReadonlyMap<string, Task>; from: string | undefined
 }) {
   const { change, kind, line, task, issue_ids } = difference
+  const file = difference.file ?? 'tasks.md'
   const { openTask, openDoc } = useOpenTask()
   const { apply } = useIssueChanges()
   const isTicked = kind === 'ticked_but_open'
@@ -90,10 +90,12 @@ function Row({ project, difference, issues, from }: {
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 text-(--color-fg-muted)">
         <dt>Task</dt>
         <dd>
-          {line === null ? 'No longer in ' : isTicked && 'Ticked in '}
-          <Button variant="link" size="xs" className="h-6 px-0 text-sm" onClick={() => openDoc(change, TASKS_FILE)}>
-            {line === null ? TASKS_FILE : `${TASKS_FILE}, line ${line}`}
-          </Button>
+          {line === null ? 'No longer in the list of tasks' : (
+            <>
+              {isTicked && 'Ticked in '}
+              <Button variant="link" size="xs" className="h-6 px-0 text-sm" onClick={() => openDoc(change, file)}>{file}, line {line}</Button>
+            </>
+          )}
         </dd>
         <dt>{open.length === 1 ? 'Issue' : 'Issues'}</dt>
         <dd>

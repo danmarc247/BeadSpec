@@ -1,16 +1,14 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { invalidateSpecs } from '../../hooks/useSpecReview'
 import { commands, unwrap } from '../../ipc'
 import type { UpdateAnswer, UpdatePlan } from '../../lib/openspec/updatePlan'
 import { Button } from '../ui/Button'
 import { Notice } from './parts'
+import { invalidatePlanning } from './planning/saving'
 import { UpdateQuestions } from './UpdateQuestions'
 
 const ACTIONS = [
   ['update', 'Update instructions', 'Refresh installed agent skills using your current profile. Review the file changes below, including any global settings or skills.'],
-  ['schema', 'Create a schema', 'Create a project workflow with proposal, specs, design and tasks. The default workflow stays the same.'],
-  ['fork', 'Copy spec-driven', 'Copy the spec-driven workflow and templates into a new project schema for customization.'],
   ['preset', 'Link a local preset', 'Read openspec-presets/presets/NAME.yaml and link it in openspec/config.yaml. Review the full preset first. Its instructions and automatic lifecycle actions may run in your agent, and future edits take effect immediately.'],
 ] as const
 
@@ -36,7 +34,7 @@ export function ManageOpenSpec({ project, onBusy }: { project: string; onBusy: (
   const [result, setResult] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [operation, label, description] = ACTIONS.find(([id]) => id === selected) ?? ACTIONS[0]
-  const named = ['schema', 'fork', 'preset'].includes(operation)
+  const named = operation === 'preset'
   const value = operation === 'update' ? answer ?? '' : named ? name : ''
   const valid = questions && !answer ? false : !named || NAME.test(name)
 
@@ -58,8 +56,7 @@ export function ManageOpenSpec({ project, onBusy }: { project: string; onBusy: (
         setResult(output)
         setQuestions(null)
         setAnswer(null)
-        void invalidateSpecs(client, project)
-        void client.invalidateQueries({ queryKey: ['spec-schemas', project] })
+        void invalidatePlanning(client, project)
         void client.invalidateQueries({ queryKey: ['openspec-setup', project] })
       }
     } catch (reason) {

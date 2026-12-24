@@ -27,7 +27,7 @@ describe('OpenSpec workspace tools', () => {
     expect(document.body.textContent).toContain('Project links are healthy.')
     expect(document.body.textContent).toContain('/shared/plans')
     await selectTool('guide')
-    expect(button('Copy: openspec schema fork --help')).toBeTruthy()
+    expect(button('Copy: openspec preset --help')).toBeTruthy()
     expect(document.body.textContent).not.toContain('/shared/plans')
     expect(calls.filter(call => call.command === 'inspect_open_spec').map(call => call.args)).toEqual([
       { projectPath: project, report: 'doctor' },
@@ -70,25 +70,25 @@ describe('OpenSpec management', () => {
   it('requires a new review after changing the name', async () => {
     const calls = mockCommands({
       inspect_open_spec: () => '{}',
-      manage_open_spec: ({ operation, value }) => operation === 'preview-schema'
-        ? JSON.stringify({ command: `openspec schema init ${value}`, allowed: true, token: `confirm-${value}` }) : 'Schema created',
+      manage_open_spec: ({ operation, value }) => operation === 'preview-preset'
+        ? JSON.stringify({ command: `openspec preset add ${value}`, allowed: true, token: `confirm-${value}` }) : 'Preset linked',
     })
     await renderApp(<WorkspaceTools project={project} onClose={() => {}} />)
     await selectTool('manage')
-    await changeSelect(document.querySelectorAll('select')[1]!, 'schema')
+    await changeSelect(document.querySelectorAll('select')[1]!, 'preset')
     const name = document.querySelector<HTMLInputElement>('input[placeholder="team-planning"]')!
     await typeText(name, 'docs')
     await click(button('Review action'))
-    expect(document.body.textContent).toContain('openspec schema init docs')
+    expect(document.body.textContent).toContain('openspec preset add docs')
     await typeText(name, 'plans')
-    expect(document.body.textContent).not.toContain('Confirm · Create a schema')
+    expect(document.body.textContent).not.toContain('Confirm · Link a local preset')
     await click(button('Review action'))
-    await click(button('Confirm · Create a schema'))
-    expect(document.body.textContent).toContain('Schema created')
+    await click(button('Confirm · Link a local preset'))
+    expect(document.body.textContent).toContain('Preset linked')
     expect(calls.filter(call => call.command === 'manage_open_spec').map(call => call.args)).toEqual([
-      { projectPath: project, operation: 'preview-schema', value: 'docs' },
-      { projectPath: project, operation: 'preview-schema', value: 'plans' },
-      { projectPath: project, operation: 'schema', value: 'plans#confirm-plans' },
+      { projectPath: project, operation: 'preview-preset', value: 'docs' },
+      { projectPath: project, operation: 'preview-preset', value: 'plans' },
+      { projectPath: project, operation: 'preset', value: 'plans#confirm-plans' },
     ])
   })
 

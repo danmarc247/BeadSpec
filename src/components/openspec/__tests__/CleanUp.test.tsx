@@ -13,7 +13,7 @@ const PROJECT = '/projects/harbor'
 const issue = (id: string, values: Partial<Task> = {}): Task =>
   ({ ...HARBOR.tasks[0], id, title: `Issue ${id}`, status: 'open', labels: [], assignee: null, is_system: false, updated_at: new Date().toISOString(), ...values })
 const info = (name: string, values: Partial<ChangeInfo> = {}): ChangeInfo =>
-  ({ name, slug: name, is_archived: false, has_proposal: true, has_design: false, has_tasks: true, last_modified: '100', specs: [], ...values })
+  ({ name, slug: name, is_archived: false, has_proposal: true, has_design: false, has_tasks: true, task_files: ['tasks.md'], last_modified: '100', specs: [], ...values })
 const finished = (name: string, beads: ChangeSummary['beads'] = { state: 'not_imported' }): ChangeSummary =>
   ({ info: info(name), tasks: { state: 'counted', done: 2, total: 2 }, beads })
 const REPORT: ValidationReport = { total: 2, passed: 2, items: [] }

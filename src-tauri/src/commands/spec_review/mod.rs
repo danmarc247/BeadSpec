@@ -11,8 +11,12 @@ mod yaml;
 
 use std::io::Write;
 use std::path::Path;
+use std::sync::Mutex;
 
 use sha2::{Digest, Sha256};
+
+/// Two windows may save at once. The check of a file and the write belong together.
+static GATE: Mutex<()> = Mutex::new(());
 
 fn hex_hash(bytes: &[u8]) -> String {
     Sha256::digest(bytes)

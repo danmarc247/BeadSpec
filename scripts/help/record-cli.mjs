@@ -18,7 +18,7 @@ const COMMANDS = {
     'formula list', 'history', 'github sync', 'gitlab sync', 'human dismiss', 'human list', 'human respond', 'init', 'jira', 'jira sync', 'linear sync', 'label add', 'lint', 'list',
     'migrate schema', 'mol pour', 'orphans', 'preflight', 'ready', 'reopen', 'show', 'stale', 'update',
   ],
-  openspec: ['archive', 'init', 'list', 'new change', 'show', 'status', 'store list', 'validate', 'workset list'],
+  openspec: ['archive', 'init', 'instructions', 'list', 'new change', 'schema validate', 'schemas', 'show', 'status', 'store list', 'validate', 'workset list'],
   gc: [
     'cities', 'config explain', 'config show', 'convoy list', 'convoy status', 'costs', 'doctor', 'import check', 'import list', 'import status', 'init', 'mail inbox', 'mail send',
     'order check', 'order list', 'register', 'resume', 'rig add', 'rig list', 'rig remove', 'session attach', 'session list', 'session peek',

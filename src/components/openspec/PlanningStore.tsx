@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { usePlanningHome } from '../../hooks/usePlanningHome'
-import { invalidateSpecs } from '../../hooks/useSpecReview'
 import { commands, unwrap } from '../../ipc'
 import { cn } from '../../lib/cn'
 import { errorMessage } from '../../lib/errorMessage'
 import { Button } from '../ui/Button'
 import { Notice } from './parts'
+import { invalidatePlanning } from './planning/saving'
 
 /** Shows the changes and specs of another store in this project, or with `null` those the project uses. */
 export function useChooseStore(project: string) {
@@ -14,9 +14,7 @@ export function useChooseStore(project: string) {
     mutationFn: (store: string | null) => unwrap(commands.choosePlanningStore(project, store)),
     onSuccess: async state => {
       client.setQueryData(['openspec-home', project], state)
-      // Schemas, previews and reports of the other folder are no longer right.
-      await Promise.all([invalidateSpecs(client, project), ...['spec-schemas', 'spec-review', 'spec-validation', 'openspec-report'].map(family =>
-        client.invalidateQueries({ queryKey: [family, project] }))])
+      await Promise.all([invalidatePlanning(client, project), client.invalidateQueries({ queryKey: ['spec-review', project] })])
     },
   })
 }

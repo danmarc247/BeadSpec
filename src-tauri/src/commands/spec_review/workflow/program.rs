@@ -173,11 +173,20 @@ impl OpenSpec {
     /// The JSON a command prints. A command may print JSON and still fail, for example
     /// when validation finds errors, so callers look at the content.
     pub(crate) async fn json(&self, args: &[&str]) -> Result<Value, String> {
+        Ok(self.json_and_messages(args).await?.0)
+    }
+
+    /// The same with what the command prints beside the JSON, such as warnings.
+    pub(crate) async fn json_and_messages(&self, args: &[&str]) -> Result<(Value, String), String> {
         let output = self.output(args).await?;
-        serde_json::from_slice(&output.stdout).map_err(|_| {
-            let error = String::from_utf8_lossy(&output.stderr);
-            format!("OpenSpec did not return a result. {}", error.trim())
-        })
+        let messages = String::from_utf8_lossy(&output.stderr).into_owned();
+        match serde_json::from_slice(&output.stdout) {
+            Ok(value) => Ok((value, messages)),
+            Err(_) => Err(format!(
+                "OpenSpec did not return a result. {}",
+                messages.trim()
+            )),
+        }
     }
 }
 

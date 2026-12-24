@@ -12,7 +12,7 @@ const CHANGE = 'add-berth-reservations'
 
 const issue = (id: string, values: Partial<ImportIssue> = {}): ImportIssue => ({ id, title: `Issue ${id}`, status: 'open', labels: [], waits_for: [], ...values })
 const task = (line: number, values: Partial<ImportTask> = {}): ImportTask => ({
-  line, number: `1.${line}`, text: `Task ${line}`, section: '1. Storage', done: false, state: 'new', issues: [], new_title: null, after: [], ...values,
+  file: 'tasks.md', line, number: `1.${line}`, text: `Task ${line}`, section: '1. Storage', done: false, state: 'new', issues: [], new_title: null, after: [], ...values,
 })
 const preview = (tasks: ImportTask[], values: Partial<ImportPreview> = {}): ImportPreview => ({
   epic: null, epic_title: `OpenSpec: ${CHANGE}`, labels: [`openspec:${CHANGE}`, 'repo:harbor'], tasks, removed: [], other: [], fingerprint: 'f1', ...values,
@@ -87,7 +87,7 @@ describe('ImportDialog', () => {
     const { calls } = await open(preview([changed], { epic: issue('h-e'), removed: [issue('h-8')], other: [issue('h-7')] }))
     expect(dialog().textContent).toContain('Nothing is created or changed. 3 issues stay as they are.')
     expect(button('Import').hasAttribute('disabled')).toBe(true)
-    expect(dialog().textContent).toContain('No longer in tasks.md (1)')
+    expect(dialog().textContent).toContain('No longer in the tasks (1)')
 
     await click(button('Rename the issue'))
     expect(dialog().textContent).toContain('The issue will be called “1.1 Task 1”.')

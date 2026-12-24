@@ -141,7 +141,7 @@ describe('ValidateAllDialog', () => {
 describe('NewChangeDialog', () => {
   it('suggests a valid name, rejects duplicates and creates a change', async () => {
     const calls = mockCommands({
-      list_changes: () => [{ name: 'add-berth-reservations', slug: 'add-berth-reservations', is_archived: false, has_proposal: true, has_design: false, has_tasks: false, last_modified: null, specs: [] }],
+      list_changes: () => [{ name: 'add-berth-reservations', slug: 'add-berth-reservations', is_archived: false, has_proposal: true, has_design: false, has_tasks: false, task_files: [], last_modified: null, specs: [] }],
       list_workflow_schemas: () => [
         { name: 'spec-driven', description: 'Proposal, specs, design, then tasks', artifacts: ['proposal', 'specs', 'design', 'tasks'] },
       ],

@@ -6,6 +6,7 @@ use crate::bd::api::{
 use crate::bd::snapshot::IssueSnapshot;
 use crate::commands::openspec::reconcile_tasks_checkboxes_from_snapshot;
 use crate::events::activity::{emit_project_event, retain_project_event, ActivityEvent};
+use crate::openspec_tasks::linked_change;
 use crate::settings::read_settings;
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -558,14 +559,8 @@ fn affected_changes_for_batch(
             if let Some(change) = &row.openspec_change {
                 changes.insert(change.clone());
             }
-            if let Some(spec_id) = &row.spec_id {
-                if let Some((slug, _)) = spec_id
-                    .strip_prefix("openspec/changes/")
-                    .and_then(|rest| rest.split_once("/tasks.md#"))
-                {
-                    changes.insert(slug.to_owned());
-                }
-            }
+            let linked = row.spec_id.as_deref().and_then(linked_change);
+            changes.extend(linked.map(str::to_owned));
         }
     }
     changes

@@ -24,7 +24,7 @@ function currentHash(): Record<string, unknown> {
 
 const change: ChangeInfo = {
   name: 'berths', slug: 'berths', is_archived: false,
-  has_proposal: true, has_design: false, has_tasks: true, last_modified: null, specs: ['docking'],
+  has_proposal: true, has_design: false, has_tasks: true, task_files: ['tasks.md'], last_modified: null, specs: ['docking'],
 }
 const changeHandlers = {
   list_changes: () => [change],
@@ -149,7 +149,7 @@ describe('opening an issue', () => {
         ...changeHandlers,
         preview_import: () => ({
           epic: { id: EPIC, title: 'Berths', status: 'open', labels: [], waits_for: [] }, epic_title: 'OpenSpec: berths', labels: ['openspec:berths'],
-          tasks: [{ line: 3, number: '1.1', text: 'Add berths', section: null, done: false, state: 'new', issues: [], new_title: null, after: [] }],
+          tasks: [{ file: 'tasks.md', line: 3, number: '1.1', text: 'Add berths', section: null, done: false, state: 'new', issues: [], new_title: null, after: [] }],
           removed: [], other: [], fingerprint: 'f',
         }),
         run_import: () => ({ epic_id: EPIC, epic_created: false, created: ['harbor-n1'], renamed: [], problems: [], undo: null }),

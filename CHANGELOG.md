@@ -7,10 +7,13 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 ### Added
 - **OpenSpec stores:** a project whose plans are in a store shows the changes and specs from there, and another registered store can be chosen. Stores can be created with Git and a remote address, registered from any folder, and deleted with their folder. Worksets open with every program that OpenSpec knows
 - **OpenSpec in WSL and over SSH:** new changes, edits, archiving with a preview, setup and customizing work there, with the OpenSpec that is installed on that computer
+- **Task files of custom OpenSpec workflows** are read like `tasks.md`: for the progress, the comparison with Beads, ticks and the import. Specs in subfolders, such as `identity/keys`, are listed
 - **OpenSpec without Node.js:** Tools & Updates also offers the standalone installer of OpenSpec, and pnpm, Bun and Yarn. OpenSpec sends no usage statistics when BeadSpec+ runs it
 - **Reload settings** in the menu of a city, with or without a restart of the sessions whose settings changed. A city whose folder is gone can be taken off the list with **Forget…**
 - **Set up OpenSpec for one project or for all:** the form asks for the coding agents, the language and the workflows, and lists the old files that the setup deletes. It also shows which agents have instructions already, in WSL and over SSH too
 - **Global settings of OpenSpec:** all settings with their current values, with the workflows in use ticked. Each one can be changed or set back
+- **Documents of an OpenSpec change** can be written in BeadSpec+: create missing ones from their template, add delta specs, edit every document and the details of the change, such as its goal and workflow
+- **OpenSpec workflows and project configuration:** all workflows with their templates in one list, a form for the project configuration, and a check by OpenSpec before a file is saved
 - **BeadSpec+ updates itself** on Windows (`.exe`), macOS and as an AppImage: it downloads the new version, checks its signature, and installs it after you agree. For other packages it shows the command or the download page
 - **Chat from Slack and Discord** for Gas City: a setup in steps explains what it is good for and who can then write to the agents, and connects a city with Slack. Discord is set up in the same way, with several bots and channels. Off at first, in Settings > Your view
 - **Gas City packs:** the new tab Packs lists the packs of a city and those of registry.gascity.com, with search. The page of a pack shows its agents, orders, formulas and commands, and what runs on the computer and when. Works without a city and, after the first time, without a connection

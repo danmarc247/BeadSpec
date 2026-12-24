@@ -974,6 +974,14 @@
         "--scope",
         "--tools"
       ],
+      "instructions": [
+        "--change",
+        "--help",
+        "--json",
+        "--preset",
+        "--schema",
+        "--store"
+      ],
       "list": [
         "--all",
         "--archived",
@@ -991,6 +999,16 @@
         "--json",
         "--preset",
         "--schema",
+        "--store"
+      ],
+      "schema validate": [
+        "--help",
+        "--json",
+        "--verbose"
+      ],
+      "schemas": [
+        "--help",
+        "--json",
         "--store"
       ],
       "show": [

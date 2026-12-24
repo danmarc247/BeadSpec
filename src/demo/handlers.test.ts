@@ -183,11 +183,11 @@ describe('listPlanDifferences', () => {
     const { handlers, project } = setup()
     const differences = () => handlers.listPlanDifferences(PATH, 'add-berth-reservations')
     const others = [
-      { change: 'add-berth-reservations', kind: 'text_changed', line: 13, task: '3.1 Reservation calendar with one row per berth', issue_ids: ['harbor-9k2.4'] },
-      { change: 'add-berth-reservations', kind: 'not_in_tasks', line: null, task: null, issue_ids: ['harbor-9k2.5'] },
+      { change: 'add-berth-reservations', kind: 'text_changed', file: 'tasks.md', line: 13, task: '3.1 Reservation calendar with one row per berth', issue_ids: ['harbor-9k2.4'] },
+      { change: 'add-berth-reservations', kind: 'not_in_tasks', file: null, line: null, task: null, issue_ids: ['harbor-9k2.5'] },
     ]
     expect(await differences()).toEqual([{
-      change: 'add-berth-reservations', kind: 'ticked_but_open', line: 8,
+      change: 'add-berth-reservations', kind: 'ticked_but_open', file: 'tasks.md', line: 8,
       task: '2.1 Expose reservation search endpoint', issue_ids: ['harbor-9k2.3'],
     }, ...others])
     project.setField('harbor-9k2.3', 'status', 'closed')

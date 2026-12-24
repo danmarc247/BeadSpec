@@ -13,7 +13,7 @@ const CHANGE = 'add-berth-reservations'
 
 const issue = (id: string, status = 'open'): Task => ({ ...HARBOR.tasks[0], id, title: `Issue ${id}`, status })
 const ticked = (...issue_ids: string[]): TaskDifference =>
-  ({ change: CHANGE, kind: 'ticked_but_open', line: 8, task: '2.1 Search endpoint', issue_ids })
+  ({ change: CHANGE, kind: 'ticked_but_open', file: 'tasks.md', line: 8, task: '2.1 Search endpoint', issue_ids })
 
 /** A project whose answers follow from what was closed, like the real one. */
 function backend(differences: TaskDifference[], issues: Task[]) {
@@ -76,15 +76,23 @@ describe('PlanDifferences', () => {
 
   it('offers no action when it is unclear what belongs together', async () => {
     backend([
-      { change: CHANGE, kind: 'text_changed', line: 3, task: '1.1 New words', issue_ids: ['harbor-1'] },
-      { change: CHANGE, kind: 'unclear', line: 4, task: '1.2 Twice', issue_ids: ['harbor-2', 'harbor-3'] },
-      { change: CHANGE, kind: 'not_in_tasks', line: null, task: null, issue_ids: ['harbor-4'] },
+      { change: CHANGE, kind: 'text_changed', file: 'tasks.md', line: 3, task: '1.1 New words', issue_ids: ['harbor-1'] },
+      { change: CHANGE, kind: 'unclear', file: 'tasks.md', line: 4, task: '1.2 Twice', issue_ids: ['harbor-2', 'harbor-3'] },
+      { change: CHANGE, kind: 'not_in_tasks', file: null, line: null, task: null, issue_ids: ['harbor-4'] },
     ], ['harbor-1', 'harbor-2', 'harbor-3', 'harbor-4'].map(id => issue(id)))
     const { host } = await renderApp(<PlanDifferences project={PROJECT} change={CHANGE} />)
     await settle()
     for (const id of ['harbor-1', 'harbor-2', 'harbor-3', 'harbor-4']) expect(button(id)).toBeTruthy()
     expect(host.textContent).toContain('Issue harbor-4')
     expect(findButton(/^Close issue/)).toBeUndefined()
+  })
+
+  it('names and opens the task file of another workflow', async () => {
+    backend([{ ...ticked('harbor-1'), file: 'work/page.md' }], [issue('harbor-1')])
+    await renderApp(<PlanDifferences project={PROJECT} change={CHANGE} />)
+    await settle()
+    await click(button('work/page.md, line 8'))
+    expect(JSON.stringify(useWorkspaceStore.getState())).toContain('work/page.md')
   })
 
   it('shows only the first few of many until asked', async () => {

@@ -92,6 +92,7 @@ function toChange(folder: string, modified: string, files: Record<string, string
       has_proposal: 'proposal.md' in files,
       has_design: 'design.md' in files,
       has_tasks: 'tasks.md' in files,
+      task_files: 'tasks.md' in files ? ['tasks.md'] : [],
       last_modified: String(Math.floor(Date.parse(shiftTime(modified, project, NOW)) / 1000)),
       specs: Object.keys(files).flatMap(path => /^specs\/(.+)\/spec\.md$/.exec(path)?.[1] ?? []).sort(),
     },
