@@ -31,9 +31,6 @@ export interface AppOptions {
   blocks?: Record<string, string[]>
 }
 
-// The first test of a file loads the whole app, which takes seconds on a busy machine.
-vi.setConfig({ testTimeout: 60_000 })
-
 let root: Root | undefined
 
 /** Browser parts that jsdom does not have. */

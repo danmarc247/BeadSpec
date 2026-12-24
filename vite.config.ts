@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { serveSample } from "./vite.sample.serve.ts";
@@ -9,6 +10,9 @@ const host = process.env.TAURI_DEV_HOST;
 // https://vite.dev/config/
 export default defineConfig(async () => ({
   plugins: [react(), serveSample()],
+
+  // Loading the app takes seconds on a busy machine. The limit is there to end a test that hangs.
+  test: { testTimeout: 60_000, hookTimeout: 60_000 },
 
   // Multi-page app: main window + quick-capture window
   build: {
