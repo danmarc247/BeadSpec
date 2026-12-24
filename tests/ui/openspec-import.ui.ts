@@ -45,7 +45,7 @@ test.describe('Importing a change into Beads', () => {
     const again = await openImport(page, 'rotate-webhook-keys')
     await expect(again.getByText(/^Creates 1 issue in the epic/)).toBeVisible()
     await again.getByText('Tasks with an issue (5)').click()
-    await expect(again.getByText('1.1 Store several keys per partner', { exact: true })).toBeVisible()
+    await expect(again.getByText('1.1 Store several keys per partner', { exact: true }).first()).toBeVisible()
     await again.getByRole('button', { name: 'Cancel' }).click()
 
     await page.keyboard.press('ControlOrMeta+z')
