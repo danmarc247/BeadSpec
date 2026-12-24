@@ -19,7 +19,8 @@ jobs:
   integration:
     name: Integration (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 75
+    # Windows also runs the desktop screenshot suite after the database and tracker tests.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 100 || 75 }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,7 +55,8 @@ jobs:
 
       - name: Integration tests
         run: bun run test:integration
-        timeout-minutes: 45
+        # On Windows the issue_changes binary alone can take nearly 30 minutes.
+        timeout-minutes: ${{ matrix.os == 'windows-latest' && 65 || 45 }}
 
       - name: Issue tracker tests
         if: ${{ !cancelled() }}
