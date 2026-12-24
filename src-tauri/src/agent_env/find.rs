@@ -108,7 +108,14 @@ impl LocalPlaces {
     }
 
     fn command_names(&self, app: AgentApp) -> Vec<String> {
-        let name = app.command();
+        let name = match app {
+            AgentApp::Orca if self.os != TargetOs::Linux => ORCA_ELSEWHERE,
+            _ => app.command(),
+        };
+        self.file_names(name)
+    }
+
+    fn file_names(&self, name: &str) -> Vec<String> {
         if self.os == TargetOs::Windows {
             [".exe", ".cmd"]
                 .iter()
@@ -130,14 +137,53 @@ impl LocalPlaces {
             AgentApp::HerdrTerminal => dirs.extend(self.windows_app(&["Programs", "Herdr", "bin"])),
             AgentApp::HerdrCore => dirs.extend(self.windows_app(&["Programs", "herdr-core"])),
             AgentApp::Rex => dirs.extend(self.program_files.iter().map(|p| p.join("Rex Server"))),
+            AgentApp::Orca => dirs.extend(self.orca_folders()),
             _ => {}
         }
-        let names = self.command_names(app);
-        dirs.iter()
-            .filter(|dir| dir.is_absolute())
-            .flat_map(|dir| names.iter().map(move |name| dir.join(name)))
-            .filter(|file| is_program(file))
+        programs_in(&dirs, &self.command_names(app))
+            .filter(|file| app != AgentApp::Orca || self.is_orca(file))
             .collect()
+    }
+
+    /// Orca's app has its command inside.
+    fn orca_folders(&self) -> Vec<PathBuf> {
+        match self.os {
+            TargetOs::Linux => vec![self.root.join("opt/Orca/resources/bin")],
+            TargetOs::MacOs => std::iter::once(&self.root)
+                .chain(&self.home)
+                .map(|base| base.join("Applications/Orca.app/Contents/Resources/bin"))
+                .collect(),
+            TargetOs::Windows => self
+                .windows_app(&["Programs", "orca", "resources", "bin"])
+                .into_iter()
+                .collect(),
+        }
+    }
+
+    /// Other programs are called `orca` too: the screen reader of GNOME, and a tool by
+    /// Plotly. So the place counts, and nothing is started to find out.
+    fn is_orca(&self, file: &Path) -> bool {
+        match self.os {
+            // Only Orca uses the name `orca-ide`.
+            TargetOs::Linux => true,
+            TargetOs::MacOs => dunce::canonicalize(file)
+                .is_ok_and(|real| real.ends_with("Contents/Resources/bin/orca")),
+            TargetOs::Windows => file.parent().is_some_and(|bin| {
+                bin.ends_with("resources/bin")
+                    && bin
+                        .ancestors()
+                        .nth(2)
+                        .is_some_and(|app| app.join("Orca.exe").is_file())
+            }),
+        }
+    }
+
+    /// A program called `orca` that is not Orca. It is never started: the screen reader
+    /// would begin to speak.
+    fn other_orca(&self) -> Option<AgentAppFinding> {
+        let path = programs_in(&self.path, &self.file_names(ORCA_ELSEWHERE)).next()?;
+        let state = FindingState::NotRecognised;
+        Some(AgentAppFinding::new(AgentApp::Orca, state, &path, None))
     }
 
     fn windows_app(&self, parts: &[&str]) -> Option<PathBuf> {
@@ -158,7 +204,8 @@ impl LocalPlaces {
                     AgentApp::Rex => &["Rex.app"],
                     AgentApp::Paradev => &["Paradev.app", "Superset.app"],
                     AgentApp::Openchamber => &["OpenChamber.app"],
-                    AgentApp::HerdrTerminal | AgentApp::HerdrCore => &[],
+                    // Orca's app is found by the command inside it.
+                    AgentApp::HerdrTerminal | AgentApp::HerdrCore | AgentApp::Orca => &[],
                 };
                 bundles
                     .iter()
@@ -205,6 +252,8 @@ impl LocalPlaces {
             AgentApp::HerdrCore | AgentApp::Rex => &[],
             AgentApp::Paradev => &[".paradev"],
             AgentApp::Openchamber => &[".config/openchamber"],
+            // Old screen readers used `~/.orca` too, but not this folder.
+            AgentApp::Orca => &[".orca/agent-hooks"],
         };
         let Some(home) = &self.home else {
             return vec![];
@@ -297,6 +346,9 @@ impl LocalPlaces {
         if app == AgentApp::Paradev && found.is_empty() {
             found.extend(self.old_paradev());
         }
+        if app == AgentApp::Orca && found.is_empty() {
+            found.extend(self.other_orca());
+        }
         found
     }
 
@@ -310,6 +362,16 @@ impl LocalPlaces {
 }
 
 const VSCODE_PREFIX: &str = "fedaykindev.openchamber-";
+
+/// The command of Orca on macOS and Windows. On Linux this is the screen reader.
+const ORCA_ELSEWHERE: &str = "orca";
+
+fn programs_in<'a>(dirs: &'a [PathBuf], names: &'a [String]) -> impl Iterator<Item = PathBuf> + 'a {
+    dirs.iter()
+        .filter(|dir| dir.is_absolute())
+        .flat_map(move |dir| names.iter().map(move |name| dir.join(name)))
+        .filter(|file| is_program(file))
+}
 
 fn is_windows_mount(dir: &Path) -> bool {
     let text = dir.to_string_lossy();
@@ -395,7 +457,7 @@ first_line() { head -n 1 | tr '\r\n|' '   '; }
 runs() { [ -f "$1" ] && [ -x "$1" ]; }
 search="$PATH:$HOME/.paradev/bin"
 
-for app in t3 paseo herdr herdr-app herdr-core paradev openchamber; do
+for app in t3 paseo herdr herdr-app herdr-core paradev openchamber orca-ide; do
   wants "$app" || continue
   IFS=:
   for dir in $search; do
@@ -430,6 +492,28 @@ done
 unset IFS
 if [ -n "$other" ]; then say other rex "$other" ''; fi
 
+# On a Mac, Orca's command is a link into its app. Any other `orca` is another program, such
+# as the screen reader of GNOME, and is never started.
+other=
+if wants orca-ide; then
+  # Only a colon from a variable divides the list.
+  search="$PATH:$root/Applications/Orca.app/Contents/Resources/bin"
+  IFS=:
+  for dir in $search; do
+    unset IFS
+    runs "$dir/orca" || continue
+    case "$dir/orca|$(readlink "$dir/orca")" in
+      */Contents/Resources/bin/orca'|'* | */Contents/Resources/bin/orca)
+        say found orca-ide "$dir/orca" "$("$dir/orca" --version 2>/dev/null </dev/null | first_line)"
+        other=
+        break ;;
+    esac
+    other=${other:-$dir/orca}
+  done
+  unset IFS
+fi
+other_orca=$other
+
 there() { if [ -e "$2" ]; then say found "$1" "$2" ''; fi; }
 there t3 "$root/opt/T3 Code (Beta)"
 there paseo "$root/usr/bin/Paseo"
@@ -455,6 +539,8 @@ used paradev "$HOME/.paradev"
 # Paradev was called Superset, and Apache Superset uses the same folder.
 if [ -d "$HOME/.superset" ]; then say maybe paradev "$HOME/.superset" ''; fi
 used openchamber "$HOME/.config/openchamber"
+used orca-ide "$HOME/.orca/agent-hooks"
+if [ -n "$other_orca" ]; then say maybe orca-ide "$other_orca" ''; fi
 printf 'OS %s\n' "$(uname -s)"
 echo DONE
 "#;
@@ -687,6 +773,8 @@ pub(super) mod tests {
             ("paradev", "renamed"),
             ("superset", "Apache Superset"),
             ("openchamber", "2.11.2"),
+            ("orca-ide", "1.4.321"),
+            ("orca", "speaking"),
         ] {
             computer.program(&format!("bin/{name}"), output);
         }
@@ -703,12 +791,92 @@ pub(super) mod tests {
                 (HerdrCore, Found, None),
                 (Paradev, Found, None),
                 (Openchamber, Found, Some("2.11.2")),
+                (Orca, Found, Some("1.4.321")),
             ]
         );
         assert_eq!(
             computer.calls(),
-            "t3\n--version\npaseo\n--version\nherdr\n--version\nherdr-app\n--version\nopenchamber\n--version\n"
+            "t3\n--version\npaseo\n--version\nherdr\n--version\nherdr-app\n--version\nopenchamber\n--version\norca-ide\n--version\n"
         );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_screen_reader_called_orca_is_never_started() {
+        let computer = Computer::new(TargetOs::Linux);
+        computer.program("bin/orca", "speaking");
+        let find = || computer.places.find_all(&[AgentApp::Orca]);
+        assert_eq!(
+            states(&find().await),
+            [(AgentApp::Orca, FindingState::NotRecognised, None)]
+        );
+        assert!(computer.places.command(AgentApp::Orca).await.is_none());
+
+        computer.file("home/.orca/agent-hooks/x", "");
+        assert_eq!(
+            states(&find().await),
+            [(AgentApp::Orca, FindingState::UsedBefore, None)]
+        );
+        computer.program("root/opt/Orca/resources/bin/orca-ide", "1.4.321");
+        assert_eq!(
+            states(&find().await),
+            [(AgentApp::Orca, FindingState::Found, Some("1.4.321"))]
+        );
+        assert_eq!(computer.calls(), "orca-ide\n--version\n");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn on_a_mac_the_link_into_the_app_tells_orca_from_others() {
+        let computer = Computer::new(TargetOs::MacOs);
+        let link = computer.dir.path().join("bin/orca");
+        let find = || computer.places.find_all(&[AgentApp::Orca]);
+        let other = computer.program(
+            "root/Applications/plot/orca.app/Contents/MacOS/orca",
+            "1.3.1",
+        );
+        std::os::unix::fs::symlink(other, &link).unwrap();
+        assert_eq!(
+            states(&find().await),
+            [(AgentApp::Orca, FindingState::NotRecognised, None)]
+        );
+        assert_eq!(computer.calls(), "");
+
+        let app = "root/Applications/Orca.app/Contents/Resources/bin/orca";
+        let real = computer.program(app, "1.4.321");
+        let found = [(AgentApp::Orca, FindingState::Found, Some("1.4.321"))];
+        assert_eq!(states(&find().await), found);
+        std::fs::remove_file(&link).unwrap();
+        std::os::unix::fs::symlink(real, &link).unwrap();
+        let apps = find().await;
+        assert_eq!(states(&apps), found);
+        assert_eq!(apps[0].path, link.to_str().unwrap());
+    }
+
+    #[tokio::test]
+    async fn on_windows_the_app_next_to_the_command_tells_orca_from_others() {
+        let computer = Computer::new(TargetOs::Windows);
+        let find = || computer.places.find_all(&[AgentApp::Orca]);
+        // On Unix a file has to be executable to count as a program.
+        let program = |name: &str| {
+            let path = computer.file(name, "");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            }
+            path
+        };
+        program("bin/orca.exe");
+        assert_eq!(
+            states(&find().await),
+            [(AgentApp::Orca, FindingState::NotRecognised, None)]
+        );
+        let command = program("local-app-data/Programs/orca/resources/bin/orca.exe");
+        computer.file("local-app-data/Programs/orca/Orca.exe", "");
+        let apps = find().await;
+        assert_eq!(states(&apps), [(AgentApp::Orca, FindingState::Found, None)]);
+        assert_eq!(apps[0].path, command.to_str().unwrap());
     }
 
     #[cfg(unix)]
@@ -810,7 +978,7 @@ pub(super) mod tests {
     #[test]
     fn the_remote_script_finds_the_same_without_starting_anything() {
         let computer = Computer::new(TargetOs::Linux);
-        for tool in ["head", "tr", "uname"] {
+        for tool in ["head", "tr", "uname", "readlink"] {
             let real = ["/usr/bin", "/bin"]
                 .iter()
                 .map(|dir| Path::new(dir).join(tool))
@@ -823,6 +991,7 @@ pub(super) mod tests {
         computer.program("bin/hc", "started");
         computer.program("bin/rex", r#"{"version":"1.14.0"}"#);
         computer.program("home/.paradev/bin/paradev", "renamed");
+        computer.program("bin/orca", "speaking");
         computer.file("home/.t3/settings.json", "");
         computer.file("home/.superset/x", "");
         computer.file("home/.config/openchamber/x", "");
@@ -851,6 +1020,7 @@ pub(super) mod tests {
                 (Rex, NotRecognised, None),
                 (Paseo, Found, None),
                 (Openchamber, UsedBefore, None),
+                (Orca, NotRecognised, None),
             ]
         );
         assert_eq!(computer.calls(), "t3\n--version\n");
@@ -866,6 +1036,23 @@ pub(super) mod tests {
         assert!(computer
             .calls()
             .ends_with("rex autostart=0 version --json\n"));
+
+        let calls = computer.calls();
+        let orca = [(Orca, Found, Some("1.4.321"))];
+        computer.program("bin/orca-ide", "1.4.321");
+        let (_, apps) = read_remote(&look(&[Orca])).unwrap();
+        assert_eq!(states(&apps), orca);
+        std::fs::remove_file(computer.dir.path().join("bin/orca-ide")).unwrap();
+        computer.program(
+            "root/Applications/Orca.app/Contents/Resources/bin/orca",
+            "1.4.321",
+        );
+        let (_, apps) = read_remote(&look(&[Orca])).unwrap();
+        assert_eq!(states(&apps), orca);
+        assert_eq!(
+            computer.calls(),
+            format!("{calls}orca-ide\n--version\norca\n--version\n")
+        );
     }
 
     #[test]

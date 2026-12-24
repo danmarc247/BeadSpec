@@ -21,6 +21,8 @@ const PROMPT_LIMIT: usize = 8_000;
 /// A program that is still running after this has been started and is left alone.
 /// Tests get more, because a busy computer can take seconds to run a program.
 const START_TIME: Duration = Duration::from_secs(if cfg!(test) { 60 } else { 10 });
+/// `orca open` itself waits 15 seconds for the window.
+const ORCA_STEP_TIME: Duration = Duration::from_secs(if cfg!(test) { 60 } else { 30 });
 
 #[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -32,6 +34,8 @@ pub enum AgentAppRequest {
     },
     /// The folder of a project on this computer.
     Folder { path: String },
+    /// A new worktree in Orca, named after the issue. No agent starts in it.
+    Worktree { path: String, issue: String },
     /// An OpenCode session in OpenChamber.
     Session { id: String },
 }
@@ -41,6 +45,7 @@ pub enum AgentAppRequest {
 pub(crate) enum Step {
     Link(String),
     Folder(PathBuf),
+    Worktree { folder: PathBuf, name: String },
 }
 
 /// Checks the request. Nothing is opened yet.
@@ -53,9 +58,21 @@ pub(crate) fn plan(app: AgentApp, request: &AgentAppRequest) -> Result<Step, Str
             session_link(id).map(Step::Link)
         }
         (
-            AgentApp::Paseo | AgentApp::HerdrTerminal | AgentApp::HerdrDesktop | AgentApp::Rex,
+            AgentApp::Paseo
+            | AgentApp::HerdrTerminal
+            | AgentApp::HerdrDesktop
+            | AgentApp::Rex
+            | AgentApp::Orca,
             AgentAppRequest::Folder { path },
         ) => local_folder(app, path).map(Step::Folder),
+        (AgentApp::Orca, AgentAppRequest::Worktree { path, issue }) => {
+            let folder = local_folder(app, path)?;
+            if !folder.join(".git").exists() {
+                return Err("A worktree needs a project folder with Git.".into());
+            }
+            let name = worktree_name(issue)?;
+            Ok(Step::Worktree { folder, name })
+        }
         _ => Err(format!("BeadSpec cannot open this in {}.", app.name())),
     }
 }
@@ -101,6 +118,20 @@ fn session_link(id: &str) -> Result<String, String> {
     is_id
         .then(|| format!("openchamber://session/{id}"))
         .ok_or_else(|| "This is not the ID of an OpenCode session.".into())
+}
+
+/// The ID becomes the name of a branch and a folder, and an argument.
+fn worktree_name(issue: &str) -> Result<String, String> {
+    let is_id = issue.len() <= 100
+        && issue.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && issue.ends_with(|c: char| c.is_ascii_alphanumeric())
+        && !issue.contains("..")
+        && issue
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
+    is_id
+        .then(|| issue.to_owned())
+        .ok_or_else(|| "This issue ID cannot be the name of a worktree.".into())
 }
 
 fn local_folder(app: AgentApp, path: &str) -> Result<PathBuf, String> {
@@ -150,6 +181,70 @@ fn folder_args(app: AgentApp, folder: &Path) -> Vec<OsString> {
     args
 }
 
+/// `path:<folder>`, one of Orca's ways to name a project or a worktree.
+fn orca_selector(folder: &Path) -> OsString {
+    let mut selector = OsString::from("path:");
+    selector.push(folder);
+    selector
+}
+
+/// Orca is asked in three steps: open its window, add the project (which changes nothing if
+/// it is there already), then show the project or make the worktree.
+fn orca_steps(folder: &Path, worktree: Option<&str>) -> [Vec<OsString>; 3] {
+    let words = |words: &[&str]| words.iter().map(OsString::from).collect::<Vec<_>>();
+    let git = folder.join(".git");
+    let mut add = words(&["repo", "add", "--path"]);
+    add.push(folder.into());
+    if !git.exists() {
+        add.extend(words(&["--kind", "folder"]));
+    }
+    // Orca adds the main folder of a linked worktree, whose `.git` is a file.
+    let is_linked = git.is_file();
+    let last = match worktree {
+        // The project's setup script does not run, and Orca would start an agent only with
+        // `--agent`.
+        Some(name) => {
+            let mut create = words(&["worktree", "create", "--name", name]);
+            if !is_linked {
+                // Otherwise Orca takes the project of the folder in which it is called.
+                create.extend(["--repo".into(), orca_selector(folder)]);
+            }
+            create.extend(words(&["--no-parent", "--setup", "skip", "--activate"]));
+            create
+        }
+        None => {
+            let kind = if is_linked { "--worktree" } else { "--project" };
+            let mut open = words(&["open", "--new-window", kind]);
+            open.push(orca_selector(folder));
+            open
+        }
+    };
+    [words(&["open"]), add, last]
+}
+
+/// Makes a worktree in Orca, without an agent.
+pub(crate) async fn make_worktree(
+    folder: &Path,
+    name: &str,
+    places: &LocalPlaces,
+) -> Result<(), String> {
+    let program = find_program(AgentApp::Orca, places).await?;
+    ask_orca(&program, folder, Some(name)).await
+}
+
+async fn ask_orca(program: &str, folder: &Path, worktree: Option<&str>) -> Result<(), String> {
+    let [start, add, last] = orca_steps(folder, worktree);
+    for args in [start, add] {
+        if run(AgentApp::Orca, program, args, folder, ORCA_STEP_TIME).await? == Ended::StillRunning
+        {
+            return Err("Orca did not answer in time. Open it, then try again.".into());
+        }
+    }
+    run(AgentApp::Orca, program, last, folder, ORCA_STEP_TIME)
+        .await
+        .map(|_| ())
+}
+
 /// Runs the program's own command for opening `folder`.
 pub(crate) async fn open_folder(
     app: AgentApp,
@@ -159,30 +254,56 @@ pub(crate) async fn open_folder(
     if app == AgentApp::Rex && places.os == TargetOs::Linux {
         return Err("Rex has no app for Linux yet.".into());
     }
-    let program = match places.command(app).await {
+    let program = find_program(app, places).await?;
+    if app == AgentApp::Orca {
+        return ask_orca(&program, folder, None).await;
+    }
+    run(app, &program, folder_args(app, folder), folder, START_TIME)
+        .await
+        .map(|_| ())
+}
+
+async fn find_program(app: AgentApp, places: &LocalPlaces) -> Result<String, String> {
+    match places.command(app).await {
         Some(AgentAppFinding {
             state: FindingState::Found,
             path,
             ..
-        }) => path,
-        Some(other) => {
-            return Err(format!(
-                "{} is not a {} that BeadSpec recognises.",
-                other.path,
-                app.command()
-            ))
-        }
-        None => {
-            return Err(format!(
+        }) => Ok(path),
+        Some(other) => Err(format!(
+            "{} is not a {} that BeadSpec recognises.",
+            other.path,
+            app.command()
+        )),
+        None => Err(format!(
             "BeadSpec cannot find the command {} on this computer. Open the folder in {} yourself.",
             app.command(),
             app.name()
-        ))
-        }
-    };
-    let mut command = tokio::process::Command::new(&program);
+        )),
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Ended {
+    Well,
+    /// Left alone after `limit`.
+    StillRunning,
+}
+
+/// Runs one command of `app`. An error has what the command wrote.
+async fn run(
+    app: AgentApp,
+    program: &str,
+    args: Vec<OsString>,
+    folder: &Path,
+    limit: Duration,
+) -> Result<Ended, String> {
+    let mut command = tokio::process::Command::new(program);
     command
-        .args(folder_args(app, folder))
+        .args(args)
+        // They would send Orca's commands to another computer.
+        .env_remove("ORCA_ENVIRONMENT")
+        .env_remove("ORCA_PAIRING_CODE")
         .current_dir(folder)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -209,11 +330,11 @@ pub(crate) async fn open_folder(
             }
         })
     });
-    let Ok(ended) = tokio::time::timeout(START_TIME, child.wait()).await else {
-        return Ok(());
+    let Ok(ended) = tokio::time::timeout(limit, child.wait()).await else {
+        return Ok(Ended::StillRunning);
     };
     if ended.is_ok_and(|status| status.success()) {
-        return Ok(());
+        return Ok(Ended::Well);
     }
     if let Some(reader) = reader {
         let _ = tokio::time::timeout(Duration::from_millis(500), reader).await;
@@ -221,8 +342,13 @@ pub(crate) async fn open_folder(
     let said = said.lock().unwrap_or_else(|err| err.into_inner());
     let detail = String::from_utf8_lossy(&said);
     Err(format!(
-        "{} did not open the folder. {}",
+        "{} did not {}. {}",
         app.name(),
+        if app == AgentApp::Orca {
+            "do this"
+        } else {
+            "open the folder"
+        },
         match detail.trim() {
             "" if app == AgentApp::HerdrDesktop => "Its window must be open.",
             "" => "It gave no reason.",
@@ -340,6 +466,102 @@ mod tests {
                  herdr-app\n--version\nherdr-app\ndo\nspace.new\n{json}\n"
             )
         );
+    }
+
+    #[test]
+    fn a_worktree_needs_git_and_an_issue_id_as_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let ask = |app, issue: &str| {
+            let path = dir.path().to_str().unwrap().into();
+            let issue = issue.into();
+            plan(app, &AgentAppRequest::Worktree { path, issue })
+        };
+        assert!(ask(AgentApp::Orca, "h-1").unwrap_err().contains("Git"));
+        std::fs::create_dir(dir.path().join(".git")).unwrap();
+        let folder = dunce::canonicalize(dir.path()).unwrap();
+        let name = "harbor-9k2.3".to_owned();
+        assert_eq!(
+            ask(AgentApp::Orca, &name),
+            Ok(Step::Worktree { folder, name })
+        );
+        for issue in [
+            "", "--agent", "a b", "a/../b", "a..b", "a.", "$(id)", "ü", "a\n",
+        ] {
+            assert!(ask(AgentApp::Orca, issue).is_err(), "{issue}");
+        }
+        assert!(ask(AgentApp::Paseo, "h-1").is_err());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn orca_opens_a_project_and_makes_a_worktree_without_an_agent() {
+        let computer = Computer::new(TargetOs::Linux);
+        computer.program("bin/orca-ide", "1.4.321");
+        computer.program("bin/orca", "speaking");
+        let folder = computer.dir.path().join("--agent $(id)");
+        std::fs::create_dir(&folder).unwrap();
+        let path = folder.display();
+        let before = std::cell::Cell::new(0);
+        let new_calls = || {
+            let calls = computer.calls();
+            calls[before.replace(calls.len())..].replace("orca-ide\n", "> ")
+        };
+        let look = "> --version\n> open\n> repo\nadd\n--path\n";
+
+        open_folder(AgentApp::Orca, &folder, &computer.places)
+            .await
+            .unwrap();
+        assert_eq!(
+            new_calls(),
+            format!("{look}{path}\n--kind\nfolder\n> open\n--new-window\n--project\npath:{path}\n")
+        );
+
+        std::fs::create_dir(folder.join(".git")).unwrap();
+        make_worktree(&folder, "h-1", &computer.places)
+            .await
+            .unwrap();
+        let end = "--no-parent\n--setup\nskip\n--activate\n";
+        assert_eq!(
+            new_calls(),
+            format!("{look}{path}\n> worktree\ncreate\n--name\nh-1\n--repo\npath:{path}\n{end}")
+        );
+
+        // A linked worktree: Orca knows its main folder, not this one, as the project.
+        std::fs::remove_dir(folder.join(".git")).unwrap();
+        std::fs::write(folder.join(".git"), "gitdir: elsewhere").unwrap();
+        open_folder(AgentApp::Orca, &folder, &computer.places)
+            .await
+            .unwrap();
+        assert_eq!(
+            new_calls(),
+            format!("{look}{path}\n> open\n--new-window\n--worktree\npath:{path}\n")
+        );
+        make_worktree(&folder, "h-1", &computer.places)
+            .await
+            .unwrap();
+        assert_eq!(
+            new_calls(),
+            format!("{look}{path}\n> worktree\ncreate\n--name\nh-1\n{end}")
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn orca_stops_at_the_first_step_that_fails() {
+        let computer = Computer::new(TargetOs::Linux);
+        let folder = computer.dir.path();
+        computer.program("bin/orca", "speaking");
+        let error = open_folder(AgentApp::Orca, folder, &computer.places).await;
+        assert!(error.unwrap_err().contains("orca-ide"));
+
+        let orca = computer.program("bin/orca-ide", "1.4.321");
+        let script = std::fs::read_to_string(&orca).unwrap();
+        let script = format!("{script}[ \"$1\" != repo ] || {{ echo no access >&2; exit 1; }}\n");
+        crate::test_programs::write_program(&orca, script);
+        let error = make_worktree(folder, "h-1", &computer.places).await;
+        assert_eq!(error.unwrap_err(), "Orca did not do this. no access");
+        assert!(!computer.calls().contains("worktree"));
+        assert!(!computer.calls().contains("speaking"));
     }
 
     #[cfg(unix)]

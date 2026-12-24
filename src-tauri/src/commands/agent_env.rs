@@ -3,7 +3,7 @@
 use tauri_plugin_opener::OpenerExt;
 
 use crate::agent_env::find::{find_agent_apps as find, AgentAppsReport, LocalPlaces};
-use crate::agent_env::open::{open_folder, plan, AgentAppRequest, Step};
+use crate::agent_env::open::{make_worktree, open_folder, plan, AgentAppRequest, Step};
 use crate::agent_env::AgentApp;
 use crate::traceability::Workspace;
 
@@ -25,7 +25,7 @@ pub async fn get_github_repository(project_path: String) -> Option<String> {
     crate::traceability::github_repository(&workspace).await
 }
 
-/// Opens a draft, a folder or a session in an agent environment. Only on a click.
+/// Opens a draft, a folder, a session or a new worktree in an agent environment. Only on a click.
 #[tauri::command]
 #[specta::specta]
 pub async fn open_in_agent_app(
@@ -40,6 +40,9 @@ pub async fn open_in_agent_app(
             .map_err(|error| format!("This computer did not open the link: {error}")),
         Step::Folder(folder) => {
             open_folder(agent_app, &folder, &LocalPlaces::of_this_computer()).await
+        }
+        Step::Worktree { folder, name } => {
+            make_worktree(&folder, &name, &LocalPlaces::of_this_computer()).await
         }
     }
 }

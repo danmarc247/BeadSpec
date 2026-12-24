@@ -329,7 +329,7 @@ export const commands = {
 	findAgentApps: (targetPath: string | null, apps: AgentApp[]) => typedError<AgentAppsReport, string>(__TAURI_INVOKE("find_agent_apps", { targetPath, apps })),
 	/**  `owner/name` of the project on GitHub, or null. */
 	getGithubRepository: (projectPath: string) => __TAURI_INVOKE<string | null>("get_github_repository", { projectPath }),
-	/**  Opens a draft, a folder or a session in an agent environment. Only on a click. */
+	/**  Opens a draft, a folder, a session or a new worktree in an agent environment. Only on a click. */
 	openInAgentApp: (agentApp: AgentApp, request: AgentAppRequest) => typedError<null, string>(__TAURI_INVOKE("open_in_agent_app", { agentApp, request })),
 };
 
@@ -388,7 +388,7 @@ export type AgentActionResult = {
  *  One program. Herdr is three: its terminal app and its desktop app do not share
  *  agents, and the core only serves the desktop app.
  */
-export type AgentApp = "t3code" | "paseo" | "herdr_terminal" | "herdr_desktop" | "herdr_core" | "rex" | "paradev" | "openchamber";
+export type AgentApp = "t3code" | "paseo" | "herdr_terminal" | "herdr_desktop" | "herdr_core" | "rex" | "paradev" | "openchamber" | "orca";
 
 export type AgentAppFinding = {
 	app: AgentApp,
@@ -402,6 +402,8 @@ export type AgentAppRequest =
 { kind: "draft"; prompt: string; repository: string | null } | 
 /**  The folder of a project on this computer. */
 { kind: "folder"; path: string } | 
+/**  A new worktree in Orca, named after the issue. No agent starts in it. */
+{ kind: "worktree"; path: string; issue: string } | 
 /**  An OpenCode session in OpenChamber. */
 { kind: "session"; id: string };
 

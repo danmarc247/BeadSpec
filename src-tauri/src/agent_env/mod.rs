@@ -1,4 +1,4 @@
-//! T3 Code, Paseo, Herdr, Rex, Paradev and OpenChamber: programs in which people run
+//! T3 Code, Paseo, Herdr, Rex, Paradev, OpenChamber and Orca: programs in which people run
 //! coding agents. BeadSpec looks whether they are there and opens a project or an issue
 //! in them when the user asks. It never installs, starts or changes them on its own.
 
@@ -20,10 +20,11 @@ pub enum AgentApp {
     Rex,
     Paradev,
     Openchamber,
+    Orca,
 }
 
 impl AgentApp {
-    const ALL: [Self; 8] = [
+    const ALL: [Self; 9] = [
         Self::T3code,
         Self::Paseo,
         Self::HerdrTerminal,
@@ -32,9 +33,11 @@ impl AgentApp {
         Self::Rex,
         Self::Paradev,
         Self::Openchamber,
+        Self::Orca,
     ];
 
     /// The name of the command, which is also the key in the remote script's output.
+    /// Orca's is `orca` on macOS and Windows; see `LocalPlaces::command_names`.
     const fn command(self) -> &'static str {
         match self {
             Self::T3code => "t3",
@@ -45,6 +48,7 @@ impl AgentApp {
             Self::Rex => "rex",
             Self::Paradev => "paradev",
             Self::Openchamber => "openchamber",
+            Self::Orca => "orca-ide",
         }
     }
 
@@ -58,6 +62,7 @@ impl AgentApp {
             Self::Rex => "Rex",
             Self::Paradev => "Paradev",
             Self::Openchamber => "OpenChamber",
+            Self::Orca => "Orca",
         }
     }
 
