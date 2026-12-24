@@ -8,6 +8,7 @@ import { useProjectStore } from '../../hooks/useProject'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { findLeaf } from '../../utils/paneTree'
 import { button, cleanupApps, click, findButton, mockCommands, renderApp, settle, type as typeText, type IpcCall } from '../../test/renderApp'
+import catalogue from '../../../src-tauri/src/cli/gc.json'
 import running from './fixtures/running.json'
 import stopped from './fixtures/stopped.json'
 import { GasCityView } from './GasCityView'
@@ -270,11 +271,27 @@ describe('other situations', () => {
     ['stopped', 'This city is off'],
     ['starting', 'The city is starting'],
     ['api_unreachable', 'Gas City runs, but does not answer'],
-    ['missing', 'gc unregister /work/demo-city'],
   ] as const)('explains the state %s', async (state, expected) => {
     await show({ ...stopped, list_gas_cities: withState(state), get_city_overview: { ...stopped.get_city_overview, info: info(state) } })
     expect(text()).toContain(expected)
     expect(findButton('Open dashboard')).toBeUndefined()
+  })
+
+  it('forgets a city whose folder is gone, after a question', async () => {
+    const calls = await show({
+      ...stopped, list_gas_cities: withState('missing'), get_city_overview: { ...stopped.get_city_overview, info: info('missing') },
+      list_cli_commands: catalogue,
+      preview_cli_command: { command: 'gc unregister /work/demo-city', folder: '/work/alpha', host: null, risk: 'destructive', mode: 'run', asks: true, notes: [], token: 't' },
+      run_cli_command: { end: 'finished', exit_code: 0, output: 'Unregistered', truncated: false },
+    })
+    await click(button('Forget…'))
+    await settle()
+    expect(calls.find(call => call.command === 'preview_cli_command')?.args.request).toMatchObject({ command: ['unregister'], args: [['/work/demo-city']], project_path: '/work/alpha' })
+    expect(text()).toContain('The folder, its issues and its settings stay.')
+    expect(calls.some(call => call.command === 'run_cli_command')).toBe(false)
+    await click(button('Run command'))
+    await settle()
+    expect(calls.some(call => call.command === 'run_cli_command')).toBe(true)
   })
 
   const noGc = { found: false, path: null, version: null, note: 'gc: command not found' }

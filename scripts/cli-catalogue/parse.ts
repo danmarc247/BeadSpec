@@ -23,6 +23,8 @@ export interface Policy {
   title: string
   risk: Risk
   riskyFlags: { flag: string; risk: Risk }[]
+  /** Flags that make a command less risky, such as one that leaves sessions alone. */
+  saferFlags?: { flag: string; risk: Risk }[]
   mode: Mode
   why: string
   secretFlags: string[]
@@ -40,6 +42,8 @@ export interface Policy {
   scope?: 'machine'
   /** The arguments belong to another program and may be flags. */
   passthrough?: true
+  /** Only reads files. It starts no database, also when the city is off. */
+  filesOnly?: true
   /** The part of the app that offers the same with more help: a Gas City tab or `openspec`. */
   view?: string
 }
@@ -56,6 +60,7 @@ export interface Command {
   scope: 'project' | 'machine'
   json: boolean
   passthrough: boolean
+  files_only: boolean
   view: string | null
   note: string | null
   args: Argument[]
@@ -128,19 +133,21 @@ export function parseHelp(help: string) {
   const usage = (all.get('Usage') ?? []).map(line => line.trim()).filter(Boolean)
   // `--name <name>` and `(--helper CMD | …)` are flags, which have their own list.
   const positional = (usage[0] ?? '').replace(/\([^)]*\)/g, '').replace(/\[-[^\]]*\]/g, '').replace(/--[\w-]+[ =]<[^>]*>/g, '')
-  const args = [...positional.matchAll(/([<[])<?([\w][\w .-]*?) ?(\.\.\.)?>?[>\]](\.\.\.)?/g)]
+  const args = [...positional.matchAll(/([<[])<?([\w][\w .|-]*?) ?(\.\.\.)?>?[>\]](\.\.\.)?/g)]
     .filter(([, , name]) => !['flags', 'options', 'command'].includes(name))
-    .map(([, open, name, inside, after]) => ({ name, required: open === '<', many: Boolean(inside ?? after) }))
+    .map(([, open, name, inside, after]) => ({ name: name.replace(/\|/g, ' or '), required: open === '<', many: Boolean(inside ?? after) }))
   const flags = parseFlags([...(all.get('Flags') ?? []), ...(all.get('Options') ?? [])])
   return { description: paragraph(all.get('')), usage: usage[0] ?? '', examples: (all.get('Examples') ?? []).map(line => line.trim()).filter(Boolean), args, flags }
 }
 
 const bare = (flag: string) => flag.replace(/^-+/, '')
 
-/** The risk of a flag, if it is higher than that of the command. */
-function raised(policy: Policy, name: string): Risk | null {
-  const risk = policy.riskyFlags.find(risky => bare(risky.flag) === name)?.risk
-  return risk && RISKS.indexOf(risk) > RISKS.indexOf(policy.risk) ? risk : null
+/** The risk of the command with a flag, if it is another one. Lowering it needs an entry of its own. */
+function riskWith(policy: Policy, name: string): Risk | null {
+  const listed = (flags: Policy['riskyFlags'] = []) => flags.find(risky => bare(risky.flag) === name)?.risk
+  const risk = listed(policy.riskyFlags)
+  if (risk && RISKS.indexOf(risk) > RISKS.indexOf(policy.risk)) return risk
+  return listed(policy.saferFlags) ?? null
 }
 
 /** Every command with its reviewed entry. Throws one message with everything that does not fit. */
@@ -161,18 +168,20 @@ export function join(help: ReadonlyMap<string, string>, policies: readonly Polic
     const { args, flags, description, usage, examples } = parseHelp(text)
     const known = new Set(flags.map(flag => flag.name))
     const say = (problem: string) => problems.push(`${path}: ${problem}`)
-    for (const risk of [policy.risk, ...policy.riskyFlags.map(flag => flag.risk)]) if (!RISKS.includes(risk)) say(`risk ${risk}`)
+    for (const risk of [policy.risk, ...[...policy.riskyFlags, ...policy.saferFlags ?? []].map(flag => flag.risk)]) if (!RISKS.includes(risk)) say(`risk ${risk}`)
+    for (const { flag, risk } of policy.saferFlags ?? []) if (RISKS.indexOf(risk) >= RISKS.indexOf(policy.risk)) say(`${flag} is not safer`)
+    if (policy.filesOnly && policy.risk !== 'read') say('changes more than it reads')
     if (!MODES.includes(policy.mode)) say(`mode ${policy.mode}`)
     if (policy.mode !== 'run' && !policy.why.trim()) say('needs a reason')
     if (!policy.title.trim() || !policy.group.trim()) say('needs a title and a group')
-    for (const flag of [...policy.riskyFlags.map(({ flag }) => flag), ...policy.secretFlags, ...policy.terminalFlags ?? [], ...policy.runFlags ?? [], ...Object.keys(policy.choices ?? {})]) if (!known.has(bare(flag))) say(`no flag ${flag}`)
+    for (const flag of [...[...policy.riskyFlags, ...policy.saferFlags ?? []].map(({ flag }) => flag), ...policy.secretFlags, ...policy.terminalFlags ?? [], ...policy.runFlags ?? [], ...Object.keys(policy.choices ?? {})]) if (!known.has(bare(flag))) say(`no flag ${flag}`)
     const secret = policy.secretFlags.map(bare)
     return [{
       path: path.split(' ').slice(1), group: policy.group, title: policy.title, description, usage, examples,
-      risk: policy.risk, mode: policy.mode, why: policy.why, scope: policy.scope ?? 'project', json: known.has('json') && policy.json !== false, passthrough: policy.passthrough ?? false,
+      risk: policy.risk, mode: policy.mode, why: policy.why, scope: policy.scope ?? 'project', json: known.has('json') && policy.json !== false, passthrough: policy.passthrough ?? false, files_only: policy.filesOnly ?? false,
       view: policy.view ?? null, note: policy.note ?? null, args,
       flags: flags.filter(flag => !secret.includes(flag.name) && (flag.name !== 'json' || policy.json !== false)).map(flag => ({
-        ...flag, risk: raised(policy, flag.name),
+        ...flag, risk: riskWith(policy, flag.name),
         mode: policy.terminalFlags?.map(bare).includes(flag.name) ? 'terminal' as const : policy.runFlags?.map(bare).includes(flag.name) ? 'run' as const : null, choices: policy.choices?.[flag.name] ?? [],
       })),
       secret_flags: secret,

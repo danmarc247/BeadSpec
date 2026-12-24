@@ -77,6 +77,7 @@ describe('reading usage lines', () => {
     ['gc order sweep-tracking [order ...] [flags]', ['order?*']],
     ['gc hook run -- <gc args...> [flags]', ['gc args*']],
     ['gc bd [bd-args...] [flags]', ['bd-args?*']],
+    ['gc unregister [path|name] [flags]', ['path or name?']],
   ])('%s', (usage, expected) => expect(args(usage)).toEqual(expected))
 
   it('knows a group that also runs on its own', () => {
@@ -99,6 +100,17 @@ describe('joining the reviewed entries', () => {
   it('ignores a flag that is less risky than the command', () => {
     const [command] = join(help, [{ ...policy, risk: 'destructive' }])
     expect(command.flags.find(flag => flag.name === 'all')?.risk).toBeNull()
+  })
+
+  it('lowers the risk only for a flag that was reviewed for it', () => {
+    const softer: Policy = { ...policy, risk: 'destructive', riskyFlags: [], saferFlags: [{ flag: '--all', risk: 'change' }] }
+    expect(join(help, [softer])[0].flags.find(flag => flag.name === 'all')?.risk).toBe('change')
+    expect(() => join(help, [{ ...softer, risk: 'change' }])).toThrow('--all is not safer')
+  })
+
+  it('marks what only reads files', () => {
+    expect(join(help, [{ ...policy, risk: 'read', filesOnly: true }])[0].files_only).toBe(true)
+    expect(() => join(help, [{ ...policy, filesOnly: true }])).toThrow('changes more than it reads')
   })
 
   it('names what is missing, unknown or invalid', () => {

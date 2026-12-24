@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
 import type { CitySummary } from '../../bindings'
+import { useActiveProject } from '../../hooks/useProject'
 import { useToolsReport } from '../../hooks/useTools'
 import { cn } from '../../lib/cn'
+import { CommandAction } from '../cli/CommandAction'
 import { Icon, type IconName } from '../ui/Icon'
 import { ActionButton } from './control/ActionButtons'
 import { powerAction } from './control/cityActions'
 import { useCityPower } from './control/power'
 import { CopyCommand } from './shared/CopyCommand'
-import { folderOf, hostOf, shellCommand } from './shared/commands'
+import { folderOf, hostOf } from './shared/commands'
 import { Term } from './shared/Term'
 import { TONE_BOX, TONE_TEXT, type Tone } from './shared/tone'
 import { needsMissingGc, useCity } from './shared/cityContext'
@@ -19,6 +21,23 @@ function InstallGc({ place }: { place: string }) {
   return plan.supported
     ? <CopyCommand label={`Install it with ${plan.method_label}`} command={plan.command_preview} />
     : <p className="text-xs">{plan.notes.join(' ')}</p>
+}
+
+/** Takes a city off the list of this computer. Its folder stays as it is. */
+export function ForgetCity({ city, about }: { city: Pick<CitySummary, 'name' | 'path'>; about?: boolean }) {
+  const projectPath = useActiveProject()
+  return (
+    <CommandAction
+      program="gc" command="unregister" place={{ projectPath, cityPath: city.path }} preset={{ args: { 'path or name': folderOf(city.path) } }}
+      aria-label={about ? `Forget… ${city.name}` : undefined}
+      intro={(
+        <div className="space-y-2">
+          <p>Gas City takes <strong>{city.name}</strong> off its list. If it runs, its agents stop, also in the middle of a step.</p>
+          <p>The folder, its issues and its settings stay. You can add the city again later.</p>
+        </div>
+      )}
+    >Forget…</CommandAction>
+  )
 }
 
 /** A start or stop that is under way, or that failed. */
@@ -85,7 +104,7 @@ export function CityBanner() {
       )
     case 'missing':
       return (
-        <Banner tone="danger" icon="FolderX" title="The city’s folder is missing" command={<CopyCommand label="Forget this city" command={shellCommand('gc', 'unregister', folder)} />}>
+        <Banner tone="danger" icon="FolderX" title="The city’s folder is missing" command={<ForgetCity city={city} />}>
           <span className="break-all font-mono text-xs">{folder}</span> has no city.toml. It was moved or deleted, or its drive is not connected.
         </Banner>
       )

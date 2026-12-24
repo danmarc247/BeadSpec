@@ -22,6 +22,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "agents",
    "note": null,
    "args": [],
@@ -108,6 +109,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -149,6 +151,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": "agents",
    "note": null,
    "args": [],
@@ -184,6 +187,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [
@@ -225,6 +229,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [
@@ -265,6 +270,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -300,6 +306,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": "health",
    "note": null,
    "args": [],
@@ -414,6 +421,7 @@
    "scope": "project",
    "json": false,
    "passthrough": true,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -443,6 +451,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -503,6 +512,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -587,6 +597,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -626,6 +637,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": "It can restart the database server of the city.",
    "args": [],
@@ -677,6 +689,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -755,6 +768,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -859,6 +873,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -908,6 +923,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -1008,7 +1024,8 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -1043,7 +1060,8 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -1078,6 +1096,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -1113,6 +1132,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -1148,6 +1168,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -1183,6 +1204,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -1225,6 +1247,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": null,
    "note": null,
    "args": [],
@@ -1314,6 +1337,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": null,
    "note": null,
    "args": [],
@@ -1385,6 +1409,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": "A credential or grant command is stored and run later by gc. Do not put a token into it.",
    "args": [
@@ -1546,6 +1571,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -1568,6 +1594,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "contexts",
    "note": null,
    "args": [],
@@ -1590,6 +1617,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -1618,6 +1646,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "contexts",
    "note": null,
    "args": [
@@ -1646,6 +1675,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -1674,6 +1704,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "waits",
    "note": null,
    "args": [
@@ -1715,6 +1746,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "waits",
    "note": null,
    "args": [],
@@ -1894,6 +1926,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "waits",
    "note": null,
    "args": [
@@ -1935,6 +1968,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "waits",
    "note": null,
    "args": [],
@@ -2006,6 +2040,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -2059,6 +2094,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "waits",
    "note": null,
    "args": [
@@ -2100,6 +2136,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "waits",
    "note": null,
    "args": [
@@ -2141,6 +2178,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -2182,6 +2220,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -2223,6 +2262,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "convoys",
    "note": null,
    "args": [
@@ -2269,6 +2309,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -2304,6 +2345,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "convoys",
    "note": null,
    "args": [
@@ -2345,6 +2387,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -2403,6 +2446,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "agents",
    "note": null,
    "args": [
@@ -2509,6 +2553,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [
@@ -2562,6 +2607,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [
@@ -2643,6 +2689,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "convoys",
    "note": null,
    "args": [
@@ -2708,6 +2755,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "convoys",
    "note": null,
    "args": [],
@@ -2743,6 +2791,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -2796,6 +2845,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "convoys",
    "note": null,
    "args": [
@@ -2837,6 +2887,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "convoys",
    "note": null,
    "args": [],
@@ -2872,6 +2923,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -2919,6 +2971,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": true,
    "view": "health",
    "note": null,
    "args": [],
@@ -2940,6 +2993,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -2987,6 +3041,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -3041,6 +3096,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "health",
    "note": "Installed packs can bring their own checks. Those are scripts that run on this computer with your rights.",
    "args": [],
@@ -3123,6 +3179,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -3206,6 +3263,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -3313,6 +3371,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": true,
    "view": "activity",
    "note": null,
    "args": [],
@@ -3456,6 +3515,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -3507,6 +3567,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -3554,6 +3615,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "chat",
    "note": null,
    "args": [],
@@ -3673,6 +3735,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "chat",
    "note": null,
    "args": [],
@@ -3780,6 +3843,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "chat",
    "note": null,
    "args": [],
@@ -3899,6 +3963,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -3988,6 +4053,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": "formulas",
    "note": null,
    "args": [],
@@ -4027,6 +4093,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": "formulas",
    "note": null,
    "args": [
@@ -4080,6 +4147,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -4122,6 +4190,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "health",
    "note": null,
    "args": [
@@ -4203,9 +4272,16 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "convoys",
    "note": null,
-   "args": [],
+   "args": [
+    {
+     "name": "bead-ids or convoy-id",
+     "required": true,
+     "many": true
+    }
+   ],
    "flags": [
     {
      "name": "json",
@@ -4261,6 +4337,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "mail",
    "note": null,
    "args": [
@@ -4354,6 +4431,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -4431,6 +4509,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -4466,6 +4545,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -4519,6 +4599,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "packs",
    "note": null,
    "args": [
@@ -4560,6 +4641,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": true,
    "view": "packs",
    "note": null,
    "args": [],
@@ -4583,6 +4665,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": "A helper is stored and run later by gc. Do not put a token into it.",
    "args": [
@@ -4685,6 +4768,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": true,
    "view": null,
    "note": null,
    "args": [],
@@ -4708,6 +4792,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -4749,6 +4834,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "packs",
    "note": null,
    "args": [],
@@ -4771,6 +4857,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": true,
    "view": "packs",
    "note": null,
    "args": [],
@@ -4806,6 +4893,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": true,
    "view": null,
    "note": null,
    "args": [],
@@ -4865,6 +4953,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "packs",
    "note": null,
    "args": [
@@ -4893,6 +4982,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": "packs",
    "note": null,
    "args": [],
@@ -4928,6 +5018,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "packs",
    "note": null,
    "args": [
@@ -4956,6 +5047,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": true,
    "view": null,
    "note": null,
    "args": [
@@ -4993,11 +5085,12 @@
    ],
    "risk": "cost",
    "mode": "terminal",
-   "why": "Without a path, --template and --default-provider it asks questions in a wizard; with all of them (and --yes) it can run captured.",
+   "why": "Without a template it asks questions in the terminal.",
    "scope": "machine",
    "json": true,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": "This can restart the background service, which interrupts every city on the computer. Without “Preserve existing” it replaces pack.toml, city.toml and prompts that are already in the folder.",
    "args": [
     {
@@ -5183,7 +5276,7 @@
      "value_name": null,
      "default": null,
      "help": "initialize files and imports without registering or starting the city",
-     "risk": null,
+     "risk": "change",
      "mode": null,
      "choices": []
     },
@@ -5232,7 +5325,7 @@
      "default": null,
      "help": "non-interactive template to write: minimal, gastown, gascity, custom, or empty",
      "risk": null,
-     "mode": null,
+     "mode": "run",
      "choices": []
     },
     {
@@ -5265,6 +5358,7 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -5305,7 +5399,8 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -5389,7 +5484,8 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -5436,6 +5532,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "mail",
    "note": null,
    "args": [
@@ -5589,6 +5686,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [
@@ -5642,6 +5740,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [
@@ -5683,6 +5782,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "mail",
    "note": null,
    "args": [
@@ -5724,6 +5824,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "mail",
    "note": null,
    "args": [
@@ -5765,6 +5866,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "mail",
    "note": null,
    "args": [
@@ -5806,6 +5908,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "mail",
    "note": null,
    "args": [
@@ -5847,6 +5950,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "mail",
    "note": null,
    "args": [
@@ -5888,6 +5992,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "mail",
    "note": null,
    "args": [
@@ -5929,6 +6034,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "mail",
    "note": null,
    "args": [
@@ -6015,6 +6121,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "mail",
    "note": null,
    "args": [
@@ -6145,6 +6252,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "mail",
    "note": null,
    "args": [
@@ -6186,6 +6294,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "health",
    "note": null,
    "args": [],
@@ -6231,25 +6340,13 @@
    "mode": "run",
    "why": "",
    "scope": "project",
-   "json": true,
+   "json": false,
    "passthrough": false,
+   "files_only": true,
    "view": "health",
    "note": null,
    "args": [],
-   "flags": [
-    {
-     "name": "json",
-     "short": null,
-     "kind": "switch",
-     "many": false,
-     "value_name": null,
-     "default": null,
-     "help": "emit machine-readable JSON",
-     "risk": null,
-     "mode": null,
-     "choices": []
-    }
-   ],
+   "flags": [],
    "secret_flags": []
   },
   {
@@ -6268,6 +6365,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "health",
    "note": null,
    "args": [],
@@ -6327,7 +6425,8 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -6362,7 +6461,8 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [],
@@ -6384,7 +6484,8 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [],
@@ -6406,7 +6507,8 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
-   "view": "health",
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -6453,6 +6555,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -6494,6 +6597,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -6535,6 +6639,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "orders",
    "note": "It runs the condition script of each order on this computer with your rights.",
    "args": [],
@@ -6570,6 +6675,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "orders",
    "note": null,
    "args": [
@@ -6647,6 +6753,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": "orders",
    "note": null,
    "args": [],
@@ -6682,6 +6789,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "orders",
    "note": null,
    "args": [
@@ -6747,6 +6855,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": "orders",
    "note": null,
    "args": [
@@ -6800,6 +6909,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -6871,6 +6981,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -6960,6 +7071,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -6982,6 +7094,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": true,
    "view": null,
    "note": null,
    "args": [],
@@ -7005,6 +7118,7 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "packs",
    "note": null,
    "args": [
@@ -7064,6 +7178,7 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "packs",
    "note": null,
    "args": [],
@@ -7100,6 +7215,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -7186,6 +7302,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "packs",
    "note": null,
    "args": [
@@ -7328,6 +7445,7 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "packs",
    "note": null,
    "args": [
@@ -7370,6 +7488,7 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "packs",
    "note": null,
    "args": [
@@ -7412,6 +7531,7 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -7468,6 +7588,7 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "packs",
    "note": null,
    "args": [
@@ -7558,6 +7679,7 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "packs",
    "note": null,
    "args": [
@@ -7612,6 +7734,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -7650,6 +7773,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -7704,6 +7828,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -7823,6 +7948,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -7877,6 +8003,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -7941,6 +8068,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -8018,6 +8146,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -8160,6 +8289,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [],
@@ -8302,7 +8432,8 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
-   "view": "overview",
+   "files_only": false,
+   "view": "computer",
    "note": "This can restart the background service, which interrupts every city on the computer.",
    "args": [
     {
@@ -8366,9 +8497,16 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
-   "view": null,
-   "note": null,
-   "args": [],
+   "files_only": false,
+   "view": "overview",
+   "note": "Without “Soft” it restarts the sessions whose settings changed, also in the middle of a step.",
+   "args": [
+    {
+     "name": "path or name",
+     "required": false,
+     "many": false
+    }
+   ],
    "flags": [
     {
      "name": "async",
@@ -8402,7 +8540,7 @@
      "value_name": null,
      "default": null,
      "help": "Accept config drift on open sessions instead of draining them",
-     "risk": null,
+     "risk": "change",
      "mode": null,
      "choices": []
     },
@@ -8436,9 +8574,16 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
-   "args": [],
+   "args": [
+    {
+     "name": "path or name",
+     "required": false,
+     "many": false
+    }
+   ],
    "flags": [
     {
      "name": "json",
@@ -8470,9 +8615,16 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
-   "args": [],
+   "args": [
+    {
+     "name": "path or name",
+     "required": false,
+     "many": false
+    }
+   ],
    "flags": [
     {
      "name": "json",
@@ -8515,6 +8667,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "rigs",
    "note": null,
    "args": [
@@ -8664,6 +8817,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": "rigs",
    "note": null,
    "args": [],
@@ -8701,6 +8855,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "rigs",
    "note": null,
    "args": [
@@ -8742,6 +8897,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -8770,6 +8926,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [
@@ -8817,6 +8974,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -8966,6 +9124,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "rigs",
    "note": null,
    "args": [
@@ -9007,6 +9166,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [
@@ -9048,9 +9208,16 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
-   "args": [],
+   "args": [
+    {
+     "name": "name or executable",
+     "required": true,
+     "many": false
+    }
+   ],
    "flags": [
     {
      "name": "command",
@@ -9095,9 +9262,16 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
-   "args": [],
+   "args": [
+    {
+     "name": "name or executable",
+     "required": true,
+     "many": false
+    }
+   ],
    "flags": [
     {
      "name": "env",
@@ -9142,6 +9316,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -9183,6 +9358,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -9224,6 +9400,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -9265,6 +9442,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -9312,6 +9490,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -9334,6 +9513,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -9375,6 +9555,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": "health",
    "note": null,
    "args": [
@@ -9416,6 +9597,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": "health",
    "note": null,
    "args": [],
@@ -9451,6 +9633,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "health",
    "note": null,
    "args": [
@@ -9492,6 +9675,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -9520,6 +9704,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [
@@ -9561,6 +9746,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [
@@ -9614,6 +9800,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "agents",
    "note": null,
    "args": [],
@@ -9679,6 +9866,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "agents",
    "note": null,
    "args": [
@@ -9750,6 +9938,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "agents",
    "note": null,
    "args": [
@@ -9851,6 +10040,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "agents",
    "note": null,
    "args": [
@@ -9909,6 +10099,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "agents",
    "note": null,
    "args": [
@@ -9962,6 +10153,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "agents",
    "note": null,
    "args": [
@@ -10007,6 +10199,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -10066,6 +10259,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "agents",
    "note": null,
    "args": [
@@ -10112,6 +10306,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -10157,6 +10352,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "agents",
    "note": null,
    "args": [
@@ -10215,6 +10411,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [
@@ -10256,6 +10453,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "agents",
    "note": null,
    "args": [
@@ -10297,6 +10495,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -10377,6 +10576,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
    "args": [
@@ -10418,9 +10618,16 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
-   "args": [],
+   "args": [
+    {
+     "name": "bash or zsh or fish",
+     "required": false,
+     "many": false
+    }
+   ],
    "flags": [],
    "secret_flags": []
   },
@@ -10440,6 +10647,7 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -10462,6 +10670,7 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -10497,6 +10706,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "health",
    "note": null,
    "args": [],
@@ -10560,6 +10770,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "agents",
    "note": null,
    "args": [
@@ -10790,9 +11001,16 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": "This can restart the background service, which interrupts every city on the computer.",
-   "args": [],
+   "args": [
+    {
+     "name": "path or name",
+     "required": false,
+     "many": false
+    }
+   ],
    "flags": [
     {
      "name": "allow-supervisor-mismatch",
@@ -10872,9 +11090,16 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
-   "args": [],
+   "args": [
+    {
+     "name": "path or name",
+     "required": false,
+     "many": false
+    }
+   ],
    "flags": [
     {
      "name": "format",
@@ -10918,9 +11143,16 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
-   "args": [],
+   "args": [
+    {
+     "name": "path or name",
+     "required": false,
+     "many": false
+    }
+   ],
    "flags": [
     {
      "name": "force",
@@ -10977,7 +11209,8 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "health",
    "note": null,
    "args": [],
    "flags": [
@@ -11036,7 +11269,8 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "health",
    "note": null,
    "args": [],
    "flags": [],
@@ -11058,7 +11292,8 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "health",
    "note": null,
    "args": [],
    "flags": [
@@ -11129,7 +11364,8 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": true,
+   "view": "health",
    "note": null,
    "args": [],
    "flags": [
@@ -11188,7 +11424,8 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "health",
    "note": null,
    "args": [],
    "flags": [],
@@ -11210,7 +11447,8 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -11245,7 +11483,8 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -11292,7 +11531,8 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -11327,7 +11567,8 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [],
@@ -11349,7 +11590,8 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -11384,7 +11626,8 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -11419,7 +11662,8 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -11478,7 +11722,8 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [],
@@ -11499,9 +11744,16 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "overview",
    "note": null,
-   "args": [],
+   "args": [
+    {
+     "name": "path or name",
+     "required": false,
+     "many": false
+    }
+   ],
    "flags": [
     {
      "name": "json",
@@ -11534,7 +11786,8 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": true,
+   "view": "health",
    "note": null,
    "args": [],
    "flags": [
@@ -11569,7 +11822,8 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": true,
+   "view": "health",
    "note": null,
    "args": [],
    "flags": [
@@ -11616,6 +11870,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": true,
    "view": "health",
    "note": null,
    "args": [],
@@ -11723,7 +11978,8 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "health",
    "note": null,
    "args": [],
    "flags": [
@@ -11794,7 +12050,8 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
-   "view": null,
+   "files_only": true,
+   "view": "health",
    "note": null,
    "args": [],
    "flags": [
@@ -11829,7 +12086,8 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "health",
    "note": null,
    "args": [],
    "flags": [
@@ -11876,7 +12134,8 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "health",
    "note": null,
    "args": [],
    "flags": [
@@ -11922,9 +12181,16 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
-   "args": [],
+   "args": [
+    {
+     "name": "path or name",
+     "required": false,
+     "many": false
+    }
+   ],
    "flags": [
     {
      "name": "json",
@@ -11956,6 +12222,7 @@
    "scope": "machine",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -12003,6 +12270,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -12044,6 +12312,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "waits",
    "note": null,
    "args": [
@@ -12085,6 +12354,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "waits",
    "note": null,
    "args": [],
@@ -12144,6 +12414,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -12173,7 +12444,7 @@
    "path": [
     "whoami"
    ],
-   "group": "Account",
+   "group": "Hosted account",
    "title": "Show the signed-in hosted account",
    "description": "Show the authenticated hosted Gas City account",
    "usage": "gc whoami [flags]",
@@ -12184,7 +12455,8 @@
    "scope": "machine",
    "json": false,
    "passthrough": false,
-   "view": null,
+   "files_only": false,
+   "view": "computer",
    "note": null,
    "args": [],
    "flags": [
@@ -12221,6 +12493,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -12412,6 +12685,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -12603,6 +12877,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],

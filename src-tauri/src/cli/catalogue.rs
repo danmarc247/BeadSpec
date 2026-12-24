@@ -103,6 +103,8 @@ pub struct CliCommand {
     pub json: bool,
     /// The arguments belong to another program and may start with a hyphen.
     pub passthrough: bool,
+    /// Only reads files, so a city that is off stays off.
+    pub files_only: bool,
     /// The part of the app that offers the same with more help.
     pub view: Option<String>,
     /// What one has to know before it runs.
@@ -207,7 +209,8 @@ impl CliRequest {
     pub fn check(&self, command: &CliCommand, city: Option<&str>) -> Result<Checked, String> {
         let mut args = self.place(command, city)?;
         args.extend(command.path.iter().cloned());
-        let mut risk = command.risk;
+        // A flag that makes the command safer never hides one that makes it worse.
+        let (mut base, mut worst) = (command.risk, CliRisk::Read);
         let mut mode = command.mode;
 
         for (at, given) in self.flags.iter().enumerate() {
@@ -234,7 +237,11 @@ impl CliRequest {
             let is_off = given.values.iter().any(|value| value == "false")
                 && flag.kind == CliFlagKind::Switch;
             if !is_off {
-                risk = risk.max(flag.risk.unwrap_or(risk));
+                match flag.risk {
+                    Some(risk) if risk < command.risk => base = base.min(risk),
+                    Some(risk) => worst = worst.max(risk),
+                    None => {}
+                }
                 // One flag that never ends is enough to need a terminal.
                 mode = match flag.mode {
                     Some(CliMode::Run) => CliMode::Run,
@@ -278,7 +285,11 @@ impl CliRequest {
         if self.terminal && mode == CliMode::Run {
             mode = CliMode::Terminal;
         }
-        Ok(Checked { args, risk, mode })
+        Ok(Checked {
+            args,
+            risk: base.max(worst),
+            mode,
+        })
     }
 
     /// The flags of `gc` that say which city and rig a command is for.
@@ -357,7 +368,7 @@ mod tests {
                 for flag in &command.flags {
                     assert!(!command.secret_flags.contains(&flag.name), "{name}");
                     assert!(
-                        flag.risk.is_none_or(|risk| risk > command.risk),
+                        flag.risk.is_none_or(|risk| risk != command.risk),
                         "{name} --{}",
                         flag.name
                     );
@@ -451,7 +462,7 @@ mod tests {
     }
 
     #[test]
-    fn a_flag_can_raise_the_risk() {
+    fn a_flag_can_change_the_risk() {
         for program in [CliProgram::Gc, CliProgram::Openspec] {
             for command in &catalogue(program).commands {
                 for risky in command.flags.iter().filter(|flag| flag.risk.is_some()) {
@@ -468,6 +479,16 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_soft_reload_is_less_than_a_restart_of_sessions() {
+        let mut reload = request(CliProgram::Gc, "reload", &[]);
+        assert_eq!(check(&reload, None).unwrap().risk, CliRisk::Destructive);
+        reload.flags = vec![flag("soft", &[])];
+        assert_eq!(check(&reload, None).unwrap().risk, CliRisk::Change);
+        reload.flags = vec![flag("soft", &["false"])];
+        assert_eq!(check(&reload, None).unwrap().risk, CliRisk::Destructive);
     }
 
     #[test]

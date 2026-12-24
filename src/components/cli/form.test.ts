@@ -5,7 +5,7 @@ import { missing, readable, toRequest } from './form'
 const flag = (name: string, kind: CliFlag['kind'], many = false): CliFlag => ({ name, kind, many, short: null, value_name: null, default: null, help: '', risk: null, mode: null, choices: [] })
 const command: CliCommand = {
   path: ['mail', 'send'], group: 'Mail', title: 'Send', description: '', usage: '', examples: [], risk: 'change', mode: 'run', why: '', scope: 'project',
-  json: false, passthrough: false, view: null, note: null, secret_flags: [],
+  json: false, passthrough: false, files_only: false, view: null, note: null, secret_flags: [],
   args: [{ name: 'to', required: true, many: false }, { name: 'ids', required: false, many: true }],
   flags: [flag('all', 'switch'), flag('message', 'text'), flag('include', 'text', true)],
 }

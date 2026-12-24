@@ -139,58 +139,59 @@ impl Programs<'_> {
     }
 
     async fn prepare(&self, request: &CliRequest) -> Result<Prepared, String> {
-        // Saved remote cities belong to the settings of gc on this computer.
+        let is_machine = request
+            .known()
+            .is_some_and(|command| command.scope == CliScope::Machine);
+        let (city, project) = (
+            request.city_path.as_deref(),
+            request.project_path.as_deref(),
+        );
         let address = match &request.context {
+            // Saved remote cities belong to the settings of gc on this computer.
             Some(_) => None,
-            None => request
-                .city_path
-                .as_deref()
-                .or(request.project_path.as_deref()),
+            // The city only says which computer is meant. Its folder can be gone.
+            None if is_machine => project.or(city),
+            None => city.or(project),
         };
         let target = TargetEnvironment::resolve(address)?;
-        let mut notes = Vec::new();
-        let mut is_quiet = true;
-        let mut city = None;
-        if let (CliProgram::Gc, None, Some(path)) =
-            (request.program, &request.context, &request.city_path)
+        let mut state = None;
+        let mut place = None;
+        if let (CliProgram::Gc, None, Some(path), false) =
+            (request.program, &request.context, city, is_machine)
         {
-            let (folder, state) = self.gas.command_place(path).await?;
-            city = Some(folder);
-            match state {
-                CityState::Running | CityState::Starting => {}
-                CityState::Remote => {
-                    is_quiet = false;
-                    notes.push("BeadSpec+ cannot tell whether this city runs. If it does not, the command can start its databases, which then keep running.".into());
-                }
-                _ => {
-                    is_quiet = false;
-                    notes.push(
-                        "This city does not run. The command can start its databases, which then keep running."
-                            .into(),
-                    );
-                }
-            }
+            let (folder, found) = self.gas.command_place(path).await?;
+            place = Some(folder);
+            state = Some(found);
         }
         let command = self.command(request).await?;
-        let mut checked = request.check(&command, city.as_deref())?;
+        let mut checked = request.check(&command, place.as_deref())?;
         // With arguments, a script of a pack can do something else.
         if request.known().is_none() && request.args.iter().any(|values| !values.is_empty()) {
             checked.risk = CliRisk::Destructive;
         }
-        if command.scope == CliScope::Machine {
-            is_quiet = true;
-            notes.clear();
+        let is_quiet = checked.risk == CliRisk::Read && command.files_only;
+        let mut notes: Vec<String> = match state {
+            None | Some(CityState::Running | CityState::Starting) => None,
+            _ if is_quiet => None,
+            Some(CityState::Remote) => Some("BeadSpec+ cannot tell whether this city runs. If it does not, the command can start its databases, which then keep running."),
+            Some(_) => Some("This city does not run. The command can start its databases, which then keep running."),
         }
-        let folder = city.unwrap_or_else(|| folder_of(&target, address));
+        .map(str::to_owned)
+        .into_iter()
+        .collect();
+        let asks = checked.risk != CliRisk::Read || !notes.is_empty();
+        let mut folder = place.unwrap_or_else(|| folder_of(&target, address));
         if matches!(target, TargetEnvironment::Local) && !Path::new(&folder).is_dir() {
-            return Err(format!("{folder} is not a folder on this computer"));
+            if !is_machine {
+                return Err(format!("{folder} is not a folder on this computer"));
+            }
+            folder = folder_of(&target, None);
         }
         notes.extend(command.note.clone());
         for name in &command.secret_flags {
             notes.push(format!("--{name} takes a secret, so it is not offered here. Other programs on the computer can read the arguments of a command. Enter it in a terminal."));
         }
         let program = self.program(request.program, &target).await?;
-        let asks = checked.risk != CliRisk::Read || !is_quiet;
         Ok(Prepared {
             checked,
             target,
@@ -326,7 +327,12 @@ impl Cli {
             folder: &prepared.folder,
             env: &environment(request),
         };
-        let done = run_chosen(&prepared.target, &programs.here, chosen, &running.stop).await?;
+        let done = run_chosen(&prepared.target, &programs.here, chosen, &running.stop).await;
+        // The next look has to see a city that was started, stopped or added.
+        if request.program == CliProgram::Gc && prepared.checked.risk != CliRisk::Read {
+            programs.gas.look_again().await;
+        }
+        let done = done?;
         let (end, exit_code) = match done.end {
             ExecEnd::Exited(code) => (CliEnd::Finished, code),
             ExecEnd::Cancelled => (CliEnd::Stopped, None),

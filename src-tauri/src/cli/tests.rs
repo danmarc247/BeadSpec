@@ -143,12 +143,42 @@ async fn a_city_that_is_off_is_not_woken_without_a_question() {
         .output
         .contains(&format!("<--city={}>\n<status>", setup.at("city"))));
 
+    // These only read files, so there is nothing to ask.
+    let mut files = setup.request(CliProgram::Gc, "order list", &[]);
+    files.city_path = Some(setup.at("city"));
+    let preview = cli.preview(&programs, &files).await.unwrap();
+    assert!(!preview.asks && preview.notes.is_empty());
+    files.command = vec!["storage".into(), "repair-sequence".into()];
+    assert!(!cli.preview(&programs, &files).await.unwrap().asks);
+    files.flags = vec![CliFlagValue {
+        name: "floor".into(),
+        values: vec!["7".into()],
+    }];
+    let preview = cli.preview(&programs, &files).await.unwrap();
+    assert!(preview.asks && preview.notes[0].contains("does not run"));
+
     request.city_path = Some(setup.at("empty"));
     assert!(error(cli.preview(&programs, &request).await).contains("no city.toml"));
     request.city_path = None;
     request.context = Some("prod".into());
     let preview = cli.preview(&programs, &request).await.unwrap();
     assert_eq!(preview.command, "gc --context=prod status");
+}
+
+#[tokio::test]
+async fn a_city_whose_folder_is_gone_can_be_forgotten() {
+    let setup = Setup::new();
+    let (cli, programs) = (Cli::default(), setup.programs());
+    let gone = setup.at("empty") + "/gone";
+    let mut request = setup.request(CliProgram::Gc, "unregister", &[&gone]);
+    request.city_path = Some(gone.clone());
+    let preview = cli.preview(&programs, &request).await.unwrap();
+    assert_eq!(preview.command, format!("gc unregister {gone}"));
+    assert_eq!(preview.folder, setup.at("project"));
+    assert!(preview.asks);
+    request.project_path = None;
+    let preview = cli.preview(&programs, &request).await.unwrap();
+    assert!(Path::new(&preview.folder).is_dir());
 }
 
 #[tokio::test]

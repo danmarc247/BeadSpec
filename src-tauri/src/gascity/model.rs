@@ -672,7 +672,8 @@ pub enum CityChange {
     WakeSession {
         id: String,
     },
-    /// Ends the process. Gas City starts it again with the same conversation.
+    /// Ends the process. Gas City starts it again, with the same conversation if its
+    /// provider can continue one.
     RestartSession {
         id: String,
     },

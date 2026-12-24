@@ -34,7 +34,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "agents"
+  "view": "agents",
+  "filesOnly": true
  },
  {
   "path": "gc agent resume",
@@ -79,7 +80,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "health"
+  "view": "health",
+  "filesOnly": true
  },
  {
   "path": "gc bd",
@@ -206,7 +208,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "scope": "machine"
+  "scope": "machine",
+  "view": "computer"
  },
  {
   "path": "gc cities list",
@@ -217,7 +220,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "scope": "machine"
+  "scope": "machine",
+  "view": "computer"
  },
  {
   "path": "gc completion bash",
@@ -275,7 +279,8 @@
   "riskyFlags": [],
   "mode": "run",
   "why": "",
-  "secretFlags": []
+  "secretFlags": [],
+  "filesOnly": true
  },
  {
   "path": "gc config show",
@@ -285,7 +290,8 @@
   "riskyFlags": [],
   "mode": "run",
   "why": "",
-  "secretFlags": []
+  "secretFlags": [],
+  "filesOnly": true
  },
  {
   "path": "gc context add",
@@ -643,7 +649,8 @@
   "why": "",
   "secretFlags": [],
   "json": false,
-  "view": "health"
+  "view": "health",
+  "filesOnly": true
  },
  {
   "path": "gc dashboard",
@@ -727,7 +734,8 @@
    "--follow",
    "--watch"
   ],
-  "view": "activity"
+  "view": "activity",
+  "filesOnly": true
  },
  {
   "path": "gc events reemit-execution",
@@ -811,7 +819,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "formulas"
+  "view": "formulas",
+  "filesOnly": true
  },
  {
   "path": "gc formula show",
@@ -822,7 +831,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "formulas"
+  "view": "formulas",
+  "filesOnly": true
  },
  {
   "path": "gc formula version-check",
@@ -936,7 +946,8 @@
   "why": "",
   "secretFlags": [],
   "json": false,
-  "view": "packs"
+  "view": "packs",
+  "filesOnly": true
  },
  {
   "path": "gc import credential add",
@@ -959,7 +970,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "filesOnly": true
  },
  {
   "path": "gc import credential remove",
@@ -994,7 +1006,8 @@
   "why": "",
   "secretFlags": [],
   "json": false,
-  "view": "packs"
+  "view": "packs",
+  "filesOnly": true
  },
  {
   "path": "gc import prune",
@@ -1010,7 +1023,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "filesOnly": true
  },
  {
   "path": "gc import remove",
@@ -1033,7 +1047,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "packs"
+  "view": "packs",
+  "filesOnly": true
  },
  {
   "path": "gc import upgrade",
@@ -1056,24 +1071,30 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "filesOnly": true
  },
  {
   "path": "gc init",
   "group": "City",
   "title": "Create a city",
   "risk": "cost",
-  "riskyFlags": [
+  "riskyFlags": [],
+  "mode": "terminal",
+  "why": "Without a template it asks questions in the terminal.",
+  "secretFlags": [],
+  "scope": "machine",
+  "note": "This can restart the background service, which interrupts every city on the computer. Without “Preserve existing” it replaces pack.toml, city.toml and prompts that are already in the folder.",
+  "saferFlags": [
    {
     "flag": "--no-start",
     "risk": "change"
    }
   ],
-  "mode": "terminal",
-  "why": "Without a path, --template and --default-provider it asks questions in a wizard; with all of them (and --yes) it can run captured.",
-  "secretFlags": [],
-  "scope": "machine",
-  "note": "This can restart the background service, which interrupts every city on the computer. Without “Preserve existing” it replaces pack.toml, city.toml and prompts that are already in the folder."
+  "runFlags": [
+   "--template"
+  ],
+  "view": "computer"
  },
  {
   "path": "gc lint",
@@ -1098,7 +1119,8 @@
    "--token"
   ],
   "scope": "machine",
-  "json": false
+  "json": false,
+  "view": "computer"
  },
  {
   "path": "gc logout",
@@ -1110,7 +1132,8 @@
   "why": "",
   "secretFlags": [],
   "scope": "machine",
-  "json": false
+  "json": false,
+  "view": "computer"
  },
  {
   "path": "gc mail archive",
@@ -1275,7 +1298,9 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "health"
+  "view": "health",
+  "filesOnly": true,
+  "json": false
  },
  {
   "path": "gc mcp list",
@@ -1297,7 +1322,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "scope": "machine"
+  "scope": "machine",
+  "view": "computer"
  },
  {
   "path": "gc metrics off",
@@ -1309,7 +1335,8 @@
   "why": "",
   "secretFlags": [],
   "scope": "machine",
-  "json": false
+  "json": false,
+  "view": "computer"
  },
  {
   "path": "gc metrics on",
@@ -1321,7 +1348,8 @@
   "why": "It shows a disclosure and accepts it only on a real terminal.",
   "secretFlags": [],
   "scope": "machine",
-  "json": false
+  "json": false,
+  "view": "computer"
  },
  {
   "path": "gc metrics status",
@@ -1333,7 +1361,7 @@
   "why": "",
   "secretFlags": [],
   "scope": "machine",
-  "view": "health"
+  "view": "computer"
  },
  {
   "path": "gc nudge drop",
@@ -1387,7 +1415,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "orders"
+  "view": "orders",
+  "filesOnly": true
  },
  {
   "path": "gc order run",
@@ -1409,7 +1438,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "orders"
+  "view": "orders",
+  "filesOnly": true
  },
  {
   "path": "gc order sweep-nudge-mail",
@@ -1463,7 +1493,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "filesOnly": true
  },
  {
   "path": "gc pack registry add",
@@ -1726,22 +1757,25 @@
   "secretFlags": [],
   "scope": "machine",
   "note": "This can restart the background service, which interrupts every city on the computer.",
-  "view": "overview"
+  "view": "computer"
  },
  {
   "path": "gc reload",
   "group": "City",
   "title": "Reload the city settings",
   "risk": "destructive",
-  "riskyFlags": [
+  "riskyFlags": [],
+  "mode": "run",
+  "why": "",
+  "secretFlags": [],
+  "saferFlags": [
    {
     "flag": "--soft",
     "risk": "change"
    }
   ],
-  "mode": "run",
-  "why": "",
-  "secretFlags": []
+  "note": "Without “Soft” it restarts the sessions whose settings changed, also in the middle of a step.",
+  "view": "overview"
  },
  {
   "path": "gc restart",
@@ -1794,7 +1828,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "rigs"
+  "view": "rigs",
+  "filesOnly": true
  },
  {
   "path": "gc rig remove",
@@ -1969,7 +2004,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "health"
+  "view": "health",
+  "filesOnly": true
  },
  {
   "path": "gc service list",
@@ -1980,7 +2016,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "health"
+  "view": "health",
+  "filesOnly": true
  },
  {
   "path": "gc service restart",
@@ -2334,7 +2371,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "view": "health"
  },
  {
   "path": "gc storage preflight",
@@ -2345,7 +2383,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "view": "health"
  },
  {
   "path": "gc storage recover-stranded",
@@ -2361,7 +2400,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "view": "health"
  },
  {
   "path": "gc storage repair-sequence",
@@ -2377,7 +2417,9 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "filesOnly": true,
+  "view": "health"
  },
  {
   "path": "gc storage status",
@@ -2388,7 +2430,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "view": "health"
  },
  {
   "path": "gc supervisor install",
@@ -2405,7 +2448,8 @@
   "why": "",
   "secretFlags": [],
   "scope": "machine",
-  "json": false
+  "json": false,
+  "view": "computer"
  },
  {
   "path": "gc supervisor logs",
@@ -2420,7 +2464,8 @@
   "json": false,
   "terminalFlags": [
    "--follow"
-  ]
+  ],
+  "view": "computer"
  },
  {
   "path": "gc supervisor reload",
@@ -2431,7 +2476,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "scope": "machine"
+  "scope": "machine",
+  "view": "computer"
  },
  {
   "path": "gc supervisor run",
@@ -2443,7 +2489,8 @@
   "why": "It stays in the foreground and runs until it is stopped.",
   "secretFlags": [],
   "scope": "machine",
-  "json": false
+  "json": false,
+  "view": "computer"
  },
  {
   "path": "gc supervisor start",
@@ -2454,7 +2501,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "scope": "machine"
+  "scope": "machine",
+  "view": "computer"
  },
  {
   "path": "gc supervisor status",
@@ -2465,7 +2513,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "scope": "machine"
+  "scope": "machine",
+  "view": "computer"
  },
  {
   "path": "gc supervisor stop",
@@ -2476,7 +2525,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "scope": "machine"
+  "scope": "machine",
+  "view": "computer"
  },
  {
   "path": "gc supervisor uninstall",
@@ -2488,7 +2538,8 @@
   "why": "",
   "secretFlags": [],
   "scope": "machine",
-  "json": false
+  "json": false,
+  "view": "computer"
  },
  {
   "path": "gc suspend",
@@ -2510,7 +2561,9 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "filesOnly": true,
+  "view": "health"
  },
  {
   "path": "gc trace reasons",
@@ -2521,7 +2574,9 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "filesOnly": true,
+  "view": "health"
  },
  {
   "path": "gc trace show",
@@ -2532,7 +2587,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "health"
+  "view": "health",
+  "filesOnly": true
  },
  {
   "path": "gc trace start",
@@ -2543,7 +2599,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "view": "health"
  },
  {
   "path": "gc trace status",
@@ -2553,7 +2610,9 @@
   "riskyFlags": [],
   "mode": "run",
   "why": "",
-  "secretFlags": []
+  "secretFlags": [],
+  "filesOnly": true,
+  "view": "health"
  },
  {
   "path": "gc trace stop",
@@ -2564,7 +2623,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "view": "health"
  },
  {
   "path": "gc trace tail",
@@ -2575,7 +2635,8 @@
   "mode": "terminal",
   "why": "It follows new records and never ends by itself.",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "view": "health"
  },
  {
   "path": "gc unregister",
@@ -2586,7 +2647,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "scope": "machine"
+  "scope": "machine",
+  "view": "computer"
  },
  {
   "path": "gc version",
@@ -2643,7 +2705,7 @@
  },
  {
   "path": "gc whoami",
-  "group": "Account",
+  "group": "Hosted account",
   "title": "Show the signed-in hosted account",
   "risk": "read",
   "riskyFlags": [
@@ -2658,7 +2720,8 @@
    "--token"
   ],
   "scope": "machine",
-  "json": false
+  "json": false,
+  "view": "computer"
  },
  {
   "path": "gc worktree cleanup",

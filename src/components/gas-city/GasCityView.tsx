@@ -6,10 +6,12 @@ import type { CitySummary, GasCityContext, GasCityList } from '../../bindings'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useActiveProject } from '../../hooks/useProject'
 import { useChatSettings } from '../../stores/chatSettings'
+import { CommandDialog } from '../cli/CommandAction'
 import { LearnButton } from '../learn/LearnButton'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
+import { MenuItem } from '../ui/Menu'
 import { Popover } from '../ui/Popover'
 import { Skeleton } from '../ui/Skeleton'
 import { Tabs } from '../ui/Tabs'
@@ -21,7 +23,7 @@ import { ActionMenu } from './control/ActionButtons'
 import { cityAction, powerAction } from './control/cityActions'
 import { CityControls } from './control/CityControls'
 import { useCityPower } from './control/power'
-import { CityContext, type Consent } from './shared/cityContext'
+import { CityContext, useCityPlace, type Consent } from './shared/cityContext'
 import { Problems } from './shared/Problems'
 import { CopyCommand } from './shared/CopyCommand'
 import { folderOf, gcCommand, shellCommand } from './shared/commands'
@@ -171,14 +173,37 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
   )
 }
 
-/** Pauses and stops the city. */
+const RELOADS = {
+  soft: (
+    <>
+      <p>Gas City reads its settings again and applies them to agents that start from now on.</p>
+      <p>Open sessions go on with their old settings. The new ones apply when a session is restarted.</p>
+    </>
+  ),
+  restart: (
+    <>
+      <p>Gas City reads its settings again. It also restarts every session whose settings changed, also in the middle of a step.</p>
+      <p>An agent continues its conversation if its provider supports that.</p>
+    </>
+  ),
+}
+
+/** Pauses and stops the city, and makes it read its settings again. */
 function CityMenu({ city }: { city: CitySummary }) {
   const isPaused = useCityPaused()
   const power = useCityPower(city.path)
+  const place = useCityPlace()
+  const [reload, setReload] = useState<keyof typeof RELOADS | null>(null)
   return (
     <>
       {isPaused && <Pill tone="neutral">Paused</Pill>}
-      {(!power || power.error) && <ActionMenu label={`Pause or stop ${city.name}`} actions={[cityAction(city, isPaused), powerAction(city)]} />}
+      {(!power || power.error) && (
+        <ActionMenu label={`Pause, stop or reload ${city.name}`} actions={[cityAction(city, isPaused), powerAction(city)]}>
+          <MenuItem icon="RefreshCw" onSelect={() => setReload('soft')}>Reload settings…</MenuItem>
+          <MenuItem icon="RotateCcw" onSelect={() => setReload('restart')}>Reload settings and restart sessions…</MenuItem>
+        </ActionMenu>
+      )}
+      {reload && <CommandDialog program="gc" command="reload" place={place} preset={{ flags: reload === 'soft' ? { soft: 'true' } : {} }} intro={<div className="space-y-2">{RELOADS[reload]}</div>} onClose={() => setReload(null)} />}
     </>
   )
 }

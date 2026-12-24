@@ -92,8 +92,8 @@ The menu with three dots has the rest:
 | Entry | What happens |
 |---|---|
 | **Put to sleep** | The agent stops. The conversation is kept, and the agent can be woken. |
-| **Wake** | The agent starts again and continues its conversation. |
-| **Restart** | The agent stops at once. Gas City starts it again within a minute, with the same conversation. |
+| **Wake** | The agent starts again. It continues its conversation if its provider supports that. |
+| **Restart** | The agent stops at once. Gas City starts it again within a minute. It continues the conversation if its provider supports that, and otherwise begins a new one. |
 | **Start over** | The agent stops and starts again with an empty conversation. Its name, its issue and finished work are kept. |
 | **End conversation** | The agent stops, and the conversation cannot be opened again. Finished work is kept. |
 
@@ -103,6 +103,7 @@ The menu with three dots has the rest:
 |---|---|---|
 | **Pause** an agent, a rig or the city | **Agents**, **Rigs**, menu next to the name of the city | Agents finish their current work and take nothing new. Agents of a pool can only be paused together. |
 | **Resume** | The same places | Agents take waiting work again. |
+| **Reload settings…** | Menu next to the name of the city | Gas City reads its settings again. Open sessions go on with their old settings. **Reload settings and restart sessions…** restarts the ones whose settings changed, also in the middle of a step. |
 | **Stop city** | Menu next to the name of the city | All agents stop at once, also in the middle of a step, and so do the databases of the city. Issues and conversations are kept. The city no longer starts together with Gas City. |
 | **Start city** | The message in a city that is off | Agents start and take waiting work without asking. If Gas City itself is off, every registered city starts too. |
 

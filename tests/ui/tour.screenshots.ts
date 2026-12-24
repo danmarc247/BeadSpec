@@ -1106,7 +1106,7 @@ const DIALOGS: Stop[] = [
     name: 'gas-city-stop',
     prepare: async page => {
       await openView(page, 'Gas City')
-      await page.getByRole('button', { name: 'Pause or stop port-city' }).click()
+      await page.getByRole('button', { name: 'Pause, stop or reload port-city' }).click()
       await page.getByRole('menuitem', { name: 'Stop city…' }).click()
       await expect(dialog(page)).toBeVisible()
     },

@@ -42,7 +42,7 @@ fn project(report: CityReport, value: &Value) -> Result<(Vec<CityReportRow>, boo
         Harnesses => ("items", &["name", "display_name", "builtin", "city_level"]),
         Stranded => ("", &["stranded"]),
         Health => ("", &["city", "status", "version", "uptime_sec"]),
-        Readiness => ("items", &["name", "status", "kind", "detail"]),
+        Readiness => ("items", &["display_name", "status", "detail"]),
         Providers => ("providers", &["display_name", "status", "detail"]),
         Services => (
             "items",
@@ -175,7 +175,7 @@ fn project(report: CityReport, value: &Value) -> Result<(Vec<CityReportRow>, boo
     let mut push = |name: Option<&String>, row: &Value| {
         let mut cells = vec![];
         if let Some(name) = name {
-            cells.push(("provider".into(), name.clone()));
+            cells.push(("name".into(), name.clone()));
         }
         if report == Reliability {
             for k in [
@@ -219,8 +219,8 @@ fn project(report: CityReport, value: &Value) -> Result<(Vec<CityReportRow>, boo
     let count = if key.is_empty() {
         push(None, value)?;
         1
-    } else if report == Providers {
-        let map = value[key].as_object().ok_or_else(invalid)?;
+    } else if let Some(Value::Object(map)) = value.get(key) {
+        // What an agent can use is listed under its name.
         for (name, row) in map.iter().take(MAX_ROWS) {
             push(Some(name), row)?;
         }
@@ -731,6 +731,28 @@ mod tests {
         .unwrap();
         assert_eq!(rows[0].cells[1].1, "a, b");
         assert!(cut);
+    }
+    #[test]
+    fn readiness_is_listed_by_name() {
+        // The answer of gc 1.5.3 for a computer with one provider.
+        let answer = json!({"items":{
+            "claude":{"name":"claude","kind":"provider","display_name":"Claude Code","status":"configured"},
+            "github_cli":{"name":"github_cli","kind":"tool","display_name":"GitHub CLI","status":"needs_auth",
+                "detail":"gh auth status reports no stored login"}}});
+        let (rows, cut) = project(CityReport::Readiness, &answer).unwrap();
+        assert!(!cut);
+        let cell = |at: usize, key: &str| {
+            let cells = &rows[at].cells;
+            cells
+                .iter()
+                .find(|(k, _)| k == key)
+                .map(|(_, v)| v.as_str())
+        };
+        assert_eq!(cell(0, "display_name"), Some("Claude Code"));
+        assert_eq!(cell(0, "status"), Some("configured"));
+        assert_eq!(cell(1, "name"), Some("github_cli"));
+        assert!(cell(1, "detail").unwrap().contains("no stored login"));
+        assert!(project(CityReport::Readiness, &json!({"items":"none"})).is_err());
     }
     #[test]
     fn loop_options_require_scoped_scripts_and_valid_limits() {

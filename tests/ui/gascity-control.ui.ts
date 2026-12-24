@@ -66,7 +66,7 @@ test('pauses a rig and takes that back, with the keyboard', async ({ page, openD
 test('stops the city after a question and starts it again', async ({ page, openDemo }) => {
   await openDemo()
   await openCity(page)
-  await page.getByRole('button', { name: 'Pause or stop port-city' }).click()
+  await page.getByRole('button', { name: 'Pause, stop or reload port-city' }).click()
   await page.getByRole('menuitem', { name: 'Stop city…' }).click()
   const question = page.getByRole('dialog', { name: 'Stop port-city?' })
   await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused()

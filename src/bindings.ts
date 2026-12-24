@@ -1365,7 +1365,10 @@ export type CityChange =
 { kind: "pause_city" } | { kind: "resume_city" } | { kind: "pause_rig"; name: string } | { kind: "resume_rig"; name: string } | { kind: "pause_agent"; name: string } | { kind: "resume_agent"; name: string } | 
 /**  Ends the process and keeps the conversation. */
 { kind: "sleep_session"; id: string } | { kind: "wake_session"; id: string } | 
-/**  Ends the process. Gas City starts it again with the same conversation. */
+/**
+ *  Ends the process. Gas City starts it again, with the same conversation if its
+ *  provider can continue one.
+ */
 { kind: "restart_session"; id: string } | 
 /**  Ends the conversation. It cannot be opened again. */
 { kind: "close_session"; id: string } | 
@@ -1820,6 +1823,8 @@ export type CliCommand_Deserialize = {
 	json: boolean,
 	/**  The arguments belong to another program and may start with a hyphen. */
 	passthrough: boolean,
+	/**  Only reads files, so a city that is off stays off. */
+	files_only: boolean,
 	/**  The part of the app that offers the same with more help. */
 	view?: string | null,
 	/**  What one has to know before it runs. */
@@ -1845,6 +1850,8 @@ export type CliCommand = {
 	json: boolean,
 	/**  The arguments belong to another program and may start with a hyphen. */
 	passthrough: boolean,
+	/**  Only reads files, so a city that is off stays off. */
+	files_only: boolean,
 	/**  The part of the app that offers the same with more help. */
 	view: string | null,
 	/**  What one has to know before it runs. */

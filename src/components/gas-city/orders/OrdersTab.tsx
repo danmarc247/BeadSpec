@@ -42,6 +42,7 @@ function OrderList({ data, loadingResults, search, onSearch }: { data: CityOrder
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-(--color-fg-muted)">
           An <Term id="order">order</Term> starts work automatically: a script, or a <Term id="formula">formula</Term> for an agent.
+          {' '}The condition of an order can be a script too, also in an installed pack. While the city runs, this view and Overview run those scripts with your rights to see what is due. For a city that is off, none of them run.
         </p>
         <SearchField label="Search orders" value={search} onChange={onSearch} />
       </div>

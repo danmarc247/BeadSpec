@@ -8,7 +8,7 @@ import { CommandAction } from './CommandAction'
 const flag = (name: string, rest: Partial<CliFlag> = {}): CliFlag => ({ name, short: null, kind: 'switch', many: false, value_name: null, default: null, help: `About ${name}`, risk: null, mode: null, choices: [], ...rest })
 const REMOVE: CliCommand = {
   path: ['rig', 'remove'], group: 'Rigs', title: 'Remove a rig', description: 'Forgets a rig.', usage: 'gc rig remove', examples: [], risk: 'change', mode: 'run', why: '', scope: 'project',
-  json: false, passthrough: false, view: null, note: null, secret_flags: [], args: [{ name: 'name', required: true, many: false }], flags: [flag('force'), flag('dry-run'), flag('reason', { kind: 'text' })],
+  json: false, passthrough: false, files_only: false, view: null, note: null, secret_flags: [], args: [{ name: 'name', required: true, many: false }], flags: [flag('force'), flag('dry-run'), flag('reason', { kind: 'text' })],
 }
 const LOGIN: CliCommand = { ...REMOVE, path: ['login'], title: 'Sign in', mode: 'terminal', why: 'It opens a browser.', args: [], flags: [] }
 const preview = { command: 'gc rig remove app', folder: '/city', host: null, risk: 'change', mode: 'run', asks: true, notes: ['Work in it goes on.'], token: 't1' }

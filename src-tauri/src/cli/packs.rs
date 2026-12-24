@@ -94,6 +94,7 @@ fn command(path: Vec<String>, about: &str, help: &str) -> CliCommand {
         scope: CliScope::Project,
         json: false,
         passthrough: true,
+        files_only: false,
         view: None,
         note: (risk != CliRisk::Read).then(|| {
             format!("This runs a script of the pack “{pack}”. BeadSpec+ has no information about what the script changes.")

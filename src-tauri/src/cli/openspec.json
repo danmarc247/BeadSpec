@@ -17,6 +17,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -63,6 +64,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": "It also removes files of older OpenSpec versions from this project without asking again.",
    "args": [
@@ -187,6 +189,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -251,6 +254,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -278,6 +282,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -384,6 +389,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -419,6 +425,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -508,6 +515,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -555,6 +563,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -619,6 +628,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -708,6 +718,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -797,6 +808,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -844,6 +856,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -909,6 +922,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -931,6 +945,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -966,6 +981,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -994,6 +1010,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1052,6 +1069,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1080,6 +1098,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -1127,6 +1146,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [],
@@ -1149,6 +1169,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1177,6 +1198,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1210,6 +1232,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1238,6 +1261,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1271,6 +1295,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1324,6 +1349,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1377,6 +1403,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1435,6 +1462,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1536,6 +1564,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1625,6 +1654,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1690,6 +1720,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1731,6 +1762,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1772,6 +1804,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -1807,6 +1840,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -1860,6 +1894,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -1895,6 +1930,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -1935,6 +1971,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -1981,6 +2018,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -2052,6 +2090,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -2117,6 +2156,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -2152,6 +2192,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -2193,6 +2234,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -2245,6 +2287,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -2405,6 +2448,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -2553,6 +2597,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -2594,6 +2639,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": null,
    "note": null,
    "args": [
@@ -2622,6 +2668,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -2663,6 +2710,7 @@
    "scope": "project",
    "json": false,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -2703,6 +2751,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -2785,6 +2834,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [
@@ -2874,6 +2924,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -2932,6 +2983,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -2978,6 +3030,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [],
@@ -3025,6 +3078,7 @@
    "scope": "project",
    "json": true,
    "passthrough": false,
+   "files_only": false,
    "view": "openspec",
    "note": null,
    "args": [

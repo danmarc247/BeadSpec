@@ -323,6 +323,11 @@ impl GasCity {
         supervisor
     }
 
+    /// Forgets which cities run, after something may have changed that.
+    pub(crate) async fn look_again(&self) {
+        *self.supervisor.lock().await = None;
+    }
+
     async fn ask_supervisor(&self, gc: &GcInstall) -> Supervisor {
         if let Some(base) = api::base_url(&self.tools) {
             let api = Api::new(self.client.clone(), base);

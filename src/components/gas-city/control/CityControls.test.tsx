@@ -7,6 +7,7 @@ import { useTextDrafts } from '../../../stores/textDrafts'
 import { button, cleanupApps, click, findButton, press, settle, textarea, type } from '../../../test/renderApp'
 import { chooseFrom, showCity } from '../../../test/showCity'
 import { useToastStore } from '../../ui/useToast'
+import catalogue from '../../../../src-tauri/src/cli/gc.json'
 import running from '../fixtures/running.json'
 import stopped from '../fixtures/stopped.json'
 
@@ -54,17 +55,37 @@ describe('pausing', () => {
   })
 })
 
+describe('reloading the settings', () => {
+  const answers = {
+    list_cli_commands: catalogue,
+    preview_cli_command: { command: 'gc reload', folder: CITY, host: null, risk: 'change', mode: 'run', asks: true, notes: [], token: 't' },
+  }
+  it.each([
+    ['Reload settings…', ['soft'], 'Open sessions go on with their old settings.'],
+    ['Reload settings and restart sessions…', [], 'also in the middle of a step'],
+  ])('%s asks first and says what happens to sessions', async (entry, flags, says) => {
+    const calls = await showCity('overview', answers)
+    await chooseFrom(/^Pause, stop/, entry)
+    await settle()
+    expect(text()).toContain(says)
+    const [{ request }] = calls('preview_cli_command') as { request: { command: string[]; city_path: string; flags: { name: string }[] } }[]
+    expect(request).toMatchObject({ command: ['reload'], city_path: CITY })
+    expect(request.flags.map(flag => flag.name)).toEqual(flags)
+    expect(calls('run_cli_command')).toEqual([])
+  })
+})
+
 describe('starting and stopping', () => {
   it('stops a city only after a question that says what is lost', async () => {
     let finish = () => {}
     const calls = await showCity('overview', { power_city: () => new Promise(resolve => { finish = () => resolve(null) }) })
-    await chooseFrom(/^Pause or stop/, 'Stop city…')
+    await chooseFrom(/^Pause, stop/, 'Stop city…')
     expect(text()).toContain('also in the middle of a step')
     expect(calls('power_city')).toEqual([])
     await click(button('Stop city'))
     expect(calls('power_city')).toEqual([{ cityPath: CITY, on: false }])
     expect(text()).toContain('Stopping demo-city')
-    expect(findButton(/^Pause or stop/)).toBeUndefined()
+    expect(findButton(/^Pause, stop/)).toBeUndefined()
     await act(async () => finish())
     await settle()
     expect(text()).not.toContain('Stopping demo-city')

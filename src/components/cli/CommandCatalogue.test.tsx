@@ -7,7 +7,7 @@ import { CommandCatalogue } from './CommandCatalogue'
 
 const command = (path: string, rest: Partial<CliCommand>): CliCommand => ({
   path: path.split(' '), group: 'Rigs', title: path, description: `About ${path}`, usage: `gc ${path}`, examples: [], risk: 'read', mode: 'run', why: '', scope: 'project',
-  json: false, passthrough: false, view: null, note: null, secret_flags: [], args: [], flags: [], ...rest,
+  json: false, passthrough: false, files_only: false, view: null, note: null, secret_flags: [], args: [], flags: [], ...rest,
 })
 const COMMANDS = [
   command('rig list', { title: 'List rigs', view: 'rigs' }),

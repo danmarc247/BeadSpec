@@ -63,7 +63,7 @@ export function sessionActions(city: string, session: Pick<SessionRow, 'id' | 't
   const command = (verb: string) => gcCommand(city, 'session', verb, id)
   const wake: CityAction = {
     label: 'Wake…', icon: 'Sunrise', change: { kind: 'wake_session', id }, done: `${name} is waking up.`, command: command('wake'),
-    question: { title: `Wake ${name}?`, text: `The agent starts again and continues its conversation. ${costs(provider)}`, button: 'Wake' },
+    question: { title: `Wake ${name}?`, text: `The agent starts again. It continues its conversation if its provider supports that. ${costs(provider)}`, button: 'Wake' },
   }
   const whileLive: CityAction[] = [
     {
@@ -75,7 +75,7 @@ export function sessionActions(city: string, session: Pick<SessionRow, 'id' | 't
       command: command('kill'),
       question: {
         title: `Restart ${name}?`, button: 'Restart',
-        text: 'The agent stops at once, also in the middle of a step. Gas City starts it again within a minute, with the same conversation.',
+        text: 'The agent stops at once, also in the middle of a step. Gas City starts it again within a minute. It continues the conversation if its provider supports that, and otherwise begins a new one.',
       },
     },
   ]

@@ -244,7 +244,7 @@ impl GasCity {
             .gc_power(city.gc.as_deref(), &city.files.path, command)
             .await;
         // Also after a failure: a start that timed out can still have started the city.
-        *self.supervisor.lock().await = None;
+        self.look_again().await;
         result.map(drop).map_err(|failure| failure.message)
     }
 }

@@ -21,7 +21,7 @@ const DOLT: [string, string, boolean][] = [
 ]
 const PACK_COMMANDS = DOLT.map(([name, title, reads]): CliCommand => ({
   path: ['dolt', name], group: 'Pack “dolt”', title, description: title, usage: `gc dolt ${name} [arguments]`, examples: [], risk: reads ? 'read' : 'destructive', mode: 'run', why: '',
-  scope: 'project', json: false, passthrough: true, view: null, args: [{ name: 'arguments', required: false, many: true }], flags: [], secret_flags: [],
+  scope: 'project', json: false, passthrough: true, files_only: false, view: null, args: [{ name: 'arguments', required: false, many: true }], flags: [], secret_flags: [],
   note: reads ? null : 'This runs a script of the pack “dolt”. BeadSpec+ has no information about what the script changes.',
 }))
 
@@ -38,8 +38,10 @@ export function createCliHandlers(folder: string): CliHandlers {
     previewCliCommand: async request => {
       const command = await find(request)
       const order = ['read', 'change', 'cost', 'publish', 'destructive'] as const
-      const risks = request.flags.map(given => command.flags.find(flag => flag.name === given.name)?.risk ?? command.risk)
-      const risk = [command.risk, ...risks].sort((a, b) => order.indexOf(b) - order.indexOf(a))[0]
+      const level = (given: string | null) => order.findIndex(known => known === given)
+      const base = level(command.risk)
+      const levels = request.flags.flatMap(given => command.flags.find(flag => flag.name === given.name)?.risk ?? []).map(level)
+      const risk = order[Math.max(Math.min(base, ...levels), ...levels.filter(found => found > base))]
       const flags = request.flags.flatMap(({ name, values }) => (values.length ? values.map(value => `--${name}=${value}`) : [`--${name}`]))
       return {
         command: [request.program, ...request.command, ...flags, ...request.args.flat()].join(' '),

@@ -25,6 +25,14 @@ The app SHALL run only commands and flags from the catalogue. It SHALL show the 
 - **WHEN** a user adds a flag that deletes data to a harmless command
 - **THEN** the preview shows the higher risk and asks for confirmation
 
+#### Scenario: The city is off
+- **WHEN** a command could start the databases of a city that does not run, or of a city on another computer
+- **THEN** the app says so and asks first, also for a command that only reads
+
+#### Scenario: A command only reads files
+- **WHEN** a command that was reviewed as reading only files is run for a city that is off
+- **THEN** it runs without a question
+
 #### Scenario: Stopping a command
 - **WHEN** a user stops a running command
 - **THEN** the command and the programs it started end on the computer where they run
