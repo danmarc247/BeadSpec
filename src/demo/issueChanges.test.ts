@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { SeenIssue } from '../bindings'
 import { createHandlers } from './handlers'
 import { parseOptions } from './options'
@@ -58,6 +58,22 @@ describe('changing issues', () => {
     expect(await state()).toEqual([false, true])
     await handlers.changeIssues(PATH, [seen('harbor-r2k')], { kind: 'status', status: 'open' })
     expect(await state()).toEqual([false, false])
+  })
+
+  it('brings an issue back at the time it was put off until', async () => {
+    const { handlers, seen } = setup()
+    const until = new Date(Date.now() + 3_600_000).toISOString()
+    await handlers.changeIssues(PATH, [seen('harbor-r2k')], { kind: 'put_off', until })
+    const listed = async () => (await handlers.getNeedsYou(PATH)).put_off.find(item => item.id === 'harbor-r2k')?.until
+    expect(await listed()).toBe(until)
+    vi.useFakeTimers({ now: Date.parse(until) + 1000, toFake: ['Date'] })
+    try {
+      expect(await listed()).toBeUndefined()
+      const { items } = await handlers.getNeedsYou(PATH)
+      expect(items.find(item => item.id === 'harbor-r2k')).toMatchObject({ kind: 'due', since: until })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('names what keeps an issue from closing', async () => {

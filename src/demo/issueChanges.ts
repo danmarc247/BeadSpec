@@ -3,6 +3,9 @@ import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import type { DemoProject } from './project'
 
+/** A day starts at midnight by the local clock. A time stays as it is. */
+const timeOf = (until: string) => new Date(/^\d{4}-\d\d-\d\d$/.test(until) ? `${until}T00:00` : until).toISOString()
+
 /** Mirrors src-tauri/src/commands/issue_changes.rs. */
 export function createIssueChangeHandlers(
   { actor }: DemoOptions, project: DemoProject,
@@ -76,7 +79,7 @@ export function createIssueChangeHandlers(
         write(seen.id, { status: 'open', assignee: null, defer_until: null })
         break
       case 'put_off':
-        write(seen.id, { status: 'deferred', defer_until: `${change.until}T00:00:00Z` })
+        write(seen.id, { status: 'deferred', defer_until: timeOf(change.until) })
         break
       case 'close': {
         if (before.status === 'closed') return { kind: 'unchanged' }
