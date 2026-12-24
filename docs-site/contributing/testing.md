@@ -69,7 +69,7 @@ Use real Tauri IPC where possible rather than mocking `invoke()`. For pure React
 
 ### Issue trackers
 
-`bun run mock:trackers` starts local stand-ins for Linear, Jira, GitHub Issues and GitLab Issues with a connected test project. See [Mock issue trackers](https://github.com/boardthatpowder/BeadSpec/blob/main/docs/developers/tracker-mocks.md).
+`bun run mock:trackers` starts local stand-ins for Linear, Jira, GitHub Issues and GitLab Issues with a connected test project. See [Mock issue trackers](https://github.com/danmarc247/BeadSpec/blob/main/docs/developers/tracker-mocks.md).
 
 ## Browser demo
 

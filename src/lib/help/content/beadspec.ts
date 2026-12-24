@@ -1,7 +1,6 @@
+import { guideLink } from '../../guideLink'
 import { aboutTool, GAPS, toolFacts } from '../../toolFacts'
 import { wordingFor, type HelpAudience, type ProductHelp } from '../types'
-
-const GUIDE = 'https://boardthatpowder.github.io/BeadSpec/guide'
 
 const together = (audience: HelpAudience) => [
   'Each tool keeps its own data and has few links to the others.',
@@ -16,7 +15,7 @@ export const BEADSPEC_HELP = {
   module: null,
   checked: { version: null, date: '2026-12-23' },
   licence: 'MIT or Apache-2.0',
-  source: { label: 'BeadSpec guide', url: `${GUIDE}/quick-start` },
+  source: { label: 'BeadSpec guide', url: guideLink('quick-start') },
   topics: [
     {
       id: 'beadspec.what',
@@ -49,7 +48,7 @@ At first the list shows the statuses open and in progress. If an issue seems to 
       keywords: ['all', 'list', 'filter', 'search', 'missing issue', 'closed issues', 'tabs', 'preview', 'group'],
       related: ['beadspec.find-ready', 'beads.blocked', 'beadspec.focus'],
       shortcuts: ['focusSearch', 'previewNext', 'previewPrevious', 'pinFocused', 'quickStatus', 'goBack'],
-      source: { label: 'Task list', url: `${GUIDE}/features/task-list` },
+      source: { label: 'Task list', url: guideLink('features/task-list') },
     },
     {
       id: 'beadspec.needs-you',
@@ -72,7 +71,7 @@ Closing, reopening and putting off can be undone like every other change. A sent
       keywords: ['inbox', 'waiting', 'stuck', 'decisions', 'questions', 'put off', 'defer', 'later', 'replies', 'permission'],
       related: ['beadspec.answer-decision', 'beads.decision', 'beads.blocked', 'gas-city.mail'],
       shortcuts: ['previewNext', 'previewPrevious'],
-      source: { label: 'Needs you', url: `${GUIDE}/features/needs-you` },
+      source: { label: 'Needs you', url: guideLink('features/needs-you') },
     },
     {
       id: 'beadspec.focus',
@@ -145,7 +144,7 @@ These can be connected:
 The guide has the steps for each: creating the token, the address to enter, keeping the token, copying issues, and the causes of errors such as 401, 403, 404 or a refused certificate.`,
       keywords: ['linear', 'jira', 'github', 'gitlab', 'mapping', 'external', 'token', 'sync', 'connect', 'integration', 'self-hosted', 'self-managed', 'enterprise', 'data center', 'on premises', '401', '403', '404', 'certificate', 'proxy', 'sso', 'api key'],
       opens: 'tracker-guide',
-      source: { label: 'Connect an issue tracker', url: `${GUIDE}/features/connect-issue-tracker` },
+      source: { label: 'Connect an issue tracker', url: guideLink('features/connect-issue-tracker') },
     },
     {
       id: 'beadspec.memory',
@@ -179,7 +178,7 @@ Choose in Settings > Notifications whether you hear about issues, plans or nothi
       keywords: ['notification', 'bell', 'toast', 'alert', 'finished', 'closed', 'done', 'mute', 'silent', 'crossed out', 'unread'],
       related: ['beadspec.live', 'beadspec.activity', 'beadspec.answer-decision'],
       shortcuts: ['settings'],
-      source: { label: 'Notifications', url: `${GUIDE}/features/notifications` },
+      source: { label: 'Notifications', url: guideLink('features/notifications') },
     },
     {
       id: 'beadspec.coding-agents',
@@ -202,7 +201,7 @@ An agent that you start with another settings folder needs a setup of its own.`,
       keywords: ['claude code', 'codex', 'opencode', 'antigravity', 'pi', 'mcp', 'skill', 'agent', 't3 code', 'paseo', 'set up'],
       related: ['beadspec.agent-environments', 'beadspec.modules'],
       shortcuts: ['settings'],
-      source: { label: 'Coding agents', url: `${GUIDE}/coding-agents` },
+      source: { label: 'Coding agents', url: guideLink('coding-agents') },
     },
     {
       id: 'beadspec.agent-environments',
@@ -225,7 +224,7 @@ MCP servers and skills belong to the coding agent inside the program. For most, 
       keywords: ['t3 code', 'paseo', 'herdr', 'rex', 'paradev', 'superset', 'openchamber', 'open in', 'environment', 'idle', 'worktree app'],
       related: ['beadspec.coding-agents'],
       shortcuts: ['settings'],
-      source: { label: 'Agent environments', url: `${GUIDE}/agent-environments` },
+      source: { label: 'Agent environments', url: guideLink('agent-environments') },
     },
     {
       id: 'beadspec.modules',
@@ -254,7 +253,7 @@ Switching a module off only hides it. Its tool stays installed and its files sta
 To decide later, choose **Put off until**. To ask something back, open the issue and write a comment.`,
       keywords: ['human', 'question', 'respond', 'approve', 'reply'],
       related: ['beadspec.needs-you', 'beads.decision', 'gas-city.mail'],
-      source: { label: 'Needs you', url: `${GUIDE}/features/needs-you` },
+      source: { label: 'Needs you', url: guideLink('features/needs-you') },
     },
     {
       id: 'beadspec.find-ready',
@@ -281,7 +280,7 @@ If the list is empty, everything is taken or blocked. Then **Progress** shows wh
       text: 'Quick Capture opens a small window from any program. Type a title and press Enter. The issue goes to the project that is open in BeadSpec. You can change the key combination in Settings > Quick Capture, for example when another program uses it.',
       keywords: ['new issue', 'create', 'quick capture', 'add', 'global shortcut'],
       related: ['beadspec.issues', 'beads.what'],
-      source: { label: 'Quick Capture', url: `${GUIDE}/features/quick-capture` },
+      source: { label: 'Quick Capture', url: guideLink('features/quick-capture') },
     },
     {
       id: 'beadspec.palette',
@@ -307,7 +306,7 @@ You can skip it at any time. It continues where you stopped. You can also open i
       keywords: ['onboarding', 'first start', 'wizard', 'welcome', 'role', 'begin'],
       related: ['beadspec.projects', 'beadspec.modules', 'beadspec.tools'],
       opens: 'setup',
-      source: { label: 'Quick start', url: `${GUIDE}/quick-start` },
+      source: { label: 'Quick start', url: guideLink('quick-start') },
     },
     {
       id: 'beadspec.projects',
@@ -332,7 +331,7 @@ BeadSpec checks the folder before it opens it, and offers to set up Beads in an 
       keywords: ['switch project', 'open project', 'folder', 'windows', 'linux', 'wsl', 'ssh', 'remote', 'path', 'rig', 'environment'],
       related: ['beadspec.ssh', 'beadspec.tools', 'beadspec.setup'],
       opens: 'add-project',
-      source: { label: 'Projects and environments', url: `${GUIDE}/features/projects` },
+      source: { label: 'Projects and environments', url: guideLink('features/projects') },
     },
     {
       id: 'beadspec.tools',
@@ -360,7 +359,7 @@ BeadSpec checks the folder before it opens it, and offers to set up Beads in an 
       },
       keywords: ['bd cli not found on path', 'not installed', 'command not found', 'setup'],
       related: ['beadspec.tools', 'beadspec.connection'],
-      source: { label: 'Troubleshooting', url: `${GUIDE}/troubleshooting` },
+      source: { label: 'Troubleshooting', url: guideLink('troubleshooting') },
     },
     {
       id: 'beadspec.connection',
@@ -379,7 +378,7 @@ Choose the project again when it is fixed.`,
       keywords: ['connection failed', 'cannot connect', 'project not connected', 'dolt'],
       related: ['beadspec.bd-missing', 'beads.old-database', 'beadspec.health'],
       commands: [{ command: 'bd list', does: 'Lists the issues, or says what is wrong.', changes: null }],
-      source: { label: 'Troubleshooting', url: `${GUIDE}/troubleshooting` },
+      source: { label: 'Troubleshooting', url: guideLink('troubleshooting') },
     },
     {
       id: 'beadspec.ssh',
@@ -399,7 +398,7 @@ In Windows, BeadSpec uses the OpenSSH of Windows, not the one inside WSL.`,
       },
       keywords: ['host key', 'known_hosts', 'verification failed', 'permission denied', 'publickey', 'password', 'fingerprint', 'connection refused', 'timed out'],
       related: ['beadspec.projects', 'beadspec.connection'],
-      source: { label: 'Projects and environments', url: `${GUIDE}/features/projects` },
+      source: { label: 'Projects and environments', url: guideLink('features/projects') },
     },
     {
       id: 'beadspec.not-updating',
@@ -408,7 +407,7 @@ In Windows, BeadSpec uses the OpenSSH of Windows, not the one inside WSL.`,
       text: {
         manager: 'Press Refresh at the top, or switch on Live mode. If something still looks old, the change may have been made on another computer and not shared yet.',
         developer: `1. Refresh, or switch on Live mode.
-2. Look at Health: if it offers **Enable live updates**, the project has no event journal yet. Switching it on changes the project settings.
+2. Look at Health: if it offers **Turn on live updates**, the project has no event journal yet. Switching it on changes the project settings.
 3. Changes from another computer arrive only after \`bd dolt pull\`.`,
       },
       keywords: ['old', 'stale', 'outdated', 'refresh', 'sync', 'not updating', 'journal'],

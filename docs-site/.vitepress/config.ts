@@ -16,8 +16,8 @@ export default defineConfig({
     nav: [
       { text: 'Guide', link: '/guide/installation' },
       { text: 'Contributing', link: '/contributing/' },
-      { text: 'Changelog', link: 'https://github.com/boardthatpowder/BeadSpec/blob/main/CHANGELOG.md' },
-      { text: 'Releases', link: 'https://github.com/boardthatpowder/BeadSpec/releases' },
+      { text: 'Changelog', link: 'https://github.com/danmarc247/BeadSpec/blob/main/CHANGELOG.md' },
+      { text: 'Releases', link: 'https://github.com/danmarc247/BeadSpec/releases' },
     ],
 
     sidebar: [
@@ -86,11 +86,11 @@ export default defineConfig({
     ],
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/boardthatpowder/BeadSpec' },
+      { icon: 'github', link: 'https://github.com/danmarc247/BeadSpec' },
     ],
 
     editLink: {
-      pattern: 'https://github.com/boardthatpowder/BeadSpec/edit/main/docs-site/:path',
+      pattern: 'https://github.com/danmarc247/BeadSpec/edit/main/docs-site/:path',
       text: 'Edit this page on GitHub',
     },
 

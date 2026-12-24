@@ -6,12 +6,9 @@
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/boardthatpowder/BeadSpec.git"
+    "url": "https://github.com/danmarc247/BeadSpec.git"
   },
-  "homepage": "https://boardthatpowder.github.io/BeadSpec",
-  "bugs": {
-    "url": "https://github.com/boardthatpowder/BeadSpec/issues"
-  },
+  "homepage": "https://github.com/danmarc247/BeadSpec#readme",
   "keywords": [
     "tauri",
     "desktop",

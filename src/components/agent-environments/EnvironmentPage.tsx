@@ -5,6 +5,7 @@ import { CHECKED_ON } from '../../lib/agentEnvironments/facts'
 import { openAction, projectPrompt } from '../../lib/agentEnvironments/open'
 import { environmentAbout } from '../../lib/agentEnvironments/about'
 import type { Environment, Product, Support } from '../../lib/agentEnvironments/types'
+import { guideLink } from '../../lib/guideLink'
 import { wordingFor, type Wording } from '../../lib/help/types'
 import { useHelpAudience } from '../help/useHelp'
 import { MarkdownView } from '../markdown/MarkdownView'
@@ -19,8 +20,6 @@ import { EnvironmentSwitch } from './EnvironmentSwitch'
 import { PromptPreview } from './PromptPreview'
 import { ExternalLink, SupportTable } from './SupportTable'
 import { useAgentApps, useEnvironmentSwitches, useGithubRepository, useOpenIn } from './useEnvironments'
-
-const MCP_GUIDE = 'https://boardthatpowder.github.io/BeadSpec/guide/mcp-server'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -195,7 +194,7 @@ function Steps({ product, mcpProgram }: { product: Product; mcpProgram: string |
       ))}
       {usesProgram && !mcpProgram && (
         <li className="list-none text-xs">
-          Replace beadspec-mcp with its full path. <ExternalLink label="Where to find it" url={MCP_GUIDE} />
+          Replace beadspec-mcp with its full path. <ExternalLink label="Where to find it" url={guideLink('mcp-server')} />
         </li>
       )}
     </ol>

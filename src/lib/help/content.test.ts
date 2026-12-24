@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CITY_TABS } from '../../components/gas-city/tabs'
 import { ALL_VIEWS } from '../../components/layout/viewSelection'
+import { guideLink } from '../guideLink'
 import { SHORTCUTS } from '../shortcuts'
 import { commandsIn, problemWith, recordedCli } from './__fixtures__/recordedCli'
 import { CITY_TAB_TOPICS, VIEW_TOPICS } from './context'
@@ -24,6 +26,14 @@ describe('help content', () => {
     const ids = new Set<string>(topics.map(({ topic }) => topic.id))
     const dead = topics.flatMap(({ topic }) => (topic.related ?? []).filter(id => !ids.has(id) || id === topic.id).map(id => `${topic.id} -> ${id}`))
     expect(dead).toEqual([])
+  })
+
+  it('links to pages of the guide that exist in this repository', () => {
+    const links = [guideLink('mcp-server'), ...topics.flatMap(({ product, topic }) => [product.source.url, topic.source?.url])]
+      .filter(url => url?.includes('BeadSpec'))
+    const start = 'https://github.com/danmarc247/BeadSpec/blob/main/'
+    expect(links.length).toBeGreaterThan(10)
+    expect(links.filter(url => !url?.startsWith(start) || !existsSync(url.slice(start.length)))).toEqual([])
   })
 
   it('has wording for both readers, short enough to read next to the work', () => {

@@ -44,7 +44,7 @@ The view has the name of your tracker. Issues are on the left and beads on the r
 
 | Match | Meaning |
 |---|---|
-| Same on both sides | Title, status and priority agree |
+| Same | Title, status and priority agree |
 | Different | At least one of them differs. Select the entry to compare |
 | Linked, not compared | The bead names an issue that was not read |
 | Only in the tracker | No bead names this issue |
