@@ -4,6 +4,9 @@ import { claimTask, commands, unwrap } from "../../ipc";
 import type { TaskDetail, GitRefs } from "../../bindings";
 import { useIssueChanges } from "../../hooks/useIssueChanges";
 import { useActiveProject } from "../../hooks/useProject";
+import { useOpenIssueNews } from "../../hooks/useUnseen";
+import { issueNewsSentence } from "../../lib/unseen";
+import { NewsNote } from "../unseen/News";
 import { statusChange } from "../../lib/actions/issueActions";
 import { useWorkspaceStore, type IssueTab as TabId } from "../../stores/workspace";
 import { ISSUE_TABS, shownTabs, tabKey } from "../../lib/tabs";
@@ -97,6 +100,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   });
 
   const { available: rufloAvailable } = useRufloAvailable();
+  const news = useOpenIssueNews(taskId);
 
   // Git refs — pre-fetched so the branch badge shows before activity tab is opened
   const { data: gitRefsData, isLoading: gitRefsLoading } = useQuery<GitRefs>({
@@ -159,6 +163,8 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
             <TaskHeaderActions task={task} project={project ?? ""} />
           </div>
         </div>
+
+        {news && <NewsNote className="mt-1">{issueNewsSentence(news, task.status)}</NewsNote>}
 
         {enableGitCodeViews && <MismatchChips labels={task.labels ?? []} />}
 

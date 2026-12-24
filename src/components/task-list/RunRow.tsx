@@ -4,6 +4,7 @@ import { runSummary, type WorkflowRun } from '../../lib/workflowRuns'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
+import { NewsMark } from '../unseen/News'
 import { SelectBox } from './SelectBox'
 
 interface RunRowProps {
@@ -17,6 +18,8 @@ interface RunRowProps {
   hasActive: boolean
   /** How many of `issues` are ticked. */
   selected: number
+  /** How many of `issues` changed since the user last looked, while they are folded. */
+  changed: number
   onClick: (event: React.MouseEvent) => void
   onFocus: () => void
   onToggleSelected: () => void
@@ -26,7 +29,7 @@ interface RunRowProps {
 }
 
 /** One workflow run in the issue list. Its steps are under it when it is open. */
-export function RunRow({ run, issues, isOpen, height, isFocused, hasActive, selected, onClick, onFocus, onToggleSelected, onOpen, onContextMenu }: RunRowProps) {
+export function RunRow({ run, issues, isOpen, height, isFocused, hasActive, selected, changed, onClick, onFocus, onToggleSelected, onOpen, onContextMenu }: RunRowProps) {
   const isTicked = selected === issues.length
   return (
     <div className="relative border-b border-(--color-border)/40" onContextMenu={onContextMenu}>
@@ -55,6 +58,13 @@ export function RunRow({ run, issues, isOpen, height, isFocused, hasActive, sele
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className="min-w-0 flex-1 truncate text-xs text-(--color-fg)">{run.title}</span>
+              {changed > 0 && (
+                <NewsMark
+                  parts={[`${changed.toLocaleString()} changed`]}
+                  sentence={`${changed.toLocaleString()} ${changed === 1 ? 'issue' : 'issues'} of this run changed since you last looked.`}
+                  className="flex-shrink-0"
+                />
+              )}
               <span className="shrink-0 rounded-sm border border-(--color-border) px-1.5 text-2xs leading-4 text-(--color-fg-muted)">
                 Workflow, {issues.length.toLocaleString()} {issues.length === 1 ? 'issue' : 'issues'}
               </span>

@@ -60,6 +60,15 @@ describe('a workflow run in the issue list', () => {
     expect(steps()).toHaveLength(2)
   })
 
+  it('says how many of its steps changed, and is open in the list of changed issues', async () => {
+    const issue = { id: STEPS[0], is_new: false, status_before: null, text: false, comments: 1 }
+    await renderApp({ hash: { filters: {} }, handlers: { get_unseen_issues: () => ({ issues: [issue], visit: null }) } })
+    expect(runRow().textContent).toContain('1 changed')
+    await click(find('button', 'Show'))
+    expect(steps()).toEqual([STEPS[0]])
+    expect(runRow().textContent).not.toContain('1 changed')
+  })
+
   it('is in every group that has one of its steps, with only those', async () => {
     const tasks = HARBOR.tasks.map(task => task.id === STEPS[0] ? { ...task, status: 'closed' } : task)
     await renderApp({ hash: { filters: {}, groupBy: 'field:status' }, tasks })

@@ -4,6 +4,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { listen } from '@tauri-apps/api/event'
 import { listChangeSummaries } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
+import { useMarkAllSeen, useUnseenPlans } from '../../hooks/useUnseen'
 import { fuzzyMatch } from '../../lib/fuzzyMatch'
 import type { ChangeInfo, ChangeSummary } from '../../bindings'
 import { isSshProject, isWslProject } from '../../lib/projectPath'
@@ -131,6 +132,8 @@ function RefreshState({ project, refetch }: { project: string; refetch: () => vo
 export function ChangesBrowser() {
   const project = useActiveProject()
   const queryClient = useQueryClient()
+  const unseen = useUnseenPlans()
+  const markAllSeen = useMarkAllSeen()
   const [tab, setTab] = useState<ChangesTab>('active')
   const [searchQuery, setSearchQuery] = useState('')
   const deferredSearch = useDeferredValue(searchQuery)
@@ -201,6 +204,8 @@ export function ChangesBrowser() {
     }
     return counts
   }, [activeAll, archivedAll.length])
+
+  const changedCount = useMemo(() => allSummaries.filter(({ info }) => unseen.has(info.slug)).length, [allSummaries, unseen])
 
   // Filter BEFORE virtualizing
   const filteredActive = useMemo(
@@ -298,6 +303,12 @@ export function ChangesBrowser() {
             {activeAll.length} active {activeAll.length === 1 ? 'change' : 'changes'}
             {archivedAll.length > 0 && ` · ${archivedAll.length} archived`}
           </p>
+          {changedCount > 0 && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-(--color-fg-muted)">
+              <span role="status">{changedCount} changed since you last looked</span>
+              <Button variant="link" size="xs" className="h-auto p-0" onClick={() => void markAllSeen()}>Mark all as seen</Button>
+            </p>
+          )}
         </div>
         <RefreshState project={project} refetch={() => void refetch()} />
       </div>
@@ -433,6 +444,7 @@ export function ChangesBrowser() {
                     summary={summary}
                     isReadOnly={tab === 'archived'}
                     changesBySlug={changesBySlug}
+                    news={unseen.get(summary.info.slug)}
                   />
                 </div>
               )

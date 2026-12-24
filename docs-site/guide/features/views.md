@@ -35,6 +35,8 @@ Shows the issues that can be started because no open issue blocks them. A note a
 
 Shows how much of each plan is done, what is worked on now, what is stuck and what can start next. A plan is an OpenSpec change or a group of issues.
 
+**Since your last visit** says how many items others finished, started and added while you were away, and how long ago you were last here. **Show items** lists them. A visit ends when BeadSpec was not used for 30 minutes. The line is missing during your first visit.
+
 **Period:** 1 hour, 6 hours, 24 hours, 7 days or 30 days, always ending now. It sets what counts as finished, added and closed. The chart shows the period and the one before it.
 
 **Pace:** finished items per active hour, and the median time from start to close. An active hour is an hour by the clock in which at least one item was finished. The time from start to close needs items that were set to in progress before they were closed.

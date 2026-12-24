@@ -5,6 +5,8 @@ import { useActiveProject } from '../../hooks/useProject'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useTasks } from '../../hooks/useTasks'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
+import { useUnseenIssues } from '../../hooks/useUnseen'
+import type { IssueNews } from '../../lib/unseen'
 import { statusChange } from '../../lib/actions/issueActions'
 import { activeTabId, areTabsAlone, useWorkspaceStore } from '../../stores/workspace'
 import { useSelectedIds, useSelection } from '../../stores/selection'
@@ -247,6 +249,7 @@ interface TaskRowProps {
   /** Under the row of its workflow run. */
   isStep: boolean
   note?: ReadyNote
+  news?: IssueNews
   isActive: boolean
   isFocused: boolean
   isSelected: boolean
@@ -262,7 +265,7 @@ function menuPoint(event: React.MouseEvent) {
   return event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : { x: left + 24, y: bottom }
 }
 
-const TaskRow = memo(function TaskRow({ task, itemKey, flatIndex, height, isStep, note, isActive, isFocused, isSelected, hasStatusMenu, actions }: TaskRowProps) {
+const TaskRow = memo(function TaskRow({ task, itemKey, flatIndex, height, isStep, note, news, isActive, isFocused, isSelected, hasStatusMenu, actions }: TaskRowProps) {
   const highlight = () => actions.highlight({ key: itemKey, index: flatIndex })
   return (
     <div
@@ -278,6 +281,7 @@ const TaskRow = memo(function TaskRow({ task, itemKey, flatIndex, height, isStep
           provenance={task.worker_provenance
             ? { worker: task.worker_provenance.worker, firstLine: task.worker_provenance.notes_first_line }
             : null}
+          news={news}
           isActive={isActive}
           isFocused={isFocused}
           isSelected={isSelected}
@@ -303,7 +307,7 @@ interface TaskListProps {
   tasks: Task[]
   /** Workflow runs to show as one row each. */
   runs: RunMap
-  /** Runs are open while the user searches, so that every match can be seen. */
+  /** Runs are open while the user searches or lists only changed issues, so that every match can be seen. */
   isSearching: boolean
   /** Why each issue is ready, by id; only in the Ready view. */
   readyNotes?: ReadonlyMap<string, ReadyNote>
@@ -318,6 +322,7 @@ export function TaskList({ tasks, runs, isSearching, readyNotes }: TaskListProps
   const project = useActiveProject()
   const selectedIds = useSelectedIds()
   const { allTasks } = useTasks()
+  const { byId: unseen } = useUnseenIssues()
   const { apply } = useIssueChanges()
   const density = useDensity()
 
@@ -687,6 +692,7 @@ export function TaskList({ tasks, runs, isSearching, readyNotes }: TaskListProps
                     isFocused={focusedFlatIdx === item.flatIndex}
                     hasActive={activeTaskId === item.run.id || (!item.isOpen && item.tasks.some(({ id }) => id === activeTaskId))}
                     selected={item.tasks.reduce((count, { id }) => count + Number(selectedIds.has(id)), 0)}
+                    changed={item.isOpen ? 0 : item.tasks.reduce((count, { id }) => count + Number(unseen.has(id)), 0)}
                     onClick={event => rowActions.click(item.flatIndex, event)}
                     onFocus={() => rowActions.highlight({ key: rowKey(item), index: item.flatIndex })}
                     onToggleSelected={() => rowActions.toggleSelected(item.tasks, rowKey(item))}
@@ -704,6 +710,7 @@ export function TaskList({ tasks, runs, isSearching, readyNotes }: TaskListProps
                     height={DENSITY_ROW_HEIGHT[density] - ROW_BORDER}
                     isStep={item.isStep}
                     note={readyNotes?.get(item.task.id)}
+                    news={unseen.get(item.task.id)}
                     isActive={activeTaskId === item.task.id}
                     isFocused={focusedFlatIdx === item.flatIndex}
                     isSelected={selectedIds.has(item.task.id)}

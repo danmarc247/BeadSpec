@@ -5,6 +5,8 @@ import { useActiveProject, useHasBeads } from '../../hooks/useProject'
 import { formatRelative } from '../../lib/format/date'
 import { STATUS_PALETTE } from '../../lib/palettes'
 import { Tooltip } from '../ui/Tooltip'
+import { planNewsParts, planNewsSentence, type PlanNews } from '../../lib/unseen'
+import { NewsMark } from '../unseen/News'
 import { ImportDialog } from '../openspec/ImportDialog'
 import type { ChangeDepLink, ChangeInfo, ChangeSummary } from '../../bindings'
 import { Button } from '../ui/Button'
@@ -39,6 +41,8 @@ interface ChangeCardProps {
   summary: ChangeSummary
   isReadOnly?: boolean
   changesBySlug: Map<string, ChangeInfo>
+  /** What changed since the user last looked at it. */
+  news?: PlanNews
 }
 
 function changeStatusClass(status: ChangeStatus) {
@@ -111,7 +115,7 @@ function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
   )
 }
 
-export function ChangeCard({ summary, isReadOnly = false, changesBySlug }: ChangeCardProps) {
+export function ChangeCard({ summary, isReadOnly = false, changesBySlug, news }: ChangeCardProps) {
   const setState = useSetAppState()
   const { openTask, openEpic, openDoc } = useOpenTask()
   const project = useActiveProject()
@@ -189,7 +193,8 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug }: Chang
             </span>
           )}
         </div>
-        <span className="text-2xs text-(--color-fg-subtle) flex-shrink-0">
+        <span className="flex flex-shrink-0 items-center gap-3 text-2xs text-(--color-fg-subtle)">
+          {news && <NewsMark parts={planNewsParts(news)} sentence={planNewsSentence(news)} />}
           {relativeTime(change.last_modified)}
         </span>
       </div>

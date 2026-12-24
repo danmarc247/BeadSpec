@@ -3,6 +3,7 @@ import { listen } from '@tauri-apps/api/event'
 import { openLastProject, restoreLastProject } from '../hooks/useProject'
 import { useToast } from './ui/useToast'
 import { useFollowMcp } from '../hooks/useFollowMcp'
+import { useVisits } from '../hooks/useUnseen'
 import { useZoom } from '../hooks/useZoom'
 import { offerSetup } from '../stores/onboarding'
 import { loadPartsWhenIdle } from './onDemand'
@@ -10,6 +11,7 @@ import { loadPartsWhenIdle } from './onDemand'
 export function AppInit() {
   useZoom()
   useFollowMcp()
+  useVisits()
   const { toast } = useToast()
 
   useEffect(() => {

@@ -34,6 +34,7 @@ export interface AppHashState {
   workspaceScope?: 'off'  // omit from hash when 'on' (default); include as 'off' when disabled
   systemItems?: 'on'      // omit from hash when hidden (default)
   workflowSteps?: 'separate'  // omit from hash when each workflow run is one row (default)
+  changedOnly?: 'on'      // list only issues that changed since the user last looked
 }
 
 export const DEFAULT_FILTERS: Record<string, string[] | string> = { status: ['open', 'in_progress'] }
@@ -55,6 +56,7 @@ export const NEW_PROJECT_STATE = {
   workspaceScope: undefined,
   systemItems: undefined,
   workflowSteps: undefined,
+  changedOnly: undefined,
 } satisfies Record<keyof AppHashState, unknown>
 
 export function isDefaultStatusFilter(filters: ActiveFilters): boolean {

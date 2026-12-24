@@ -6,6 +6,7 @@ import { useFeatureFlag, useSettings } from '../../contexts/SettingsContext'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
 import { projectRef, useIssueChanges } from '../../hooks/useIssueChanges'
 import { useOpenTask } from '../../hooks/useOpenTask'
+import { useMarkAllSeen } from '../../hooks/useUnseen'
 import { useActiveProject, useHasBeads, useProjectStore } from '../../hooks/useProject'
 import { claimTask, commands, unwrap } from '../../ipc'
 import type { ActionContext, ActionServices } from '../../lib/actions/registry'
@@ -68,6 +69,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
   const { reachable, activeView } = useViews()
   const { openTask } = useOpenTask()
   const { apply, review, undo } = useIssueChanges()
+  const markAllSeen = useMarkAllSeen()
   const project = useActiveProject()
   const hasBeads = useHasBeads()
   const openspec = useFeatureFlag('openspec')
@@ -97,6 +99,7 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       apply: (targets, change) => void apply(project, targets, change),
       review: (targets, change) => review(project, targets, change),
       undo: () => void undo(),
+      markAllSeen: () => { setState({ changedOnly: undefined }); void markAllSeen() },
       claim: async issue => {
         if (!project) return
         try {

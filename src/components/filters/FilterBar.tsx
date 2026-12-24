@@ -18,6 +18,7 @@ import {
 import { useAppState, useSetAppState } from '../../contexts/HashStateContext'
 import { useGroupConfig } from '../../hooks/useGroupConfig'
 import { useActiveProject, useWorkspaceContext } from '../../hooks/useProject'
+import { useMarkAllSeen } from '../../hooks/useUnseen'
 import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
 import type { Task } from '../../bindings'
@@ -316,7 +317,7 @@ export function FilterBar({ view }: FilterBarProps) {
   }
 
   const removeChip = (dim: string, value: string) => toggle(dim, value)
-  const clearAll = () => setState({ filters: {}, groupBy: null })
+  const clearAll = () => setState({ filters: {}, groupBy: null, changedOnly: undefined })
   const groupByConfig = useGroupConfig()
 
   const searchValue = typeof activeFilters.search === 'string' ? activeFilters.search : ''
@@ -461,7 +462,7 @@ export function FilterBar({ view }: FilterBarProps) {
         <GroupByDropdown allTasks={projectTasks} visibleTasks={visible} />
 
         {/* Clear all — shown if any filter or group is active */}
-        {(hasActiveFilters(activeFilters) || groupByConfig !== null) && (
+        {(hasActiveFilters(activeFilters) || groupByConfig !== null || state.changedOnly === 'on') && (
           <Button
             variant="ghost"
             size="xs"
@@ -505,13 +506,31 @@ export function FilterBar({ view }: FilterBarProps) {
 /** Says what is kept out of the list, with the control that brings it back. */
 function ListNotices({ view }: { view: TaskView }) {
   const { state, setState } = useAppState()
-  const { hiddenByScope, systemCount, inRuns } = view
+  const { hiddenByScope, systemCount, inRuns, changedCount } = view
   const showSystem = state.systemItems === 'on'
   const foldSteps = state.workflowSteps !== 'separate'
-  if (hiddenByScope === 0 && systemCount === 0 && inRuns.issues === 0) return null
+  const changedOnly = state.changedOnly === 'on'
+  const markAllSeen = useMarkAllSeen()
+  if (hiddenByScope === 0 && systemCount === 0 && inRuns.issues === 0 && changedCount === 0 && !changedOnly) return null
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 text-xs text-(--color-fg-subtle)">
+      {(changedCount > 0 || changedOnly) && (
+        <span data-tour="changed-issues" className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span role="status">{changedOnly ? 'Only issues that changed' : `${changedCount} changed since you last looked`}</span>
+          <Button variant="link" size="xs" onClick={() => setState({ changedOnly: changedOnly ? undefined : 'on' })} className="h-auto p-0">
+            {changedOnly ? 'Show all' : 'Show'}
+          </Button>
+          {changedCount > 0 && (
+            <Button
+              variant="link" size="xs" className="h-auto p-0"
+              onClick={() => { setState({ changedOnly: undefined }); void markAllSeen() }}
+            >
+              Mark all as seen
+            </Button>
+          )}
+        </span>
+      )}
       {hiddenByScope > 0 && (
         <span role="status" className="flex items-center gap-1.5">
           {hiddenByScope} {hiddenByScope === 1 ? 'issue' : 'issues'} hidden by Workspace scope

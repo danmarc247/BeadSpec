@@ -16,6 +16,7 @@ import { ProgressDetails } from './ProgressDetails'
 import { ProgressFilters } from './ProgressFilters'
 import { ReportButton } from './ReportButton'
 import { TrackerWidget } from '../trackers/TrackerWidget'
+import { SinceVisitLine } from './SinceVisitLine'
 import { TrendChart } from './TrendChart'
 import { Waterline } from './Waterline'
 import {
@@ -363,6 +364,8 @@ export function ProgressView() {
             }}
           />
         </header>
+
+        {hasBeads && <SinceVisitLine now={now} />}
 
         {/* Refresh-failed banner keeping previous figures */}
         {error && overview && (

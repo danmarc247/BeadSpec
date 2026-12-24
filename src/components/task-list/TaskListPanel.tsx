@@ -1,11 +1,13 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useActiveProject, useProjectStore } from '../../hooks/useProject'
 import { useTaskView } from '../../hooks/useTasks'
+import { useUnseenIssues } from '../../hooks/useUnseen'
 import { hasActiveFilters } from '../../lib/filterParser'
 import { formatCombo, isMac } from '../../lib/shortcuts'
 import { readyNote, type ListState } from '../../lib/taskView'
+import { useChangedOnly } from '../../stores/changedOnly'
 import { openNewIssue } from '../../stores/newIssue'
 import { useSelectedIds, useSelection } from '../../stores/selection'
 import { areTabsAlone, useWorkspaceStore } from '../../stores/workspace'
@@ -24,6 +26,7 @@ type View = ReturnType<typeof useTaskView>
 
 export function TaskListPanel() {
   const view = useTaskView()
+  useKeepChanged(view.changedOnly)
   const showFilters = !['no-project', 'loading', 'error'].includes(view.listState)
 
   useShortcut('focusSearch', () => {
@@ -53,6 +56,17 @@ export function TaskListPanel() {
   )
 }
 
+/** While the list is limited to changed issues, new changes join it and seen ones stay. */
+function useKeepChanged(changedOnly: boolean) {
+  const project = useActiveProject()
+  const { byId, isKnown } = useUnseenIssues()
+  useEffect(() => {
+    const { keep, reset } = useChangedOnly.getState()
+    if (!changedOnly) reset()
+    else if (project && isKnown) keep(project, byId.keys())
+  }, [changedOnly, project, byId, isKnown])
+}
+
 function SelectableTaskList({ view }: { view: View }) {
   const selectedIds = useSelectedIds()
   const { mode, readyIssues, projectTasks, visible, runs, filters } = view
@@ -67,7 +81,7 @@ function SelectableTaskList({ view }: { view: View }) {
   return (
     <>
       <BulkActionToolbar visible={visible} />
-      <TaskList tasks={visible} runs={runs} isSearching={Boolean(filters.search)} readyNotes={readyNotes} />
+      <TaskList tasks={visible} runs={runs} isSearching={Boolean(filters.search) || view.changedOnly} readyNotes={readyNotes} />
       <ClearSelectionOnEscape enabled={selectedIds.size > 0 && !isHidden} onClear={useSelection.getState().clear} />
     </>
   )
@@ -148,6 +162,15 @@ function ListPlaceholder({ state, view }: { state: Exclude<ListState, 'list'>; v
           title={settings.actor.trim() ? `Nothing is assigned to ${settings.actor}` : 'Your name is not set'}
           description="Focus lists the issues assigned to the name in Settings."
           action={<Button variant="secondary" size="sm" onClick={() => openSettingsPage('view', 'Your name')}>Set your name</Button>}
+        />
+      )
+    case 'nothing-changed':
+      return (
+        <EmptyState
+          icon={<Icon name="CircleCheck" size="sm" />}
+          title="Nothing changed"
+          description="No issue of this list changed since you last looked at it."
+          action={<Button variant="secondary" size="sm" onClick={() => setState({ changedOnly: undefined })}>Show all issues</Button>}
         />
       )
     case 'no-match':

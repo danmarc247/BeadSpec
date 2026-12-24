@@ -3,6 +3,8 @@ import type { WorkerProvenance } from '../../lib/worker-findings'
 import { parsePausedNote } from '../../lib/parsePausedNote'
 import { LABEL_CHIP_CLASS, STATUS_PALETTE } from '../../lib/palettes'
 import { isGitContextLabel, useModuleSettingsStore } from '../../stores/moduleSettings'
+import { issueNewsParts, issueNewsSentence, type IssueNews } from '../../lib/unseen'
+import { NewsMark } from '../unseen/News'
 import { Button } from '../ui/Button'
 import { PriorityChip } from '../ui/PriorityChip'
 import { StatusPill } from '../ui/StatusPill'
@@ -25,6 +27,8 @@ export function labelChipClass(_label: string): string {
 interface TaskListItemProps {
   task: Pick<Task, 'id' | 'title' | 'status' | 'priority' | 'labels'> & { notes?: string | null; description?: string | null }
   provenance?: WorkerProvenance | null
+  /** What changed since the user last looked at it. */
+  news?: IssueNews
   isActive?: boolean
   isFocused?: boolean
   isSelected?: boolean
@@ -33,7 +37,7 @@ interface TaskListItemProps {
   onFocus?: () => void
 }
 
-export function TaskListItem({ task, provenance, isActive, isFocused, isSelected, onClick, onDoubleClick, onFocus }: TaskListItemProps) {
+export function TaskListItem({ task, provenance, news, isActive, isFocused, isSelected, onClick, onDoubleClick, onFocus }: TaskListItemProps) {
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
   // The worker that filed the issue has a chip of its own.
   const filteredLabels = task.labels.filter(l =>
@@ -43,6 +47,8 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
   const isPaused = task.labels.includes('openspec:paused')
   const pauseReason = parsePausedNote(task.notes ?? task.description ?? null) ?? undefined
   const palette = STATUS_PALETTE[isPaused ? 'paused' : task.status] ?? STATUS_PALETTE.open
+
+  const newsMark = news && <NewsMark parts={issueNewsParts(news)} sentence={issueNewsSentence(news, task.status)} className="mx-1 max-w-32 flex-shrink-0" />
 
   return (
     <Button
@@ -82,7 +88,8 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
         </div>
         {hasMetadata && (
           <div className="flex items-center gap-1 mt-1">
-            <span className="text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
+            <span className="flex-shrink-0 text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
+            {newsMark}
             {provenance && (
               <span
                 className={`text-2xs px-1.5 py-0 rounded-sm font-mono leading-4 max-w-24 truncate ${labelChipClass(`worker:${provenance.worker}`)}`}
@@ -107,8 +114,9 @@ export function TaskListItem({ task, provenance, isActive, isFocused, isSelected
           </div>
         )}
         {!hasMetadata && (
-          <div className="mt-0.5">
-            <span className="text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
+          <div className="mt-0.5 flex items-center gap-1">
+            <span className="flex-shrink-0 text-2xs font-mono text-(--color-fg-subtle)">{task.id}</span>
+            {newsMark}
           </div>
         )}
       </div>

@@ -92,6 +92,32 @@ describe('the Focus view', () => {
   })
 })
 
+describe('changed issues', () => {
+  const closed = TASKS.find(t => !t.is_system && t.status === 'closed')!
+  const open = TASKS.find(t => !t.is_system && t.status === 'open')!
+  const changed = new Set([closed.id, open.id])
+
+  it('are counted with the other filters, also when they are closed by now', () => {
+    expect(build({ changed, filters: DEFAULT_FILTERS }).changedCount).toBe(2)
+    expect(build({ changed, filters: { status: ['open'] } }).changedCount).toBe(1)
+    expect(build({ changed, filters: { search: closed.id } }).changedCount).toBe(1)
+    expect(build().changedCount).toBe(0)
+  })
+
+  it('can be listed alone, without the usual status filter', () => {
+    const view = build({ changed, only: changed, filters: DEFAULT_FILTERS })
+    expect(new Set(ids(view.visible))).toEqual(changed)
+    expect(view.filters.status).toBeUndefined()
+    // An issue that was opened since then is seen, but does not leave the list.
+    expect(build({ changed: new Set(), only: changed }).visible).toHaveLength(2)
+  })
+
+  it('have a message of their own when there are none', () => {
+    const view = build({ only: new Set() })
+    expect(listState({ hasProject: true, isLoading: false, failed: false, mode: 'all', view, changedOnly: true })).toBe('nothing-changed')
+  })
+})
+
 describe('listState', () => {
   const state = (over: Partial<Parameters<typeof listState>[0]> = {}) =>
     listState({ hasProject: true, isLoading: false, failed: false, mode: 'all', view: build(), ...over })

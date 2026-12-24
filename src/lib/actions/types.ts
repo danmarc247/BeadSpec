@@ -27,6 +27,7 @@ export interface ActionServices {
   review: (issues: readonly IssueInfo[], change: IssueChange) => void
   claim: (issue: IssueInfo) => void
   undo: () => void
+  markAllSeen: () => void
   openIssue: (id: string, options?: { pin?: boolean }) => void
   editDescription: (issue: IssueInfo) => void
   writeComment: (issue: IssueInfo) => void

@@ -5,11 +5,14 @@ import type { ReadyIssue, Task } from '../bindings'
 import { useAppStateValue } from '../contexts/HashStateContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { listState, sharedTaskView } from '../lib/taskView'
+import { useChangedOnly } from '../stores/changedOnly'
 import { isGitContextKey, useGitViews } from '../stores/moduleSettings'
 import { useActiveProject, useHasBeads, useProjectStore, useWorkspaceContext } from './useProject'
+import { useUnseenIssues } from './useUnseen'
 
 const NO_TASKS: Task[] = []
 const NO_READY: ReadyIssue[] = []
+const NONE: ReadonlySet<string> = new Set()
 
 function useTasksQuery() {
   const project = useActiveProject()
@@ -66,6 +69,11 @@ export function useTaskView() {
   const scopeOff = useAppStateValue(state => state.workspaceScope === 'off')
   const showSystem = useAppStateValue(state => state.systemItems === 'on')
   const foldRuns = useAppStateValue(state => state.workflowSteps !== 'separate')
+  const changedOnly = useAppStateValue(state => state.changedOnly === 'on')
+  const { byId: changed, isKnown: changesKnown } = useUnseenIssues()
+  // Filled by the panel of the list, right after the changes are known.
+  const kept = useChangedOnly(state => (state.project === project ? state.ids : null))
+  const only = changedOnly ? kept ?? NONE : null
   const { settings } = useSettings()
   const gitViews = useGitViews()
   const mode = requested === 'ready' || requested === 'focus' ? requested : 'all'
@@ -92,7 +100,9 @@ export function useTaskView() {
     scopeOn: gitViews && !scopeOff,
     showSystem,
     foldRuns,
-  }), [allTasks, readyIssues, isReady, actor, workspace, gitViews, filters, scopeOff, showSystem, foldRuns])
+    changed,
+    only,
+  }), [allTasks, readyIssues, isReady, actor, workspace, gitViews, filters, scopeOff, showSystem, foldRuns, changed, only])
 
   const hasData = all.hasData && (!isReady || ready.hasData)
   const error = all.error ?? (isReady ? ready.error : null)
@@ -100,14 +110,16 @@ export function useTaskView() {
   return {
     ...view,
     mode,
+    changedOnly,
     readyIssues,
     error,
     listState: listState({
       hasProject: project !== null || connecting,
-      isLoading: connecting || all.isLoading || (isReady && ready.isLoading),
+      isLoading: connecting || all.isLoading || (isReady && ready.isLoading) || (changedOnly && !changesKnown && !kept && !all.error),
       failed: error !== null && !hasData,
       mode,
       view,
+      changedOnly,
     }),
     retry: () => {
       void all.refetch()

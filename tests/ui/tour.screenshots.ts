@@ -219,6 +219,36 @@ const VIEWS: Stop[] = [
     },
   },
   {
+    name: 'all-changed',
+    query: { news: 'some' },
+    prepare: async page => {
+      await issueRow(page, ISSUE.title).click()
+      await expect(page.getByRole('note', { name: 'Changes since your last look' })).toBeVisible()
+    },
+  },
+  {
+    name: 'all-changed-narrow',
+    query: { news: 'some' },
+    viewport: { width: 720, height: 720 },
+    prepare: page => expect(page.getByText('7 changed since you last looked')).toBeVisible(),
+  },
+  {
+    name: 'plans-changed',
+    query: { news: 'some' },
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await expect(page.getByText('3 changed since you last looked')).toBeVisible()
+    },
+  },
+  {
+    name: 'progress-since-visit',
+    query: { news: 'some' },
+    prepare: async page => {
+      await openView(page, 'Progress')
+      await page.getByRole('region', { name: 'Since your last visit' }).getByRole('button', { name: 'Show items' }).click()
+    },
+  },
+  {
     name: 'focus',
     prepare: async page => {
       await openView(page, 'Focus')

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { OpenSpecState } from '../../hooks/useHashState'
 import { isRemote, useChangeReview, useChangeValidation, useReviewActions } from '../../hooks/useSpecReview'
+import { useOpenPlanNews } from '../../hooks/useUnseen'
 import { listChanges } from '../../ipc'
+import { planNewsSentence } from '../../lib/unseen'
 import { useGitViews } from '../../stores/moduleSettings'
 import { CodeChanges } from '../code-changes/CodeChanges'
 import { Button } from '../ui/Button'
@@ -15,6 +17,7 @@ import { ChangeOverview } from './ChangeOverview'
 import { Chip, Notice } from './parts'
 import { RequirementReview } from './RequirementReview'
 import { HelpLink } from '../help/HelpLink'
+import { NewsNote } from '../unseen/News'
 
 interface ChangePageProps {
   project: string
@@ -32,6 +35,8 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
   const [archiving, setArchiving] = useState(false)
   const { data: changes } = useQuery({ queryKey: ['openspec-changes', project], queryFn: () => listChanges(project) })
   const slug = changes?.find(c => c.name === change)?.slug ?? change.replace(/^\d{4}-\d\d-\d\d-/, '')
+
+  const news = useOpenPlanNews(project, slug)
 
   const remote = isRemote(project)
   const isArchived = review.source?.is_archived ?? false
@@ -57,6 +62,7 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
             {showsCode && <Tabs.Trigger value="code">Code changes</Tabs.Trigger>}
           </Tabs.List>
         </div>
+        {news && <NewsNote className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">{planNewsSentence(news)}</NewsNote>}
         {remote && (
           <Notice tone="info" className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">
             This project is on another computer. You can read, accept and comment here; your review stays on this computer. Editing, creating and archiving need the project’s own computer.

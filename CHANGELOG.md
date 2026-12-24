@@ -8,6 +8,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Try the sample project:** opens an invented project in the whole window, without any tool installed. It is in the setup, on the page without a project, on the page for a project that cannot be opened, and in the command palette. Nothing in it is saved
 - The issue list shows each **workflow run** as one row with its progress. The row opens to show the steps, and a switch above the list shows every step separately
 - **Import to Beads** shows a preview of the issues, their labels and their order before it creates them. Tasks can be left out, the order can be changed, and changed or removed tasks are listed. The import can be undone
+- **Changes since you last looked:** issues and plans that others changed have a dot, with what changed. The list can be limited to them, and all can be marked as seen. **Progress** says what was finished, started and added since your last visit
 
 ### Changed
 - The divider between the issue list and the open issue can be moved with the arrow keys

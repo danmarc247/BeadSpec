@@ -42,6 +42,10 @@ function subView(view: TopLevelView, id: string, label: string, icon: IconName, 
 const city = (tab: string, label: string, icon: IconName) => subView('gascity', tab, label, icon, { gasCityTab: tab })
 
 const SUB_VIEWS: SimpleAction[] = [
+  {
+    ...subView('all', 'changed', 'Issues that changed since you last looked', 'History', { changedOnly: 'on' }),
+    keywords: 'unseen unread new', applies: ({ hasBeads, views }) => hasBeads && views.some(({ id }) => id === 'all'),
+  },
   subView('health', 'checks', 'Health: checks', 'Stethoscope', { healthTab: 'checks' }),
   subView('health', 'findings', 'Health: worker findings', 'SearchCheck', { healthTab: 'findings' }),
   subView('health', 'formulas', 'Health: formulas', 'FlaskConical', { healthTab: 'formulas' }),
@@ -88,6 +92,12 @@ export const APP_ACTIONS: readonly Action[] = [
     applies: ({ hasBeads }) => hasBeads,
     unavailable: ({ canUndo }) => (canUndo ? null : 'Nothing was changed yet that can be undone.'),
     run: ({ services }) => services.undo(),
+  },
+  {
+    id: 'app.seen', group: 'app', label: 'Mark all changes as seen', icon: 'ListChecks', level: 'A', undo: 'nothing',
+    keywords: 'read unread new dots since last visit',
+    applies: ({ project }) => project !== null,
+    run: ({ services }) => services.markAllSeen(),
   },
   { id: 'app.project', group: 'app', label: 'Open another project', icon: 'FolderOpen', level: 'A', undo: 'nothing', keywords: 'switch folder', run: ({ services }) => services.switchProject() },
   { id: 'app.add-project', group: 'app', label: 'Add a project', icon: 'FolderPlus', level: 'A', undo: 'nothing', keywords: 'folder wsl ssh remote gas city connect', run: ({ services }) => services.addProject() },

@@ -12,6 +12,7 @@ import { createAgentsHandlers } from './agents'
 import { createIssueChangeHandlers } from './issueChanges'
 import { createLocationHandlers } from './locations'
 import { createNeedsYouHandlers } from './needsYou'
+import { createSeenHandlers } from './seen'
 import { createToolsHandlers } from './tools'
 import { buildDemoProgressOverview } from './progress'
 import { fail, type CommandHandlers } from './ipc'
@@ -264,6 +265,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ...createAgentAppHandlers(),
     ...cityHandlers,
     ...createNeedsYouHandlers(options, project, cityHandlers),
+    ...createSeenHandlers(options, project),
     ...createToolsHandlers(options),
     ...createAgentsHandlers(options.agents),
 

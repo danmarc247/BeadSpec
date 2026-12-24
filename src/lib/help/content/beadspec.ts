@@ -51,6 +51,22 @@ At first the list shows the statuses open and in progress. If an issue seems to 
       source: { label: 'Task list', url: guideLink('features/task-list') },
     },
     {
+      id: 'beadspec.changed',
+      kind: 'explain',
+      title: 'The dots: what changed since you last looked',
+      text: {
+        manager: `A dot at an item or a plan means that others changed it since you last opened it. The words next to the dot say what: the status it had, new comments, or changed text. Your own changes in BeadSpec have no dot.
+
+Open the item, and the dot goes away. **Mark all as seen** removes all dots, and can be undone. **Progress** has a line with everything that was finished, started and added since your last visit.`,
+        developer: `A dot at an issue or a change means that its status, its comments or its text changed since you last opened it. Priority, labels and assignee are not marked. Changes made in this app are not marked, those by \`bd\` and by agents are.
+
+Worktrees of a repository share the marks. They are kept in the data folder of BeadSpec and not in the project. **Mark all as seen** removes all of them, and can be undone.`,
+      },
+      keywords: ['dot', 'new', 'unread', 'unseen', 'changed', 'mark all as seen', 'last visit', 'away'],
+      related: ['beadspec.progress', 'beadspec.needs-you'],
+      source: { label: 'Task list', url: guideLink('features/task-list') },
+    },
+    {
       id: 'beadspec.needs-you',
       kind: 'explain',
       title: 'Needs you: what waits for a person',

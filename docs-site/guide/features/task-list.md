@@ -33,6 +33,18 @@ A workflow that was started from a [formula](./health-and-formulas.md#formulas) 
 - A search opens the runs that contain a match.
 - The checkbox of a run selects all of its issues in the list.
 
+## Changes since you last looked
+
+An issue that others changed has a dot, with what changed: the status it had before, new comments, or changed text. A new issue says **New**. Changes of the priority, the labels or the assignee are not marked.
+
+- An issue counts as seen after it was open for a moment. What was new stays above its fields until you leave it.
+- The line below the filters counts the changed issues. **Show** lists only those, closed ones included. A folded workflow run says how many of its issues changed.
+- **Mark all as seen** removes all marks in the project, also those of plans. The message has an **Undo** button.
+
+Your own changes in BeadSpec are not marked. Changes by agents, by `bd` in a terminal and by other people are.
+
+BeadSpec keeps this on your computer, for up to 20,000 issues per project. Worktrees of the same repository share it, and nothing is written to the project. When a project is opened for the first time, everything counts as seen.
+
 ## New issue
 
 Press `N`, or click **+** next to the search. You can set the title, description, type, priority, assignee, labels, a parent issue and an OpenSpec change. Issues with a similar title are shown while you type.
