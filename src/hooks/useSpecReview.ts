@@ -14,8 +14,6 @@ const changeKey = (project: string, change: string) => ['spec-change', project, 
 const reviewKey = (project: string, change: string) => ['spec-review', project, change]
 const planKey = (project: string, change: string) => ['spec-plan', project, change]
 
-export const isRemote = (project: string) => project.startsWith('ssh://')
-
 /** Reload everything that comes from the project's openspec folder. */
 export const invalidateSpecs = (client: QueryClient, project: string) => client.invalidateQueries({
   predicate: ({ queryKey: [family, owner] }) =>

@@ -147,6 +147,17 @@ impl SshWorkspace {
         text_of(output)
     }
 
+    /// Like `run`, for a command that reads `input` from its standard input.
+    pub(crate) async fn run_with_input(
+        &self,
+        args: &[&str],
+        input: &str,
+    ) -> Result<ManagedOutput, String> {
+        let (timeout, limit) = (Duration::from_secs(25), 1024 * 1024);
+        self.run_limited(args, timeout, limit, Some(input.as_bytes()))
+            .await
+    }
+
     async fn run_limited(
         &self,
         args: &[&str],
@@ -164,6 +175,15 @@ impl SshWorkspace {
         let ssh_args = self.limited_command_args(args, timeout)?;
         let ssh_args: Vec<&str> = ssh_args.iter().map(String::as_str).collect();
         let cwd = std::env::temp_dir();
+        #[cfg(all(test, unix))]
+        if let Some(path) = test_host::search_path(self) {
+            // The last argument is the command line for the shell of the host.
+            let args = ["-c", ssh_args[ssh_args.len() - 1]];
+            let env = [("PATH", path.as_str())];
+            return spawn_managed_full("sh", &args, &cwd, timeout, &env, limit, input)
+                .await
+                .map_err(|error| error.to_string());
+        }
         let output = spawn_managed_full("ssh", &ssh_args, &cwd, timeout, &[], limit, input)
             .await
             .map_err(|error| format!("SSH to {} failed: {error}", self.destination))?;
@@ -311,6 +331,37 @@ pub(crate) fn remote_command(path: &str, args: &[&str]) -> Result<String, String
         quote(path),
         quote(WITH_USER_FOLDERS)
     ))
+}
+
+/// A host for tests. Its commands run on this computer, so that scripts for hosts run for real.
+#[cfg(all(test, unix))]
+pub(crate) mod test_host {
+    use super::SshWorkspace;
+    use std::path::{Path, PathBuf};
+    use std::sync::Mutex;
+
+    const NAME: &str = "this-computer";
+    /// The port tells the hosts of different tests apart.
+    static HOSTS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+    /// The address of `folder` on a new host, where the programs in `bin` are found first.
+    pub(crate) fn address(bin: &Path, folder: &Path) -> String {
+        let mut hosts = HOSTS.lock().unwrap();
+        hosts.push(bin.to_owned());
+        format!("ssh://{NAME}:{}{}", hosts.len(), folder.display())
+    }
+
+    pub(super) fn search_path(host: &SshWorkspace) -> Option<String> {
+        if host.destination != NAME {
+            return None;
+        }
+        let bin = HOSTS.lock().unwrap()[usize::from(host.port?) - 1].clone();
+        Some(format!(
+            "{}:{}",
+            bin.display(),
+            std::env::var("PATH").unwrap_or_default()
+        ))
+    }
 }
 
 #[cfg(test)]

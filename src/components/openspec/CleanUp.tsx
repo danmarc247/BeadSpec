@@ -5,7 +5,6 @@ import type { OpenSpecState } from '../../hooks/useHashState'
 import { useIssueChanges } from '../../hooks/useIssueChanges'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useHasBeads } from '../../hooks/useProject'
-import { isRemote } from '../../hooks/useSpecReview'
 import { useTasks } from '../../hooks/useTasks'
 import { commands, listChangeSummaries, unwrap } from '../../ipc'
 import { statusChange } from '../../lib/actions/issueActions'
@@ -88,7 +87,6 @@ function toggled(set: ReadonlySet<string>, ids: readonly string[], on: boolean):
 // ── Finished changes ─────────────────────────────────────────────────────────
 
 function Finished({ project, changes, onNavigate }: { project: string; changes: readonly FinishedChange[]; onNavigate: CleanUpProps['onNavigate'] }) {
-  const canArchive = !isRemote(project)
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
   const [archiving, setArchiving] = useState<readonly FinishedChange[] | null>(null)
   const names = changes.map(change => change.info.name)
@@ -117,22 +115,19 @@ function Finished({ project, changes, onNavigate }: { project: string; changes: 
         <>
           <p className="mb-3 max-w-[70ch] leading-6 text-(--color-fg-muted)">
             All tasks are ticked and no issue is open. Archiving moves the requirements of a change into the main specs and its folder into the archive.
-            {!canArchive && ' In SSH projects this has to be done on the host, with “openspec archive”.'}
           </p>
           {checks.error && <Notice tone="warning" role="alert" className="mb-3">Could not run the checks. {errorMessage(checks.error)}</Notice>}
-          {canArchive && (
-            <div className="mb-2 flex min-h-8 flex-wrap items-center gap-3 px-3">
-              <SelectAll what="changes" ids={possible.map(({ info }) => info.name)} ticked={ticked} onChange={setTicked} />
-              <Button size="sm" variant="primary" disabled={chosen.length === 0} onClick={() => setArchiving(chosen)}>
-                {chosen.length === 0 ? 'Archive…' : `Archive ${chosen.length} ${chosen.length === 1 ? 'change' : 'changes'}…`}
-              </Button>
-            </div>
-          )}
+          <div className="mb-2 flex min-h-8 flex-wrap items-center gap-3 px-3">
+            <SelectAll what="changes" ids={possible.map(({ info }) => info.name)} ticked={ticked} onChange={setTicked} />
+            <Button size="sm" variant="primary" disabled={chosen.length === 0} onClick={() => setArchiving(chosen)}>
+              {chosen.length === 0 ? 'Archive…' : `Archive ${chosen.length} ${chosen.length === 1 ? 'change' : 'changes'}…`}
+            </Button>
+          </div>
           <Rows>
             {changes.map(change => (
               <FinishedRow
                 key={change.info.name} project={project} change={change} item={items.get(change.info.name)}
-                checked={checks.data !== undefined} ticked={ticked.has(change.info.name)} canArchive={canArchive}
+                checked={checks.data !== undefined} ticked={ticked.has(change.info.name)}
                 onTick={on => setTicked(toggled(ticked, [change.info.name], on))} onNavigate={onNavigate}
               />
             ))}
@@ -151,24 +146,21 @@ interface FinishedRowProps {
   item: ValidationItem | undefined
   checked: boolean
   ticked: boolean
-  canArchive: boolean
   onTick: (on: boolean) => void
   onNavigate: CleanUpProps['onNavigate']
 }
 
-function FinishedRow({ project, change: { info, tasks, issues, openEpic }, item, checked, ticked, canArchive, onTick, onNavigate }: FinishedRowProps) {
+function FinishedRow({ project, change: { info, tasks, issues, openEpic }, item, checked, ticked, onTick, onNavigate }: FinishedRowProps) {
   const { apply } = useIssueChanges()
   const found = item ? explainItem(item) : []
   const isInvalid = item?.valid === false
   const changed = info.last_modified ? formatRelative(Number(info.last_modified) * 1000) : ''
   return (
     <li className="flex items-start gap-3 px-3 py-2">
-      {canArchive && (
-        <input
-          type="checkbox" aria-label={`Select ${info.name}`} checked={ticked && !isInvalid} disabled={isInvalid}
-          onChange={event => onTick(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-(--color-accent)"
-        />
-      )}
+      <input
+        type="checkbox" aria-label={`Select ${info.name}`} checked={ticked && !isInvalid} disabled={isInvalid}
+        onChange={event => onTick(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-(--color-accent)"
+      />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-x-3">
           <ChangeLink name={info.name} onNavigate={onNavigate} />

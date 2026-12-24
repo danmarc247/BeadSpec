@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { OpenSpecState } from '../../hooks/useHashState'
-import { isRemote, useChangeReview, useChangeValidation, useReviewActions } from '../../hooks/useSpecReview'
+import { useChangeReview, useChangeValidation, useReviewActions } from '../../hooks/useSpecReview'
 import { useOpenPlanNews } from '../../hooks/useUnseen'
 import { listChanges } from '../../ipc'
 import { planNewsSentence } from '../../lib/unseen'
 import { openChangePrompt } from '../../stores/changePrompt'
+import { isSshProject } from '../../lib/projectPath'
 import { useGitViews } from '../../stores/moduleSettings'
 import { CodeChanges } from '../code-changes/CodeChanges'
 import { Button } from '../ui/Button'
@@ -39,9 +40,8 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
 
   const news = useOpenPlanNews(project, slug)
 
-  const remote = isRemote(project)
   const isArchived = review.source?.is_archived ?? false
-  const canWrite = !remote && !isArchived
+  const canWrite = !isArchived
   const showsCode = useGitViews()
   const chosen = section === 'code' && !showsCode ? undefined : section
   const current = chosen ?? (review.items.length > 0 ? 'requirements' : 'overview')
@@ -69,9 +69,9 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
           </Tabs.List>
         </div>
         {news && <NewsNote className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">{planNewsSentence(news)}</NewsNote>}
-        {remote && (
+        {isSshProject(project) && (
           <Notice tone="info" className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">
-            This project is on another computer. You can read, accept and comment here; your review stays on this computer. Editing, creating and archiving need the project’s own computer.
+            This project is on another computer. Edits are saved there, and OpenSpec runs there. Your review stays on this computer.
           </Notice>
         )}
         {review.damagedCopy && (

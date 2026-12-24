@@ -120,11 +120,10 @@ describe('CleanUp', () => {
     expect(onNavigate).toHaveBeenCalledWith({ change: 'a', section: 'overview' })
   })
 
-  it('only lists finished changes of an SSH project', async () => {
-    const { host } = await open({ project: 'ssh://dev@example/srv/harbor', changes: [finished('a')] })
-    expect(host.textContent).toContain('openspec archive')
-    expect(box('Select a')).toBeUndefined()
-    expect(findButton(/^Archive/)).toBeUndefined()
+  it('offers the archive for finished changes of an SSH project', async () => {
+    await open({ project: 'ssh://dev@example/srv/harbor', changes: [finished('a')] })
+    await click(box('Select a'))
+    expect(button('Archive 1 change…').hasAttribute('disabled')).toBe(false)
   })
 
   it('lists forgotten issues with the reason, and closes none without a question', async () => {

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use super::{blocking, check_change_name, hex_hash, write_atomically};
+use crate::commands::spec_review::remote::RemoteFolder;
 use crate::ssh::SshWorkspace;
 
 /// A Markdown file below `openspec/`.
@@ -342,19 +343,20 @@ fn remote_files(fields: &mut std::str::Split<'_, char>) -> Result<Vec<SpecFile>,
     Ok(files)
 }
 
-async fn read_remote_change(remote: &SshWorkspace, change: &str) -> Result<ChangeSource, String> {
+pub(super) async fn read_remote_change(
+    remote: &RemoteFolder,
+    change: &str,
+) -> Result<ChangeSource, String> {
     check_change_name(change)?;
-    let output = remote
-        .text(&["sh", "-c", SSH_CHANGE, "beadspec", change])
-        .await?;
+    let output = remote.script(SSH_CHANGE, &[change]).await?;
     let mut fields = output.split('\0');
     let dir = fields.next().unwrap_or_default();
     let files = remote_files(&mut fields)?;
     Ok(arrange_change(change, dir, dir.starts_with(ARCHIVE), files))
 }
 
-async fn read_remote_specs(remote: &SshWorkspace) -> Result<Vec<SpecEntry>, String> {
-    let output = remote.text(&["sh", "-c", SSH_SPECS, "beadspec"]).await?;
+pub(super) async fn read_remote_specs(remote: &RemoteFolder) -> Result<Vec<SpecEntry>, String> {
+    let output = remote.script(SSH_SPECS, &[]).await?;
     let mut fields = output.split('\0');
     let main = remote_files(&mut fields)?;
     let deltas = fields
@@ -406,6 +408,15 @@ fn replace_lines(original: &str, start: usize, end: usize, text: &str) -> Result
     ))
 }
 
+const ARCHIVED: &str = "This change is archived, so its requirements cannot be edited";
+
+fn edited(original: &str, edit: &RequirementEdit) -> Result<String, String> {
+    if edit.text.trim().is_empty() {
+        return Err("A requirement cannot be empty".into());
+    }
+    replace_lines(original, edit.start as usize, edit.end as usize, &edit.text)
+}
+
 fn save_edit(project: &Path, change: &str, edit: &RequirementEdit) -> Result<SaveOutcome, String> {
     // Two windows may save at once. The check and the write belong together.
     static GATE: Mutex<()> = Mutex::new(());
@@ -413,13 +424,10 @@ fn save_edit(project: &Path, change: &str, edit: &RequirementEdit) -> Result<Sav
 
     let (dir, is_archived) = change_folder(project, change)?;
     if is_archived {
-        return Err("This change is archived, so its requirements cannot be edited".into());
+        return Err(ARCHIVED.into());
     }
     if !markdown_files(project, &format!("{dir}/specs"))?.contains(&edit.path) {
         return Err(format!("{} is not a spec of this change", edit.path));
-    }
-    if edit.text.trim().is_empty() {
-        return Err("A requirement cannot be empty".into());
     }
     // Write through a link instead of replacing it, while staying inside openspec/.
     let openspec = openspec_root(project)
@@ -444,17 +452,79 @@ fn save_edit(project: &Path, change: &str, edit: &RequirementEdit) -> Result<Sav
             edit.path
         )
     })?;
-    let updated = replace_lines(
-        &original,
-        edit.start as usize,
-        edit.end as usize,
-        &edit.text,
-    )?;
+    let updated = edited(&original, edit)?;
     write_atomically(&target, updated.as_bytes())
         .map_err(|error| format!("Cannot save {}: {error}", edit.path))?;
     Ok(SaveOutcome::Saved {
         file: SpecFile::new(edit.path.clone(), updated.into_bytes()),
     })
+}
+
+/// Replaces the file `$1` when its text is still the first `$2` bytes of the input. The rest of
+/// the input is the new text. Ends with 9 when the file has another text.
+const SSH_REPLACE: &str = r#"
+umask 077
+folder=$(mktemp -d "${TMPDIR:-/tmp}/beadspec-edit.XXXXXX") || exit 1
+new="$1.$$.tmp"
+trap 'rm -rf -- "$folder" "$new"' EXIT
+cat > "$folder/input" || exit 1
+head -c "$2" "$folder/input" > "$folder/old" || exit 1
+[ ! -L "$1" ] && [ -f "$1" ] && cmp -s "$folder/old" "$1" || exit 9
+cp -p "$1" "$new" && tail -c "+$(($2 + 1))" "$folder/input" > "$new" && mv -f "$new" "$1"
+"#;
+
+/// Returns false, and writes nothing, when the file does not have the text `old` any more.
+pub(super) async fn replace_there(
+    ssh: &SshWorkspace,
+    path: &str,
+    old: &str,
+    new: &str,
+) -> Result<bool, String> {
+    let length = old.len().to_string();
+    let args = ["sh", "-c", SSH_REPLACE, "beadspec", path, &length];
+    let output = ssh.run_with_input(&args, &format!("{old}{new}")).await?;
+    match output.exit_code {
+        Some(0) => Ok(true),
+        Some(9) => Ok(false),
+        _ => Err(format!(
+            "Cannot save {path}: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        )),
+    }
+}
+
+async fn save_remote_edit(
+    remote: &SshWorkspace,
+    change: &str,
+    edit: &RequirementEdit,
+) -> Result<SaveOutcome, String> {
+    // Only files that the change lists can be written, so the path never comes from the window.
+    let read = || async {
+        let source = read_remote_change(&RemoteFolder::Ssh(remote.clone()), change).await?;
+        if source.is_archived {
+            return Err(ARCHIVED.to_owned());
+        }
+        source
+            .capabilities
+            .into_iter()
+            .map(|capability| capability.delta)
+            .find(|file| file.path == edit.path)
+            .ok_or_else(|| format!("{} is not a spec of this change", edit.path))
+    };
+    let file = read().await?;
+    if file.hash != edit.expected_hash {
+        return Ok(SaveOutcome::Conflict { file });
+    }
+    let updated = edited(&file.text, edit)?;
+    if replace_there(remote, &edit.path, &file.text, &updated).await? {
+        Ok(SaveOutcome::Saved {
+            file: SpecFile::new(edit.path.clone(), updated.into_bytes()),
+        })
+    } else {
+        Ok(SaveOutcome::Conflict {
+            file: read().await?,
+        })
+    }
 }
 
 // ── Commands ──────────────────────────────────────────────────────────────────
@@ -466,7 +536,7 @@ pub async fn read_change_source(
     change: String,
 ) -> Result<ChangeSource, String> {
     if let Some(remote) = SshWorkspace::parse(&project_path)? {
-        return read_remote_change(&remote, &change).await;
+        return read_remote_change(&RemoteFolder::Ssh(remote), &change).await;
     }
     blocking(move || read_change(Path::new(&project_path), &change)).await
 }
@@ -475,7 +545,7 @@ pub async fn read_change_source(
 #[tauri::command]
 pub async fn read_main_specs(project_path: String) -> Result<Vec<SpecEntry>, String> {
     if let Some(remote) = SshWorkspace::parse(&project_path)? {
-        return read_remote_specs(&remote).await;
+        return read_remote_specs(&RemoteFolder::Ssh(remote)).await;
     }
     blocking(move || read_specs(Path::new(&project_path))).await
 }
@@ -487,8 +557,8 @@ pub async fn save_requirement(
     change: String,
     edit: RequirementEdit,
 ) -> Result<SaveOutcome, String> {
-    if SshWorkspace::parse(&project_path)?.is_some() {
-        return Err("Requirements of an SSH project cannot be edited here".into());
+    if let Some(remote) = SshWorkspace::parse(&project_path)? {
+        return save_remote_edit(&remote, &change, &edit).await;
     }
     blocking(move || save_edit(Path::new(&project_path), &change, &edit)).await
 }
@@ -591,6 +661,49 @@ mod tests {
         assert!(read_specs(tempfile::tempdir().unwrap().path())
             .unwrap()
             .is_empty());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_requirement_on_an_ssh_host_is_replaced_unless_the_file_changed() {
+        use super::super::remote::test_host;
+        let text = "## ADDED\n\nold é\n\nlast";
+        let dir = project(&[(DELTA, text), ("openspec/changes/add-login/tasks.md", "x")]);
+        let bin = tempfile::tempdir().unwrap();
+        let address = test_host::address(bin.path(), dir.path());
+        let edit = |path: &str, hash: String| RequirementEdit {
+            path: path.into(),
+            expected_hash: hash,
+            start: 2,
+            end: 3,
+            text: "new $(id) ü".into(),
+        };
+        let save = |edit| save_requirement(address.clone(), "add-login".into(), edit);
+        let on_disk = || std::fs::read_to_string(dir.path().join(DELTA)).unwrap();
+
+        let stale = save(edit(DELTA, hex_hash(b"other"))).await.unwrap();
+        assert!(matches!(stale, SaveOutcome::Conflict { file } if file.text == text));
+        assert_eq!(on_disk(), text);
+        let hash = hex_hash(text.as_bytes());
+        let saved = save(edit(DELTA, hash.clone())).await.unwrap();
+        let expected = "## ADDED\n\nnew $(id) ü\n\nlast";
+        assert!(matches!(saved, SaveOutcome::Saved { file } if file.text == expected));
+        assert_eq!(on_disk(), expected);
+        let folder = dir.path().join(DELTA);
+        assert_eq!(
+            std::fs::read_dir(folder.parent().unwrap()).unwrap().count(),
+            1
+        );
+        assert!(
+            save(edit("openspec/changes/add-login/tasks.md", hash.clone()))
+                .await
+                .is_err()
+        );
+
+        // Between the check here and the write there, someone else saved the file.
+        let ssh = SshWorkspace::parse(&address).unwrap().unwrap();
+        assert!(!replace_there(&ssh, DELTA, text, "mine").await.unwrap());
+        assert_eq!(on_disk(), expected);
     }
 
     /// The scripts run on the remote host, so run them with a real shell here.

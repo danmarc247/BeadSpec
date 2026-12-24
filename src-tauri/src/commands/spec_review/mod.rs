@@ -4,6 +4,7 @@
 //! The frontend parses the Markdown. This side hands out files with a content hash and
 //! only writes when the hash still matches.
 pub mod files;
+pub(crate) mod remote;
 pub mod store;
 pub mod workflow;
 mod yaml;

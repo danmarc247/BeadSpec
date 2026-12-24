@@ -167,9 +167,9 @@ export function WorkspaceTools({ project, onClose }: { project: string; onClose:
               <optgroup label="Read-only reports">
                 {REPORTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </optgroup>
-              {!isSshProject(project) && !isWslProject(project) && <option value="manage">Manage OpenSpec</option>}
+              <option value="manage">Manage OpenSpec</option>
               {!isSshProject(project) && !isWslProject(project) && <option value="external">External stores and worksets</option>}
-              {!isSshProject(project) && !isWslProject(project) && <option value="custom">Customize OpenSpec</option>}
+              <option value="custom">Customize OpenSpec</option>
               <option value="commands">All commands</option>
               <option value="guide">Terminal commands and agent prompts</option>
               <option value="feedback">Draft OpenSpec feedback</option>

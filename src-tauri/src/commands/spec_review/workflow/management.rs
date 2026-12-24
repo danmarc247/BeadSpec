@@ -1,12 +1,11 @@
-//! Local OpenSpec writes. The renderer selects an operation, never a program,
+//! OpenSpec writes, on the computer of the project. The renderer selects an operation, never a program,
 //! source URL or command line. Users select local folders for external stores.
 pub(super) mod stores;
+use super::program::{read_there, ProjectFiles};
 use super::{cli_problem, OpenSpec};
-use crate::bd::runner::spawn_managed_with_limit;
 use crate::commands::spec_review::{files::openspec_root, hex_hash};
 use serde_json::{json, Value};
 use std::path::Path;
-use std::time::Duration;
 
 fn named(value: &str) -> bool {
     value.len() <= 64
@@ -112,6 +111,21 @@ fn check_project(dir: &Path, operation: &str, name: &str) -> Result<(), String> 
     Ok(())
 }
 
+/// The same as `check_project`, for the folder on an SSH host.
+const CHECK: &str = r#"
+fail() { printf '%s\n' "$1" >&2; exit 1; }
+[ "$1" != init ] || [ -e openspec ] || [ -L openspec ] || exit 0
+[ -d openspec ] && [ ! -L openspec ] || fail "Select a project with its own openspec folder."
+[ ! -L openspec/config.yaml ] && [ ! -L openspec/schemas ] ||
+    fail "Manage linked configuration or schemas in the terminal."
+case $1 in
+    schema|fork) [ ! -e "openspec/schemas/$2" ] && [ ! -L "openspec/schemas/$2" ] ||
+        fail "That schema already exists. Choose another name." ;;
+    export) [ ! -e "$2" ] && [ ! -L "$2" ] ||
+        fail "That workspace already exists. Choose another name." ;;
+esac
+"#;
+
 fn read_preset(dir: &Path, name: &str) -> Result<String, String> {
     let path = dir
         .join("openspec-presets/presets")
@@ -171,9 +185,6 @@ fn member_arguments(stores: &Value, members: &[&str]) -> Result<Vec<String>, Str
 }
 
 pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<String, String> {
-    let OpenSpec::Local { dir, .. } = cli else {
-        return Err("Use a local project for OpenSpec management.".into());
-    };
     let (operation, name, confirmation) = if let Some(operation) = action.strip_prefix("preview-") {
         (operation, value, None)
     } else {
@@ -183,6 +194,9 @@ pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<
         (action, name, Some(token))
     };
     if let Some(action) = operation.strip_prefix("external-") {
+        let OpenSpec::Local { dir, .. } = cli else {
+            return Err("This needs a project on this computer.".into());
+        };
         check_project(dir, operation, "")?;
         let (args, detail) = stores::prepare(cli, dir, action, name).await?;
         return finish(
@@ -203,7 +217,14 @@ pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<
         (name, Vec::new())
     };
     let mut args = arguments(operation, name)?;
-    check_project(dir, operation, name)?;
+    let files = cli.files();
+    match &files {
+        ProjectFiles::Here(dir) => check_project(dir, operation, name)?,
+        ProjectFiles::There(ssh) => {
+            let args = ["sh", "-c", CHECK, "beadspec", operation, name];
+            ssh.text(&args).await?;
+        }
+    }
     let member_paths = if members.is_empty() {
         Vec::new()
     } else {
@@ -225,7 +246,13 @@ pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<
                 .collect();
             cli.json(&plan).await?
         }
-        "preset" => Value::String(read_preset(dir, name)?),
+        "preset" => Value::String(match &files {
+            ProjectFiles::Here(dir) => read_preset(dir, name)?,
+            ProjectFiles::There(ssh) => {
+                let file = format!("openspec-presets/presets/{name}.yaml");
+                read_there(ssh, &[&file], 128 * 1024).await?.1
+            }
+        }),
         "core" => {
             let config = cli.json(&["config", "list", "--json"]).await?;
             json!({"previousProfile": config["profile"], "previousWorkflows": config["workflows"]})
@@ -251,11 +278,8 @@ async fn finish(
     allowed: bool,
     confirmation: Option<&str>,
 ) -> Result<String, String> {
-    let OpenSpec::Local { program, dir } = cli else {
-        return Err("Use a local project for OpenSpec management.".into());
-    };
     let command = format!("openspec {}", args.join(" "));
-    let token = hex_hash(json!([dir, program, args, detail]).to_string().as_bytes());
+    let token = hex_hash(json!([cli.place(), args, detail]).to_string().as_bytes());
     let Some(confirmation) = confirmation else {
         return Ok(
             json!({"command":command,"detail":detail,"allowed":allowed,"token":token}).to_string(),
@@ -266,19 +290,7 @@ async fn finish(
             "The preview changed or needs input. Review it again or use the terminal.".into(),
         );
     }
-    let output = spawn_managed_with_limit(
-        &program.to_string_lossy(),
-        &args,
-        dir,
-        Duration::from_secs(120),
-        &super::OPENSPEC_ENVIRONMENT,
-        1024 * 1024,
-    )
-    .await
-    .map_err(|_| "OpenSpec could not finish. Check the project before retrying.")?;
-    if output.truncated {
-        return Err("Output exceeded 1 MiB. Check the project before retrying.".into());
-    }
+    let output = cli.output(&args).await?;
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
     if output.exit_code != Some(0) {
@@ -449,5 +461,27 @@ esac
             .unwrap_err()
             .contains("preview changed"));
         assert!(manage(&cli, "preset", "lint").await.is_err());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn manages_a_project_on_an_ssh_host_there() {
+        use crate::commands::spec_review::remote::test_host;
+        let (tmp, bin) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        crate::test_programs::write_program(
+            &bin.path().join("openspec"),
+            "#!/bin/sh\necho \"$*\"; mkdir -p openspec/schemas/mine\n",
+        );
+        let cli = OpenSpec::at(&test_host::address(bin.path(), tmp.path()), "").unwrap();
+        assert!(manage(&cli, "preview-schema", "mine").await.is_err());
+        for (operation, value) in [("init", "none"), ("schema", "new-one")] {
+            let preview = manage(&cli, &format!("preview-{operation}"), value).await;
+            let preview: Value = serde_json::from_str(&preview.unwrap()).unwrap();
+            let token = preview["token"].as_str().unwrap();
+            let said = manage(&cli, operation, &format!("{value}#{token}")).await;
+            assert!(said.unwrap().contains("init"));
+        }
+        let taken = manage(&cli, "preview-schema", "mine").await.unwrap_err();
+        assert!(taken.contains("already exists"), "{taken}");
     }
 }

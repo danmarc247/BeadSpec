@@ -1,6 +1,9 @@
 //! Confirmed OpenSpec customization. No arbitrary commands or file paths cross IPC.
-use super::{spawn_managed_with_limit, Duration, OpenSpec, Path, PathBuf, Value};
-use crate::commands::spec_review::{files::openspec_root, hex_hash, write_atomically};
+use super::program::{read_there, ProjectFiles};
+use super::{OpenSpec, Path, PathBuf, Value};
+use crate::commands::spec_review::files::{openspec_root, replace_there};
+use crate::commands::spec_review::{hex_hash, write_atomically};
+use crate::ssh::SshWorkspace;
 use serde::Deserialize;
 use serde_json::json;
 use std::fs;
@@ -128,7 +131,8 @@ fn read_local(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| e.to_string())
 }
 
-fn document(root: &Path, input: &Input, op: &str) -> Result<(PathBuf, String), String> {
+/// The files that the input can mean, below `openspec/`. The first one that exists counts.
+fn candidates(input: &Input, op: &str) -> Result<Vec<String>, String> {
     if op == "document" {
         crate::commands::spec_review::check_change_name(&input.source)?;
         if !input.name.ends_with(".md")
@@ -142,47 +146,136 @@ fn document(root: &Path, input: &Input, op: &str) -> Result<(PathBuf, String), S
         {
             return Err("Choose a Markdown document inside an active change.".into());
         }
-        let path = root.join("changes").join(&input.source).join(&input.name);
-        if path.canonicalize().ok().as_ref() != Some(&path) {
-            return Err("Choose an existing document without links.".into());
-        }
-        return read_local(&path).map(|text| (path, text));
+        return Ok(vec![format!("changes/{}/{}", input.source, input.name)]);
     }
     if op == "configuration" {
-        let path = root.join("config.yaml");
-        let path = if path.symlink_metadata().is_ok() {
-            path
-        } else {
-            root.join("config.yml")
-        };
-        return read_local(&path).map(|text| (path, text));
+        return Ok(vec!["config.yaml".into(), "config.yml".into()]);
     }
     if !name(&input.name) || !name(&input.source) {
         return Err("Enter a schema and template name.".into());
     }
-    let path = root
-        .join("schemas")
-        .join(&input.source)
-        .join("templates")
-        .join(format!("{}.md", input.name));
-    if path.canonicalize().ok().as_ref() != Some(&path) {
-        return Err("Choose an existing template in this project without links.".into());
+    Ok(vec![format!(
+        "schemas/{}/templates/{}.md",
+        input.source, input.name
+    )])
+}
+
+fn document(root: &Path, input: &Input, op: &str) -> Result<(PathBuf, String), String> {
+    let paths: Vec<PathBuf> = candidates(input, op)?
+        .iter()
+        .map(|path| {
+            path.split('/')
+                .fold(root.to_owned(), |dir, part| dir.join(part))
+        })
+        .collect();
+    let path = paths
+        .iter()
+        .find(|path| path.symlink_metadata().is_ok())
+        .ok_or("This file does not exist in the project.")?;
+    if path.canonicalize().ok().as_ref() != Some(path) {
+        return Err("Choose an existing file without links.".into());
     }
-    let text = read_local(&path)?;
-    Ok((path, text))
+    read_local(path).map(|text| (path.clone(), text))
+}
+
+/// Where a file is.
+enum Target<'a> {
+    Here(PathBuf),
+    There(&'a SshWorkspace, String),
+}
+
+async fn open<'a>(
+    files: &ProjectFiles<'a>,
+    input: &Input,
+    op: &str,
+) -> Result<(Target<'a>, String), String> {
+    match files {
+        ProjectFiles::Here(dir) => {
+            let (path, text) = document(&own_root(dir)?, input, op)?;
+            Ok((Target::Here(path), text))
+        }
+        ProjectFiles::There(ssh) => {
+            let paths: Vec<String> = candidates(input, op)?
+                .iter()
+                .map(|path| format!("openspec/{path}"))
+                .collect();
+            let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+            let (path, text) = read_there(ssh, &paths, 256 * 1024).await?;
+            Ok((Target::There(ssh, path), text))
+        }
+    }
+}
+
+fn own_root(dir: &Path) -> Result<PathBuf, String> {
+    openspec_root(dir).ok_or_else(|| "Select an OpenSpec project.".into())
+}
+
+const LINKABLE: [&str; 7] = [
+    "openspec/schemas",
+    "openspec/changes",
+    "openspec-presets",
+    "openspec-presets/presets",
+    "openspec-presets/schemas",
+    ".github",
+    ".github/workflows",
+];
+
+/// Prints the project configurations, each followed by NUL. `$1` is the name of a new schema or
+/// empty, and the folders that must not be links follow.
+const SSH_CONFIGURATIONS: &str = r#"
+fail() { printf '%s\n' "$1" >&2; exit 1; }
+[ -d openspec ] && [ ! -L openspec ] || fail "Select an OpenSpec project."
+[ -z "$1" ] || { [ ! -e "openspec/schemas/$1" ] && [ ! -L "openspec/schemas/$1" ]; } ||
+    fail "Choose a new schema name."
+shift
+for folder; do [ ! -L "$folder" ] || fail "Manage linked project folders in the terminal."; done
+for file in openspec/config.yaml openspec/config.yml; do
+    [ -e "$file" ] || [ -L "$file" ] || continue
+    [ -f "$file" ] && [ ! -L "$file" ] || fail "Choose a regular file without links."
+    LC_ALL=C tr -d '\000' < "$file"; printf '\000'
+done
+"#;
+
+/// The project configurations before a command that can change them.
+async fn configurations(files: &ProjectFiles<'_>, new_schema: &str) -> Result<Vec<String>, String> {
+    let dir = match files {
+        ProjectFiles::Here(dir) => dir,
+        ProjectFiles::There(ssh) => {
+            let mut args = vec!["sh", "-c", SSH_CONFIGURATIONS, "beadspec", new_schema];
+            args.extend(LINKABLE);
+            let output = ssh.text(&args).await?;
+            return Ok(output.split_terminator('\0').map(str::to_owned).collect());
+        }
+    };
+    let root = own_root(dir)?;
+    if LINKABLE.iter().any(|path| dir.join(path).is_symlink()) {
+        return Err("Manage linked project folders in the terminal.".into());
+    }
+    if !new_schema.is_empty() {
+        let schema = root.join("schemas").join(new_schema);
+        if schema.symlink_metadata().is_ok() {
+            return Err("Choose a new schema name.".into());
+        }
+    }
+    ["config.yaml", "config.yml"]
+        .iter()
+        .map(|name| root.join(name))
+        .filter(|path| path.symlink_metadata().is_ok())
+        .map(|path| read_local(&path))
+        .collect()
 }
 
 pub(super) async fn customize(cli: &OpenSpec, action: &str, value: &str) -> Result<String, String> {
-    let OpenSpec::Local { program, dir } = cli else {
-        return Err("Select a local project.".into());
-    };
-    let root = openspec_root(dir).ok_or("Select an OpenSpec project.")?;
+    let files = cli.files();
+    if let ProjectFiles::Here(dir) = &files {
+        own_root(dir)?;
+    }
     if value.len() > 1024 * 1024 {
         return Err("The request is too large.".into());
     }
     let input: Input = serde_json::from_str(value).map_err(|_| "Invalid customization options.")?;
     if let Some(op @ ("configuration" | "document" | "template")) = action.strip_prefix("read-") {
-        let (_, text) = document(&root, &input, op)?;
+        let (_, text) = open(&files, &input, op).await?;
         return Ok(json!({"text": text,"original":hex_hash(text.as_bytes())}).to_string());
     }
     let op = action.strip_prefix("preview-").unwrap_or(action);
@@ -194,52 +287,29 @@ pub(super) async fn customize(cli: &OpenSpec, action: &str, value: &str) -> Resu
             json!({"profile":c["profile"],"workflows":c["workflows"],"skillsScope":c["skillsScope"],"defaultStore":c["defaultStore"],"telemetryEnabled":c["telemetry"]["enabled"]})
         }
         "template" | "configuration" | "document" => {
-            let (path, text) = document(&root, &input, op)?;
+            let (target, text) = open(&files, &input, op).await?;
             if hex_hash(text.as_bytes()) != input.original
                 || input.text.trim().is_empty()
                 || input.text.len() > 256 * 1024
             {
                 return Err("Reload the file and provide nonempty text up to 256 KiB.".into());
             }
-            file = Some(path.clone());
-            json!({"path":path,"before":text,"after":input.text})
+            let path = match &target {
+                Target::Here(path) => path.to_string_lossy().into_owned(),
+                Target::There(_, path) => path.clone(),
+            };
+            let detail = json!({"path":path,"before":text,"after":input.text});
+            file = Some((target, text));
+            detail
         }
         "cloud" | "fork" | "extract" | "preset" | "update" => {
-            for path in [
-                root.join("schemas"),
-                root.join("changes"),
-                dir.join("openspec-presets"),
-                dir.join("openspec-presets/presets"),
-                dir.join("openspec-presets/schemas"),
-                dir.join(".github"),
-                dir.join(".github/workflows"),
-            ] {
-                if path.is_symlink() {
-                    return Err("Manage linked project folders in the terminal.".into());
-                }
-            }
-            let mut configs = vec![];
-            for name in ["config.yaml", "config.yml"] {
-                let path = root.join(name);
-                if path.symlink_metadata().is_ok() {
-                    configs.push(read_local(&path)?);
-                }
-            }
-            if op == "fork"
-                && root
-                    .join("schemas")
-                    .join(&input.name)
-                    .symlink_metadata()
-                    .is_ok()
-            {
-                return Err("Choose a new schema name.".into());
-            }
-            json!({"currentProjectConfiguration":configs})
+            let new_schema = if op == "fork" { &input.name } else { "" };
+            json!({"currentProjectConfiguration": configurations(&files, new_schema).await?})
         }
         _ => Value::Null,
     };
     let token = hex_hash(
-        json!([program, dir, op, steps, detail])
+        json!([cli.place(), op, steps, detail])
             .to_string()
             .as_bytes(),
     );
@@ -253,26 +323,23 @@ pub(super) async fn customize(cli: &OpenSpec, action: &str, value: &str) -> Resu
     if token != input.token {
         return Err("Settings or inputs changed. Review the action again.".into());
     }
-    if let Some(path) = file {
-        write_atomically(&path, input.text.as_bytes()).map_err(|e| e.to_string())?;
+    if let Some((target, before)) = file {
+        match target {
+            Target::There(ssh, path) => {
+                if !replace_there(ssh, &path, &before, &input.text).await? {
+                    return Err("The file changed. Review the action again.".into());
+                }
+            }
+            Target::Here(path) => {
+                write_atomically(&path, input.text.as_bytes()).map_err(|e| e.to_string())?;
+            }
+        }
         return Ok("File saved.".into());
     }
     let mut result = vec![];
     for step in steps {
         let args: Vec<_> = step.iter().map(String::as_str).collect();
-        let out = spawn_managed_with_limit(
-            &program.to_string_lossy(),
-            &args,
-            dir,
-            Duration::from_secs(120),
-            &super::OPENSPEC_ENVIRONMENT,
-            1024 * 1024,
-        )
-        .await
-        .map_err(|_| "The command stopped. Check for partial changes before retrying.")?;
-        if out.truncated {
-            return Err("Output too large. Check the result in your terminal.".into());
-        }
+        let out = cli.output(&args).await?;
         let output = format!(
             "{}\n{}",
             String::from_utf8_lossy(&out.stdout),
@@ -406,5 +473,39 @@ mod tests {
             .await
             .is_err());
         assert_eq!(fs::read_to_string(path).unwrap(), "elsewhere");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_configuration_on_an_ssh_host_is_edited_there() {
+        use crate::commands::spec_review::remote::test_host;
+        let (tmp, bin) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let config = tmp.path().join("openspec/config.yml");
+        fs::create_dir_all(config.parent().unwrap()).unwrap();
+        fs::write(&config, "old").unwrap();
+        let cli = OpenSpec::at(&test_host::address(bin.path(), tmp.path()), "").unwrap();
+        let read = customize(&cli, "read-configuration", "{}").await.unwrap();
+        let mut input: Value = serde_json::from_str(&read).unwrap();
+        assert_eq!(input["text"], "old");
+        input["text"] = json!("new");
+        let preview = customize(&cli, "preview-configuration", &input.to_string())
+            .await
+            .unwrap();
+        input["token"] = serde_json::from_str::<Value>(&preview).unwrap()["token"].clone();
+        customize(&cli, "configuration", &input.to_string())
+            .await
+            .unwrap();
+        assert_eq!(fs::read_to_string(&config).unwrap(), "new");
+
+        let fork = json!({"name":"mine","source":"spec-driven"}).to_string();
+        let preview = customize(&cli, "preview-fork", &fork).await.unwrap();
+        assert!(
+            preview.contains(r#""currentProjectConfiguration":["new"]"#),
+            "{preview}"
+        );
+        fs::remove_file(&config).unwrap();
+        std::os::unix::fs::symlink("/etc/hostname", &config).unwrap();
+        assert!(customize(&cli, "read-configuration", "{}").await.is_err());
+        assert!(customize(&cli, "preview-fork", &fork).await.is_err());
     }
 }

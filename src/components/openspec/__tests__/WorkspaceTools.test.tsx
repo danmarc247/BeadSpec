@@ -168,10 +168,11 @@ describe('OpenSpec management', () => {
     expect(button('Confirm · Update instructions').hasAttribute('disabled')).toBe(true)
   })
 
-  it.each(['ssh://host/project', 'wsl://Ubuntu/home/project'])('keeps management off %s', async path => {
+  it.each(['ssh://host/project', 'wsl://Ubuntu/home/project'])('manages OpenSpec where %s is', async path => {
     mockCommands({ inspect_open_spec: () => '{}' })
     await renderApp(<WorkspaceTools project={path} onClose={() => {}} />)
-    expect(document.querySelector('option[value=manage]')).toBeNull()
+    expect(document.querySelector('option[value=manage]')).not.toBeNull()
+    expect(document.querySelector('option[value=custom]')).not.toBeNull()
   })
 })
 

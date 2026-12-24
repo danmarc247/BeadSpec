@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { useAppState } from '../../contexts/HashStateContext'
 import type { OpenSpecState } from '../../hooks/useHashState'
 import { useActiveProject, useProjectCapabilities } from '../../hooks/useProject'
-import { isRemote, useSpecEvents } from '../../hooks/useSpecReview'
+import { useSpecEvents } from '../../hooks/useSpecReview'
 import { isSample } from '../../lib/learn/sample'
 import { cn } from '../../lib/cn'
 import { ChangesBrowser } from '../changes-browser/ChangesBrowser'
@@ -53,9 +53,7 @@ function ProjectOpenSpec({ project }: { project: string }) {
           <LearnButton id="openspec" />
           {!isSample() && <Button variant="ghost" size="xs" onClick={() => setDialog('tools')}>OpenSpec tools</Button>}
           <Button variant="ghost" size="xs" data-tour="openspec-validate-all" leadingIcon={<Icon name="ListChecks" size="sm" />} onClick={() => setDialog('validate')}>Check all</Button>
-          {!isRemote(project) && (
-            <Button size="xs" data-tour="openspec-new-change" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setDialog('new')}>New change</Button>
-          )}
+          <Button size="xs" data-tour="openspec-new-change" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setDialog('new')}>New change</Button>
         </div>
         <Tabs.Content forceMount value="changes" className={cn('min-h-0 flex-1', tab !== 'changes' && 'hidden')}><ChangesBrowser /></Tabs.Content>
         <Tabs.Content value="specs" className="min-h-0 flex-1"><SpecsBrowser project={project} selected={spec} onNavigate={navigate} /></Tabs.Content>

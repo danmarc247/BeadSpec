@@ -1,17 +1,18 @@
 //! Runs the OpenSpec CLI: planning state, validation, new changes and archiving.
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Manager};
 
 use super::{blocking, check_change_name, store, yaml};
-use crate::bd::runner::{lacks_node, spawn_managed_with_limit, SpawnError};
 use crate::settings::AppSettings;
-use crate::ssh::SshWorkspace;
-use crate::wsl::WslWorkspace;
+
+mod program;
+mod remote_archive;
+use program::OpenSpec;
+pub(crate) use program::{find_openspec, remote_openspec, OPENSPEC_ENVIRONMENT};
 
 /// One document of the change's workflow, as its schema defines it.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -92,119 +93,6 @@ pub struct ArchivePreview {
     pub warnings: Vec<String>,
     /// Identifies the files this preview is about.
     pub fingerprint: String,
-}
-
-const NOT_FOUND: &str = "The OpenSpec command was not found. Install it in Settings, under Tools & Updates, or set its path there, under Binary Paths.";
-const LOCAL_ONLY: &str =
-    "This is not available for SSH projects. Run it on the project's own computer.";
-const OUTPUT_LIMIT: usize = 64 * 1024 * 1024;
-
-// ── Running the CLI ───────────────────────────────────────────────────────────
-
-/// The path from Settings, or the first `openspec` on PATH. npm installs a `.cmd` file on
-/// Windows, which the operating system does not find by its bare name.
-pub(crate) fn find_openspec(configured: &str) -> Option<PathBuf> {
-    let configured = configured.trim();
-    if !configured.is_empty() {
-        return Some(configured.into()).filter(|path: &PathBuf| path.is_file());
-    }
-    let names: &[&str] = if cfg!(windows) {
-        &["openspec.exe", "openspec.cmd", "openspec.bat"]
-    } else {
-        &["openspec"]
-    };
-    std::env::split_paths(&std::env::var_os("PATH")?)
-        .flat_map(|dir| names.iter().map(move |name| dir.join(name)))
-        .find(|path| path.is_file())
-}
-
-/// OpenSpec can report its use to its makers. When BeadSpec+ runs it, it reports nothing.
-pub(crate) const OPENSPEC_ENVIRONMENT: [(&str, &str); 3] = [
-    ("NO_COLOR", "1"),
-    ("DO_NOT_TRACK", "1"),
-    ("GIT_TERMINAL_PROMPT", "0"),
-];
-
-/// The same command for another computer or for WSL.
-pub(crate) fn remote_openspec<'a>(args: &[&'a str]) -> Vec<&'a str> {
-    [
-        &[
-            "env",
-            "NO_COLOR=1",
-            "DO_NOT_TRACK=1",
-            "GIT_TERMINAL_PROMPT=0",
-            "openspec",
-        ],
-        args,
-    ]
-    .concat()
-}
-
-/// Where to run OpenSpec for a project.
-enum OpenSpec {
-    Local { program: PathBuf, dir: PathBuf },
-    Remote(SshWorkspace),
-    Wsl(WslWorkspace),
-}
-
-impl OpenSpec {
-    fn new(project_path: &str, settings: &Mutex<AppSettings>) -> Result<Self, String> {
-        if let Some(remote) = SshWorkspace::parse(project_path)? {
-            return Ok(Self::Remote(remote));
-        }
-        let configured = settings
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .binary_paths
-            .openspec
-            .clone();
-        Ok(Self::Local {
-            program: find_openspec(&configured).ok_or(NOT_FOUND)?,
-            dir: project_path.into(),
-        })
-    }
-
-    fn local(project_path: &str, settings: &Mutex<AppSettings>) -> Result<Self, String> {
-        match Self::new(project_path, settings)? {
-            Self::Remote(_) | Self::Wsl(_) => Err(LOCAL_ONLY.into()),
-            local => Ok(local),
-        }
-    }
-
-    /// The JSON a command prints. A command may print JSON and still fail, for example
-    /// when validation finds errors, so callers look at the content.
-    async fn json(&self, args: &[&str]) -> Result<Value, String> {
-        let output = match self {
-            Self::Local { program, dir } => spawn_managed_with_limit(
-                &program.to_string_lossy(),
-                args,
-                dir,
-                Duration::from_secs(120),
-                &OPENSPEC_ENVIRONMENT,
-                OUTPUT_LIMIT,
-            )
-            .await
-            .map_err(|error| match error {
-                SpawnError::Timeout { .. } => "OpenSpec did not answer within two minutes".into(),
-                SpawnError::Io(error) => format!("OpenSpec could not start: {error}"),
-            })?,
-            Self::Wsl(wsl) => wsl.run(&remote_openspec(args)).await?,
-            Self::Remote(remote) => remote.run(&remote_openspec(args)).await?,
-        };
-        if output.truncated {
-            return Err("OpenSpec returned more than 64 MB".into());
-        }
-        serde_json::from_slice(&output.stdout).map_err(|_| {
-            let error = String::from_utf8_lossy(&output.stderr);
-            match output.exit_code {
-                _ if lacks_node(&error) => {
-                    "OpenSpec needs Node.js, which was not found on your PATH".into()
-                }
-                Some(127) => format!("{NOT_FOUND} {}", error.trim()),
-                _ => format!("OpenSpec did not return a result. {}", error.trim()),
-            }
-        })
-    }
 }
 
 /// The CLI reports problems as `status: [{ code, message, fix }]`.
@@ -516,17 +404,55 @@ fn compare_specs(before: &Path, after: &Path) -> Result<Vec<SpecMerge>, String> 
             .map(|()| found)
             .map_err(|error| format!("Cannot compare the main specs: {error}"))
     };
-    let (mut before, mut after) = (read(before)?, read(after)?);
-    let ids: std::collections::BTreeSet<_> = before.keys().chain(after.keys()).cloned().collect();
-    Ok(ids
-        .into_iter()
-        .map(|id| SpecMerge {
-            before: before.remove(&id),
-            after: after.remove(&id),
-            id,
-        })
-        .filter(|merge| merge.before != merge.after)
-        .collect())
+    Ok(SpecMerge::between(read(before)?, read(after)?))
+}
+
+impl SpecMerge {
+    /// The main specs that differ, from their texts by id.
+    fn between(
+        mut before: std::collections::BTreeMap<String, String>,
+        mut after: std::collections::BTreeMap<String, String>,
+    ) -> Vec<Self> {
+        let ids: std::collections::BTreeSet<_> =
+            before.keys().chain(after.keys()).cloned().collect();
+        ids.into_iter()
+            .map(|id| Self {
+                before: before.remove(&id),
+                after: after.remove(&id),
+                id,
+            })
+            .filter(|merge| merge.before != merge.after)
+            .collect()
+    }
+}
+
+/// The CLI names files in the copy. The warnings point at the project instead.
+fn archived_preview(
+    result: Result<Archived, String>,
+    unfinished_tasks: bool,
+    merges: Vec<SpecMerge>,
+    fingerprint: String,
+    (copied, project): (&str, &str),
+) -> ArchivePreview {
+    let (archived_as, refusal, warnings) = match result {
+        Err(refusal) => (None, Some(refusal), vec![]),
+        Ok(Archived { name, warnings }) => (
+            Some(name),
+            None,
+            warnings
+                .iter()
+                .map(|warning| warning.replace(copied, project))
+                .collect(),
+        ),
+    };
+    ArchivePreview {
+        archived_as,
+        refusal,
+        unfinished_tasks,
+        merges,
+        warnings,
+        fingerprint,
+    }
 }
 
 async fn preview(
@@ -534,8 +460,9 @@ async fn preview(
     change: &str,
     scratch: &Path,
 ) -> Result<ArchivePreview, String> {
-    let OpenSpec::Local { program, dir } = openspec else {
-        return Err(LOCAL_ONLY.into());
+    let (program, dir) = match openspec {
+        OpenSpec::Local { program, dir } => (program, dir),
+        OpenSpec::Remote(remote) => return remote_archive::preview(remote, change).await,
     };
     active_change(dir, change)?;
     let copy = TemporaryFolder::new(scratch)?;
@@ -547,30 +474,21 @@ async fn preview(
         dir: copy.0.clone(),
     };
     let (unfinished_tasks, result) = run_archive(&in_copy, change, true).await?;
-    let mut preview = ArchivePreview {
-        archived_as: None,
-        refusal: None,
-        unfinished_tasks,
-        merges: vec![],
-        warnings: vec![],
-        fingerprint,
-    };
-    match result {
-        Err(refusal) => preview.refusal = Some(refusal),
-        Ok(archived) => {
-            preview.archived_as = Some(archived.name);
-            // The CLI names files in the copy. Point at the project instead.
-            let copied = copy.0.to_string_lossy().into_owned();
-            preview.warnings = archived
-                .warnings
-                .iter()
-                .map(|warning| warning.replace(&copied, &dir.to_string_lossy()))
-                .collect();
+    let copied = copy.0.to_string_lossy().into_owned();
+    let merges = match &result {
+        Err(_) => vec![],
+        Ok(_) => {
             let project = dir.clone();
-            preview.merges = blocking(move || compare_specs(&project, &copy.0)).await?;
+            blocking(move || compare_specs(&project, &copy.0)).await?
         }
-    }
-    Ok(preview)
+    };
+    Ok(archived_preview(
+        result,
+        unfinished_tasks,
+        merges,
+        fingerprint,
+        (&copied, &dir.to_string_lossy()),
+    ))
 }
 
 async fn archive(
@@ -580,17 +498,20 @@ async fn archive(
     allow_unfinished: bool,
     scratch: &Path,
 ) -> Result<String, String> {
-    let OpenSpec::Local { dir, .. } = openspec else {
-        return Err(LOCAL_ONLY.into());
+    let is_current = match openspec {
+        OpenSpec::Remote(remote) => remote_archive::is_current(remote, change, fingerprint).await?,
+        OpenSpec::Local { dir, .. } => {
+            active_change(dir, change)?;
+            let (project, name, parent) = (dir.clone(), change.to_owned(), scratch.to_owned());
+            let current = blocking(move || {
+                let copy = TemporaryFolder::new(&parent)?;
+                copy_for_archive(&project, &name, &copy.0)
+            })
+            .await?;
+            current == fingerprint
+        }
     };
-    active_change(dir, change)?;
-    let (project, name, parent) = (dir.clone(), change.to_owned(), scratch.to_owned());
-    let current = blocking(move || {
-        let copy = TemporaryFolder::new(&parent)?;
-        copy_for_archive(&project, &name, &copy.0)
-    })
-    .await?;
-    if current != fingerprint {
+    if !is_current {
         return Err("The files changed after this preview. Nothing was archived. Look at the new preview first.".into());
     }
     let (_, result) = run_archive(openspec, change, allow_unfinished).await?;
@@ -693,12 +614,7 @@ pub async fn inspect_open_spec(
     settings: Settings<'_>,
 ) -> Result<String, String> {
     let args = inspection_args(&report)?;
-    // Workspace reports need the distro's own global settings and stores.
-    let cli = match WslWorkspace::parse(&project_path)? {
-        Some(wsl) => OpenSpec::Wsl(wsl),
-        None => OpenSpec::new(&project_path, &settings)?,
-    };
-    let mut output = cli.json(&args).await?;
+    let mut output = OpenSpec::new(&project_path, &settings)?.json(&args).await?;
     if report == "config list" {
         // Keep machine identifiers and unrelated global settings out of IPC.
         if let Some(config) = output.as_object_mut() {
@@ -719,10 +635,7 @@ pub async fn manage_open_spec(
     registry: tauri::State<'_, Arc<crate::db::pool::ProjectRegistry>>,
     settings: Settings<'_>,
 ) -> Result<String, String> {
-    if WslWorkspace::parse(&project_path)?.is_some() {
-        return Err("Manage OpenSpec inside your WSL distribution.".into());
-    }
-    let cli = OpenSpec::local(&project_path, &settings)?;
+    let cli = OpenSpec::new(&project_path, &settings)?;
     if !registry.is_open_without_beads(&project_path).await {
         registry.get(&project_path).await?;
     }
@@ -741,10 +654,7 @@ pub async fn customize_open_spec(
     registry: tauri::State<'_, Arc<crate::db::pool::ProjectRegistry>>,
     settings: Settings<'_>,
 ) -> Result<String, String> {
-    if WslWorkspace::parse(&project_path)?.is_some() {
-        return Err("Manage OpenSpec inside your WSL distribution.".into());
-    }
-    let cli = OpenSpec::local(&project_path, &settings)?;
+    let cli = OpenSpec::new(&project_path, &settings)?;
     if !registry.is_open_without_beads(&project_path).await {
         registry.get(&project_path).await?;
     }
@@ -783,9 +693,16 @@ pub async fn create_change(
     settings: Settings<'_>,
 ) -> Result<(), String> {
     check_change_name(&name)?;
-    let openspec = OpenSpec::local(&project_path, &settings)?;
+    let openspec = OpenSpec::new(&project_path, &settings)?;
     // Without this folder the CLI would use one from a parent folder.
-    if !Path::new(&project_path).join("openspec").is_dir() {
+    let has_folder = match &openspec {
+        OpenSpec::Local { dir, .. } => dir.join("openspec").is_dir(),
+        OpenSpec::Remote(remote) => remote
+            .script("[ -d openspec ] || echo no", &[])
+            .await?
+            .is_empty(),
+    };
+    if !has_folder {
         return Err(
             "This project does not use OpenSpec yet. Run “openspec init” in it first.".into(),
         );
@@ -818,7 +735,7 @@ pub async fn preview_archive(
     change: String,
     settings: Settings<'_>,
 ) -> Result<ArchivePreview, String> {
-    let openspec = OpenSpec::local(&project_path, &settings)?;
+    let openspec = OpenSpec::new(&project_path, &settings)?;
     preview(&openspec, &change, &scratch(&app)?).await
 }
 
@@ -832,7 +749,7 @@ pub async fn archive_change(
     allow_unfinished: bool,
     settings: Settings<'_>,
 ) -> Result<String, String> {
-    let openspec = OpenSpec::local(&project_path, &settings)?;
+    let openspec = OpenSpec::new(&project_path, &settings)?;
     let name = archive(
         &openspec,
         &change,
