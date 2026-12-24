@@ -24,14 +24,12 @@ export interface ReviewCapability {
   id: string
   isNew: boolean
   path: string
-  purpose: string
   requirements: ReviewRequirement[]
   problems: SpecProblem[]
 }
 
 export interface ReviewChange {
   change: string
-  isArchived: boolean
   capabilities: ReviewCapability[]
   requirements: ReviewRequirement[]
 }
@@ -111,13 +109,12 @@ export function readChange(source: ChangeSource): ReviewChange {
       }
     })
     return {
-      id, path: delta.path, purpose: spec.purpose, problems: spec.problems, requirements,
+      id, path: delta.path, problems: spec.problems, requirements,
       isNew: source.is_archived ? requirements.every(r => r.requirement.operation === 'added') : !main,
     }
   })
   return {
     change: source.change,
-    isArchived: source.is_archived,
     capabilities,
     requirements: capabilities.flatMap(capability => capability.requirements),
   }

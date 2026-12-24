@@ -35,22 +35,6 @@ const PRIORITY_OPTIONS = PRIORITIES.map(p => ({ value: String(p.value), label: p
 // All label chips use the same neutral high-contrast token surface.
 const CLUSTER_CHIP_CLASS = 'bg-(--color-surface-hi) text-(--color-fg-muted) border-(--color-border)'
 
-// Determine which cluster a dimension key belongs to
-const SEMANTIC_CLUSTERS: Array<{ name: string; keywords: string[] }> = [
-  { name: 'Git',      keywords: ['branch', 'repo', 'worktree', 'remote', 'commit', 'tag'] },
-  { name: 'Workflow', keywords: ['openspec', 'area', 'audit', 'sprint', 'milestone', 'phase'] },
-  { name: 'People',   keywords: ['worker', 'assignee', 'team', 'owner', 'ruflo'] },
-  { name: 'Triage',   keywords: ['duplicate', 'followup', 'wontfix', 'invalid'] },
-]
-
-function getClusterForDim(key: string): string {
-  const k = key.toLowerCase()
-  for (const c of SEMANTIC_CLUSTERS) {
-    if (c.keywords.some(kw => k.includes(kw))) return c.name
-  }
-  return ''
-}
-
 // ─── GroupByDropdown ─────────────────────────────────────────────────────────
 
 const GROUP_BY_FIELD_OPTIONS = [
@@ -339,12 +323,12 @@ export function FilterBar({ view }: FilterBarProps) {
 
   // Secondary (label) active filters — for chips strip
   const secondaryActive = useMemo(() => {
-    const chips: Array<{ dim: string; value: string; cluster: string }> = []
+    const chips: Array<{ dim: string; value: string }> = []
     for (const [dim, vals] of Object.entries(activeFilters)) {
       if (dim === 'search' || dim === 'status' || dim === 'priority') continue
       if (Array.isArray(vals)) {
         for (const v of vals) {
-          chips.push({ dim, value: v, cluster: getClusterForDim(dim) })
+          chips.push({ dim, value: v })
         }
       }
     }

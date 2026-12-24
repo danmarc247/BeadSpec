@@ -1,4 +1,4 @@
-import type { AppView, AppHashState } from '../hashState'
+import type { AppHashState } from '../hashState'
 import type { IssueInfo } from '../issueChanges'
 import type { ShortcutId } from '../shortcuts'
 import type { IconName } from '../../components/ui/Icon'
@@ -52,7 +52,6 @@ export interface ActionContext {
   /** The user's own name in Beads. */
   actor: string
   views: readonly ViewItem[]
-  currentView: AppView
   /** What the action is about: the ticked issues, or the open one. */
   issues: readonly IssueInfo[]
   /** Whether the issues are the ticked ones. */
@@ -67,7 +66,6 @@ export interface ActionContext {
 export interface ActionOption {
   id: string
   label: string
-  icon?: IconName
   change: IssueChange
   /** Whether every issue already is like that. */
   current?: boolean

@@ -17,7 +17,6 @@ export interface MentionedIssue {
 
 interface CityPlace {
   path: string
-  name: string
 }
 
 interface NeedBase {
@@ -46,7 +45,6 @@ export type NeedItem = NeedBase & (
   | { kind: 'plan'; plan: ChangeSummary; tasks: number }
   | { kind: 'mentioned'; mentioned: MentionedIssue }
 )
-export type NeedItemKind = NeedItem['kind']
 
 export function fromIssue(issue: NeedsYouItem): NeedItem {
   const base = {

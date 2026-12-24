@@ -291,7 +291,7 @@ export function TaskList({ tasks, readyNotes }: TaskListProps) {
   const selectedIds = useSelectedIds()
   const { allTasks } = useTasks()
   const { apply } = useIssueChanges()
-  const { density } = useDensity()
+  const density = useDensity()
 
   const [sortField, setSortField] = useState<SortField>('priority')
   const [sortDir, setSortDir] = useState<SortDir>('asc')

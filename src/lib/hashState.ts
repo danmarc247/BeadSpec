@@ -22,8 +22,6 @@ export interface AppHashState {
   view?: AppView
   processId?: string
   symbolId?: string   // GitNexus symbol shown in the code flows view
-  activityKinds?: string
-  activityRange?: 'hour' | 'today' | 'week'
   memoryNamespace?: string
   impactSymbol?: string
   filters?: Record<string, string[] | string>  // e.g. { branch: ['main', 'fix'], search: 'foo' }
@@ -44,8 +42,6 @@ export const NEW_PROJECT_STATE = {
   view: undefined,
   processId: undefined,
   symbolId: undefined,
-  activityKinds: undefined,
-  activityRange: undefined,
   memoryNamespace: undefined,
   impactSymbol: undefined,
   filters: DEFAULT_FILTERS,

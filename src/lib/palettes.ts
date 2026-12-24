@@ -223,12 +223,4 @@ export const LABEL_CHIP_PALETTE: PaletteClassSet = {
   dot: 'bg-(--color-fg-subtle)',
 }
 
-export const ACTIVE_FILTER_PALETTE: PaletteClassSet = {
-  bg: 'bg-(--color-accent-subtle)',
-  text: 'text-(--color-accent-text)',
-  border: 'border-(--color-accent-border)',
-  dot: 'bg-(--color-accent)',
-}
-
 export const LABEL_CHIP_CLASS = `${LABEL_CHIP_PALETTE.bg} ${LABEL_CHIP_PALETTE.text} border ${LABEL_CHIP_PALETTE.border}`
-export const ACTIVE_FILTER_CLASS = `${ACTIVE_FILTER_PALETTE.bg} ${ACTIVE_FILTER_PALETTE.text} border ${ACTIVE_FILTER_PALETTE.border}`

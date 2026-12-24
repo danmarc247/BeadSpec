@@ -19,7 +19,7 @@ const services = (): ActionServices => ({
 const context = (more: Partial<ActionContext> = {}): ActionContext => ({
   project: { path: '/projects/harbor', name: 'harbor' }, hasBeads: true,
   modules: { openspec: true, gascity: true, git: true, ruflo: true, tracker: true }, audience: 'developer', actor: 'me',
-  views: ALL_VIEWS, currentView: 'all', issues: [issue('H-1')], fromSelection: false, canUndo: true,
+  views: ALL_VIEWS, issues: [issue('H-1')], fromSelection: false, canUndo: true,
   today: new Date(2026, 11, 23), known: () => ({ assignees: ['ann'], labels: ['dock'] }), services: services(), ...more,
 })
 

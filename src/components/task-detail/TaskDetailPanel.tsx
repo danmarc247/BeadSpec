@@ -254,7 +254,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         {enableGitCodeViews && (
           <Tabs.Content value="impact" className="flex-1 min-h-0 overflow-y-auto">
             <ErrorBoundary key="impact">
-              <ImpactPanel task={task} project={project ?? ""} paneId={paneId} />
+              <ImpactPanel task={task} project={project ?? ""} />
             </ErrorBoundary>
           </Tabs.Content>
         )}

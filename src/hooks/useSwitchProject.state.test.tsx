@@ -32,7 +32,7 @@ afterEach(async () => {
 
 it('takes nothing of the last project along: no open change, tracker entry or memory namespace', async () => {
   const before: Required<AppHashState> = {
-    view: 'changes', processId: 'p', symbolId: 's', activityKinds: 'close', activityRange: 'hour', memoryNamespace: 'notes',
+    view: 'changes', processId: 'p', symbolId: 's', memoryNamespace: 'notes',
     impactSymbol: 'i', filters: { search: 'dock' }, groupBy: 'field:status', healthTab: 'reviews',
     openspec: { change: 'add-berths' }, gasCity: '/city', gasCityTab: 'agents', trackerRow: 'bead:hb-1',
     workspaceScope: 'off', systemItems: 'on',

@@ -27,7 +27,6 @@ export interface WorkspaceState {
   activePaneId: string
   recentlyClosed: RecentlyClosed[]
   innerSubTab: Record<string, IssueTab> // key: `${paneId}:${taskId}`
-  dirtyTabs: Record<string, boolean> // key: `${paneId}:${taskId}` → isDirty
   openspecExpanded: Record<string, boolean> // key: `${paneId}:${taskId}` → is expanded
 }
 
@@ -62,9 +61,6 @@ export interface WorkspaceActions {
   setInnerSubTab: (paneId: string, taskId: string, tab: IssueTab) => void
   /** Every issue that shows this tab goes back to its details. */
   leaveInnerSubTab: (tab: IssueTab) => void
-  // Dirty-tab registry (task 10.1)
-  setTabDirty: (paneId: string, taskId: string, dirty: boolean) => void
-  isTabDirty: (paneId: string, taskId: string) => boolean
   // OpenSpec section expanded state (persists across tab switches within session)
   setOpenspecExpanded: (paneId: string, taskId: string, open: boolean) => void
   // Reset all workspace state (called on project switch)
@@ -88,7 +84,6 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
     activePaneId: initialLeaf.id,
     recentlyClosed: [],
     innerSubTab: {},
-    dirtyTabs: {},
     openspecExpanded: {},
 
     // ── Open ────────────────────────────────────────────────────────────────
@@ -467,16 +462,6 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
       }))
     },
 
-    setTabDirty(paneId, taskId, dirty) {
-      set((s) => ({
-        dirtyTabs: { ...s.dirtyTabs, [`${paneId}:${taskId}`]: dirty },
-      }))
-    },
-
-    isTabDirty(paneId, taskId): boolean {
-      return (useWorkspaceStore.getState().dirtyTabs ?? {})[`${paneId}:${taskId}`] ?? false
-    },
-
     setOpenspecExpanded(paneId, taskId, open) {
       set((s) => ({
         openspecExpanded: { ...s.openspecExpanded, [`${paneId}:${taskId}`]: open },
@@ -490,7 +475,6 @@ export const useWorkspaceStore = create<WorkspaceState & WorkspaceActions>((set,
         activePaneId: leaf.id,
         recentlyClosed: [],
         innerSubTab: {},
-        dirtyTabs: {},
         openspecExpanded: {},
       })
     },

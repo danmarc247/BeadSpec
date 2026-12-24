@@ -196,5 +196,3 @@ export function createFinishedTracker(project: string, own: OwnActions) {
     },
   }
 }
-
-export type FinishedTracker = ReturnType<typeof createFinishedTracker>

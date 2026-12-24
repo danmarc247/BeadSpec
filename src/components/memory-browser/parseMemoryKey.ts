@@ -1,7 +1,6 @@
 import { isGitContextLabel } from '../../stores/moduleSettings'
 
 export interface MemoryFacets {
-  raw: string
   branch?: string
   worktree?: string
   repo?: string
@@ -20,7 +19,7 @@ export const keyParts = (key: string) => key.split(key.includes('|') ? '|' : ','
 export const KEY_SEPARATOR = ','
 
 export function parseMemoryKey(key: string): MemoryFacets {
-  const facets: MemoryFacets = { raw: key, rest: {} }
+  const facets: MemoryFacets = { rest: {} }
   for (const segment of keyParts(key)) {
     const idx = segment.indexOf(':')
     if (idx <= 0) continue

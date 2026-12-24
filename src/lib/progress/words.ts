@@ -12,24 +12,6 @@ import { FORECAST_DAYS, formatMoment, MIN_ACTIVE_HOURS, MIN_FINISHED } from './t
  * - "Waiting for its turn" and "Stuck" are always kept distinct.
  */
 
-export const WORDS = {
-  plan: 'Plan',
-  plans: 'Plans',
-  requirements: 'Requirements',
-  item: 'Item',
-  items: 'Items',
-  group: 'Group of work',
-  groups: 'Groups of work',
-  checklist: 'Checklist',
-  ready: 'Can start',
-  active: 'In progress',
-  waiting: 'Waiting for its turn',
-  stuck: 'Stuck',
-  postponed: 'Postponed',
-  closed: 'Closed',
-  decision: 'Needs a decision',
-} as const
-
 export interface GlossaryEntry {
   term: string
   explanation: string

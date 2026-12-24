@@ -151,7 +151,6 @@ export function useActionContext(): (issues?: readonly IssueInfo[]) => ActionCon
       audience: role,
       actor,
       views: reachable,
-      currentView: activeView,
       issues,
       fromSelection,
       canUndo: useChangeHistory.getState().entries.length > 0,

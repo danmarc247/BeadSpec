@@ -77,11 +77,6 @@ export function useActiveProject() {
   return useProjectStore(s => s.activeProject)
 }
 
-/** Returns the opaque project_id (SHA-256 hex) for the active project, or null. */
-export function useActiveProjectId() {
-  return useProjectStore(s => s.activeProjectId)
-}
-
 export function useWorkspaceContext() {
   return useProjectStore(s => s.workspaceContext)
 }

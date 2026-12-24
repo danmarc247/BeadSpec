@@ -22,17 +22,6 @@ export function labelChipClass(_label: string): string {
   return LABEL_CHIP_CLASS
 }
 
-// Kept for external consumers that import these helpers
-export function statusDotClass(status: string) {
-  const palette = STATUS_PALETTE[status] ?? STATUS_PALETTE.open
-  return palette.dot
-}
-
-export function statusBadgeClass(status: string) {
-  const palette = STATUS_PALETTE[status] ?? STATUS_PALETTE.open
-  return [palette.bg, palette.text, palette.border].join(' ')
-}
-
 interface TaskListItemProps {
   task: Pick<Task, 'id' | 'title' | 'status' | 'priority' | 'labels'> & { notes?: string | null; description?: string | null }
   provenance?: WorkerProvenance | null

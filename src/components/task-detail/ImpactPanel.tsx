@@ -30,7 +30,7 @@ interface Target {
   id: string | null
 }
 
-export function ImpactPanel({ task, project }: { task: TaskDetail; project: string; paneId: string }) {
+export function ImpactPanel({ task, project }: { task: TaskDetail; project: string }) {
   if (!project) return null
   return (
     <GitnexusGate project={project} tab="issue.impact">

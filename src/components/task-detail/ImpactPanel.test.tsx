@@ -15,7 +15,7 @@ const ambiguous = fixture<Extract<GitnexusImpact, { status: 'ambiguous' }>>('imp
 
 function renderPanel(impact: (args: Record<string, unknown>) => unknown) {
   return renderApp(
-    <ImpactPanel task={{ id: 'app-1' } as TaskDetail} project={PROJECT} paneId="main" />,
+    <ImpactPanel task={{ id: 'app-1' } as TaskDetail} project={PROJECT} />,
     {
       get_gitnexus_status: () => gitnexusStatus(),
       get_git_refs_for_issue: () => ({ branch: null, commits: [], diff: '' }),

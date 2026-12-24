@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
-  ACTIVE_FILTER_PALETTE,
   LABEL_CHIP_PALETTE,
   OUTCOME_PALETTE,
   PRIORITY_DOT,
@@ -134,7 +133,6 @@ describe('semantic palettes and tone mapping', () => {
       ...Object.values(RISK_PALETTE),
       ...Object.values(OUTCOME_PALETTE),
       LABEL_CHIP_PALETTE,
-      ACTIVE_FILTER_PALETTE,
     ]
 
     for (const set of classSets) {
@@ -150,7 +148,7 @@ describe('semantic palettes and tone mapping', () => {
     }
   })
 
-  it('achieves WCAG AA >= 4.5:1 text contrast for EVERY status, label, priority, risk, outcome, and filter palette in every theme', () => {
+  it('achieves WCAG AA >= 4.5:1 text contrast for EVERY status, label, priority, risk and outcome palette in every theme', () => {
     const css = readFileSync(join(process.cwd(), 'src/index.css'), 'utf8')
     const themes = {
       dark: parseThemeTokens(css, '@theme'),
@@ -165,7 +163,7 @@ describe('semantic palettes and tone mapping', () => {
       ['PRIORITY_PALETTE', PRIORITY_PALETTE],
       ['RISK_PALETTE', RISK_PALETTE],
       ['OUTCOME_PALETTE', OUTCOME_PALETTE],
-      ['CHIP_PALETTES', { label: LABEL_CHIP_PALETTE, activeFilter: ACTIVE_FILTER_PALETTE }],
+      ['LABEL_CHIP_PALETTE', { label: LABEL_CHIP_PALETTE }],
     ]
 
     const failures: string[] = []
