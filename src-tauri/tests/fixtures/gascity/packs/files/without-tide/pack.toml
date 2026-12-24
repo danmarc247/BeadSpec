@@ -1,0 +1,11 @@
+[pack]
+name = "harborline"
+schema = 2
+
+[imports]
+[imports.bd]
+source = "https://github.com/gastownhall/gascity/tree/main/examples/bd"
+version = "sha:5618ef7125124542c1765d6cfe50dfcd975b126a"
+[imports.core]
+source = "https://github.com/gastownhall/gascity/tree/main/internal/bootstrap/packs/core"
+version = "sha:5618ef7125124542c1765d6cfe50dfcd975b126a"

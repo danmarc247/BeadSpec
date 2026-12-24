@@ -1,0 +1,16 @@
+schema = 1
+
+[packs."https://github.com/demo/tide-packs/tree/main/tide-review"]
+version = "1.0.0"
+commit = "31b9cb184fbaa5ea097201d1c9578b328b462ac1"
+fetched = "2026-12-23T07:32:08Z"
+
+[packs."https://github.com/gastownhall/gascity/tree/main/examples/bd"]
+version = "sha:5618ef7125124542c1765d6cfe50dfcd975b126a"
+commit = "5618ef7125124542c1765d6cfe50dfcd975b126a"
+fetched = "2026-12-23T07:30:32Z"
+
+[packs."https://github.com/gastownhall/gascity/tree/main/internal/bootstrap/packs/core"]
+version = "sha:5618ef7125124542c1765d6cfe50dfcd975b126a"
+commit = "5618ef7125124542c1765d6cfe50dfcd975b126a"
+fetched = "2026-12-23T07:30:32Z"

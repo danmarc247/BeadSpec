@@ -1,0 +1,10 @@
+[workspace]
+provider = "fakeai"
+
+[providers]
+[providers.fakeai]
+display_name = "Fake non-AI provider"
+command = "/work/scripts/fake-agent.sh"
+prompt_mode = "none"
+ready_delay_ms = 0
+process_names = ["fake-agent.sh", "sh"]
