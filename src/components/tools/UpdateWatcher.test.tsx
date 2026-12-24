@@ -85,7 +85,7 @@ describe('the automatic check', () => {
     await pass(FIRST_LOOK_MS)
     await act(async () => bell().click())
     const row = [...document.querySelectorAll('button')].find(button => button.textContent?.includes('new versions are available'))!
-    expect(row.textContent).toContain('BeadSpec+ 0.5.0, OpenSpec 2.4.2, GitHub CLI 2.108.0 and')
+    expect(row.textContent).toContain('BeadSpec+ 0.6.0, OpenSpec 2.4.2, GitHub CLI 2.108.0 and')
     await act(async () => row.click())
     expect(useSettingsWindow.getState().page).toBe('Tools & Updates')
   })

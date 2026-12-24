@@ -1,6 +1,6 @@
 [package]
 name = "beadspec"
-version = "0.4.2"
+version = "0.5.0"
 description = "Desktop app for Beads issues, OpenSpec changes, Gas City agents and GitNexus code maps"
 authors = ["Dean Hart"]
 license = "MIT OR Apache-2.0"

@@ -168,7 +168,7 @@ const findWsl = async (page: Page) => {
 const downloadApp = async (page: Page, text: string) => {
   await openSettings(page, 'Tools & Updates')
   await dialog(page).getByRole('button', { name: 'Check for updates' }).click()
-  await dialog(page).getByRole('button', { name: 'Download 0.5.0' }).click()
+  await dialog(page).getByRole('button', { name: 'Download 0.6.0' }).click()
   await expect(dialog(page).getByTestId('app-release')).toContainText(text, { timeout: 15_000 })
 }
 

@@ -38,7 +38,7 @@ describe('tool updates', () => {
     expect(announce('This computer')).toHaveLength(0)
     expect(announce('SSH host: box')).toHaveLength(1)
     expect(announce('This computer', '0.181.0')).toHaveLength(1)
-    const app = [{ id: 'beadspec', name: 'BeadSpec+', version: '0.5.0' }]
+    const app = [{ id: 'beadspec', name: 'BeadSpec+', version: '0.6.0' }]
     const { announce: again } = createToolUpdatesStore(storage).getState()
     expect([again('This computer', app).length, again('SSH host: box', app).length]).toEqual([1, 0])
   })
@@ -46,7 +46,7 @@ describe('tool updates', () => {
   it('forgets a new version of BeadSpec+ after it was installed', () => {
     const store = createToolUpdatesStore(memory())
     store.getState().recordRelease(buildDemoAppRelease('now'))
-    expect(store.getState().app?.version).toBe('0.5.0')
+    expect(store.getState().app?.version).toBe('0.6.0')
     store.getState().recordRelease({ ...buildDemoAppRelease('now'), update_available: false })
     expect(store.getState().app).toBeNull()
   })

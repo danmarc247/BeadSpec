@@ -4,6 +4,8 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
 ### Added
 - **All commands** of Gas City and OpenSpec: every command of `gc` and `openspec` with a form for its values, a label for what it can do, and a question before it changes something. Commands of packs are read from the city. Any command can be opened in a terminal instead
 - **OpenSpec stores:** a project whose plans are in a store shows the changes and specs from there, and another registered store can be chosen. Stores can be created with Git and a remote address, registered from any folder, and deleted with their folder. Worksets open with every program that OpenSpec knows
@@ -70,7 +72,6 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Tools & Updates** says when nothing shows where the copy of a Linux package gets new versions, and reads the package sources of Fedora and openSUSE
 - **Tools & Updates** says when a tool is there but does not work, for example without Node.js, in place of showing a wrong version
 - Issue IDs in the output of a check or a formula are links for every ID prefix, and the ID of a child issue opens the child instead of its parent. Words such as `UTF-8` are no longer links
-- Issue IDs in the output of a check are links for every ID prefix, and the ID of a child issue opens the child instead of its parent. Words such as `UTF-8` are no longer links
 - Open tabs, their close buttons and the title of an issue can be used with the keyboard
 - **Accessibility:** names, lists, links and small buttons in the setup, Learn, Progress, OpenSpec, Code changes and the agent environments are fixed after a check of every view against WCAG 2.2 AA. The bar of the issue counts is only a picture now; the numbers next to it filter
 - **OpenSpec archive preview** works when the project links presets from another folder. **Update instructions** lists what OpenSpec would ask and passes on the answer, or opens the update in a terminal
@@ -248,6 +249,7 @@ See the [README of that version](https://github.com/danmarc247/BeadSpecPlus/blob
 - Cross-platform installers — macOS (universal), Windows, Linux
 
 [Unreleased]: https://github.com/danmarc247/BeadSpecPlus/commits/main
+[0.5.0]: https://github.com/danmarc247/BeadSpecPlus/releases/tag/v0.5.0
 [0.4.2]: https://github.com/danmarc247/BeadSpecPlus/releases/tag/v0.4.2
 [0.4.0]: https://github.com/danmarc247/BeadSpecPlus/releases/tag/v0.4.0
 [0.3.0]: https://github.com/danmarc247/BeadSpecPlus/releases/tag/v0.3.0
