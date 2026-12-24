@@ -398,7 +398,7 @@ const VIEWS: Stop[] = [
     name: 'memory-entry',
     prepare: async page => {
       await openView(page, 'Memory')
-      await page.getByRole('list', { name: 'Notes' }).getByRole('button', { name: /^Work log/ }).last().click()
+      await page.getByRole('list', { name: 'Notes' }).getByRole('button', { name: /^Work log/ }).first().click()
       await expect(dialog(page).getByText('Outcome: tests pass.')).toBeVisible()
     },
   },
