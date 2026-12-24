@@ -35,6 +35,8 @@ An update has to use the same installer as the copy that is there. BeadSpec read
 
 If there is no button, the reason is shown, with the official command if there is one.
 
+Linux distributions have their own package of GitHub CLI, often in an older version. Such a copy is not compared with the newest release, because apt and dnf cannot install that release. New versions are shown for copies from the repository of GitHub CLI.
+
 The [setup page of a tool](../integrations.md#the-setup-page-of-a-tool) uses the same commands.
 
 ## Install, update or remove one tool
@@ -71,7 +73,7 @@ After an update of a copy from npm, Bun, pnpm or Yarn, **Go back to** installs t
 - only where the open project lives. An SSH host is contacted only while one of its projects is open
 - only the version. Nothing is installed
 
-New versions are counted next to **Tools & Updates** and listed once under the bell. Without a connection, there is no message, and the check is repeated later.
+New versions are counted next to **Tools & Updates** and listed once under the bell. If a site cannot be reached or refuses the request, the last known version stays and the check is repeated after an hour, without a message.
 
 The versions come from the npm registry, formulae.brew.sh and GitHub, depending on the installer. The request contains the name of the package and the version of BeadSpec, and no data about you or your projects.
 

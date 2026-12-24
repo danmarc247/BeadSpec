@@ -57,7 +57,11 @@ pub struct InstalledCopy<'a> {
     pub path: &'a str,
     /// The file behind any links, when it could be resolved.
     pub real_path: Option<&'a str>,
-    /// The distribution package that owns the file, as `apt:gh` or `dnf:gh`.
+    /// The file behind links to its folder. On Windows it can be a small file that starts
+    /// `real_path`.
+    pub start_path: Option<&'a str>,
+    /// The distribution package that owns the file, as `apt:gh` or `dnf:gh`, and the
+    /// addresses of the repositories that offer it.
     pub owner: Option<&'a str>,
     pub version: Option<&'a str>,
 }
@@ -193,13 +197,15 @@ pub fn origin(id: ToolId, copy: Option<InstalledCopy>) -> Origin {
             latest: brew.map_or(tool.latest, |brew| Some(brew.latest)),
         };
     }
-    if let Some(origin) = javascript_origin(tool, &path, &real) {
+    let start = copy.start_path.map_or_else(|| path.clone(), unify);
+    if let Some(origin) = javascript_origin(tool, &path, &start, &real) {
         return origin;
     }
     if either("/scoop/") {
-        let app = real
-            .split_once("/scoop/apps/")
-            .and_then(|(_, rest)| rest.split('/').next());
+        let app = [&real, &path].into_iter().find_map(|path| {
+            let (_, rest) = path.split_once("/scoop/apps/")?;
+            rest.split('/').next()
+        });
         return match tool.scoop {
             Some((bucket, name)) if app.is_none_or(|app| app == name) => Origin::new(
                 InstallMethod::Scoop,
@@ -228,14 +234,24 @@ pub fn origin(id: ToolId, copy: Option<InstalledCopy>) -> Origin {
             _ => unknown,
         };
     }
-    if let Some((manager, package)) = copy.owner.and_then(|owner| owner.split_once(':')) {
+    let mut owner = copy.owner.unwrap_or_default().split_whitespace();
+    if let Some((manager, package)) = owner.next().and_then(|name| name.split_once(':')) {
         let method = match manager {
             "apt" => InstallMethod::Apt,
             "dnf" => InstallMethod::Dnf,
             _ => return unknown,
         };
-        let package = tool.distro.iter().find(|name| **name == package).copied();
-        return Origin::new(method, package, tool.latest);
+        let package = tool.distro.iter().find(|entry| entry.name == package);
+        // A distribution decides itself which version it offers, often an old one.
+        let from_maker = match package {
+            Some(package) => package
+                .only_from
+                .is_none_or(|maker| owner.any(|repository| repository.contains(maker))),
+            // Such as a package that was downloaded from the maker.
+            None => by_hand_entry(tool, &path, &real).is_some(),
+        };
+        let latest = tool.latest.filter(|_| from_maker);
+        return Origin::new(method, package.map(|package| package.name), latest);
     }
     if tool
         .own
@@ -262,8 +278,15 @@ pub fn origin(id: ToolId, copy: Option<InstalledCopy>) -> Origin {
     unknown
 }
 
+/// What the maker documents for copies in this place.
+fn by_hand_entry(tool: &Tool, path: &str, real: &str) -> Option<&'static ByHand> {
+    tool.by_hand
+        .iter()
+        .find(|hand| has_mark(real, hand.marks) || has_mark(path, hand.marks))
+}
+
 /// npm, bun, pnpm and Yarn. `None` when none of them installed the copy.
-fn javascript_origin(tool: &Tool, path: &str, real: &str) -> Option<Origin> {
+fn javascript_origin(tool: &Tool, path: &str, start: &str, real: &str) -> Option<Origin> {
     let either = |part: &str| real.contains(part) || path.contains(part);
     let method = if either("/.bun/") {
         InstallMethod::Bun
@@ -275,8 +298,9 @@ fn javascript_origin(tool: &Tool, path: &str, real: &str) -> Option<Origin> {
         InstallMethod::Npm
     } else {
         // On Windows npm puts `tool.cmd` next to its own node_modules. The one of a single
-        // project has its commands inside of node_modules.
-        let folder = path.rsplit_once('/')?.0;
+        // project has its commands inside of node_modules. nvm-windows, fnm and Scoop have a
+        // link to this folder on `PATH`, so the folder behind it counts.
+        let folder = start.rsplit_once('/')?.0;
         real.starts_with(&format!("{folder}/node_modules/"))
             .then_some(InstallMethod::Npm)?
     };
@@ -672,8 +696,7 @@ impl Change<'_> {
         }
         let path = unify(self.copy.path);
         let real = self.copy.real_path.map_or_else(|| path.clone(), unify);
-        let marked = |hand: &&ByHand| has_mark(&real, hand.marks) || has_mark(&path, hand.marks);
-        let hand = self.id.tool().by_hand.iter().find(marked)?;
+        let hand = by_hand_entry(self.id.tool(), &path, &real)?;
         Some(ExecutablePlan::Unsupported {
             reason: hand.reason.into(),
             command: hand.command.map(str::to_owned),
@@ -1287,7 +1310,7 @@ mod tests {
                 path,
                 real_path: real,
                 owner,
-                version: None,
+                ..InstalledCopy::default()
             };
             let managers = ALL.map(str::to_owned);
             let plan = build_plan(tool, A::Update, &platform, &managers, Some(copy), None).plan;
@@ -1370,6 +1393,40 @@ mod tests {
     }
 
     #[test]
+    fn a_package_of_the_distribution_is_not_compared_with_the_releases_of_the_maker() {
+        let latest = |tool, path, owner| {
+            let copy = InstalledCopy {
+                path,
+                owner: Some(owner),
+                ..InstalledCopy::default()
+            };
+            origin(tool, Some(copy)).latest
+        };
+        let gh = |owner| latest(T::Gh, "/usr/bin/gh", owner);
+        for owner in [
+            "apt:gh http://archive.ubuntu.com/ubuntu",
+            "dnf:gh https://example.org/fedora",
+            // Nothing is known about the repositories.
+            "apt:gh",
+            "dnf:gh",
+        ] {
+            assert_eq!(gh(owner), None, "{owner}");
+        }
+        for owner in [
+            "apt:gh http://archive.ubuntu.com/ubuntu https://cli.github.com/packages",
+            "dnf:gh https://cli.github.com/packages/rpm",
+        ] {
+            assert_eq!(gh(owner), T::Gh.tool().latest, "{owner}");
+        }
+        assert_eq!(latest(T::Pi, "/usr/bin/pi", "apt:pi"), None);
+        // Only the makers of these have a package with the name.
+        let claude = latest(T::ClaudeCode, "/usr/bin/claude", "apt:claude-code");
+        assert_eq!(claude, T::ClaudeCode.tool().latest);
+        let orca = latest(T::Orca, "/opt/Orca/resources/bin/orca-ide", "apt:orca-ide");
+        assert_eq!(orca, T::Orca.tool().latest);
+    }
+
+    #[test]
     fn the_newest_version_is_read_where_the_copy_gets_it() {
         let latest = |tool, path, real, version| {
             origin(
@@ -1377,8 +1434,8 @@ mod tests {
                 Some(InstalledCopy {
                     path,
                     real_path: Some(real),
-                    owner: None,
                     version,
+                    ..InstalledCopy::default()
                 }),
             )
             .latest

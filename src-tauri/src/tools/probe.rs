@@ -61,17 +61,28 @@ PATH="$PATH:$HOME/.bd/bin:$HOME/.local/bin:$HOME/go/bin:/home/linuxbrew/.linuxbr
 export PATH
 "#;
 
-/// `$1` is the resolved path of a file. Prints the distribution package that owns it.
+/// `$1` is the resolved path of a file. Prints the distribution package that owns it, and the
+/// addresses of the repositories that offer it. For dnf these are all that are switched on.
 const OWNER_SCRIPT: &str = r#"
+apt_repositories() {
+  apt-cache policy "$1" 2>/dev/null | sed -n 's/^ *-\{0,1\}[0-9][0-9]* \([a-z+]*:[^ ]*\) .*/\1/p'
+}
+dnf_repositories() {
+  (set +f; cat /etc/yum.repos.d/*.repo 2>/dev/null) | awk -F ' *= *' '
+    /^\[/ { if (on && url) print url; url = ""; on = 1 }
+    $1 == "baseurl" { url = $2 }
+    $1 == "enabled" && $2 == "0" { on = 0 }
+    END { if (on && url) print url }'
+}
 owner_of() {
   case "$1" in /usr/local/*) return ;; /usr/*|/bin/*|/opt/*) ;; *) return ;; esac
   if command -v dpkg-query >/dev/null 2>&1; then
     for file in "$1" "${1#/usr}"; do
       name=$(dpkg-query -S "$file" 2>/dev/null | head -n 1)
-      if [ -n "$name" ]; then name=${name%%: *}; printf 'apt:%s' "${name%%:*}"; return; fi
+      if [ -n "$name" ]; then name=${name%%: *}; name=${name%%:*}; printf 'apt:%s ' "$name"; apt_repositories "$name" | tr '\n' ' '; return; fi
     done
   elif command -v rpm >/dev/null 2>&1; then
-    name=$(rpm -qf --qf '%{NAME}' "$1" 2>/dev/null) && printf 'dnf:%s' "$name"
+    name=$(rpm -qf --qf '%{NAME}' "$1" 2>/dev/null) && printf 'dnf:%s ' "$name" && dnf_repositories | tr '\n' ' '
   fi
 }
 "#;
@@ -152,10 +163,32 @@ look() {
 }
 "#;
 
-/// Only the first two words of each program: the rest can hold passwords.
+/// Prints each program and its first argument, with a tab between them. The other arguments
+/// can hold passwords. `ps` puts spaces between all of them, and a path can have spaces too:
+/// it ends where there is a file with that name.
 const PROCESS_SCRIPT: &str = r#"
-ps -A -o args= 2>/dev/null | while read -r first second rest; do
-  printf 'RUN=%s %s\n' "$first" "$second"
+first_file() {
+  file=
+  words=$1
+  for _ in 1 2 3 4 5 6 7 8; do
+    file=$file${words%% *}
+    if [ -f "$file" ]; then return 0; fi
+    case $words in *' '*) ;; *) return 1 ;; esac
+    words=${words#* }
+    file="$file "
+  done
+  return 1
+}
+first_part() {
+  part=${1%% *}
+  case $part in /*) if first_file "$1"; then part=$file; fi ;; esac
+}
+ps -A -o args= 2>/dev/null | while read -r line; do
+  first_part "$line"
+  program=$part
+  line=${line#"$program"}
+  first_part "${line# }"
+  printf 'RUN=%s\t%s\n' "$program" "$part"
 done
 echo DONE=1
 "#;
@@ -214,7 +247,9 @@ pub struct ToolProbeResult {
     pub installed_version: Option<String>,
     /// The file behind any links; it shows which installer owns the copy.
     pub real_path: Option<String>,
-    /// The distribution package that owns the file, as `apt:gh`.
+    /// The file behind links to its folder, which can start the one in `real_path`.
+    pub start_path: Option<String>,
+    /// The distribution package that owns the file and its repositories, as in `InstalledCopy`.
     pub owner: Option<String>,
     pub note: Option<String>,
 }
@@ -224,6 +259,7 @@ impl ToolProbeResult {
         self.resolved_path.as_deref().map(|path| InstalledCopy {
             path,
             real_path: self.real_path.as_deref(),
+            start_path: self.start_path.as_deref(),
             owner: self.owner.as_deref(),
             version: self.installed_version.as_deref(),
         })
@@ -254,6 +290,7 @@ impl ToolProbeResult {
             resolved_path: Some(path),
             installed_version: version.map(|version| version.to_string()),
             real_path: real,
+            start_path: None,
             owner: None,
             note: None,
         }
@@ -280,9 +317,26 @@ pub struct EnvironmentProbe {
     pub platform: TargetPlatform,
     pub package_managers: Vec<String>,
     pub tools: HashMap<ToolId, ToolProbeResult>,
-    /// The start of the command line of every program, in lower case with forward slashes.
     /// `None` when the list could not be read.
-    pub processes: Option<Vec<String>>,
+    pub processes: Option<Vec<RunningProgram>>,
+}
+
+/// The start of a command line, in lower case with forward slashes. Both parts can have spaces.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunningProgram {
+    program: String,
+    /// The first argument, or nothing.
+    argument: String,
+}
+
+impl RunningProgram {
+    fn new(program: &str, argument: &str) -> Self {
+        let unify = |text: &str| text.trim().replace('\\', "/").to_ascii_lowercase();
+        Self {
+            program: unify(program),
+            argument: unify(argument),
+        }
+    }
 }
 
 impl EnvironmentProbe {
@@ -294,11 +348,13 @@ impl EnvironmentProbe {
     pub fn is_running(&self, id: ToolId) -> Option<bool> {
         let tool = id.tool();
         let processes = self.processes.as_ref()?;
-        Some(processes.iter().any(|line| belongs_to(tool, line)))
+        Some(processes.iter().any(|run| belongs_to(tool, run)))
     }
 }
 
-fn belongs_to(tool: &Tool, line: &str) -> bool {
+fn belongs_to(tool: &Tool, run: &RunningProgram) -> bool {
+    let RunningProgram { program, argument } = run;
+    let line = format!("{program} {argument}");
     if tool.process_marks.iter().any(|mark| line.contains(mark)) {
         return true;
     }
@@ -306,29 +362,22 @@ fn belongs_to(tool: &Tool, line: &str) -> bool {
     if line.contains(".app/contents/macos/") || line.contains("/anthropicclaude/") {
         return false;
     }
-    let is_tool = |word: &str| {
-        let name = word.rsplit('/').next().unwrap_or_default();
+    let is_tool = |path: &str| {
+        let name = path.rsplit('/').next().unwrap_or_default();
         let name = name.strip_suffix(".exe").unwrap_or(name);
         name == tool.binary
             || tool
                 .npm
                 .iter()
-                .any(|package| word.contains(&format!("/node_modules/{package}/")))
+                .any(|package| path.contains(&format!("/node_modules/{package}/")))
     };
-    let mut words = line.split(' ');
-    let first = words.next().unwrap_or_default();
-    let second = words.next().unwrap_or_default();
-    if is_tool(first) {
-        return tool.running_args.is_empty() || tool.running_args.contains(&second);
+    if is_tool(program) {
+        return tool.running_args.is_empty() || tool.running_args.contains(&argument.as_str());
     }
     // Tools written in JavaScript run as `node /path/to/tool`, start scripts as `sh /path/to/tool`.
     let runtime = ["node", "bun", "node.exe", "bun.exe", "sh", "bash"]
-        .contains(&first.rsplit('/').next().unwrap_or_default());
-    runtime && is_tool(second)
-}
-
-fn process_line(words: &str) -> String {
-    words.trim().replace('\\', "/").to_ascii_lowercase()
+        .contains(&program.rsplit('/').next().unwrap_or_default());
+    runtime && is_tool(argument)
 }
 
 pub(crate) async fn probe_environment(
@@ -589,6 +638,9 @@ async fn look(id: ToolId, copies: Vec<PathBuf>, os: TargetOs) -> ToolProbeResult
         }
         let real = real_path(&path);
         let mut found = ToolProbeResult::read(id, shown, real, &said);
+        found.start_path = dunce::canonicalize(&path)
+            .ok()
+            .map(|start| start.to_string_lossy().into_owned());
         if let (true, TargetOs::Linux, Some(real)) = (found.installed, os, &found.real_path) {
             found.owner = owner_of(real).await;
         }
@@ -692,8 +744,8 @@ fn shim_target(folder: &Path, file: &Path) -> Option<PathBuf> {
     }
 }
 
-/// The program and first argument of everything that runs here.
-fn local_processes() -> Vec<String> {
+/// Everything that runs here.
+fn local_processes() -> Vec<RunningProgram> {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
     let Ok(mut system) = System::new() else {
         return Vec::new();
@@ -706,17 +758,11 @@ fn local_processes() -> Vec<String> {
         .processes()
         .values()
         .map(|process| {
-            let words: Vec<_> = process
-                .cmd()
-                .iter()
-                .take(2)
-                .map(|word| word.to_string_lossy())
-                .collect();
-            if words.is_empty() {
-                process_line(&process.name().to_string_lossy())
-            } else {
-                process_line(&words.join(" "))
-            }
+            let mut words = process.cmd().iter().map(|word| word.to_string_lossy());
+            let program = words
+                .next()
+                .unwrap_or_else(|| process.name().to_string_lossy());
+            RunningProgram::new(&program, &words.next().unwrap_or_default())
         })
         .collect()
 }
@@ -819,9 +865,10 @@ pub fn parse_remote_probe_output(
             (id, probe)
         })
         .collect();
-    let processes: Vec<String> = lines()
+    let processes: Vec<RunningProgram> = lines()
         .filter(|(key, _)| *key == "RUN")
-        .map(|(_, words)| process_line(words))
+        .map(|(_, run)| run.split_once('\t').unwrap_or((run, "")))
+        .map(|(program, argument)| RunningProgram::new(program, argument))
         .collect();
 
     EnvironmentProbe {
@@ -840,6 +887,8 @@ pub fn parse_remote_probe_output(
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+    #[cfg(unix)]
+    use crate::tools::InstallMethod;
 
     #[test]
     fn resolves_local_wsl_and_ssh_targets() {
@@ -1136,6 +1185,32 @@ OTHER_gc=/usr/bin/gc
         assert!(!Path::new(&started).exists());
     }
 
+    /// nvm-windows, fnm and Scoop put a link to the folder of the current Node.js on `PATH`.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn npm_is_recognised_behind_a_linked_folder_of_nodejs() {
+        for (node, linked) in [
+            ("nvm/v24.12.0", "Program Files/nodejs"),
+            ("scoop/persist/nodejs/bin", "scoop/apps/nodejs/current/bin"),
+        ] {
+            let home = FakeHome::new();
+            home.program(
+                &format!("{node}/node_modules/@openai/codex/bin/codex.js"),
+                "",
+            );
+            home.program(
+                &format!("{node}/codex.cmd"),
+                r#"echo 0.180.0 # "%dp0%\node_modules\@openai\codex\bin\codex.js""#,
+            );
+            home.link(node, linked);
+            let here = ThisComputer::fake(TargetOs::Windows, vec![home.at(linked).into()]);
+            let found = here.probe(&[ToolId::Codex]).await.tool(ToolId::Codex);
+            assert_eq!(found.installed_version.as_deref(), Some("0.180.0"));
+            let origin = crate::tools::plan::origin(ToolId::Codex, found.copy());
+            assert_eq!(origin.method, InstallMethod::Npm, "{found:?}");
+        }
+    }
+
     /// Files as npm and Scoop write them on Windows.
     #[cfg(unix)]
     #[test]
@@ -1162,9 +1237,99 @@ OTHER_gc=/usr/bin/gc
         );
     }
 
+    /// The names and addresses are those of the real package managers.
+    #[cfg(unix)]
+    #[test]
+    fn the_owner_of_a_file_comes_with_the_repositories_that_offer_it() {
+        let home = FakeHome::new();
+        // The programs of this computer, without its own package manager.
+        for name in ["sh", "cat", "sed", "awk", "head", "tr"] {
+            let real = ["/usr/bin", "/bin"].map(|dir| Path::new(dir).join(name));
+            let real = real.into_iter().find(|path| path.exists()).unwrap();
+            std::fs::create_dir_all(home.at("bin")).unwrap();
+            std::os::unix::fs::symlink(real, home.at(&format!("bin/{name}"))).unwrap();
+        }
+        let owner = || {
+            let script = OWNER_SCRIPT.replace("/etc/yum.repos.d", &home.at("repos"));
+            let output = std::process::Command::new(home.at("bin/sh"))
+                // As in the look at another computer.
+                .args(["-c", &format!("set -f\n{script}owner_of /usr/bin/gh")])
+                .env_clear()
+                .env("PATH", home.at("bin"))
+                .output()
+                .unwrap();
+            String::from_utf8(output.stdout).unwrap().trim().to_owned()
+        };
+        home.program("bin/rpm", "printf gh");
+        home.write(
+            "repos/gh-cli.repo",
+            "[gh-cli]\nname=GitHub CLI\nbaseurl = https://cli.github.com/packages/rpm\nenabled=1\n\n[old]\nbaseurl=https://old.example\nenabled=0\n",
+        );
+        assert_eq!(owner(), "dnf:gh https://cli.github.com/packages/rpm");
+
+        home.program("bin/dpkg-query", "echo 'gh: /usr/bin/gh'");
+        home.program("bin/apt-cache", "printf 'gh:\\n  Installed: 2.45.0-1ubuntu0.3\\n  Version table:\\n *** 2.45.0-1ubuntu0.3 500\\n        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages\\n        100 /var/lib/dpkg/status\\n'");
+        assert_eq!(owner(), "apt:gh http://archive.ubuntu.com/ubuntu");
+    }
+
+    /// `ps` prints one line without a sign where the program ends.
+    #[cfg(unix)]
+    #[test]
+    fn a_running_program_below_a_folder_with_a_space_is_found() {
+        let home = FakeHome::new();
+        home.program("John Doe/bin/opencode", "");
+        home.program("John Doe/bin/node", "");
+        home.program("John Doe/node_modules/@openai/codex/bin/codex.js", "");
+        home.program("bin/vim", "");
+        let line = |program: &str| home.at(program);
+        let is_running = |id, line: String| {
+            home.program("bin/ps", &format!("echo '{line}'"));
+            let output = std::process::Command::new("sh")
+                .args(["-c", PROCESS_SCRIPT])
+                .env("PATH", format!("{}:/usr/bin:/bin", home.at("bin")))
+                .output()
+                .unwrap();
+            let output = String::from_utf8(output.stdout).unwrap();
+            assert!(!output.contains("secret"), "{output}");
+            parse_remote_probe_output(&output, EnvironmentKind::Ssh, "box".into()).is_running(id)
+        };
+        for (id, line, expected) in [
+            (ToolId::Opencode, line("John Doe/bin/opencode"), true),
+            (
+                ToolId::Opencode,
+                format!("{} serve --token secret", line("John Doe/bin/opencode")),
+                true,
+            ),
+            (
+                ToolId::Codex,
+                format!(
+                    "{} {} --token secret",
+                    line("John Doe/bin/node"),
+                    line("John Doe/node_modules/@openai/codex/bin/codex.js")
+                ),
+                true,
+            ),
+            (
+                ToolId::Opencode,
+                format!("{} {}", line("bin/vim"), line("John Doe/bin/opencode")),
+                false,
+            ),
+            // The file is gone since the start.
+            (ToolId::Gc, "/gone/bin/gc supervisor secret".into(), true),
+        ] {
+            assert_eq!(is_running(id, line.clone()), Some(expected), "{line}");
+        }
+    }
+
     #[test]
     fn a_running_tool_is_told_from_other_programs() {
+        // Where a space can be part of a path, a tab is the end of the program.
         let runs = |id, line: &str| {
+            let line = if line.contains('\t') {
+                line.to_owned()
+            } else {
+                line.replacen(' ', "\t", 1)
+            };
             let output = format!("UNAME_S=Linux\nRUN={line}\nDONE=1\n");
             parse_remote_probe_output(&output, EnvironmentKind::Ssh, "box".into()).is_running(id)
         };
@@ -1187,6 +1352,16 @@ OTHER_gc=/usr/bin/gc
                 true,
             ),
             (ToolId::Codex, "node /srv/app/server.js", false),
+            (
+                ToolId::Opencode,
+                "C:\\Users\\John Doe\\bin\\opencode.exe\t",
+                true,
+            ),
+            (
+                ToolId::Codex,
+                "C:\\Program Files\\nodejs\\node.exe\tC:\\Users\\John Doe\\npm\\node_modules\\@openai\\codex\\bin\\codex.js",
+                true,
+            ),
             (ToolId::Gc, "/opt/homebrew/bin/gc supervisor", true),
             (ToolId::Gc, "gc status", false),
             (

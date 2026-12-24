@@ -113,10 +113,12 @@ impl Source {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum LatestLookup {
-    Version(String),
-    Unavailable(String),
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LatestLookup {
+    /// The newest version that is known.
+    pub version: Option<String>,
+    /// Why it is not known, or why the last check could not read it again.
+    pub problem: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -132,7 +134,7 @@ pub enum LatestCheck {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Answer {
-    /// `None` when the list answered with something else.
+    /// `None` when the list has no version of the tool.
     version: Option<String>,
     problem: Option<String>,
     at: i64,
@@ -154,16 +156,18 @@ pub struct VersionBook {
     stored: Mutex<Stored>,
 }
 
-/// The newest versions that are known, and when the oldest of them was read.
+/// The newest versions that are known.
 pub struct Known {
     pub versions: HashMap<Source, LatestLookup>,
+    /// When the oldest answer was read. `None` while an answer is missing.
     pub checked_at: Option<i64>,
 }
 
 enum Reply {
     Answer(Answer),
-    /// No contact, so there is nothing to keep and the next try does not have to wait.
-    NoContact(String),
+    /// No contact, or the site refused. The last answer stays, and the next try does not have
+    /// to wait for a day.
+    Failed(String),
 }
 
 impl VersionBook {
@@ -253,7 +257,7 @@ impl VersionBook {
                 LatestCheck::Now => sources.iter().copied().collect(),
             }
         };
-        let mut no_contact = HashMap::new();
+        let mut failed = HashMap::new();
         if !due.is_empty() {
             let replies = self.ask(due, now).await;
             self.change(|stored| {
@@ -262,8 +266,8 @@ impl VersionBook {
                         Reply::Answer(answer) => {
                             stored.answers.insert(source.key(), answer);
                         }
-                        Reply::NoContact(problem) => {
-                            no_contact.insert(source, problem);
+                        Reply::Failed(problem) => {
+                            failed.insert(source, problem);
                         }
                     }
                 }
@@ -274,39 +278,34 @@ impl VersionBook {
             .stored
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        let mut known = Known {
-            versions: HashMap::new(),
-            checked_at: None,
-        };
-        for source in sources {
-            // Someone who asked wants to hear that it did not work, not an old answer.
-            if let Some(problem) = no_contact
-                .remove(&source)
-                .filter(|_| check == LatestCheck::Now)
-            {
-                known
-                    .versions
-                    .insert(source, LatestLookup::Unavailable(problem));
-                continue;
+        let answers: Vec<_> = sources
+            .iter()
+            .map(|source| stored.answers.get(&source.key()))
+            .collect();
+        let times: Option<Vec<i64>> = answers.iter().map(|answer| Some((*answer)?.at)).collect();
+        let versions = sources.iter().zip(answers).filter_map(|(source, answer)| {
+            // The automatic check stays silent. Whoever asked is told that it did not work.
+            let failure = failed.remove(source).filter(|_| check == LatestCheck::Now);
+            if answer.is_none() && failure.is_none() {
+                return None;
             }
-            let Some(answer) = stored.answers.get(&source.key()) else {
-                continue;
+            let lookup = LatestLookup {
+                version: answer.and_then(|answer| answer.version.clone()),
+                problem: failure.or_else(|| answer?.problem.clone()),
             };
-            let lookup = match (&answer.version, &answer.problem) {
-                (Some(version), _) => LatestLookup::Version(version.clone()),
-                (None, problem) => LatestLookup::Unavailable(problem.clone().unwrap_or_default()),
-            };
-            known.versions.insert(source, lookup);
-            known.checked_at = Some(known.checked_at.map_or(answer.at, |at| at.min(answer.at)));
+            Some((*source, lookup))
+        });
+        Known {
+            versions: versions.collect(),
+            checked_at: times.and_then(|times| times.into_iter().min()),
         }
-        known
     }
 
     async fn ask(&self, sources: Vec<Source>, now: i64) -> Vec<(Source, Reply)> {
         let client = match client() {
             Ok(client) => client,
             Err(problem) => {
-                let reply = |source| (source, Reply::NoContact(problem.clone()));
+                let reply = |source| (source, Reply::Failed(problem.clone()));
                 return sources.into_iter().map(reply).collect();
             }
         };
@@ -328,7 +327,8 @@ pub(super) fn client() -> Result<reqwest::Client, String> {
         .map_err(|error| format!("The version could not be requested: {error}"))
 }
 
-/// The JSON at an address. The first error means that there was no contact.
+/// The JSON at an address. The first error passes: there was no contact, the site refused or is
+/// out of order. The second one is its answer.
 pub(super) async fn fetch_json(
     request: reqwest::RequestBuilder,
 ) -> Result<Result<Value, String>, String> {
@@ -346,25 +346,27 @@ pub(super) async fn fetch_json(
     let status = response.status();
     if status == reqwest::StatusCode::FORBIDDEN || status == reqwest::StatusCode::TOO_MANY_REQUESTS
     {
-        return Ok(Err(
-            "The download site allows no more checks for now. Try again in an hour".into(),
-        ));
+        return Err("The download site allows no more checks for now. Try again in an hour".into());
     }
     if !status.is_success() {
-        return Ok(Err(format!(
-            "The download site answered with error {}",
-            status.as_u16()
-        )));
+        let problem = format!("The download site answered with error {}", status.as_u16());
+        let is_missing =
+            status == reqwest::StatusCode::NOT_FOUND || status == reqwest::StatusCode::GONE;
+        return if is_missing {
+            Ok(Err(problem))
+        } else {
+            Err(problem)
+        };
     }
-    Ok(response
-        .json()
-        .await
-        .map_err(|_| "The answer of the download site could not be read".into()))
+    // A network that asks for a sign-in answers with a page of its own.
+    let body = response.json().await;
+    body.map(Ok)
+        .map_err(|_| "The answer of the download site could not be read".into())
 }
 
 async fn fetch(source: Source, request: reqwest::RequestBuilder, now: i64) -> Reply {
     let result = match fetch_json(request).await {
-        Err(problem) => return Reply::NoContact(problem),
+        Err(problem) => return Reply::Failed(problem),
         Ok(result) => result.and_then(|body| {
             source
                 .read(&body)
@@ -389,7 +391,8 @@ pub(super) mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
-    /// A server that answers with fixed texts and keeps the paths it was asked for.
+    /// A server that answers with fixed texts and keeps the paths it was asked for. A text of
+    /// three characters is the number of an error.
     pub(in crate::tools) struct MockLists {
         pub endpoints: Endpoints,
         requests: Arc<Mutex<Vec<String>>>,
@@ -421,12 +424,14 @@ pub(super) mod tests {
                         }
                         let head = String::from_utf8_lossy(&head).into_owned();
                         let path = head.split_whitespace().nth(1).unwrap_or("/").to_owned();
-                        let (status, body) = answers
-                            .get(&path)
-                            .map_or(("404 Not Found", "{}"), |body| ("200 OK", body));
+                        let (status, body) = match answers.get(&path).map(String::as_str) {
+                            None => ("404", "{}"),
+                            Some(error) if error.len() == 3 => (error, "{}"),
+                            Some(body) => ("200", body),
+                        };
                         seen.lock().unwrap().push(path);
                         let reply = format!(
-                            "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                            "HTTP/1.1 {status} Text\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                             body.len()
                         );
                         let _ = stream.write_all(reply.as_bytes()).await;
@@ -485,6 +490,14 @@ pub(super) mod tests {
     ];
     const CODEX: Source = Source::Npm("@openai/codex");
 
+    fn version_of(known: &Known, source: Source) -> Option<String> {
+        known.versions.get(&source)?.version.clone()
+    }
+
+    fn problem_of(known: &Known, source: Source) -> Option<String> {
+        known.versions.get(&source)?.problem.clone()
+    }
+
     #[tokio::test]
     async fn each_list_is_read_in_its_own_form() {
         let lists = MockLists::start(&ANSWERS).await;
@@ -513,16 +526,15 @@ pub(super) mod tests {
         let known = book.look_up(sources, LatestCheck::Now).await;
         for (source, version) in expected {
             assert_eq!(
-                known.versions[&source],
-                LatestLookup::Version(version.into()),
+                version_of(&known, source).as_deref(),
+                Some(version),
                 "{source:?}"
             );
         }
         let missing = Source::Npm("ruflo");
         let known = book.look_up([missing].into(), LatestCheck::Now).await;
-        assert!(
-            matches!(&known.versions[&missing], LatestLookup::Unavailable(why) if why.contains("404"))
-        );
+        assert_eq!(version_of(&known, missing), None);
+        assert!(problem_of(&known, missing).unwrap().contains("404"));
     }
 
     #[tokio::test]
@@ -544,13 +556,53 @@ pub(super) mod tests {
             (LatestCheck::Daily, 500, 4),
         ] {
             let known = ask(check, now).await;
-            assert_eq!(
-                known.versions[&CODEX],
-                LatestLookup::Version("0.180.0".into())
-            );
+            assert_eq!(version_of(&known, CODEX).as_deref(), Some("0.180.0"));
             assert_eq!(lists.requests().len(), requests, "{check:?} at {now}");
         }
         assert_eq!(ask(LatestCheck::Known, 600).await.checked_at, Some(500));
+    }
+
+    /// GitHub allows 60 requests in an hour for one address, and an office can share one.
+    #[tokio::test]
+    async fn a_site_that_refuses_to_answer_does_not_replace_the_last_version() {
+        const DOLT: Source = Source::Formula("dolt");
+        const HOUR: i64 = DAY_MS / 24;
+        for refusal in ["403", "429", "500", "<html>Sign in to this network</html>"] {
+            let lists = MockLists::start(&ANSWERS).await;
+            let folder = tempfile::tempdir().unwrap();
+            let book = |lists: &MockLists| {
+                VersionBook::new(Some(folder.path().into()), lists.endpoints.clone())
+            };
+            let first = book(&lists);
+            first.look_up_at([CODEX].into(), LatestCheck::Now, 0).await;
+
+            let refusing =
+                MockLists::start(&[("/npm/@openai/codex/latest", refusal), ANSWERS[1]]).await;
+            let book = book(&refusing);
+            // The next hour tries again.
+            for (requests, now) in [(1, 5 * DAY_MS), (2, 5 * DAY_MS + HOUR)] {
+                let known = book
+                    .look_up_at([CODEX].into(), LatestCheck::Daily, now)
+                    .await;
+                assert_eq!(version_of(&known, CODEX).as_deref(), Some("0.180.0"));
+                assert_eq!(known.checked_at, Some(0), "{refusal}");
+                assert_eq!(refusing.requests().len(), requests, "{refusal}");
+            }
+            // The user hears about it, and the version stays.
+            let known = book
+                .look_up_at([CODEX].into(), LatestCheck::Now, 6 * DAY_MS)
+                .await;
+            assert_eq!(version_of(&known, CODEX).as_deref(), Some("0.180.0"));
+            assert!(problem_of(&known, CODEX).is_some());
+
+            // Without an earlier version there is still something to ask for.
+            let new = VersionBook::new(None, refusing.endpoints.clone());
+            for check in [LatestCheck::Daily, LatestCheck::Known] {
+                let known = new.look_up_at([CODEX, DOLT].into(), check, 0).await;
+                assert_eq!(version_of(&known, DOLT).as_deref(), Some("2.9.0"));
+                assert_eq!(known.checked_at, None, "{refusal}");
+            }
+        }
     }
 
     #[tokio::test]
@@ -574,16 +626,12 @@ pub(super) mod tests {
         let known = book
             .look_up_at([CODEX].into(), LatestCheck::Daily, 5 * DAY_MS)
             .await;
-        assert_eq!(
-            known.versions[&CODEX],
-            LatestLookup::Version("0.180.0".into())
-        );
+        assert_eq!(version_of(&known, CODEX).as_deref(), Some("0.180.0"));
+        assert_eq!(problem_of(&known, CODEX), None);
         let known = book
             .look_up_at([CODEX].into(), LatestCheck::Now, 5 * DAY_MS)
             .await;
-        assert!(matches!(
-            known.versions[&CODEX],
-            LatestLookup::Unavailable(_)
-        ));
+        assert_eq!(version_of(&known, CODEX).as_deref(), Some("0.180.0"));
+        assert!(problem_of(&known, CODEX).is_some());
     }
 }

@@ -156,7 +156,7 @@ pub struct ToolStatus {
     pub install_method: InstallMethod,
     pub latest_check_error: Option<String>,
     pub notes: Vec<String>,
-    /// What the tool does about updates itself.
+    /// What the tool does about updates itself, or who else decides about them.
     pub self_update: Option<String>,
     /// Whether it runs now. `None` when that is not known.
     pub running: Option<bool>,
@@ -281,10 +281,17 @@ fn build_tool_status(
     previous: Option<String>,
 ) -> ToolStatus {
     let tool = id.tool();
-    let (latest_version, latest_check_error) = match latest_lookup {
-        Some(LatestLookup::Version(v)) => (Some(v.clone()), None),
-        Some(LatestLookup::Unavailable(err)) => (None, Some(err.clone())),
-        None => (None, None),
+    let LatestLookup {
+        version: latest_version,
+        problem: latest_check_error,
+    } = latest_lookup.cloned().unwrap_or_default();
+    let origin = origin(id, probe.copy());
+    let by_distribution =
+        matches!(origin.method, InstallMethod::Apt | InstallMethod::Dnf) && origin.latest.is_none();
+    let self_update = if by_distribution {
+        Some("Your Linux distribution decides which version this copy gets.")
+    } else {
+        tool.self_update
     };
     let installed_version = probe.installed_version.as_deref();
     let status = classify_status(
@@ -315,10 +322,10 @@ fn build_tool_status(
         resolved_path: probe.resolved_path.clone(),
         installed_version: probe.installed_version.clone(),
         min_supported_version: tool.min_supported_version.map(str::to_string),
-        install_method: origin(id, probe.copy()).method,
+        install_method: origin.method,
         latest_check_error,
         notes: probe.note.iter().cloned().collect(),
-        self_update: tool.self_update.map(str::to_owned),
+        self_update: self_update.map(str::to_owned),
         running: env.is_running(id),
         update_warnings: if probe.installed {
             update_warnings(id, env, installed_version, latest_version.as_deref())
@@ -433,9 +440,8 @@ pub async fn run_action(
             .look_up(source.into_iter().collect(), LatestCheck::Known)
             .await;
         let latest = known.versions.values().next();
-        if let (Some(LatestLookup::Version(latest)), Some(installed)) =
-            (latest, &before.installed_version)
-        {
+        let latest = latest.and_then(|lookup| lookup.version.as_deref());
+        if let (Some(latest), Some(installed)) = (latest, &before.installed_version) {
             if parse_version(installed) >= parse_version(latest) {
                 return Ok(ToolActionResult {
                     tool_id: tool.as_str().into(),
@@ -681,7 +687,10 @@ mod tests {
     }
 
     fn probe_of(running: &[&str]) -> EnvironmentProbe {
-        let running: String = running.iter().map(|line| format!("RUN={line}\n")).collect();
+        let running: String = running
+            .iter()
+            .map(|line| format!("RUN={}\n", line.replacen(' ', "\t", 1)))
+            .collect();
         probe::parse_remote_probe_output(
             &format!("UNAME_S=Linux\nRUN=sh\n{running}"),
             EnvironmentKind::Ssh,
@@ -833,8 +842,9 @@ mod tests {
             let _turn = exec::tests::TURN.lock().await;
             let setup = Setup::new("0.179.0").await;
             let update = setup.codex().await.plans.update;
-            setup.home.program("session/codex", "read line");
-            let mut session = std::process::Command::new(setup.home.at("session/codex"))
+            // A user folder with a space.
+            setup.home.program("John Doe/codex", "read line");
+            let mut session = std::process::Command::new(setup.home.at("John Doe/codex"))
                 .stdin(std::process::Stdio::piped())
                 .spawn()
                 .unwrap();

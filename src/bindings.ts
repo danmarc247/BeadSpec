@@ -3304,7 +3304,7 @@ export type ToolStatus_Deserialize = {
 	install_method: InstallMethod,
 	latest_check_error?: string | null,
 	notes: string[],
-	/**  What the tool does about updates itself. */
+	/**  What the tool does about updates itself, or who else decides about them. */
 	self_update?: string | null,
 	/**  Whether it runs now. `None` when that is not known. */
 	running?: boolean | null,
@@ -3333,7 +3333,7 @@ export type ToolStatus = {
 	install_method: InstallMethod,
 	latest_check_error: string | null,
 	notes: string[],
-	/**  What the tool does about updates itself. */
+	/**  What the tool does about updates itself, or who else decides about them. */
 	self_update: string | null,
 	/**  Whether it runs now. `None` when that is not known. */
 	running: boolean | null,

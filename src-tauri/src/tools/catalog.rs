@@ -81,8 +81,8 @@ pub struct Tool {
     pub winget: Option<&'static str>,
     /// Bucket and app.
     pub scoop: Option<(&'static str, &'static str)>,
-    /// Names of the maker's apt and dnf packages.
-    pub distro: &'static [&'static str],
+    /// The maker's apt and dnf packages.
+    pub distro: &'static [Distro],
     pub own: Option<Own>,
     pub by_hand: &'static [ByHand],
     /// Where the newest version is read when the copy has no better source.
@@ -103,6 +103,21 @@ impl Tool {
             Some(name) if os != TargetOs::Linux => name,
             _ => self.binary,
         }
+    }
+}
+
+/// A package for apt and dnf.
+pub struct Distro {
+    pub name: &'static str,
+    /// Part of the address of the maker's repository. Set when distributions have a package
+    /// with the same name, which gets other versions.
+    pub only_from: Option<&'static str>,
+}
+
+const fn maker_package(name: &'static str) -> Distro {
+    Distro {
+        name,
+        only_from: None,
     }
 }
 
@@ -279,7 +294,10 @@ static GH: Tool = Tool {
     brew: &[formula("gh")],
     winget: Some("GitHub.cli"),
     scoop: Some(("Main", "gh")),
-    distro: &["gh"],
+    distro: &[Distro {
+        name: "gh",
+        only_from: Some("cli.github.com"),
+    }],
     latest: github("cli/cli"),
     ..BASE
 };
@@ -297,7 +315,7 @@ static CLAUDE_CODE: Tool = Tool {
     brew: &[cask("claude-code"), cask("claude-code@latest")],
     winget: Some("Anthropic.ClaudeCode"),
     scoop: Some(("Main", "claude-code")),
-    distro: &["claude-code"],
+    distro: &[maker_package("claude-code")],
     own: Some(Own {
         marks: &["/.local/share/claude/versions/"],
         args: &["update"],
@@ -498,7 +516,7 @@ static REX: Tool = Tool {
     release_notes: "https://www.superlogical.com/rex/changelog",
     install_help: "https://www.superlogical.com/rex/docs/linux/upgrading",
     version_args: Some(&["version", "--json"]),
-    distro: &["rex"],
+    distro: &[maker_package("rex")],
     by_hand: &[ByHand {
         marks: &["/winget/", "/rex server/"],
         reason: "The server of Rex has to be stopped before an update, which ends the programs in its sessions. If winget installed this copy, the command below updates it.",
