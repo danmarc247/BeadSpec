@@ -48,8 +48,20 @@ impl Reminders {
         }
     }
 
+    /// What is stored before a change, for `after_change`. The change takes seconds, and `due`
+    /// can forget an issue meanwhile, because it is closed already.
+    pub fn times(&self, project: &str) -> Times {
+        self.update(project, |times, _| times.clone())
+    }
+
     /// Remembers what was put off, and forgets what the user decided about.
-    pub fn after_change(&self, project: &str, change: &IssueChange, results: &[ChangeResult]) {
+    pub fn after_change(
+        &self,
+        project: &str,
+        change: &IssueChange,
+        before: &Times,
+        results: &[ChangeResult],
+    ) {
         if !decides(change) {
             return;
         }
@@ -66,12 +78,12 @@ impl Reminders {
                     ChangeOutcome::Changed { .. } | ChangeOutcome::Unchanged => None,
                     ChangeOutcome::Conflict { .. } | ChangeOutcome::Failed { .. } => continue,
                 };
-                let before = set(times, id, until);
+                set(times, id, until);
                 if matches!(outcome, ChangeOutcome::Changed { .. }) {
                     changes.push(Before {
                         project: project.to_owned(),
                         id: id.clone(),
-                        until: before,
+                        until: before.get(id).cloned(),
                     });
                 }
             }
@@ -165,11 +177,11 @@ fn decides(change: &IssueChange) -> bool {
     )
 }
 
-fn set(times: &mut Times, id: &str, until: Option<String>) -> Option<String> {
+fn set(times: &mut Times, id: &str, until: Option<String>) {
     match until {
         Some(until) => times.insert(id.to_owned(), until),
         None => times.remove(id),
-    }
+    };
 }
 
 fn has_come(until: &str, now_ms: f64) -> bool {
@@ -220,7 +232,7 @@ mod tests {
             until: until.into(),
         };
         let results = changed(state("deferred", Some(until), &[]));
-        reminders.after_change(P, &change, &results);
+        reminders.after_change(P, &change, &reminders.times(P), &results);
     }
     fn undo(reminders: &Reminders, change: &IssueChange) {
         let now = serde_json::from_value(state("open", None, &[])).unwrap();
@@ -280,12 +292,17 @@ mod tests {
 
         let mut unchanged = changed(state("open", None, &[]));
         unchanged[0].outcome = ChangeOutcome::Conflict { now: None };
-        restarted.after_change(P, &to_open(), &unchanged);
+        restarted.after_change(P, &to_open(), &Times::new(), &unchanged);
         assert!(listed(&restarted, AFTER, "open", None).is_some());
         unchanged[0].outcome = ChangeOutcome::Unchanged;
-        restarted.after_change(P, &IssueChange::Priority { priority: 1 }, &unchanged);
+        restarted.after_change(
+            P,
+            &IssueChange::Priority { priority: 1 },
+            &Times::new(),
+            &unchanged,
+        );
         assert!(listed(&restarted, AFTER, "open", None).is_some());
-        restarted.after_change(P, &to_open(), &unchanged);
+        restarted.after_change(P, &to_open(), &Times::new(), &unchanged);
         // Also for the window that was open before.
         assert_eq!(listed(&reminders, AFTER, "open", None), None);
     }
@@ -337,13 +354,32 @@ mod tests {
     }
 
     #[test]
+    fn undo_works_after_the_list_was_read_during_the_change() {
+        let (_folder, reminders) = new();
+        put_off(&reminders, UNTIL);
+        let close = IssueChange::Close {
+            reason: None,
+            force: false,
+        };
+        let before = reminders.times(P);
+        // Closing several issues takes seconds, and "Needs you" is read meanwhile.
+        assert_eq!(listed(&reminders, AFTER, "closed", None), None);
+        reminders.after_change(P, &close, &before, &changed(state("closed", None, &[])));
+        undo(&reminders, &close);
+        assert_eq!(
+            listed(&reminders, AFTER, "open", None).as_deref(),
+            Some(UNTIL)
+        );
+    }
+
+    #[test]
     fn a_question_is_not_remembered() {
         let (_folder, reminders) = new();
         let change = IssueChange::PutOff {
             until: UNTIL.into(),
         };
         let results = changed(state("deferred", Some(UNTIL), &["human"]));
-        reminders.after_change(P, &change, &results);
+        reminders.after_change(P, &change, &Times::new(), &results);
         // Answered and handed back: nothing is left to decide.
         assert_eq!(listed(&reminders, AFTER, "open", None), None);
     }

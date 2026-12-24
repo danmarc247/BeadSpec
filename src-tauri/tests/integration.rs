@@ -338,7 +338,7 @@ async fn work_that_was_put_off_comes_back_after_bd_has_opened_it() {
     let results = change_all(source, &[seen], &change, now.fixed_offset())
         .await
         .unwrap();
-    reminders.after_change(&project.path, &change, &results);
+    reminders.after_change(&project.path, &change, &Default::default(), &results);
     assert_eq!(
         project.issue(&id).await["status"],
         "deferred",

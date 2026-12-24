@@ -794,8 +794,9 @@ pub async fn change_issues(
     reminders: State<'_, Reminders>,
 ) -> Result<Vec<ChangeResult>, String> {
     let source = registry.get(&project_path).await?;
+    let before = reminders.times(&project_path);
     let results = change_all(&source, &issues, &change, Local::now().fixed_offset()).await?;
-    reminders.after_change(&project_path, &change, &results);
+    reminders.after_change(&project_path, &change, &before, &results);
     Ok(results)
 }
 
