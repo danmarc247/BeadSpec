@@ -5,7 +5,7 @@
 //! key is stored in the metadata of the issue, so a finding that has an issue is recognised
 //! in the next scan and is never imported twice.
 pub(crate) mod comments;
-pub(crate) mod import;
+pub mod import;
 pub(crate) mod sarif;
 #[cfg(test)]
 mod tests;
@@ -138,7 +138,7 @@ fn one_line(text: &str, most: usize) -> String {
 
 /// The address of a file on GitHub at the commit that is checked out.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct WebPlace {
+pub struct WebPlace {
     /// `https://github.com/owner/name/blob/<commit>/<folder of the project>`
     base: String,
 }

@@ -65,7 +65,7 @@ fn known(snapshot: &IssueSnapshot) -> HashMap<&str, FindingIssue> {
 /// Two windows that import at the same moment would both find no issue.
 static IMPORTING: Mutex<()> = Mutex::const_new(());
 
-pub(crate) async fn import(
+pub async fn import(
     source: &BeadsDataSource,
     findings: &[CodeFinding],
     labels: &[String],

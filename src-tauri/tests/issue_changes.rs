@@ -4,6 +4,8 @@
 mod common;
 
 use beadspec_lib::bd::api::BeadsDataSource;
+use beadspec_lib::code_scan::import::{import, FindingOutcome};
+use beadspec_lib::code_scan::{CodeFinding, FindingLevel};
 use beadspec_lib::commands::issue_changes::{
     change_all, create, undo, ChangeOutcome, IssueChange, IssueState, NewIssue, SeenIssue,
     UndoOutcome,
@@ -505,6 +507,46 @@ async fn many_with_failures(mode: Mode) {
     app.source.stop().await;
 }
 
+/// The key has to come back from the database, or the same scan would create its issues again.
+async fn a_finding_is_imported_once(mode: Mode) {
+    let project = Project::new(mode);
+    let finding = |key: &str| CodeFinding {
+        key: key.into(),
+        tool: text("Scanner"),
+        rule: text("js/redos"),
+        rule_text: None,
+        help_url: None,
+        level: FindingLevel::Warning,
+        priority: 2,
+        message: text("Slow \"pattern\" $(touch pwned)"),
+        file: Some(text("src/a.ts")),
+        line: Some(7),
+        code: None,
+    };
+    let findings = [finding("aaa111"), finding("bbb222")];
+    let labels = [text("code-scan")];
+    let first = project.connect().await;
+    let results = import(&first, &findings[..1], &labels, None).await.unwrap();
+    let FindingOutcome::Created { id } = results[0].outcome.clone() else {
+        panic!("{results:?}");
+    };
+    let issue = project.json(&["show", &id])[0].clone();
+    assert_eq!(issue["issue_type"], "bug");
+    assert_eq!(issue["labels"], json!(["code-scan"]));
+    assert!(issue["description"]
+        .as_str()
+        .unwrap()
+        .contains("src/a.ts:7"));
+    first.stop().await;
+
+    // A new connection reads everything from the database.
+    let second = project.connect().await;
+    let results = import(&second, &findings, &labels, None).await.unwrap();
+    assert_eq!(results[0].outcome, FindingOutcome::Exists { id });
+    assert!(matches!(results[1].outcome, FindingOutcome::Created { .. }));
+    second.stop().await;
+}
+
 macro_rules! real_bd {
     ($($name:ident: $check:expr;)*) => {$(
         #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -530,6 +572,9 @@ real_bd! {
     embedded_close: closing_names_everything_in_the_way(Mode::Embedded);
     server_http_close: closing_names_everything_in_the_way(Mode::ServerHttp);
     joined_close: closing_names_everything_in_the_way(Mode::Joined);
+    embedded_import: a_finding_is_imported_once(Mode::Embedded);
+    server_http_import: a_finding_is_imported_once(Mode::ServerHttp);
+    joined_import: a_finding_is_imported_once(Mode::Joined);
     embedded_many: many_with_failures(Mode::Embedded);
     server_http_many: many_with_failures(Mode::ServerHttp);
     joined_many: many_with_failures(Mode::Joined);
