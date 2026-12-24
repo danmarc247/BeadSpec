@@ -7,3 +7,10 @@ The app SHALL obtain credentials or a request-bound grant only after confirmatio
 #### Scenario: The context changes after a preview
 - **WHEN** the saved helper or city differs from the preview
 - **THEN** the app refuses to connect
+
+### Requirement: Private trust roots
+Saved contexts with absolute local CA files SHALL use only the configured certificates and retain server name verification.
+
+#### Scenario: An invalid CA file
+- **WHEN** the certificate bundle cannot be read or contains no certificates
+- **THEN** the connection fails without using system roots

@@ -49,6 +49,8 @@ struct Saved {
     credential_command: String,
     #[serde(default)]
     insecure_skip_verify: bool,
+    #[serde(default)]
+    ca_file: String,
     // Any other setting (credential helpers, private CA, TLS override,
     // provider, or a future option) requires gc's own transport.
     #[serde(flatten)]
@@ -120,6 +122,12 @@ fn parse_registry(contents: &str) -> Result<Vec<(RemoteCityContext, Saved)>, Str
                     "Requires a verified HTTPS origin without a path or embedded credentials."
                         .into(),
                 )
+            } else if !saved.ca_file.is_empty()
+                && (!std::path::Path::new(&saved.ca_file).is_absolute()
+                    || saved.ca_file.starts_with(['\\'])
+                    || saved.ca_file.starts_with("//"))
+            {
+                Some("Use an absolute local path for the certificate bundle.".into())
             } else if !command.is_empty() && helper.is_none() {
                 Some(
                     "Use an absolute helper path with simple arguments and no shell syntax.".into(),
@@ -201,11 +209,11 @@ impl GasCity {
     }
 
     async fn remote(&self, key: &str, write: bool) -> Result<(Api, String), String> {
-        let context = self
-            .remote_cities()
+        let (context, saved) = self
+            .saved_contexts()
             .await?
             .into_iter()
-            .find(|row| row.key == key)
+            .find(|(row, _)| row.key == key)
             .ok_or("The saved context changed. Reload the context list.")?;
         if let Some(reason) = context.blocked {
             return Err(reason);
@@ -217,7 +225,9 @@ impl GasCity {
             return Err("Confirm the credential helper before connecting.".into());
         }
         Ok((
-            context.client(reqwest::header::HeaderMap::new())?,
+            context
+                .client(reqwest::header::HeaderMap::new(), &saved.ca_file)
+                .await?,
             context.city,
         ))
     }
@@ -246,17 +256,47 @@ impl GasCity {
 }
 
 impl RemoteCityContext {
-    fn client(&self, headers: reqwest::header::HeaderMap) -> Result<Api, String> {
+    async fn client(
+        &self,
+        headers: reqwest::header::HeaderMap,
+        ca_file: &str,
+    ) -> Result<Api, String> {
         let base = Url::parse(self.origin.as_deref().ok_or("Invalid HTTPS context")?)
             .map_err(|_| "Invalid HTTPS context")?;
-        let client = reqwest::Client::builder()
+        let mut builder = reqwest::Client::builder()
             .https_only(true)
             .default_headers(headers)
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(12))
-            .build()
-            .map_err(|_| "Cannot initialize HTTPS")?;
+            .timeout(Duration::from_secs(12));
+        if !ca_file.is_empty() {
+            const INVALID: &str =
+                "Check the local CA file. Use a PEM certificate bundle up to 1 MiB.";
+            const LIMIT: u64 = 1024 * 1024;
+            if !tokio::fs::metadata(ca_file)
+                .await
+                .is_ok_and(|m| m.is_file() && m.len() <= LIMIT)
+            {
+                return Err(INVALID.into());
+            }
+            let mut pem = Vec::new();
+            tokio::fs::File::open(ca_file)
+                .await
+                .map_err(|_| INVALID)?
+                .take(LIMIT + 1)
+                .read_to_end(&mut pem)
+                .await
+                .map_err(|_| INVALID)?;
+            if pem.len() as u64 > LIMIT {
+                return Err(INVALID.into());
+            }
+            let certs = reqwest::Certificate::from_pem_bundle(&pem).map_err(|_| INVALID)?;
+            if certs.is_empty() {
+                return Err(INVALID.into());
+            }
+            builder = builder.tls_certs_only(certs);
+        }
+        let client = builder.build().map_err(|_| "Cannot initialize HTTPS")?;
         Ok(Api::new(client, base))
     }
 }
@@ -309,6 +349,12 @@ mod tests {
         let key = &gas.remote_cities().await.unwrap()[0].key;
         std::fs::write(&file, saved.replace("east", "west")).unwrap();
         assert!(gas.remote(key, true).await.is_err());
+        let bundle = home.path().join("invalid.pem");
+        std::fs::write(&bundle, "invalid").unwrap();
+        std::fs::write(&file, format!("{saved}ca_file='{}'", bundle.display())).unwrap();
+        let private = gas.remote_cities().await.unwrap();
+        assert!(private[0].blocked.is_none());
+        assert!(gas.remote(&private[0].key, false).await.is_err());
         for field in [
             "credential_command='secret'",
             "credential_audience='secret'",

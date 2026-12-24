@@ -34,7 +34,7 @@ Under **Agents**, expand **Session and tools** to see a worker’s skills and MC
 
 **Formulas** lists the workflows available to a city or rig. Existing city-local formulas can be edited. The editor checks the original again before saving. Two simultaneous saves can still race. Pack and rig overrides are read-only here.
 
-In WSL, open a project in the target distribution to discover its cities and rigs. Live local supervisor controls are unavailable over WSL and SSH. **Remote cities** uses saved HTTPS contexts for status and, where supported, pause and resume. For a trusted saved context, BeadSpec+ can run an absolute credential helper for status and changes or a grant helper for a single signed pause or resume. Confirm the city, HTTPS address and executable each time. Review all arguments in the local `contexts.toml` first. The helper runs on this computer in the Gas City home folder, without a shell, and has 30 seconds to respond. Tokens stay in the native client. Use a simple executable path and arguments without spaces or shell expansion. Custom certificates, TLS overrides and provider-specific credentials are unsupported.
+In WSL, open a project in the target distribution to discover its cities and rigs. Live local supervisor controls are unavailable over WSL and SSH. **Remote cities** uses saved HTTPS contexts for status and, where supported, pause and resume. For a trusted saved context, BeadSpec+ can run an absolute credential helper for status and changes or a grant helper for a single signed pause or resume. Confirm the city, HTTPS address and executable each time. Review all arguments in the local `contexts.toml` first. The helper runs on this computer in the Gas City home folder, without a shell, and has 30 seconds to respond. Tokens stay in the native client. Use a simple executable path and arguments without spaces or shell expansion. For a private certificate authority, set `ca_file` to an absolute local path to a PEM bundle up to 1 MiB. Only those roots are trusted for that context. Server name overrides and provider-specific credential settings are unsupported.
 
 ### Provider settings and extensions
 
@@ -44,7 +44,7 @@ Under **Packs → Local registries and publishing**, adding or removing a regist
 
 **Health → GitHub PR monitors** queries all configured pull request monitors. Review failures before creating repair beads. Confirmation applies to the whole selected monitor, including results hidden by search. **Usage metrics** shows the local reporting status.
 
-Use the Gas City CLI for account login, custom certificates and extension-specific setup beyond the [chat controls](./gas-city-chat.md).
+Use the Gas City CLI for account login, server name overrides and extension-specific setup beyond the [chat controls](./gas-city-chat.md).
 
 ## Send work to a city
 

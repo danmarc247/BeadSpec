@@ -151,7 +151,7 @@ impl GasCity {
             let output = run(&saved.credential_command, "GC_EXEC_INFO", info, &cwd).await?;
             headers.insert(reqwest::header::AUTHORIZATION, token(&output, false)?);
         }
-        let api = context.client(headers)?;
+        let api = context.client(headers, &saved.ca_file).await?;
         let current = remote_status(&api, city).await?;
         let Some(paused) = paused else {
             return Ok(Some(current));

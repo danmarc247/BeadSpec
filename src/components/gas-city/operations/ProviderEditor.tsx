@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ProviderSettings } from '../../../bindings'
 import { commands, unwrap } from '../../../ipc'
@@ -23,6 +23,7 @@ const args = (value: string) => value === '[]' ? [] : value ? value.split('\n') 
 
 export function ProviderEditor({ provider }: { provider?: string }) {
   const { city } = useCity()
+  const id = useId()
   const client = useQueryClient()
   const [stage, show] = useState<'closed' | 'edit' | 'review'>('closed')
   const [draft, setDraft] = useState(initial)
@@ -45,8 +46,8 @@ export function ProviderEditor({ provider }: { provider?: string }) {
   const changed = settings.command || settings.acp_command || settings.args || settings.acp_args || draft.env
   const field = (key: keyof typeof initial, label: string, multi = false) => {
     const Input = multi ? 'textarea' : 'input'
-    return <label className="grid gap-1">{label}
-      <Input className={multi ? 'min-h-16 rounded border border-(--color-border-control) bg-(--color-bg) p-2' : selectClass}
+    return <label htmlFor={id + key} className="grid gap-1">{label}
+      <Input id={id + key} className={multi ? 'min-h-16 rounded border border-(--color-border-control) bg-(--color-bg) p-2' : selectClass}
         autoComplete="off" spellCheck={false} value={draft[key]} onChange={event => setDraft({ ...draft, [key]: event.target.value })} />
     </label>
   }
