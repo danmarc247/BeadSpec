@@ -65,6 +65,9 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - After switching projects, no change, tracker entry or memory filter of the last project stays open
 - Links to the guide open the pages of this repository
 
+### Security
+- Tauri 2.13.1 and current Rust libraries fix known vulnerabilities, among them one that let a window of the app read data meant for another window (GHSA-w28w-mhc8-qvjv). The unused updater, which pointed to the original project, is removed
+
 ## [0.3.0] - 2026-12-23
 
 ### Added
