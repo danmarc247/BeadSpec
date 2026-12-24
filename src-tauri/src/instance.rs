@@ -67,6 +67,9 @@ mod tests {
         assert!(acquire(home.path()).unwrap().is_none());
         assert!(home.path().join(REQUEST).exists());
         assert!(!other.join(REQUEST).exists());
+        // A parallel test can fork between open and close. Its copy of the
+        // descriptor holds the Unix lock until exec, even after this drop.
+        primary.unlock().unwrap();
         drop(primary);
         assert!(acquire(home.path()).unwrap().is_some());
     }

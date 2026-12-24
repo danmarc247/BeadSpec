@@ -67,6 +67,11 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Flag for decision** is no longer in the header of an issue. Use **Ask a person to decide** in its menu
 
 ### Fixed
+- Settings, projects and layout are saved atomically. If a file is damaged, BeadSpec+ keeps a copy and shows its location. Starting the app again brings the first window forward
+- Long descriptions, designs and comments can be saved through Beads, including in WSL and over SSH
+- When a command times out, BeadSpec+ stops its child processes and checks for changes before you retry
+- OpenSpec shows how it checks for edits. It checks every 15 seconds over SSH or while a local file watch is unavailable
+- The dependency graph stays readable when you return to an issue in a narrow window
 - Starting a Gas City session from BeadSpec+ always failed, because the request did not say whether it was for an agent or a provider
 - **Projects joined with `bd connect`:** comments, activity and questions are shown again, and checks that a shared Beads server does not have are no longer reported as failures. When the server refuses the token, BeadSpec+ shows where it goes
 - **Parts that are off:** with OpenSpec off, no tasks are ticked in the plans. With Ruflo off, Sessions and Reviews are gone from Health, and Ruflo is not started for them
