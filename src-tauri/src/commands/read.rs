@@ -140,7 +140,7 @@ pub(crate) fn string_field(value: &Value, field: &str) -> String {
 }
 
 pub(crate) fn compare_timestamps(a: &str, b: &str) -> std::cmp::Ordering {
-    use sqlx::types::chrono::DateTime;
+    use chrono::DateTime;
     match (
         DateTime::parse_from_rfc3339(a),
         DateTime::parse_from_rfc3339(b),
@@ -812,7 +812,7 @@ pub(crate) fn task_history_from_values(
     for snapshot in snapshots {
         let new = snapshot["Issue"]["status"].as_str().map(ToOwned::to_owned);
         let timestamp = string_field(snapshot, "CommitDate");
-        let commit_time = sqlx::types::chrono::DateTime::parse_from_rfc3339(&timestamp)
+        let commit_time = chrono::DateTime::parse_from_rfc3339(&timestamp)
             .ok()
             .map(|date| date.timestamp());
         // Commit dates have second precision; audit events can retain subsecond precision.
@@ -822,7 +822,7 @@ pub(crate) fn task_history_from_values(
                 && entry.old_value == previous
                 && entry.new_value == new
                 && match (
-                    sqlx::types::chrono::DateTime::parse_from_rfc3339(&entry.timestamp).ok(),
+                    chrono::DateTime::parse_from_rfc3339(&entry.timestamp).ok(),
                     commit_time,
                 ) {
                     (Some(event_time), Some(commit_time)) => {

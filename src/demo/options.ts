@@ -7,7 +7,7 @@ import type { AppSettings } from '../stores/settingsStore'
 const CHOICES = {
   scenario: [
     'default', 'no-project', 'first-run', 'empty', 'unlabelled', 'loading',
-    'connecting', 'error', 'connect-error', 'recovery', 'bd-missing',
+    'connecting', 'error', 'connect-error', 'bd-missing',
     'openspec-only', 'gascity-only', 'beads-only', 'all-closed',
   ],
   has: ['everything', 'no-openspec', 'nothing'],

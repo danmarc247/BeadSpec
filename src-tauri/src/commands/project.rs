@@ -1,5 +1,4 @@
 use crate::bd::api::{LiveUpdateMode, ProjectBackendStatus, Transport, HISTORY_COVERAGE};
-use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::poller::BeadsSync;
 use crate::db::pool::ProjectRegistry;
 use crate::db::watchers::{OpenSpecWatcher, WatcherRegistry};
@@ -430,7 +429,6 @@ pub async fn connect_project(
     project_path: String,
     app: AppHandle,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
     watcher_registry: State<'_, Arc<WatcherRegistry>>,
     settings: State<'_, Arc<Mutex<AppSettings>>>,
 ) -> Result<ProjectMeta, String> {
@@ -455,44 +453,11 @@ pub async fn connect_project(
     Ok(meta)
 }
 
-/// Drop any half-spawned sidecar registration and re-run `connect_project`.
-/// Used by the recovery dialog's "Retry" button after a spawn failure: the
-/// previous attempt may have left a partially-initialised entry that would
-/// otherwise short-circuit `spawn_or_get`.
-#[tauri::command]
-#[specta::specta]
-pub async fn retry_connect_project(
-    project_path: String,
-    app: AppHandle,
-    registry: State<'_, Arc<ProjectRegistry>>,
-    server_registry: State<'_, Arc<DoltServerRegistry>>,
-    watcher_registry: State<'_, Arc<WatcherRegistry>>,
-    settings: State<'_, Arc<Mutex<AppSettings>>>,
-) -> Result<ProjectMeta, String> {
-    {
-        let gate = watcher_registry.lifecycle_gate(&project_path);
-        let _lifecycle = gate.lock().await;
-        watcher_registry.stop_project(&project_path);
-        registry.close(&project_path).await;
-        server_registry.invalidate(&project_path).await;
-    }
-    connect_project(
-        project_path,
-        app,
-        registry,
-        server_registry,
-        watcher_registry,
-        settings,
-    )
-    .await
-}
-
 #[tauri::command]
 #[specta::specta]
 pub async fn disconnect_project(
     project_path: String,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
     watcher_registry: State<'_, Arc<WatcherRegistry>>,
 ) -> Result<(), String> {
     let gate = watcher_registry.lifecycle_gate(&project_path);

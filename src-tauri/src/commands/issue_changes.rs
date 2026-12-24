@@ -10,8 +10,8 @@ use crate::commands::read::issue_labels;
 use crate::db::pool::ProjectRegistry;
 use crate::needs_you::reminders::{Project, Reminders};
 use crate::progress::parse_ts_ms;
+use chrono::{DateTime, FixedOffset, Local, NaiveDate};
 use serde_json::{json, Map, Value};
-use sqlx::types::chrono::{DateTime, FixedOffset, Local, NaiveDate};
 use std::sync::Arc;
 use tauri::State;
 

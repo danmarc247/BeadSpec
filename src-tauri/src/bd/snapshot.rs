@@ -4,9 +4,9 @@
 //! in bd's own list order, so a patched snapshot equals a freshly loaded one.
 use super::api::JournalRecord;
 use crate::commands::read::{task_from_issue, Task};
+use chrono::DateTime;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
-use sqlx::types::chrono::DateTime;
 use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};

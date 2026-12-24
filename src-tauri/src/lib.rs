@@ -16,7 +16,6 @@ pub mod openspec_tasks;
 pub mod paths;
 mod process;
 pub mod progress;
-pub mod recovery_log;
 pub mod ruflo;
 pub mod settings;
 mod ssh;
@@ -93,7 +92,6 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::project::detect_project_capabilities,
         commands::project::get_project_backend_status,
         commands::project::enable_project_journal,
-        commands::project::retry_connect_project,
         commands::project::disconnect_project,
         commands::project::list_projects,
         commands::locations::pick_folder,
@@ -115,9 +113,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::read::get_task_history,
         commands::read::search_tasks,
         commands::workers::list_worker_findings,
-        commands::recovery::probe_dolt_health,
-        commands::recovery::attempt_dolt_recovery,
-        commands::recovery::get_store_health,
+        commands::store_health::get_store_health,
         commands::external::bd_preflight,
         commands::external::bd_doctor,
         commands::external::bd_lint,
@@ -229,7 +225,6 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let registry = Arc::new(db::pool::ProjectRegistry::new());
-    let server_registry = Arc::new(db::dolt_server::DoltServerRegistry::new());
     let watcher_registry = Arc::new(db::watchers::WatcherRegistry::new());
     let app_state = Arc::new(Mutex::new(AppState::default()));
     // Section 2.2: AppSettings managed state — populated during setup once AppHandle is available.
@@ -249,7 +244,6 @@ pub fn run() {
                 .build(),
         )
         .manage(registry.clone())
-        .manage(server_registry.clone())
         .manage(watcher_registry)
         .manage(app_state.clone())
         .manage(settings_state.clone())
@@ -363,13 +357,11 @@ pub fn run() {
         .run(move |app, event| {
             main_window::on_event(app, &event);
             if let tauri::RunEvent::Exit = event {
-                let sr = server_registry.clone();
                 let registry = registry.clone();
                 tauri::async_runtime::block_on(async move {
                     follow::window::stop(app).await;
                     crate::tools::exec::stop_running().await;
                     registry.stop_all().await;
-                    sr.stop_all().await;
                 });
             }
         });

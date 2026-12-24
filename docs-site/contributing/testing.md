@@ -81,7 +81,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 
 | Option | Values (first is the default) |
 |---|---|
-| `scenario` | `default`, `no-project`, `first-run` (opens the setup), `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `recovery` (a dialog that the desktop app does not open), `bd-missing`, `all-closed` (every issue is finished) |
+| `scenario` | `default`, `no-project`, `first-run` (opens the setup), `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `bd-missing`, `all-closed` (every issue is finished) |
 | `has` | What the project has: `everything`, `no-openspec`, `nothing` (a folder with Git only). Together with `tools`, `openspec`, `gitnexus`, `gascity`, `ruflo` and `tracker=unfinished` it shows each setup page, for example `has=nothing&tools=missing` for Beads |
 | `theme` | `dark`, `oled`, `light`, `cream`, `system` |
 | `density` | `default`, `compact`, `comfortable` |

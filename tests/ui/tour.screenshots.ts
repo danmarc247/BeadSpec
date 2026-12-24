@@ -828,11 +828,6 @@ const DIALOGS: Stop[] = [
       await expect(dialog(page).getByText(/have errors|follow the OpenSpec format/)).toBeVisible()
     },
   },
-  {
-    name: 'recovery',
-    query: { scenario: 'recovery' },
-    prepare: page => expect(page.getByRole('dialog', { name: 'Dolt Server Recovery Required' })).toBeVisible(),
-  },
   { name: 'connecting', query: { scenario: 'connecting' }, prepare: page => expect(page.getByText(/connecting/i).first()).toBeVisible() },
   { name: 'connection-failed', query: { scenario: 'connect-error' }, prepare: page => expect(page.getByRole('heading', { name: 'Could not open harbor' })).toBeVisible() },
   {

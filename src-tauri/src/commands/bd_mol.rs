@@ -1,7 +1,6 @@
 use crate::bd::api::BeadsDataSource;
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::commands::read::task_from_issue;
-use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::pool::ProjectRegistry;
 use crate::settings::AppSettings;
 use serde_json::Value;
@@ -183,7 +182,6 @@ pub async fn get_epic_ready_snapshot(
     epic_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<EpicReadySnapshot, String> {
     let source = registry
         .get(&project_path)
@@ -240,7 +238,6 @@ pub async fn claim_task(
     task_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<crate::commands::read::Task, String> {
     let source = registry
         .get(&project_path)

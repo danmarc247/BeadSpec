@@ -8,9 +8,9 @@ use beadspec_lib::commands::issue_changes::{
     change_all, create, undo, ChangeOutcome, IssueChange, IssueState, NewIssue, SeenIssue,
     UndoOutcome,
 };
+use chrono::Local;
 use common::{Mode, Project};
 use serde_json::{json, Value};
-use sqlx::types::chrono::Local;
 
 struct App<'a> {
     project: &'a Project,

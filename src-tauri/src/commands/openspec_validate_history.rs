@@ -1,7 +1,7 @@
 use crate::commands::external::{derive_workspace_context, WorkspaceContext};
 use crate::ruflo::{join_key, key_part, Ruflo};
 use crate::settings::AppSettings;
-use sqlx::types::chrono::{TimeZone, Utc};
+use chrono::{TimeZone, Utc};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::State;
@@ -146,7 +146,7 @@ mod tests {
     fn history_value_uses_seconds_epoch() {
         let value = history_value("change", false, vec!["err".into()], 2000);
         assert_eq!(value.ts_epoch, 2);
-        assert!(sqlx::types::chrono::DateTime::parse_from_rfc3339(&value.ts_iso).is_ok());
+        assert!(chrono::DateTime::parse_from_rfc3339(&value.ts_iso).is_ok());
     }
 
     #[cfg(unix)]

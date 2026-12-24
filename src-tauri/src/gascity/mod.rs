@@ -18,12 +18,12 @@ mod workers;
 pub use host::LocalTools;
 
 use api::{Api, ApiCity};
+use chrono::Utc;
 use detect::CityFiles;
 use host::Host;
 use model::*;
 use read::{count, flag, list, number, text, Reader, MAX_EVENTS, MAX_HIGHLIGHTS, MAX_ROWS};
 use serde_json::Value;
-use sqlx::types::chrono::Utc;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};

@@ -9,8 +9,8 @@ use beadspec_lib::commands::issue_changes::{
 use beadspec_lib::commands::needs_you::{
     answer, close_unanswered, load_replies, AnswerOutcome, AnswerThen,
 };
+use chrono::Local;
 use serde_json::Value;
-use sqlx::types::chrono::Local;
 use std::collections::HashMap;
 use std::path::Path;
 use std::process::Command;

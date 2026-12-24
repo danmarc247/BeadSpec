@@ -11,7 +11,7 @@ use crate::gitnexus::session::Gitnexus;
 use crate::gitnexus::symbols::{SymbolDetail, SymbolHit};
 use crate::gitnexus::GitnexusError;
 use crate::settings::AppSettings;
-use sqlx::types::chrono::Utc;
+use chrono::Utc;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
 

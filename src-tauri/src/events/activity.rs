@@ -1,8 +1,8 @@
 use crate::db::pool::ProjectRegistry;
 use crate::ruflo::{key_part, Ruflo};
 use crate::settings::AppSettings;
+use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
-use sqlx::types::chrono::{DateTime, Utc};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};

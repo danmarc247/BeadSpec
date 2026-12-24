@@ -9,7 +9,6 @@ pub struct BinaryPaths {
     pub bd: String,
     pub openspec: String,
     pub ruflo: String,
-    pub dolt: String,
     pub gitnexus: String,
 }
 

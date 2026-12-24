@@ -8,8 +8,8 @@
 use super::model::*;
 use super::read::{count, flag, is_bookkeeping, is_built_in_agent, list, text, time, Reader};
 use super::{Answer, City, Gather};
+use chrono::{DateTime, Utc};
 use serde_json::Value;
-use sqlx::types::chrono::{DateTime, Utc};
 use std::collections::HashSet;
 
 const NO_CLAIM: &str = "session.demand_claim_divergence";

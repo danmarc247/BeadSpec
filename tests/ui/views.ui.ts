@@ -104,7 +104,7 @@ for (const theme of THEMES) {
 
 for (const scenario of [
   'no-project', 'first-run', 'empty', 'unlabelled', 'loading',
-  'connecting', 'error', 'connect-error', 'recovery', 'bd-missing',
+  'connecting', 'error', 'connect-error', 'bd-missing',
 ]) {
   test(`starts in the ${scenario} scenario`, async ({ page, openDemo }) => {
     await openDemo({ scenario })

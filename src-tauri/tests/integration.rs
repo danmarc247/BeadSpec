@@ -14,8 +14,8 @@ use beadspec_lib::commands::read::load_task_detail;
 use beadspec_lib::commands::write::write_issue;
 use beadspec_lib::db::sse::SseParser;
 use beadspec_lib::needs_you::{needs_you, reminders, reminders::Reminders, NeedKind};
+use chrono::Utc;
 use serde_json::Value;
-use sqlx::types::chrono::Utc;
 use std::path::Path;
 use std::time::Duration;
 

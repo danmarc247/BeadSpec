@@ -1,5 +1,5 @@
 import { emit } from '@tauri-apps/api/event'
-import type { HealthReport, NotesPlace, ProjectBackendStatus, ProjectCapabilities, WriteResult } from '../bindings'
+import type { NotesPlace, ProjectBackendStatus, ProjectCapabilities, WriteResult } from '../bindings'
 import {
   EVENTS, FORMULAS, HOME_MEMORY, MEMORY, PROJECTS, PROJECT_PATH, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, hoursAgo,
 } from './data'
@@ -51,14 +51,6 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     historical_coverage: 'History before the journal was enabled is not available.',
     reason: journal ? null : 'The Beads journal is off for this project.',
   })
-
-  const orphan = { pid: 48121, port: 3307, data_dir: `${PROJECT_PATH}/.beads/dolt` }
-  const unhealthy: HealthReport = {
-    health: { kind: 'port_unbound_but_orphan_running', ...orphan },
-    project_path: PROJECT_PATH,
-    configured_port: 3307,
-    orphans: [{ ...orphan, safety: { decision: 'escalate', reason: 'Clients are connected' } }],
-  }
 
   const capabilities = (): ProjectCapabilities => {
     if (options.has === 'nothing') {
@@ -118,10 +110,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     connectProject: async path => {
       if (scenario === 'connecting') return never
       if (scenario === 'connect-error') return fail('server_not_running:3307')
-      if (scenario === 'recovery') await emit('dolt-recovery-required', unhealthy)
       return [...PROJECTS, REMOTE_PROJECT, WSL_PROJECT].find(p => p.project_path === path) ?? locations.added.get(path) ?? fail(`No Beads workspace found at ${path}`)
     },
-    retryConnectProject: () => PROJECTS[0],
     disconnectProject: () => null,
     listSshCityRigs: () => [REMOTE_PROJECT],
     listWslCityRigs: () => [WSL_PROJECT],
@@ -130,9 +120,6 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     }),
     getProjectBackendStatus: backendStatus,
     enableProjectJournal: () => { journal = true; return backendStatus() },
-    probeDoltHealth: () => (scenario === 'recovery' ? unhealthy : { ...unhealthy, health: { kind: 'ok' }, orphans: [] }),
-    attemptDoltRecovery: (_path, force) =>
-      force ? { outcome: 'success', port: 3307 } : { outcome: 'still_unsafe', reason: 'Clients are connected' },
     getStoreHealth: () => ({
       supported: true,
       store_size_kb: 4096,

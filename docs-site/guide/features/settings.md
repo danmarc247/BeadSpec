@@ -113,6 +113,5 @@ The path of each command-line tool. An empty field means that the tool is looked
 | `bd` | Required for Beads projects. |
 | `openspec` | Required for OpenSpec integration features. |
 | `ruflo` | Required for Ruflo integration features. |
-| `dolt` | Has no effect at present. BeadSpec does not start Dolt itself; Beads manages its own database. |
 
 Enter the full path, for example `/usr/local/bin/bd`.

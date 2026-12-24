@@ -11,7 +11,7 @@ mod tests;
 
 use crate::bd::snapshot::IssueRow;
 use crate::commands::openspec::{ChangeInfo, ChangeProgress};
-use sqlx::types::chrono::DateTime;
+use chrono::DateTime;
 use states::{CauseKind, DropRule, ItemState, Items, Role};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 

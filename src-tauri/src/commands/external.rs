@@ -7,7 +7,6 @@ use std::time::Duration;
 use tauri::State;
 
 use crate::bd::runner::spawn_managed;
-use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::pool::ProjectRegistry;
 use crate::settings::AppSettings;
 use serde_json::Value;
@@ -171,7 +170,6 @@ pub async fn bd_preflight(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
     run_project_bd(&project_id, registry.inner(), &["preflight"]).await
 }
@@ -183,7 +181,6 @@ pub async fn bd_doctor(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
     run_project_bd(&project_id, registry.inner(), &["doctor", "--json"]).await
 }
@@ -195,7 +192,6 @@ pub async fn bd_lint(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
     run_project_bd(&project_id, registry.inner(), &["lint", "--json"]).await
 }
@@ -207,7 +203,6 @@ pub async fn bd_stale(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
     run_project_bd(&project_id, registry.inner(), &["stale", "--json"]).await
 }
@@ -219,7 +214,6 @@ pub async fn bd_orphans(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
     run_project_bd(&project_id, registry.inner(), &["orphans", "--json"]).await
 }
@@ -231,7 +225,6 @@ pub async fn bd_formula_list(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
     run_project_bd(
         &project_id,
@@ -251,7 +244,6 @@ pub async fn bd_formula_pour(
     formula_name: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
     let args = formula_pour_args(&formula_name)?;
     run_project_bd(&project_id, registry.inner(), &args).await
@@ -264,7 +256,6 @@ pub async fn bd_human_list(
     project_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
     if registry.is_open_without_beads(&project_id).await {
         return Ok("[]".into());
@@ -293,7 +284,6 @@ pub async fn bd_human_respond(
     text: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
     if !is_valid_issue_id(&issue_id) {
         return Err(format!("invalid issue_id '{issue_id}'"));
@@ -318,7 +308,6 @@ pub async fn bd_human_dismiss(
     issue_id: String,
     _settings: State<'_, Arc<Mutex<AppSettings>>>,
     registry: State<'_, Arc<ProjectRegistry>>,
-    _server_registry: State<'_, Arc<DoltServerRegistry>>,
 ) -> Result<String, String> {
     if !is_valid_issue_id(&issue_id) {
         return Err(format!("invalid issue_id '{issue_id}'"));
@@ -683,8 +672,8 @@ mod ipc_allowlist_tests {
         //
         // None accept `binary_path` — if they did, this file would fail to
         // compile due to the type mismatch in the Tauri command macro.
-        let _ = super::bd_preflight as fn(_, _, _, _) -> _;
-        let _ = super::bd_formula_pour as fn(_, _, _, _, _) -> _;
+        let _ = super::bd_preflight as fn(_, _, _) -> _;
+        let _ = super::bd_formula_pour as fn(_, _, _, _) -> _;
         let _ = crate::commands::ruflo_memory::ruflo_memory_search as fn(_, _, _) -> _;
 
         // binary_path cannot be renderer-supplied: enforced by typed IPC signatures

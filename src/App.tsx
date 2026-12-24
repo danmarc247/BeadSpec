@@ -10,7 +10,6 @@ import { ActionKeys } from './components/actions/ActionKeys'
 import { CommandPalette } from './components/CommandPalette'
 import { AppInit } from './components/AppInit'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { RecoveryDialog } from './components/recovery/RecoveryDialog'
 import { ConnectingOverlay } from './components/ConnectingOverlay'
 import { SettingsProvider } from './contexts/SettingsContext'
 import { SettingsDialog } from './components/settings/SettingsDialog'
@@ -71,7 +70,6 @@ export default function App() {
             <ChangeDialog />
             <NewIssueDialog />
             <ConnectingOverlay />
-            <RecoveryDialog />
             <SettingsDialog />
             <LearnDialog />
             <Onboarding />

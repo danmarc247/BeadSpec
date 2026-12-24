@@ -23,13 +23,6 @@ export const commands = {
 	detectProjectCapabilities: (projectPath: string) => typedError<ProjectCapabilities, string>(__TAURI_INVOKE("detect_project_capabilities", { projectPath })),
 	getProjectBackendStatus: (projectPath: string) => typedError<ProjectBackendStatus, string>(__TAURI_INVOKE("get_project_backend_status", { projectPath })),
 	enableProjectJournal: (projectPath: string) => typedError<ProjectBackendStatus, string>(__TAURI_INVOKE("enable_project_journal", { projectPath })),
-	/**
-	 *  Drop any half-spawned sidecar registration and re-run `connect_project`.
-	 *  Used by the recovery dialog's "Retry" button after a spawn failure: the
-	 *  previous attempt may have left a partially-initialised entry that would
-	 *  otherwise short-circuit `spawn_or_get`.
-	 */
-	retryConnectProject: (projectPath: string) => typedError<ProjectMeta, string>(__TAURI_INVOKE("retry_connect_project", { projectPath })),
 	disconnectProject: (projectPath: string) => typedError<null, string>(__TAURI_INVOKE("disconnect_project", { projectPath })),
 	listProjects: () => typedError<ProjectMeta[], string>(__TAURI_INVOKE("list_projects")),
 	/**  Opens the folder picker of the system. Returns null when it was closed without a choice. */
@@ -79,19 +72,6 @@ export const commands = {
 	getTaskHistory: (projectPath: string, issueId: string) => typedError<HistoryEntry[], string>(__TAURI_INVOKE("get_task_history", { projectPath, issueId })),
 	searchTasks: (projectPath: string, query: string) => typedError<SearchResult[], string>(__TAURI_INVOKE("search_tasks", { projectPath, query })),
 	listWorkerFindings: (projectPath: string) => typedError<WorkerFinding[], string>(__TAURI_INVOKE("list_worker_findings", { projectPath })),
-	/**
-	 *  Probe health of the dolt server for a given project without side effects.
-	 *  Used by the frontend "Try again" button in the recovery modal.
-	 */
-	probeDoltHealth: (projectPath: string) => typedError<HealthReport, string>(__TAURI_INVOKE("probe_dolt_health", { projectPath })),
-	/**
-	 *  Attempt to recover a wedged dolt server. If `force = true`, skips
-	 *  predicates 3 (no-clients) and 4 (clean working set) but never skips
-	 *  ownership or data-dir checks.
-	 * 
-	 *  On success, the caller should call `connect_project` again.
-	 */
-	attemptDoltRecovery: (projectPath: string, force: boolean) => typedError<RecoveryResult, string>(__TAURI_INVOKE("attempt_dolt_recovery", { projectPath, force })),
 	getStoreHealth: (projectPath: string) => typedError<StoreHealth, string>(__TAURI_INVOKE("get_store_health", { projectPath })),
 	/**  Run `bd preflight` in the given project. Read op — 10s timeout. */
 	bdPreflight: (projectId: string) => typedError<string, string>(__TAURI_INVOKE("bd_preflight", { projectId })),
@@ -1000,9 +980,6 @@ export type DifferenceKind =
 /**  Several tasks or issues fit, or the issues of one task disagree. */
 "unclear";
 
-/**  Classification of a dolt SQL server's health at startup probe time. */
-export type DoltHealth = { kind: "ok" } | { kind: "port_bound_but_not_responding"; pid: number | null } | { kind: "port_unbound_but_orphan_running"; pid: number; port: number; data_dir: string } | { kind: "not_running" } | { kind: "foreign_process_holding_port"; pid: number; exe: string } | { kind: "spawn_failed"; attempts: number; last_error: string; stderr_tail: string };
-
 /**  A single row from `dolt_diff` for the issues table. */
 export type DoltRevision = {
 	diff_type: string,
@@ -1179,14 +1156,6 @@ export type GitnexusStatus = {
 	analyzing_seconds: number | null,
 	/**  Why the last indexing run in this session failed. */
 	analyze_error: GitnexusError | null,
-};
-
-/**  Full diagnostic report returned to the frontend on project open. */
-export type HealthReport = {
-	health: DoltHealth,
-	project_path: string,
-	configured_port: number,
-	orphans: OrphanInfo[],
 };
 
 export type HistoryEntry = {
@@ -1470,14 +1439,6 @@ export type OrderRow = {
 	last_outcome: string | null,
 };
 
-/**  A dolt sql-server process that is running but should not be. */
-export type OrphanInfo = {
-	pid: number,
-	port: number | null,
-	data_dir: string,
-	safety: SafetyDecision,
-};
-
 /**  An issue as the tracker shows it. All texts come from outside and are not trusted. */
 export type OutsideIssue = {
 	/**  `HAR-42` in Linear and Jira, `#112` in GitHub and GitLab. */
@@ -1705,9 +1666,6 @@ export type ReadyIssue = {
 	unblocks: string[],
 };
 
-/**  Result of an attempted recovery operation. */
-export type RecoveryResult = { outcome: "success"; port: number } | { outcome: "still_unsafe"; reason: string } | { outcome: "error"; message: string };
-
 export type Replies = {
 	items: ReplyItem[],
 	/**  Commented issues that were not looked at, because there are too many. */
@@ -1793,9 +1751,6 @@ export type RunRow = {
 	updated_at: string | null,
 	error: string | null,
 };
-
-/**  Whether it is safe to automatically kill an orphan. */
-export type SafetyDecision = { decision: "allowed" } | { decision: "escalate"; reason: string };
 
 /**  What happened to an edit, with the file as it is now. */
 export type SaveOutcome = { outcome: "saved"; file: SpecFile } | 

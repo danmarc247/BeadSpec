@@ -19,10 +19,10 @@ pub use connection::{TrackerConnection, TrackerKind};
 pub use credentials::{CredentialSource, Token, TrackerCredentials};
 pub use reference::OutsideLink;
 
+use chrono::{DateTime, Utc};
 use client::Client;
 use serde::Serialize;
 use specta::Type;
-use sqlx::types::chrono::{DateTime, Utc};
 use std::collections::{hash_map::Entry, BTreeSet, HashMap, HashSet};
 
 /// What all trackers can say about progress.

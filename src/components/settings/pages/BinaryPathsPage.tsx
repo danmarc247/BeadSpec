@@ -9,7 +9,6 @@ const PROGRAMS: ReadonlyArray<{ id: keyof BinaryPaths; text: string }> = [
   { id: 'openspec', text: 'OpenSpec, which keeps the plans' },
   { id: 'ruflo', text: 'Ruflo, which keeps the notes of agents' },
   { id: 'gitnexus', text: 'GitNexus, which maps the code' },
-  { id: 'dolt', text: 'The database of Beads. This path has no effect at present' },
 ]
 
 export function BinaryPathsPage() {

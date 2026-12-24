@@ -8,8 +8,8 @@ use super::model::*;
 use super::read::{agent_counts, flag, list, status_agents, text, time};
 use super::workers::{stuck_workers, WorkerInput, WorkerSignals};
 use super::{bounded, stuck, Answer, City, GasCity, Gather, StuckInput};
+use chrono::Utc;
 use serde_json::{json, Value};
-use sqlx::types::chrono::Utc;
 use std::collections::HashMap;
 
 /// Active runs whose steps are looked at. Each one is a request of its own.

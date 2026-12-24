@@ -39,7 +39,7 @@ reqwest = { version = "0.13.3", default-features = false, features = ["json", "s
 # Only to recognise a refused certificate in an error of reqwest.
 rustls = { version = "0.23", default-features = false }
 # Recovery diagnostics
-sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "mysql", "macros", "chrono"] }
+chrono = "0.4"
 # Async runtime
 tokio = { version = "1", features = ["full"] }
 # Type-safe IPC bindings generation

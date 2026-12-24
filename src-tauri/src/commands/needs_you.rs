@@ -9,8 +9,8 @@ use crate::needs_you::{
     latest_reply, needs_you, reply_candidates, waiting_work, NeedsYou, Reply, WaitingItem,
 };
 use crate::progress::clean_item_title;
+use chrono::Utc;
 use serde_json::Value;
-use sqlx::types::chrono::Utc;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use tauri::State;

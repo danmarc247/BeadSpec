@@ -10,7 +10,6 @@ use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::commands::external::CommandOutput;
 use crate::commands::read::string_field;
 use crate::commands::spec_review::check_change_name;
-use crate::db::dolt_server::DoltServerRegistry;
 use crate::db::pool::ProjectRegistry;
 use crate::openspec_tasks::{
     beads_by_change_from_snapshot, parse_tasks, plan_import, plan_sync, replace_if_unchanged,
@@ -1449,7 +1448,6 @@ pub async fn list_plan_differences(
 pub async fn reconcile_openspec_checkboxes(
     project_path: String,
     _settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
-    _server_registry: tauri::State<'_, Arc<DoltServerRegistry>>,
     registry: tauri::State<'_, Arc<ProjectRegistry>>,
 ) -> Result<SyncReport, String> {
     if SshWorkspace::parse(&project_path)?.is_some() {

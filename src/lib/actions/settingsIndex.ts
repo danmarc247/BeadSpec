@@ -63,7 +63,6 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
       { label: 'openspec', words: 'path' },
       { label: 'ruflo', words: 'path' },
       { label: 'gitnexus', words: 'path' },
-      { label: 'dolt', words: 'database path' },
     ],
   },
 ]
