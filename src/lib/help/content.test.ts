@@ -33,7 +33,7 @@ describe('help content', () => {
   it('links to pages of the guide that exist in this repository', () => {
     const links = [guideLink('mcp-server'), ...topics.flatMap(({ product, topic }) => [product.source.url, topic.source?.url])]
       .filter(url => url?.includes('BeadSpec'))
-    const start = 'https://github.com/danmarc247/BeadSpec/blob/main/'
+    const start = 'https://github.com/danmarc247/BeadSpecPlus/blob/main/'
     expect(links.length).toBeGreaterThan(10)
     expect(links.filter(url => !url?.startsWith(start) || !existsSync(url.slice(start.length)))).toEqual([])
   })

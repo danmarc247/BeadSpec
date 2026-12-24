@@ -85,7 +85,7 @@ sudo dnf install webkit2gtk4.1
 
 ## Reporting a problem
 
-This fork has no public issue list at the moment. If you can fix the problem yourself, open a [pull request](https://github.com/danmarc247/BeadSpec/pulls) and include:
+This fork has no public issue list at the moment. If you can fix the problem yourself, open a [pull request](https://github.com/danmarc247/BeadSpecPlus/pulls) and include:
 - Your OS and version
 - Your BeadSpec version, as in the name of the installer
 - `bd --version` output

@@ -229,7 +229,7 @@ export function buildDemoAppRelease(check: LatestCheck): AppRelease {
     latest_version: known ? '0.5.0' : null,
     update_available: known,
     notes: known ? '### New\n\n- Tools & Updates finds coding agents and agent environments, and can update several tools one after another\n\n### Fixed\n\n- The list of issues keeps its place after a change' : '',
-    download_page: `https://github.com/danmarc247/BeadSpec/releases${known ? '/tag/v0.5.0' : ''}`,
+    download_page: `https://github.com/danmarc247/BeadSpecPlus/releases${known ? '/tag/v0.5.0' : ''}`,
     file_name: known ? 'BeadSpec_0.5.0_aarch64.dmg' : null,
     checked_at: known ? NOW : null,
     error: null,

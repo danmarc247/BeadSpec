@@ -4,7 +4,7 @@ version = "0.4.2"
 description = "Desktop app for Beads issues, OpenSpec changes, Gas City agents and GitNexus code maps"
 authors = ["Dean Hart"]
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/danmarc247/BeadSpec"
+repository = "https://github.com/danmarc247/BeadSpecPlus"
 edition = "2021"
 default-run = "beadspec"
 

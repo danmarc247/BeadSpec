@@ -25,7 +25,7 @@ A tag that starts with `v` starts `.github/workflows/release.yml`. It takes the 
    git push origin vX.Y.Z
    ```
 
-6. **Look at the draft** on the [releases page](https://github.com/danmarc247/BeadSpec/releases) when the workflow has finished. All files from the table below have to be there. Install at least one.
+6. **Look at the draft** on the [releases page](https://github.com/danmarc247/BeadSpecPlus/releases) when the workflow has finished. All files from the table below have to be there. Install at least one.
 7. **Publish it** there, or with `gh release edit vX.Y.Z --draft=false`.
 
 ### If it fails

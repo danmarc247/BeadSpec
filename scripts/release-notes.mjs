@@ -39,7 +39,7 @@ function main(tag) {
   const changelog = read('CHANGELOG.md')
   const problems = findProblems(versions, changelog)
   if (problems.length > 0) throw new Error(problems.join('\n'))
-  const repository = process.env.GITHUB_REPOSITORY ?? 'danmarc247/BeadSpec'
+  const repository = process.env.GITHUB_REPOSITORY ?? 'danmarc247/BeadSpecPlus'
   process.stdout.write(releaseNotes({ changelog, version: versions['package.json'], tag, repository }))
 }
 

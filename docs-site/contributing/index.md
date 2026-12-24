@@ -1,6 +1,6 @@
 # Contributing to BeadSpec
 
-Please read [CODE_OF_CONDUCT.md](https://github.com/danmarc247/BeadSpec/blob/main/CODE_OF_CONDUCT.md) first.
+Please read [CODE_OF_CONDUCT.md](https://github.com/danmarc247/BeadSpecPlus/blob/main/CODE_OF_CONDUCT.md) first.
 
 ## Quick links
 
@@ -35,7 +35,7 @@ sudo apt-get install libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-d
 ### Clone and run
 
 ```bash
-git clone https://github.com/danmarc247/BeadSpec.git
+git clone https://github.com/danmarc247/BeadSpecPlus.git
 cd BeadSpec
 bun install
 bun run tauri dev

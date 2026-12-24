@@ -1,14 +1,24 @@
-# BeadSpec
+# BeadSpec+
 
-BeadSpec is a desktop app for [Beads](https://github.com/gastownhall/beads) issues, [OpenSpec](https://github.com/Fission-AI/OpenSpec) changes, [Gas City](https://docs.gascity.com) agents and [GitNexus](https://www.npmjs.com/package/gitnexus) code maps. It runs on macOS, Windows and Linux, and can open projects in WSL and over SSH.
+BeadSpec+ is a desktop app for [Beads](https://github.com/gastownhall/beads) issues, [OpenSpec](https://github.com/Fission-AI/OpenSpec) changes, [Gas City](https://docs.gascity.com) agents and [GitNexus](https://www.npmjs.com/package/gitnexus) code maps. It runs on macOS, Windows and Linux, and can open projects in WSL and over SSH.
 
-[![CI](https://github.com/danmarc247/BeadSpec/actions/workflows/ci.yml/badge.svg)](https://github.com/danmarc247/BeadSpec/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/danmarc247/BeadSpec)](https://github.com/danmarc247/BeadSpec/releases/latest)
+[![CI](https://github.com/danmarc247/BeadSpecPlus/actions/workflows/ci.yml/badge.svg)](https://github.com/danmarc247/BeadSpecPlus/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/danmarc247/BeadSpecPlus)](https://github.com/danmarc247/BeadSpecPlus/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
 ![Progress view with active items and the completion of each plan](docs-site/public/screenshots/progress.webp)
 
-[Install](#install) · [First start](#first-start) · [Features](#features) · [WSL and SSH](#projects-in-wsl-and-over-ssh) · [Limits](#limits) · [Architecture](#architecture) · [Changelog](CHANGELOG.md)
+[Why the plus](#why-beadspec) · [Install](#install) · [First start](#first-start) · [Features](#features) · [WSL and SSH](#projects-in-wsl-and-over-ssh) · [Limits](#limits) · [Architecture](#architecture) · [Changelog](CHANGELOG.md)
+
+## Why BeadSpec+
+
+BeadSpec+ is based on [BeadSpec](https://github.com/boardthatpowder/BeadSpec) by Dean Hart. Its name puts together Beads, which stores the issues, and OpenSpec, which stores the plans.
+
+The plus stands for what was added in this project: Gas City with its agents, the Progress and Needs you views, the introductions in Learn, links to other issue trackers, an MCP server, projects over SSH, and more use of GitNexus. BeadSpec+ is a separate project with its own releases. The name keeps the origin visible and avoids confusion with the original.
+
+The repository is called `BeadSpecPlus`, because GitHub does not allow a plus sign in names. The app and its installers still show the name BeadSpec. This will change in a later version.
+
+**Thank you, Dean Hart**, for creating BeadSpec and publishing it under an open licence. The issue list, the dependency graph, the OpenSpec browser, Quick Capture and the first GitNexus integration began in the original, and BeadSpec+ is built on that work.
 
 ## Supported tools
 
@@ -118,7 +128,7 @@ BeadSpec includes an [MCP server](docs-site/guide/mcp-server.md) through which c
 
 Install Beads first. Version 1.3 or newer is required, and 1.4.1 for Gas City rigs and Beads servers.
 
-| System | Beads | BeadSpec, from the [latest release](https://github.com/danmarc247/BeadSpec/releases/latest) |
+| System | Beads | BeadSpec, from the [latest release](https://github.com/danmarc247/BeadSpecPlus/releases/latest) |
 |---|---|---|
 | macOS (Apple Silicon) | `brew install beads` | `.dmg` |
 | Windows | [Download `bd`](https://github.com/gastownhall/beads/releases) and add it to `PATH` | `-setup.exe` or `.msi` |
@@ -336,7 +346,9 @@ flowchart LR
 
 ## Credits
 
-BeadSpec is a fork of [boardthatpowder/BeadSpec](https://github.com/boardthatpowder/BeadSpec) by Dean Hart. It is built with [Tauri](https://tauri.app/).
+BeadSpec+ is a fork of [BeadSpec](https://github.com/boardthatpowder/BeadSpec), which was created by Dean Hart. Thank you for the work it is built on. The licence and the copyright notice of the original are kept.
+
+The app is built with [Tauri](https://tauri.app/).
 
 ## License
 

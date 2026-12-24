@@ -14,7 +14,7 @@ hero:
       link: /guide/installation
     - theme: alt
       text: View on GitHub
-      link: https://github.com/danmarc247/BeadSpec
+      link: https://github.com/danmarc247/BeadSpecPlus
 
 features:
   - icon: 🕸️

@@ -17,6 +17,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **Undo for these actions,** with the message or `Ctrl+Z`, also after a restart. BeadSpec saves the affected issues in its data folder first, for up to 30 days. It asks before it deletes several issues, and where an undo is not possible or not tested yet, such as in WSL and over SSH
 
 ### Changed
+- The project is now called **BeadSpec+**, and its repository `BeadSpecPlus`. Old links and the search for new versions in installed copies still work. The app itself still shows the name BeadSpec
 - The divider between the issue list and the open issue can be moved with the arrow keys
 - **Flag for decision** is no longer in the header of an issue. Use **Ask a person to decide** in its menu
 
@@ -147,7 +148,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ## [0.2.0] - 2026-12-21
 
-See the [README of that version](https://github.com/danmarc247/BeadSpec/blob/v0.2.0/README.md#whats-new-in-020) for a full explanation. Items marked *(upstream)* come from boardthatpowder/BeadSpec work completed after 0.1.4.
+See the [README of that version](https://github.com/danmarc247/BeadSpecPlus/blob/v0.2.0/README.md#whats-new-in-020) for a full explanation. Items marked *(upstream)* come from boardthatpowder/BeadSpec work completed after 0.1.4.
 
 ### Added
 - SSH projects: open a remote Beads checkout with an `ssh://` address, browse and validate its OpenSpec changes, and import tasks into the remote ledger
@@ -196,10 +197,10 @@ See the [README of that version](https://github.com/danmarc247/BeadSpec/blob/v0.
 - Multi-project support — one Dolt pool per project path
 - Cross-platform installers — macOS (universal), Windows, Linux
 
-[Unreleased]: https://github.com/danmarc247/BeadSpec/commits/main
-[0.4.2]: https://github.com/danmarc247/BeadSpec/releases/tag/v0.4.2
-[0.4.0]: https://github.com/danmarc247/BeadSpec/releases/tag/v0.4.0
-[0.3.0]: https://github.com/danmarc247/BeadSpec/releases/tag/v0.3.0
-[0.2.0]: https://github.com/danmarc247/BeadSpec/releases/tag/v0.2.0
+[Unreleased]: https://github.com/danmarc247/BeadSpecPlus/commits/main
+[0.4.2]: https://github.com/danmarc247/BeadSpecPlus/releases/tag/v0.4.2
+[0.4.0]: https://github.com/danmarc247/BeadSpecPlus/releases/tag/v0.4.0
+[0.3.0]: https://github.com/danmarc247/BeadSpecPlus/releases/tag/v0.3.0
+[0.2.0]: https://github.com/danmarc247/BeadSpecPlus/releases/tag/v0.2.0
 [0.1.3]: https://github.com/boardthatpowder/BeadSpec/compare/v0.1.0...v0.1.3
 [0.1.0]: https://github.com/boardthatpowder/BeadSpec/releases/tag/v0.1.0

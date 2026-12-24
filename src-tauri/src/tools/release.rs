@@ -9,7 +9,7 @@ use super::plan::TargetOs;
 use super::probe::local_os;
 use super::version::parse_version;
 
-const REPOSITORY: &str = "danmarc247/BeadSpec";
+const REPOSITORY: &str = "danmarc247/BeadSpecPlus";
 /// More than enough for one release, and a limit for what is kept.
 const NOTES_LIMIT: usize = 20_000;
 
@@ -173,7 +173,7 @@ mod tests {
     use super::*;
     use crate::tools::latest::tests::MockLists;
 
-    const PATH: &str = "/api/repos/danmarc247/BeadSpec/releases/latest";
+    const PATH: &str = "/api/repos/danmarc247/BeadSpecPlus/releases/latest";
     /// Shortened answer of GitHub from 2026-12-23.
     const ANSWER: &str = r#"{"tag_name":"v0.3.0","html_url":"https://example.com/other","body":"Fixed\n- One","assets":[
         {"name":"BeadSpec-0.3.0-1.x86_64.rpm"},{"name":"BeadSpec_0.3.0_aarch64.dmg"},
@@ -196,7 +196,7 @@ mod tests {
             assert_eq!(found.file_name.as_deref(), file);
             assert_eq!(
                 found.download_page,
-                "https://github.com/danmarc247/BeadSpec/releases/tag/v0.3.0"
+                "https://github.com/danmarc247/BeadSpecPlus/releases/tag/v0.3.0"
             );
             assert_eq!(found.notes, "Fixed\n- One");
         }

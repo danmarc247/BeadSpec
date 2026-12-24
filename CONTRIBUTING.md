@@ -47,7 +47,7 @@ Install these tools first:
 
 ```bash
 # 1. Clone
-git clone https://github.com/danmarc247/BeadSpec.git
+git clone https://github.com/danmarc247/BeadSpecPlus.git
 cd BeadSpec
 
 # 2. Install JS deps

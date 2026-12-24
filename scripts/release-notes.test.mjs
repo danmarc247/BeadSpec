@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { releaseNotes } from './release-notes.mjs'
 
-const repository = 'danmarc247/BeadSpec'
+const repository = 'danmarc247/BeadSpecPlus'
 const changelog = `# Changelog
 
 ## [Unreleased]
@@ -41,7 +41,7 @@ describe('release notes', () => {
 
   it('point relative links at the tagged files, because releases have no folder', () => {
     const text = notes()
-    expect(text).toContain('(https://github.com/danmarc247/BeadSpec/blob/v0.3.0/README.md#whats-new)')
+    expect(text).toContain('(https://github.com/danmarc247/BeadSpecPlus/blob/v0.3.0/README.md#whats-new)')
     expect(text).toContain('(https://example.com/beads)')
     expect(text).toContain('/blob/v0.3.0/docs-site/guide/installation.md')
   })

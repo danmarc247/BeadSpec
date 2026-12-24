@@ -14,7 +14,7 @@ Check the installation with `bd --version`.
 
 ## Step 2: Install BeadSpec
 
-Download the installer from the [Releases page](https://github.com/danmarc247/BeadSpec/releases). In the file names below, `*` stands for the version.
+Download the installer from the [Releases page](https://github.com/danmarc247/BeadSpecPlus/releases). In the file names below, `*` stands for the version.
 
 ### macOS
 
