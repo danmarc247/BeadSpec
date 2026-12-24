@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HARBOR, closeApp, click, find, renderApp } from '../../test/app'
 
 afterEach(closeApp)
@@ -31,6 +31,7 @@ describe('the start page of an empty pane', () => {
         get_needs_you: () => ({ items: [question(first, 0), question(second, 3)], put_off: [], waiting_total: 0, revision: 1 }),
       },
     })
+    await vi.waitFor(() => expect(pane()?.querySelector('li')).toBeTruthy())
     const rows = [...pane().querySelectorAll('li')]
     expect(rows).toHaveLength(1)
     expect(rows[0].textContent).toContain(second.title)

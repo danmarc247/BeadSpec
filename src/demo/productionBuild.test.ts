@@ -26,7 +26,9 @@ describe('production build', () => {
     expect(files.map(f => f.fileName)).toEqual(expect.arrayContaining(['index.html', 'quick-capture.html']))
     expect(modules.some(id => id.endsWith('/src/main.tsx'))).toBe(true)
 
-    expect(files.map(f => f.fileName).filter(name => /demo/i.test(name))).toEqual([])
+    // A content hash can itself contain “demo”. Check the asset name and all module paths.
+    const assetNames = files.map(f => f.fileName.replace(/-[a-zA-Z0-9_-]{8}(?=\.[^.]+$)/, ''))
+    expect(assetNames.filter(name => /demo/i.test(name))).toEqual([])
     expect(modules.filter(id => /\/src\/demo\/|\/test-data\/|@tauri-apps\/api\/mocks/.test(id))).toEqual([])
   })
 
