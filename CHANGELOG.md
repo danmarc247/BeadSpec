@@ -6,6 +6,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ### Added
 - The issue list shows each **workflow run** as one row with its progress. The row opens to show the steps, and a switch above the list shows every step separately
+- **Import to Beads** shows a preview of the issues, their labels and their order before it creates them. Tasks can be left out, the order can be changed, and changed or removed tasks are listed. The import can be undone
 
 ### Fixed
 - Issue IDs in the output of a check or a formula are links for every ID prefix, and the ID of a child issue opens the child instead of its parent. Words such as `UTF-8` are no longer links
