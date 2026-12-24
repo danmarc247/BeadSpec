@@ -21,15 +21,27 @@ const MAX_UNDO: usize = 5_000;
 /// Issue IDs with the time from which they need a person again.
 pub type Times = BTreeMap<String, String>;
 
+/// A project for the reminders. The worktrees of a repository share their issues, so they
+/// share the reminders too.
+#[derive(Clone, Copy)]
+pub struct Project<'a> {
+    /// See `BeadsDataSource::workspace`.
+    pub workspace: &'a str,
+    pub folder: &'a str,
+}
+
 #[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 struct Stored {
+    workspaces: BTreeMap<String, Times>,
+    /// By folder, as they were stored at first. `update` moves them to the workspace.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     projects: BTreeMap<String, Times>,
 }
 
 /// The time an issue had before a change, for undo.
 struct Before {
-    project: String,
+    workspace: String,
     id: String,
     until: Option<String>,
 }
@@ -50,14 +62,14 @@ impl Reminders {
 
     /// What is stored before a change, for `after_change`. The change takes seconds, and `due`
     /// can forget an issue meanwhile, because it is closed already.
-    pub fn times(&self, project: &str) -> Times {
+    pub fn times(&self, project: Project) -> Times {
         self.update(project, |times, _| times.clone())
     }
 
     /// Remembers what was put off, and forgets what the user decided about.
     pub fn after_change(
         &self,
-        project: &str,
+        project: Project,
         change: &IssueChange,
         before: &Times,
         results: &[ChangeResult],
@@ -81,7 +93,7 @@ impl Reminders {
                 set(times, id, until);
                 if matches!(outcome, ChangeOutcome::Changed { .. }) {
                     changes.push(Before {
-                        project: project.to_owned(),
+                        workspace: project.workspace.to_owned(),
                         id: id.clone(),
                         until: before.get(id).cloned(),
                     });
@@ -92,7 +104,7 @@ impl Reminders {
         });
     }
 
-    pub fn after_undo(&self, project: &str, change: &IssueChange, outcome: &UndoOutcome) {
+    pub fn after_undo(&self, project: Project, change: &IssueChange, outcome: &UndoOutcome) {
         let UndoOutcome::Undone { now } = outcome else {
             return;
         };
@@ -102,7 +114,7 @@ impl Reminders {
         self.update(project, |times, changes| {
             let last = changes
                 .iter()
-                .rposition(|before| before.project == project && before.id == now.id);
+                .rposition(|before| before.workspace == project.workspace && before.id == now.id);
             let until = last.and_then(|at| changes.remove(at).until);
             set(times, &now.id, until);
         });
@@ -110,7 +122,7 @@ impl Reminders {
 
     /// The open issues whose time has come. Forgets those that somebody has taken up, changed
     /// or closed since then.
-    pub fn due(&self, project: &str, snapshot: &IssueSnapshot, now_ms: f64) -> Times {
+    pub fn due(&self, project: Project, snapshot: &IssueSnapshot, now_ms: f64) -> Times {
         self.update(project, |times, _| {
             times.retain(|id, until| still_put_off(id, until, snapshot, now_ms));
             times
@@ -124,17 +136,27 @@ impl Reminders {
     /// Reads the file first, because another BeadSpec may have written to it.
     fn update<T>(
         &self,
-        project: &str,
+        project: Project,
         change: impl FnOnce(&mut Times, &mut Vec<Before>) -> T,
     ) -> T {
         let mut changes = self.changes.lock().unwrap_or_else(PoisonError::into_inner);
         let mut stored = self.load();
-        let mut times = stored.projects.remove(project).unwrap_or_default();
+        let mut times = stored
+            .workspaces
+            .remove(project.workspace)
+            .unwrap_or_default();
         let before = times.clone();
+        let by_folder = stored.projects.remove(project.folder);
+        let moved = by_folder.is_some();
+        for (id, until) in by_folder.into_iter().flatten() {
+            times.entry(id).or_insert(until);
+        }
         let result = change(&mut times, &mut changes);
-        if times != before {
+        if moved || times != before {
             if !times.is_empty() {
-                stored.projects.insert(project.to_owned(), times);
+                stored
+                    .workspaces
+                    .insert(project.workspace.to_owned(), times);
             }
             if let Err(error) = self.save(&stored) {
                 eprintln!("[warn] What was put off cannot be saved: {error}");
@@ -213,7 +235,18 @@ mod tests {
     use crate::needs_you::{needs_you, NeedKind};
     use serde_json::{json, Value};
 
-    const P: &str = "/p";
+    const P: Project = Project {
+        workspace: "/p/.beads#p",
+        folder: "/p",
+    };
+    const WORKTREE: Project = Project {
+        folder: "/worktree",
+        ..P
+    };
+    const OTHER: Project = Project {
+        workspace: "/other/.beads#other",
+        folder: "/other",
+    };
     const UNTIL: &str = "2026-01-02T15:00:00Z";
     const LATER: &str = "2026-01-09T09:00:00Z";
     const AFTER: &str = "2026-01-02T15:00:01Z";
@@ -288,7 +321,7 @@ mod tests {
             Some(UNTIL)
         );
         let snapshot = IssueSnapshot::from_values(&[]);
-        assert!(restarted.due("/other", &snapshot, f64::MAX).is_empty());
+        assert!(restarted.due(OTHER, &snapshot, f64::MAX).is_empty());
 
         let mut unchanged = changed(state("open", None, &[]));
         unchanged[0].outcome = ChangeOutcome::Conflict { now: None };
@@ -370,6 +403,46 @@ mod tests {
             listed(&reminders, AFTER, "open", None).as_deref(),
             Some(UNTIL)
         );
+    }
+
+    #[test]
+    fn worktrees_with_the_same_issues_share_the_reminders() {
+        let (_folder, reminders) = new();
+        put_off(&reminders, UNTIL);
+        let open = IssueSnapshot::from_values(&[json!({"id": "a", "title": "a", "status": "open",
+            "issue_type": "task", "priority": 2, "created_at": UNTIL, "updated_at": UNTIL})]);
+        assert_eq!(reminders.due(WORKTREE, &open, f64::MAX).len(), 1);
+        let results = changed(state("open", None, &[]));
+        let before = reminders.times(WORKTREE);
+        reminders.after_change(WORKTREE, &to_open(), &before, &results);
+        assert!(reminders.due(P, &open, f64::MAX).is_empty());
+        undo(&reminders, &to_open());
+        assert_eq!(reminders.due(WORKTREE, &open, f64::MAX).len(), 1);
+    }
+
+    #[test]
+    fn reminders_that_were_stored_by_folder_still_come_back() {
+        let (folder, reminders) = new();
+        let file = folder.path().join("data").join(FILE);
+        std::fs::create_dir(folder.path().join("data")).unwrap();
+        let old = json!({"projects": {"/p": {"a": UNTIL}, "/worktree": {"a": LATER, "b": LATER},
+            "/other": {"c": UNTIL}}});
+        std::fs::write(&file, old.to_string()).unwrap();
+        assert_eq!(
+            listed(&reminders, AFTER, "open", None).as_deref(),
+            Some(UNTIL)
+        );
+        let both = Times::from([("a".into(), UNTIL.into()), ("b".into(), LATER.into())]);
+        assert_eq!(reminders.times(WORKTREE), both);
+        let stored: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        let moved =
+            json!({"workspaces": {(P.workspace): both}, "projects": {"/other": {"c": UNTIL}}});
+        assert_eq!(stored, moved);
+
+        // What the user has decided about does not return from the old entries.
+        let results = changed(state("open", None, &[]));
+        reminders.after_change(P, &to_open(), &both, &results);
+        assert_eq!(listed(&reminders, AFTER, "open", None), None);
     }
 
     #[test]

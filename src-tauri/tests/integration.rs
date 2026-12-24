@@ -13,7 +13,7 @@ use beadspec_lib::commands::openspec::{
 use beadspec_lib::commands::read::load_task_detail;
 use beadspec_lib::commands::write::write_issue;
 use beadspec_lib::db::sse::SseParser;
-use beadspec_lib::needs_you::{needs_you, reminders::Reminders, NeedKind};
+use beadspec_lib::needs_you::{needs_you, reminders, reminders::Reminders, NeedKind};
 use serde_json::Value;
 use sqlx::types::chrono::Utc;
 use std::path::Path;
@@ -324,6 +324,34 @@ async fn work_that_was_put_off_comes_back_after_bd_has_opened_it() {
     let folder = tempfile::tempdir().unwrap();
     let reminders = Reminders::new(Some(folder.path()));
 
+    // Put off in the main folder, looked at in a worktree.
+    let worktree = folder.path().join("worktree");
+    let git = std::process::Command::new("git")
+        .args([
+            "-C",
+            &project.path,
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+        ])
+        .arg(&worktree)
+        .status();
+    assert!(git.unwrap().success());
+    let other_path = worktree.to_str().unwrap();
+    let other = BeadsDataSource::connect(other_path, "", ACTOR)
+        .await
+        .unwrap();
+    assert_eq!(other.workspace(), source.workspace());
+    let main = reminders::Project {
+        workspace: source.workspace(),
+        folder: &project.path,
+    };
+    let in_worktree = reminders::Project {
+        workspace: other.workspace(),
+        folder: other_path,
+    };
+
     let now = Utc::now();
     let until = now + Duration::from_secs(8);
     let until = until.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
@@ -338,7 +366,7 @@ async fn work_that_was_put_off_comes_back_after_bd_has_opened_it() {
     let results = change_all(source, &[seen], &change, now.fixed_offset())
         .await
         .unwrap();
-    reminders.after_change(&project.path, &change, &Default::default(), &results);
+    reminders.after_change(main, &change, &Default::default(), &results);
     assert_eq!(
         project.issue(&id).await["status"],
         "deferred",
@@ -360,7 +388,7 @@ async fn work_that_was_put_off_comes_back_after_bd_has_opened_it() {
             .is_some_and(|row| row.task.status == "open")
         {
             let now_ms = Utc::now().timestamp_millis() as f64;
-            let due = reminders.due(&project.path, &snapshot, now_ms);
+            let due = reminders.due(in_worktree, &snapshot, now_ms);
             let needs = needs_you(&snapshot, &due, now_ms);
             found = needs.items.into_iter().find(|item| item.id == id);
             break;
@@ -368,6 +396,12 @@ async fn work_that_was_put_off_comes_back_after_bd_has_opened_it() {
         tokio::time::sleep(Duration::from_secs(1)).await;
     }
     assert_eq!(found.map(|item| item.kind), Some(NeedKind::Due));
+    other.stop().await;
+    let git = std::process::Command::new("git")
+        .args(["-C", &project.path, "worktree", "remove", "--force"])
+        .arg(&worktree)
+        .status();
+    assert!(git.unwrap().success());
     project.write(&["delete", &id, "--force"]).await;
     source.stop().await;
 }

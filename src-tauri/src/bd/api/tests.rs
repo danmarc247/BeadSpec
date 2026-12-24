@@ -36,6 +36,7 @@ esac
     let source = BeadsDataSource {
         project_path: project_path.clone(),
         inner: Arc::new(Inner {
+            workspace: String::new(),
             target: WorkspaceTarget::Local,
             binary,
             beads_dir: dir.path().to_owned(),

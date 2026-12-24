@@ -136,6 +136,7 @@ struct Inner {
     target: WorkspaceTarget,
     binary: PathBuf,
     beads_dir: PathBuf,
+    workspace: String,
     context: Value,
     actor: String,
     client: reqwest::Client,
@@ -335,7 +336,9 @@ impl BeadsDataSource {
         }
         let is_ssh = target.is_ssh();
         let is_wsl = target.is_wsl();
-        let store = SnapshotStore::for_workspace(gate_key.clone(), field(&context, "database"));
+        let database = field(&context, "database");
+        let workspace = format!("{}#{database}", gate_key.display());
+        let store = SnapshotStore::for_workspace(gate_key.clone(), database);
         let client = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
@@ -358,6 +361,7 @@ impl BeadsDataSource {
                 target,
                 binary,
                 beads_dir: beads_dir.clone(),
+                workspace,
                 context,
                 actor: actor.into(),
                 client,
@@ -440,6 +444,11 @@ impl BeadsDataSource {
     }
     pub(crate) fn database_name(&self) -> &str {
         field(&self.inner.context, "database")
+    }
+    /// The computer, folder and database of the issues. The same for all worktrees of a
+    /// repository, and after a restart.
+    pub fn workspace(&self) -> &str {
+        &self.inner.workspace
     }
     pub(crate) fn beads_dir(&self) -> &Path {
         &self.inner.beads_dir
@@ -1335,6 +1344,7 @@ esac
         let source = BeadsDataSource {
             project_path: project_path.clone(),
             inner: Arc::new(Inner {
+                workspace: String::new(),
                 target: WorkspaceTarget::Local,
                 binary,
                 beads_dir: directory.path().to_owned(),
@@ -1578,6 +1588,7 @@ esac
         let source = BeadsDataSource {
             project_path: project_path.clone(),
             inner: Arc::new(Inner {
+                workspace: String::new(),
                 target: WorkspaceTarget::Local,
                 binary: fake_bd,
                 beads_dir,

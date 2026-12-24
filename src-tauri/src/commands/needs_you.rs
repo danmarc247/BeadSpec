@@ -4,7 +4,7 @@ use crate::bd::api::BeadsDataSource;
 use crate::commands::external::{human_respond_args, is_valid_issue_id};
 use crate::commands::write::{set_issue_status, write_issue};
 use crate::db::pool::ProjectRegistry;
-use crate::needs_you::reminders::Reminders;
+use crate::needs_you::reminders::{Project, Reminders};
 use crate::needs_you::{
     latest_reply, needs_you, reply_candidates, waiting_work, NeedsYou, Reply, WaitingItem,
 };
@@ -309,7 +309,11 @@ pub async fn get_needs_you(
     };
     let snapshot = source.snapshot().await?;
     let now_ms = now_ms();
-    let due = reminders.due(&project_path, &snapshot, now_ms);
+    let project = Project {
+        workspace: source.workspace(),
+        folder: &project_path,
+    };
+    let due = reminders.due(project, &snapshot, now_ms);
     Ok(needs_you(&snapshot, &due, now_ms))
 }
 
@@ -325,7 +329,11 @@ pub async fn list_waiting_work(
     };
     let snapshot = source.snapshot().await?;
     let now_ms = now_ms();
-    let due = reminders.due(&project_path, &snapshot, now_ms);
+    let project = Project {
+        workspace: source.workspace(),
+        folder: &project_path,
+    };
+    let due = reminders.due(project, &snapshot, now_ms);
     Ok(waiting_work(&snapshot, &due, now_ms))
 }
 
