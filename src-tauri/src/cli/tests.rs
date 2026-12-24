@@ -109,7 +109,7 @@ async fn a_changed_command_needs_a_new_look() {
     assert!(preview.asks);
     for change in [
         |r: &mut CliRequest| r.args[0][0] = "other".into(),
-        |r: &mut CliRequest| r.command[1] = "remove".into(),
+        |r: &mut CliRequest| r.command[1] = "doctor".into(),
         |r: &mut CliRequest| {
             r.flags.push(CliFlagValue {
                 name: "json".into(),
@@ -389,4 +389,72 @@ async fn a_chosen_store_is_added_where_a_command_can_use_it() {
     assert!(line(other).await.contains("--store=team"));
     let update = request("update", &[]).in_store("team".into());
     assert!(!line(update).await.contains("--store"));
+}
+
+/// Reads the commands of the packs of a real city and runs two that only read, on this computer
+/// or over SSH:
+///
+/// BEADSPEC_TEST_CLI_CITY=/path/or/ssh-address cargo test --lib real_city_lists -- --ignored
+#[tokio::test]
+#[ignore = "needs BEADSPEC_TEST_CLI_CITY set to a city that runs, and gc on the PATH"]
+async fn real_city_lists_and_runs_its_commands() {
+    let city = std::env::var("BEADSPEC_TEST_CLI_CITY").expect("address of a city");
+    let gas = GasCity::default();
+    let programs = Programs {
+        gas: &gas,
+        here: ThisComputer::new(BinaryPaths::default()),
+        openspec: None,
+    };
+    let of_packs = packs::list(&programs, &city).await.unwrap();
+    let names: Vec<_> = of_packs.iter().map(|c| c.path.join(" ")).collect();
+    assert!(names.iter().any(|name| name == "dolt status"), "{names:?}");
+    // The reviewed names and texts still fit, so these are known to be harmless.
+    let reads = of_packs.iter().filter(|c| c.risk == CliRisk::Read).count();
+    assert_eq!(reads, 5, "{of_packs:#?}");
+
+    let cli = Cli::default();
+    for (command, flags) in [
+        ("dolt status", vec![]),
+        (
+            "rig list",
+            vec![CliFlagValue {
+                name: "json".into(),
+                values: vec![],
+            }],
+        ),
+    ] {
+        let request = CliRequest {
+            program: CliProgram::Gc,
+            command: command.split(' ').map(str::to_owned).collect(),
+            args: vec![],
+            flags,
+            project_path: None,
+            city_path: Some(city.clone()),
+            context: None,
+            rig: None,
+            terminal: false,
+        };
+        let preview = cli.preview(&programs, &request).await.unwrap();
+        assert_eq!(preview.risk, CliRisk::Read, "{preview:?}");
+        assert_eq!(preview.host.is_some(), city.starts_with("ssh://"));
+        let done = cli.run(&programs, &request, &preview.token).await.unwrap();
+        assert_eq!(
+            (done.end, done.exit_code),
+            (CliEnd::Finished, Some(0)),
+            "{done:?}"
+        );
+        assert!(!done.output.trim().is_empty());
+    }
+    let wrong = CliRequest {
+        program: CliProgram::Gc,
+        command: vec!["dolt".into(), "nothing".into()],
+        args: vec![],
+        flags: vec![],
+        project_path: None,
+        city_path: Some(city),
+        context: None,
+        rig: None,
+        terminal: false,
+    };
+    assert!(error(cli.preview(&programs, &wrong).await).contains("does not know"));
 }

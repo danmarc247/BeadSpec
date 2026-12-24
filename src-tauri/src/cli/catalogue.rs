@@ -110,6 +110,9 @@ pub struct CliCommand {
     /// What one has to know before it runs.
     pub note: Option<String>,
     pub args: Vec<CliArgument>,
+    /// Of each group, at least one has to be there. Flags start with two hyphens. In a terminal
+    /// the program can ask for it.
+    pub needs: Vec<Vec<String>>,
     pub flags: Vec<CliFlag>,
     /// Flags that take a secret. They are not offered: other programs can read arguments.
     pub secret_flags: Vec<String>,
@@ -304,11 +307,33 @@ impl CliRequest {
         if self.terminal && mode == CliMode::Run {
             mode = CliMode::Terminal;
         }
+        let missing = command
+            .needs
+            .iter()
+            .find(|group| !group.iter().any(|name| self.has(command, name)));
+        if let Some(group) = missing.filter(|_| mode != CliMode::Terminal) {
+            return Err(format!("This command needs {}", group.join(" or ")));
+        }
         Ok(Checked {
             args,
             risk: base.max(worst),
             mode,
         })
+    }
+
+    /// Whether an argument or a `--flag` has a value.
+    fn has(&self, command: &CliCommand, name: &str) -> bool {
+        match name.strip_prefix("--") {
+            Some(name) => self.flags.iter().any(|given| {
+                given.name == name && !given.values.iter().any(|value| value == "false")
+            }),
+            None => command
+                .args
+                .iter()
+                .position(|argument| argument.name == name)
+                .and_then(|at| self.args.get(at))
+                .is_some_and(|values| !values.is_empty()),
+        }
     }
 
     /// The flags of `gc` that say which city and rig a command is for.
@@ -486,6 +511,43 @@ mod tests {
     }
 
     #[test]
+    fn what_the_program_insists_on_is_asked_for() {
+        let mut ask = request(CliProgram::Gc, "events reemit-execution", &[]);
+        assert!(error(&ask).contains("--run"));
+        ask.flags = vec![flag("run", &["r1"])];
+        assert!(check(&ask, None).is_ok());
+
+        let mut validate = request(CliProgram::Openspec, "validate", &[]);
+        assert!(error(&validate).contains("item-name or --all"));
+        validate.flags = vec![flag("all", &["false"])];
+        assert!(check(&validate, None).is_err());
+        validate.flags = vec![flag("all", &[])];
+        assert!(check(&validate, None).is_ok());
+        validate.flags = vec![];
+        validate.args = vec![vec!["core".into()]];
+        assert!(check(&validate, None).is_ok());
+        // In a terminal it shows a list to choose from.
+        validate.args = vec![];
+        validate.terminal = true;
+        assert!(check(&validate, None).is_ok());
+    }
+
+    #[test]
+    fn needs_name_what_the_command_has() {
+        for program in [CliProgram::Gc, CliProgram::Openspec] {
+            for command in &catalogue(program).commands {
+                for name in command.needs.iter().flatten() {
+                    let is_there = match name.strip_prefix("--") {
+                        Some(name) => command.flags.iter().any(|flag| flag.name == name),
+                        None => command.args.iter().any(|argument| argument.name == *name),
+                    };
+                    assert!(is_there, "{} {name}", command.path.join(" "));
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_flag_can_change_the_risk() {
         for program in [CliProgram::Gc, CliProgram::Openspec] {
             for command in &catalogue(program).commands {
@@ -499,6 +561,19 @@ mod tests {
                     let mut ask = request(program, &command.path.join(" "), &[]);
                     ask.args = command.args.iter().map(|_| vec!["x".into()]).collect();
                     ask.flags = vec![flag(&risky.name, &value)];
+                    for name in command.needs.iter().map(|group| &group[0]) {
+                        let other = command
+                            .flags
+                            .iter()
+                            .find(|other| name[2..] == other.name && other.name != risky.name);
+                        if let Some(other) = other.filter(|_| name.starts_with("--")) {
+                            let value: &[&str] = match other.kind {
+                                CliFlagKind::Switch => &[],
+                                _ => &["1"],
+                            };
+                            ask.flags.push(flag(&other.name, value));
+                        }
+                    }
                     assert_eq!(Some(check(&ask, None).unwrap().risk), risky.risk);
                 }
             }

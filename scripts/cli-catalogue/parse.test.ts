@@ -84,6 +84,7 @@ describe('reading usage lines', () => {
     ['gc hook run -- <gc args...> [flags]', ['gc args*']],
     ['gc bd [bd-args...] [flags]', ['bd-args?*']],
     ['gc unregister [path|name] [flags]', ['path or name?']],
+    ['gc graph <bead-ids|convoy-id...> [flags]', ['bead-ids or convoy-id*']],
   ])('%s', (usage, expected) => expect(args(usage)).toEqual(expected))
 
   it('knows a group that also runs on its own', () => {
@@ -126,6 +127,19 @@ describe('joining the reviewed entries', () => {
     expect(() => join(help, [{ ...policy, risk: 'harmless' as 'read' }])).toThrow('gc mail send: risk')
     expect(() => join(help, [{ ...policy, mode: 'agent' }])).toThrow('gc mail send: needs a reason')
     expect(() => join(help, [{ ...policy, riskyFlags: [{ flag: '--gone', risk: 'cost' }] }])).toThrow('gc mail send: no flag --gone')
+  })
+
+  it('marks what the program insists on', () => {
+    expect(join(help, [policy])[0].needs).toEqual([])
+    expect(join(help, [{ ...policy, needs: ['to or --all', '--dedup'] }])[0].needs).toEqual([['to', '--all'], ['--dedup']])
+    const marked = new Map([...help].map(([path, text]) => [path, text.replace(/(--dedup .*)/, '$1 (required)')]))
+    expect(join(marked, [policy])[0].needs).toEqual([['--dedup']])
+    expect(() => join(help, [{ ...policy, needs: ['who'] }])).toThrow('gc mail send: no argument who')
+  })
+
+  it('stops at a usage line that it cannot read', () => {
+    const odd = new Map([['gc mail send', 'X\n\nUsage:\n  gc mail send <a/b> [flags]\n']])
+    expect(() => join(odd, [{ ...policy, riskyFlags: [] }])).toThrow('cannot read <a/b> in its usage')
   })
 
   it('leaves out --json where the program refuses it', () => {

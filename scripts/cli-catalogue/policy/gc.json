@@ -13,7 +13,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "agents"
+  "view": "agents",
+  "needs": [
+   "--name"
+  ]
  },
  {
   "path": "gc agent is-foreign",
@@ -69,7 +72,10 @@
   "why": "Experimental stand-in for a real agent: it asks gc hook for work once and carries out YAML actions inside an agent session or container.",
   "secretFlags": [],
   "scope": "machine",
-  "json": false
+  "json": false,
+  "needs": [
+   "--script"
+  ]
  },
  {
   "path": "gc analyze reliability",
@@ -124,7 +130,11 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "needs": [
+   "--host",
+   "--port"
+  ]
  },
  {
   "path": "gc beads city use-managed",
@@ -199,7 +209,10 @@
   ],
   "mode": "run",
   "why": "",
-  "secretFlags": []
+  "secretFlags": [],
+  "needs": [
+   "--tag or --context-only"
+  ]
  },
  {
   "path": "gc cities",
@@ -311,7 +324,10 @@
   "secretFlags": [],
   "scope": "machine",
   "json": false,
-  "note": "A credential or grant command is stored and run later by gc. Do not put a token into it."
+  "note": "A credential or grant command is stored and run later by gc. Do not put a token into it.",
+  "needs": [
+   "--url"
+  ]
  },
  {
   "path": "gc context current",
@@ -395,7 +411,11 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "waits"
+  "view": "waits",
+  "needs": [
+   "--formula",
+   "--target"
+  ]
  },
  {
   "path": "gc converge iterate",
@@ -755,7 +775,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "needs": [
+   "--run"
+  ]
  },
  {
   "path": "gc events rotate",
@@ -778,7 +801,12 @@
   "why": "",
   "secretFlags": [],
   "json": false,
-  "view": "chat"
+  "view": "chat",
+  "needs": [
+   "--provider",
+   "--conversation-id",
+   "--agent or --session"
+  ]
  },
  {
   "path": "gc extmsg handoff",
@@ -790,7 +818,12 @@
   "why": "",
   "secretFlags": [],
   "json": false,
-  "view": "chat"
+  "view": "chat",
+  "needs": [
+   "--provider",
+   "--conversation-id",
+   "--to"
+  ]
  },
  {
   "path": "gc extmsg unbind",
@@ -802,7 +835,10 @@
   "why": "",
   "secretFlags": [],
   "json": false,
-  "view": "chat"
+  "view": "chat",
+  "needs": [
+   "--conversation-id or --agent or --session"
+  ]
  },
  {
   "path": "gc formula cook",
@@ -846,7 +882,8 @@
   "riskyFlags": [],
   "mode": "run",
   "why": "",
-  "secretFlags": []
+  "secretFlags": [],
+  "json": false
  },
  {
   "path": "gc github pr backfill",
@@ -963,7 +1000,10 @@
   "why": "",
   "secretFlags": [],
   "json": false,
-  "note": "A helper is stored and run later by gc. Do not put a token into it."
+  "note": "A helper is stored and run later by gc. Do not put a token into it.",
+  "needs": [
+   "--helper or --token-file or --token-env or --ssh-key-file"
+  ]
  },
  {
   "path": "gc import credential list",
@@ -1270,7 +1310,11 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "mail"
+  "view": "mail",
+  "needs": [
+   "to or --to or --all",
+   "body or --message or --subject"
+  ]
  },
  {
   "path": "gc mail thread",
@@ -1292,7 +1336,8 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "health"
+  "view": "health",
+  "json": false
  },
  {
   "path": "gc maintenance status",
@@ -1316,7 +1361,11 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "health"
+  "view": "health",
+  "note": "Enter an agent or a session. gc shows the servers of one of them.",
+  "needs": [
+   "--agent or --session"
+  ]
  },
  {
   "path": "gc metrics example",
@@ -1376,7 +1425,8 @@
   "riskyFlags": [],
   "mode": "run",
   "why": "",
-  "secretFlags": []
+  "secretFlags": [],
+  "json": false
  },
  {
   "path": "gc nudge status",
@@ -1386,7 +1436,10 @@
   "riskyFlags": [],
   "mode": "run",
   "why": "",
-  "secretFlags": []
+  "secretFlags": [],
+  "needs": [
+   "session"
+  ]
  },
  {
   "path": "gc order check",
@@ -1669,7 +1722,10 @@
   "why": "",
   "secretFlags": [],
   "scope": "machine",
-  "json": false
+  "json": false,
+  "needs": [
+   "--commit"
+  ]
  },
  {
   "path": "gc pack release stamp",
@@ -1686,7 +1742,13 @@
   "why": "",
   "secretFlags": [],
   "scope": "machine",
-  "json": false
+  "json": false,
+  "needs": [
+   "--version",
+   "--ref",
+   "--commit",
+   "--description"
+  ]
  },
  {
   "path": "gc pack release validate",
@@ -1710,7 +1772,11 @@
   "why": "",
   "secretFlags": [],
   "scope": "machine",
-  "json": false
+  "json": false,
+  "needs": [
+   "--commit",
+   "--hash"
+  ]
  },
  {
   "path": "gc prime",
@@ -1741,7 +1807,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "needs": [
+   "--role"
+  ]
  },
  {
   "path": "gc ready",
@@ -1859,7 +1928,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "needs": [
+   "name"
+  ]
  },
  {
   "path": "gc rig resume",
@@ -1870,7 +1942,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "overview"
+  "view": "overview",
+  "needs": [
+   "name"
+  ]
  },
  {
   "path": "gc rig set-endpoint",
@@ -1899,7 +1974,10 @@
   ],
   "mode": "run",
   "why": "",
-  "secretFlags": []
+  "secretFlags": [],
+  "needs": [
+   "--inherit or --external or --self"
+  ]
  },
  {
   "path": "gc rig status",
@@ -1910,7 +1988,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "rigs"
+  "view": "rigs",
+  "needs": [
+   "name"
+  ]
  },
  {
   "path": "gc rig suspend",
@@ -1921,7 +2002,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "overview"
+  "view": "overview",
+  "needs": [
+   "name"
+  ]
  },
  {
   "path": "gc runtime check",
@@ -1942,7 +2026,8 @@
   "riskyFlags": [],
   "mode": "run",
   "why": "",
-  "secretFlags": []
+  "secretFlags": [],
+  "json": false
  },
  {
   "path": "gc runtime drain",
@@ -1982,7 +2067,8 @@
   "riskyFlags": [],
   "mode": "agent",
   "why": "It works on the session it is called from and is meant for the agent in that session, not for a person.",
-  "secretFlags": []
+  "secretFlags": [],
+  "json": false
  },
  {
   "path": "gc runtime request-restart",
@@ -2233,7 +2319,12 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "needs": [
+   "session-id-or-alias",
+   "--on-beads",
+   "--note"
+  ]
  },
  {
   "path": "gc session wake",
@@ -2386,7 +2477,10 @@
   "why": "",
   "secretFlags": [],
   "json": false,
-  "view": "health"
+  "view": "health",
+  "needs": [
+   "--from-work or --from-backup"
+  ]
  },
  {
   "path": "gc storage preflight",
@@ -2416,7 +2510,10 @@
   "why": "",
   "secretFlags": [],
   "json": false,
-  "view": "health"
+  "view": "health",
+  "needs": [
+   "--from-work"
+  ]
  },
  {
   "path": "gc storage repair-sequence",
@@ -2615,7 +2712,10 @@
   "why": "",
   "secretFlags": [],
   "json": false,
-  "view": "health"
+  "view": "health",
+  "needs": [
+   "--template"
+  ]
  },
  {
   "path": "gc trace status",
@@ -2639,7 +2739,10 @@
   "why": "",
   "secretFlags": [],
   "json": false,
-  "view": "health"
+  "view": "health",
+  "needs": [
+   "--template"
+  ]
  },
  {
   "path": "gc trace tail",

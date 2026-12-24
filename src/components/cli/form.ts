@@ -26,16 +26,22 @@ function values(field: CliArgument | CliFlag, text: string): string[] {
   return text === '' ? [] : [text]
 }
 
-/**
- * Says what is missing, or null. The backend checks everything again.
- * `needed` names fields the program would ask for in a terminal.
- */
-export function missing(command: CliCommand, draft: CliDraft, needed: readonly string[] = []): string | null {
-  const empty = [
-    ...command.args.filter(arg => (arg.required || needed.includes(arg.name)) && values(arg, draft.args[arg.name] ?? '').length === 0),
-    ...command.flags.filter(flag => needed.includes(flag.name) && values(flag, draft.flags[flag.name] ?? '').length === 0),
-  ]
-  return empty.length ? `Enter ${empty.map(({ name }) => `“${labelOf(name)}”`).join(' and ')} first.` : null
+const quoted = (name: string) => `“${labelOf(name)}”`
+
+/** What the program insists on, as text: one part for each group. */
+export const needsOf = (groups: readonly string[][]) => groups.map(group => group.map(quoted).join(' or '))
+
+export const isNeeded = (command: CliCommand, name: string) => command.needs.some(group => group.length === 1 && group[0] === name)
+
+/** Says what is missing, or null. In a terminal the program can ask. The backend checks everything again. */
+export function missing(command: CliCommand, draft: CliDraft, inTerminal = false): string | null {
+  const isEmpty = (arg: CliArgument) => values(arg, draft.args[arg.name] ?? '').length === 0
+  const has = (name: string) => name.startsWith('--')
+    ? !['', 'false', undefined].includes(draft.flags[name.slice(2)])
+    : command.args.some(arg => arg.name === name && !isEmpty(arg))
+  const groups = inTerminal ? [] : command.needs.filter(group => !group.some(has))
+  const all = [...command.args.filter(arg => arg.required && isEmpty(arg)).map(arg => quoted(arg.name)), ...needsOf(groups)]
+  return all.length ? `Enter or choose ${all.join(' and ')} first.` : null
 }
 
 /** Whether the command, with these options, needs a terminal. */

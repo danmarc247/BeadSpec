@@ -90,7 +90,7 @@ describe('stores', () => {
     await click(button('Create a store…'))
     await settle()
     await click(button('Review…'))
-    expect(dialog().textContent).toContain('Enter “Id” and “Path” first.')
+    expect(dialog().textContent).toContain('Enter or choose “Id” and “Path” first.')
     expect(dialog().textContent).not.toContain('Id (optional)')
     const [id, , remote] = dialog().querySelectorAll<HTMLInputElement>('input[type=text]')
     await type(id, 'new')

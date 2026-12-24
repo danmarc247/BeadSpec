@@ -21,6 +21,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -74,6 +75,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "tools",
@@ -199,6 +201,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "force",
@@ -264,6 +267,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -286,6 +290,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "specs",
@@ -393,6 +398,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "store",
@@ -434,6 +440,11 @@
      "required": false,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "change-name"
+    ]
    ],
    "flags": [
     {
@@ -519,6 +530,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -572,6 +584,11 @@
      "required": false,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "change-name"
+    ]
    ],
    "flags": [
     {
@@ -637,6 +654,11 @@
      "required": false,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "change-name"
+    ]
    ],
    "flags": [
     {
@@ -728,6 +750,11 @@
      "many": false
     }
    ],
+   "needs": [
+    [
+     "spec-id"
+    ]
+   ],
    "flags": [
     {
      "name": "json",
@@ -812,6 +839,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -865,6 +893,11 @@
      "required": false,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "spec-id"
+    ]
    ],
    "flags": [
     {
@@ -926,6 +959,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -949,6 +983,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -991,6 +1026,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -1025,6 +1061,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "string",
@@ -1079,6 +1116,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -1102,6 +1140,14 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--all"
+    ],
+    [
+     "--yes"
+    ]
+   ],
    "flags": [
     {
      "name": "all",
@@ -1150,6 +1196,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -1179,6 +1226,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -1213,6 +1261,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -1242,6 +1291,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -1276,6 +1326,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -1304,6 +1355,12 @@
      "required": false,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "name",
+     "--all"
+    ]
    ],
    "flags": [
     {
@@ -1359,6 +1416,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -1418,6 +1476,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -1472,6 +1531,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -1574,6 +1634,14 @@
      "many": false
     }
    ],
+   "needs": [
+    [
+     "id"
+    ],
+    [
+     "--path"
+    ]
+   ],
    "flags": [
     {
      "name": "path",
@@ -1664,6 +1732,11 @@
      "many": false
     }
    ],
+   "needs": [
+    [
+     "path"
+    ]
+   ],
    "flags": [
     {
      "name": "id",
@@ -1730,6 +1803,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -1772,6 +1846,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -1808,6 +1883,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -1849,6 +1925,11 @@
      "required": true,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "--yes"
+    ]
    ],
    "flags": [
     {
@@ -1898,6 +1979,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -1940,6 +2022,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -1975,6 +2058,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "store",
@@ -2022,6 +2106,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "store",
@@ -2100,6 +2185,14 @@
      "many": false
     }
    ],
+   "needs": [
+    [
+     "name"
+    ],
+    [
+     "--member"
+    ]
+   ],
    "flags": [
     {
      "name": "member",
@@ -2160,6 +2253,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2202,6 +2296,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "tool",
@@ -2243,6 +2338,11 @@
      "required": true,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "--yes"
+    ]
    ],
    "flags": [
     {
@@ -2296,6 +2396,15 @@
      "required": false,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "item-name",
+     "--all",
+     "--changes",
+     "--specs",
+     "--archived"
+    ]
    ],
    "flags": [
     {
@@ -2458,6 +2567,11 @@
      "many": false
     }
    ],
+   "needs": [
+    [
+     "item-name"
+    ]
+   ],
    "flags": [
     {
      "name": "json",
@@ -2607,6 +2721,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "body",
@@ -2649,6 +2764,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -2678,6 +2794,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "verbose",
@@ -2720,6 +2837,11 @@
      "many": false
     }
    ],
+   "needs": [
+    [
+     "--yes"
+    ]
+   ],
    "flags": [
     {
      "name": "yes",
@@ -2755,6 +2877,12 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--change",
+     "--all"
+    ]
+   ],
    "flags": [
     {
      "name": "change",
@@ -2844,6 +2972,14 @@
      "many": false
     }
    ],
+   "needs": [
+    [
+     "artifact"
+    ],
+    [
+     "--change"
+    ]
+   ],
    "flags": [
     {
      "name": "change",
@@ -2928,6 +3064,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "at",
@@ -2987,6 +3124,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "schema",
@@ -3034,6 +3172,7 @@
    "view": "openspec",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -3088,6 +3227,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "description",

@@ -10,7 +10,7 @@ export function SessionTerminal({ session }: { session: Pick<SessionRow, 'id' | 
   return (
     <CommandAction
       program="gc" command="session attach" place={useCityPlace()} preset={{ args: { 'session-id-or-alias': id } }}
-      aria-label={`Open the terminal of ${nameOf(session)}`} leadingIcon={<Icon name="SquareTerminal" size="sm" />}
+      aria-label={`Open its terminal… (${nameOf(session)})`} leadingIcon={<Icon name="SquareTerminal" size="sm" />}
       intro={(
         <>
           <p>You work in the terminal of the agent and can answer it there. To leave it running, press Ctrl+B and then D.</p>

@@ -265,7 +265,7 @@ describe('workflows', () => {
       save_planning_file: ({ path, text }) => saved(String(path), String(text)),
       list_cli_commands: () => ({ program: 'openspec', version: '2.4.2', commands: [{
         path: ['schema', 'init'], group: 'Workflows', title: 'New workflow', description: 'Creates a workflow.', usage: 'openspec schema init', examples: [], risk: 'change', mode: 'run', why: '', scope: 'project',
-        json: false, passthrough: false, view: null, note: null, secret_flags: [], args: [{ name: 'name', required: true, many: false }],
+        json: false, passthrough: false, view: null, note: null, secret_flags: [], needs: [], args: [{ name: 'name', required: true, many: false }],
         flags: ['description', 'artifacts', 'default', 'no-default'].map(name => ({ name, short: null, kind: name.endsWith('default') ? 'switch' : 'text', many: false, value_name: null, default: null, help: '', risk: null, mode: null, choices: [] })),
       }] }),
       preview_cli_command: () => ({ command: 'openspec schema init', folder: project, host: null, risk: 'change', mode: 'run', asks: true, notes: [], token: 't' }),

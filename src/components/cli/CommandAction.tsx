@@ -10,7 +10,7 @@ import { Button, type ButtonProps } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Field, TextInput } from '../ui/Field'
 import { ArgumentField, OptionField, QuestionButton, QuestionText } from './CommandForm'
-import { missing, opensTerminal, toRequest, type CliDraft, type CliPlace } from './form'
+import { isNeeded, missing, opensTerminal, toRequest, type CliDraft, type CliPlace } from './form'
 import { RunResult } from './RunResult'
 import { useCommandRun } from './useCommandRun'
 
@@ -32,7 +32,7 @@ interface CommandActionProps extends Pick<ButtonProps, 'variant' | 'size' | 'cla
   fields?: readonly string[]
   /** Values the fields start with. */
   suggested?: Partial<CliDraft>
-  /** Fields that must be filled in, although the program calls them optional because it asks for them in a terminal. */
+  /** Arguments and options that have to be filled in here, besides what the program insists on. */
   needed?: readonly string[]
   /** Offers these values for an option. */
   choices?: Record<string, string[]>
@@ -83,8 +83,9 @@ export function CommandDialog({ command: name, ...props }: CommandDialogProps) {
 }
 
 /** Fields, then the question, then the result, all in one dialog. */
-function Steps({ program, command, place, preset, fields = [], suggested, needed, choices, folders = [], confirm, intro, next, onDone, onClose }: Omit<CommandDialogProps, 'command'> & { command: CliCommand }) {
+function Steps({ program, command: listed, place, preset, fields = [], suggested, needed = [], choices, folders = [], confirm, intro, next, onDone, onClose }: Omit<CommandDialogProps, 'command'> & { command: CliCommand }) {
   const id = useId()
+  const command = { ...listed, needs: [...listed.needs, ...needed.map(name => [listed.args.some(arg => arg.name === name) ? name : `--${name}`])] }
   const [entered, setEntered] = useState<CliDraft>({ args: { ...suggested?.args }, flags: { ...suggested?.flags } })
   const [typed, setTyped] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
@@ -101,7 +102,7 @@ function Steps({ program, command, place, preset, fields = [], suggested, needed
   const isBusy = check.isPending || terminal.isPending
   const change = (kind: 'args' | 'flags', name: string, value: string) => setEntered(now => ({ ...now, [kind]: { ...now[kind], [name]: value } }))
   const start = () => {
-    const reason = missing(command, draft, needed)
+    const reason = missing(command, draft, isTerminal)
     setProblem(reason)
     if (!reason) check.mutate(toRequest(program, command, draft, place))
   }
@@ -146,13 +147,13 @@ function Steps({ program, command, place, preset, fields = [], suggested, needed
                 {about}
                 {!following && args.map(argument => (
                   <Fragment key={argument.name}>
-                    <ArgumentField id={`${id}-arg-${argument.name}`} argument={needed?.includes(argument.name) ? { ...argument, required: true } : argument} value={entered.args[argument.name] ?? ''} onChange={value => change('args', argument.name, value)} />
+                    <ArgumentField id={`${id}-arg-${argument.name}`} argument={argument} isNeeded={isNeeded(command, argument.name)} value={entered.args[argument.name] ?? ''} onChange={value => change('args', argument.name, value)} />
                     {folders.includes(argument.name) && <ChooseFolder start={place.projectPath} onChoose={path => change('args', argument.name, path)} />}
                   </Fragment>
                 ))}
                 {!following && flags.map(flag => (
                   <Fragment key={flag.name}>
-                    <OptionField id={`${id}-${flag.name}`} flag={flag} value={entered.flags[flag.name] ?? ''} onChange={value => change('flags', flag.name, value)} />
+                    <OptionField id={`${id}-${flag.name}`} flag={flag} isNeeded={isNeeded(command, `--${flag.name}`)} value={entered.flags[flag.name] ?? ''} onChange={value => change('flags', flag.name, value)} />
                     {folders.includes(flag.name) && <ChooseFolder start={place.projectPath} onChoose={path => change('flags', flag.name, flag.many ? [entered.flags[flag.name], path].filter(Boolean).join('\n') : path)} />}
                   </Fragment>
                 ))}

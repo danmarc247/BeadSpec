@@ -5,6 +5,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 ## [Unreleased]
 
 ### Added
+- **All commands** of Gas City and OpenSpec: every command of `gc` and `openspec` with a form for its values, a label for what it can do, and a question before it changes something. Commands of packs are read from the city. Any command can be opened in a terminal instead
 - **OpenSpec stores:** a project whose plans are in a store shows the changes and specs from there, and another registered store can be chosen. Stores can be created with Git and a remote address, registered from any folder, and deleted with their folder. Worksets open with every program that OpenSpec knows
 - **OpenSpec in WSL and over SSH:** new changes, edits, archiving with a preview, setup and customizing work there, with the OpenSpec that is installed on that computer
 - **Task files of custom OpenSpec workflows** are read like `tasks.md`: for the progress, the comparison with Beads, ticks and the import. Specs in subfolders, such as `identity/keys`, are listed

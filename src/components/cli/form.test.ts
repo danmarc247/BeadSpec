@@ -5,7 +5,7 @@ import { missing, readable, toRequest } from './form'
 const flag = (name: string, kind: CliFlag['kind'], many = false): CliFlag => ({ name, kind, many, short: null, value_name: null, default: null, help: '', risk: null, mode: null, choices: [] })
 const command: CliCommand = {
   path: ['mail', 'send'], group: 'Mail', title: 'Send', description: '', usage: '', examples: [], risk: 'change', mode: 'run', why: '', scope: 'project',
-  json: false, passthrough: false, files_only: false, view: null, note: null, secret_flags: [],
+  json: false, passthrough: false, files_only: false, view: null, note: null, secret_flags: [], needs: [],
   args: [{ name: 'to', required: true, many: false }, { name: 'ids', required: false, many: true }],
   flags: [flag('all', 'switch'), flag('message', 'text'), flag('include', 'text', true)],
 }
@@ -22,8 +22,16 @@ describe('the form of a command', () => {
   })
   it('leaves out what is empty and can switch a flag off', () => {
     expect(toRequest('gc', command, { args: {}, flags: { all: 'false', message: '' } }, place).flags).toEqual([{ name: 'all', values: ['false'] }])
-    expect(missing(command, { args: { ids: 'x' }, flags: {} })).toBe('Enter “To” first.')
+    expect(missing(command, { args: { ids: 'x' }, flags: {} })).toBe('Enter or choose “To” first.')
     expect(missing(command, { args: { to: 'x' }, flags: {} })).toBeNull()
+  })
+  it('asks for one of each group, unless a terminal can ask', () => {
+    const needy = { ...command, needs: [['ids', '--all'], ['--message']] }
+    const draft = (ids: string, flags: Record<string, string>) => ({ args: { to: 'x', ids }, flags })
+    expect(missing(needy, draft('', { all: 'false' }))).toBe('Enter or choose “Ids” or “All” and “Message” first.')
+    expect(missing(needy, draft('', {}), true)).toBeNull()
+    expect(missing(needy, draft('', { all: 'true', message: 'm' }))).toBeNull()
+    expect(missing(needy, draft('a', { message: 'm' }))).toBeNull()
   })
   it('formats JSON and lines of JSON, and nothing else', () => {
     expect(readable('{"a":1}')).toBe('{\n  "a": 1\n}')

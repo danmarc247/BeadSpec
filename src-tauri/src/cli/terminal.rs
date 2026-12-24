@@ -65,6 +65,17 @@ fn quote_powershell(value: &str) -> String {
     quoted + "'"
 }
 
+/// Windows PowerShell puts a value with a space in double quotes, and a backslash before the last
+/// one would keep it open.
+fn closed(value: &str) -> String {
+    let end = value.len() - value.trim_end_matches('\\').len();
+    if value.contains(char::is_whitespace) {
+        format!("{value}{}", "\\".repeat(end))
+    } else {
+        value.to_owned()
+    }
+}
+
 fn powershell(folder: &str, line: &str, program: &str, args: &[String]) -> Result<Opening, String> {
     // Windows PowerShell drops double quotes inside the arguments of a program.
     if args.iter().any(|arg| arg.contains('"')) {
@@ -72,9 +83,16 @@ fn powershell(folder: &str, line: &str, program: &str, args: &[String]) -> Resul
             "A value has a double quote. Copy the command and run it in a terminal.".into(),
         );
     }
-    let command = std::iter::once(program)
-        .chain(args.iter().map(String::as_str))
-        .map(quote_powershell)
+    // An npm program is a batch file, and `cmd` reads these again in its arguments.
+    let is_batch = [".cmd", ".bat"]
+        .iter()
+        .any(|end| program.to_ascii_lowercase().ends_with(end));
+    let is_special = |c: char| "&|<>^%!".contains(c) || c.is_control();
+    if is_batch && args.iter().any(|arg| arg.contains(is_special)) {
+        return Err("A value has a character that Windows reads as a command. Copy the command and run it in a terminal.".into());
+    }
+    let command = std::iter::once(quote_powershell(program))
+        .chain(args.iter().map(|arg| quote_powershell(&closed(arg))))
         .collect::<Vec<_>>()
         .join(" ");
     let script = format!(
@@ -329,6 +347,22 @@ mod tests {
             &|_| None
         )
         .is_err());
+    }
+
+    #[test]
+    fn windows_values_stay_one_value() {
+        assert_eq!(closed(r"C:\my city\"), r"C:\my city\\");
+        assert_eq!(closed(r"C:\city\"), r"C:\city\");
+        assert_eq!(closed(r"C:\my city"), r"C:\my city");
+        for (program, value, works) in [
+            (r"C:\npm\openspec.CMD", "a&calc", false),
+            (r"C:\npm\openspec.cmd", "%PATH%", false),
+            (r"C:\npm\openspec.cmd", "add login", true),
+            (r"C:\gc.exe", "a&b", true),
+        ] {
+            let opened = powershell(r"C:\", "x", program, &[value.to_owned()]);
+            assert_eq!(opened.is_ok(), works, "{program} {value}");
+        }
     }
 
     #[test]

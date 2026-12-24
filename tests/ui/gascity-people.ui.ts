@@ -45,7 +45,7 @@ test('asks before a conversation starts over, and opens the terminal of an agent
   await page.getByRole('button', { name: 'Cancel' }).click()
   const session = page.getByRole('dialog', { name: 'mayor' })
   await session.getByRole('tab', { name: 'Terminal' }).click()
-  await session.getByRole('button', { name: 'Open the terminal of mayor' }).click()
+  await session.getByRole('button', { name: 'Open its terminal… (mayor)' }).click()
   await expect(page.getByText('gc session attach pc-mayor', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Open terminal' })).toBeVisible()
 })

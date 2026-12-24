@@ -2211,6 +2211,11 @@ export type CliCommand_Deserialize = {
 	/**  What one has to know before it runs. */
 	note?: string | null,
 	args: CliArgument[],
+	/**
+	 *  Of each group, at least one has to be there. Flags start with two hyphens. In a terminal
+	 *  the program can ask for it.
+	 */
+	needs: string[][],
 	flags: CliFlag_Deserialize[],
 	/**  Flags that take a secret. They are not offered: other programs can read arguments. */
 	secret_flags: string[],
@@ -2238,6 +2243,11 @@ export type CliCommand = {
 	/**  What one has to know before it runs. */
 	note: string | null,
 	args: CliArgument[],
+	/**
+	 *  Of each group, at least one has to be there. Flags start with two hyphens. In a terminal
+	 *  the program can ask for it.
+	 */
+	needs: string[][],
 	flags: CliFlag[],
 	/**  Flags that take a secret. They are not offered: other programs can read arguments. */
 	secret_flags: string[],

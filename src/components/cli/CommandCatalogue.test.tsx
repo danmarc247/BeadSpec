@@ -7,7 +7,7 @@ import { CommandCatalogue } from './CommandCatalogue'
 
 const command = (path: string, rest: Partial<CliCommand>): CliCommand => ({
   path: path.split(' '), group: 'Rigs', title: path, description: `About ${path}`, usage: `gc ${path}`, examples: [], risk: 'read', mode: 'run', why: '', scope: 'project',
-  json: false, passthrough: false, files_only: false, view: null, note: null, secret_flags: [], args: [], flags: [], ...rest,
+  json: false, passthrough: false, files_only: false, view: null, note: null, secret_flags: [], needs: [], args: [], flags: [], ...rest,
 })
 const COMMANDS = [
   command('rig list', { title: 'List rigs', view: 'rigs' }),
@@ -101,7 +101,7 @@ describe('the list of commands', () => {
     await open()
     await click(button(/Remove a rig/))
     await click(button('Review…'))
-    expect(shown()).toContain('Enter “Name” first.')
+    expect(shown()).toContain('Enter or choose “Name” first.')
     expect(calls.some(call => call.command === 'preview_cli_command')).toBe(false)
     await type(document.querySelector<HTMLInputElement>('input[type=text]')!, 'app')
     await click(document.querySelector('input[type=checkbox]')!)

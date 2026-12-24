@@ -65,10 +65,10 @@ function Stores({ project, stores }: { project: string; stores: RegisteredStore[
         </ul>
       )}
       <div className="flex flex-wrap gap-2">
-        <CommandAction size="sm" program="openspec" command="store setup" place={place} fields={['id', 'path', 'remote', 'no-init-git']} needed={['id', 'path']} folders={foldersOf(project, 'path')}
+        <CommandAction size="sm" program="openspec" command="store setup" place={place} fields={['id', 'path', 'remote', 'no-init-git']} folders={foldersOf(project, 'path')}
           intro={<p>Creates a folder for shared plans and registers it. Git is set up in it with a first commit, unless you skip that. The remote address is only noted down, nothing is sent.</p>}
         >Create a store…</CommandAction>
-        <CommandAction size="sm" program="openspec" command="store register" place={place} fields={['path', 'id']} needed={['path']} folders={foldersOf(project, 'path')} preset={{ flags: { yes: 'true' } }} suggested={{ args: { path: '.' } }}
+        <CommandAction size="sm" program="openspec" command="store register" place={place} fields={['path', 'id']} folders={foldersOf(project, 'path')} preset={{ flags: { yes: 'true' } }} suggested={{ args: { path: '.' } }}
           intro={<p>Registers a folder that has OpenSpec plans already, such as a cloned store. A dot stands for this project. OpenSpec adds .openspec-store/store.yaml if it is missing.</p>}
         >Register a folder…</CommandAction>
       </div>
@@ -98,7 +98,7 @@ function Worksets({ project, worksets, tools, problem }: { project: string; work
         <ul className={LIST}>{worksets.map(workset => <WorksetRow key={workset.name} project={project} workset={workset} tools={tools} />)}</ul>
       )}
       <div className="flex flex-wrap gap-2">
-        <CommandAction size="sm" program="openspec" command="workset create" place={place} fields={['name', 'member', 'tool']} needed={['name', 'member']} folders={foldersOf(project, 'member')}
+        <CommandAction size="sm" program="openspec" command="workset create" place={place} fields={['name', 'member', 'tool']} folders={foldersOf(project, 'member')}
           suggested={{ flags: { member: '.', tool: suggested } }} choices={{ tool: usable.map(tool => tool.id) }}
           intro={<p>Saves a group of folders. A dot stands for this project.</p>}
         >New workset…</CommandAction>

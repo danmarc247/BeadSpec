@@ -26,6 +26,11 @@
    "view": "agents",
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--name"
+    ]
+   ],
    "flags": [
     {
      "name": "dir",
@@ -119,6 +124,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -155,6 +161,7 @@
    "view": "agents",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -197,6 +204,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -239,6 +247,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -274,6 +283,11 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--script"
+    ]
+   ],
    "flags": [
     {
      "name": "script",
@@ -310,6 +324,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "city",
@@ -431,6 +446,7 @@
      "many": true
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -455,6 +471,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "dry-run",
@@ -516,6 +533,14 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--host"
+    ],
+    [
+     "--port"
+    ]
+   ],
    "flags": [
     {
      "name": "adopt-unverified",
@@ -601,6 +626,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "dry-run",
@@ -641,6 +667,7 @@
    "view": null,
    "note": "It can restart the database server of the city.",
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -693,6 +720,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "all",
@@ -778,6 +806,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "expected",
@@ -883,6 +912,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "format",
@@ -932,6 +962,12 @@
      "required": false,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "--tag",
+     "--context-only"
+    ]
    ],
    "flags": [
     {
@@ -1028,6 +1064,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -1064,6 +1101,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -1100,6 +1138,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "no-descriptions",
@@ -1136,6 +1175,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "no-descriptions",
@@ -1172,6 +1212,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "no-descriptions",
@@ -1208,6 +1249,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "no-descriptions",
@@ -1251,6 +1293,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "agent",
@@ -1341,6 +1384,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "file",
@@ -1418,6 +1462,11 @@
      "required": true,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "--url"
+    ]
    ],
    "flags": [
     {
@@ -1575,6 +1624,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -1598,6 +1648,7 @@
    "view": "contexts",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -1627,6 +1678,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -1656,6 +1708,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -1685,6 +1738,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -1714,6 +1768,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -1750,6 +1805,14 @@
    "view": "waits",
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--formula"
+    ],
+    [
+     "--target"
+    ]
+   ],
    "flags": [
     {
      "name": "evaluate-prompt",
@@ -1936,6 +1999,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -1972,6 +2036,7 @@
    "view": "waits",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "all",
@@ -2050,6 +2115,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2104,6 +2170,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2146,6 +2213,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2188,6 +2256,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2230,6 +2299,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2277,6 +2347,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2313,6 +2384,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2355,6 +2427,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2397,6 +2470,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "follow",
@@ -2461,6 +2535,7 @@
      "many": true
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2563,6 +2638,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "delete",
@@ -2617,6 +2693,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "apply",
@@ -2699,6 +2776,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "dry-run",
@@ -2759,6 +2837,7 @@
    "view": "convoys",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2801,6 +2880,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "rig",
@@ -2855,6 +2935,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2891,6 +2972,7 @@
    "view": "convoys",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2938,6 +3020,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -2975,6 +3058,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -2997,6 +3081,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "api",
@@ -3045,6 +3130,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "api",
@@ -3100,6 +3186,7 @@
    "view": "health",
    "note": "Installed packs can bring their own checks. Those are scripts that run on this computer with your rights.",
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "check",
@@ -3183,6 +3270,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "force",
@@ -3273,6 +3361,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "actor",
@@ -3375,6 +3464,7 @@
    "view": "activity",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "after",
@@ -3519,6 +3609,11 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--run"
+    ]
+   ],
    "flags": [
     {
      "name": "apply",
@@ -3571,6 +3666,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "api",
@@ -3619,6 +3715,18 @@
    "view": "chat",
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--provider"
+    ],
+    [
+     "--conversation-id"
+    ],
+    [
+     "--agent",
+     "--session"
+    ]
+   ],
    "flags": [
     {
      "name": "account-id",
@@ -3739,6 +3847,17 @@
    "view": "chat",
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--provider"
+    ],
+    [
+     "--conversation-id"
+    ],
+    [
+     "--to"
+    ]
+   ],
    "flags": [
     {
      "name": "account-id",
@@ -3847,6 +3966,13 @@
    "view": "chat",
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--conversation-id",
+     "--agent",
+     "--session"
+    ]
+   ],
    "flags": [
     {
      "name": "account-id",
@@ -3973,6 +4099,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "attach",
@@ -4057,6 +4184,7 @@
    "view": "formulas",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -4103,6 +4231,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -4145,7 +4274,7 @@
    "mode": "run",
    "why": "",
    "scope": "project",
-   "json": true,
+   "json": false,
    "passthrough": false,
    "files_only": false,
    "view": null,
@@ -4157,20 +4286,8 @@
      "many": false
     }
    ],
-   "flags": [
-    {
-     "name": "json",
-     "short": null,
-     "kind": "switch",
-     "many": false,
-     "value_name": null,
-     "default": null,
-     "help": "output result as JSON",
-     "risk": null,
-     "mode": null,
-     "choices": []
-    }
-   ],
+   "needs": [],
+   "flags": [],
    "secret_flags": []
   },
   {
@@ -4200,6 +4317,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "all",
@@ -4282,6 +4400,7 @@
      "many": true
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -4352,6 +4471,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "auto",
@@ -4441,6 +4561,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "claim",
@@ -4513,6 +4634,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "id-only",
@@ -4555,6 +4677,7 @@
      "many": true
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "timeout",
@@ -4609,6 +4732,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "name",
@@ -4657,6 +4781,7 @@
    "view": "packs",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -4686,6 +4811,14 @@
      "required": true,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "--helper",
+     "--token-file",
+     "--token-env",
+     "--ssh-key-file"
+    ]
    ],
    "flags": [
     {
@@ -4784,6 +4917,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -4814,6 +4948,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "global",
@@ -4850,6 +4985,7 @@
    "view": "packs",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -4873,6 +5009,7 @@
    "view": "packs",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "tree",
@@ -4909,6 +5046,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "all-cities",
@@ -4975,6 +5113,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -4998,6 +5137,7 @@
    "view": "packs",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -5040,6 +5180,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -5069,6 +5210,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -5111,6 +5253,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "allow-supervisor-mismatch",
@@ -5380,6 +5523,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -5415,6 +5559,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "at",
@@ -5500,6 +5645,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "all",
@@ -5554,6 +5700,7 @@
      "many": true
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "all-recipients",
@@ -5708,6 +5855,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "hook-format",
@@ -5762,6 +5910,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -5804,6 +5953,7 @@
      "many": true
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -5846,6 +5996,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -5888,6 +6039,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -5930,6 +6082,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -5972,6 +6125,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -6014,6 +6168,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -6056,6 +6211,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -6147,6 +6303,18 @@
      "required": false,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "to",
+     "--to",
+     "--all"
+    ],
+    [
+     "body",
+     "--message",
+     "--subject"
+    ]
    ],
    "flags": [
     {
@@ -6274,6 +6442,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -6304,25 +6473,14 @@
    "mode": "run",
    "why": "",
    "scope": "project",
-   "json": true,
+   "json": false,
    "passthrough": false,
    "files_only": false,
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
-    {
-     "name": "json",
-     "short": null,
-     "kind": "switch",
-     "many": false,
-     "value_name": null,
-     "default": null,
-     "help": "emit machine-readable JSON",
-     "risk": null,
-     "mode": null,
-     "choices": []
-    },
     {
      "name": "wait",
      "short": null,
@@ -6358,6 +6516,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -6379,8 +6538,14 @@
    "passthrough": false,
    "files_only": false,
    "view": "health",
-   "note": null,
+   "note": "Enter an agent or a session. gc shows the servers of one of them.",
    "args": [],
+   "needs": [
+    [
+     "--agent",
+     "--session"
+    ]
+   ],
    "flags": [
     {
      "name": "agent",
@@ -6441,6 +6606,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -6477,6 +6643,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -6500,6 +6667,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -6523,6 +6691,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -6565,7 +6734,7 @@
    "mode": "run",
    "why": "",
    "scope": "project",
-   "json": true,
+   "json": false,
    "passthrough": false,
    "files_only": false,
    "view": null,
@@ -6577,20 +6746,8 @@
      "many": true
     }
    ],
-   "flags": [
-    {
-     "name": "json",
-     "short": null,
-     "kind": "switch",
-     "many": false,
-     "value_name": null,
-     "default": null,
-     "help": "Output as JSON",
-     "risk": null,
-     "mode": null,
-     "choices": []
-    }
-   ],
+   "needs": [],
+   "flags": [],
    "secret_flags": []
   },
   {
@@ -6618,6 +6775,11 @@
      "required": false,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "session"
+    ]
    ],
    "flags": [
     {
@@ -6655,6 +6817,7 @@
    "view": "orders",
    "note": "It runs the condition script of each order on this computer with your rights.",
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -6697,6 +6860,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -6769,6 +6933,7 @@
    "view": "orders",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -6811,6 +6976,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -6877,6 +7043,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -6925,6 +7092,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "dry-run",
@@ -7003,6 +7171,7 @@
      "many": true
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "confirm",
@@ -7087,6 +7256,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -7110,6 +7280,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -7145,6 +7316,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -7194,6 +7366,7 @@
    "view": "packs",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -7231,6 +7404,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "device",
@@ -7324,6 +7498,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "allow-unscoped-name",
@@ -7479,6 +7654,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -7522,6 +7698,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -7565,6 +7742,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -7622,6 +7800,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "all",
@@ -7713,6 +7892,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -7762,6 +7942,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "registry-url",
@@ -7806,6 +7987,11 @@
      "required": true,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "--commit"
+    ]
    ],
    "flags": [
     {
@@ -7866,6 +8052,20 @@
      "required": true,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "--version"
+    ],
+    [
+     "--ref"
+    ],
+    [
+     "--commit"
+    ],
+    [
+     "--description"
+    ]
    ],
    "flags": [
     {
@@ -7994,6 +8194,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "include-withdrawn",
@@ -8048,6 +8249,14 @@
      "required": true,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "--commit"
+    ],
+    [
+     "--hash"
+    ]
    ],
    "flags": [
     {
@@ -8114,6 +8323,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "hook",
@@ -8186,6 +8396,11 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--role"
+    ]
+   ],
    "flags": [
     {
      "name": "city",
@@ -8329,6 +8544,7 @@
    "view": "overview",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "assignee",
@@ -8478,6 +8694,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -8543,6 +8760,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "async",
@@ -8620,6 +8838,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -8661,6 +8880,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -8713,6 +8933,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "adopt",
@@ -8857,6 +9078,7 @@
    "view": "rigs",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -8901,6 +9123,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -8943,6 +9166,11 @@
      "many": false
     }
    ],
+   "needs": [
+    [
+     "name"
+    ]
+   ],
    "flags": [],
    "secret_flags": []
   },
@@ -8971,6 +9199,11 @@
      "required": false,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "name"
+    ]
    ],
    "flags": [
     {
@@ -9019,6 +9252,13 @@
      "required": true,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "--inherit",
+     "--external",
+     "--self"
+    ]
    ],
    "flags": [
     {
@@ -9170,6 +9410,11 @@
      "many": false
     }
    ],
+   "needs": [
+    [
+     "name"
+    ]
+   ],
    "flags": [
     {
      "name": "json",
@@ -9211,6 +9456,11 @@
      "required": false,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "name"
+    ]
    ],
    "flags": [
     {
@@ -9254,6 +9504,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "command",
@@ -9296,7 +9547,7 @@
    "mode": "run",
    "why": "",
    "scope": "project",
-   "json": true,
+   "json": false,
    "passthrough": false,
    "files_only": false,
    "view": null,
@@ -9308,6 +9559,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "env",
@@ -9317,18 +9569,6 @@
      "value_name": null,
      "default": null,
      "help": "also run the environment-plane capability suite (env.* guarantees)",
-     "risk": null,
-     "mode": null,
-     "choices": []
-    },
-    {
-     "name": "json",
-     "short": null,
-     "kind": "switch",
-     "many": false,
-     "value_name": null,
-     "default": null,
-     "help": "emit a machine-readable JSON report",
      "risk": null,
      "mode": null,
      "choices": []
@@ -9362,6 +9602,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -9404,6 +9645,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -9446,6 +9688,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -9476,12 +9719,13 @@
    "mode": "agent",
    "why": "It works on the session it is called from and is meant for the agent in that session, not for a person.",
    "scope": "project",
-   "json": true,
+   "json": false,
    "passthrough": false,
    "files_only": false,
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "duration",
@@ -9491,18 +9735,6 @@
      "value_name": "string",
      "default": null,
      "help": "hold duration (e.g. 30m, 1h); default 45m0s",
-     "risk": null,
-     "mode": null,
-     "choices": []
-    },
-    {
-     "name": "json",
-     "short": null,
-     "kind": "switch",
-     "many": false,
-     "value_name": null,
-     "default": null,
-     "help": "Output as JSON",
      "risk": null,
      "mode": null,
      "choices": []
@@ -9530,6 +9762,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -9559,6 +9792,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -9601,6 +9835,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -9637,6 +9872,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -9679,6 +9915,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -9721,6 +9958,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -9750,6 +9988,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -9792,6 +10031,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "force",
@@ -9840,6 +10080,7 @@
    "view": "agents",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -9912,6 +10153,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "follow",
@@ -9984,6 +10226,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "alias",
@@ -10091,6 +10334,7 @@
      "many": true
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "delivery",
@@ -10145,6 +10389,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -10199,6 +10444,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -10239,6 +10485,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "before",
@@ -10310,6 +10557,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -10352,6 +10600,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -10403,6 +10652,7 @@
      "many": true
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "intent",
@@ -10457,6 +10707,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -10499,6 +10750,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -10540,6 +10792,17 @@
      "required": false,
      "many": false
     }
+   ],
+   "needs": [
+    [
+     "session-id-or-alias"
+    ],
+    [
+     "--on-beads"
+    ],
+    [
+     "--note"
+    ]
    ],
    "flags": [
     {
@@ -10622,6 +10885,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -10664,6 +10928,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -10687,6 +10952,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -10710,6 +10976,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -10746,6 +11013,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "agent",
@@ -10821,6 +11089,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "dry-run",
@@ -11047,6 +11316,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "allow-supervisor-mismatch",
@@ -11136,6 +11406,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "format",
@@ -11189,6 +11460,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "force",
@@ -11249,6 +11521,12 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--from-work",
+     "--from-backup"
+    ]
+   ],
    "flags": [
     {
      "name": "fleet-stopped",
@@ -11309,6 +11587,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -11332,6 +11611,11 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--from-work"
+    ]
+   ],
    "flags": [
     {
      "name": "dry-run",
@@ -11404,6 +11688,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "dir",
@@ -11464,6 +11749,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -11487,6 +11773,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "force",
@@ -11523,6 +11810,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "follow",
@@ -11571,6 +11859,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -11607,6 +11896,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -11630,6 +11920,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -11666,6 +11957,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -11702,6 +11994,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -11762,6 +12055,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [],
    "secret_flags": []
   },
@@ -11790,6 +12084,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -11826,6 +12121,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "tick",
@@ -11862,6 +12158,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "since",
@@ -11910,6 +12207,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -12018,6 +12316,11 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--template"
+    ]
+   ],
    "flags": [
     {
      "name": "auto",
@@ -12090,6 +12393,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -12126,6 +12430,11 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--template"
+    ]
+   ],
    "flags": [
     {
      "name": "all",
@@ -12174,6 +12483,7 @@
    "view": "health",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "since",
@@ -12227,6 +12537,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -12262,6 +12573,7 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -12316,6 +12628,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -12358,6 +12671,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -12394,6 +12708,7 @@
    "view": "waits",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -12460,6 +12775,7 @@
      "many": false
     }
    ],
+   "needs": [],
    "flags": [
     {
      "name": "json",
@@ -12495,6 +12811,7 @@
    "view": "computer",
    "note": null,
    "args": [],
+   "needs": [],
    "flags": [
     {
      "name": "at",
@@ -12533,6 +12850,41 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--attempt-id"
+    ],
+    [
+     "--base"
+    ],
+    [
+     "--bead"
+    ],
+    [
+     "--branch"
+    ],
+    [
+     "--creator"
+    ],
+    [
+     "--generation"
+    ],
+    [
+     "--owner"
+    ],
+    [
+     "--path"
+    ],
+    [
+     "--repo"
+    ],
+    [
+     "--root"
+    ],
+    [
+     "--store-ref"
+    ]
+   ],
    "flags": [
     {
      "name": "attempt-id",
@@ -12725,6 +13077,38 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--base"
+    ],
+    [
+     "--bead"
+    ],
+    [
+     "--branch"
+    ],
+    [
+     "--creator"
+    ],
+    [
+     "--generation"
+    ],
+    [
+     "--owner"
+    ],
+    [
+     "--path"
+    ],
+    [
+     "--repo"
+    ],
+    [
+     "--root"
+    ],
+    [
+     "--store-ref"
+    ]
+   ],
    "flags": [
     {
      "name": "base",
@@ -12917,6 +13301,38 @@
    "view": null,
    "note": null,
    "args": [],
+   "needs": [
+    [
+     "--base"
+    ],
+    [
+     "--bead"
+    ],
+    [
+     "--branch"
+    ],
+    [
+     "--creator"
+    ],
+    [
+     "--generation"
+    ],
+    [
+     "--owner"
+    ],
+    [
+     "--path"
+    ],
+    [
+     "--repo"
+    ],
+    [
+     "--root"
+    ],
+    [
+     "--store-ref"
+    ]
+   ],
    "flags": [
     {
      "name": "base",

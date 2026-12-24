@@ -21,7 +21,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "change-name"
+  ]
  },
  {
   "path": "openspec change list",
@@ -43,7 +46,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "change-name"
+  ]
  },
  {
   "path": "openspec change validate",
@@ -54,7 +60,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "change-name"
+  ]
  },
  {
   "path": "openspec completion generate",
@@ -94,7 +103,10 @@
   "why": "",
   "secretFlags": [],
   "json": false,
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "--yes"
+  ]
  },
  {
   "path": "openspec config edit",
@@ -171,7 +183,11 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "json": false
+  "json": false,
+  "needs": [
+   "--all",
+   "--yes"
+  ]
  },
  {
   "path": "openspec config set",
@@ -279,7 +295,11 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "artifact",
+   "--change"
+  ]
  },
  {
   "path": "openspec lifecycle actions",
@@ -406,7 +426,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "name or --all"
+  ]
  },
  {
   "path": "openspec schemas",
@@ -428,7 +451,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "item-name"
+  ]
  },
  {
   "path": "openspec spec list",
@@ -450,7 +476,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "spec-id"
+  ]
  },
  {
   "path": "openspec spec validate",
@@ -461,7 +490,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "spec-id"
+  ]
  },
  {
   "path": "openspec status",
@@ -472,7 +504,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "--change or --all"
+  ]
  },
  {
   "path": "openspec store bind",
@@ -521,7 +556,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "path"
+  ]
  },
  {
   "path": "openspec store remove",
@@ -536,7 +574,10 @@
   ],
   "mode": "run",
   "why": "",
-  "secretFlags": []
+  "secretFlags": [],
+  "needs": [
+   "--yes"
+  ]
  },
  {
   "path": "openspec store setup",
@@ -547,7 +588,11 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "id",
+   "--path"
+  ]
  },
  {
   "path": "openspec store unbind",
@@ -617,7 +662,10 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "item-name or --all or --changes or --specs or --archived"
+  ]
  },
  {
   "path": "openspec version",
@@ -651,7 +699,11 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "name",
+   "--member"
+  ]
  },
  {
   "path": "openspec workset list",
@@ -695,6 +747,9 @@
   "mode": "run",
   "why": "",
   "secretFlags": [],
-  "view": "openspec"
+  "view": "openspec",
+  "needs": [
+   "--yes"
+  ]
  }
 ]

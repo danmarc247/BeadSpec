@@ -9,7 +9,7 @@ import { Notice } from '../openspec/parts'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Field, TextInput } from '../ui/Field'
-import { NO_DRAFT, RISKS, isLongText, labelOf, missing, opensTerminal, toRequest, type CliDraft, type CliPlace } from './form'
+import { NO_DRAFT, RISKS, isLongText, isNeeded, labelOf, missing, needsOf, opensTerminal, toRequest, type CliDraft, type CliPlace } from './form'
 import { useCommandRun, type CommandQuestion } from './useCommandRun'
 
 const VIEWS: Record<string, string> = {
@@ -37,7 +37,7 @@ export function CommandForm({ program, command, place, rigs, onOpenView }: Comma
   const [problem, setProblem] = useState<string | null>(null)
   const isTerminal = opensTerminal(command, draft)
   const start = (inTerminal = false) => {
-    const reason = missing(command, draft)
+    const reason = missing(command, draft, inTerminal || isTerminal)
     setProblem(reason)
     terminal.reset()
     if (!reason) check.mutate(toRequest(program, command, draft, { ...place, rig }, inTerminal))
@@ -47,8 +47,9 @@ export function CommandForm({ program, command, place, rigs, onOpenView }: Comma
     setDraft(now => ({ ...now, [kind]: { ...now[kind], [name]: value } }))
   }
   const options = command.flags.map(flag => (
-    <OptionField key={flag.name} id={`${id}-${flag.name}`} flag={flag} value={draft.flags[flag.name] ?? ''} onChange={value => change('flags', flag.name, value)} />
+    <OptionField key={flag.name} id={`${id}-${flag.name}`} flag={flag} isNeeded={isNeeded(command, `--${flag.name}`)} value={draft.flags[flag.name] ?? ''} onChange={value => change('flags', flag.name, value)} />
   ))
+  const choices = command.needs.filter(group => group.length > 1)
   const view = command.view ? VIEWS[command.view] : undefined
 
   return (
@@ -60,8 +61,9 @@ export function CommandForm({ program, command, place, rigs, onOpenView }: Comma
           <Button size="sm" onClick={() => onOpenView(command.view!)}>Open {view}</Button>
         </p>
       )}
+      {choices.length > 0 && <p className="text-(--color-fg-muted)">Needs {needsOf(choices).join(', and ')}.</p>}
       {command.args.map(argument => (
-        <ArgumentField key={argument.name} id={`${id}-arg-${argument.name}`} argument={argument} value={draft.args[argument.name] ?? ''} onChange={value => change('args', argument.name, value)} />
+        <ArgumentField key={argument.name} id={`${id}-arg-${argument.name}`} argument={argument} isNeeded={isNeeded(command, argument.name)} value={draft.args[argument.name] ?? ''} onChange={value => change('args', argument.name, value)} />
       ))}
       {program === 'gc' && command.scope === 'project' && rigs.length > 0 && !command.flags.some(flag => flag.name === 'rig') && (
         <Field id={`${id}-rig`} label="Rig" helper="Only for commands that work on one rig">
@@ -72,7 +74,7 @@ export function CommandForm({ program, command, place, rigs, onOpenView }: Comma
         </Field>
       )}
       {options.length > 0 && (options.length <= MANY_OPTIONS ? <div className="space-y-3">{options}</div> : (
-        <details className="rounded-md border border-(--color-border)">
+        <details open={command.needs.flat().some(name => name.startsWith('--'))} className="rounded-md border border-(--color-border)">
           <summary className="cursor-pointer px-3 py-2 font-medium">Options ({options.length})</summary>
           <div className="space-y-3 border-t border-(--color-border) p-3">{options}</div>
         </details>
@@ -123,10 +125,10 @@ export function QuestionButton({ question: { preview }, isOpening, disabled, onR
     : <Button variant={preview.risk === 'destructive' ? 'danger' : 'primary'} disabled={disabled} onClick={onRun}>Run command</Button>
 }
 
-interface FieldProps { id: string; value: string; onChange: (value: string) => void }
+interface FieldProps { id: string; value: string; isNeeded?: boolean; onChange: (value: string) => void }
 
-export function ArgumentField({ id, argument, value, onChange }: FieldProps & { argument: CliArgument }) {
-  const label = `${labelOf(argument.name)}${argument.required ? '' : ' (optional)'}`
+export function ArgumentField({ id, argument, isNeeded, value, onChange }: FieldProps & { argument: CliArgument }) {
+  const label = `${labelOf(argument.name)}${argument.required || isNeeded ? '' : ' (optional)'}`
   const isLong = argument.many || isLongText(argument.name)
   return (
     <Field id={id} label={label} helper={argument.many && !isLongText(argument.name) ? 'One per line' : undefined}>
@@ -137,7 +139,8 @@ export function ArgumentField({ id, argument, value, onChange }: FieldProps & { 
   )
 }
 
-export function OptionField({ id, flag, value, onChange }: FieldProps & { flag: CliFlag }) {
+export function OptionField({ id, flag, isNeeded, value, onChange }: FieldProps & { flag: CliFlag }) {
+  const label = `${labelOf(flag.name)}${isNeeded ? ' (needed)' : ''}`
   const risk = flag.risk && <Pill tone={RISKS[flag.risk].tone}>{RISKS[flag.risk].label}</Pill>
   if (flag.kind === 'switch') {
     const isOn = value === '' ? flag.default === 'true' : value === 'true'
@@ -145,7 +148,7 @@ export function OptionField({ id, flag, value, onChange }: FieldProps & { flag: 
       <div className="flex items-start gap-2">
         <input id={id} type="checkbox" className="mt-1" checked={isOn} onChange={event => onChange(event.target.checked ? 'true' : flag.default === 'true' ? 'false' : '')} />
         <div className="min-w-0">
-          <label htmlFor={id} className="flex flex-wrap items-center gap-2 font-medium">{labelOf(flag.name)} <code className="font-mono text-xs font-normal text-(--color-fg-muted)">--{flag.name}</code>{risk}</label>
+          <label htmlFor={id} className="flex flex-wrap items-center gap-2 font-medium">{label} <code className="font-mono text-xs font-normal text-(--color-fg-muted)">--{flag.name}</code>{risk}</label>
           <p className="text-xs text-(--color-fg-muted)">{flag.help}</p>
         </div>
       </div>
@@ -154,7 +157,7 @@ export function OptionField({ id, flag, value, onChange }: FieldProps & { flag: 
   const helper = `--${flag.name}: ${flag.help}${flag.many && !isLongText(flag.name) ? '. One per line.' : ''}`
   return (
     <div className="space-y-1">
-      <Field id={id} label={labelOf(flag.name)} helper={helper}>
+      <Field id={id} label={label} helper={helper}>
         {flag.choices.length > 0 ? (
           <select id={id} className={inputClass} value={value} onChange={event => onChange(event.target.value)}>
             <option value="">{flag.default ? `Default (${flag.default})` : 'Not set'}</option>

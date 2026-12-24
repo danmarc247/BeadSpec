@@ -205,15 +205,21 @@ The overview of a change runs `openspec validate` and lists what it found. **Che
 
 If a project has no `openspec/` directory, OpenSpec can be switched off in **Settings → Your view**. This only hides the view.
 
+## Run any OpenSpec command
+
+**OpenSpec tools → All commands** lists all 54 commands of OpenSpec 2.4.2 with a form for each. It works like [the list for Gas City](./gas-city.md#run-any-gc-command): commands that only read run at once, and every other command is shown first. `openspec update`, `openspec config edit`, `openspec config profile` and `openspec workset open` open in your terminal.
+
+OpenSpec shows a list to choose from when a name is missing in a terminal. In a form, the name has to be entered.
+
 ## OpenSpec feature coverage
 
-Checked against the [installation guide](https://openspec.dev/docs/installation), [CLI reference](https://openspec.dev/docs/cli), [skills reference](https://openspec.dev/docs/skills) and OpenSpec 2.4.2. The table distinguishes built-in controls from commands and prompts you run elsewhere. An older CLI may lack some reports.
+Checked against the [installation guide](https://openspec.dev/docs/installation), [CLI reference](https://openspec.dev/docs/cli), [skills reference](https://openspec.dev/docs/skills) and OpenSpec 2.4.2. The table lists the controls of their own. Everything else that `openspec` offers is in [All commands](#run-any-openspec-command). An older CLI may lack some reports.
 
 | Area | In BeadSpec+ | Requires a terminal, editor or agent |
 |---|---|---|
 | Installation and version | Install, update and remove with npm, Homebrew, pnpm, Bun, Yarn or the standalone installer. Version check, a certain standalone version, shell completion. | Installation with Deno or Nix |
 | Setup and profiles | Setup for one or all projects with agents, language and workflows, a list of the old files it deletes, the installed agents, previewed updates, Copilot cloud, project YAML and all global settings | Adding programs that open worksets to the settings file |
-| Browse and check | List, search, show, dashboard, per-change and all-change status, strict validation, validation of archived changes and history | Specialized CLI output formats, flags and deprecated noun aliases |
+| Browse and check | List, search, show, dashboard, per-change and all-change status, strict validation, validation of archived changes and history | — |
 | Changes | New change with goal, preset and workflow, creating and editing every document from its template, new delta specs, change details, requirement editing, archive previews, single and batch archive, deleting archived changes | Resolving conflicting spec updates |
 | Workflows | Creation guidance, artifact instructions and status, schema selection, sources, validation, creation with chosen documents, copying installed schemas, importing downloaded ones, editing schemas and templates of the project, project configuration, linking, updating and extracting presets | |
 | [Lifecycle actions](https://openspec.dev/docs/lifecycle-actions) | Show, add, edit, order and delete actions; show those of a change. An action is a text with instructions for an agent. OpenSpec has no actions that run a script. | Following these instructions, which a coding agent does |

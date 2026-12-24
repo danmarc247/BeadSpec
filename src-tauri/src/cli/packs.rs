@@ -105,6 +105,7 @@ fn command(path: Vec<String>, about: &str, help: &str) -> CliCommand {
             many: true,
         }],
         flags: vec![],
+        needs: vec![],
         secret_flags: vec![],
         path,
     }

@@ -140,6 +140,16 @@ esac
             for tool in ["go", "jq", "curl"] {
                 write_program(&path.join("bin").join(tool), "#!/bin/sh\nexit 0\n");
             }
+            // New enough for every pack, whatever this computer has.
+            let real = ["/usr/bin/python3", "/bin/python3"];
+            let real = real.iter().find(|path| Path::new(path).exists());
+            write_program(
+                &path.join("bin/python3"),
+                format!(
+                    "#!/bin/sh\n[ \"$1\" = -c ] && exit 0\nexec {} \"$@\"\n",
+                    real.unwrap_or(&"python3")
+                ),
+            );
             let harbor = Self {
                 chat: Chat {
                     home: Some(path.join("home")),

@@ -146,6 +146,30 @@ In **Overview**, **Steps** below a workflow run shows how far it is and which ag
 
 Leftovers can be cleaned up in four places: **Clean up** below the steps of a run, **Clean up after an issue** in **Convoys**, **Clean up old records** in **Orders**, and **Find leftover databases** in **Health → Database maintenance**. The first step only shows what would be removed. Deleting is a second step with its own question.
 
+## Run any gc command
+
+**All commands** lists the 216 commands in the help of `gc` 1.5.3, in groups and with search. Each one has a form for its values and options, the text of its help, and a label that says what it can do:
+
+| Label | Meaning | What happens |
+|---|---|---|
+| Only reads | Changes nothing | Runs at once, if the city is running |
+| Changes something | Changes files or settings | Asks first |
+| Can cost money | Agents may start to work | Asks first |
+| Leaves this computer | Sends something to another service | Asks first |
+| Cannot be undone | Deletes, overwrites or stops something | Asks first |
+
+The question shows the complete command, the folder and computer where it runs, and what is known about its effects. A command that asks questions or never ends opens in your terminal. **Open in terminal** does the same with any other command.
+
+Commands that packs add to a city, such as `gc dolt status`, are read from that city and are in the same list. BeadSpec+ cannot tell what the script of a pack changes, so it asks before each of them, except for five commands of the Dolt pack that only read.
+
+Exceptions:
+
+- **15 commands for agents**, such as `gc hook`, only work in the session of an agent. They are hidden until you switch them on, and BeadSpec+ shows the command and does not run it.
+- **Options that take a password or token** are not offered, because other programs on the computer can read them. Enter them in a terminal.
+- **Internal commands** that `gc` leaves out of its own help are not listed.
+
+If another version of `gc` is installed, a notice says so. **Complete help** in a form shows the help of the installed version.
+
 ## Agents that do not get on
 
 Gas City shows an agent as active or idle, also when it makes no progress. BeadSpec+ lists the task of such an agent once, in the overview of the city and in **Needs you**:

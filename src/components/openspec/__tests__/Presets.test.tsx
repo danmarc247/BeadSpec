@@ -9,7 +9,7 @@ const FOLDER = { source: '../office-presets', commit: null, presets: ['office'] 
 
 const UPDATE: CliCommand = {
   path: ['preset', 'update'], group: 'Presets', title: 'Update presets', description: 'Links the latest commit.', usage: 'openspec preset update', examples: [], risk: 'change', mode: 'run', why: '', scope: 'project',
-  json: false, passthrough: false, view: null, note: null, files_only: false, secret_flags: [], args: [{ name: 'repo', required: false, many: false }], flags: [],
+  json: false, passthrough: false, view: null, note: null, files_only: false, secret_flags: [], needs: [], args: [{ name: 'repo', required: false, many: false }], flags: [],
 }
 
 async function open(presets: LinkedPresets) {

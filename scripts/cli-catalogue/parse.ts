@@ -32,6 +32,11 @@ export interface Policy {
   choices?: Record<string, string[]>
   /** False when the help lists --json but the command refuses it. */
   json?: false
+  /**
+   * What the program insists on, although its usage line calls it optional: `name`, `--flag` or
+   * `name or --flag`. Without it, the flags whose help says “(required)”.
+   */
+  needs?: string[]
   /** Flags with which it never ends or reads from the keyboard. */
   terminalFlags?: string[]
   /** Flags with which a terminal command ends by itself. */
@@ -64,6 +69,8 @@ export interface Command {
   view: string | null
   note: string | null
   args: Argument[]
+  /** Of each group, at least one has to be there. Flags start with two hyphens. */
+  needs: string[][]
   flags: (Flag & { risk: Risk | null; mode: Mode | null; choices: string[] })[]
   secret_flags: string[]
 }
@@ -134,11 +141,14 @@ export function parseHelp(help: string) {
   const usage = (all.get('Usage') ?? []).map(line => line.trim()).filter(Boolean)
   // `--name <name>` and `(--helper CMD | …)` are flags, which have their own list.
   const positional = (usage[0] ?? '').replace(/\([^)]*\)/g, '').replace(/\[-[^\]]*\]/g, '').replace(/--[\w-]+[ =]<[^>]*>/g, '')
-  const args = [...positional.matchAll(/([<[])<?([\w][\w .|-]*?) ?(\.\.\.)?>?[>\]](\.\.\.)?/g)]
+  const ARGUMENT = /([<[])<?([\w][\w .|-]*?) ?(\.\.\.)?>?[>\]](\.\.\.)?/g
+  /** Parts of the usage line that look like an argument but have an unknown form. */
+  const unread = positional.replace(ARGUMENT, '').match(/\S*[<>[\]]\S*/g) ?? []
+  const args = [...positional.matchAll(ARGUMENT)]
     .filter(([, , name]) => !['flags', 'options', 'command'].includes(name))
     .map(([, open, name, inside, after]) => ({ name: name.replace(/\|/g, ' or '), required: open === '<', many: Boolean(inside ?? after) }))
   const flags = parseFlags([...(all.get('Flags') ?? []), ...(all.get('Options') ?? [])])
-  return { description: paragraph(all.get('')), usage: usage[0] ?? '', examples: (all.get('Examples') ?? []).map(line => line.trim()).filter(Boolean), args, flags }
+  return { description: paragraph(all.get('')), usage: usage[0] ?? '', examples: (all.get('Examples') ?? []).map(line => line.trim()).filter(Boolean), args, flags, unread }
 }
 
 const bare = (flag: string) => flag.replace(/^-+/, '')
@@ -166,7 +176,7 @@ export function join(help: ReadonlyMap<string, string>, policies: readonly Polic
       problems.push(`No reviewed entry: ${path}`)
       return []
     }
-    const { args, flags, description, usage, examples } = parseHelp(text)
+    const { args, flags, description, usage, examples, unread } = parseHelp(text)
     const known = new Set(flags.map(flag => flag.name))
     const say = (problem: string) => problems.push(`${path}: ${problem}`)
     for (const risk of [policy.risk, ...[...policy.riskyFlags, ...policy.saferFlags ?? []].map(flag => flag.risk)]) if (!RISKS.includes(risk)) say(`risk ${risk}`)
@@ -174,13 +184,16 @@ export function join(help: ReadonlyMap<string, string>, policies: readonly Polic
     if (policy.filesOnly && policy.risk !== 'read') say('changes more than it reads')
     if (!MODES.includes(policy.mode)) say(`mode ${policy.mode}`)
     if (policy.mode !== 'run' && !policy.why.trim()) say('needs a reason')
+    if (unread.length > 0) say(`cannot read ${unread.join(' ')} in its usage`)
+    const secret = policy.secretFlags.map(bare)
+    const needs = policy.needs?.map(group => group.split(' or ')) ?? flags.filter(flag => /\(required\)/i.test(flag.help)).map(flag => [`--${flag.name}`])
+    for (const name of needs.flat()) if (name.startsWith('--') ? !known.has(bare(name)) || secret.includes(bare(name)) : !args.some(arg => arg.name === name)) say(`no argument ${name}`)
     if (!policy.title.trim() || !policy.group.trim()) say('needs a title and a group')
     for (const flag of [...[...policy.riskyFlags, ...policy.saferFlags ?? []].map(({ flag }) => flag), ...policy.secretFlags, ...policy.terminalFlags ?? [], ...policy.runFlags ?? [], ...Object.keys(policy.choices ?? {})]) if (!known.has(bare(flag))) say(`no flag ${flag}`)
-    const secret = policy.secretFlags.map(bare)
     return [{
       path: path.split(' ').slice(1), group: policy.group, title: policy.title, description, usage, examples,
       risk: policy.risk, mode: policy.mode, why: policy.why, scope: policy.scope ?? 'project', json: known.has('json') && policy.json !== false, passthrough: policy.passthrough ?? false, files_only: policy.filesOnly ?? false,
-      view: policy.view ?? null, note: policy.note ?? null, args,
+      view: policy.view ?? null, note: policy.note ?? null, args, needs,
       flags: flags.filter(flag => !secret.includes(flag.name) && (flag.name !== 'json' || policy.json !== false)).map(flag => ({
         ...flag, risk: riskWith(policy, flag.name),
         mode: policy.terminalFlags?.map(bare).includes(flag.name) ? 'terminal' as const : policy.runFlags?.map(bare).includes(flag.name) ? 'run' as const : null, choices: policy.choices?.[flag.name] ?? [],

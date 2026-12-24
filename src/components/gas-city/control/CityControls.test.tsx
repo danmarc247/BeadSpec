@@ -184,7 +184,7 @@ describe('the commands of a session', () => {
 
   it('opens the terminal of the agent', async () => {
     const calls = await showCity('agents', { open_cli_in_terminal: null })
-    await click(button(`Open the terminal of ${row.title}`))
+    await click(button(`Open its terminal… (${row.title})`))
     expect(text()).toContain(`gc session attach ${row.id}`)
     await click(button('Open terminal'))
     expect(calls('open_cli_in_terminal')).toHaveLength(1)

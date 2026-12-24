@@ -10,7 +10,7 @@ const CITY: CitySummary = { name: 'port-city', path: '/city', registered: true, 
 const flag = (name: string, kind: CliFlag['kind'] = 'text'): CliFlag => ({ name, short: null, kind, many: false, value_name: null, default: null, help: '', risk: null, mode: null, choices: [] })
 const command = (name: string): CliCommand => ({
   path: ['import', 'credential', name], group: 'Packs', title: `${name} access`, description: '', usage: '', examples: [], risk: 'change', mode: 'run', why: '', scope: 'project',
-  json: false, passthrough: false, files_only: false, view: null, note: null, secret_flags: [], args: [{ name: 'match', required: true, many: false }],
+  json: false, passthrough: false, files_only: false, view: null, note: null, secret_flags: [], needs: name === 'add' ? [['--helper', '--token-file', '--token-env', '--ssh-key-file']] : [], args: [{ name: 'match', required: true, many: false }],
   flags: [flag('token-file'), flag('token-env'), flag('ssh-key-file'), flag('helper'), flag('username'), flag('global', 'switch')],
 })
 const FILE = '/home/me/.gc/pack-tokens/1'

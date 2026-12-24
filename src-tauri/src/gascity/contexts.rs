@@ -472,6 +472,9 @@ async fn certificates(path: &str) -> Result<Vec<reqwest::Certificate>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A folder that is absolute on this system.
+    const OPT: &str = if cfg!(windows) { "C:/opt" } else { "/opt" };
     use crate::gascity::LocalTools;
 
     #[test]
@@ -536,7 +539,7 @@ mod tests {
         for settings in [
             "timeout='120s'",
             "tls_server_name='inner.example'",
-            "ca_file='/etc/city.pem'",
+            &format!("ca_file='{OPT}/city.pem'"),
             "insecure_skip_verify=true",
             "credential_command=''",
             provider,
@@ -554,11 +557,11 @@ mod tests {
             ("credential_audience='secret'", "credential_audience"),
             ("credential_org='secret'", "credential_audience"),
             (
-                &format!("{provider}\ncredential_command='/opt/secret'"),
+                &format!("{provider}\ncredential_command='{OPT}/secret'"),
                 "credential_command",
             ),
             (
-                "grant_command='/opt/a.exe'\ncredential_command='/opt/b.exe'",
+                &format!("grant_command='{OPT}/a.exe'\ncredential_command='{OPT}/b.exe'"),
                 "grant_command",
             ),
             ("proxy_url='secret'", "proxy_url"),
@@ -596,16 +599,16 @@ mod tests {
         }
         std::fs::write(
             &file,
-            format!("{saved}credential_command='/opt/mint.exe secret'"),
+            format!("{saved}credential_command='{OPT}/mint.exe secret'"),
         )
         .unwrap();
         let rows = gas.remote_cities().await.unwrap();
-        assert_eq!(rows[0].helper.as_deref(), Some("/opt/mint.exe"));
+        assert_eq!(rows[0].helper.as_deref(), Some(&*format!("{OPT}/mint.exe")));
         assert!(!serde_json::to_string(&rows).unwrap().contains("secret"));
         assert!(gas.remote(&rows[0].key, false).await.is_err());
         std::fs::write(
             &file,
-            format!("{saved}grant_command='/opt/sign.exe secret'"),
+            format!("{saved}grant_command='{OPT}/sign.exe secret'"),
         )
         .unwrap();
         let rows = gas.remote_cities().await.unwrap();

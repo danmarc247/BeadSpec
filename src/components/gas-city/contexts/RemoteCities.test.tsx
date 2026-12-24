@@ -101,7 +101,7 @@ describe('the list of contexts', () => {
     await click(button('Saved contexts'))
     await click(button('Add a remote city…'))
     await settle()
-    expect([...dialog()!.querySelectorAll('label')].map(label => label.textContent)).toEqual(['Name', 'City', 'Url'])
+    expect([...dialog()!.querySelectorAll('label')].map(label => label.textContent)).toEqual(['Name', 'City', 'Url (needed)'])
     await click(button('Cancel'))
 
     const select = document.querySelector('select')!
