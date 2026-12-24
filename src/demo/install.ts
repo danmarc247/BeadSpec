@@ -1,5 +1,6 @@
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { prepareFinishedWork } from './finishedWork'
+import { seedChatSettings } from './chat'
 import { createHandlers } from './handlers'
 import { createDispatcher, type RawHandlers } from './ipc'
 import type { DemoOptions } from './options'
@@ -26,6 +27,7 @@ export function installDemo(options: DemoOptions, plugins: RawHandlers = {}) {
   window.__DEMO__ = demo
   prepareFinishedWork(options)
   seedTrackerSettings(options)
+  seedChatSettings(options)
 
   const dispatch = createDispatcher(
     createHandlers(options, demo.project),

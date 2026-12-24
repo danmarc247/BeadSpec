@@ -40,6 +40,7 @@ const CHOICES = {
   environments: ['off', 'on'],
   editor: ['ask', 'chosen', 'remote', 'none'],
   edits: ['alone', 'conflict'],
+  chat: ['off', 'new', 'unfinished', 'running', 'failed', 'blocked', 'discord'],
   shortcut: ['free', 'taken'],
   window: ['main', 'quick-capture', 'design'],
 } as const
@@ -112,6 +113,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     environments: choice('environments'),
     editor: choice('editor'),
     edits: choice('edits'),
+    chat: choice('chat'),
     shortcut: choice('shortcut'),
     window: choice('window'),
     actor: params.get('actor') ?? 'me',

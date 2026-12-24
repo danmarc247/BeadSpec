@@ -22,6 +22,7 @@ export const SETTINGS_INDEX: ReadonlyArray<{ section: string; keywords: string; 
       ...tabs('view', ['OpenSpec']),
       { label: 'Gas City', words: 'module agents' },
       ...tabs('view', ['Gas City']),
+      { label: 'Chat from Slack and Discord', words: 'message bot channel gas city agents' },
       { label: 'Git & PR / Code views', words: 'module github pull request gitnexus' },
       ...tabs('view', ['Code flows']),
       ...tabs('issue', ['Code changes', 'Impact']),

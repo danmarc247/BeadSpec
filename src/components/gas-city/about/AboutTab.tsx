@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { FactList, IconSteps } from '../../explainer/parts'
+import { useChatSettings } from '../../../stores/chatSettings'
+import { openSettingsPage } from '../../settings/SettingsDialog'
 import { Button } from '../../ui/Button'
 import { Icon, type IconName } from '../../ui/Icon'
 import { CitySkyline, type SkylineBuilding } from '../shared/CitySkyline'
@@ -64,6 +66,8 @@ export function AboutTab() {
         <p className="mt-2 text-xs text-(--color-fg-muted)">Beads and OpenSpec also work without Gas City. Gas City needs Beads and has no link to OpenSpec.</p>
       </section>
 
+      <ChatHint />
+
       <Glossary />
 
       <section className="flex flex-wrap gap-2">
@@ -71,6 +75,19 @@ export function AboutTab() {
         <Button size="sm" variant="ghost" leadingIcon={<Icon name="Code" size="sm" />} onClick={() => void openUrl(SOURCE_URL)}>Source code</Button>
       </section>
     </div>
+  )
+}
+
+/** Chat is off at first, so this is where a reader hears of it. */
+function ChatHint() {
+  const on = useChatSettings(state => state.enabled)
+  if (on) return null
+  return (
+    <section>
+      <h3 className="mb-2 text-sm font-semibold">Messages from Slack and Discord</h3>
+      <p className="max-w-xl text-sm leading-6 text-(--color-fg-muted)">Agents can answer questions in a chat, so that people can ask and decide without BeadSpec. This is optional and off at first.</p>
+      <Button size="sm" className="mt-3" onClick={() => openSettingsPage('view', 'Chat from Slack and Discord')}>Open the setting</Button>
+    </section>
   )
 }
 

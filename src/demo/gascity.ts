@@ -10,7 +10,7 @@ import { createPackHandlers } from './packs'
 import type { DemoProject } from './project'
 
 // An invented city, "port-city", that works on the demo projects.
-const CITY_NAME = 'port-city'
+export const CITY_NAME = 'port-city'
 export const CITY_PATH = '/home/dev/port-city'
 const RIGS = PROJECTS.map(({ name, project_path }) => ({ name, path: project_path, exists: true, has_beads: true }))
 const minutesAgo = (minutes: number) => hoursAgo(minutes / 60)

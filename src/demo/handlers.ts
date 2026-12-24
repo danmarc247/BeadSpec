@@ -5,6 +5,7 @@ import {
 } from './data'
 import { filterTasks } from './filterTasks'
 import { createFinishedWork } from './finishedWork'
+import { createChatHandlers } from './chat'
 import { createGasCityHandlers } from './gascity'
 import { createGitnexusHandlers } from './gitnexus'
 import { createAgentAppHandlers } from './agentApps'
@@ -106,6 +107,8 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
   )
 
   return {
+    ...createChatHandlers(options.chat),
+
     // Projects
     ...locations.handlers,
     listProjects: () => (scenario === 'first-run' ? [] : PROJECTS),

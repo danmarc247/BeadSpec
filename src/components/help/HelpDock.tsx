@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { closeHelp, openHelp, topicPage, useHelpStore } from '../../stores/help'
 import { useShortcut } from '../shortcuts/useShortcut'
+import { useChatSettings } from '../../stores/chatSettings'
 import { useOnboarding } from '../../stores/onboarding'
 import { onDemand } from '../onDemand'
 import { useViewTopic } from './useHelp'
@@ -10,8 +11,10 @@ const HelpSheet = onDemand(async () => (await import('./HelpSheet')).HelpSheet)
 /** The app with the help next to it. In a narrow window the help lies over the right side. */
 export function HelpDock({ children }: { children: ReactNode }) {
   const open = useHelpStore(state => state.open)
-  // The setup covers the whole window and shows the help itself.
-  const setup = useOnboarding(state => state.open)
+  // A setup covers the whole window and shows the help itself.
+  const firstSetup = useOnboarding(state => state.open)
+  const chatSetup = useChatSettings(state => state.shown)
+  const setup = firstSetup || chatSetup
   const viewTopic = useViewTopic()
   useShortcut('help', () => open ? closeHelp() : openHelp(topicPage(viewTopic)))
 

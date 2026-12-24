@@ -211,7 +211,7 @@ describe('a city that is not running', () => {
     expect(text()).toContain('This starts the city’s database, about 200 MB of memory.')
     expect(text()).not.toMatch(/Unknown|Nothing is waiting|Nothing looks stuck/)
     expect(text()).toContain('Rig beta is missing')
-    for (const tab of CITY_TABS) await openTab(tab.label)
+    for (const tab of CITY_TABS.filter(({ chat }) => !chat)) await openTab(tab.label)
     expect(gasCalls(calls).filter(call => call.args.loadDetails === true)).toEqual([])
 
     await openTab('Convoys')

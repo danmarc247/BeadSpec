@@ -5,6 +5,7 @@ import { useViews } from '../../layout/useViews'
 import { ALL_VIEWS } from '../../layout/viewSelection'
 import { useRufloAvailable } from '../../memory-browser/useRufloAvailable'
 import { HEALTH_TABS, ISSUE_TABS, isLastOf, tabKey, tabName, type TabKey } from '../../../lib/tabs'
+import { setChatEnabled, useChatSettings } from '../../../stores/chatSettings'
 import { useModuleSettingsStore, type WorkspaceRole } from '../../../stores/moduleSettings'
 import { openSetup, useOnboarding } from '../../../stores/onboarding'
 import { closeSettings } from '../../../stores/settingsWindow'
@@ -27,6 +28,8 @@ export function YourViewPage() {
   const setGasCity = useModuleSettingsStore(s => s.setEnableGasCity)
   const gitViews = useModuleSettingsStore(s => s.enableGitCodeViews)
   const setGitViews = useModuleSettingsStore(s => s.setEnableGitCodeViews)
+
+  const chat = useChatSettings(s => s.enabled)
 
   const { listed, reachable } = useViews()
   const { available: rufloAvailable } = useRufloAvailable()
@@ -74,6 +77,10 @@ export function YourViewPage() {
         <TabSwitch nested place="view" tab={tabKey('view', 'changes')} label="OpenSpec" partIsOn={openspec} />
         <SwitchRow label="Gas City" {...part(gasCity, 'gascity', 'Teams of coding agents and what they work on')} onChange={setGasCity} />
         <TabSwitch nested place="view" tab={tabKey('view', 'gascity')} label="Gas City" partIsOn={gasCity} />
+        <SwitchRow
+          nested label="Chat from Slack and Discord" checked={gasCity && chat} locked={!gasCity} onChange={setChatEnabled}
+          description="Adds the tab Chat to Gas City. It explains what it is good for and sets it up."
+        />
         <SwitchRow label="Git & PR / Code views" {...part(gitViews, 'git', 'Code flows, code changes, impact, pull request reviews and branch labels')} onChange={setGitViews} />
         <TabSwitch nested place="view" tab={tabKey('view', 'processes')} label="Code flows" partIsOn={gitViews} />
         <TabSwitch nested place="issue" tab={tabKey('issue', 'code')} label="Code changes" partIsOn={gitViews} />

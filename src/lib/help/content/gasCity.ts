@@ -1,5 +1,6 @@
 // Own words, checked against `gc` 1.5.3. Gas City is under the MIT licence; nothing is copied from it.
 import { GLOSSARY } from '../../../components/gas-city/about/glossary'
+import { guideLink } from '../../guideLink'
 import { aboutTool, toolFacts } from '../../toolFacts'
 import type { HelpTerm, ProductHelp } from '../types'
 
@@ -127,6 +128,28 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
         { command: 'gc mail send <agent> "<text>"', does: 'Writes to an agent.', changes: 'Sends a message.' },
       ],
       source: { label: 'Communication', url: `${DOCS}/tutorials/04-communication` },
+    },
+    {
+      id: 'gas-city.chat',
+      kind: 'task',
+      title: 'Chat with agents in Slack or Discord',
+      text: {
+        manager: `People can write to the agents of a city from Slack or Discord, and agents can answer there. This helps when others need answers and do not use BeadSpec. If you work alone at this computer, you do not need it.
+
+Switch it on in Settings > Your view, under Gas City. The city then has a tab Chat with a setup in steps. A developer should do the part with the tokens.
+
+Everyone in a connected channel can give work to its agent. Start with a private channel.`,
+        developer: `Switch it on in Settings > Your view, under Gas City. The tab Chat then sets up the pack Slack Channel. It uses Socket Mode, so the computer needs no public address. For Discord, BeadSpec shows the commands and does not run them, because the pack has no licence.
+
+The tokens are in \`~/.gc/secrets.env\`. The background service of Gas City gets them, too. Agents run as the same user and can read both.
+
+Only a \`[[named_session]]\` can receive messages. A mention goes to the default agent, and a connected channel has its own.
+
+If the city is started from a terminal, the service can lose the tokens. The tab then offers to set it up again.`,
+      },
+      keywords: ['slack', 'discord', 'message', 'bot', 'channel', 'token', 'mention', 'socket mode', 'phone'],
+      related: ['gas-city.mail', 'gas-city.agents', 'gas-city.cost'],
+      source: { label: 'Chat from Slack and Discord', url: guideLink('features/gas-city-chat') },
     },
     {
       id: 'gas-city.cost',

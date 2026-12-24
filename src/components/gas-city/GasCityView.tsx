@@ -4,6 +4,7 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import type { CitySummary, GasCityContext, GasCityList } from '../../bindings'
 import { useAppState } from '../../contexts/HashStateContext'
 import { useActiveProject } from '../../hooks/useProject'
+import { useChatSettings } from '../../stores/chatSettings'
 import { LearnButton } from '../learn/LearnButton'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
@@ -99,7 +100,9 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
   if (city.state === 'running' && consent !== 'none') allow('none')
   const dashboardUrl = list.supervisor.dashboard_url
   const openTab = (tab: string) => setState({ gasCityTab: tab, gasCityPack: undefined })
-  const active = CITY_TABS.find(tab => tab.id === state.gasCityTab) ?? CITY_TABS[0]
+  const chat = useChatSettings(settings => settings.enabled)
+  const tabs = CITY_TABS.filter(tab => !tab.chat || chat)
+  const active = tabs.find(tab => tab.id === state.gasCityTab) ?? tabs[0]
 
   return (
     <CityContext.Provider value={{ city, gc: list.gc, dashboardUrl, project, consent, allow, openTab }}>
@@ -125,14 +128,14 @@ function City({ city, list, project, updatedAt }: { city: CitySummary; list: Gas
           </div>
         </header>
         <Tabs.List aria-label="Gas City" className="mt-2 shrink-0 gap-1 px-4">
-          {CITY_TABS.map(tab => (
+          {tabs.map(tab => (
             <Tabs.Trigger key={tab.id} value={tab.id} data-tour="gas-city-tab" data-tour-item={tab.id} className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-2 -outline-offset-2">
               <Icon name={tab.icon} size="sm" />
               {tab.label}
             </Tabs.Trigger>
           ))}
         </Tabs.List>
-        {CITY_TABS.map(({ id, Component }) => (
+        {tabs.map(({ id, Component }) => (
           <Tabs.Content key={id} value={id} data-tour={`gas-city-${id}`} className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto max-w-6xl space-y-4 p-5">
               {id !== 'about' && <CityBanner />}
@@ -198,7 +201,7 @@ function Commands({ city }: { city: CitySummary }) {
         <Button size="sm" variant="ghost" data-tour="gas-city-commands" leadingIcon={<Icon name="Terminal" size="sm" />}>Commands</Button>
       </Popover.Trigger>
       <Popover.Content align="end" data-tour="gas-city-command-list" className="w-[min(30rem,90vw)] space-y-3 p-4">
-        <p className="text-sm text-(--color-fg-muted)">BeadSpec changes only the packs of a city and what you answer in Needs you. For the rest, run a command in a terminal.</p>
+        <p className="text-sm text-(--color-fg-muted)">BeadSpec changes only the packs and the chat of a city and what you answer in Needs you. For the rest, run a command in a terminal.</p>
         <CopyCommand label="Hand a bead to an agent" command={gcCommand(city.path, 'sling', 'agent-name', 'bead-id')} />
         <CopyCommand label="Write to an agent" command={gcCommand(city.path, 'mail', 'send', 'agent-name', 'Your message')} />
         {running
