@@ -15,7 +15,7 @@ test('Settings → Tools & Updates shows the tools by group, update badge, and r
 
   await expect(dialog.getByRole('heading', { name: 'Tools & Updates' })).toBeVisible()
   await expect(dialog.getByTestId('tools-env-badge')).toContainText('Demo (read-only)')
-  await expect(dialog.getByTestId('tools-summary')).toContainText('8 installed')
+  await expect(dialog.getByTestId('tools-summary')).toContainText('10 installed')
   // Opening Settings compares nothing with the internet
   await expect(dialog.getByTestId('tool-row-bd')).not.toContainText('Up to date')
   await dialog.getByRole('button', { name: 'Check for updates' }).click()
@@ -73,7 +73,10 @@ test('the tool list and the top bar agree about GitNexus', async ({ page, openDe
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Tools & Updates' }).click()
   await expect(page.getByTestId('tool-row-gitnexus')).toContainText('v1.6.12')
-  await expect(page.getByTestId('tools-summary')).toContainText('9 installed')
+  await expect(page.getByTestId('tools-summary')).toContainText('11 installed')
+  await expect(page.getByRole('dialog').getByText(/^Not installed: /)).toHaveText('Not installed: Dolt, OpenCode')
+  // Agent environments shows the same copy.
+  await expect(page.getByTestId('tool-row-orca')).toContainText('v1.4.321')
 })
 
 const openTools = async (page: Page) => {
@@ -86,8 +89,14 @@ const openTools = async (page: Page) => {
 test('Update all runs the selected updates and shows each result', async ({ page, openDemo }) => {
   await openDemo({ tools: 'working' })
   const dialog = await openTools(page)
-  await dialog.getByRole('button', { name: 'Check for updates' }).click()
-  await dialog.getByRole('button', { name: 'Update all…' }).click()
+  const check = dialog.getByRole('button', { name: 'Check for updates' })
+  await check.click()
+  const updateAll = dialog.getByRole('button', { name: 'Update all…' })
+  // Both buttons are in one line, at the right edge of the list.
+  const [left, right, list] = await Promise.all([updateAll, check, dialog.getByTestId('tool-row-bd')].map(part => part.boundingBox()))
+  expect(left!.y).toBe(right!.y)
+  expect(Math.abs(right!.x + right!.width - list!.x - list!.width)).toBeLessThan(4)
+  await updateAll.click()
 
   const entry = (id: string) => dialog.getByTestId(`update-all-${id}`)
   await expect(entry('claude_code')).toContainText('Claude Code is running')
@@ -101,6 +110,8 @@ test('Update all runs the selected updates and shows each result', async ({ page
   await expect(entry('openspec')).toContainText('exit code 243')
   await expect(entry('codex')).toContainText('Codex 0.180.0 is installed now.')
   await expect(entry('gh')).toContainText('Not selected')
+  // It could not be selected.
+  await expect(entry('t3code')).toContainText('By hand')
   await expect(dialog.getByTestId('tool-row-codex')).toContainText('Up to date')
 })
 

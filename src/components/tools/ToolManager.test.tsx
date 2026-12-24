@@ -47,7 +47,7 @@ describe('ToolManager', () => {
       'This computer (Linux)',
     )
     expect(host.querySelector('[data-testid="tools-summary"]')?.textContent).toMatch(
-      /^8 installed · 5 updates available · checked /,
+      /^10 installed · 5 updates available · checked /,
     )
 
     for (const id of ['bd', 'openspec', 'gc', 'gitnexus']) {

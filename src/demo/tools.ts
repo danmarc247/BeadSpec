@@ -127,15 +127,29 @@ const TOOLS: readonly DemoTool[] = [
   {
     id: 't3code', name: 'T3 Code', binary: 't3', group: 'agent_environment', home: 'pingdotgg/t3code', method: 'unknown', label: 'By hand',
     description: 'Window for coding agents. This is its command, t3.',
-    path: '/Users/maya/.local/bin/t3', version: '0.1.16', latest: '0.1.17',
+    path: '/Users/maya/.local/bin/t3', version: '0.1.17', latest: '0.1.18',
     byHand: ['T3 Code asks before it restarts its background service, and that question cannot be answered in BeadSpec.', 't3 update'],
     selfUpdate: 'The desktop app installs its own updates.',
   },
   {
     id: 'herdr', name: 'Herdr', binary: 'herdr', group: 'agent_environment', home: 'herdrdev/herdr', ...brew('herdr'),
-    description: 'Runs several coding agents side by side in the terminal.', latest: '0.9.5',
+    description: 'Runs several coding agents side by side in the terminal.',
+    path: '/opt/homebrew/bin/herdr', version: '0.9.5', latest: '0.9.5',
+  },
+  {
+    id: 'orca', name: 'Orca', binary: 'orca', group: 'agent_environment', home: 'stablyai/orca', method: 'unknown', label: 'By hand',
+    description: 'Runs several coding agents at once, each in a worktree of its own.',
+    path: '/usr/local/bin/orca', version: '1.4.321', latest: '1.4.321',
+    commands: { install: 'brew install --cask stablyai/orca/orca' },
+    selfUpdate: 'Orca looks for new versions itself. Copies from a deb or rpm package are updated by hand.',
   },
 ]
+
+/** Where a tool of the demo is, for the other parts of the demo that show it. */
+export function demoInstallOf(id: 't3code' | 'herdr' | 'orca'): { path: string; version: string } {
+  const { path = '', version = '' } = TOOLS.find(tool => tool.id === id) ?? {}
+  return { path, version }
+}
 
 function planOf(tool: DemoTool, action: ToolActionKind): ToolActionPlan {
   const command = tool.commands?.[action]

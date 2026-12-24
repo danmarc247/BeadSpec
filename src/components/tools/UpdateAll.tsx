@@ -143,7 +143,7 @@ function Entry({ tool, selected, choosing, progress, onToggle }: { tool: ToolSta
         ) : <span className="text-sm font-medium text-(--color-fg)">{tool.name}</span>}
         <span className="text-2xs"><VersionMeta tool={tool} /></span>
         <span className="text-2xs"><ExternalLink label="Release notes" url={tool.release_notes} /></span>
-        <span className="ml-auto"><ProgressBadge progress={progress} skipped={!choosing && !progress} /></span>
+        <span className="ml-auto">{!choosing && !progress ? <Badge variant="muted">{plan.supported ? 'Not selected' : 'By hand'}</Badge> : <ProgressBadge progress={progress} />}</span>
       </div>
       {plan.supported ? (
         <>
@@ -158,8 +158,7 @@ function Entry({ tool, selected, choosing, progress, onToggle }: { tool: ToolSta
   )
 }
 
-function ProgressBadge({ progress, skipped }: { progress?: Progress; skipped: boolean }) {
-  if (skipped) return <Badge variant="muted">Not selected</Badge>
+function ProgressBadge({ progress }: { progress?: Progress }) {
   switch (progress?.state) {
     case 'waiting':
       return <Badge variant="muted">Waiting</Badge>

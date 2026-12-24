@@ -179,7 +179,7 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
           </Badge>
           <span className="text-xs text-(--color-fg-muted)" data-testid="tools-summary">{summarizeReport(report)}</span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {updates > 1 && updatingAll === 'closed' && (
             <Button size="sm" disabled={mutation.isPending} onClick={() => { setPending(null); setUpdatingAll('open') }}>Update all…</Button>
           )}
