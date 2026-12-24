@@ -9,12 +9,13 @@ use crate::bd::api::BeadsDataSource;
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::commands::read::string_field;
 use crate::commands::spec_review::check_change_name;
+use crate::commands::spec_review::remote::RemoteFolder;
 use crate::commands::spec_review::workflow::OpenSpec;
 use crate::db::pool::ProjectRegistry;
 use crate::openspec_home;
 use crate::openspec_tasks::{
     beads_by_change_from_snapshot,
-    files::{files_below, TaskRules, TaskText, TASKS},
+    files::{files_below, preset_links, TaskRules, TaskText, TASKS},
     plan_files, replace_if_unchanged, resolve_inside_project, tick, Bead, SyncPlan, TaskDifference,
     WriteOutcome,
 };
@@ -325,7 +326,79 @@ find openspec/changes -name '.?*' -prune -o -type f -print0
 exit 0
 "#;
 
-fn parse_ssh_change_manifest(manifest: &str) -> Result<Vec<ChangeInfo>, String> {
+/// Prints the linked presets of a WSL or SSH project in the same form. The arguments are pairs of
+/// a folder and the name of a preset in it. A record `preset` is followed by its workflows.
+const SSH_PRESETS: &str = r#"
+record() { printf '%s\000%s\000' "$1" "$2"; }
+text() { head -c 262144 "$1" 2>/dev/null | LC_ALL=C tr -d '\000'; printf '\000'; }
+while [ $# -gt 1 ]; do
+    case $1 in
+        presets/*) folder=${XDG_DATA_HOME:-$HOME/.local/share}/openspec/$1 ;;
+        /*) folder=$1 ;;
+        *) folder=openspec/${1#./} ;;
+    esac
+    if [ -f "$folder/presets/$2.yaml" ]; then
+        record preset "$2"
+        text "$folder/presets/$2.yaml"
+        for dir in "$folder"/schemas/*; do
+            [ -f "$dir/schema.yaml" ] || continue
+            record workflow "${dir##*/}"
+            text "$dir/schema.yaml"
+        done
+    fi
+    shift 2
+done
+"#;
+
+/// The arguments of [`SSH_PRESETS`] for a manifest.
+fn preset_arguments(manifest: &str) -> Vec<String> {
+    let mut fields = manifest.split('\0');
+    if fields.next() != Some("config") {
+        return Vec::new();
+    }
+    let mut args = Vec::new();
+    for link in preset_links(fields.nth(1)) {
+        let folder = if link.is_download || link.folder.starts_with('/') {
+            link.folder
+        } else {
+            format!("./{}", link.folder)
+        };
+        for name in link.names {
+            args.extend([folder.clone(), name]);
+        }
+    }
+    args
+}
+
+fn add_presets(rules: &mut TaskRules, output: &str) {
+    let fields: Vec<&str> = output.split('\0').collect();
+    let (records, _) = fields.as_chunks::<3>();
+    for group in records.chunk_by(|_, next| next[0] == "workflow") {
+        let [["preset", name, text], workflows @ ..] = group else {
+            continue;
+        };
+        let schemas = workflows
+            .iter()
+            .map(|[_, name, text]| ((*name).to_owned(), (*text).to_owned()))
+            .collect();
+        rules.add_preset((*name).to_owned(), text, schemas);
+    }
+}
+
+/// The changes of a WSL or SSH project.
+async fn remote_changes(remote: &RemoteFolder) -> Result<Vec<ChangeInfo>, String> {
+    let manifest = remote.script(SSH_CHANGE_MANIFEST, &[]).await?;
+    let args = preset_arguments(&manifest);
+    let presets = if args.is_empty() {
+        String::new()
+    } else {
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        remote.script(SSH_PRESETS, &args).await?
+    };
+    parse_ssh_change_manifest(&manifest, &presets)
+}
+
+fn parse_ssh_change_manifest(manifest: &str, presets: &str) -> Result<Vec<ChangeInfo>, String> {
     if manifest.is_empty() {
         return Ok(vec![]);
     }
@@ -369,7 +442,8 @@ fn parse_ssh_change_manifest(manifest: &str) -> Result<Vec<ChangeInfo>, String> 
             }
         }
     }
-    let rules = TaskRules::new(config, workflows);
+    let mut rules = TaskRules::new(config, workflows);
+    add_presets(&mut rules, presets);
     let mut changes: Vec<ChangeInfo> = files
         .into_iter()
         .filter_map(|(folder, files)| {
@@ -509,13 +583,8 @@ pub async fn list_changes(project_path: String) -> Result<Vec<ChangeInfo>, Strin
 
 /// The changes in a folder that [`openspec_home`] gave.
 async fn list_changes_in(folder: &str) -> Result<Vec<ChangeInfo>, String> {
-    if let Some(remote) = SshWorkspace::parse(folder)? {
-        let manifest = remote.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await?;
-        return parse_ssh_change_manifest(&manifest);
-    }
-    if let Some(wsl) = WslWorkspace::parse(folder)? {
-        let manifest = wsl.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await?;
-        return parse_ssh_change_manifest(&manifest);
+    if let Some(remote) = RemoteFolder::parse(folder)? {
+        return remote_changes(&remote).await;
     }
     let base = changes_dir(folder);
     let arch = archive_dir(folder);
@@ -994,10 +1063,8 @@ pub async fn reconcile_tasks_checkboxes_from_snapshot(
 }
 
 async fn wsl_active_changes(wsl: &WslWorkspace) -> Vec<ChangeInfo> {
-    let Ok(manifest) = wsl.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await else {
-        return Vec::new();
-    };
-    let mut changes = parse_ssh_change_manifest(&manifest).unwrap_or_default();
+    let remote = RemoteFolder::Wsl(wsl.clone());
+    let mut changes = remote_changes(&remote).await.unwrap_or_default();
     changes.retain(|change| !change.is_archived && change.has_tasks);
     changes
 }
@@ -1377,7 +1444,7 @@ mod tests {
             assert!(output.status.success(), "{output:?}");
             String::from_utf8(output.stdout).unwrap()
         };
-        let changes = parse_ssh_change_manifest(&run(&["-c", SSH_CHANGE_MANIFEST])).unwrap();
+        let changes = parse_ssh_change_manifest(&run(&["-c", SSH_CHANGE_MANIFEST]), "").unwrap();
         check_listed(&changes);
         let others = [
             "openspec/changes/beta/work/api.md",
@@ -1391,7 +1458,39 @@ mod tests {
         assert_eq!(counts["openspec/changes/alpha/tasks.md"].done, 1);
         let text = run(&["-c", SSH_READ_ARTIFACT, "x", "beta", "work/page/form.md"]);
         assert!(text.contains("2.1 Form"));
-        assert!(parse_ssh_change_manifest("broken\0").is_err());
+        assert!(parse_ssh_change_manifest("broken\0", "").is_err());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_linked_preset_names_the_task_files_here_and_on_a_host() {
+        use crate::commands::spec_review::remote::test_host;
+        let dir = project_with_workflows();
+        let write = |path: &str, text: &str| {
+            let path = dir.path().join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        write(
+            "openspec/config.yaml",
+            "presets:\n  - path: ../shared\n    use: [web, api]\n",
+        );
+        write("openspec/changes/beta/.openspec.yaml", "preset: api\n");
+        write("openspec/changes/beta/todo.md", "- [ ] 1.1 A\n");
+        write("shared/presets/web.yaml", "schema: other\n");
+        write("shared/presets/api.yaml", "schema: site\n");
+        let site = "artifacts:\n  - id: tasks\n    generates: todo.md\n";
+        write("shared/schemas/site/schema.yaml", site);
+
+        let programs = tempfile::tempdir().unwrap();
+        for project in [
+            dir.path().to_string_lossy().into_owned(),
+            test_host::address(programs.path(), dir.path()),
+        ] {
+            let changes = list_changes_in(&project).await.unwrap();
+            let beta = changes.iter().find(|info| info.name == "beta").unwrap();
+            assert_eq!(beta.task_files, ["todo.md"], "{project}");
+        }
     }
 
     #[test]

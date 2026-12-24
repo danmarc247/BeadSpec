@@ -76,8 +76,30 @@ impl TaskRules {
         let mut schemas = schemas_in(&openspec);
         schemas.extend(data.iter().flat_map(|data| schemas_in(data)));
         let mut rules = Self::new(config.as_deref(), schemas);
-        rules.presets = linked_presets(config.as_deref(), &openspec, data.as_deref());
+        for link in preset_links(config.as_deref()) {
+            let folder = match (&data, link.is_download) {
+                (_, false) => openspec.join(&link.folder),
+                (Some(data), true) => data.join(&link.folder),
+                (None, true) => continue,
+            };
+            for name in link.names {
+                let file = folder.join(format!("presets/{name}.yaml"));
+                if let Ok(text) = std::fs::read_to_string(file) {
+                    rules.add_preset(name, &text, schemas_in(&folder));
+                }
+            }
+        }
         rules
+    }
+
+    /// Adds a linked preset with the workflows of its collection.
+    pub fn add_preset(&mut self, name: String, text: &str, schemas: Vec<(String, String)>) {
+        let Some(workflow) = setting(Some(text), "schema") else {
+            return;
+        };
+        if let Some(pattern) = Self::new(None, schemas).workflows.remove(&workflow) {
+            self.presets.insert(name, pattern);
+        }
     }
 
     /// The pattern for a change with this `.openspec.yaml`.
@@ -140,41 +162,45 @@ fn schemas_in(folder: &Path) -> Vec<(String, String)> {
         .collect()
 }
 
-/// The task files of the presets that `config.yaml` links.
-fn linked_presets(
-    config: Option<&str>,
-    openspec: &Path,
-    data: Option<&Path>,
-) -> HashMap<String, String> {
+/// One collection of presets that `config.yaml` links.
+#[derive(Debug, PartialEq)]
+pub struct PresetLink {
+    /// From `openspec`, or from the data folder of OpenSpec for a downloaded one.
+    pub folder: String,
+    pub is_download: bool,
+    /// The presets that the project uses.
+    pub names: Vec<String>,
+}
+
+pub fn preset_links(config: Option<&str>) -> Vec<PresetLink> {
     let root = config.and_then(|config| yaml::parse(config).ok());
     let links = root.as_ref().and_then(|root| root.get("presets"));
     let text = |node: &Node, key: &str| node.get(key).and_then(Node::text).map(str::to_owned);
-    let mut patterns = HashMap::new();
-    for link in links.map_or(&[][..], Node::list) {
-        let folder = match (text(link, "path"), text(link, "repo"), text(link, "sha")) {
-            (Some(path), ..) => openspec.join(path.replace('\\', "/")),
-            (None, Some(repo), Some(sha)) => match data {
-                Some(data) => data.join(download_folder(&repo, &sha)),
-                None => continue,
-            },
-            _ => continue,
-        };
-        let used = link.get("use").map_or(&[][..], Node::list);
-        for name in used.iter().filter_map(Node::text) {
-            if name.contains(['/', '\\', ':']) || name.starts_with('.') {
-                continue;
-            }
-            let preset = std::fs::read_to_string(folder.join(format!("presets/{name}.yaml"))).ok();
-            let Some(workflow) = setting(preset.as_deref(), "schema") else {
-                continue;
+    links
+        .map_or(&[][..], Node::list)
+        .iter()
+        .filter_map(|link| {
+            let (folder, is_download) = match text(link, "path") {
+                Some(path) => (path.replace('\\', "/"), false),
+                None => {
+                    let folder = download_folder(&text(link, "repo")?, &text(link, "sha")?);
+                    (folder, true)
+                }
             };
-            let rules = TaskRules::new(None, schemas_in(&folder));
-            if let Some(pattern) = rules.workflows.get(&workflow) {
-                patterns.insert(name.to_owned(), pattern.clone());
-            }
-        }
-    }
-    patterns
+            let used = link.get("use").map_or(&[][..], Node::list);
+            let names = used
+                .iter()
+                .filter_map(Node::text)
+                .filter(|name| !name.contains(['/', '\\', ':']) && !name.starts_with('.'))
+                .map(str::to_owned)
+                .collect();
+            Some(PresetLink {
+                folder,
+                is_download,
+                names,
+            })
+        })
+        .collect()
 }
 
 /// The folder of a downloaded preset collection, as OpenSpec names it.

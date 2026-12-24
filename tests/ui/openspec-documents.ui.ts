@@ -100,6 +100,25 @@ for (const [name, viewport] of Object.entries({ 'a computer': { width: 1280, hei
   })
 }
 
+for (const theme of ['oled', 'light', 'cream']) {
+  test(`documents, workflows and settings are readable on a phone in the ${theme} theme`, async ({ page, openDemo }) => {
+    await page.setViewportSize(PHONE)
+    await openDemo({ theme })
+    await openChange(page, 'offline-tablets')
+    await page.getByRole('button', { name: 'Edit details' }).click()
+    await expect(page.getByRole('textbox', { name: 'Goal' })).toBeVisible()
+    await still(page)
+    expect(await accessibilityProblems(page, '[role=dialog]')).toEqual([])
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Changes', exact: true }).first().click()
+    const tools = await openTool(page, 'workflows')
+    await tools.getByText('quick-fix', { exact: true }).click()
+    await still(page)
+    expect(await accessibilityProblems(page, '[role=dialog]')).toEqual([])
+    expect(await tools.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+  })
+}
+
 test('unsaved text of a document is there after a closed dialog', async ({ page, openDemo }) => {
   await openDemo()
   await openChange(page, 'offline-tablets')
