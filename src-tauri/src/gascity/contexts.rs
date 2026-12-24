@@ -1,5 +1,5 @@
-//! Direct HTTPS contexts. Never start gc, inherit its sticky default, evaluate
-//! credential helpers, or fall back to a local city after a failed request.
+//! Verified HTTPS only. Running a saved helper requires a separate confirmed command.
+mod auth;
 use super::{api::Api, number, GasCity, MAX_ROWS};
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
@@ -19,6 +19,7 @@ pub struct RemoteCityContext {
     origin: Option<String>,
     blocked: Option<String>,
     read_only: bool,
+    helper: Option<String>,
 }
 
 #[derive(Debug, Serialize, Type)]
@@ -45,11 +46,20 @@ struct Saved {
     #[serde(default)]
     grant_command: String,
     #[serde(default)]
+    credential_command: String,
+    #[serde(default)]
     insecure_skip_verify: bool,
     // Any other setting (credential helpers, private CA, TLS override,
     // provider, or a future option) requires gc's own transport.
     #[serde(flatten)]
     other: toml::Table,
+}
+
+fn hex_digest(data: impl AsRef<[u8]>) -> String {
+    Sha256::digest(data)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 fn valid_name(name: &str) -> bool {
@@ -76,7 +86,7 @@ fn origin(raw: &str) -> Option<String> {
         .then_some(origin)
 }
 
-fn parse_registry(contents: &str) -> Result<Vec<RemoteCityContext>, String> {
+fn parse_registry(contents: &str) -> Result<Vec<(RemoteCityContext, Saved)>, String> {
     // TOML diagnostics include the input line, which can contain secrets.
     let registry: Registry =
         toml::from_str(contents).map_err(|_| "Cannot parse Gas City contexts.toml")?;
@@ -84,26 +94,60 @@ fn parse_registry(contents: &str) -> Result<Vec<RemoteCityContext>, String> {
         return Err(format!("More than {MAX_ROWS} Gas City contexts"));
     }
     let mut names = HashSet::new();
-    registry.context.into_iter().map(|saved| {
-        let city = if saved.city.is_empty() { saved.name.clone() } else { saved.city };
-        if !valid_name(&city) || !valid_name(&saved.name) || !names.insert(saved.name.clone()) {
-            return Err("Invalid or duplicate Gas City context name".into());
-        }
-        let origin = origin(&saved.url);
-        let blocked = if origin.is_none() || saved.insecure_skip_verify {
-            Some("Requires a verified HTTPS origin without a path or embedded credentials.".into())
-        } else if !saved.other.is_empty() {
-            Some("Use gc for this context. BeadSpec+ does not run credential helpers or override connection settings.".into())
-        } else {
-            None
-        };
-        let read_only = !saved.grant_command.is_empty();
-        // Rechecking this ID prevents a context edited after the confirmation
-        // opened from silently redirecting a write to another city.
-        let digest = Sha256::digest(format!("{}|{}|{}|{}", saved.name, city, saved.url, read_only));
-        let key = digest.iter().map(|byte| format!("{byte:02x}")).collect();
-        Ok(RemoteCityContext { key, name: saved.name, city, origin, blocked, read_only })
-    }).collect()
+    let revision = hex_digest(contents);
+    registry
+        .context
+        .into_iter()
+        .map(|saved| {
+            let city = if saved.city.is_empty() {
+                saved.name.clone()
+            } else {
+                saved.city.clone()
+            };
+            if !valid_name(&city) || !valid_name(&saved.name) || !names.insert(saved.name.clone()) {
+                return Err("Invalid or duplicate Gas City context name".into());
+            }
+            let origin = origin(&saved.url);
+            let read_only = !saved.grant_command.is_empty();
+            let command = if read_only {
+                &saved.grant_command
+            } else {
+                &saved.credential_command
+            };
+            let helper = auth::executable(command).map(str::to_owned);
+            let blocked = if origin.is_none() || saved.insecure_skip_verify {
+                Some(
+                    "Requires a verified HTTPS origin without a path or embedded credentials."
+                        .into(),
+                )
+            } else if !command.is_empty() && helper.is_none() {
+                Some(
+                    "Use an absolute helper path with simple arguments and no shell syntax.".into(),
+                )
+            } else if !saved.other.is_empty() || (read_only && !saved.credential_command.is_empty())
+            {
+                Some(
+                    "Unsupported authentication or connection settings. Check the context in gc."
+                        .into(),
+                )
+            } else {
+                None
+            };
+            let key = hex_digest(format!("{}|{}", saved.name, revision));
+            Ok((
+                RemoteCityContext {
+                    key,
+                    name: saved.name.clone(),
+                    city,
+                    origin,
+                    blocked,
+                    read_only,
+                    helper,
+                },
+                saved,
+            ))
+        })
+        .collect()
 }
 
 fn status(body: &Value, city: &str) -> Result<RemoteCityStatus, String> {
@@ -123,6 +167,15 @@ fn status(body: &Value, city: &str) -> Result<RemoteCityStatus, String> {
 
 impl GasCity {
     pub(crate) async fn remote_cities(&self) -> Result<Vec<RemoteCityContext>, String> {
+        Ok(self
+            .saved_contexts()
+            .await?
+            .into_iter()
+            .map(|(row, _)| row)
+            .collect())
+    }
+
+    async fn saved_contexts(&self) -> Result<Vec<(RemoteCityContext, Saved)>, String> {
         let path = self
             .tools
             .home()
@@ -160,16 +213,13 @@ impl GasCity {
         if write && context.read_only {
             return Err("Use gc for writes that require a signed grant".into());
         }
-        let base = Url::parse(&context.origin.ok_or("Invalid HTTPS context")?)
-            .map_err(|_| "Invalid HTTPS context")?;
-        let client = reqwest::Client::builder()
-            .https_only(true)
-            .no_proxy()
-            .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(12))
-            .build()
-            .map_err(|_| "Cannot initialize HTTPS")?;
-        Ok((Api::new(client, base), context.city))
+        if context.helper.is_some() && !context.read_only {
+            return Err("Confirm the credential helper before connecting.".into());
+        }
+        Ok((
+            context.client(reqwest::header::HeaderMap::new())?,
+            context.city,
+        ))
     }
 
     pub(crate) async fn read_remote(&self, key: &str) -> Result<RemoteCityStatus, String> {
@@ -195,6 +245,22 @@ impl GasCity {
     }
 }
 
+impl RemoteCityContext {
+    fn client(&self, headers: reqwest::header::HeaderMap) -> Result<Api, String> {
+        let base = Url::parse(self.origin.as_deref().ok_or("Invalid HTTPS context")?)
+            .map_err(|_| "Invalid HTTPS context")?;
+        let client = reqwest::Client::builder()
+            .https_only(true)
+            .default_headers(headers)
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_secs(12))
+            .build()
+            .map_err(|_| "Cannot initialize HTTPS")?;
+        Ok(Api::new(client, base))
+    }
+}
+
 async fn remote_status(api: &Api, city: &str) -> Result<RemoteCityStatus, String> {
     let body = api
         .city(city, &["status"], &[("lite", "true")])
@@ -214,8 +280,8 @@ mod tests {
     fn rejects_ambiguous_names_and_unverified_urls() {
         let saved = "[[context]]\nname='east'\nurl='https://city.example:443/'\n";
         let rows = parse_registry(saved).unwrap();
-        assert_eq!(rows[0].city, "east");
-        assert_eq!(rows[0].origin.as_deref(), Some("https://city.example"));
+        assert_eq!(rows[0].0.city, "east");
+        assert_eq!(rows[0].0.origin.as_deref(), Some("https://city.example"));
         assert!(parse_registry(&saved.repeat(2)).is_err());
         assert!(parse_registry(&saved.replace("east", "../east")).is_err());
         for url in [

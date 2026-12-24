@@ -27,3 +27,13 @@ pub async fn pause_remote_city(
 ) -> Result<(), String> {
     gas.pause_remote(&key, paused).await
 }
+
+/// Only used after explicit approval of the named context's saved helper.
+#[tauri::command]
+pub async fn access_remote_city(
+    key: String,
+    paused: Option<bool>,
+    gas: State<'_, Arc<GasCity>>,
+) -> Result<Option<RemoteCityStatus>, String> {
+    gas.access_remote(&key, paused).await
+}

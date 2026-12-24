@@ -746,6 +746,8 @@ pub enum CityReport {
     Trace,
     Reliability,
     Doctor,
+    Github,
+    Metrics,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -753,6 +755,7 @@ pub enum CityReport {
 pub enum CityOperation {
     Maintain,
     RestartService,
+    RepairMonitor,
     CreateAgent,
     DeriveProvider,
     RenameProvider,

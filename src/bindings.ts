@@ -182,15 +182,19 @@ export const commands = {
 	listRemoteCities: (options?: InvokeOptions) => typedError<RemoteCityContext[], string>(__TAURI_INVOKE("list_remote_cities", undefined, options)),
 	readRemoteCity: (key: string, options?: InvokeOptions) => typedError<RemoteCityStatus, string>(__TAURI_INVOKE("read_remote_city", { key }, options)),
 	pauseRemoteCity: (key: string, paused: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("pause_remote_city", { key, paused }, options)),
+	/** Only used after explicit approval of the named context's saved helper. */
+	accessRemoteCity: (key: string, paused: boolean | null, options?: InvokeOptions) => typedError<RemoteCityStatus | null, string>(__TAURI_INVOKE("access_remote_city", { key, paused }, options)),
 	listPackRegistries: (options?: InvokeOptions) => typedError<PackRegistryEntry[], string>(__TAURI_INVOKE("list_pack_registries", undefined, options)),
 	/** A missing source removes the named registry. */
 	changePackRegistry: (name: string, source: string | null, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_pack_registry", { name, source }, options)),
 	/** Only constructs the request. This command has no submit mode. */
 	previewPackPublish: (path: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("preview_pack_publish", { path }, options)),
+	submitPackPublish: (path: string, reviewed: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("submit_pack_publish", { path, reviewed }, options)),
+	configureCityProvider: (cityPath: string, name: string, create: boolean, settings: ProviderSettings_Deserialize, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("configure_city_provider", { cityPath, name, create, settings }, options)),
 	listCityBindings: (cityPath: string, sessionId: string, options?: InvokeOptions) => typedError<ExternalChatBinding[], string>(__TAURI_INVOKE("list_city_bindings", { cityPath, sessionId }, options)),
 	changeCityBinding: (cityPath: string, change: ExternalChatChange_Deserialize, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_city_binding", { cityPath, change }, options)),
 	listCityFormulas: (cityPath: string, rig: string | null, options?: InvokeOptions) => typedError<CityFormulas, string>(__TAURI_INVOKE("list_city_formulas", { cityPath, rig }, options)),
-	startCityLoop: (cityPath: string, agent: string, rig: string | null, formula: CityFormulaSelection, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("start_city_loop", { cityPath, agent, rig, formula }, options)),
+	startCityLoop: (cityPath: string, agent: string, rig: string | null, formula: CityFormulaSelection, options: LoopOptions | null, _options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("start_city_loop", { cityPath, agent, rig, formula, options }, _options)),
 	readCityFormulaSource: (cityPath: string, name: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("read_city_formula_source", { cityPath, name }, options)),
 	saveCityFormula: (cityPath: string, name: string, original: string, source: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("save_city_formula", { cityPath, name, original, source }, options)),
 	/** Attach a workflow to an existing issue, with the same checks as direct dispatch. */
@@ -316,6 +320,8 @@ export const commands = {
 	inspectOpenSpec: (projectPath: string, report: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("inspect_open_spec", { projectPath, report }, options)),
 	/** Preview a fixed local operation, or apply the matching confirmation. */
 	manageOpenSpec: (projectPath: string, operation: string, value: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("manage_open_spec", { projectPath, operation, value }, options)),
+	/** Preview a fixed local operation, or apply the matching confirmation. */
+	customizeOpenSpec: (projectPath: string, operation: string, value: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("customize_open_spec", { projectPath, operation, value }, options)),
 	/** Create an empty change. */
 	createChange: (projectPath: string, name: string, description: string, schema: string | null, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("create_change", { projectPath, name, description, schema }, options)),
 	/** Archive a copy of the change and report the result. The project stays as it is. */
@@ -1522,7 +1528,7 @@ export type CityNeeds = {
 	truncated: boolean,
 };
 
-export type CityOperation = "maintain" | "restart_service" | "create_agent" | "derive_provider" | "rename_provider" | "remove_provider" | "change_provider" | "delete_agent" | "add_rig" | "change_branch" | "remove_rig" | "archive_mail" | "delete_mail" | "approve_loop" | "iterate_loop" | "stop_loop" | "close_convoy" | "add_item" | "remove_item" | "new_session" | "rename_session" | "permission_mode" | "pin" | "unpin" | "land";
+export type CityOperation = "maintain" | "restart_service" | "repair_monitor" | "create_agent" | "derive_provider" | "rename_provider" | "remove_provider" | "change_provider" | "delete_agent" | "add_rig" | "change_branch" | "remove_rig" | "archive_mail" | "delete_mail" | "approve_loop" | "iterate_loop" | "stop_loop" | "close_convoy" | "add_item" | "remove_item" | "new_session" | "rename_session" | "permission_mode" | "pin" | "unpin" | "land";
 
 export type CityOrders_Deserialize = {
 	info: SectionInfo,
@@ -1626,7 +1632,7 @@ export type CityPacks = {
 	undo: PackUndo | null,
 };
 
-export type CityReport = "health" | "harnesses" | "stranded" | "readiness" | "providers" | "services" | "maintenance" | "waits" | "loops" | "history" | "thread" | "skills" | "mcp" | "trace" | "reliability" | "doctor";
+export type CityReport = "health" | "harnesses" | "stranded" | "readiness" | "providers" | "services" | "maintenance" | "waits" | "loops" | "history" | "thread" | "skills" | "mcp" | "trace" | "reliability" | "doctor" | "github" | "metrics";
 
 export type CityReportData = {
 	info: SectionInfo,
@@ -3042,6 +3048,17 @@ export type LocationProblem = {
 	command: string | null,
 };
 
+export type LoopOptions = {
+	iterations: number,
+	gate: string,
+	condition: string,
+	trigger: string,
+	timeout_seconds: number,
+	timeout_action: string,
+	title: string,
+	evaluate_prompt: string,
+};
+
 export type MailRow_Deserialize = {
 	bead: BeadLink_Deserialize,
 	from: string,
@@ -3968,6 +3985,22 @@ export type ProjectRole = "city" |
 /**  A folder inside a city that is not one of its rigs. */
 "inside_city" | "rig" | "none";
 
+export type ProviderSettings_Deserialize = {
+	command: string,
+	args?: string[] | null,
+	env: { [key in string]: string },
+	acp_command: string,
+	acp_args?: string[] | null,
+};
+
+export type ProviderSettings = {
+	command: string,
+	args: string[] | null,
+	env: { [key in string]: string },
+	acp_command: string,
+	acp_args: string[] | null,
+};
+
 export type PullRequestDiff_Deserialize = {
 	files: ChangedFile_Deserialize[],
 	/**  One patch per file, in the same order. */
@@ -4076,6 +4109,7 @@ export type RemoteCityContext_Deserialize = {
 	origin?: string | null,
 	blocked?: string | null,
 	read_only: boolean,
+	helper?: string | null,
 };
 
 export type RemoteCityContext = {
@@ -4085,6 +4119,7 @@ export type RemoteCityContext = {
 	origin: string | null,
 	blocked: string | null,
 	read_only: boolean,
+	helper: string | null,
 };
 
 export type RemoteCityStatus_Deserialize = {

@@ -624,6 +624,9 @@ fn report_args(report: &str) -> Result<&'static [&'static str], String> {
 }
 
 fn inspection_args(report: &str) -> Result<Vec<&str>, String> {
+    if let Some(request) = report.strip_prefix("store:") {
+        return management::stores::report(request);
+    }
     if let Some(request) = report.strip_prefix("artifact:") {
         let (artifact, change) = request.split_once(':').ok_or("Missing change name")?;
         check_change_name(change)?;
@@ -682,6 +685,27 @@ pub async fn manage_open_spec(
         registry.get(&project_path).await?;
     }
     management::manage(&cli, &operation, &value).await
+}
+
+mod custom;
+
+/// Preview a fixed local operation, or apply the matching confirmation.
+#[tauri::command]
+pub async fn customize_open_spec(
+    project_path: String,
+    operation: String,
+    value: String,
+    registry: tauri::State<'_, Arc<crate::db::pool::ProjectRegistry>>,
+    settings: Settings<'_>,
+) -> Result<String, String> {
+    if WslWorkspace::parse(&project_path)?.is_some() {
+        return Err("Manage OpenSpec inside your WSL distribution.".into());
+    }
+    let cli = OpenSpec::local(&project_path, &settings)?;
+    if !registry.is_open_without_beads(&project_path).await {
+        registry.get(&project_path).await?;
+    }
+    custom::customize(&cli, &operation, &value).await
 }
 
 /// The workflows a new change can follow.

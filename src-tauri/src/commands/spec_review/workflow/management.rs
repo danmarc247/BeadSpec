@@ -1,5 +1,6 @@
 //! Local OpenSpec writes. The renderer selects an operation, never a program,
-//! source URL, destination path or command line.
+//! source URL or command line. Users select local folders for external stores.
+pub(super) mod stores;
 use super::{cli_problem, OpenSpec};
 use crate::bd::runner::spawn_managed_with_limit;
 use crate::commands::spec_review::{files::openspec_root, hex_hash};
@@ -169,17 +170,29 @@ fn member_arguments(stores: &Value, members: &[&str]) -> Result<Vec<String>, Str
 }
 
 pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<String, String> {
-    let OpenSpec::Local { program, dir } = cli else {
+    let OpenSpec::Local { dir, .. } = cli else {
         return Err("Use a local project for OpenSpec management.".into());
     };
     let (operation, name, confirmation) = if let Some(operation) = action.strip_prefix("preview-") {
         (operation, value, None)
     } else {
         let (name, token) = value
-            .split_once('#')
+            .rsplit_once('#')
             .ok_or("Preview the operation first.")?;
         (action, name, Some(token))
     };
+    if let Some(action) = operation.strip_prefix("external-") {
+        check_project(dir, operation, "")?;
+        let (args, detail) = stores::prepare(cli, dir, action, name).await?;
+        return finish(
+            cli,
+            args.iter().map(String::as_str).collect(),
+            detail,
+            true,
+            confirmation,
+        )
+        .await;
+    }
     // Only IDs travel from the UI. Re-read the registry at confirmation so
     // changing a registration invalidates the displayed preview.
     let mut parts = name.split(',');
@@ -218,6 +231,19 @@ pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<
             || (detail["asks"] == false
                 && detail["failures"].as_array().is_some_and(Vec::is_empty)
                 && detail["changes"].is_array())
+    };
+    finish(cli, args, detail, allowed, confirmation).await
+}
+
+async fn finish(
+    cli: &OpenSpec,
+    args: Vec<&str>,
+    detail: Value,
+    allowed: bool,
+    confirmation: Option<&str>,
+) -> Result<String, String> {
+    let OpenSpec::Local { program, dir } = cli else {
+        return Err("Use a local project for OpenSpec management.".into());
     };
     let command = format!("openspec {}", args.join(" "));
     let token = hex_hash(json!([dir, program, args, detail]).to_string().as_bytes());

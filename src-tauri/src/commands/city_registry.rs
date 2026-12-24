@@ -28,3 +28,12 @@ pub async fn preview_pack_publish(
 ) -> Result<String, String> {
     gas.publish_preview(&path).await
 }
+
+#[tauri::command]
+pub async fn submit_pack_publish(
+    path: String,
+    reviewed: String,
+    gas: State<'_, Arc<GasCity>>,
+) -> Result<String, String> {
+    gas.submit_publish(&path, &reviewed).await
+}

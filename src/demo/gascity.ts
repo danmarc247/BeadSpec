@@ -71,7 +71,7 @@ const EVENTS: Array<Pick<CityEventRow, 'kind' | 'actor' | 'subject' | 'detail'> 
 type GasCityHandlers = Pick<CommandHandlers,
   | 'getGasCityContext' | 'listGasCities' | 'getCityOverview' | 'listCityAgents' | 'listCityRigs' | 'listCityConvoys'
   | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'
-  | 'listCityFormulas' | 'startCityLoop' | 'sendCityFormula' | 'readCityFormulaSource' | 'saveCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listPackRegistries' | 'changePackRegistry' | 'previewPackPublish' | 'listCityBindings' | 'changeCityBinding' | 'readCityReport' | 'runCityOperation'
+  | 'listCityFormulas' | 'startCityLoop' | 'submitPackPublish' | 'accessRemoteCity' | 'configureCityProvider' | 'sendCityFormula' | 'readCityFormulaSource' | 'saveCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listPackRegistries' | 'changePackRegistry' | 'previewPackPublish' | 'listCityBindings' | 'changeCityBinding' | 'readCityReport' | 'runCityOperation'
   | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'
   | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'
   | 'runCityOrder' | 'lookAtRun'>
@@ -358,6 +358,8 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     sendCityFormula: (project, path, target, id) => handlers.sendIssueToCity(project, path, target, id),
     readCityReport: (path, report) => {
       const sample = {
+        github: { title: 'Update berth availability', monitor: 'harbor', number: '42', state: 'open', actionable: 'Yes', failure_kind: 'failed checks' },
+        metrics: { state: 'disabled', reason: 'Sample project' },
         harnesses: { name: 'claude', builtin: 'Yes' },
         stranded: { stranded: '1' },
         health: { city: 'port-city', status: 'ok' },
@@ -378,6 +380,9 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       return { info: info(path, 'files'), rows: [{ cells: Object.entries(sample[report]) }], truncated: false }
     },
     startCityLoop: () => fail('Starting a loop requires a running local city.'),
+    submitPackPublish: () => fail('Publishing requires a local pack.'),
+    accessRemoteCity: () => fail('The sample has no remote contexts.'),
+    configureCityProvider: () => fail('Provider changes require a local city.'),
     runCityOperation: () => fail('These controls require a running local city. The sample is read-only here.'),
     listCityRuns: path => {
       const run = { bead: bead('harbor-t1a'), formula: 'fix-and-review', status: runStatus, target: 'harbor/coder-1', started_at: minutesAgo(41), updated_at: minutesAgo(2), error: null }

@@ -69,8 +69,21 @@ pub async fn start_city_loop(
     agent: String,
     rig: Option<String>,
     formula: CityFormulaSelection,
+    options: Option<crate::gascity::operations::LoopOptions>,
     gas: State<'_, Arc<GasCity>>,
 ) -> Result<(), String> {
-    gas.start_loop(&city_path, &agent, rig.as_deref(), formula)
+    gas.start_loop(&city_path, &agent, rig.as_deref(), formula, options)
+        .await
+}
+
+#[tauri::command]
+pub async fn configure_city_provider(
+    city_path: String,
+    name: String,
+    create: bool,
+    settings: crate::gascity::operations::ProviderSettings,
+    gas: State<'_, Arc<GasCity>>,
+) -> Result<(), String> {
+    gas.configure_provider(&city_path, &name, create, settings)
         .await
 }

@@ -137,6 +137,37 @@ fn project(report: CityReport, value: &Value) -> Result<(Vec<CityReportRow>, boo
                 "unhealthy_total",
             ],
         ),
+        Github => (
+            "results",
+            &[
+                "title",
+                "monitor",
+                "owner",
+                "repo",
+                "number",
+                "state",
+                "actionable",
+                "failure_kind",
+                "failed_checks",
+                "pending_checks",
+                "base_ref_name",
+                "head_ref_name",
+                "rig",
+                "repair_route",
+                "url",
+            ],
+        ),
+        Metrics => (
+            "",
+            &[
+                "state",
+                "reason",
+                "endpoint_hostname",
+                "cleanup_pending",
+                "accepted_notice_version",
+                "required_notice_version",
+            ],
+        ),
         Doctor => ("results", &["name", "status", "message", "fix_hint"]),
     };
     let invalid = || "This version of Gas City returned an unfamiliar report.".to_string();
@@ -264,6 +295,19 @@ impl GasCity {
                             .await
                     }
                     Reliability => city.quiet(&["analyze", "reliability", "--json"]).await,
+                    Github => {
+                        city.quiet(&[
+                            "github",
+                            "pr",
+                            "backfill",
+                            "--all",
+                            "--timeout",
+                            "30s",
+                            "--json",
+                        ])
+                        .await
+                    }
+                    Metrics => city.quiet(&["metrics", "status", "--json"]).await,
                     Doctor => {
                         // A failed check also returns a useful report with ok=false.
                         let out = city
@@ -299,6 +343,7 @@ impl GasCity {
         agent: &str,
         rig: Option<&str>,
         formula: formulas::CityFormulaSelection,
+        options: Option<LoopOptions>,
     ) -> Result<(), String> {
         let city = self.open(path).await?;
         city.writable()?;
@@ -320,6 +365,8 @@ impl GasCity {
             .find(|f| f.name == formula.name)
             .ok_or("The formula is no longer available.")?
             .validate(&formula)?;
+        let options = options.unwrap_or_default();
+        let extra = options.arguments()?;
         let mut args = vec![
             "converge",
             "create",
@@ -327,12 +374,9 @@ impl GasCity {
             agent,
             "--formula",
             target(&formula.name)?,
-            "--gate",
-            "manual",
-            "--max-iterations",
-            "5",
             "--json",
         ];
+        args.extend(extra.iter().map(String::as_str));
         if let Some(rig) = rig {
             args.extend(["--rig", rig]);
         }
@@ -375,6 +419,30 @@ impl GasCity {
         let mut method = Method::POST;
         let (route, body) = match action {
             Maintain => (vec!["maintenance", "dolt-gc"], None),
+            RepairMonitor => {
+                if !city.still_runs().await {
+                    return Err("The city is no longer running.".into());
+                }
+                return city
+                    .host
+                    .gc_json(
+                        city.gc.as_deref(),
+                        Some(&city.files.path),
+                        &[
+                            "github",
+                            "pr",
+                            "backfill",
+                            id,
+                            "--timeout",
+                            "30s",
+                            "--create-repair-beads",
+                            "--json",
+                        ],
+                    )
+                    .await
+                    .map(drop)
+                    .map_err(|e| e.message);
+            }
             RestartService => (vec!["service", id, "restart"], None),
             DeleteMail => {
                 method = Method::DELETE;
@@ -482,6 +550,170 @@ impl GasCity {
     }
 }
 
+#[derive(serde::Deserialize, specta::Type)]
+pub struct LoopOptions {
+    pub iterations: u16,
+    pub gate: String,
+    pub condition: String,
+    pub trigger: String,
+    pub timeout_seconds: u32,
+    pub timeout_action: String,
+    pub title: String,
+    pub evaluate_prompt: String,
+}
+impl Default for LoopOptions {
+    fn default() -> Self {
+        Self {
+            iterations: 5,
+            gate: "manual".into(),
+            condition: String::new(),
+            trigger: String::new(),
+            timeout_seconds: 300,
+            timeout_action: "iterate".into(),
+            title: String::new(),
+            evaluate_prompt: String::new(),
+        }
+    }
+}
+impl LoopOptions {
+    fn arguments(&self) -> Result<Vec<String>, String> {
+        if !(1..=100).contains(&self.iterations)
+            || !(1..=86400).contains(&self.timeout_seconds)
+            || !matches!(self.gate.as_str(), "manual" | "condition" | "hybrid")
+            || !matches!(
+                self.timeout_action.as_str(),
+                "iterate" | "retry" | "manual" | "terminate"
+            )
+            || (self.gate == "manual") != self.condition.is_empty()
+            || self.title.len() > 256
+            || self.evaluate_prompt.len() > 16384
+        {
+            return Err("Check the loop limit, gate script, timeout and prompt.".into());
+        }
+        let mut args = vec![
+            "--gate".into(),
+            self.gate.clone(),
+            "--max-iterations".into(),
+            self.iterations.to_string(),
+        ];
+        for (flag, value) in [
+            ("--gate-condition", &self.condition),
+            ("--trigger-condition", &self.trigger),
+        ] {
+            if !value.is_empty() {
+                target(value)?;
+                if value.contains(':') || value.trim() != value {
+                    return Err("Use a relative executable path.".into());
+                }
+                args.extend([flag.into(), value.clone()]);
+            }
+        }
+        if !self.condition.is_empty() {
+            args.extend([
+                "--gate-timeout".into(),
+                format!("{}s", self.timeout_seconds),
+                "--gate-timeout-action".into(),
+                self.timeout_action.clone(),
+            ]);
+        }
+        if !self.trigger.is_empty() {
+            args.extend(["--trigger".into(), "event".into()]);
+        }
+        for (flag, value) in [
+            ("--title", &self.title),
+            ("--evaluate-prompt", &self.evaluate_prompt),
+        ] {
+            if !value.is_empty() {
+                args.push(format!("{flag}={value}"))
+            }
+        }
+        Ok(args)
+    }
+}
+
+#[derive(serde::Deserialize, specta::Type)]
+pub struct ProviderSettings {
+    command: String,
+    args: Option<Vec<String>>,
+    env: std::collections::BTreeMap<String, String>,
+    acp_command: String,
+    acp_args: Option<Vec<String>>,
+}
+impl ProviderSettings {
+    fn body(self, create: bool, name: &str) -> Result<Value, String> {
+        target(name)?;
+        if name.contains('/') || (create && self.command.trim().is_empty()) {
+            return Err("Enter a provider name and command.".into());
+        }
+        let mut body = json!({});
+        for (key, value) in [("command", self.command), ("acp_command", self.acp_command)] {
+            if !value.is_empty() {
+                if value.starts_with('-')
+                    || value.len() > 4096
+                    || value.chars().any(char::is_control)
+                {
+                    return Err("Invalid executable.".into());
+                }
+                body[key] = json!(value);
+            }
+        }
+        for (key, args) in [("args", self.args), ("acp_args", self.acp_args)] {
+            if let Some(values) = args {
+                if values.len() > 256 || values.iter().any(|a| a.len() > 16384 || a.contains('\0'))
+                {
+                    return Err("Invalid provider arguments.".into());
+                }
+                body[key] = json!(values);
+            }
+        }
+        if !self.env.is_empty() {
+            if self.env.len() > 128
+                || self.env.iter().any(|(k, v)| {
+                    k.is_empty()
+                        || k.len() > 256
+                        || !k.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+                        || v.contains('\0')
+                        || v.len() > 16384
+                })
+            {
+                return Err("Invalid environment entry.".into());
+            }
+            body["env"] = json!(self.env);
+        }
+        if body == json!({}) {
+            return Err("Enter at least one setting.".into());
+        }
+        if create {
+            body["name"] = json!(name);
+        }
+        Ok(body)
+    }
+}
+impl GasCity {
+    pub async fn configure_provider(
+        &self,
+        path: &str,
+        name: &str,
+        create: bool,
+        settings: ProviderSettings,
+    ) -> Result<(), String> {
+        let body = settings.body(create, name)?;
+        let city = self.open(path).await?;
+        let (api, city_name) = city.writable()?;
+        let (method, route) = if create {
+            (Method::POST, vec!["providers"])
+        } else {
+            (Method::PATCH, vec!["provider", name])
+        };
+        api.change(method, city_name, &route, &[], Some(&body))
+            .await
+            .map(drop)
+            .map_err(|_| {
+                "Provider change could not be confirmed. Check settings before retrying.".into()
+            })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -500,6 +732,38 @@ mod tests {
         .unwrap();
         assert_eq!(rows[0].cells[1].1, "a, b");
         assert!(cut);
+    }
+    #[test]
+    fn loop_options_require_scoped_scripts_and_valid_limits() {
+        let mut opts = LoopOptions {
+            gate: "hybrid".into(),
+            ..Default::default()
+        };
+        assert!(opts.arguments().is_err());
+        opts.condition = "../other".into();
+        assert!(opts.arguments().is_err());
+        opts.condition = "checks/pass".into();
+        opts.trigger = "checks/ready".into();
+        let args = opts.arguments().unwrap();
+        assert!(args.windows(2).any(|p| p == ["--trigger", "event"]));
+        assert!(args
+            .windows(2)
+            .any(|p| p == ["--gate-condition", "checks/pass"]));
+        opts.iterations = 0;
+        assert!(opts.arguments().is_err());
+    }
+    #[test]
+    fn provider_edits_only_send_changed_fields() {
+        let mut settings:ProviderSettings=serde_json::from_value(json!({"command":"","acp_command":"","args":null,"acp_args":null,"env":{"bad=name":"foo"}})).unwrap();
+        assert!(settings.body(false, "dev").is_err());
+        settings = serde_json::from_value(
+            json!({"command":"","acp_command":"","args":[],"acp_args":null,"env":{"MODE":"test"}}),
+        )
+        .unwrap();
+        assert_eq!(
+            settings.body(false, "dev").unwrap(),
+            json!({"env":{"MODE":"test"},"args":[]})
+        );
     }
     #[test]
     fn names_stay_in_scope() {

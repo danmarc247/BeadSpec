@@ -1,4 +1,4 @@
-//! User-wide pack registry management on this computer. Never refresh or publish.
+//! User-wide pack registry management on this computer. Submission requires a matching preview.
 use super::{GasCity, Host, GC_TIMEOUT};
 use reqwest::Url;
 use serde::Serialize;
@@ -161,6 +161,52 @@ impl GasCity {
             return Err("Unexpected publish preview from gc.".into());
         }
         Ok(preview.into_owned())
+    }
+}
+
+impl GasCity {
+    pub async fn submit_publish(&self, path: &str, reviewed: &str) -> Result<String, String> {
+        let current = self.publish_preview(path).await?;
+        if current != reviewed {
+            return Err("The request changed. Preview the pack again before submitting.".into());
+        }
+        let registry = current
+            .lines()
+            .next()
+            .and_then(|line| line.strip_prefix("Registry: "))
+            .ok_or("Missing registry.")?;
+        let gc = self
+            .install()
+            .await
+            .path
+            .ok_or("Gas City is not installed.")?;
+        let uncertain =
+            "Submission could not be confirmed. Check registry requests before trying again.";
+        let output = Host::Local(self.tools.clone())
+            .gc_output(
+                Some(Path::new(&gc)),
+                None,
+                &[
+                    "pack",
+                    "registry",
+                    "publish",
+                    "--registry-url",
+                    registry,
+                    "--",
+                    path,
+                ],
+                GC_TIMEOUT,
+            )
+            .await
+            .map_err(|_| uncertain)?;
+        let result = String::from_utf8_lossy(&output.stdout);
+        if output.exit_code != Some(0)
+            || !result.starts_with("Submitted publish request ")
+            || result.len() > 65536
+        {
+            return Err(uncertain.into());
+        }
+        Ok(result.into_owned())
     }
 }
 

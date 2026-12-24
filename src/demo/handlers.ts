@@ -379,6 +379,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     getChangePlan: (_path, change) => { needsOpenspec(); return project.specs.plan(change) },
     validateSpecs: (_path, change) => { needsOpenspec(); return project.specs.validate(change) },
     manageOpenSpec: () => { throw new Error("OpenSpec setup requires a local project.") },
+    customizeOpenSpec: () => { throw new Error('OpenSpec customization requires a local project.') },
     inspectOpenSpec: () => JSON.stringify({ message: "Open a local OpenSpec project to inspect its CLI and workspace." }),
     listWorkflowSchemas: path => {
       needsOpenspec()

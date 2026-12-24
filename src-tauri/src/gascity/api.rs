@@ -153,7 +153,7 @@ impl Api {
         })
     }
 
-    fn request(
+    pub(super) fn request(
         &self,
         method: Method,
         path: &[&str],
@@ -188,7 +188,7 @@ impl Api {
     }
 
     /// Sends a request and reads the answer or the reason in its Problem Details.
-    async fn send(&self, what: &str, request: Request) -> Result<Value, ApiError> {
+    pub(super) async fn send(&self, what: &str, request: Request) -> Result<Value, ApiError> {
         let mut response = self.client.execute(request).await.map_err(|error| {
             if error.is_timeout() {
                 format!("{what}: the supervisor took too long to answer")

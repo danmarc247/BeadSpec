@@ -18,7 +18,7 @@ pub mod formulas;
 mod host;
 pub mod model;
 mod needs_you;
-mod operations;
+pub mod operations;
 pub mod packs;
 mod read;
 pub mod registry;
