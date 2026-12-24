@@ -7,7 +7,8 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, LazyLock};
 use tauri::State;
 
-#[cfg(test)]
+// The stand-in for bd is a shell script.
+#[cfg(all(test, unix))]
 #[path = "formulas_tests.rs"]
 mod tests;
 

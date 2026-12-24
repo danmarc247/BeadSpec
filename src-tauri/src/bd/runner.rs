@@ -337,15 +337,14 @@ mod tests {
         assert!(!output.truncated);
     }
 
-    #[cfg(not(target_os = "windows"))]
     fn long_running_cmd() -> (&'static str, Vec<&'static str>) {
-        ("sh", vec!["-c", "sleep 100"])
+        if cfg!(windows) {
+            ("ping", vec!["-n", "100", "127.0.0.1"])
+        } else {
+            ("sh", vec!["-c", "sleep 100"])
+        }
     }
 
-    // Windows process-group killing is unreliable: child.kill() on cmd.exe does
-    // not guarantee the subprocess tree (e.g. ping.exe) exits, so child.wait()
-    // can block indefinitely. Skip this test on Windows.
-    #[cfg(not(target_os = "windows"))]
     #[test]
     fn a_timeout_names_the_program_and_how_long_it_had() {
         for (cmd, stderr, expected) in [
