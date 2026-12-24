@@ -875,6 +875,26 @@ mod pull_requests {
     }
 
     #[tokio::test]
+    async fn an_enterprise_server_keeps_its_name_when_ssh_uses_another_address() {
+        let text = answer(json!({}), json!({}));
+        let (repo, workspace) = repo_with_gh(&text, "", 0);
+        let ssh = repo.script("ssh", "printf 'user git\\nhostname 10.1.2.3\\n'");
+        let workspace = workspace.with_ssh(&ssh);
+        let origin = "git@github.corp.example:acme/harbor.git";
+        repo.git(&["remote", "set-url", "origin", origin]);
+        let own = pulls::own_repository(&workspace).await.unwrap();
+        assert!(own.is("github.corp.example", "acme", "harbor"), "{own:?}");
+        linked_pull_requests(&workspace, &issue("x.1"), &[])
+            .await
+            .unwrap();
+        assert!(
+            args(&repo).contains("github.corp.example"),
+            "{}",
+            args(&repo)
+        );
+    }
+
+    #[tokio::test]
     async fn a_diff_comes_from_the_own_repository() {
         let text = "diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -1 +1 @@\n-x\n+y\n";
         let (repo, workspace) = repo_with_gh(text, "", 0);

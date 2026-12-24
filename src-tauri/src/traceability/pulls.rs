@@ -92,7 +92,9 @@ fn usual_host(host: &str) -> String {
     }
 }
 
-/// The repository of one remote, with an SSH alias such as `github-work` replaced by its host.
+/// The repository of one remote, with an SSH alias of github.com such as `github-work` replaced.
+/// Any other name stays: it can be a GitHub Enterprise server that SSH reaches at another
+/// address, and gh has only the name.
 async fn repository_of(workspace: &Workspace, remote: &str) -> Result<Repository, TraceError> {
     let output = workspace
         .git(&["remote", "get-url", remote], 64 * 1024)
@@ -102,8 +104,8 @@ async fn repository_of(workspace: &Workspace, remote: &str) -> Result<Repository
         .map_err(|place| not_github(&place))?;
     if repository.over_ssh && repository.host != "github.com" {
         let host = workspace.ssh_host(&repository.host).await;
-        if let Some(host) = host.filter(|host| is_repository_part(host)) {
-            repository.host = usual_host(&host);
+        if host.is_some_and(|host| usual_host(&host) == "github.com") {
+            repository.host = "github.com".to_owned();
         }
     }
     Ok(repository)
