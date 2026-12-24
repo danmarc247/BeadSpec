@@ -151,6 +151,16 @@ A part has no outer margin.
 
 Use `Section` for groups inside a `Panel`, or rows with a divider.
 
+## Check
+
+`src/components/ui/__tests__/spacing.test.ts` finds spacing outside the scale and plain `rounded`. `spacingExceptions.json` next to it lists the views that use the tokens (`moved`) and the number of exceptions in each file. In a moved view the number cannot rise. In the others it is only recorded.
+
+After you move a view, add its file or folder to `moved` and write the numbers again:
+
+```bash
+UPDATE_SPACING=1 bunx vitest run src/components/ui/__tests__/spacing.test.ts
+```
+
 ## Colour
 
 Status colours show status. Amber means that a person has to act or that something is stuck. Every pair of text and background is checked for a contrast of 4.5:1 in all four themes by `src/lib/__tests__/tokenContrast.test.ts`.
