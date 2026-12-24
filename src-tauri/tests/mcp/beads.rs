@@ -102,6 +102,108 @@ fn a_worktree_uses_the_beads_of_its_main_checkout() {
     client.call("issue_update", json!({"id": "a-90j", "priority": 2}));
 }
 
+/// Runs the command of `ssh` on this machine.
+#[cfg(unix)]
+fn install_ssh(home: &Home) {
+    let script = "#!/bin/sh\nfor last; do :; done\nexec sh -c \"$last\"\n";
+    write_program(&home.tools.join("ssh"), script);
+    // Over SSH, `bd` gets no `-C folder`.
+    let bd = std::fs::read_to_string(home.tools.join("bd")).unwrap();
+    let bd = bd.replace("\nshift 2\n", "\n");
+    write_program(&home.tools.join("bd"), bd);
+}
+
+#[cfg(unix)]
+fn remote_client(home: &Home, project: &Path) -> Client {
+    let address = format!("ssh://host{}", project.display());
+    home.store(
+        "app.json",
+        json!({"saved-projects": [{"project_path": address, "name": "remote"}]}),
+    );
+    let mut client = home.start(&home.path(), &[]);
+    client.call("project_select", json!({"project": "remote"}));
+    client
+}
+
+#[cfg(unix)]
+#[test]
+fn beads_of_an_unrelated_folder_on_another_machine_are_not_used() {
+    let home = Home::new();
+    let project = project(&home);
+    // The start of the name is the same, but it is another folder.
+    let other = home.path().join("code/alpha-private/.beads");
+    std::fs::create_dir_all(&other).unwrap();
+    install(&home, &other, "");
+    install_ssh(&home);
+    let mut client = remote_client(&home, &project);
+    for (tool, arguments) in [
+        ("issue_show", json!({"id": "a-90j"})),
+        ("issue_create", json!({"title": "x"})),
+    ] {
+        let error = client.fail(tool, arguments);
+        assert_eq!(error["code"], "other_project", "{error}");
+    }
+    let log = log(&home);
+    assert!(!log.contains("create ") && !log.contains("show "), "{log}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_remote_project_uses_its_own_beads_and_those_of_its_main_checkout() {
+    let home = Home::new();
+    let main = project(&home);
+    git(&main, &["init", "-q"]);
+    git(&main, &["commit", "-q", "--allow-empty", "-m", "first"]);
+    let worktree = home.path().join("elsewhere");
+    git(
+        &main,
+        &["worktree", "add", "-q", worktree.to_str().unwrap()],
+    );
+    let inner = main.join("packages/web");
+    std::fs::create_dir_all(&inner).unwrap();
+    install(&home, &main.join(".beads"), "");
+    install_ssh(&home);
+    for folder in [main, worktree, inner] {
+        let mut client = remote_client(&home, &folder);
+        client.call("issue_show", json!({"id": "a-90j"}));
+    }
+}
+
+/// Two people can answer at the same moment. Only one answer may count.
+#[test]
+fn an_answer_is_only_written_to_the_question_that_was_read() {
+    let home = Home::new();
+    let project = project(&home);
+    let waits = r#"case "$*" in *"human list"*) cat issue.json; exit;; esac"#;
+    install(&home, &project.join(".beads"), waits);
+    let mut client = home.start(&project, &[]);
+    let arguments = json!({"id": "a-90j", "answer": "--help"});
+    client.call("decision_answer", arguments.clone());
+    let calls = log(&home);
+    let close =
+        calls.find("close a-90j --reason=Responded --force --if-revision=-7091117374207824991");
+    let comment = calls.find("comment a-90j -- Response: --help");
+    assert!(close.is_some() && close < comment, "{calls}");
+
+    let changed = r#"case "$*" in *"human list"*) cat issue.json; exit;; *" close "*) echo 'precondition failed' >&2; exit 13;; esac"#;
+    std::fs::remove_file(home.path().join("bd.log")).unwrap();
+    install(&home, &project.join(".beads"), changed);
+    let error = client.fail("decision_answer", arguments);
+    assert_eq!(error["code"], "conflict", "{error}");
+    assert!(!log(&home).contains(" comment "));
+}
+
+#[test]
+fn an_answer_that_was_not_saved_is_reported() {
+    let home = Home::new();
+    let project = project(&home);
+    let broken = r#"case "$*" in *"human list"*) cat issue.json; exit;; *" comment "*) echo 'disk full' >&2; exit 1;; esac"#;
+    install(&home, &project.join(".beads"), broken);
+    let mut client = home.start(&project, &[]);
+    let error = client.fail("decision_answer", json!({"id": "a-90j", "answer": "blue"}));
+    assert_eq!(error["code"], "partly_done", "{error}");
+}
+
 /// An agent of Gas City or a Git hook has these set for its own project.
 #[test]
 fn the_environment_does_not_choose_another_database() {

@@ -106,6 +106,54 @@ fn links_out_of_the_project_are_not_followed() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn changes_of_another_project_are_not_named() {
+    use std::os::unix::fs::symlink;
+    let home = Home::new();
+    let project = project(&home);
+    let changes = project.join("openspec/changes");
+    let private = home.path().join("private");
+    write(
+        &private,
+        "openspec/changes/buy-rival/proposal.md",
+        "# Buy\n",
+    );
+    write(
+        &private,
+        "openspec/changes/buy-rival/tasks.md",
+        "- [ ] 1.1 Offer\n",
+    );
+    symlink(
+        private.join("openspec/changes/buy-rival"),
+        changes.join("buy-rival"),
+    )
+    .unwrap();
+    symlink(
+        private.join("openspec/changes/buy-rival/tasks.md"),
+        changes.join("fix-logo/tasks.md"),
+    )
+    .unwrap();
+    // A link inside the project stays usable.
+    symlink(changes.join("add-login"), changes.join("login-again")).unwrap();
+    let mut client = home.start(&project, &[]);
+    let list = client.call("change_list", json!({}));
+    let rows = &list["untrusted_data"]["changes"];
+    assert_eq!(
+        column(rows, "name"),
+        ["add-login", "fix-logo", "login-again"]
+    );
+    assert!(rows[1].get("tasks").is_none(), "{}", rows[1]);
+    let error = client.fail("change_read", json!({"change": "buy-rival"}));
+    assert_eq!(error["code"], "not_found");
+
+    let beta = home.project("beta");
+    symlink(private.join("openspec"), beta.join("openspec")).unwrap();
+    let mut client = home.start(&beta, &[]);
+    let list = client.call("change_list", json!({}));
+    assert_eq!(list["total"], 0, "{list}");
+}
+
 #[test]
 fn a_long_document_comes_in_parts() {
     let home = Home::new();

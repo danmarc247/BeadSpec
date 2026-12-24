@@ -8,13 +8,25 @@ use crate::commands::openspec::{
     list_changes, load_change_summaries, validate_open_spec_with_path, BeadsChangeState,
     ChangeInfo, ChangeSummary, TaskProgressState,
 };
+use crate::commands::project::owns_path;
 use crate::commands::spec_review::files::{read_change_source, SpecFile};
 use rmcp::schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::path::Path;
 
 fn failed(error: String) -> Problem {
     Problem::new("failed", "The OpenSpec files could not be read.").detail(error)
+}
+
+/// Whether a part of a change belongs to the project. A link can lead to another one, whose
+/// change names and task counts are nobody's business here. The list of a project on another
+/// machine leaves links out on its own.
+fn is_own(project: &Project, change: &ChangeInfo, file: &str) -> bool {
+    let archive = if change.is_archived { "archive/" } else { "" };
+    let path = format!("openspec/changes/{archive}{}/{file}", change.name);
+    let root = Path::new(&project.path);
+    project.is_remote() || owns_path(root, &root.join(path))
 }
 
 /// The change with this name. Only names from the list are used, so a name is never a path.
@@ -22,7 +34,7 @@ pub(super) async fn find(project: &Project, wanted: &str) -> Result<ChangeInfo, 
     let changes = list_changes(project.path.clone()).await.map_err(failed)?;
     changes
         .into_iter()
-        .find(|change| change.name == wanted)
+        .find(|change| change.name == wanted && is_own(project, change, ""))
         .ok_or_else(|| {
             Problem::new("not_found", "There is no such change in this project.")
                 .hint("Use the name from change_list.")
@@ -97,6 +109,14 @@ pub async fn list(server: &Server, project: &Project, args: ListArgs) -> Result<
         .into_iter()
         .filter(|change| change.info.is_archived == args.archived)
         .filter(|change| change.info.name.to_lowercase().contains(&search))
+        .filter(|change| is_own(project, &change.info, ""))
+        .map(|mut change| {
+            let counted = !matches!(change.tasks, TaskProgressState::Missing);
+            if counted && !is_own(project, &change.info, "tasks.md") {
+                change.tasks = TaskProgressState::Missing;
+            }
+            change
+        })
         .map(|change| (change.info.name.clone(), change))
         .collect();
     let query = json!(["changes", project.id, args.archived, search]).to_string();

@@ -89,14 +89,58 @@ fn checkout_folders(folder: &Path) -> Option<Vec<std::path::PathBuf>> {
     None
 }
 
-/// Whether Beads data belongs to a local project. A `.beads/redirect`, a link, or an empty
-/// `.beads/` below another project can lead `bd` to the issues of an unrelated one.
-pub(crate) fn owns_beads(project: &Path, beads_dir: &Path) -> bool {
+/// Whether a file or folder belongs to a local project. A `.beads/redirect`, a link, or an
+/// empty `.beads/` below another project can lead to the data of an unrelated one.
+pub(crate) fn owns_path(project: &Path, path: &Path) -> bool {
+    let Ok(path) = dunce::canonicalize(path) else {
+        return false;
+    };
     checkout_folders(project)
         .unwrap_or_else(|| vec![project.to_path_buf()])
         .iter()
         .filter_map(|folder| dunce::canonicalize(folder).ok())
-        .any(|folder| beads_dir.starts_with(folder))
+        .any(|folder| path.starts_with(folder))
+}
+
+/// The remote twin of [`owns_path`]. It gets the folder to check as its argument.
+const REMOTE_OWNER_PROBE: &str = r#"
+target=$(cd "$1" && pwd -P) || exit 1
+here=$(pwd -P); root=$here; main=; dir=$here
+while :; do
+    if [ -d "$dir/.git" ]; then root=$dir; break; fi
+    if [ -f "$dir/.git" ]; then
+        root=$dir
+        gitdir=$(sed -n 's/^gitdir: *//p' "$dir/.git" 2>/dev/null)
+        case "$gitdir" in /*) ;; *) gitdir="$dir/$gitdir" ;; esac
+        common=$(cat "$gitdir/commondir" 2>/dev/null)
+        if [ -n "$common" ]; then
+            case "$common" in /*) ;; *) common="$gitdir/$common" ;; esac
+            main=$(cd "$common/.." 2>/dev/null && pwd -P)
+        fi
+        break
+    fi
+    [ "$dir" = / ] && break
+    dir=${dir%/*}; dir=${dir:-/}
+done
+for folder in "$root" "$main"; do
+    [ -n "$folder" ] || continue
+    case "$target/" in "${folder%/}"/*) printf 'own\n'; exit 0 ;; esac
+done
+printf 'other\n'
+"#;
+
+/// Whether Beads data belongs to a project, also when both are on another machine.
+pub(crate) async fn owns_beads(project_path: &str, beads_dir: &Path) -> Result<bool, String> {
+    let folder = beads_dir.to_string_lossy();
+    let probe = ["sh", "-c", REMOTE_OWNER_PROBE, "sh", &folder];
+    let answer = if let Some(remote) = crate::ssh::SshWorkspace::parse(project_path)? {
+        remote.text(&probe).await?
+    } else if let Some(wsl) = crate::wsl::WslWorkspace::parse(project_path)? {
+        wsl.text(&probe).await?
+    } else {
+        return Ok(owns_path(Path::new(project_path), beads_dir));
+    };
+    Ok(answer.trim() == "own")
 }
 
 /// The main checkout that a linked worktree belongs to.

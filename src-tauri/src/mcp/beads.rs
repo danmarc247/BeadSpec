@@ -5,13 +5,11 @@ use super::reply::{clip, compact, Problem, Reply};
 use super::Server;
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::commands::external::{human_respond_args, is_valid_issue_id};
-use crate::commands::project::owns_beads;
 use crate::commands::read::{ready_issues, task_from_issue, Task};
 use crate::db::pool::BeadsDataSource;
 use rmcp::schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::path::Path;
 
 /// Characters of one text when several are shown together.
 const PREVIEW: usize = 2_000;
@@ -27,7 +25,13 @@ pub(super) async fn source(server: &Server, project: &Project) -> Result<BeadsDa
         .get_or_connect(&project.path, &bd, &server.actor)
         .await
         .map_err(Problem::from_tool)?;
-    if !project.is_remote() && !owns_beads(Path::new(&project.path), source.beads_dir()) {
+    let owned = server
+        .owns_beads(project, source.beads_dir())
+        .await
+        .map_err(|error| {
+            Problem::new("unreachable", "The project cannot be reached.").detail(error)
+        })?;
+    if !owned {
         return Err(Problem::new(
             "other_project",
             "The Beads data of this folder belongs to another project. Nothing was read or written.",
@@ -879,6 +883,38 @@ pub struct AnswerArgs {
     expected_revision: Option<String>,
 }
 
+/// Leaves the same as `bd human respond`, which cannot compare revisions. Closing comes first:
+/// of two answers at the same moment only one closes the issue, and only that one is saved.
+async fn respond(
+    source: &BeadsDataSource,
+    id: &str,
+    answer: &str,
+    revision: &str,
+) -> Result<(), Problem> {
+    // `bd human respond` closes pinned and blocked issues too.
+    let close = [
+        "close".into(),
+        id.to_owned(),
+        "--reason=Responded".into(),
+        "--force".into(),
+        format!("--if-revision={revision}"),
+    ];
+    run(source, &close).await?;
+    let comment = ["comment", id, "--", &format!("Response: {answer}")].map(str::to_owned);
+    match source
+        .run_cli(&comment.each_ref().map(String::as_str))
+        .await
+    {
+        Ok(_) => Ok(()),
+        Err(error) => Err(Problem::new(
+            "partly_done",
+            "The issue was closed, but the answer may not have been saved.",
+        )
+        .hint("Look for the answer with issue_show. If it is missing, add it with issue_comment.")
+        .detail(error)),
+    }
+}
+
 pub async fn answer(
     server: &Server,
     project: &Project,
@@ -887,7 +923,7 @@ pub async fn answer(
     check_text("answer", &args.answer)?;
     let source = source(server, project).await?;
     let issue = read(&source, &args.id).await?;
-    check_revision(&issue, args.expected_revision.as_deref())?;
+    let revision = check_revision(&issue, args.expected_revision.as_deref())?;
     if !waiting(&source)
         .await?
         .iter()
@@ -898,6 +934,11 @@ pub async fn answer(
                 .hint("decision_list shows the issues that do."),
         );
     }
-    run(&source, &human_respond_args(&args.id, &args.answer)).await?;
+    match revision {
+        Some(revision) => respond(&source, &args.id, &args.answer, &revision).await?,
+        None => {
+            run(&source, &human_respond_args(&args.id, &args.answer)).await?;
+        }
+    }
     written(&source, &args.id).await
 }

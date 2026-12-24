@@ -24,7 +24,8 @@ use rmcp::model::{
 };
 use rmcp::service::{RequestContext, SubscriptionContext};
 use rmcp::{ErrorData, RoleServer, ServerHandler, ServiceExt};
-use std::path::PathBuf;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -116,6 +117,8 @@ struct Server {
     /// Counts the changes of the offered tools.
     offer: watch::Sender<u64>,
     registry: ProjectRegistry,
+    /// Projects and their Beads folders that were found to belong together.
+    owned: Mutex<HashSet<(String, PathBuf)>>,
     gas: GasCity,
 }
 
@@ -148,6 +151,7 @@ impl Server {
             settings: Mutex::default(),
             offer: watch::channel(0).0,
             registry: ProjectRegistry::new(),
+            owned: Mutex::default(),
             gas: GasCity::default(),
         })
     }
@@ -186,6 +190,21 @@ impl Server {
             .lock()
             .unwrap_or_else(|error| error.into_inner()) = Some(project);
         self.offer.send_modify(|count| *count += 1);
+    }
+
+    /// Whether the Beads data belongs to the project. Another machine is asked only once: the
+    /// folder of an open connection does not change.
+    async fn owns_beads(&self, project: &Project, beads_dir: &Path) -> Result<bool, String> {
+        let key = (project.path.clone(), beads_dir.to_owned());
+        let owned = || self.owned.lock().unwrap_or_else(|error| error.into_inner());
+        if project.is_remote() && owned().contains(&key) {
+            return Ok(true);
+        }
+        let owns = crate::commands::project::owns_beads(&project.path, beads_dir).await?;
+        if owns && project.is_remote() {
+            owned().insert(key);
+        }
+        Ok(owns)
     }
 
     async fn known(&self) -> Known {

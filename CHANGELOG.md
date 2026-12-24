@@ -71,6 +71,9 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - A dragged tab shows its title instead of its ID
 - Closing a project no longer ends the database process that another BeadSpec window, its MCP server or your own `bd serve` still uses
 - Unsaved edits and comments in an OpenSpec review, the text of a new change and the title in Quick Capture survive a restart. A title that could not be saved stays in its field
+- **MCP server:** a project on another machine or in WSL can no longer lead an agent to the issues of an unrelated folder there. Before, only projects on this computer were checked
+- **MCP server:** of two answers to a question at the same moment, only the first is saved
+- **MCP server:** linked change folders of another project are left out of the list of changes
 
 ### Security
 - Tauri 2.13.1 and current Rust libraries fix known vulnerabilities, among them one that let a window of the app read data meant for another window (GHSA-w28w-mhc8-qvjv). The unused updater, which pointed to the original project, is removed
