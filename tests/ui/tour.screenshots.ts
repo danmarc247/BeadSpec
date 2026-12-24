@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import {
   ISSUE, addProject, expect, issueRow, mainNav, openAddProject, openTab, openView, setup, walkSetup, workspaceTabs,
-  type DemoQuery, type SetupRole,
+  typeText, type DemoQuery, type SetupRole,
 } from './demo'
 
 // A tour of the app: every view with an entry opened, and every dialog. tour.pictures.ts takes
@@ -31,7 +31,7 @@ const dialog = (page: Page) => page.getByRole('dialog')
 const openCodeScan = async (page: Page) => {
   await loaded(page)
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('code scan')
+  await typeText(page, 'code scan')
   await page.keyboard.press('Enter')
   await expect(page.locator('[data-tour="code-scan"]')).toBeVisible()
 }
@@ -51,7 +51,7 @@ const openIssueMenu = async (page: Page) => {
 const previewPriority = async (page: Page) => {
   await selectTwo(page)
   await page.keyboard.press('p')
-  await page.keyboard.type('p1')
+  await typeText(page, 'p1')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog', { name: /^Set priority to/ })).toContainText('2 issues will change')
 }
@@ -73,7 +73,7 @@ const openTrackerGuide = async (page: Page, tracker: string) => {
 const openCodingAgents = async (page: Page) => {
   await loaded(page)
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('coding agents')
+  await typeText(page, 'coding agents')
   await page.keyboard.press('Enter')
   await expect(dialog(page).getByRole('heading', { name: 'Coding agents' })).toBeVisible()
 }
@@ -911,7 +911,7 @@ const TABS: Stop[] = [
       await openTabMenu(page, 'Activity')
       await page.getByRole('menuitem', { name: 'Hide this tab' }).click()
       await page.keyboard.press('ControlOrMeta+k')
-      await page.keyboard.type('what happened')
+      await typeText(page, 'what happened')
       await page.keyboard.press('Enter')
       await expect(page.getByRole('note')).toContainText('You hid this tab.')
     },
@@ -1417,7 +1417,7 @@ const DIALOGS: Stop[] = [
       await openIssueMenu(page)
       await page.getByRole('menuitem', { name: 'Connect to another issue' }).click()
       await page.getByRole('menuitem', { name: 'Duplicate of…' }).click()
-      await page.keyboard.type('re')
+      await typeText(page, 're')
       await expect(dialog(page).getByRole('option').nth(1)).toBeVisible()
     },
   },
@@ -1426,7 +1426,7 @@ const DIALOGS: Stop[] = [
     prepare: async page => {
       await openIssueMenu(page)
       await page.getByRole('menuitem', { name: 'Add a note…' }).click()
-      await page.keyboard.type('The harbour office confirmed the rule on the phone.')
+      await typeText(page, 'The harbour office confirmed the rule on the phone.')
     },
   },
   {
@@ -1434,7 +1434,7 @@ const DIALOGS: Stop[] = [
     prepare: async page => {
       await openIssueMenu(page)
       await page.getByRole('menuitem', { name: 'Add a note…' }).click()
-      await page.keyboard.type('The harbour office confirmed the rule on the phone.')
+      await typeText(page, 'The harbour office confirmed the rule on the phone.')
       await page.getByRole('button', { name: 'Add note' }).click()
       await expect(page.getByRole('region', { name: 'Notes' })).toBeVisible()
     },
@@ -1793,7 +1793,7 @@ const DIALOGS: Stop[] = [
     prepare: async page => {
       await loaded(page)
       await page.keyboard.press('ControlOrMeta+k')
-      await page.keyboard.type('sample project')
+      await typeText(page, 'sample project')
       await page.keyboard.press('Enter')
       const sample = page.frameLocator('iframe')
       await sample.locator(`[data-issue-row="${ISSUE.id}"]`).click({ timeout: 45_000 })

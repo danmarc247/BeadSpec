@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { auditRegionContrast } from './contrast'
-import { addProject, expect, mainNav, openAddProject, setup, still, test, walkSetup } from './demo'
+import { addProject, expect, mainNav, openAddProject, setup, still, test, walkSetup, typeText } from './demo'
 
 const FIRST = { scenario: 'first-run', gitnexus: 'off' }
 const heading = (page: Page) => setup(page).getByRole('heading', { level: 1 })
@@ -89,7 +89,7 @@ test('comes back at the same page after a reload, and is found again when it was
   await expect(page.getByText('No project is open')).toBeVisible()
   await expect(setup(page)).toHaveCount(0)
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('set up beadspec')
+  await typeText(page, 'set up beadspec')
   await page.keyboard.press('Enter')
   await expect(heading(page)).toHaveText('What do you want to see?')
 })

@@ -53,6 +53,12 @@ export const THEMES = ['dark', 'light'] as const
 /** An issue that has a description, dependencies, comments and commits. */
 export const ISSUE = { id: 'harbor-9k2.2', title: 'Reject overlapping reservations at write time' }
 
+/** Types into the field that has just opened. Keys pressed before it has the focus would be lost. */
+export async function typeText(page: Page, text: string) {
+  await expect(page.locator('input:focus, textarea:focus, [contenteditable=true]:focus')).toHaveCount(1)
+  await page.keyboard.type(text)
+}
+
 export const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main views' })
 export async function openView(page: Page, name: string) {
   const match = name.startsWith('Needs you') ? { name: /^Needs you/ } : { name, exact: true }

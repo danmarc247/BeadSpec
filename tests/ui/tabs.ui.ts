@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { ISSUE, expect, issueRow, mainNav, openTab, openView, test, workspaceTabs } from './demo'
+import { ISSUE, expect, issueRow, mainNav, openTab, openView, test, workspaceTabs, typeText } from './demo'
 
 const navTab = (page: Page, name: string) => mainNav(page).getByRole('button', { name, exact: true })
 const hideWith = (page: Page) => page.getByRole('menuitem', { name: 'Hide this tab' })
@@ -48,7 +48,7 @@ test.describe('Switching tabs off and on', () => {
     await expect(navTab(page, 'Activity')).toHaveCount(0)
 
     await page.keyboard.press('ControlOrMeta+k')
-    await page.keyboard.type('what happened')
+    await typeText(page, 'what happened')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('note')).toContainText('You hid this tab.')
     await page.getByRole('button', { name: 'Show it again' }).focus()

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { auditRegionContrast } from './contrast'
-import { ISSUE, THEMES, expect, issueRow, test, workspaceTabs } from './demo'
+import { ISSUE, THEMES, expect, issueRow, test, workspaceTabs, typeText } from './demo'
 
 const FOURTH = 'Tide table import drops the last row'
 
@@ -34,7 +34,7 @@ test('several issues are changed after a preview, and taken back with Ctrl+Z', a
   await issueRow(page, ISSUE.title).click({ modifiers: ['ControlOrMeta'] })
   await issueRow(page, FOURTH).click({ modifiers: ['ControlOrMeta'] })
   await page.keyboard.press('p')
-  await page.keyboard.type('p1')
+  await typeText(page, 'p1')
   await page.keyboard.press('Enter')
   const preview = page.getByRole('dialog', { name: /^Set priority to/ })
   await expect(preview).toContainText('2 issues will change')
@@ -69,7 +69,7 @@ test('the menu of a row opens at the pointer or with a key, and gives the focus 
 test('writing a comment from the palette lands in the comment field', async ({ page }) => {
   await issueRow(page, ISSUE.title).click()
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('write a comment')
+  await typeText(page, 'write a comment')
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Add a comment')).toBeFocused()
   await expect(page.getByText('A comment cannot be changed or deleted after sending.')).toBeVisible()
@@ -132,7 +132,7 @@ test('Ctrl+Z goes back through a deletion and an older change of the same issue'
   await issueRow(page, ISSUE.title).click()
   await page.keyboard.press('p')
   // Not the lowest one, which would move the row out of the part of the list that is drawn.
-  await page.keyboard.type('p1')
+  await typeText(page, 'p1')
   await page.keyboard.press('Enter')
   await expect(priority).toHaveAttribute('aria-label', 'Priority 1, high')
   await (await openMenu(page, ISSUE.id)).getByRole('menuitem', { name: 'Delete' }).click()
@@ -175,7 +175,7 @@ test('an issue is closed as a duplicate with the keyboard, and a note is added',
 
   await issueRow(page, FOURTH).click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Add a note…' }).click()
-  await page.keyboard.type('Ask the harbour office')
+  await typeText(page, 'Ask the harbour office')
   await page.getByRole('button', { name: 'Add note' }).click()
   await issueRow(page, FOURTH).click()
   await expect(page.getByRole('region', { name: 'Notes' })).toContainText('Ask the harbour office')
@@ -187,7 +187,7 @@ for (const theme of ['oled', 'dark', 'light', 'cream']) {
     await (await openMenu(page, ISSUE.id)).getByRole('menuitem', { name: 'Connect to another issue' }).click()
     expect((await auditRegionContrast(page, '[role=menu]')).failures).toEqual([])
     await page.getByRole('menuitem', { name: 'Related to…' }).click()
-    await page.keyboard.type('tide')
+    await typeText(page, 'tide')
     await expect(page.getByRole('option').first()).toBeVisible()
     expect((await auditRegionContrast(page, '[role=dialog]')).failures).toEqual([])
     await page.keyboard.press('Escape')
@@ -214,7 +214,7 @@ test.describe('in a narrow window', () => {
     await menu.getByRole('menuitem', { name: 'Connect to another issue' }).click()
     await page.getByRole('menuitem', { name: 'Duplicate of…' }).click()
     const form = page.getByRole('dialog', { name: `${ISSUE.id}: Duplicate of` })
-    await page.keyboard.type('re')
+    await typeText(page, 're')
     await expect(form.getByRole('option').first()).toBeVisible()
     await expect(form.getByRole('button', { name: 'Close as duplicate' })).toBeInViewport({ ratio: 1 })
     await form.getByRole('button', { name: 'Cancel' }).click()

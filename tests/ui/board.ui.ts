@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { accessibilityProblems } from './accessibility'
 import { auditRegionContrast } from './contrast'
-import { ISSUE, expect, openView, test, type DemoQuery } from './demo'
+import { ISSUE, expect, openView, test, typeText, type DemoQuery } from './demo'
 
 const TIDE = { id: 'harbor-4fd', title: 'Tide table import drops the last row' }
 /** In progress with maya, so closing it is refused at first. */
@@ -209,7 +209,7 @@ test('managers do not see the tab at first, and the command palette still opens 
   await expect(navigation.getByRole('button', { name: 'Progress', exact: true })).toBeVisible()
   await expect(navigation.getByRole('button', { name: 'Board', exact: true })).toHaveCount(0)
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('kanban')
+  await typeText(page, 'kanban')
   await page.keyboard.press('Enter')
   await expect(column(page, 'Open')).toBeVisible()
 })

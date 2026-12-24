@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { accessibilityProblems } from './accessibility'
-import { expect, openTab, openView, test } from './demo'
+import { expect, openTab, openView, test, typeText } from './demo'
 
 const dialog = (page: Page) => page.getByRole('dialog')
 const preview = (page: Page) => dialog(page).getByRole('region', { name: 'Preview' })
@@ -17,7 +17,7 @@ test('a formula with values is filled in, previewed and started with the keyboar
   await expect(dialog(page).getByLabel('berth (required)')).toBeFocused()
   await expect(preview(page)).toContainText('still needs these values: berth')
 
-  await page.keyboard.type('a7')
+  await typeText(page, 'a7')
   await expect(dialog(page).getByRole('alert')).toContainText('This does not have the format')
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.type('A7')

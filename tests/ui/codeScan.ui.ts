@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { auditRegionContrast } from './contrast'
-import { expect, ISSUE, issueRow, test } from './demo'
+import { expect, ISSUE, issueRow, test, typeText } from './demo'
 
 const REGION = '[data-tour="code-scan"]'
 const scan = (page: Page) => page.locator(REGION)
@@ -11,7 +11,7 @@ const count = (page: Page) => scan(page).locator('[data-tour="view-filters"] spa
 const open = async (page: Page) => {
   await expect(issueRow(page, ISSUE.title)).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('code scan')
+  await typeText(page, 'code scan')
   await page.keyboard.press('Enter')
   await expect(scan(page)).toBeVisible()
 }

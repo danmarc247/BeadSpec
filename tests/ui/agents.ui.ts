@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { ISSUE, expect, issueRow, test } from './demo'
+import { ISSUE, expect, issueRow, test, typeText } from './demo'
 
 const openAgents = async (page: Page) => {
   await expect(issueRow(page, ISSUE.title)).toBeVisible()
@@ -32,7 +32,7 @@ test('the command palette leads to the coding agents, which fit a narrow window'
   await openDemo({ agents: 'no-server' })
   await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('coding agents')
+  await typeText(page, 'coding agents')
   await page.keyboard.press('Enter')
   const dialog = page.getByRole('dialog').getByRole('region', { name: 'Coding agents' })
   await expect(dialog.getByTestId('agents-server-problem')).toBeVisible()

@@ -2,7 +2,7 @@ import type { FrameLocator, Page } from '@playwright/test'
 import { introductionsFor, stepsFor } from '../../src/lib/learn'
 import { wordingFor, type HelpAudience } from '../../src/lib/help/types'
 import { auditRegionContrast } from './contrast'
-import { expect, openView, test } from './demo'
+import { expect, openView, test, typeText } from './demo'
 
 const learn = (page: Page) => page.getByRole('dialog', { name: 'Learn' })
 const sample = (page: Page) => page.frameLocator('iframe[title="BeadSpec+ with the sample project Harbor"]')
@@ -251,7 +251,7 @@ for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
     await page.getByRole('complementary', { name: 'Help' }).getByRole('button', { name: 'All topics' }).click().catch(() => {})
     await page.keyboard.press('Escape')
     await page.keyboard.press('ControlOrMeta+k')
-    await page.keyboard.type('Learn')
+    await typeText(page, 'Learn')
     await page.keyboard.press('Enter')
     await learn(page).locator('summary').first().click()
     const fits = () => learn(page).evaluate(element => [...element.querySelectorAll('*')].every(child => child.scrollWidth <= child.clientWidth + 1 || getComputedStyle(child).overflowX !== 'visible' || getComputedStyle(child).display === 'inline'))

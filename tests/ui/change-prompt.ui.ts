@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { auditRegionContrast } from './contrast'
-import { expect, openView, test } from './demo'
+import { expect, openView, test, typeText } from './demo'
 
 const dialog = (page: Page, change: string) => page.getByRole('dialog', { name: `Prompt for ${change}` })
 const prompt = (page: Page) => page.getByTestId('change-prompt')
@@ -38,13 +38,13 @@ test('the command palette offers it only while a change is open', async ({ page,
   await expect(page.locator('[data-issue-row]').first()).toBeVisible()
   const option = page.getByRole('option', { name: /Copy a prompt for this change/ })
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('prompt')
+  await typeText(page, 'prompt')
   await expect(page.getByRole('combobox')).toHaveValue('prompt')
   await expect(option).toHaveCount(0)
   await page.keyboard.press('Escape')
   await openChange(page, 'add-berth-reservations')
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('prompt')
+  await typeText(page, 'prompt')
   await expect(option).toBeVisible()
   await page.keyboard.press('Enter')
   await expect(prompt(page)).toBeVisible()

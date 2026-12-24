@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { ISSUE, expect, issueRow, openTab, openView, test, workspaceTabs } from './demo'
+import { ISSUE, expect, issueRow, openTab, openView, test, workspaceTabs, typeText } from './demo'
 import { accessibilityProblems } from './accessibility'
 import { auditRegionContrast } from './contrast'
 
@@ -353,7 +353,7 @@ test.describe('in a narrow window', () => {
     const shown = await page.locator('[data-issue-row]').evaluateAll(all => all.map(row => row.getAttribute('data-issue-row')))
     const far = await page.evaluate(seen => [...window.__DEMO__!.project.tasks.values()].filter(task => task.status === 'open' && !seen.includes(task.id)).pop()!.id, shown)
     await page.keyboard.press('Control+k')
-    await page.keyboard.type(far)
+    await typeText(page, far)
     await page.getByRole('dialog').getByRole('option').filter({ hasText: far }).first().click()
     await expect(tabs(page)).toBeVisible()
     await page.getByRole('button', { name: 'Back to the list' }).click()

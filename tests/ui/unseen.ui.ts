@@ -1,6 +1,6 @@
 import { accessibilityProblems } from './accessibility'
 import { auditRegionContrast } from './contrast'
-import { ISSUE, expect, issueRow, openView, test } from './demo'
+import { ISSUE, expect, issueRow, openView, test, typeText } from './demo'
 
 const notice = '[data-tour="changed-issues"]'
 
@@ -44,7 +44,7 @@ test('everything can be marked as seen, and that can be undone', async ({ page, 
   await expect(page.locator(notice)).toContainText('7 changed since you last looked')
 
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('mark all changes')
+  await typeText(page, 'mark all changes')
   await page.keyboard.press('Enter')
   await expect(page.locator(notice)).toHaveCount(0)
 })

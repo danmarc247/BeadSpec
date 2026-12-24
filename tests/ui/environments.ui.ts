@@ -1,6 +1,6 @@
 import { auditRegionContrast } from './contrast'
 import type { Page } from '@playwright/test'
-import { ISSUE, expect, issueRow, test } from './demo'
+import { ISSUE, expect, issueRow, test, typeText } from './demo'
 import { ENVIRONMENTS } from '../../src/lib/agentEnvironments/facts'
 import { TOPICS } from '../../src/lib/agentEnvironments/types'
 
@@ -52,7 +52,7 @@ test('Orca offers a worktree for an issue, and the project on its page', async (
   await openDemo()
   await expect(issueRow(page, ISSUE.title)).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('orca')
+  await typeText(page, 'orca')
   await page.keyboard.press('Enter')
   const dialog = page.getByRole('dialog', { name: 'Settings' })
   await dialog.getByRole('button', { name: 'Guide for Orca' }).click()
@@ -80,7 +80,7 @@ test('the command palette finds an environment by its name', async ({ page, open
   await openDemo()
   await expect(issueRow(page, ISSUE.title)).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('paseo')
+  await typeText(page, 'paseo')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('region', { name: 'Agent environments' })).toBeVisible()
 })

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { auditRegionContrast } from './contrast'
-import { expect, issueRow, setup, test, walkSetup } from './demo'
+import { expect, issueRow, setup, test, walkSetup, typeText } from './demo'
 
 const sample = (page: Page) => page.getByRole('dialog', { name: 'Sample project' })
 const app = (page: Page) => page.frameLocator('iframe[title="BeadSpec+ with the sample project Harbor"]')
@@ -13,7 +13,7 @@ async function openFromPalette(page: Page) {
   // The keys work once the project is open.
   await expect(page.locator('[data-issue-row]').first()).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.type('sample project')
+  await typeText(page, 'sample project')
   await expect(page.getByRole('option', { name: /Try the sample project/ })).toBeVisible()
   await page.keyboard.press('Enter')
 }
@@ -97,8 +97,8 @@ test('works with the keyboard alone', async ({ page, openDemo }) => {
   await expect(page.locator('iframe')).toBeFocused()
   // The sample does not offer itself again.
   await page.keyboard.press('ControlOrMeta+k')
+  await expect(app(page).getByRole('combobox')).toBeFocused()
   await page.keyboard.type('sample project')
-  await expect(app(page).getByRole('combobox')).toBeVisible()
   await expect(app(page).getByRole('option', { name: /Try the sample project/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(sample(page)).toBeVisible()

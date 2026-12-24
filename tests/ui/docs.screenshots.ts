@@ -1,7 +1,7 @@
 import { writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { ISSUE, THEMES, expect, issueRow, openTab, openView, test, walkSetup, workspaceTabs, type DemoQuery } from './demo'
+import { ISSUE, THEMES, expect, issueRow, openTab, openView, test, walkSetup, workspaceTabs, typeText, type DemoQuery } from './demo'
 
 // Images for the README and the docs, one per theme: <name>-dark.webp and <name>-light.webp.
 // Names match docs-site/public/screenshots where the image has the same subject.
@@ -402,7 +402,7 @@ const SHOTS: Shot[] = [
     prepare: async page => {
       await expect(issueRow(page, ISSUE.title)).toBeVisible()
       await page.keyboard.press('ControlOrMeta+k')
-      await page.keyboard.type('code scan')
+      await typeText(page, 'code scan')
       await page.keyboard.press('Enter')
       const scan = page.locator('[data-tour="code-scan"]')
       await scan.getByRole('button', { name: 'Choose a file…' }).click()
