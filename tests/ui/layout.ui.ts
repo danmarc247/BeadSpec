@@ -420,3 +420,12 @@ test.describe('in a narrow window', () => {
     })
   }
 })
+
+for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
+  test(`the navigation of a phone is readable and accessible in ${theme}`, async ({ page, openDemo }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openDemo({ theme })
+    await expect(page.getByRole('navigation', { name: 'Mobile views' }).getByRole('button', { name: /^Needs you, \d+ items/ })).toBeVisible()
+    expect(await accessibilityProblems(page, '[data-mobile-nav]')).toEqual([])
+  })
+}
