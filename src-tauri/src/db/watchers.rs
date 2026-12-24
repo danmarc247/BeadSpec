@@ -4,7 +4,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc, Mutex,
 };
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use notify::{EventKind, RecursiveMode, Watcher};
 use serde::Serialize;
@@ -154,9 +154,17 @@ fn watch_folder(folder: &Path, running: &AtomicBool, on_change: impl Fn() + Send
             continue;
         }
         let report = Arc::clone(&on_change);
+        let removed = Arc::new(AtomicBool::new(false));
+        let (saw_removal, root) = (Arc::clone(&removed), folder.to_path_buf());
+        // Read before the watch begins: a folder replaced in between is then watched once more.
+        let watched = identity(folder);
         let Ok(mut watcher) =
             notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
-                if event.is_ok_and(|event| is_relevant(&event)) {
+                let Ok(event) = event else { return };
+                if matches!(event.kind, EventKind::Remove(_)) && event.paths.contains(&root) {
+                    saw_removal.store(true, Ordering::SeqCst);
+                }
+                if is_relevant(&event) {
                     report();
                 }
             })
@@ -174,10 +182,24 @@ fn watch_folder(folder: &Path, running: &AtomicBool, on_change: impl Fn() + Send
         if appeared {
             on_change();
         }
-        while running.load(Ordering::SeqCst) && folder.is_dir() {
+        // A folder that is removed and created again at once, as `git switch` does, is another folder:
+        // the watch ended with the old one.
+        while running.load(Ordering::SeqCst)
+            && folder.is_dir()
+            && !removed.load(Ordering::SeqCst)
+            && identity(folder) == watched
+        {
             std::thread::sleep(FOLDER_CHECK);
         }
+        appeared = true;
     }
+}
+
+/// Changes when the folder is replaced. The time is needed too: a file system can use the number of
+/// a removed folder again, and on Windows the identity is the path.
+fn identity(folder: &Path) -> (Option<crate::paths::FileIdentity>, Option<SystemTime>) {
+    let created = std::fs::metadata(folder).and_then(|data| data.created());
+    (crate::paths::file_identity(folder), created.ok())
 }
 
 /// Only .md files and folders (no extension), to avoid noise from swap and temporary files of editors.
@@ -292,6 +314,34 @@ mod tests {
             wait_for_change(&changes);
             std::fs::remove_dir_all(project.path().join("openspec")).unwrap();
         }
+
+        running.store(false, Ordering::SeqCst);
+        thread.join().unwrap();
+    }
+
+    /// `git switch` between branches without a common plan removes the folder and creates it again at once.
+    #[test]
+    fn keeps_watching_a_folder_that_was_replaced_at_once() {
+        let project = tempfile::tempdir().unwrap();
+        let folder = project.path().join("openspec/changes");
+        std::fs::create_dir_all(folder.join("add-berths")).unwrap();
+        let running = Arc::new(AtomicBool::new(true));
+        let (tx, changes) = channel();
+        let thread = std::thread::spawn({
+            let (folder, running) = (folder.clone(), Arc::clone(&running));
+            move || {
+                watch_folder(&folder, &running, move || {
+                    let _ = tx.send(());
+                })
+            }
+        });
+        std::thread::sleep(FOLDER_CHECK * 2);
+
+        std::fs::remove_dir_all(&folder).unwrap();
+        std::fs::create_dir(&folder).unwrap();
+        wait_for_change(&changes);
+        std::fs::create_dir(folder.join("rotate-keys")).unwrap();
+        wait_for_change(&changes);
 
         running.store(false, Ordering::SeqCst);
         thread.join().unwrap();

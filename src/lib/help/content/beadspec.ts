@@ -235,7 +235,7 @@ For an issue, Orca creates a worktree without an agent. Paradev cannot be opened
       text: {
         manager: `Open Settings > Your view. **For project managers** hides everything about code. The switches below it turn single parts and tabs on or off. You can also right-click a tab and choose **Hide this tab**.
 
-Switching something off only hides it. No data is lost, and you can switch it on again at any time. The command palette still opens a hidden tab. If you hide **Needs you**, the bell at the top shows how many items wait.`,
+Switching something off only hides it. No data is lost, and you can switch it on again there at any time. The command palette still opens a hidden view or a hidden tab of Health. If you hide **Needs you**, the bell at the top shows how many items wait.`,
         developer: `Open Settings > Your view. **For developers** shows everything, **For project managers** hides the views about Git and code. The switches turn single modules and tabs on or off, also the tabs in an issue and in Health. You can also hide a tab where it is: right-click it, or press Shift+F10 on it.
 
 Switching a module off only hides it, with its tabs. The command palette still opens a view or a tab of Health that you hid alone. Hidden tabs of an issue are switched on again in Settings > Your view. If you hide **Needs you**, the bell at the top shows how many items wait. Its tool stays installed and its files stay as they are. This help follows the role you chose last: a project manager reads plain wording, also after you switch single modules.`,
