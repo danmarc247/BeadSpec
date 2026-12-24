@@ -6,6 +6,10 @@ The tokens are CSS variables in `src/index.css`. The shared parts are in `src/co
 The tokens for space and the layout parts are new. Most views still use plain Tailwind distances such as `px-5`, and are moved over one at a time. Use the tokens and parts in new views.
 :::
 
+## Design page
+
+The browser demo has a page with every token and shared part, in four themes and three densities. Start `bun run demo` and open <http://127.0.0.1:5199/demo.html?window=design>. A test fails when a token or a part is missing from it. The page is not part of a release.
+
 ## Space
 
 The scale is 0, 2, 4, 8, 12, 16, 24, 32 and 48 pixels at the default text size. The values 6, 10 and 20 are allowed only inside the shared parts. The variables are in rem, so they grow with the text size.

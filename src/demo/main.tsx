@@ -7,6 +7,7 @@ try {
   const options = parseOptions(new URLSearchParams(window.location.search))
   installDemo(options)
   if (options.window === 'quick-capture') await import('../quick-capture')
+  else if (options.window === 'design') (await import('./design/start')).startDesignPage(options)
   else await import('../main')
 } catch (error) {
   document.getElementById('root')!.textContent = String(error)

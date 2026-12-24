@@ -38,7 +38,7 @@ const CHOICES = {
   environments: ['off', 'on'],
   editor: ['ask', 'chosen', 'remote', 'none'],
   shortcut: ['free', 'taken'],
-  window: ['main', 'quick-capture'],
+  window: ['main', 'quick-capture', 'design'],
 } as const
 
 type Choices = { [K in keyof typeof CHOICES]: (typeof CHOICES)[K][number] }

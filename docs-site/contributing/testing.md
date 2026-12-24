@@ -114,7 +114,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `actor` | Name used by the Focus view (`me`) |
 | `editor` | `ask` (none chosen yet), `chosen`, `remote` (the chosen one cannot open the file, so its path can be copied), `none` (none found) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |
-| `window` | `main`, `quick-capture` |
+| `window` | `main`, `quick-capture`, `design` (the [design system](./design-system.md) page) |
 
 The code is in `src/demo/`:
 
@@ -132,6 +132,7 @@ The code is in `src/demo/`:
 | `locations.ts` | Folders, hosts and WSL distributions for adding a project |
 | `trackers.ts` | The issue tracker, from the same data as the mock servers |
 | `plugins.ts` | Tauri plugin calls (settings store, window, opener) |
+| `design/` | The page with all tokens and shared parts |
 | `options.ts` | The URL options |
 
 ### Add a command
