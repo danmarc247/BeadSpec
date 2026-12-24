@@ -1,3 +1,4 @@
+import { StartLoop } from '../operations/StartLoop'
 import { Inspect, Operations } from '../operations/Operations'
 import { useState } from 'react'
 import type { AgentRow, CityAgents, SessionRow } from '../../../bindings'
@@ -111,6 +112,7 @@ function AgentRows({ agents, stuck, known }: { agents: AgentRow[]; stuck: Readon
             <summary className="cursor-pointer text-xs text-(--color-fg-muted)">Session and tools</summary>
             <div className="mt-2 space-y-2">
               <Operations id={agent.name} options={['new_session', 'change_provider', 'delete_agent']} />
+              <StartLoop key={JSON.stringify([city.path, agent.name, agent.rig])} path={city.path} agent={agent.name} rig={agent.rig} />
               <Inspect report="skills" subject={agent.name} />
               <Inspect report="mcp" subject={agent.name} />
             </div>

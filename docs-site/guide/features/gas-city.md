@@ -30,7 +30,7 @@ Open **Health** in a running local city. Start with **Readiness** if an agent wi
 
 Under **Agents**, expand **Session and tools** to see a worker’s skills and MCP servers, change its provider or start a session. Session details let you rename a session, keep it awake or change its permission mode. Check the provider’s permission settings before granting more access. In **Rigs**, you can register the open project, change the default branch and remove a rig from the city.
 
-**Waits & loops** lists what each session depends on and when a reminder expires. For a loop waiting on a manual decision, approve the result, ask for another iteration or stop the loop. Each operation names the target and needs confirmation. In **Convoys**, inspect unassigned work, add or remove an issue, close a convoy or land a completed one.
+**Waits & loops** lists what each session depends on and when a reminder expires. To start one, open **Agents → Session and tools → Start a loop**, choose a formula and supply any required inputs. Inputs appear on the local command line, so keep secrets out of them. The loop pauses for review after each iteration and stops after at most five. For a loop waiting on a manual decision, approve the result, ask for another iteration or stop the loop. Each operation names the target and needs confirmation. In **Convoys**, inspect unassigned work, add or remove an issue, close a convoy or land a completed one.
 
 **Formulas** lists the workflows available to a city or rig. Existing city-local formulas can be edited. The editor checks the original again before saving. Two simultaneous saves can still race. Pack and rig overrides are read-only here.
 

@@ -38,7 +38,7 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
   ]),
   ...all(['gascity'], [
     'getGasCityContext', 'listGasCities', 'getCityOverview', 'listCityAgents', 'listCityRigs', 'listCityConvoys',
-    'getCityConvoy', 'listCityOrders', 'listCityMail', 'listCityActivity', 'getCityUsage', 'listCityRuns', 'listCityFormulas', 'sendCityFormula', 'readCityFormulaSource', 'saveCityFormula', 'watchCityStream', 'listRemoteCities', 'readRemoteCity', 'pauseRemoteCity', 'listPackRegistries', 'changePackRegistry', 'previewPackPublish', 'listCityBindings', 'changeCityBinding', 'readCityReport', 'runCityOperation',
+    'getCityConvoy', 'listCityOrders', 'listCityMail', 'listCityActivity', 'getCityUsage', 'listCityRuns', 'listCityFormulas', 'startCityLoop', 'sendCityFormula', 'readCityFormulaSource', 'saveCityFormula', 'watchCityStream', 'listRemoteCities', 'readRemoteCity', 'pauseRemoteCity', 'listPackRegistries', 'changePackRegistry', 'previewPackPublish', 'listCityBindings', 'changeCityBinding', 'readCityReport', 'runCityOperation',
     'getCityNeeds', 'getSessionQuestion', 'answerCitySession', 'replyToCityMail', 'markCityMail', 'listSshCityRigs',
     'listWslCityRigs',
     'inspectCityChat', 'saveSlackValues', 'deleteSlackValues', 'previewChatAction', 'runChatAction',

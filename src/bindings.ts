@@ -190,6 +190,7 @@ export const commands = {
 	listCityBindings: (cityPath: string, sessionId: string, options?: InvokeOptions) => typedError<ExternalChatBinding[], string>(__TAURI_INVOKE("list_city_bindings", { cityPath, sessionId }, options)),
 	changeCityBinding: (cityPath: string, change: ExternalChatChange_Deserialize, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_city_binding", { cityPath, change }, options)),
 	listCityFormulas: (cityPath: string, rig: string | null, options?: InvokeOptions) => typedError<CityFormulas, string>(__TAURI_INVOKE("list_city_formulas", { cityPath, rig }, options)),
+	startCityLoop: (cityPath: string, agent: string, rig: string | null, formula: CityFormulaSelection, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("start_city_loop", { cityPath, agent, rig, formula }, options)),
 	readCityFormulaSource: (cityPath: string, name: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("read_city_formula_source", { cityPath, name }, options)),
 	saveCityFormula: (cityPath: string, name: string, original: string, source: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("save_city_formula", { cityPath, name, original, source }, options)),
 	/** Attach a workflow to an existing issue, with the same checks as direct dispatch. */

@@ -62,3 +62,15 @@ pub async fn save_city_formula(
 ) -> Result<(), String> {
     gas.save_formula(&city_path, &name, &original, source).await
 }
+
+#[tauri::command]
+pub async fn start_city_loop(
+    city_path: String,
+    agent: String,
+    rig: Option<String>,
+    formula: CityFormulaSelection,
+    gas: State<'_, Arc<GasCity>>,
+) -> Result<(), String> {
+    gas.start_loop(&city_path, &agent, rig.as_deref(), formula)
+        .await
+}

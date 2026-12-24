@@ -71,7 +71,7 @@ const EVENTS: Array<Pick<CityEventRow, 'kind' | 'actor' | 'subject' | 'detail'> 
 type GasCityHandlers = Pick<CommandHandlers,
   | 'getGasCityContext' | 'listGasCities' | 'getCityOverview' | 'listCityAgents' | 'listCityRigs' | 'listCityConvoys'
   | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'
-  | 'listCityFormulas' | 'sendCityFormula' | 'readCityFormulaSource' | 'saveCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listPackRegistries' | 'changePackRegistry' | 'previewPackPublish' | 'listCityBindings' | 'changeCityBinding' | 'readCityReport' | 'runCityOperation'
+  | 'listCityFormulas' | 'startCityLoop' | 'sendCityFormula' | 'readCityFormulaSource' | 'saveCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listPackRegistries' | 'changePackRegistry' | 'previewPackPublish' | 'listCityBindings' | 'changeCityBinding' | 'readCityReport' | 'runCityOperation'
   | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'
   | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'
   | 'runCityOrder' | 'lookAtRun'>
@@ -377,6 +377,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       }
       return { info: info(path, 'files'), rows: [{ cells: Object.entries(sample[report]) }], truncated: false }
     },
+    startCityLoop: () => fail('Starting a loop requires a running local city.'),
     runCityOperation: () => fail('These controls require a running local city. The sample is read-only here.'),
     listCityRuns: path => {
       const run = { bead: bead('harbor-t1a'), formula: 'fix-and-review', status: runStatus, target: 'harbor/coder-1', started_at: minutesAgo(41), updated_at: minutesAgo(2), error: null }

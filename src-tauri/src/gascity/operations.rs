@@ -293,6 +293,69 @@ impl GasCity {
         })
     }
 
+    pub async fn start_loop(
+        &self,
+        path: &str,
+        agent: &str,
+        rig: Option<&str>,
+        formula: formulas::CityFormulaSelection,
+    ) -> Result<(), String> {
+        let city = self.open(path).await?;
+        city.writable()?;
+        let agent = target(agent)?;
+        let rig = rig.map(target).transpose()?;
+        if !self
+            .agents(path, false)
+            .await?
+            .agents
+            .iter()
+            .any(|row| row.name == agent && row.rig.as_deref() == rig && !row.housekeeping)
+        {
+            return Err("The selected agent or rig is no longer available.".into());
+        }
+        let catalogue = city.formula_catalogue(rig).await?;
+        catalogue
+            .formulas
+            .iter()
+            .find(|f| f.name == formula.name)
+            .ok_or("The formula is no longer available.")?
+            .validate(&formula)?;
+        let mut args = vec![
+            "converge",
+            "create",
+            "--target",
+            agent,
+            "--formula",
+            target(&formula.name)?,
+            "--gate",
+            "manual",
+            "--max-iterations",
+            "5",
+            "--json",
+        ];
+        if let Some(rig) = rig {
+            args.extend(["--rig", rig]);
+        }
+        let vars: Vec<_> = formula
+            .vars
+            .iter()
+            .map(|(key, value)| format!("{key}={value}"))
+            .collect();
+        for var in &vars {
+            args.extend(["--var", var]);
+        }
+        if !city.still_runs().await {
+            return Err("The city is no longer running.".into());
+        }
+        city.host
+            .gc_json(city.gc.as_deref(), Some(&city.files.path), &args)
+            .await
+            .map(drop)
+            .map_err(|_| {
+                "Could not confirm loop creation. Check Waits & loops before trying again.".into()
+            })
+    }
+
     pub async fn operate(
         &self,
         path: &str,

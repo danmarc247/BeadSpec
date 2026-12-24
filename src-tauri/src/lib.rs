@@ -200,6 +200,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::city_external_chat::list_city_bindings,
         commands::city_external_chat::change_city_binding,
         commands::city_formulas::list_city_formulas,
+        commands::city_formulas::start_city_loop,
         commands::city_formulas::read_city_formula_source,
         commands::city_formulas::save_city_formula,
         commands::city_formulas::send_city_formula,
