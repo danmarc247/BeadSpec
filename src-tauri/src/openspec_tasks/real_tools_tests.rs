@@ -6,11 +6,11 @@
 //! ```
 //!
 //! (with `CARGO_HOME` and `RUSTUP_HOME` set, as cargo looks for them in `HOME`).
+use super::import::*;
 use super::*;
 use crate::bd::api::BeadsDataSource;
-use crate::commands::openspec::{
-    import_open_spec_tasks, reconcile_tasks_checkboxes_from_snapshot, SyncReport,
-};
+use crate::commands::openspec::import::{self as command, ImportResult, ImportUndoOutcome};
+use crate::commands::openspec::{reconcile_tasks_checkboxes_from_snapshot, SyncReport};
 use std::path::{Path, PathBuf};
 
 const CHANGE: &str = "add-greeting";
@@ -77,9 +77,33 @@ impl Project {
         assert!(text.contains(from), "{from:?} is not in {text}");
         self.write(&text.replace(from, to));
     }
-    async fn import(&self) -> String {
-        let output = import_open_spec_tasks(&self.source, CHANGE).await.unwrap();
-        output.stdout
+    async fn preview(&self) -> ImportPreview {
+        command::preview(&self.source, CHANGE).await.unwrap()
+    }
+    async fn run(&self, choices: &ImportChoices) -> ImportResult {
+        let result = command::run(&self.source, CHANGE, choices).await.unwrap();
+        assert!(result.problems.is_empty(), "{:?}", result.problems);
+        result
+    }
+    /// Import everything that is new. Returns how many issues were created for tasks.
+    async fn import(&self) -> usize {
+        let choices = self.preview().await.default_choices();
+        self.run(&choices).await.created.len()
+    }
+    /// Titles of the issues that have to be closed before this one.
+    fn waits_for(&self, title: &str) -> Vec<String> {
+        let issues = self.issues();
+        let find = |key: &str, value: &Value| issues.iter().find(|issue| issue[key] == *value);
+        let issue = find("title", &title.into()).unwrap();
+        let mut titles: Vec<String> = issue["dependencies"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|edge| edge["type"] == "blocks")
+            .map(|edge| string_field(find("id", &edge["depends_on_id"]).unwrap(), "title"))
+            .collect();
+        titles.sort();
+        titles
     }
     /// Sync, and check that only empty boxes were ticked.
     async fn sync(&self) -> SyncReport {
@@ -135,8 +159,9 @@ impl Project {
         assert_eq!(found.len(), 1, "{title}: {found:?}");
         string_field(found[0], "id")
     }
+    /// Close an issue, also before the ones it waits for.
     fn close(&self, title: &str) {
-        self.bd(&["close", &self.id(title), "--reason", "done"]);
+        self.bd(&["close", &self.id(title), "--reason", "done", "--force"]);
     }
     /// Remove what this version adds, so the issues look like an older import.
     fn forget_spec_ids(&self) {
@@ -174,7 +199,7 @@ const TESTS: &str = "3.1 Write tests for the greeting page";
 async fn inserting_and_renumbering_ticks_the_finished_task() {
     for (eol, older) in [("\n", false), ("\r\n", false), ("\n", true), ("\r\n", true)] {
         let project = Project::new(eol).await;
-        assert!(project.import().await.starts_with("Created 5 tasks under "));
+        assert_eq!(project.import().await, 5);
         if older {
             project.forget_spec_ids();
         }
@@ -194,7 +219,7 @@ async fn inserting_and_renumbering_ticks_the_finished_task() {
                 "2.2 Show the greeting on the page (after 1.2, 1.3)"
             ]
         );
-        assert!(project.import().await.starts_with("Created 1 tasks under "));
+        assert_eq!(project.import().await, 1);
         project.id("2.1 Add a page layout");
         assert_eq!(project.issues().len(), 7);
         assert_eq!(project.sync().await.lines_flipped, 0);
@@ -221,7 +246,7 @@ async fn reordered_tasks_are_ticked_where_they_are_now() {
             "1.2 Read the visitor name from the request"
         );
         assert_eq!(project.ticked().len(), 2);
-        assert!(project.import().await.starts_with("Created 0 tasks under "));
+        assert_eq!(project.import().await, 0);
     }
 }
 
@@ -248,12 +273,12 @@ async fn closed_tasks_are_not_imported_again() {
     project.import().await;
     project.close(FILE);
     project.close(NAME);
-    assert!(project.import().await.starts_with("Created 0 tasks under "));
+    assert_eq!(project.import().await, 0);
     assert_eq!(project.issues().len(), 6);
     for title in [SHOW, ESCAPE, TESTS, "OpenSpec: add-greeting"] {
         project.close(title);
     }
-    assert!(project.import().await.starts_with("Created 0 tasks under "));
+    assert_eq!(project.import().await, 0);
     assert_eq!(project.issues().len(), 6);
     assert_eq!(project.sync().await.lines_flipped, 5);
     assert_eq!(project.ticked().len(), 6);
@@ -285,12 +310,18 @@ async fn reworded_and_deleted_tasks_are_reported() {
                 (DifferenceKind::NotInTasks, vec![project.id(TESTS)]),
             ]
         );
-        let output = project.import().await;
-        assert!(output.starts_with("Created 0 tasks under "), "{output}");
-        assert!(
-            output.contains("2.2 Escape every HTML character"),
-            "{output}"
-        );
+        let preview = project.preview().await;
+        let row = |state| {
+            preview
+                .tasks
+                .iter()
+                .find(|task| task.state == state)
+                .unwrap()
+        };
+        let rewritten = row(ImportTaskState::Rewritten);
+        assert_eq!(rewritten.text, "Escape every HTML character");
+        assert_eq!(preview.removed[0].title, TESTS);
+        assert_eq!(project.import().await, 0);
         assert_eq!(project.issues().len(), 6);
     }
 }
@@ -330,4 +361,140 @@ async fn an_edit_made_while_a_sync_runs_is_kept() {
         let expected = before.replace("- [ ] 1.2", "- [x] 1.2") + "- [ ] 3.2 Written meanwhile";
         assert_eq!(project.read(), expected);
     }
+}
+
+#[tokio::test]
+#[ignore = "requires bd and openspec on PATH and a disposable HOME"]
+async fn an_import_creates_what_was_chosen_and_its_undo_removes_it() {
+    let project = Project::new("\n").await;
+    let preview = project.preview().await;
+    assert_eq!(preview.epic, None);
+    let line = |number: &str| {
+        let task = preview.tasks.iter().find(|task| task.number == number);
+        task.unwrap().line
+    };
+    let mut choices = preview.default_choices();
+    // Leave 1.3 out, and let 3.1 wait for 2.1.
+    choices.create.retain(|new| new.line != line("1.3"));
+    for new in &mut choices.create {
+        new.after.retain(|&first| first != line("1.3"));
+        if new.line == line("3.1") {
+            new.after = vec![line("2.1")];
+        }
+    }
+    let result = project.run(&choices).await;
+    assert!(result.epic_created);
+    assert_eq!(result.created.len(), 4);
+    assert_eq!(project.waits_for(SHOW), [FILE]);
+    assert_eq!(project.waits_for(TESTS), [SHOW]);
+    let epic = result.epic_id.clone().unwrap();
+    for issue in project
+        .issues()
+        .iter()
+        .filter(|issue| issue["id"] != epic.as_str())
+    {
+        assert_eq!(issue["parent"], epic.as_str());
+        assert_eq!(issue_labels(issue).len(), 4, "{issue}");
+        assert!(issue["spec_id"].as_str().unwrap().contains("/tasks.md#"));
+    }
+
+    // The same choices again: the preview is out of date, and nothing is created twice.
+    let again = command::run(&project.source, CHANGE, &choices).await;
+    assert!(again.unwrap_err().contains("Nothing was imported"));
+    assert_eq!(project.issues().len(), 5);
+    let second = project.preview().await;
+    let new = |task: &&ImportTask| task.state == ImportTaskState::New;
+    let numbers: Vec<_> = second
+        .tasks
+        .iter()
+        .filter(new)
+        .map(|task| &task.number)
+        .collect();
+    assert_eq!(numbers, ["1.3"]);
+    assert_eq!(second.epic.as_ref().unwrap().id, epic);
+
+    let record = result.undo.unwrap();
+    let undone = command::undo(&project.source, &record).await.unwrap();
+    assert_eq!(undone, ImportUndoOutcome::Undone);
+    assert!(project.issues().is_empty());
+    assert_eq!(project.import().await, 5);
+}
+
+#[tokio::test]
+#[ignore = "requires bd and openspec on PATH and a disposable HOME"]
+async fn an_import_that_was_worked_on_is_not_undone() {
+    type Edit = fn(&Project, &str);
+    let edits: [Edit; 4] = [
+        |project, id| drop(project.bd(&["update", id, "--status", "in_progress"])),
+        |project, id| drop(project.bd(&["comment", id, "Started"])),
+        |project, id| drop(project.bd(&["label", "add", id, "urgent"])),
+        |project, id| drop(project.bd(&["create", "A follow-up", "--parent", id])),
+    ];
+    for edit in edits {
+        let project = Project::new("\n").await;
+        let choices = project.preview().await.default_choices();
+        let record = project.run(&choices).await.undo.unwrap();
+        let changed = project.id(NAME);
+        edit(&project, &changed);
+        let count = project.issues().len();
+        let outcome = command::undo(&project.source, &record).await.unwrap();
+        assert_eq!(
+            outcome,
+            ImportUndoOutcome::ChangedSince { ids: vec![changed] }
+        );
+        assert_eq!(project.issues().len(), count);
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires bd and openspec on PATH and a disposable HOME"]
+async fn issues_take_over_renamed_tasks_and_get_their_title_back() {
+    let project = Project::new("\n").await;
+    project.import().await;
+    project.edit("Escape HTML in the visitor name", "Escape everything");
+    project.edit(
+        "- [ ] 2.1 Show",
+        "- [ ] 2.0 Add a layout, before 2.1\n- [ ] 2.1 Show",
+    );
+    let preview = project.preview().await;
+    let mut choices = preview.default_choices();
+    choices.rename = vec![project.id(ESCAPE)];
+    let before = project.issues();
+    let result = project.run(&choices).await;
+    assert_eq!((result.created.len(), result.renamed.len()), (1, 1));
+    assert!(!result.epic_created);
+    project.close("2.2 Escape everything");
+    assert_eq!(project.sync().await.lines_flipped, 1);
+
+    // Closed since then, so nothing is touched. Reopened, bd counts it as another version.
+    let record = result.undo.unwrap();
+    let outcome = command::undo(&project.source, &record).await.unwrap();
+    assert!(matches!(outcome, ImportUndoOutcome::ChangedSince { .. }));
+
+    let project = Project::new("\n").await;
+    project.import().await;
+    project.edit("Escape HTML in the visitor name", "Escape everything");
+    let mut choices = project.preview().await.default_choices();
+    choices.rename = vec![project.id(ESCAPE)];
+    let record = project.run(&choices).await.undo.unwrap();
+    let outcome = command::undo(&project.source, &record).await.unwrap();
+    assert_eq!(outcome, ImportUndoOutcome::Undone);
+    project.id(ESCAPE);
+    assert_eq!(project.issues().len(), before.len());
+}
+
+#[tokio::test]
+#[ignore = "requires bd and openspec on PATH and a disposable HOME"]
+async fn a_task_longer_than_a_title_is_imported_once() {
+    let project = Project::new("\n").await;
+    let text = "Write a very long täsk text — 早い. ".repeat(30);
+    project.write(&format!(
+        "- [ ] 1.1 {text}\n- [ ] 1.2 \"Quoted\", 'single', ünï — 早い\n"
+    ));
+    assert_eq!(project.import().await, 2);
+    assert_eq!(project.import().await, 0);
+    let issues = project.issues();
+    let long = issues.iter().find(|issue| issue["description"].is_string());
+    assert_eq!(long.unwrap()["description"], text.trim());
+    project.id("1.2 \"Quoted\", 'single', ünï — 早い");
 }

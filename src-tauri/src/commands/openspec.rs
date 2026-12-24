@@ -7,18 +7,19 @@ use std::sync::{Arc, Mutex};
 
 use crate::bd::api::BeadsDataSource;
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
-use crate::commands::external::CommandOutput;
 use crate::commands::read::string_field;
 use crate::commands::spec_review::check_change_name;
 use crate::db::pool::ProjectRegistry;
 use crate::openspec_tasks::{
-    beads_by_change_from_snapshot, parse_tasks, plan_import, plan_sync, replace_if_unchanged,
+    beads_by_change_from_snapshot, parse_tasks, plan_sync, replace_if_unchanged,
     resolve_inside_project, tick, Bead, TaskDifference, WriteOutcome,
 };
 use crate::settings::AppSettings;
 use crate::ssh::SshWorkspace;
 use crate::wsl::WslWorkspace;
 use serde_json::Value;
+
+pub mod import;
 
 // ── Data types ────────────────────────────────────────────────────────────────
 
@@ -864,7 +865,7 @@ pub(crate) async fn validate_open_spec_with_path(
         let mut command = vec!["openspec"];
         command.extend_from_slice(&args);
         let output = remote.run(&command).await?;
-        CommandOutput {
+        crate::commands::external::CommandOutput {
             stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
             exit_code: output.exit_code.unwrap_or(-1),
@@ -873,7 +874,7 @@ pub(crate) async fn validate_open_spec_with_path(
         let mut command = vec!["openspec"];
         command.extend_from_slice(&args);
         let output = wsl.run(&command).await?;
-        CommandOutput {
+        crate::commands::external::CommandOutput {
             stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
             exit_code: output.exit_code.unwrap_or(-1),
@@ -905,172 +906,6 @@ pub(crate) async fn validate_open_spec_with_path(
             .collect()
     };
     Ok(ValidationResult { valid, errors })
-}
-
-/// Import unchecked OpenSpec tasks as children of a Beads epic.
-#[tauri::command]
-pub async fn import_change_to_beads(
-    project_path: String,
-    change: String,
-    registry: tauri::State<'_, Arc<ProjectRegistry>>,
-) -> Result<CommandOutput, String> {
-    if registry.is_open_without_beads(&project_path).await {
-        return Err("Beads is not initialized in this workspace.".into());
-    }
-    let source = registry.get(&project_path).await?;
-    import_open_spec_tasks(&source, &change).await
-}
-
-pub async fn import_open_spec_tasks(
-    source: &BeadsDataSource,
-    change: &str,
-) -> Result<CommandOutput, String> {
-    validate_change_id(change)?;
-    let project_path = source.project_path.as_str();
-    let content = if let Some(remote) = SshWorkspace::parse(project_path)? {
-        remote
-            .text(&[
-                "sh",
-                "-c",
-                SSH_READ_ARTIFACT,
-                "openspec-artifact",
-                change,
-                "tasks.md",
-                "active-only",
-            ])
-            .await?
-    } else if let Some(wsl) = WslWorkspace::parse(project_path)? {
-        wsl.text(&[
-            "sh",
-            "-c",
-            SSH_READ_ARTIFACT,
-            "openspec-artifact",
-            change,
-            "tasks.md",
-            "active-only",
-        ])
-        .await?
-    } else {
-        let tasks_path = changes_dir(project_path).join(change).join("tasks.md");
-        let resolved = resolve_inside_project(Path::new(project_path), &tasks_path)
-            .map_err(|error| format!("Cannot read this change's tasks.md: {error}"))?
-            .ok_or_else(|| "Cannot read this change's tasks.md: file not found".to_string())?;
-        std::fs::read_to_string(resolved)
-            .map_err(|error| format!("Cannot read this change's tasks.md: {error}"))?
-    };
-    let tasks = parse_tasks(&content);
-    if !tasks.iter().any(|task| !task.checked) {
-        return Err("This change has no unchecked numbered tasks to import".into());
-    }
-    let mut refs = std::collections::HashSet::new();
-    if tasks
-        .iter()
-        .filter(|task| !task.checked)
-        .any(|task| !refs.insert(task.number))
-    {
-        return Err("This change has duplicate unchecked task numbers".into());
-    }
-
-    // Keep retries and overlapping import clicks from creating duplicate issues.
-    static IMPORT_GATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-    let _import = IMPORT_GATE.lock().await;
-    let label = format!("openspec:{change}");
-    let query = format!("label={label} OR spec=\"openspec/changes/{change}/tasks.md#*\"");
-    let raw = source
-        .run_cli(&["query", &query, "--all", "--limit", "0", "--json"])
-        .await?;
-    let issues: Vec<Value> = serde_json::from_str::<Option<Vec<Value>>>(&raw)
-        .map_err(|error| format!("Cannot read the existing import: {error}"))?
-        .unwrap_or_default();
-
-    let plan = plan_import(change, &tasks, &issues);
-    let mut epic_id = plan.epic.as_ref().map(|epic| epic.id.clone());
-    let mut created = 0;
-
-    if !plan.create.is_empty() {
-        let workspace = crate::commands::external::derive_workspace_context(project_path).await?;
-        let labels = format!(
-            "{label},{},{},{}",
-            workspace.label_branch, workspace.label_worktree, workspace.label_repo
-        );
-        let parent_id = match epic_id {
-            Some(ref id) if !id.is_empty() => id.clone(),
-            _ => {
-                let title = format!("OpenSpec: {change}");
-                let metadata =
-                    serde_json::json!({"openspec_change": change, "local_key": "epic"}).to_string();
-                let created_epic = source
-                    .run_cli(&[
-                        "create",
-                        "--type",
-                        "epic",
-                        "--title",
-                        &title,
-                        "--labels",
-                        &labels,
-                        "--metadata",
-                        &metadata,
-                        "--json",
-                    ])
-                    .await?;
-                let issue: Value = serde_json::from_str(&created_epic)
-                    .map_err(|error| format!("Cannot read the created epic: {error}"))?;
-                let id = string_field(&issue, "id");
-                if id.is_empty() {
-                    return Err("Beads did not return an ID for the import epic".into());
-                }
-                epic_id = Some(id.clone());
-                id
-            }
-        };
-
-        for task in &plan.create {
-            let metadata = serde_json::json!({
-                "openspec_change": change,
-                "task_ref": task.number,
-                "local_key": format!("task-{}", task.number.replace('.', "-")),
-            })
-            .to_string();
-            source
-                .run_cli(&[
-                    "create",
-                    "--type",
-                    "task",
-                    "--title",
-                    &task.title,
-                    "--parent",
-                    &parent_id,
-                    "--spec-id",
-                    &task.spec_id,
-                    "--labels",
-                    &labels,
-                    "--metadata",
-                    &metadata,
-                    "--json",
-                ])
-                .await?;
-            created += 1;
-        }
-    }
-
-    let mut stdout = match &epic_id {
-        Some(id) if !id.is_empty() => format!("Created {created} tasks under {id}."),
-        _ => format!("Created {created} tasks."),
-    };
-    if !plan.held.is_empty() {
-        stdout.push_str("\nHeld (needs review):");
-        for diff in &plan.held {
-            let task_label = diff.task.as_deref().unwrap_or("unknown task");
-            let ids = diff.issue_ids.join(", ");
-            stdout.push_str(&format!("\n- {task_label} ({ids})"));
-        }
-    }
-
-    Ok(CommandOutput {
-        stdout,
-        stderr: String::new(),
-        exit_code: 0,
-    })
 }
 
 // ── Checkbox sync ─────────────────────────────────────────────────────────────
@@ -1397,13 +1232,14 @@ mod tests {
                 .contains("remote rig")
         );
         assert!(validate_open_spec(project, change).await.unwrap().valid);
-        let import = import_open_spec_tasks(&source, change).await.unwrap();
-        assert!(import.stdout.starts_with("Created 4 tasks"));
-        assert!(import_open_spec_tasks(&source, change)
+        let preview = import::preview(&source, change).await.unwrap();
+        let import = import::run(&source, change, &preview.default_choices())
             .await
-            .unwrap()
-            .stdout
-            .starts_with("Created 0 tasks"));
+            .unwrap();
+        assert_eq!(import.created.len(), 4);
+        assert!(import.problems.is_empty(), "{:?}", import.problems);
+        let again = import::preview(&source, change).await.unwrap();
+        assert!(again.default_choices().create.is_empty());
         let issues = source.list_issues().await.unwrap();
         assert_eq!(
             issues
@@ -1892,9 +1728,7 @@ mod tests {
         let source = BeadsDataSource::connect(project, fake_bd.to_str().unwrap(), "tester")
             .await
             .unwrap();
-        let err = import_open_spec_tasks(&source, "add-greeting")
-            .await
-            .unwrap_err();
+        let err = import::preview(&source, "add-greeting").await.unwrap_err();
         assert!(err.contains("outside project directory"), "{err}");
     }
 

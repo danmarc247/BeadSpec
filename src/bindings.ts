@@ -198,8 +198,12 @@ export const commands = {
 	getChangeBeadsProgress: (projectPath: string, changeSlug: string, options?: InvokeOptions) => typedError<ChangeBeadsProgress, string>(__TAURI_INVOKE("get_change_beads_progress", { projectPath, changeSlug }, options)),
 	/** Run OpenSpec directly and read its structured validation report. */
 	runOpenspecValidate: (projectPath: string, change: string, options?: InvokeOptions) => typedError<ValidationResult, string>(__TAURI_INVOKE("run_openspec_validate", { projectPath, change }, options)),
-	/** Import unchecked OpenSpec tasks as children of a Beads epic. */
-	importChangeToBeads: (projectPath: string, change: string, options?: InvokeOptions) => typedError<CommandOutput, string>(__TAURI_INVOKE("import_change_to_beads", { projectPath, change }, options)),
+	/** Show what an import of a change into Beads would create and what is there already. */
+	previewImport: (projectPath: string, change: string, options?: InvokeOptions) => typedError<ImportPreview, string>(__TAURI_INVOKE("preview_import", { projectPath, change }, options)),
+	/** Import the chosen tasks of a change into Beads. */
+	runImport: (projectPath: string, change: string, choices: ImportChoices, options?: InvokeOptions) => typedError<ImportResult, string>(__TAURI_INVOKE("run_import", { projectPath, change, choices }, options)),
+	/** Take an import back while its issues are as it left them. */
+	undoImport: (projectPath: string, record: ImportRecord_Deserialize, options?: InvokeOptions) => typedError<ImportUndoOutcome, string>(__TAURI_INVOKE("undo_import", { projectPath, record }, options)),
 	/** The tasks of a change that Beads sees differently, for a person to settle. */
 	listPlanDifferences: (projectPath: string, change: string, options?: InvokeOptions) => typedError<TaskDifference[], string>(__TAURI_INVOKE("list_plan_differences", { projectPath, change }, options)),
 	recordOpenspecValidation: (projectPath: string, changeSlug: string, resultJson: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("record_openspec_validation", { projectPath, changeSlug, resultJson }, options)),
@@ -1305,13 +1309,6 @@ export type CodingAgentsReport = {
 	agents: CodingAgent[],
 };
 
-/**  Generic output from a shelled-out CLI command. */
-export type CommandOutput = {
-	stdout: string,
-	stderr: string,
-	exit_code: number,
-};
-
 export type CommitFiles_Deserialize = {
 	files: ChangedFile_Deserialize[],
 	/**  All changed files. More than `files` for very large commits. */
@@ -1778,6 +1775,146 @@ export type ImpactFlowGroup = {
 	flow_count: number,
 };
 
+/**  What the user chose from an [`ImportPreview`]. */
+export type ImportChoices = {
+	fingerprint: string,
+	create: NewTaskIssue[],
+	/**  Issues that get the number and text of their task. */
+	rename: string[],
+};
+
+/**  An issue that exists already. */
+export type ImportIssue = {
+	id: string,
+	title: string,
+	status: string,
+	labels: string[],
+	/**  Issues that have to be closed first. */
+	waits_for: string[],
+};
+
+/**  What an import would do, and what is there already. */
+export type ImportPreview_Deserialize = {
+	/**  The epic an earlier import made. */
+	epic?: ImportIssue | null,
+	epic_title: string,
+	/**  Labels of every new issue. */
+	labels: string[],
+	tasks: ImportTask_Deserialize[],
+	/**  Issues whose task is no longer in `tasks.md`. */
+	removed: ImportIssue[],
+	/**  Issues of the change that never had a task, such as follow-ups. */
+	other: ImportIssue[],
+	/**  Identifies the tasks and issues this preview is about. */
+	fingerprint: string,
+};
+
+/**  What an import would do, and what is there already. */
+export type ImportPreview = {
+	/**  The epic an earlier import made. */
+	epic: ImportIssue | null,
+	epic_title: string,
+	/**  Labels of every new issue. */
+	labels: string[],
+	tasks: ImportTask[],
+	/**  Issues whose task is no longer in `tasks.md`. */
+	removed: ImportIssue[],
+	/**  Issues of the change that never had a task, such as follow-ups. */
+	other: ImportIssue[],
+	/**  Identifies the tasks and issues this preview is about. */
+	fingerprint: string,
+};
+
+/**  What it takes to undo an import. */
+export type ImportRecord_Deserialize = {
+	created: IssueMark_Deserialize[],
+	renamed: RenamedIssue_Deserialize[],
+};
+
+/**  What it takes to undo an import. */
+export type ImportRecord = {
+	created: IssueMark[],
+	renamed: RenamedIssue[],
+};
+
+export type ImportResult_Deserialize = {
+	epic_id?: string | null,
+	epic_created: boolean,
+	/**  The new issues of tasks, in the order of `tasks.md`. */
+	created: string[],
+	renamed: string[],
+	/**  What did not work, although the rest was imported. */
+	problems: string[],
+	/**  `None` when the result could not be read back. */
+	undo?: ImportRecord_Deserialize | null,
+};
+
+export type ImportResult = {
+	epic_id: string | null,
+	epic_created: boolean,
+	/**  The new issues of tasks, in the order of `tasks.md`. */
+	created: string[],
+	renamed: string[],
+	/**  What did not work, although the rest was imported. */
+	problems: string[],
+	/**  `None` when the result could not be read back. */
+	undo: ImportRecord | null,
+};
+
+export type ImportTaskState = 
+/**  There is no issue yet. */
+"new" | 
+/**  The task has at least one issue. */
+"linked" | 
+/**  The task has an issue, whose title has the number the task had before. */
+"renumbered" | 
+/**  An issue has the number of this task, but another text. */
+"rewritten" | 
+/**  Several tasks and issues have the same text, and the numbers do not tell them apart. */
+"unclear" | 
+/**  Ticked in `tasks.md`, without an issue. Finished work is not imported. */
+"done";
+
+export type ImportTask_Deserialize = {
+	/**  Line in `tasks.md`, counted from 1. Names the task in [`ImportChoices`]. */
+	line: number,
+	number: string,
+	text: string,
+	/**  The heading above the task. */
+	section?: string | null,
+	/**  Ticked in `tasks.md`. */
+	done: boolean,
+	state: ImportTaskState,
+	issues: ImportIssue[],
+	/**  The title that brings the issue in line with the task. Only for one open issue that differs. */
+	new_title?: string | null,
+	/**  Lines of the tasks that the text names as coming first, such as "(after 1.2)". */
+	after: number[],
+};
+
+export type ImportTask = {
+	/**  Line in `tasks.md`, counted from 1. Names the task in [`ImportChoices`]. */
+	line: number,
+	number: string,
+	text: string,
+	/**  The heading above the task. */
+	section: string | null,
+	/**  Ticked in `tasks.md`. */
+	done: boolean,
+	state: ImportTaskState,
+	issues: ImportIssue[],
+	/**  The title that brings the issue in line with the task. Only for one open issue that differs. */
+	new_title: string | null,
+	/**  Lines of the tasks that the text names as coming first, such as "(after 1.2)". */
+	after: number[],
+};
+
+export type ImportUndoOutcome = { kind: "undone" } | 
+/**  These issues were changed after the import. Nothing was undone. */
+{ kind: "changed_since"; ids: string[] } | 
+/**  The new issues are gone, but these did not get their old title back. */
+{ kind: "incomplete"; ids: string[]; error: string };
+
 export type InstallMethod = "homebrew" | "npm" | "bun" | "pnpm" | "yarn" | "winget" | "scoop" | "apt" | "dnf" | 
 /**  The tool's own installer and update command. */
 "own" | "go" | "binary" | "unknown";
@@ -1807,6 +1944,26 @@ export type IssueChange = { kind: "status"; status: string } | { kind: "priority
 { kind: "put_off"; until: string } | 
 /**  `force` also closes an issue that is blocked, has open children or is held by somebody else. */
 { kind: "close"; reason: string | null; force: boolean };
+
+/**  An issue as an import left it. An undo only goes ahead while it is still like that. */
+export type IssueMark_Deserialize = {
+	id: string,
+	/**  `None` before bd 1.4. */
+	revision?: string | null,
+	labels: string[],
+	comments: number,
+	links: number,
+};
+
+/**  An issue as an import left it. An undo only goes ahead while it is still like that. */
+export type IssueMark = {
+	id: string,
+	/**  `None` before bd 1.4. */
+	revision: string | null,
+	labels: string[],
+	comments: number,
+	links: number,
+};
 
 export type IssueMatch = {
 	id: string,
@@ -2107,6 +2264,13 @@ export type NewIssue = {
 	assignee: string | null,
 	labels: string[],
 	parent: string | null,
+};
+
+export type NewTaskIssue = {
+	/**  Line of the task. */
+	line: number,
+	/**  Lines of the tasks that have to be finished first. */
+	after: number[],
 };
 
 export type NextItem = {
@@ -2528,6 +2692,18 @@ export type ReadyIssue = {
 	unblocked_by: string[],
 	/**  Blocked issues that are waiting for this one. */
 	unblocks: string[],
+};
+
+export type RenamedIssue_Deserialize = {
+	title_before: string,
+	spec_id_before: string,
+	after: IssueMark_Deserialize,
+};
+
+export type RenamedIssue = {
+	title_before: string,
+	spec_id_before: string,
+	after: IssueMark,
 };
 
 export type Replies = {

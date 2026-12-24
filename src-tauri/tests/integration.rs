@@ -7,7 +7,7 @@
 use beadspec_lib::bd::api::{BeadsDataSource, JournalRecord, LiveUpdateMode, Transport};
 use beadspec_lib::commands::issue_changes::{change_all, IssueChange, SeenIssue};
 use beadspec_lib::commands::openspec::{
-    get_change_progress, import_open_spec_tasks, list_changes, read_change_artifact,
+    get_change_progress, import, list_changes, read_change_artifact,
     reconcile_tasks_checkboxes_from_snapshot, validate_open_spec,
 };
 use beadspec_lib::commands::read::load_task_detail;
@@ -523,22 +523,14 @@ async fn validates_openspec_changes() {
 async fn imports_a_change_once_and_syncs_its_checkboxes() {
     let project = Project::open().await;
     let change = "rotate-webhook-keys";
-    let import = import_open_spec_tasks(&project.source, change)
+    let preview = import::preview(&project.source, change).await.unwrap();
+    let result = import::run(&project.source, change, &preview.default_choices())
         .await
         .unwrap();
-    assert!(
-        import.stdout.starts_with("Created 6 tasks"),
-        "{}",
-        import.stdout
-    );
-    let again = import_open_spec_tasks(&project.source, change)
-        .await
-        .unwrap();
-    assert!(
-        again.stdout.starts_with("Created 0 tasks"),
-        "{}",
-        again.stdout
-    );
+    assert_eq!(result.created.len(), 6);
+    assert!(result.problems.is_empty(), "{:?}", result.problems);
+    let again = import::preview(&project.source, change).await.unwrap();
+    assert!(again.default_choices().create.is_empty());
 
     let issues = project.source.list_issues().await.unwrap();
     let first = issues

@@ -21,6 +21,8 @@ use sha2::{Digest, Sha256};
 
 use crate::commands::read::{issue_labels, string_field};
 
+pub mod import;
+
 // ── tasks.md ──────────────────────────────────────────────────────────────────
 
 /// A numbered checkbox line: `- [ ] 1.2 Text`.
@@ -419,7 +421,7 @@ struct Links {
     /// Beads whose task is not in the file.
     gone: Vec<usize>,
     /// Beads that never had a task, such as follow-up bugs.
-    other: usize,
+    other: Vec<usize>,
 }
 
 struct Group {
@@ -497,7 +499,7 @@ fn link(tasks: &[Task], beads: &[Bead]) -> Links {
     let mut changed: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     for index in loose {
         match beads[index].number.as_deref() {
-            None => links.other += 1,
+            None => links.other.push(index),
             Some(number) => match free.get(number) {
                 Some(&task) => changed.entry(task).or_default().push(index),
                 None => links.gone.push(index),
@@ -650,114 +652,6 @@ pub fn plan_sync(change: &str, tasks: &[Task], beads: &[Bead]) -> SyncPlan {
     }
     plan.unmatched = u32::try_from(beads.len() - linked).unwrap_or(u32::MAX);
     plan
-}
-
-// ── Import ────────────────────────────────────────────────────────────────────
-
-#[derive(Debug, PartialEq)]
-pub struct NewTask {
-    pub number: String,
-    pub title: String,
-    pub spec_id: String,
-}
-
-#[derive(Debug, PartialEq)]
-pub struct ImportEpic {
-    pub id: String,
-    pub closed: bool,
-}
-
-#[derive(Debug, Default)]
-pub struct ImportPlan {
-    /// The parent an earlier import made.
-    pub epic: Option<ImportEpic>,
-    pub create: Vec<NewTask>,
-    /// Open tasks that an existing issue may already stand for.
-    pub held: Vec<TaskDifference>,
-}
-
-/// Decide which open tasks still need an issue. `issues` must include closed ones.
-pub fn plan_import(change: &str, tasks: &[Task], issues: &[Value]) -> ImportPlan {
-    let beads = beads_by_change(issues).remove(change).unwrap_or_default();
-    let links = link(tasks, &beads);
-    let mut plan = ImportPlan {
-        epic: import_epic(change, issues),
-        ..ImportPlan::default()
-    };
-    // Once tasks were renumbered, a number no longer shows which of two equal
-    // texts is the new one.
-    let renumbered = tasks.iter().zip(&links.of_task).any(|(task, members)| {
-        members
-            .iter()
-            .any(|&bead| beads[bead].number.as_deref() != Some(task.number))
-    });
-    let mut covered: HashSet<usize> = HashSet::new();
-    let mut doubtful: HashMap<usize, TaskDifference> = HashMap::new();
-    for group in &links.unclear {
-        let numbers: HashSet<&str> = group
-            .beads
-            .iter()
-            .map(|&bead| beads[bead].number.as_deref().unwrap_or(""))
-            .collect();
-        let numbered = group
-            .tasks
-            .iter()
-            .copied()
-            .filter(|&task| numbers.contains(tasks[task].number));
-        // If every bead still finds its number, the other tasks were added.
-        if !renumbered && numbered.clone().count() == numbers.len() {
-            covered.extend(numbered);
-        } else {
-            let kind = DifferenceKind::Unclear;
-            let differences = group_differences(change, kind, group, tasks, &beads);
-            doubtful.extend(group.tasks.iter().copied().zip(differences));
-        }
-    }
-    for group in &links.changed {
-        let kind = DifferenceKind::TextChanged;
-        let differences = group_differences(change, kind, group, tasks, &beads);
-        doubtful.extend(group.tasks.iter().copied().zip(differences));
-    }
-    for (index, task) in tasks.iter().enumerate() {
-        if task.checked || covered.contains(&index) || !links.of_task[index].is_empty() {
-            continue;
-        }
-        if let Some(difference) = doubtful.remove(&index) {
-            plan.held.push(difference);
-        } else {
-            plan.create.push(NewTask {
-                number: task.number.to_owned(),
-                title: task.title.to_owned(),
-                spec_id: spec_id(change, task.number, &task.text),
-            });
-        }
-    }
-    plan
-}
-
-fn import_epic(change: &str, issues: &[Value]) -> Option<ImportEpic> {
-    let title = format!("OpenSpec: {change}");
-    let label = format!("openspec:{change}");
-    issues
-        .iter()
-        .filter(|issue| {
-            issue["status"] != "deleted"
-                && issue_labels(issue).contains(&label)
-                && (issue["issue_type"] == "epic"
-                    || (issue["issue_type"] == "feature" && issue["title"] == title.as_str()))
-        })
-        .min_by_key(|issue| {
-            (
-                issue["title"] != title.as_str(),
-                issue["status"] == "closed",
-                string_field(issue, "created_at"),
-                string_field(issue, "id"),
-            )
-        })
-        .map(|issue| ImportEpic {
-            id: string_field(issue, "id"),
-            closed: issue["status"] == "closed",
-        })
 }
 
 #[cfg(all(test, unix))]

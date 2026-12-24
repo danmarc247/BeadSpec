@@ -1,4 +1,5 @@
 //! Fixtures: a real import, recorded with bd 1.4.1 and OpenSpec 2.4.2.
+use super::import::*;
 use super::*;
 use serde_json::json;
 
@@ -64,8 +65,31 @@ fn kinds(differences: &[TaskDifference]) -> Vec<(DifferenceKind, Option<&str>, V
         .collect()
 }
 
-fn created(plan: &ImportPlan) -> Vec<&str> {
-    plan.create.iter().map(|task| task.title.as_str()).collect()
+fn created(plan: &ImportPreview) -> Vec<String> {
+    in_state(plan, &[ImportTaskState::New])
+}
+
+/// Tasks that an issue may stand for already.
+fn held(plan: &ImportPreview) -> Vec<String> {
+    in_state(
+        plan,
+        &[ImportTaskState::Rewritten, ImportTaskState::Unclear],
+    )
+}
+
+fn in_state(plan: &ImportPreview, states: &[ImportTaskState]) -> Vec<String> {
+    let tasks = plan.tasks.iter();
+    let chosen = tasks.filter(|task| states.contains(&task.state));
+    chosen
+        .map(|task| format!("{} {}", task.number, task.text))
+        .collect()
+}
+
+fn task<'a>(plan: &'a ImportPreview, number: &str) -> &'a ImportTask {
+    plan.tasks
+        .iter()
+        .find(|task| task.number == number)
+        .unwrap()
 }
 
 // ── Reading tasks.md ──────────────────────────────────────────────────────────
@@ -159,9 +183,9 @@ fn a_renumbered_task_is_ticked_and_the_new_one_is_not() {
         assert!(after.contains("- [x] 2.2 Show the greeting"));
         assert!(after.contains("- [ ] 2.3 Escape"));
         assert!(differences.is_empty(), "{differences:?}");
-        let import = plan_import(CHANGE, &parse_tasks(&content), &issues);
+        let import = plan_import(CHANGE, &content, &issues);
         assert_eq!(created(&import), ["2.1 Add a page layout"]);
-        assert!(import.held.is_empty());
+        assert!(held(&import).is_empty());
     }
 }
 
@@ -209,9 +233,13 @@ fn a_reworded_task_is_neither_ticked_nor_imported_twice() {
             vec!["bs-o4i.4"],
         )];
         assert_eq!(kinds(&differences), expected);
-        let import = plan_import(CHANGE, &parse_tasks(&content), &issues);
-        assert!(import.create.is_empty());
-        assert_eq!(kinds(&import.held), expected);
+        let import = plan_import(CHANGE, &content, &issues);
+        assert!(created(&import).is_empty());
+        let row = task(&import, "2.2");
+        assert_eq!(row.state, ImportTaskState::Rewritten);
+        assert_eq!(row.issues[0].id, "bs-o4i.4");
+        // The issue is closed: under the new text it would count as finished work.
+        assert_eq!(row.new_title, None);
     }
 }
 
@@ -318,9 +346,9 @@ fn equal_texts_are_told_apart_by_number_only_while_the_numbers_fit() {
             ),
         ]
     );
-    let import = plan_import(CHANGE, &parse_tasks(shifted), &issues);
+    let import = plan_import(CHANGE, shifted, &issues);
     assert_eq!(created(&import), ["2.1 New"]);
-    assert_eq!(import.held.len(), 2);
+    assert_eq!(held(&import).len(), 2);
 }
 
 #[test]
@@ -331,9 +359,9 @@ fn one_more_task_with_an_equal_text_can_still_be_imported() {
     ];
     let content = "- [ ] 1.1 Write tests\n- [ ] 2.1 Write tests\n- [ ] 3.1 Write tests\n";
     assert_eq!(synced(content, &issues).0, content);
-    let import = plan_import(CHANGE, &parse_tasks(content), &issues);
+    let import = plan_import(CHANGE, content, &issues);
     assert_eq!(created(&import), ["3.1 Write tests"]);
-    assert!(import.held.is_empty());
+    assert!(held(&import).is_empty());
 
     let mut issues = issues.to_vec();
     issues.push(issue("b-3", "3.1 Write tests", "open"));
@@ -399,31 +427,216 @@ fn follow_up_issues_without_a_task_are_not_differences() {
 
 #[test]
 fn a_first_import_links_every_open_task_through_spec_id() {
-    let plan = plan_import(CHANGE, &parse_tasks(&sample_tasks()), &[]);
-    assert_eq!(plan.create.len(), 5);
-    assert!(plan.epic.is_none());
-    let first = &plan.create[0];
-    assert_eq!(first.number, "1.2");
-    assert_eq!(first.title, "1.2 Add the greeting file");
+    let preview = plan_import(CHANGE, &sample_tasks(), &[]);
+    assert_eq!(created(&preview).len(), 5);
+    assert_eq!(task(&preview, "1.1").state, ImportTaskState::Done);
+    assert_eq!(task(&preview, "2.1").section.as_deref(), Some("2. Page"));
+    let plan = graph_plan(CHANGE, &preview, &preview.default_choices())
+        .unwrap()
+        .unwrap();
+    let nodes = plan["nodes"].as_array().unwrap();
+    assert_eq!(nodes.len(), 6);
+    assert_eq!(nodes[0]["title"], "OpenSpec: add-greeting");
+    assert_eq!(nodes[1]["title"], "1.2 Add the greeting file");
+    assert_eq!(nodes[1]["parent_key"], "epic");
+    assert_eq!(nodes[1]["metadata"]["task_ref"], "1.2");
     // printf 'Add the greeting file' | sha256sum | cut -c1-8
     assert_eq!(
-        first.spec_id,
+        nodes[1]["spec_id"],
         "openspec/changes/add-greeting/tasks.md#1.2~bf463774"
     );
+    // The text says "(after 1.2, 1.3)".
+    let edges: Vec<_> = plan["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|edge| (edge["from_key"].clone(), edge["to_key"].clone()))
+        .collect();
+    let [file, name, page] =
+        ["1.2", "1.3", "2.1"].map(|number| task_key(task(&preview, number).line));
+    assert_eq!(
+        edges,
+        [(json!(page), json!(file)), (json!(page), json!(name))]
+    );
+}
+
+#[test]
+fn an_order_is_read_from_the_texts_of_the_tasks() {
+    let content =
+        "- [x] 1.1 One\n- [ ] 1.2 Two, after 1.1\n- [ ] 1.3 Three (needs 1.2 and task 1.4)\n\
+        - [ ] 1.4 Four depends on 1.3\n- [ ] 2.1 Ship once 1.2 - 1.4 are done\n\
+        - [ ] 2.2 Update from 1.2 to 1.3\n- [ ] 2.3 Requires 9.9, blocked by 2.3\n\
+        - [ ] 2.4 Run after 2.1, and 2.2.\n";
+    let preview = plan_import(CHANGE, content, &[]);
+    let after = |number: &str| -> Vec<&str> {
+        let lines = &task(&preview, number).after;
+        let tasks = preview.tasks.iter();
+        tasks
+            .filter(|task| lines.contains(&task.line))
+            .map(|task| task.number.as_str())
+            .collect()
+    };
+    // Finished work holds nothing up.
+    assert!(after("1.2").is_empty());
+    assert_eq!(after("1.3"), ["1.2", "1.4"]);
+    // 1.3 already waits for 1.4.
+    assert!(after("1.4").is_empty());
+    assert_eq!(after("2.1"), ["1.2", "1.3", "1.4"]);
+    assert!(after("2.2").is_empty());
+    assert!(after("2.3").is_empty());
+    assert_eq!(after("2.4"), ["2.1", "2.2"]);
+}
+
+#[test]
+fn a_second_import_shows_what_differs_and_adds_to_the_same_epic() {
+    let content = sample_tasks()
+        .replace("- [ ] 2.2 Escape HTML in the visitor name\n", "")
+        .replace("- [ ] 2.1 Show", "- [ ] 2.1 Add a layout\n- [ ] 2.2 Show")
+        .replace(
+            "Write tests for the greeting page",
+            "Test the page after 1.2, 2.1",
+        );
+    let mut issues = linked_issues(&["bs-o4i.2"]);
+    issues.push(issue("bs-x", "Follow-up without a number", "open"));
+    let preview = plan_import(CHANGE, &content, &issues);
+    let states: Vec<_> = preview
+        .tasks
+        .iter()
+        .map(|task| (task.number.as_str(), task.state))
+        .collect();
+    use ImportTaskState::*;
+    assert_eq!(
+        states,
+        [
+            ("1.1", Done),
+            ("1.2", Linked),
+            ("1.3", Linked),
+            ("2.1", New),
+            ("2.2", Renumbered),
+            ("3.1", Rewritten)
+        ]
+    );
+    let ids = |issues: &[ImportIssue]| -> Vec<String> {
+        issues.iter().map(|issue| issue.id.clone()).collect()
+    };
+    assert_eq!(ids(&preview.removed), ["bs-o4i.4"]);
+    assert_eq!(ids(&preview.other), ["bs-x"]);
+    let shown = task(&preview, "2.2").new_title.as_deref();
+    assert_eq!(
+        shown,
+        Some("2.2 Show the greeting on the page (after 1.2, 1.3)")
+    );
+
+    let mut choices = preview.default_choices();
+    let plan = graph_plan(CHANGE, &preview, &choices).unwrap().unwrap();
+    assert_eq!(plan["nodes"].as_array().unwrap().len(), 1);
+    assert_eq!(plan["nodes"][0]["parent_id"], "bs-o4i");
+
+    // A rewritten task can take over its issue or get a new one, which waits for old and new ones.
+    let rewritten = task(&preview, "3.1");
+    choices.rename = vec!["bs-o4i.5".into(), "bs-o4i.3".into()];
+    let renamed = renames(CHANGE, &preview, &choices).unwrap();
+    assert_eq!(renamed[0].title, "3.1 Test the page after 1.2, 2.1");
+    assert_eq!(
+        renamed[0].spec_id,
+        spec_id(CHANGE, "3.1", "Test the page after 1.2, 2.1")
+    );
+    choices.create.push(NewTaskIssue {
+        line: rewritten.line,
+        after: rewritten.after.clone(),
+    });
+    assert!(renames(CHANGE, &preview, &choices).is_err());
+    let plan = graph_plan(CHANGE, &preview, &choices).unwrap().unwrap();
+    let new = task_key(task(&preview, "2.1").line);
+    assert_eq!(
+        plan["edges"],
+        json!([
+            {"from_key": task_key(rewritten.line), "to_id": "bs-o4i.1", "type": "blocks"},
+            {"from_key": task_key(rewritten.line), "to_key": new, "type": "blocks"},
+        ])
+    );
+}
+
+#[test]
+fn choices_that_do_not_fit_the_preview_are_refused() {
+    let preview = plan_import(
+        CHANGE,
+        "- [ ] 1.1 A\n- [ ] 1.2 B\n- [x] 1.3 C\n- [ ] 1.4 D\n",
+        &[issue("b-4", "1.4 D", "open")],
+    );
+    let create = |chosen: &[(u32, &[u32])]| {
+        let create = chosen
+            .iter()
+            .map(|(line, after)| NewTaskIssue {
+                line: *line,
+                after: after.to_vec(),
+            })
+            .collect();
+        let choices = ImportChoices {
+            fingerprint: String::new(),
+            create,
+            rename: Vec::new(),
+        };
+        graph_plan(CHANGE, &preview, &choices)
+    };
+    assert_eq!(create(&[]), Ok(None));
+    assert!(create(&[(1, &[2, 4]), (2, &[])]).is_ok());
+    let circle = create(&[(1, &[2]), (2, &[1])]).unwrap_err();
+    assert_eq!(circle, "1.1 and 1.2 would wait for each other");
+    for (chosen, problem) in [
+        ((1, &[2][..]), "waits for a task that was left out"),
+        ((1, &[3]), "waits for finished work"),
+        ((1, &[9]), "waits for an unknown task"),
+        ((1, &[1]), "waits for itself"),
+        ((3, &[]), "is finished"),
+        ((4, &[]), "has an issue"),
+    ] {
+        assert!(create(&[chosen]).is_err(), "{problem}");
+    }
+}
+
+#[test]
+fn a_task_longer_than_a_title_keeps_its_text_in_the_description() {
+    let text = "Very löng — 早い. ".repeat(60);
+    let preview = plan_import(CHANGE, &format!("- [ ] 1.1 {text}\n"), &[]);
+    let plan = graph_plan(CHANGE, &preview, &preview.default_choices())
+        .unwrap()
+        .unwrap();
+    let node = &plan["nodes"][1];
+    // bd counts bytes, not characters.
+    assert!((497..=500).contains(&node["title"].as_str().unwrap().len()));
+    assert_eq!(node["description"], text.trim());
+    assert_eq!(node["spec_id"], spec_id(CHANGE, "1.1", &text));
+}
+
+#[test]
+fn the_fingerprint_follows_the_tasks_and_the_issues() {
+    let before = plan_import(CHANGE, &sample_tasks(), &sample_issues(&[])).fingerprint;
+    let mut issues = sample_issues(&[]);
+    issues.reverse();
+    let same = plan_import(CHANGE, &sample_tasks(), &issues);
+    assert_eq!(same.fingerprint, before);
+    let closed = plan_import(CHANGE, &sample_tasks(), &sample_issues(&["bs-o4i.1"]));
+    assert_ne!(closed.fingerprint, before);
+    let edited = plan_import(CHANGE, &sample_tasks().replace("file", "text"), &issues);
+    assert_ne!(edited.fingerprint, before);
 }
 
 #[test]
 fn closed_issues_are_not_imported_again() {
     let mut issues = sample_issues(&["bs-o4i.1", "bs-o4i.2"]);
-    let plan = plan_import(CHANGE, &parse_tasks(&sample_tasks()), &issues);
-    assert!(plan.create.is_empty() && plan.held.is_empty());
+    let plan = plan_import(CHANGE, &sample_tasks(), &issues);
+    assert!(created(&plan).is_empty() && held(&plan).is_empty());
     for issue in &mut issues {
         issue["status"] = "closed".into();
     }
-    let plan = plan_import(CHANGE, &parse_tasks(&sample_tasks()), &issues);
-    assert!(plan.create.is_empty());
+    let plan = plan_import(CHANGE, &sample_tasks(), &issues);
+    assert!(created(&plan).is_empty());
     let epic = plan.epic.unwrap();
-    assert_eq!((epic.id.as_str(), epic.closed), ("bs-o4i", true));
+    assert_eq!(
+        (epic.id.as_str(), epic.status.as_str()),
+        ("bs-o4i", "closed")
+    );
 }
 
 #[test]
@@ -463,7 +676,7 @@ fn the_import_epic_is_the_open_one_that_carries_the_change_name() {
             "2026-01-03T00:00:00Z",
         ),
     ];
-    let id = |issues: &[Value]| plan_import(CHANGE, &[], issues).epic.map(|epic| epic.id);
+    let id = |issues: &[Value]| plan_import(CHANGE, "", issues).epic.map(|epic| epic.id);
     assert_eq!(id(&issues).as_deref(), Some("b-3"));
     issues.truncate(2);
     assert_eq!(id(&issues).as_deref(), Some("b-2"));
@@ -495,15 +708,15 @@ fn equal_texts_are_not_imported_after_a_renumbering() {
     ];
     let content = "- [ ] 1.1 Write tests\n- [ ] 2.1 Write tests\n- [ ] 2.2 Ship\n";
     assert_eq!(synced(content, &issues).0, content);
-    let import = plan_import(CHANGE, &parse_tasks(content), &issues);
-    assert!(import.create.is_empty(), "{:?}", import.create);
-    assert_eq!(import.held.len(), 2);
+    let import = plan_import(CHANGE, content, &issues);
+    assert!(created(&import).is_empty(), "{import:?}");
+    assert_eq!(held(&import).len(), 2);
 
     // Wording that tells them apart settles it.
     let content = content.replacen("Write tests", "Write parser tests", 1);
-    let import = plan_import(CHANGE, &parse_tasks(&content), &issues);
+    let import = plan_import(CHANGE, &content, &issues);
     assert_eq!(created(&import), ["1.1 Write parser tests"]);
-    assert!(import.held.is_empty());
+    assert!(held(&import).is_empty());
     assert!(synced(&content, &issues)
         .0
         .contains("- [x] 2.1 Write tests"));
@@ -532,19 +745,21 @@ fn random_edits_never_tick_the_wrong_task() {
     for _ in 0..500 {
         let mut rows: Vec<(usize, bool)> = (0..12).map(|id| (id, random(4) == 0)).collect();
         let content = write(&rows);
-        let imported = plan_import(CHANGE, &parse_tasks(&content), &[]);
+        let imported = plan_import(CHANGE, &content, &[]);
         let mut closed = HashSet::new();
         let mut issues = Vec::new();
-        for task in &imported.create {
-            let id: usize = task.title.split(' ').nth(3).unwrap().parse().unwrap();
+        let task_id = |title: &str| -> usize { title.split(' ').nth(3).unwrap().parse().unwrap() };
+        for title in created(&imported) {
+            let id = task_id(&title);
             let done = random(2) == 0;
             if done {
                 closed.insert(id);
             }
             let status = if done { "closed" } else { "open" };
-            let mut row = issue(&format!("b-{id}"), &task.title, status);
+            let mut row = issue(&format!("b-{id}"), &title, status);
             if random(2) == 0 {
-                row["spec_id"] = task.spec_id.clone().into();
+                let (number, text) = title.split_once(' ').unwrap();
+                row["spec_id"] = spec_id(CHANGE, number, text).into();
             }
             issues.push(row);
         }
@@ -562,12 +777,13 @@ fn random_edits_never_tick_the_wrong_task() {
         for (task, &(id, checked)) in parse_tasks(&after).iter().zip(&rows) {
             assert_eq!(task.checked, checked || closed.contains(&id), "{after}");
         }
-        for task in plan_import(CHANGE, &parse_tasks(&content), &issues).create {
-            let id: usize = task.title.split(' ').nth(3).unwrap().parse().unwrap();
-            assert!(!imported
-                .create
-                .iter()
-                .any(|old| old.title.ends_with(&format!("number {id} of the plan"))));
+        let again = plan_import(CHANGE, &content, &issues);
+        let old: Vec<usize> = created(&imported)
+            .iter()
+            .map(|title| task_id(title))
+            .collect();
+        for title in created(&again) {
+            assert!(!old.contains(&task_id(&title)), "{title} twice\n{content}");
         }
     }
 }

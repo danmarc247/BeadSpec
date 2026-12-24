@@ -1,4 +1,6 @@
 //! Workspace-owned Beads transport. Never retries a dispatched mutation.
+#[path = "api/graph.rs"]
+mod graph;
 #[path = "api/journal.rs"]
 mod journal;
 #[path = "api/policy.rs"]
@@ -28,6 +30,9 @@ use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, RwLock};
 
 use crate::process::{tethered_script, HideConsole};
+
+/// Long enough for every command that reads, or that changes a few issues.
+const SHORT: Duration = Duration::from_secs(30);
 
 pub const HISTORY_COVERAGE: &str = "Recent activity may exclude events from before live updates were enabled or outside retained history.";
 
@@ -175,6 +180,7 @@ async fn native(
     project: &str,
     args: &[&str],
     attached: bool,
+    timeout: Duration,
 ) -> Result<String, String> {
     let mut command = Command::new(binary);
     apply_no_window(&mut command);
@@ -194,7 +200,7 @@ async fn native(
         .hide_console()
         .spawn()
         .map_err(|e| format!("Cannot start bd: {e}"))?;
-    let output = tokio::time::timeout(Duration::from_secs(30), child.wait_with_output())
+    let output = tokio::time::timeout(timeout, child.wait_with_output())
         .await
         .map_err(|_| "bd command timed out; its outcome may be uncertain".to_string())?
         .map_err(|e| e.to_string())?;
@@ -213,6 +219,7 @@ async fn run_bd(
     project: &str,
     args: &[&str],
     attached: bool,
+    timeout: Duration,
 ) -> Result<String, String> {
     match target {
         WorkspaceTarget::Ssh(remote) => {
@@ -222,7 +229,7 @@ async fn run_bd(
             }
             command.push("bd");
             command.extend_from_slice(args);
-            remote.text(&command).await
+            remote.text_within(&command, timeout).await
         }
         WorkspaceTarget::Wsl(wsl) => {
             let mut env = vec![("BD_NON_INTERACTIVE", "1")];
@@ -231,9 +238,9 @@ async fn run_bd(
             }
             let mut command = vec!["bd"];
             command.extend_from_slice(args);
-            wsl.text_with_env(&command, &env).await
+            wsl.text_within(&command, &env, timeout).await
         }
-        WorkspaceTarget::Local => native(binary, project, args, attached).await,
+        WorkspaceTarget::Local => native(binary, project, args, attached, timeout).await,
     }
 }
 
@@ -289,7 +296,7 @@ impl BeadsDataSource {
                 (path.to_string_lossy().into_owned(), binary)
             }
         };
-        let version = run_bd(&target, &binary, &project_path, &["version"], false).await?;
+        let version = run_bd(&target, &binary, &project_path, &["version"], false, SHORT).await?;
         if !supported_version(&version) {
             return Err(format!(
                 "BeadSpec requires Beads 1.3 or newer; found {}",
@@ -303,6 +310,7 @@ impl BeadsDataSource {
                 &project_path,
                 &["context", "--json"],
                 false,
+                SHORT,
             )
             .await?,
         )?;
@@ -331,6 +339,7 @@ impl BeadsDataSource {
                 &project_path,
                 &["ready", "--limit", "1", "--json"],
                 attached,
+                SHORT,
             )
             .await?;
         }
@@ -494,15 +503,10 @@ impl BeadsDataSource {
             .unwrap_or(false)
     }
     pub async fn run_cli(&self, args: &[&str]) -> Result<String, String> {
-        if self.inner.closed.load(Ordering::Acquire) {
-            return Err("Project is disconnected".into());
-        }
-        let _write = self.inner.store.writing(effect_of(args));
-        let _guard = if self.is_http() {
-            None
-        } else {
-            Some(self.inner.cli_gate.lock().await)
-        };
+        self.run_cli_within(args, SHORT).await
+    }
+    async fn run_cli_within(&self, args: &[&str], timeout: Duration) -> Result<String, String> {
+        let _turn = self.turn(args).await?;
         let mut actor_args = vec!["--actor", self.actor()];
         actor_args.extend_from_slice(args);
         run_bd(
@@ -510,9 +514,26 @@ impl BeadsDataSource {
             &self.inner.binary,
             &self.project_path,
             &actor_args,
-            field(&self.inner.context, "backend") == "http",
+            self.is_attached(),
+            timeout,
         )
         .await
+    }
+    fn is_attached(&self) -> bool {
+        field(&self.inner.context, "backend") == "http"
+    }
+    /// Held while a bd command runs. Only one works on the files of a database at a time.
+    async fn turn(&self, args: &[&str]) -> Result<impl Sized + '_, String> {
+        if self.inner.closed.load(Ordering::Acquire) {
+            return Err("Project is disconnected".into());
+        }
+        let write = self.inner.store.writing(effect_of(args));
+        let gate = if self.is_http() {
+            None
+        } else {
+            Some(self.inner.cli_gate.lock().await)
+        };
+        Ok((write, gate))
     }
 
     async fn config_value(&self, key: &str, known: Option<&Value>) -> Option<String> {

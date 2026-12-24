@@ -1,5 +1,6 @@
 //! Remote checkouts reached through the user's OpenSSH configuration.
 use crate::bd::runner::{spawn_managed_full, ManagedOutput};
+use crate::wsl::quote_posix;
 use std::fmt;
 use std::time::Duration;
 
@@ -191,16 +192,38 @@ impl SshWorkspace {
     }
 
     pub(crate) async fn text(&self, args: &[&str]) -> Result<String, String> {
-        let output = self.run(args).await?;
-        if output.exit_code != Some(0) {
-            return Err(format!(
-                "Remote command failed: {}\n{}",
-                String::from_utf8_lossy(&output.stderr).trim(),
-                String::from_utf8_lossy(&output.stdout).trim(),
-            ));
-        }
-        String::from_utf8(output.stdout).map_err(|_| "Remote command returned invalid UTF-8".into())
+        text_of(self.run(args).await?)
     }
+
+    pub(crate) async fn text_within(
+        &self,
+        args: &[&str],
+        timeout: Duration,
+    ) -> Result<String, String> {
+        text_of(self.run_with_timeout(args, timeout).await?)
+    }
+
+    /// Like `text_within`, for arguments that are too long for a command line on Windows.
+    pub(crate) async fn text_of_script(
+        &self,
+        args: &[&str],
+        timeout: Duration,
+    ) -> Result<String, String> {
+        let quoted: Vec<String> = args.iter().map(|arg| quote_posix(arg)).collect();
+        let script = format!("exec {}\n", quoted.join(" "));
+        text_of(self.run_script(&script, timeout, 32 * 1024 * 1024).await?)
+    }
+}
+
+fn text_of(output: ManagedOutput) -> Result<String, String> {
+    if output.exit_code != Some(0) {
+        return Err(format!(
+            "Remote command failed: {}\n{}",
+            String::from_utf8_lossy(&output.stderr).trim(),
+            String::from_utf8_lossy(&output.stdout).trim(),
+        ));
+    }
+    String::from_utf8(output.stdout).map_err(|_| "Remote command returned invalid UTF-8".into())
 }
 
 impl fmt::Display for SshWorkspace {

@@ -110,15 +110,6 @@ impl WslWorkspace {
             .await
     }
 
-    pub(crate) async fn run_with_env(
-        &self,
-        args: &[&str],
-        env: &[(&str, &str)],
-    ) -> Result<ManagedOutput, String> {
-        self.run_with_options(args, env, Duration::from_secs(30), 32 * 1024 * 1024)
-            .await
-    }
-
     pub(crate) async fn run_with_options(
         &self,
         args: &[&str],
@@ -235,15 +226,18 @@ impl WslWorkspace {
     }
 
     pub(crate) async fn text(&self, args: &[&str]) -> Result<String, String> {
-        self.text_with_env(args, &[]).await
+        self.text_within(args, &[], Duration::from_secs(30)).await
     }
 
-    pub(crate) async fn text_with_env(
+    pub(crate) async fn text_within(
         &self,
         args: &[&str],
         env: &[(&str, &str)],
+        timeout: Duration,
     ) -> Result<String, String> {
-        let output = self.run_with_env(args, env).await?;
+        let output = self
+            .run_with_options(args, env, timeout, 32 * 1024 * 1024)
+            .await?;
         if output.exit_code != Some(0) {
             return Err(format!(
                 "WSL command failed: {}\n{}",
