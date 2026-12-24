@@ -156,6 +156,14 @@ const findWsl = async (page: Page) => {
   await addProject(page).getByRole('button', { name: 'Look for projects' }).click()
 }
 
+/** Downloads the new version of BeadSpec+ until its card shows `text`. */
+const downloadApp = async (page: Page, text: string) => {
+  await openSettings(page, 'Tools & Updates')
+  await dialog(page).getByRole('button', { name: 'Check for updates' }).click()
+  await dialog(page).getByRole('button', { name: 'Download 0.5.0' }).click()
+  await expect(dialog(page).getByTestId('app-release')).toContainText(text, { timeout: 15_000 })
+}
+
 /** The tools of a project in another environment: Settings names where each command would run. */
 const toolsOf = async (page: Page, project: string) => {
   await addProject(page).getByRole('radio', { name: new RegExp(project) }).check({ force: true })
@@ -947,6 +955,24 @@ const DIALOGS: Stop[] = [
       await openSettings(page, 'Tools & Updates')
       await dialog(page).getByRole('button', { name: 'Check for updates' }).click()
       await dialog(page).getByTestId('tool-by-hand-t3code').scrollIntoViewIfNeeded()
+    },
+  },
+  { name: 'app-update', prepare: page => downloadApp(page, 'its signature is correct') },
+  {
+    name: 'app-update-unsaved',
+    prepare: async page => {
+      await page.evaluate(() => localStorage.setItem('beadspec-quick-capture', JSON.stringify({ state: { title: 'Order new rope for the pier' }, version: 0 })))
+      await downloadApp(page, 'Order new rope')
+    },
+  },
+  { name: 'app-update-wrong-signature', query: { update: 'wrong-signature' }, prepare: page => downloadApp(page, 'does not match') },
+  {
+    name: 'app-update-command',
+    query: { update: 'command' },
+    prepare: async page => {
+      await openSettings(page, 'Tools & Updates')
+      await dialog(page).getByRole('button', { name: 'Check for updates' }).click()
+      await expect(dialog(page).getByTestId('app-release')).toContainText('brew upgrade')
     },
   },
   { name: 'tools-update-all', prepare: page => updateAll(page) },

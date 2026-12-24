@@ -29,6 +29,8 @@ tauri-plugin-opener = "2"
 tauri-plugin-store = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-window-state = "2"
+# Without its own TLS choice: reqwest below brings rustls with aws-lc-rs for both.
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["zip"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # The rustls feature brings its own crypto provider (aws-lc-rs) and checks certificates with the
@@ -81,5 +83,8 @@ windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Securi
 libc = "0.2"
 
 [dev-dependencies]
+# Signs the updates of the tests with a key that is made for each run
+minisign = "0.11"
+tauri = { version = "2", features = ["test"] }
 rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "pem"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"] }

@@ -3,6 +3,7 @@
 import { commands as generated } from './bindings'
 import { isClosing } from './lib/issueChanges'
 import { ownActions } from './lib/notifications/ownActions'
+import { countRunning } from './lib/runningCommands'
 import type {
   ActivityEvent,
   AgentApp,
@@ -46,7 +47,7 @@ import type {
 } from './bindings'
 
 /** The generated commands. Those that close something note it, so it is not reported as news. */
-export const commands: typeof generated = {
+const noted: typeof generated = {
   ...generated,
   changeIssues: (project, issues, change) => {
     const send = () => generated.changeIssues(project, issues, change)
@@ -70,6 +71,23 @@ export const commands: typeof generated = {
   archiveChange: (project, change, fingerprint, allowUnfinished) =>
     ownActions.during(project, 'plan', change, () => generated.archiveChange(project, change, fingerprint, allowUnfinished)),
 }
+
+/** What a restart would interrupt. The backend reports tools and GitNexus itself (`listRunningWork`). */
+const ISSUE = 'An issue is being changed.'
+const PLAN = 'An OpenSpec change is being changed.'
+const CITY = 'A Gas City is being changed.'
+export const commands: typeof generated = countRunning(noted, {
+  updateTaskField: ISSUE, addLabel: ISSUE, removeLabel: ISSUE, addComment: ISSUE, linkDependency: ISSUE, unlinkDependency: ISSUE,
+  changeIssues: ISSUE, undoIssueChange: ISSUE, createIssue: ISSUE, claimTask: ISSUE, runAction: ISSUE, undoAction: ISSUE,
+  answerQuestion: ISSUE, closeQuestion: ISSUE, sendComment: ISSUE,
+  startFormula: 'A formula is being started.',
+  runImport: PLAN, undoImport: PLAN, createChange: PLAN, archiveChange: PLAN, saveRequirement: PLAN, updateSpecReview: PLAN,
+  runBeadsSetup: 'Beads is being set up.', enableProjectJournal: 'Beads is being set up.',
+  applyCodingAgentChange: 'The settings of a coding agent are being changed.',
+  answerCitySession: CITY, replyToCityMail: CITY, sendCityMail: CITY, writeToSession: CITY, changeCity: CITY, powerCity: CITY,
+  runCityOrder: CITY, sendIssueToCity: CITY, createCityConvoy: CITY, applyPackChange: CITY, undoPackChange: CITY, runChatAction: CITY,
+  rufloMemoryStore: 'A Ruflo note is being saved.', rufloMemoryDelete: 'A Ruflo note is being deleted.',
+})
 
 export async function unwrap<T, E>(
   result: Promise<{ status: 'ok'; data: T } | { status: 'error'; error: E }>
@@ -212,6 +230,22 @@ export function inspectTools(targetPath: string | null, check: LatestCheck): Pro
 
 export function checkAppRelease(check: LatestCheck): Promise<AppRelease> {
   return unwrap(commands.checkAppRelease(check))
+}
+
+export function downloadAppUpdate(version: string): Promise<boolean> {
+  return unwrap(commands.downloadAppUpdate(version))
+}
+
+export function cancelAppUpdate(): Promise<boolean> {
+  return commands.cancelAppUpdate()
+}
+
+export function listRunningWork(): Promise<string[]> {
+  return commands.listRunningWork()
+}
+
+export function installAppUpdate(version: string): Promise<null> {
+  return unwrap(commands.installAppUpdate(version))
 }
 
 export function runToolAction(targetPath: string | null, confirmed: ConfirmedAction): Promise<ToolActionResult> {

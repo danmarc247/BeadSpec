@@ -31,6 +31,7 @@ import { ErrorState } from '../ui/ErrorState'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { TaskRowSkeleton } from '../ui/Skeleton'
+import { useTextDraft } from '../../stores/textDrafts'
 import { useToast } from '../ui/useToast'
 
 const iconButtonClass = 'inline-flex h-7 w-7 items-center justify-center rounded-md border border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg)'
@@ -324,10 +325,11 @@ function StoreDialog({ project, namespace, onClose }: { project: string; namespa
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const [key, setKey] = useState(namespace ? namespace + KEY_SEPARATOR : '')
-  const [value, setValue] = useState('')
+  const [value, setValue] = useTextDraft(`note\n${project}`)
   const store = useMutation({
     mutationFn: () => rufloMemoryStore(project, key, value),
     onSuccess: () => {
+      setValue('')
       queryClient.invalidateQueries({ queryKey: ['ruflo-memory'] })
       toast('Entry stored')
       onClose()

@@ -50,7 +50,12 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "wix": {
+        "upgradeCode": "b570c917-8faf-56c4-a81e-d4b5e4336f66"
+      }
+    }
   },
   "plugins": {
     "updater": {

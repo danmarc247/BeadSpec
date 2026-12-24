@@ -28,7 +28,7 @@ Read the [installation guide](${files}docs-site/guide/installation.md) first. It
 - **Windows:** \`.exe\` or \`.msi\`
 - **Linux:** \`.AppImage\`, \`.deb\` or \`.rpm\`
 
-BeadSpec+ does not update itself. Install the new version over the old one.
+To update, open **Settings → Tools & Updates**, or install the new version over the old one.
 `
 }
 

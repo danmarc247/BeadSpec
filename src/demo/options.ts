@@ -26,6 +26,7 @@ const CHOICES = {
   rufloPart: ['on', 'off'],
   doctor: ['on', 'unsupported'],
   tools: ['preview', 'failing', 'missing', 'working', 'lost'],
+  update: ['in-app', 'page', 'command', 'wrong-signature'],
   place: [
     'found', 'empty', 'plans-only', 'folder-missing', 'not-a-folder', 'no-permission', 'ssh-missing', 'host-key-unknown',
     'host-key-changed', 'not-signed-in', 'host-not-found', 'host-unreachable', 'wsl-missing', 'distribution-missing', 'other',
@@ -105,6 +106,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
     tracker: choice('tracker'),
     trackerState: choice('trackerState'),
     tools: choice('tools'),
+    update: choice('update'),
     place: choice('place'),
     found: choice('found'),
     wsl: choice('wsl'),

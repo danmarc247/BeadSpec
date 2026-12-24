@@ -104,6 +104,10 @@ impl Drop for ActionSlot {
     }
 }
 
+pub fn is_running() -> bool {
+    running().is_some()
+}
+
 /// Asks the running command to stop. Returns false when there is none.
 pub fn cancel_running() -> bool {
     running()

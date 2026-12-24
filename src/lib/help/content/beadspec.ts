@@ -398,7 +398,7 @@ If there is no button, the reason is shown, with the official command if there i
 
 The newest versions are then requested at most once a day, for the tools that are installed where the open project is, and for BeadSpec+. Nothing is installed. New versions are counted next to Tools & Updates and listed once under the bell.
 
-BeadSpec+ does not install its own updates. The page shows what is new and opens the download page.`,
+For BeadSpec+ itself the page shows what is new. **Download** gets the new version and checks its signature, and **Install and restart** installs it. Copies from other installers get a command or the download page.`,
       keywords: ['automatic', 'daily', 'check', 'new version', 'release', 'update beadspec', 'download', 'changelog'],
       related: ['beadspec.tools', 'beadspec.notifications'],
       source: { label: 'Tools & Updates', url: guideLink('features/tools-and-updates') },

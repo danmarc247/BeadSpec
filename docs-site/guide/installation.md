@@ -55,7 +55,7 @@ sudo dpkg -i BeadSpec_*_amd64.deb
 
 **Fedora/RHEL** (`.rpm`):
 ```bash
-sudo rpm -i BeadSpec-*.x86_64.rpm
+sudo rpm -U BeadSpec-*.x86_64.rpm
 ```
 
 **Required system library** (Ubuntu 22.04 and newer):
@@ -66,6 +66,10 @@ sudo apt-get install libwebkit2gtk-4.1-0
 ## Step 3: Launch
 
 Open BeadSpec+. The first time, a [short setup](./features/projects.md#the-first-start) asks how you work and which project to open. If `bd` is missing, install it under **Settings → Tools & Updates**. If it is installed but not found, set its path under **Settings → Binary Paths**.
+
+## Update
+
+See [Tools & Updates](./features/tools-and-updates.md#beadspec-itself).
 
 ## Building from Source
 

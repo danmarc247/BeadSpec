@@ -323,6 +323,20 @@ export const commands = {
 	runToolAction: (targetPath: string | null, confirmed: ConfirmedAction, options?: InvokeOptions) => typedError<ToolActionResult, string>(__TAURI_INVOKE("run_tool_action", { targetPath, confirmed }, options)),
 	/** Stop the running install, update or removal. Returns false when none is running. */
 	cancelToolAction: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_tool_action", undefined, options),
+	/**
+	 * Download the version that `check_app_release` found and check its signature. Installs
+	 * nothing. Returns false when the download was cancelled.
+	 */
+	downloadAppUpdate: (version: string, options?: InvokeOptions) => typedError<boolean, UpdateProblem>(__TAURI_INVOKE("download_app_update", { version }, options)),
+	/** Stop the download. Returns false when none is running. */
+	cancelAppUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_app_update", undefined, options),
+	/** What is running and would be interrupted by a restart. */
+	listRunningWork: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("list_running_work", undefined, options),
+	/**
+	 * Install the downloaded version and restart. The user has confirmed it, and nothing may be
+	 * running that a restart would interrupt.
+	 */
+	installAppUpdate: (version: string, options?: InvokeOptions) => typedError<null, UpdateProblem>(__TAURI_INVOKE("install_app_update", { version }, options)),
 	/** Which of `apps` are on this computer and where the project lives. Starts none of them. */
 	findAgentApps: (targetPath: string | null, apps: AgentApp[], options?: InvokeOptions) => typedError<AgentAppsReport, string>(__TAURI_INVOKE("find_agent_apps", { targetPath, apps }, options)),
 	/** `owner/name` of the project on GitHub, or null. */
@@ -772,6 +786,7 @@ export type AppRelease_Deserialize = {
 	download_page: string,
 	/**  The file for this computer. */
 	file_name?: string | null,
+	way: UpdateWay_Deserialize,
 	checked_at?: number | null,
 	error?: string | null,
 };
@@ -786,8 +801,23 @@ export type AppRelease = {
 	download_page: string,
 	/**  The file for this computer. */
 	file_name: string | null,
+	way: UpdateWay,
 	checked_at: number | null,
 	error: string | null,
+};
+
+/**  Payload of `app_update_progress`. */
+export type AppUpdateProgress_Deserialize = {
+	received: number | null,
+	/**  Unknown when the site does not send the size. */
+	total?: number | null,
+};
+
+/**  Payload of `app_update_progress`. */
+export type AppUpdateProgress = {
+	received: number | null,
+	/**  Unknown when the site does not send the size. */
+	total: number | null,
 };
 
 /**  What archiving would do, found out by archiving a copy. */
@@ -5130,6 +5160,30 @@ export type UnseenPlan = {
 	tasks_done: number,
 };
 
+export type UpdateProblemKind = "no_connection" | 
+/**  The connection ended before the whole file was there. */
+"broke_off" | 
+/**  The file is not the one that was signed for this version. */
+"wrong_signature" | "no_permission" | "disk_full" | 
+/**  Something is still running that an update would interrupt. */
+"busy" | 
+/**  The release is not newer, or not the one whose changes were shown. */
+"other_version" | "other";
+
+export type UpdateProblem_Deserialize = {
+	kind: UpdateProblemKind,
+	message: string,
+	/**  The original error, for a report. */
+	detail?: string | null,
+};
+
+export type UpdateProblem = {
+	kind: UpdateProblemKind,
+	message: string,
+	/**  The original error, for a report. */
+	detail: string | null,
+};
+
 export type UpdateWarning = {
 	kind: UpdateWarningKind,
 	text: string,
@@ -5142,6 +5196,28 @@ export type UpdateWarningKind =
 "major" | 
 /**  BeadSpec+ was not tested with the new version. */
 "untested";
+
+/**  How this copy gets the newest version. */
+export type UpdateWay_Deserialize = 
+/**  BeadSpec+ downloads the file, checks its signature and installs it. */
+{ kind: "in_app" } | 
+/**  The program that installed this copy has to update it. */
+{ kind: "command"; command: string; 
+/**  The command installs the file from the download page. */
+needs_file: boolean } | 
+/**  The user installs the file from the download page. */
+{ kind: "page"; reason?: string | null };
+
+/**  How this copy gets the newest version. */
+export type UpdateWay = 
+/**  BeadSpec+ downloads the file, checks its signature and installs it. */
+{ kind: "in_app" } | 
+/**  The program that installed this copy has to update it. */
+{ kind: "command"; command: string; 
+/**  The command installs the file from the download page. */
+needs_file: boolean } | 
+/**  The user installs the file from the download page. */
+{ kind: "page"; reason: string | null };
 
 export type UsageWindow = {
 	model_calls: number,

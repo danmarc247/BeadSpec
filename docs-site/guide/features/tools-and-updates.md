@@ -79,4 +79,26 @@ The versions come from the npm registry, formulae.brew.sh and GitHub, depending 
 
 ## BeadSpec+ itself
 
-The page shows the installed version of BeadSpec+. For a new release it shows the changes and the name of the file for this computer, and opens the download page. BeadSpec+ does not install its own updates.
+The page shows the installed version of BeadSpec+ and, for a new release, its changes. How the update works depends on the installed copy:
+
+| Installed copy | Update |
+|---|---|
+| Windows, `.exe` | In BeadSpec+ |
+| macOS, from the `.dmg` | In BeadSpec+ |
+| Linux, AppImage | In BeadSpec+ |
+| `.deb`, `.rpm` | Download the file, then run the command that is shown |
+| Homebrew | Run the command that is shown |
+| Windows, `.msi`, or built from source | Download page |
+
+Releases without signed update files also lead to the download page.
+
+![The download of a new version is ready](../../public/screenshots/app-update.webp)
+
+To update in BeadSpec+:
+
+1. Choose **Download**. The progress is shown, and **Cancel** stops it. BeadSpec+ then checks the signature of the file. A file with a wrong signature is deleted.
+2. Choose **Install and restart**. BeadSpec+ closes, and the new version opens.
+
+Nothing is downloaded or installed without these two clicks. The second button stays off while a text is not saved or a command is running. The page lists what is still open. On Windows, sessions of coding agents that use the MCP server of BeadSpec+ have to be ended too.
+
+On macOS, the app must be in a folder such as **Applications**, not on the disk image. macOS may ask for an administrator password. The app is not notarized by Apple, so macOS may also ask again for permissions that it had before.

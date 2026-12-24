@@ -2,6 +2,7 @@ import type {
   AppRelease, ConfirmedAction, InstallMethod, LatestCheck, ToolActionKind, ToolActionPlan, ToolActionResult, ToolGroup, ToolStatus,
   ToolsEnvironmentReport, UpdateWarning,
 } from '../bindings'
+import { emit } from '@tauri-apps/api/event'
 import { NOW } from './data'
 import { fail } from './ipc'
 import type { DemoOptions } from './options'
@@ -222,7 +223,14 @@ export function buildDemoToolsReport(
   }
 }
 
-export function buildDemoAppRelease(check: LatestCheck): AppRelease {
+const DEMO_WAYS: Record<DemoOptions['update'], AppRelease['way']> = {
+  'in-app': { kind: 'in_app' },
+  'wrong-signature': { kind: 'in_app' },
+  page: { kind: 'page', reason: null },
+  command: { kind: 'command', command: 'brew upgrade --cask beadspec', needs_file: false },
+}
+
+export function buildDemoAppRelease(check: LatestCheck, update: DemoOptions['update'] = 'in-app'): AppRelease {
   const known = check !== 'known'
   return {
     installed_version: '0.4.2',
@@ -231,6 +239,7 @@ export function buildDemoAppRelease(check: LatestCheck): AppRelease {
     notes: known ? '### New\n\n- Tools & Updates finds coding agents and agent environments, and can update several tools one after another\n\n### Fixed\n\n- The list of issues keeps its place after a change' : '',
     download_page: `https://github.com/danmarc247/BeadSpecPlus/releases${known ? '/tag/v0.5.0' : ''}`,
     file_name: known ? 'BeadSpec_0.5.0_aarch64.dmg' : null,
+    way: DEMO_WAYS[update],
     checked_at: known ? NOW : null,
     error: null,
   }
@@ -249,7 +258,7 @@ const NPM_FAILURE = [
  * `failing`, `working` and `lost` pretend to run commands. With `working`, only the update of
  * OpenSpec fails. With `lost`, the connection breaks off after the first command, until the next try.
  */
-export function createToolsHandlers({ tools: mode, gitnexus, openspec, gascity, ruflo }: Pick<DemoOptions, 'tools' | 'gitnexus' | 'openspec' | 'gascity' | 'ruflo'>) {
+export function createToolsHandlers({ tools: mode, update, gitnexus, openspec, gascity, ruflo }: Pick<DemoOptions, 'tools' | 'update' | 'gitnexus' | 'openspec' | 'gascity' | 'ruflo'>) {
   const isMissing = (id: string) =>
     (id === 'gc' ? gascity === 'not-installed' : mode === 'missing')
     || (id === 'openspec' && openspec === 'off')
@@ -268,6 +277,7 @@ export function createToolsHandlers({ tools: mode, gitnexus, openspec, gascity, 
       : { ...preview, read_only: false, environment_label: 'Demo (nothing is really run)' }
   }
   let releaseChecked = false
+  let isDownloadStopped = false
   return {
     inspectTools: (targetPath: string | null, check: LatestCheck) => {
       if (connection === 'lost') {
@@ -278,8 +288,25 @@ export function createToolsHandlers({ tools: mode, gitnexus, openspec, gascity, 
     },
     checkAppRelease: (check: LatestCheck) => {
       releaseChecked ||= check !== 'known'
-      return buildDemoAppRelease(releaseChecked ? 'now' : 'known')
+      return buildDemoAppRelease(releaseChecked ? 'now' : 'known', update)
     },
+    downloadAppUpdate: async () => {
+      const total = 96_400_000
+      isDownloadStopped = false
+      for (let step = 0; step <= 20; step++) {
+        if (isDownloadStopped) return false
+        await emit('app_update_progress', { received: total * step / 20, total })
+        await new Promise(resolve => setTimeout(resolve, 100))
+      }
+      if (update !== 'wrong-signature') return true
+      return fail({
+        kind: 'wrong_signature', detail: 'The signature verification failed',
+        message: 'The signature does not match the downloaded file, so it was deleted and not installed. The file can be damaged or changed by someone else. Try again later.',
+      })
+    },
+    cancelAppUpdate: () => { isDownloadStopped = true; return true },
+    listRunningWork: () => [],
+    installAppUpdate: () => fail({ kind: 'other', message: 'This is the demo. Nothing is installed.', detail: null }),
     cancelToolAction: () => false,
     runToolAction: async (targetPath: string | null, { tool_id, action, command }: ConfirmedAction): Promise<ToolActionResult> => {
       if (mode === 'preview' || mode === 'missing') return fail('This is the demo. Commands are shown but not run.')

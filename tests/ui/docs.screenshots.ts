@@ -97,6 +97,17 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'app-update',
+    prepare: async page => {
+      await page.getByRole('button', { name: 'Settings', exact: true }).click()
+      const settings = page.getByRole('dialog')
+      await settings.getByRole('button', { name: 'Tools & Updates', exact: true }).click()
+      await settings.getByRole('button', { name: 'Check for updates' }).click()
+      await settings.getByRole('button', { name: 'Download 0.5.0' }).click()
+      await expect(settings.getByRole('button', { name: 'Install and restart' })).toBeEnabled({ timeout: 15_000 })
+    },
+  },
+  {
     name: 'code-changes',
     prepare: async page => {
       await openIssue(page)
