@@ -226,7 +226,7 @@ enum Stage {
     #[default]
     Idle,
     Downloading(watch::Sender<bool>),
-    Ready(Download),
+    Ready(Box<Download>),
 }
 
 #[derive(Default)]
@@ -240,7 +240,7 @@ impl SelfUpdate {
     /// The finished download of this version, if there is one.
     pub fn ready(&self, version: &str) -> Option<Download> {
         match &*self.stage() {
-            Stage::Ready(download) if download.version() == version => Some(download.clone()),
+            Stage::Ready(download) if download.version() == version => Some((**download).clone()),
             _ => None,
         }
     }
@@ -267,7 +267,7 @@ impl SelfUpdate {
         };
         let result = work(stop).await;
         let (stage, result) = match result {
-            Ok(Some(download)) => (Stage::Ready(download), Ok(true)),
+            Ok(Some(download)) => (Stage::Ready(Box::new(download)), Ok(true)),
             Ok(None) => (Stage::Idle, Ok(false)),
             Err(problem) => (Stage::Idle, Err(problem)),
         };
