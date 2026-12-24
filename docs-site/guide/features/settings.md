@@ -110,7 +110,7 @@ Has a guide for Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca. **I u
 
 ## Binary Paths
 
-The path of each command-line tool. An empty field means that the tool is looked up on the `PATH`. If a path does not lead to a program, the reason is shown under the field.
+The path of each command-line tool. An empty field means that the tool is looked up on the `PATH`. If a path does not lead to a program, the reason is shown under the field. On Windows the path has to end in `.exe`, `.cmd`, `.bat` or `.com`.
 
 | Field | Notes |
 |---|---|

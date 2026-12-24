@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 /// Check a path from Settings > Binary Paths. An empty one is fine: the program is then looked
 /// up. The error is shown to the user.
-fn check_program_path(path: &str) -> Result<(), String> {
+fn check_program_path(path: &str, windows: bool) -> Result<(), String> {
     let path = path.trim();
     if path.is_empty() {
         return Ok(());
@@ -18,6 +18,21 @@ fn check_program_path(path: &str) -> Result<(), String> {
     })?;
     if meta.is_dir() {
         return Err("This is a folder. Enter the path of the program in it.".into());
+    }
+    if windows {
+        // npm also puts a script without an extension there, for other shells.
+        let starts = Path::new(path).extension().is_some_and(|end| {
+            ["exe", "com", "cmd", "bat"]
+                .iter()
+                .any(|program| end.eq_ignore_ascii_case(program))
+        });
+        if !starts {
+            return Err(
+                "Windows cannot start this file. Enter the path of a file that ends in .exe or .cmd."
+                    .into(),
+            );
+        }
+        return Ok(());
     }
     #[cfg(unix)]
     {
@@ -37,7 +52,7 @@ pub async fn validate_binary_path(tool: String, path: String) -> Result<(), Stri
         return Ok(());
     }
     // A path in the network can take a while.
-    tauri::async_runtime::spawn_blocking(move || check_program_path(&path))
+    tauri::async_runtime::spawn_blocking(move || check_program_path(&path, cfg!(windows)))
         .await
         .map_err(|error| error.to_string())?
 }
@@ -84,10 +99,10 @@ mod tests {
 
     #[test]
     fn a_path_is_optional_but_has_to_be_a_full_one() {
-        assert_eq!(check_program_path(""), Ok(()));
-        assert_eq!(check_program_path("  "), Ok(()));
+        assert_eq!(check_program_path("", cfg!(windows)), Ok(()));
+        assert_eq!(check_program_path("  ", cfg!(windows)), Ok(()));
         for path in ["bd", "bin/bd", "~/bin/bd"] {
-            let error = check_program_path(path).unwrap_err();
+            let error = check_program_path(path, cfg!(windows)).unwrap_err();
             assert_eq!(error, "Enter the full path of the program.", "{path}");
         }
     }
@@ -97,11 +112,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let missing = dir.path().join("bd");
         assert_eq!(
-            check_program_path(missing.to_str().unwrap()).unwrap_err(),
+            check_program_path(missing.to_str().unwrap(), cfg!(windows)).unwrap_err(),
             "There is no file at this path."
         );
         assert_eq!(
-            check_program_path(dir.path().to_str().unwrap()).unwrap_err(),
+            check_program_path(dir.path().to_str().unwrap(), cfg!(windows)).unwrap_err(),
             "This is a folder. Enter the path of the program in it."
         );
     }
@@ -110,8 +125,30 @@ mod tests {
     fn a_program_is_accepted_also_with_spaces_around_its_path() {
         let program = std::env::current_exe().unwrap();
         let program = program.to_str().unwrap();
-        assert_eq!(check_program_path(program), Ok(()));
-        assert_eq!(check_program_path(&format!(" {program} ")), Ok(()));
+        assert_eq!(check_program_path(program, cfg!(windows)), Ok(()));
+        assert_eq!(
+            check_program_path(&format!(" {program} "), cfg!(windows)),
+            Ok(())
+        );
+    }
+
+    /// npm puts a script without an extension next to `openspec.cmd`.
+    #[test]
+    fn windows_starts_only_files_with_the_extension_of_a_program() {
+        let dir = tempfile::tempdir().unwrap();
+        for (name, starts) in [
+            ("openspec", false),
+            ("openspec.ps1", false),
+            ("notes.txt", false),
+            ("openspec.cmd", true),
+            ("bd.EXE", true),
+            ("tool.bat", true),
+        ] {
+            let file = dir.path().join(name);
+            std::fs::write(&file, "").unwrap();
+            let checked = check_program_path(file.to_str().unwrap(), true);
+            assert_eq!(checked.is_ok(), starts, "{name}: {checked:?}");
+        }
     }
 
     #[test]
@@ -121,12 +158,12 @@ mod tests {
         let file = tempfile::NamedTempFile::new().unwrap();
         std::fs::set_permissions(file.path(), std::fs::Permissions::from_mode(0o644)).unwrap();
         assert_eq!(
-            check_program_path(file.path().to_str().unwrap()).unwrap_err(),
+            check_program_path(file.path().to_str().unwrap(), cfg!(windows)).unwrap_err(),
             "This file is not a program: it has no permission to run."
         );
         let below_a_file = file.path().join("bd");
         assert_eq!(
-            check_program_path(below_a_file.to_str().unwrap()).unwrap_err(),
+            check_program_path(below_a_file.to_str().unwrap(), cfg!(windows)).unwrap_err(),
             "There is no file at this path."
         );
     }
