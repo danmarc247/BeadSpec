@@ -3,16 +3,13 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
-use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::Deserialize;
-use tokio::io::AsyncReadExt;
 
 use super::find::{AgentAppFinding, FindingState, LocalPlaces};
 use super::AgentApp;
-use crate::process::HideConsole;
+use crate::launch::{launch, Ended, LaunchError};
 use crate::tools::plan::TargetOs;
 use crate::tools::probe::TargetEnvironment;
 
@@ -283,13 +280,6 @@ async fn find_program(app: AgentApp, places: &LocalPlaces, task: &str) -> Result
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
-enum Ended {
-    Well,
-    /// Left alone after `limit`.
-    StillRunning,
-}
-
 /// Runs one command of `app`. An error has what the command wrote.
 async fn run(
     app: AgentApp,
@@ -298,63 +288,27 @@ async fn run(
     folder: &Path,
     limit: Duration,
 ) -> Result<Ended, String> {
-    let mut command = tokio::process::Command::new(program);
-    command
-        .args(args)
-        // They would send Orca's commands to another computer.
-        .env_remove("ORCA_ENVIRONMENT")
-        .env_remove("ORCA_PAIRING_CODE")
-        .current_dir(folder)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .hide_console();
-    // Closing BeadSpec must not close what the user opened.
-    #[cfg(unix)]
-    command.process_group(0);
-    let mut child = command
-        .spawn()
-        .map_err(|error| format!("{program} did not start: {error}"))?;
-
-    // An app that keeps the pipe open may still write to it, so it is read to the end.
-    let said = Arc::new(Mutex::new(Vec::new()));
-    let reader = child.stderr.take().map(|mut pipe| {
-        let said = said.clone();
-        tokio::spawn(async move {
-            let mut part = [0; 4096];
-            while let Ok(count @ 1..) = pipe.read(&mut part).await {
-                let mut said = said.lock().unwrap_or_else(|err| err.into_inner());
-                if said.len() < 16 * 1024 {
-                    said.extend_from_slice(&part[..count]);
+    // They would send Orca's commands to another computer.
+    let without = ["ORCA_ENVIRONMENT", "ORCA_PAIRING_CODE"];
+    launch(Path::new(program), args, folder, &without, limit)
+        .await
+        .map_err(|error| match error {
+            LaunchError::NotStarted(error) => format!("{program} did not start: {error}"),
+            LaunchError::Failed(said) => format!(
+                "{} did not {}. {}",
+                app.name(),
+                if app == AgentApp::Orca {
+                    "do this"
+                } else {
+                    "open the folder"
+                },
+                match said.as_str() {
+                    "" if app == AgentApp::HerdrDesktop => "Its window must be open.",
+                    "" => "It gave no reason.",
+                    said => said,
                 }
-            }
+            ),
         })
-    });
-    let Ok(ended) = tokio::time::timeout(limit, child.wait()).await else {
-        return Ok(Ended::StillRunning);
-    };
-    if ended.is_ok_and(|status| status.success()) {
-        return Ok(Ended::Well);
-    }
-    if let Some(reader) = reader {
-        let _ = tokio::time::timeout(Duration::from_millis(500), reader).await;
-    }
-    let said = said.lock().unwrap_or_else(|err| err.into_inner());
-    let detail = String::from_utf8_lossy(&said);
-    Err(format!(
-        "{} did not {}. {}",
-        app.name(),
-        if app == AgentApp::Orca {
-            "do this"
-        } else {
-            "open the folder"
-        },
-        match detail.trim() {
-            "" if app == AgentApp::HerdrDesktop => "Its window must be open.",
-            "" => "It gave no reason.",
-            detail => detail,
-        }
-    ))
 }
 
 #[cfg(test)]

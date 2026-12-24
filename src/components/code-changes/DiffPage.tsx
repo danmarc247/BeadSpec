@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react'
 import type { ChangedFile, FilePatch, LinkedCommit, TraceSubject } from '../../bindings'
 import { formatAbsolute } from '../../lib/format/date'
 import { cn } from '../../lib/cn'
+import { OpenInEditor } from '../editor/OpenInEditor'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
@@ -102,7 +103,7 @@ export function DiffPage({ project, subject, diff: { target, path }, onSelect, o
             {source.data && files.length === 0 && <div className="px-(--gutter) py-2"><Note>This change has no files.</Note></div>}
             {file && (
               <>
-                <FileHeader file={file} hasHunks={(patch?.hunks.length ?? 0) > 0} onMove={moveHunk} />
+                <FileHeader project={project} file={file} patch={patch} onMove={moveHunk} />
                 {patch && <SymbolLinks project={project} subject={subject} target={target} file={file} patch={patch} />}
                 <FileChanges
                   file={file} patch={patch} error={commit ? commitPatch.error : null} retry={() => void commitPatch.refetch()}
@@ -220,7 +221,17 @@ function Missing({ shown, total, incomplete }: { shown: number; total: number; i
   )
 }
 
-function FileHeader({ file, hasHunks, onMove }: { file: ChangedFile; hasHunks: boolean; onMove: (step: 1 | -1) => void }) {
+/** The first line that is new, or else the place of the first change. */
+function firstChange(patch: FilePatch | undefined): number | null {
+  const hunk = patch?.hunks[0]
+  if (!hunk) return null
+  return hunk.lines.find(line => line.old_line === null && line.new_line !== null)?.new_line ?? Math.max(1, hunk.new_start)
+}
+
+function FileHeader({ project, file, patch, onMove }: {
+  project: string; file: ChangedFile; patch: FilePatch | undefined; onMove: (step: 1 | -1) => void
+}) {
+  const hasHunks = (patch?.hunks.length ?? 0) > 0
   return (
     <div className="flex items-start gap-2 px-(--gutter) pt-2">
       <div className="min-w-0 flex-1 text-xs text-(--color-fg-muted)">
@@ -230,6 +241,7 @@ function FileHeader({ file, hasHunks, onMove }: { file: ChangedFile; hasHunks: b
         )}
         {file.mode_change && <p>File mode changed: <span className="font-mono">{file.mode_change}</span></p>}
       </div>
+      {file.status !== 'deleted' && <OpenInEditor project={project} root="repository" path={file.path} line={firstChange(patch)} />}
       {hasHunks && (
         <div className="flex shrink-0">
           <IconButton size="sm" label="Previous change" shortcut="P" onClick={() => onMove(-1)}><Icon name="ChevronUp" size="sm" /></IconButton>

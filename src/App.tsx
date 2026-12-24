@@ -22,6 +22,7 @@ import { useTrackerSetup } from './components/trackers/setupStore'
 import { useAddProject } from './stores/addProject'
 import { useChangeDialog } from './stores/changeDialog'
 import { useChangePrompt } from './stores/changePrompt'
+import { useEditorChooser } from './stores/editorChooser'
 import { useLearnStore } from './stores/learn'
 import { useNewIssue } from './stores/newIssue'
 import { useOnboarding } from './stores/onboarding'
@@ -42,6 +43,8 @@ const Onboarding = onDemand(async () => (await import('./components/onboarding/O
   { useWanted: () => useOnboarding(state => state.open), fallback: <div className="fixed inset-0 z-50 bg-(--color-bg)" /> })
 const AddProjectDialog = onDemand(async () => (await import('./components/projects/AddProjectDialog')).AddProjectDialog,
   { useWanted: () => useAddProject(state => state.open) })
+const EditorChooser = onDemand(async () => (await import('./components/editor/EditorChooser')).EditorChooser,
+  { useWanted: () => useEditorChooser(state => state.file !== null) })
 const TrackerSetup = onDemand(async () => (await import('./components/trackers/TrackerSetup')).TrackerSetup,
   { useWanted: () => useTrackerSetup(state => state.open) })
 const TrackerGuide = onDemand(async () => (await import('./components/trackers/TrackerGuide')).TrackerGuide,
@@ -83,6 +86,7 @@ export default function App() {
             <LearnDialog />
             <Onboarding />
             <AddProjectDialog />
+            <EditorChooser />
             <TrackerSetup />
             <TrackerGuide />
             <SampleProject />

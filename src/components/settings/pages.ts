@@ -19,6 +19,7 @@ export const SETTINGS_PAGES = {
   sources: { title: 'Task source', summary: 'Another tracker that your team uses.', icon: 'Ticket', group: 'Connections' },
   agents: { title: 'Coding agents', summary: 'Which of your agents are connected to BeadSpec.', icon: 'Bot', group: 'Connections' },
   environments: { title: 'Agent environments', summary: 'What works with Herdr, T3 Code, Paseo and others. Optional.', icon: 'AppWindow', group: 'Connections' },
+  editor: { title: 'Editor', summary: 'Which program opens the files of a project.', icon: 'SquarePen', group: 'Connections' },
   paths: { title: 'Binary Paths', summary: 'Only needed when BeadSpec does not find a program automatically.', icon: 'Wrench', group: 'Advanced' },
 } satisfies Record<string, SettingsPage>
 

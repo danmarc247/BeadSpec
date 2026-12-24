@@ -6,6 +6,7 @@ import { MarkdownView } from '../markdown/MarkdownView'
 import { buildOpenSpecDocReferences } from './openSpecDocReferences'
 import type { ChangeInfo } from '../../bindings'
 import type { OpenSpecDocReference } from './openSpecDocReferences'
+import { OpenInEditor } from '../editor/OpenInEditor'
 import { Button } from '../ui/Button'
 
 interface OpenSpecDocPanelProps {
@@ -40,7 +41,10 @@ export function OpenSpecDocPanel({ change, artifact }: OpenSpecDocPanelProps) {
 
   return (
     <div data-scroller tabIndex={-1} className="h-full overflow-y-auto p-6 outline-none">
-      <div className="text-xs text-(--color-fg-subtle) mb-4 font-mono">{change}/{artifact}</div>
+      <div className="mb-4 flex items-center gap-2">
+        <div className="min-w-0 font-mono text-xs break-words text-(--color-fg-subtle)">{change}/{artifact}</div>
+        {projectPath && <OpenInEditor project={projectPath} root="project" path={`openspec/changes/${changeInfo?.is_archived ? 'archive/' : ''}${changeInfo?.name ?? change}/${artifact}`} />}
+      </div>
       <OpenSpecDocReferenceNav
         references={docReferences}
         onOpen={(nextArtifact) => openDocTab(change, nextArtifact)}

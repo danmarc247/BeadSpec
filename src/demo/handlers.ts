@@ -262,7 +262,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ...createGitnexusHandlers(
       scenario === 'openspec-only' || scenario === 'gascity-only' || scenario === 'beads-only' ? 'off' : gitnexus,
     ),
-    ...createAgentAppHandlers(),
+    ...createAgentAppHandlers(options),
     ...cityHandlers,
     ...createNeedsYouHandlers(options, project, cityHandlers),
     ...createSeenHandlers(options, project),

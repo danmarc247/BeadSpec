@@ -9,6 +9,7 @@ import { plainView } from '../../lib/openspec/review'
 import { matchingRequirements, summariseSpecs, type SpecSummary } from '../../lib/openspec/specSearch'
 import { NoMatches } from '../filters/NoMatches'
 import { ViewFilterBar } from '../filters/ViewFilterBar'
+import { OpenInEditor } from '../editor/OpenInEditor'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { ErrorState } from '../ui/ErrorState'
@@ -80,14 +81,14 @@ export function SpecsBrowser({ project, selected, onNavigate }: {
               }}
             />
           </div>
-          {current && <SpecDetail key={current.id} summary={current} query={deferredQuery} onNavigate={onNavigate} />}
+          {current && <SpecDetail key={current.id} project={project} summary={current} query={deferredQuery} onNavigate={onNavigate} />}
         </div>
       )}
     </div>
   )
 }
 
-function SpecDetail({ summary, query, onNavigate }: { summary: SpecSummary; query: string; onNavigate: (state: OpenSpecState) => void }) {
+function SpecDetail({ project, summary, query, onNavigate }: { project: string; summary: SpecSummary; query: string; onNavigate: (state: OpenSpecState) => void }) {
   const [showAll, setShowAll] = useState(false)
   const { id, spec, changes, file } = summary
   const { requirements, isFiltered } = useMemo(() => matchingRequirements(summary, showAll ? '' : query), [summary, query, showAll])
@@ -118,6 +119,7 @@ function SpecDetail({ summary, query, onNavigate }: { summary: SpecSummary; quer
           {isFiltered ? `${requirements.length} of ${requirementCount(spec.requirements.length)} match your search` : requirementCount(requirements.length)}
           {isFiltered && <Button variant="link" size="xs" className="px-0 h-5" onClick={() => setShowAll(true)}>Show all</Button>}
           <span className="ml-auto truncate font-mono text-xs">{file?.path}</span>
+          {file && <OpenInEditor project={project} root="project" path={file.path} />}
         </p>
       )}
     </div>
@@ -134,6 +136,7 @@ function SpecDetail({ summary, query, onNavigate }: { summary: SpecSummary; quer
             <h3 className="mb-2 flex flex-wrap items-center gap-2 text-base font-semibold text-(--color-fg)">
               {requirement.name}
               {!requirement.recognised && <Chip tone="warning">Ignored by OpenSpec</Chip>}
+              {file && <OpenInEditor project={project} root="project" path={file.path} line={requirement.range.start + 1} className="ml-auto" />}
             </h3>
             <RequirementText view={plainView(requirement)} />
           </article>

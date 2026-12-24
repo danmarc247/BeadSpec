@@ -49,6 +49,22 @@ Very large changes are cut. BeadSpec shows at most 500 files and 2,000 lines per
 
 Your git settings for external diff programs, text converters and pagers are not used, so opening a change never starts a program from the repository.
 
+## Open a file in your editor
+
+The pencil button next to a file opens it in your editor, at the line of the change. It is also next to the files and requirements in OpenSpec, and next to functions and files in Code flows. The file opens as it is now, so in an older commit the line can have moved.
+
+The first time, BeadSpec asks which editor you use. It looks for VS Code, VS Code Insiders, Cursor, Windsurf, VSCodium, Zed, Sublime Text and the editors of JetBrains. You can change your choice in **Settings → Editor**.
+
+For another editor, choose **Another program** and enter its complete path and its arguments. `{file}` and `{line}` are replaced, and a part with spaces goes in double quotes. No shell is involved, so pipes and variables do not work. On Windows the program has to end in `.exe`.
+
+| Project | How the file opens |
+|---|---|
+| On this computer | In every editor |
+| In WSL, from Windows | VS Code opens it in its WSL mode. Others open the Windows path of the file, `\\wsl.localhost\…` |
+| On an SSH host | VS Code and Cursor open it in their SSH mode, which needs their SSH extension. If the host has a port of its own, set it in your SSH configuration. Others cannot open it; the message says so and copies the path |
+
+BeadSpec opens only files inside the project, its Git repository and its folder `openspec`. A link in the repository that leads anywhere else is refused.
+
 ## From a change to its impact
 
 If the project has a [GitNexus](https://www.npmjs.com/package/gitnexus) index, changed functions and classes are listed above the lines. **Impact** shows what uses them, and **Code flows** shows where they are called. Without an index these links are hidden.

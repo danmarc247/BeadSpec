@@ -8,6 +8,7 @@ import { cn } from '../../lib/cn'
 import { changeStages, nextStep, type NextAction, type Stage, type StageState } from '../../lib/openspec/stages'
 import type { ExplainedIssue } from '../../lib/openspec/validation'
 import { useWorkspaceStore } from '../../stores/workspace'
+import { OpenInEditor } from '../editor/OpenInEditor'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
@@ -90,6 +91,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
                     <Icon name="CircleHelp" className="mt-1 flex-shrink-0 text-(--color-warning)" />
                     <span className="min-w-0 flex-1 break-words">{question}</span>
                     <Button variant="link" size="xs" className="px-0 h-6" onClick={() => openDocument(path)}>{path.slice(folder.length)}</Button>
+                    <OpenInEditor project={project} root="project" path={path} line={line + 1} />
                   </li>
                 ))}
                 {answered.length > 0 && (

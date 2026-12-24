@@ -2,6 +2,8 @@ import { emit } from '@tauri-apps/api/event'
 import { load } from '@tauri-apps/plugin-store'
 import { readEnvironmentIds } from '../lib/agentEnvironments/open'
 import type { EnvironmentId } from '../lib/agentEnvironments/types'
+import { readEditorChoice } from '../lib/editorChoice'
+import type { EditorChoice } from '../bindings'
 import type { PersistedModuleSettings } from './moduleSettings'
 
 const STORE_FILE = 'settings.json'
@@ -50,6 +52,8 @@ export interface AppSettings {
   agentEnvironments: EnvironmentId[]
   /** Look for new versions of the tools and of BeadSpec once a day. */
   autoCheckTools: boolean
+  /** Opens files. Null until the user has chosen one. */
+  editor: EditorChoice | null
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -65,6 +69,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   followMcp: false,
   agentEnvironments: [],
   autoCheckTools: false,
+  editor: null,
 }
 
 /** Older versions had switches without a function. Only "Global mute" still says something. */
@@ -97,6 +102,7 @@ export async function loadSettings(): Promise<AppSettings> {
       tooltips: { ...DEFAULT_SETTINGS.tooltips, ...raw.tooltips },
       agentEnvironments: readEnvironmentIds(raw.agentEnvironments),
       autoCheckTools: raw.autoCheckTools === true,
+      editor: readEditorChoice(raw.editor),
     }
   } catch {
     return DEFAULT_SETTINGS

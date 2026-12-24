@@ -7,6 +7,7 @@ import { cardContent, cardViews, cardViewLabel, type CardView } from '../../lib/
 import type { ReviewItem } from '../../lib/openspec/review'
 import type { ExplainedIssue } from '../../lib/openspec/validation'
 import { draftId, useSpecDrafts } from '../../stores/specDrafts'
+import { OpenInEditor } from '../editor/OpenInEditor'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
@@ -125,6 +126,7 @@ export const RequirementCard = memo(function RequirementCard({
             )}
             <Button variant="ghost" size="xs" leadingIcon={<Icon name="MessageSquare" size="sm" />} onClick={() => onComment(item, null)}>Comment</Button>
             {canEdit && <Button variant="ghost" size="xs" leadingIcon={<Icon name="Pencil" size="sm" />} onClick={() => onEdit(item)}>Edit</Button>}
+            <OpenInEditor project={project} root="project" path={item.path} line={requirement.range.start + 1} labelled />
           </footer>
         )}
       </div>

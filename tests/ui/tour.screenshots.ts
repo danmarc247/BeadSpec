@@ -158,7 +158,7 @@ const ENVIRONMENTS = ['Herdr', 'OpenChamber', 'T3 Code', 'Paseo', 'Rex', 'Parade
   },
 }))
 
-const SETTINGS = ['Your view', 'Appearance', 'Notifications', 'Quick Capture', 'Tools & Updates', 'Task source', 'Coding agents', 'Agent environments', 'Binary Paths']
+const SETTINGS = ['Your view', 'Appearance', 'Notifications', 'Quick Capture', 'Tools & Updates', 'Task source', 'Coding agents', 'Agent environments', 'Editor', 'Binary Paths']
 
 const VIEWS: Stop[] = [
   { name: 'all-narrow', viewport: { width: 720, height: 560 }, prepare: loaded },
@@ -1006,6 +1006,26 @@ const DIALOGS: Stop[] = [
       await openChange(page, 'add-berth-reservations')
       await page.getByRole('button', { name: 'Copy prompt' }).click()
       await expect(page.getByTestId('change-prompt')).toBeVisible()
+    },
+  },
+  {
+    name: 'editor-chooser',
+    prepare: async page => {
+      await openChange(page, 'add-berth-reservations')
+      await page.getByRole('button', { name: 'Open in editor' }).first().click()
+      await dialog(page).getByRole('radio', { name: 'Another program' }).check({ force: true })
+      await expect(dialog(page).getByLabel('Arguments')).toBeVisible()
+    },
+  },
+  {
+    name: 'editor-path',
+    query: { editor: 'remote' },
+    prepare: async page => {
+      await openIssue(page)
+      await openTab(page, 'Code changes')
+      await page.getByRole('region', { name: 'Commits' }).getByRole('button', { name: 'Reject overlapping reservations', exact: true }).click()
+      await page.getByRole('button', { name: /^Open .* in editor$/ }).click()
+      await expect(page.getByRole('button', { name: 'Copy path' })).toBeVisible()
     },
   },
   {

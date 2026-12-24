@@ -2,6 +2,7 @@ pub mod agent_env;
 pub mod agents;
 pub mod app;
 pub mod bd_mol;
+pub mod editors;
 pub mod external;
 pub mod gascity;
 pub mod gitnexus;

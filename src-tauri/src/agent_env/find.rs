@@ -366,7 +366,10 @@ const VSCODE_PREFIX: &str = "fedaykindev.openchamber-";
 /// The command of Orca on macOS and Windows. On Linux this is the screen reader.
 const ORCA_ELSEWHERE: &str = "orca";
 
-fn programs_in<'a>(dirs: &'a [PathBuf], names: &'a [String]) -> impl Iterator<Item = PathBuf> + 'a {
+pub(crate) fn programs_in<'a>(
+    dirs: &'a [PathBuf],
+    names: &'a [String],
+) -> impl Iterator<Item = PathBuf> + 'a {
     dirs.iter()
         .filter(|dir| dir.is_absolute())
         .flat_map(move |dir| names.iter().map(move |name| dir.join(name)))
@@ -379,7 +382,7 @@ fn is_windows_mount(dir: &Path) -> bool {
     parts.next() == Some("mnt") && parts.next().is_some_and(|drive| drive.len() == 1)
 }
 
-fn is_program(path: &Path) -> bool {
+pub(crate) fn is_program(path: &Path) -> bool {
     let Ok(meta) = path.metadata() else {
         return false;
     };
@@ -669,7 +672,7 @@ pub(crate) async fn find_agent_apps(
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+pub(crate) mod tests {
     use super::*;
     #[cfg(unix)]
     use crate::test_programs::write_program;

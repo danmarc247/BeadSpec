@@ -108,6 +108,14 @@ Sets up Claude Code, Codex, OpenCode, Antigravity and Pi, so that they work with
 
 Has a guide for Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca. **I use this** is off for each at first. See [Agent environments](../agent-environments.md).
 
+## Editor
+
+The program that **Open in editor** uses. See [Open a file in your editor](./code-changes.md#open-a-file-in-your-editor).
+
+| Setting | Description |
+|---|---|
+| Open files in | One of the editors on this computer, or **Another program** with its path and arguments. None is chosen at first |
+
 ## Binary Paths
 
 The path of each command-line tool. An empty field means that the tool is looked up on the `PATH`. If a path does not lead to a program, the reason is shown under the field. On Windows the path has to end in `.exe`, `.cmd`, `.bat` or `.com`.

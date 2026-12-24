@@ -111,6 +111,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `finished` | `none`, `single`, `bundle` (agents finish one issue or a whole plan with the first Live refresh, after 5 seconds), `history` (the bell already has messages). Turns Live on |
 | `news` | `none`, `some` (issues and plans that others changed since the last look, and a last visit 3 hours ago), `quiet` (a last visit, and nothing happened since) |
 | `actor` | Name used by the Focus view (`me`) |
+| `editor` | `ask` (none chosen yet), `chosen`, `remote` (the chosen one cannot open the file, so its path can be copied), `none` (none found) |
 | `shortcut` | `free`, `taken` (quick-capture shortcut) |
 | `window` | `main`, `quick-capture` |
 

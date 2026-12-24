@@ -1,5 +1,7 @@
 import { join } from '@tauri-apps/api/path'
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
+import { useActiveProject } from '../../hooks/useProject'
+import { OpenInEditor } from '../editor/OpenInEditor'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { useToast } from '../ui/useToast'
@@ -14,6 +16,7 @@ export function sourceLocation(file: string, line: number | null): string {
 /** Actions for a source file. `root` is the repository `file` is relative to. */
 export function PathActions({ root, file, line }: { root: string; file: string; line: number | null }) {
   const { toast } = useToast()
+  const project = useActiveProject()
   const location = sourceLocation(file, line)
 
   async function copy() {
@@ -35,6 +38,7 @@ export function PathActions({ root, file, line }: { root: string; file: string; 
 
   return (
     <div className="flex shrink-0 items-center">
+      {project && <OpenInEditor project={project} root="repository" path={file} line={line} className={BUTTON_CLASS} />}
       <IconButton label={`Copy path of ${location}`} onClick={copy} className={BUTTON_CLASS}>
         <Icon name="Copy" size="sm" />
       </IconButton>

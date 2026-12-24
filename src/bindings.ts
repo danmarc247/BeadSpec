@@ -288,6 +288,10 @@ export const commands = {
 	getGithubRepository: (projectPath: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("get_github_repository", { projectPath }, options),
 	/** Opens a draft, a folder, a session or a new worktree in an agent environment. Only on a click. */
 	openInAgentApp: (agentApp: AgentApp, request: AgentAppRequest_Deserialize, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("open_in_agent_app", { agentApp, request }, options)),
+	/** The editors on this computer. Starts none of them. */
+	findEditors: (options?: InvokeOptions) => __TAURI_INVOKE<FoundEditor[]>("find_editors", undefined, options),
+	/** Opens one file of a project in the editor that the user chose. Only on a click. */
+	openInEditor: (editor: EditorChoice, file: EditorFile_Deserialize, options?: InvokeOptions) => typedError<null, EditorError>(__TAURI_INVOKE("open_in_editor", { editor, file }, options)),
 };
 
 /** Built-in Tauri events */
@@ -1479,6 +1483,39 @@ export type DroppedItem = {
 	rule: DropRule,
 };
 
+/**  What the user chose in Settings. */
+export type EditorChoice = { kind: "found"; id: string } | 
+/**  `arguments` has the places `{file}` and `{line}`. */
+{ kind: "own"; program: string; arguments: string };
+
+export type EditorError_Deserialize = {
+	message: string,
+	/**  The complete path, for the user to copy. Missing when the file must not be opened. */
+	path?: string | null,
+};
+
+export type EditorError = {
+	message: string,
+	/**  The complete path, for the user to copy. Missing when the file must not be opened. */
+	path: string | null,
+};
+
+export type EditorFile_Deserialize = {
+	project_path: string,
+	root: FileRoot,
+	/**  Relative to `root`, with `/`. */
+	path: string,
+	line?: number | null,
+};
+
+export type EditorFile = {
+	project_path: string,
+	root: FileRoot,
+	/**  Relative to `root`, with `/`. */
+	path: string,
+	line: number | null,
+};
+
 export type EnvironmentKind = "local" | "wsl" | "ssh" | "demo";
 
 /**  What a first look at a computer shows. */
@@ -1544,6 +1581,11 @@ export type FilePatch = {
 	incomplete: boolean,
 };
 
+/**  The folder that the path of a file starts from. */
+export type FileRoot = "project" | 
+/**  The Git repository of the project, which can be a folder above it. */
+"repository";
+
 export type FileStatus = "added" | "modified" | "deleted" | "renamed" | "copied" | "type_changed";
 
 export type FindingState = 
@@ -1574,6 +1616,12 @@ export type FocusView =
 "progress" | "openspec" | "gas_city" | 
 /**  What GitNexus knows about the code. */
 "code_flows" | "activity" | "health";
+
+export type FoundEditor = {
+	id: string,
+	name: string,
+	path: string,
+};
 
 export type GasCityContext_Deserialize = {
 	project_path: string,

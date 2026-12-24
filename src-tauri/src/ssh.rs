@@ -54,6 +54,15 @@ impl SshWorkspace {
         Ok(Some(workspace))
     }
 
+    /// The host as the user wrote it, without the port.
+    pub(crate) fn destination(&self) -> &str {
+        &self.destination
+    }
+
+    pub(crate) fn port(&self) -> Option<u16> {
+        self.port
+    }
+
     /// The host as the user wrote it, with the port that tells two hosts apart.
     pub(crate) fn host_label(&self) -> String {
         match self.port {

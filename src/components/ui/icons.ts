@@ -145,6 +145,7 @@ export {
   SignalHigh,
   Split,
   SquareCheck,
+  SquarePen,
   SquareTerminal,
   Stethoscope,
   SunMoon,

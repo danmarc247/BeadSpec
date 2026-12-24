@@ -3,11 +3,13 @@ pub mod agents;
 pub mod bd;
 pub mod commands;
 pub mod db;
+pub mod editors;
 pub mod env_fix;
 pub mod events;
 pub mod follow;
 pub mod gascity;
 pub mod gitnexus;
+mod launch;
 pub mod locations;
 mod main_window;
 pub mod mcp;
@@ -221,6 +223,8 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::agent_env::find_agent_apps,
         commands::agent_env::get_github_repository,
         commands::agent_env::open_in_agent_app,
+        commands::editors::find_editors,
+        commands::editors::open_in_editor,
     ])
 }
 
