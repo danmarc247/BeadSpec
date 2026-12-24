@@ -15,8 +15,13 @@ let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
 // ── Task 3.4 — write (debounced) ─────────────────────────────────────────────
 
-export function schedulePersist(): void {
+export function cancelPendingWorkspaceSave(): void {
   if (debounceTimer !== null) clearTimeout(debounceTimer)
+  debounceTimer = null
+}
+
+export function schedulePersist(): void {
+  cancelPendingWorkspaceSave()
   debounceTimer = setTimeout(async () => {
     debounceTimer = null
     await persistNow()

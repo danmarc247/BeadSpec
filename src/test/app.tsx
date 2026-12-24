@@ -178,6 +178,9 @@ export async function renderApp(options: AppOptions = {}) {
 
 export async function closeApp() {
   await act(async () => { root?.unmount() })
+  // The next render installs a new IPC mock. A pending layout save would
+  // otherwise load that new store and restore the previous test's tabs.
+  if (root) (await import('../stores/workspacePersist')).cancelPendingWorkspaceSave()
   root = undefined
   clearMocks()
   vi.unstubAllGlobals()
