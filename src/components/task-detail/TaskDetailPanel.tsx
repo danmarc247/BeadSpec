@@ -165,19 +165,19 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
         {/* Compact metadata strip: status · priority · assignee · type */}
         <div data-tour="issue-facts" className="flex items-center gap-1.5 flex-wrap mt-3">
           <StatusDropdown task={task} project={project ?? ""} />
-          <span className="text-(--color-fg-faint) text-xs">·</span>
+          <span aria-hidden="true" className="text-(--color-fg-subtle) text-xs">·</span>
           <PrioritySelector task={task} project={project ?? ""} />
-          <span className="text-(--color-fg-faint) text-xs">·</span>
+          <span aria-hidden="true" className="text-(--color-fg-subtle) text-xs">·</span>
           <AssigneePicker task={task} project={project ?? ""} />
           {task.task_type && (
             <>
-              <span className="text-(--color-fg-faint) text-xs">·</span>
+              <span aria-hidden="true" className="text-(--color-fg-subtle) text-xs">·</span>
               <span className="text-xs text-(--color-fg-subtle) capitalize">
                 {task.task_type}
               </span>
             </>
           )}
-          <span className="text-(--color-fg-faint) text-xs">·</span>
+          <span aria-hidden="true" className="text-(--color-fg-subtle) text-xs">·</span>
           <HumanQueueToggle task={task} project={project ?? ""} />
         </div>
 
