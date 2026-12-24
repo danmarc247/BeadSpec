@@ -1,3 +1,6 @@
+# The same line ends on every platform: tests read style sheets, workflows and documents as text.
+* text=auto eol=lf
+
 # The sample project is copied byte for byte and must be the same on every platform.
 test-data/** text eol=lf
 
