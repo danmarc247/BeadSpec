@@ -75,6 +75,33 @@ const openCityTab = async (page: Page, tab: string) => {
   await openTab(page, tab)
 }
 
+const CHAT_STEPS = [
+  ['use', 'What is chat good for?'], ['app', 'Slack or Discord?'], ['people', 'Who can write to the agents?'], ['create', 'Create the Slack app'],
+  ['tokens', 'Enter the tokens'], ['install', 'Connect the city with Slack'], ['connect', 'Give channels their own agent'], ['test', 'Try it'],
+] as const
+
+/** Goes through the setup of chat up to the page with this title. */
+const openChatStep = async (page: Page, until: string) => {
+  await openCityTab(page, 'Chat')
+  await page.getByRole('button', { name: 'Set up chat' }).click()
+  const setup = page.locator('[data-tour="chat-setup"]')
+  for (const [step, title] of CHAT_STEPS) {
+    await expect(setup.getByRole('heading', { level: 1, name: title })).toBeVisible()
+    if (title === until) return
+    if (step === 'people') await setup.getByRole('checkbox').press('Space')
+    if (step === 'tokens') {
+      await setup.getByLabel('Bot token').fill('xoxb-made-up-0123456789')
+      await setup.getByLabel('App-level token').fill('xapp-made-up-0123456789')
+      await setup.getByLabel('Workspace ID').fill('T0HARBOR1')
+    }
+    if (step === 'install') {
+      await setup.getByRole('button', { name: 'Run the commands' }).click()
+      await expect(setup.getByText('Slack is set up.')).toBeVisible()
+    }
+    await setup.getByRole('button', { name: step === 'tokens' ? 'Save and continue' : 'Continue', exact: true }).click()
+  }
+}
+
 const openHealthTab = async (page: Page, tab: string) => {
   await openView(page, 'Health')
   await openTab(page, tab)
@@ -1365,6 +1392,47 @@ const DIALOGS: Stop[] = [
       await openView(page, 'Progress')
       await page.getByRole('button', { name: 'Choose report format' }).click()
       await expect(dialog(page)).toBeVisible()
+    },
+  },
+  ...(['new', 'unfinished', 'running', 'failed', 'blocked', 'discord'] as const).map(chat => ({
+    name: `gas-city-chat-${chat}`,
+    query: { chat },
+    prepare: async (page: Page) => {
+      await openCityTab(page, 'Chat')
+      await expect(page.locator('[data-tour="gas-city-chat"] h3').first()).toBeVisible()
+    },
+  })),
+  ...CHAT_STEPS.map(([name, title]) => ({
+    name: `chat-setup-${name}`,
+    query: { chat: 'new' },
+    prepare: async (page: Page) => { await openChatStep(page, title) },
+  })),
+  {
+    name: 'chat-setup-narrow',
+    query: { chat: 'new' },
+    viewport: { width: 720, height: 700 },
+    prepare: async page => { await openChatStep(page, 'Connect the city with Slack') },
+  },
+  {
+    name: 'chat-setup-discord',
+    query: { chat: 'new' },
+    prepare: async page => {
+      await openChatStep(page, 'Slack or Discord?')
+      const setup = page.locator('[data-tour="chat-setup"]')
+      await setup.getByRole('radio', { name: /Discord/ }).press('Space')
+      await setup.getByRole('button', { name: 'Continue' }).click()
+      await setup.getByRole('checkbox').press('Space')
+      await setup.getByRole('button', { name: 'Continue' }).click()
+      await expect(setup.getByRole('heading', { level: 1, name: 'Set up Discord in a terminal' })).toBeVisible()
+    },
+  },
+  {
+    name: 'chat-remove',
+    query: { chat: 'running' },
+    prepare: async page => {
+      await openCityTab(page, 'Chat')
+      await page.getByRole('button', { name: 'Remove', exact: true }).click()
+      await expect(dialog(page).getByTestId('chat-command')).toBeVisible()
     },
   },
   {

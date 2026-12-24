@@ -312,6 +312,15 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'gas-city-chat',
+    query: { chat: 'running' },
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await openTab(page, 'Chat')
+      await expect(page.locator('[data-tour="chat-slack"]')).toContainText('Connected')
+    },
+  },
+  {
     name: 'command-palette',
     prepare: async page => {
       await expect(issueRow(page, ISSUE.title)).toBeVisible()

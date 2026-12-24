@@ -110,6 +110,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `trackerState` | `ready`, `no-token`, `wrong-token`, `offline`, `rate-limited` |
 | `trackerIssues` | Number of extra generated issues in the tracker, such as `5000` |
 | `environments` | `off`, `on` (all agent environments are switched on, so issues have **Open in**) |
+| `chat` | `off`, `new` (switched on, nothing set up), `unfinished`, `running`, `failed` (Slack refused a token), `blocked` (the city was never started), `discord` (only the Discord pack): the tab **Chat** of the city |
 | `finished` | `none`, `single`, `bundle` (agents finish one issue or a whole plan with the first Live refresh, after 5 seconds), `history` (the bell already has messages). Turns Live on |
 | `news` | `none`, `some` (issues and plans that others changed since the last look, and a last visit 3 hours ago), `quiet` (a last visit, and nothing happened since) |
 | `actor` | Name used by the Focus view (`me`) |
@@ -133,6 +134,7 @@ The code is in `src/demo/`:
 | `packs.ts` | Packs of the registry and of the invented city |
 | `gascity.ts`, `gitnexus.ts`, `traceability.ts` | The invented Gas City, code index, and commits with their pull requests |
 | `locations.ts` | Folders, hosts and WSL distributions for adding a project |
+| `chat.ts` | Slack and Discord for the invented city |
 | `trackers.ts` | The issue tracker, from the same data as the mock servers |
 | `plugins.ts` | Tauri plugin calls (settings store, window, opener) |
 | `design/` | The page with all tokens and shared parts |
