@@ -4,28 +4,9 @@ import { Button } from '../../ui/Button'
 import { Field, TextInput } from '../../ui/Field'
 import { Icon } from '../../ui/Icon'
 import { ChatActionDialog } from './ChatAction'
+import { ChatSelect } from './fields'
 
 const CHANNEL = /^[CGD][A-Z0-9]{5,31}$/
-
-export function AgentSelect({ label, helper, agents, value, onChange }: {
-  label: string
-  helper?: string
-  agents: readonly string[]
-  value: string
-  onChange: (agent: string) => void
-}) {
-  const id = useId()
-  return (
-    <Field id={id} label={label} helper={helper}>
-      <select
-        id={id} aria-describedby={helper ? `${id}-helper` : undefined} value={value} onChange={event => onChange(event.target.value)}
-        className="h-(--control-h) w-full rounded-md border border-(--color-border-control) bg-(--color-bg) px-2 text-sm text-(--color-fg)"
-      >
-        {agents.map(agent => <option key={agent} value={agent}>{agent}</option>)}
-      </select>
-    </Field>
-  )
-}
 
 /** Asks for a channel and an agent. The commands are shown before they run. */
 export function ChannelForm({ chat }: { chat: CityChat }) {
@@ -51,7 +32,7 @@ export function ChannelForm({ chat }: { chat: CityChat }) {
             onChange={event => setChannel(event.target.value)}
           />
         </Field>
-        <AgentSelect label="Agent" helper="Gets every message in the channel." agents={chat.agents} value={agent} onChange={setAgent} />
+        <ChatSelect label="Agent" helper="Gets every message in the channel." options={chat.agents} value={agent} onChange={setAgent} />
       </div>
       {!chat.city_running && <p className="text-sm text-(--color-fg-muted)">The city has to run for this.</p>}
       <Button type="submit" className="self-start" disabled={!chat.city_running}>Connect the channel</Button>

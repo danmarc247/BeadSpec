@@ -1,5 +1,6 @@
 //! Turns the answer of the look at a city into facts, and facts into what the window shows.
 use super::super::{api, detect};
+use super::discord;
 use super::log::{self, LogState};
 use super::model::*;
 use serde_json::Value;
@@ -24,6 +25,8 @@ pub(super) struct Facts {
     pub running: bool,
     pub channels: Vec<ChatChannel>,
     pub log: LogState,
+    /// Without the pack, which is part of `config`.
+    pub discord: DiscordChat,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -31,6 +34,8 @@ pub(super) struct Config {
     pub packs: Vec<ChatPack>,
     pub agents: Vec<String>,
     pub route: Option<String>,
+    /// The city has its own pattern for the names of sessions.
+    pub own_session_names: bool,
 }
 
 /// Splits `P <name> <bytes>` parts. The last part is called `end`.
@@ -66,7 +71,7 @@ pub(super) fn parts(output: &[u8]) -> Result<HashMap<String, String>, String> {
     }
 }
 
-fn text<'a>(value: &'a Value, key: &str) -> &'a str {
+pub(super) fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value.get(key).and_then(Value::as_str).unwrap_or_default()
 }
 
@@ -154,10 +159,14 @@ fn config(text_: &str, services: &Value) -> Option<Config> {
         .flatten()
         .find(|route| text(route, "Provider") == "slack")
         .map(|route| text(route, "Agent").to_owned());
+    let pattern = config.pointer("/Workspace/SessionTemplate");
     Some(Config {
         packs,
         agents,
         route,
+        own_session_names: pattern
+            .and_then(Value::as_str)
+            .is_some_and(|pattern| !pattern.is_empty()),
     })
 }
 
@@ -222,8 +231,18 @@ impl Facts {
             },
         };
         let base = api::parse_base_url(&take("supervisor"));
+        let api = base.map_or_else(String::new, |url| {
+            url.as_str().trim_end_matches('/').to_owned()
+        });
         Ok(Self {
             city_name,
+            discord: DiscordChat {
+                pack: None,
+                python: take("python") == "yes",
+                address: discord::wrong_address(&take("address"), &api),
+                setup: discord::setup(&take("discord")),
+                rigs: discord::fix_rigs(&take("agents")),
+            },
             gc: !take("gc").is_empty(),
             missing_tools: ["go", "jq", "curl", "git"]
                 .iter()
@@ -232,9 +251,7 @@ impl Facts {
                 .collect(),
             manager: take("manager"),
             has_service: !take("unit").is_empty(),
-            api: base.map_or_else(String::new, |url| {
-                url.as_str().trim_end_matches('/').to_owned()
-            }),
+            api,
             values,
             config: config(&take("config"), &services),
             running: services.get("live").and_then(Value::as_bool) == Some(true),
@@ -242,6 +259,11 @@ impl Facts {
             log: log::read(&take("log"), log::offset(&take("zone"))),
             city_file,
         })
+    }
+
+    pub(super) fn discord_pack(&self) -> Option<&ChatPack> {
+        let packs = &self.config.as_ref()?.packs;
+        packs.iter().find(|pack| pack.kind == ChatPackKind::Discord)
     }
 
     pub(super) fn slack_pack(&self) -> Option<&ChatPack> {
@@ -357,12 +379,10 @@ impl Facts {
             city_path: city_path.to_owned(),
             blocker: self.blocker(),
             slack: self.slack(),
-            discord: self.config.as_ref().and_then(|config| {
-                let mut packs = config.packs.iter();
-                packs
-                    .find(|pack| pack.kind == ChatPackKind::Discord)
-                    .cloned()
-            }),
+            discord: DiscordChat {
+                pack: self.discord_pack().cloned(),
+                ..self.discord
+            },
             agents: self
                 .config
                 .map_or_else(Vec::new, |config| config.agents.clone()),

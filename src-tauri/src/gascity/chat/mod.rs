@@ -1,11 +1,13 @@
-//! Chat with agents from Slack: looks at what is set up, stores the tokens and runs the
-//! commands that the user confirmed. For Discord it only looks: that pack has no licence.
+//! Work for agents from Slack, Discord and GitHub: looks at what is set up, stores the tokens and runs
+//! the commands that the user confirmed.
 //!
 //! Rules this module keeps:
-//! - Tokens go into one file on the computer of the city, as input of a shell. They are never
+//! - The tokens of Slack go into one file on the computer of the city, as input of a shell. They are never
 //!   an argument, never in a log and never sent back to the window.
 //! - Values and agents that Gas City's background service has already are kept.
+mod discord;
 mod facts;
+mod github;
 mod log;
 pub mod model;
 mod plan;
@@ -158,17 +160,39 @@ impl Chat {
         }
     }
 
-    async fn facts(&self, target: &TargetEnvironment, city_path: &str) -> Result<Facts, String> {
-        let output = self
-            .run(target, city_path, script::INSPECT, LOOK_TIMEOUT)
-            .await?;
+    async fn look(
+        &self,
+        target: &TargetEnvironment,
+        city_path: &str,
+        body: &str,
+    ) -> Result<Vec<u8>, String> {
+        let body = format!("{}{body}", script::PARTS);
+        let output = self.run(target, city_path, &body, LOOK_TIMEOUT).await?;
         if output.exit_code != Some(0) || output.truncated {
             return Err(format!(
                 "Could not look at the city: {}",
                 clean_output(&String::from_utf8_lossy(&output.stderr))
             ));
         }
-        Facts::read(&output.stdout)
+        Ok(output.stdout)
+    }
+
+    async fn facts(&self, target: &TargetEnvironment, city_path: &str) -> Result<Facts, String> {
+        Facts::read(&self.look(target, city_path, script::INSPECT).await?)
+    }
+
+    async fn github(
+        &self,
+        target: &TargetEnvironment,
+        city_path: &str,
+    ) -> Result<github::GitHubFacts, String> {
+        github::read(&self.look(target, city_path, script::INSPECT_GITHUB).await?)
+    }
+
+    /// What the GitHub pack of a city can do. Asks the pack, and starts nothing.
+    pub async fn inspect_github(&self, city_path: &str) -> Result<GitHubSetup, String> {
+        let target = supported(city_path)?;
+        Ok(self.github(&target, city_path).await?.shown)
     }
 
     /// Reads files and asks `gc` for its configuration and services. Starts nothing.
@@ -256,6 +280,10 @@ impl Chat {
 
     async fn plan(&self, city_path: &str, action: &ChatAction) -> Result<Plan, String> {
         let target = supported(city_path)?;
+        if let ChatAction::Github { change } = action {
+            let facts = self.github(&target, city_path).await?;
+            return github::plan(&facts, folder(&target, city_path), change);
+        }
         let facts = self.facts(&target, city_path).await?;
         plan::plan(&facts, folder(&target, city_path), action)
     }
@@ -269,8 +297,16 @@ impl Chat {
         &self,
         city_path: &str,
         action: &ChatAction,
+        token: &str,
         confirmed_command: &str,
     ) -> Result<ChatResult, String> {
+        let token = match action {
+            ChatAction::Discord { change } if discord::needs_token(change) => {
+                Secret::read(token, "", "This is not a bot token of Discord.")?
+                    .ok_or("Enter the bot token.")?
+            }
+            _ => Secret::default(),
+        };
         let _change = self
             .changing
             .try_lock()
@@ -283,8 +319,9 @@ impl Chat {
             );
         }
         let target = supported(city_path)?;
+        let script = format!("token={}\n{}", quote_posix(&token.0), plan.script);
         let output = self
-            .run(&target, city_path, &plan.script, CHANGE_TIMEOUT)
+            .run(&target, city_path, &script, CHANGE_TIMEOUT)
             .await?;
         let text = printed(&output);
         let succeeded = output.exit_code == Some(0);
@@ -299,7 +336,10 @@ impl Chat {
             succeeded,
             message,
             output: text,
-            chat: self.inspect(city_path).await.ok(),
+            chat: match action {
+                ChatAction::Github { .. } => None,
+                _ => self.inspect(city_path).await.ok(),
+            },
         })
     }
 }

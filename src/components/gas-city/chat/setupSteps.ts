@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { ChatApp } from '../../../lib/chat/useCases'
-import { AppPage, ConnectPage, CreatePage, DiscordPage, InstallPage, PeoplePage, TestPage, TokensPage, UsePage, type PageProps } from './setupPages'
+import { DiscordBotPage, DiscordInstallPage, DiscordRoomsPage, DiscordTestPage } from './discordPages'
+import { AppPage, ConnectPage, CreatePage, InstallPage, PeoplePage, TestPage, TokensPage, UsePage, type PageProps } from './setupPages'
 
 interface ChatStep {
   /** Saved while the setup is unfinished, so a released id keeps its meaning. */
@@ -19,7 +20,10 @@ const STEPS: readonly ChatStep[] = [
   { id: 'install', app: 'slack', Component: InstallPage },
   { id: 'connect', app: 'slack', Component: ConnectPage },
   { id: 'test', app: 'slack', Component: TestPage },
-  { id: 'discord', app: 'discord', Component: DiscordPage },
+  { id: 'discord', app: 'discord', Component: DiscordInstallPage },
+  { id: 'discord_bot', app: 'discord', Component: DiscordBotPage },
+  { id: 'discord_rooms', app: 'discord', Component: DiscordRoomsPage },
+  { id: 'discord_test', app: 'discord', Component: DiscordTestPage },
 ]
 
 export const stepsFor = (app: ChatApp) => STEPS.filter(step => !step.app || step.app === app)

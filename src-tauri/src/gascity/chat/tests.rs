@@ -77,14 +77,31 @@ case "$1 $2" in
     } >"$HOME/.config/systemd/user/gascity-supervisor.service"
     exit ;;
 esac
-city=$2
-shift 2
+case "$3" in
+  # The program of a pack gets every argument, also --city.
+  slack|discord|github) ;;
+  *) if [ "$1" = --city ]; then shift 2; fi ;;
+esac
 case "$1 $2" in
+  'discord status') cat "$root/discord.json"; exit ;;
+  'github status') echo 'App: none'; exit ;;
+  'agent list') echo '{"agents":[{"qualified_name":"mayor"},{"qualified_name":"harbor/lead"},{"qualified_name":"harbor/polecat"},{"qualified_name":"harbor/core.control-dispatcher"}]}'; exit ;;
   'config show') cat "$root/config.json"; exit ;;
   'service list') cat "$root/services.json"; exit ;;
 esac
-echo "$*|$GC_API_BASE_URL" >>"$root/calls"
+case $1 in
+  discord) echo "$*|$GC_API_BASE_URL$GC_SUPERVISOR_API_BASE_URL|${PWD##*/}" >>"$root/calls" ;;
+  *) echo "$*|$GC_API_BASE_URL" >>"$root/calls" ;;
+esac
+case "$*" in *'/dev/stdin') cat >"$root/token" ;; esac
 [ ! -f "$root/fail" ] || { cat "$root/fail" >&2; exit 1; }
+case "$1 $2" in
+  'import add'|'import remove')
+    case "$*" in *discord*)
+      if [ "$2" = add ]; then cp "$root/config-discord.json" "$root/config.json"; else cp "$root/config-plain.json" "$root/config.json"; fi
+      exit ;;
+    esac ;;
+esac
 case "$1 $2" in
   'import add') cp "$root/config-slack.json" "$root/config.json" ;;
   'import remove') cp "$root/config-plain.json" "$root/config.json" ;;
@@ -100,6 +117,8 @@ esac
     }
 
     const SLACK: &str = r#","slack":{"Source":"https://github.com/gastownhall/gascity-packs/tree/main/slack-channel","Version":"0.1.2"}"#;
+    const DISCORD: &str =
+        r#","discord":{"Source":"https://github.com/gastownhall/gascity-packs/tree/main/discord"}"#;
     const ROUTE: &str = r#"[{"Provider":"slack","AccountID":"","Agent":"mayor"}]"#;
 
     impl Harbor {
@@ -133,6 +152,7 @@ esac
             harbor.write("config.json", &config("", "null"));
             harbor.write("config-plain.json", &config("", "null"));
             harbor.write("config-slack.json", &config(SLACK, ROUTE));
+            harbor.write("config-discord.json", &config(DISCORD, "null"));
             harbor.write("services.json", r#"{"ok":true,"live":true,"services":[]}"#);
             harbor.write(
                 "home/.config/systemd/user/gascity-supervisor.service",
@@ -175,9 +195,13 @@ esac
         }
 
         async fn perform(&self, action: ChatAction) -> ChatResult {
+            self.perform_with(action, "").await
+        }
+
+        async fn perform_with(&self, action: ChatAction, token: &str) -> ChatResult {
             let plan = self.chat.preview(&self.city(), &action).await.unwrap();
             self.chat
-                .perform(&self.city(), &action, &plan.command)
+                .perform(&self.city(), &action, token, &plan.command)
                 .await
                 .unwrap()
         }
@@ -364,7 +388,10 @@ esac
         assert!(!plan.command.contains("testonly"));
         assert!(plan.command.contains("import add https://github.com/gastownhall/gascity-packs/tree/main/slack-channel --name slack --version 0.1.2"));
         assert_eq!(harbor.read("calls"), "");
-        let wrong = harbor.chat.perform(&harbor.city(), &set_up(), "gc").await;
+        let wrong = harbor
+            .chat
+            .perform(&harbor.city(), &set_up(), "", "gc")
+            .await;
         assert!(wrong.is_err());
         assert_eq!(harbor.read("calls"), "");
 
@@ -566,20 +593,453 @@ esac
         assert!(error.contains("one Slack pack"), "{error}");
     }
 
-    #[tokio::test]
-    async fn discord_is_only_shown() {
+    /// The answer of version 0.1.0 of the pack, shortened.
+    const STATUS: &str = include_str!("discord_status.json");
+    const SERVER: &str = "223456789012345678";
+    const ROOM: &str = "323456789012345678";
+    const DISCORD_TOKEN: &str = "MADE.UP-token_only.for-tests";
+
+    fn with_discord() -> Harbor {
         let harbor = Harbor::new();
-        let discord = r#","discord":{"Source":"https://github.com/gastownhall/gascity-packs/tree/main/discord"}"#;
-        harbor.write("config.json", &config(discord, "null"));
+        harbor.write("config.json", &config(DISCORD, "null"));
+        harbor.write("discord.json", STATUS);
         harbor.write(
             "services.json",
             r#"{"ok":true,"live":true,"services":[{"service_name":"discord-gateway","local_state":"ready"}]}"#,
         );
+        harbor
+    }
+
+    async fn change(harbor: &Harbor, change: DiscordChange) -> ChatResult {
+        harbor.perform(ChatAction::Discord { change }).await
+    }
+
+    async fn refused(harbor: &Harbor, change: DiscordChange) -> String {
+        let action = ChatAction::Discord { change };
+        let answer = harbor.chat.preview(&harbor.city(), &action).await;
+        answer.unwrap_err()
+    }
+
+    fn bot(name: &str, servers: &[&str], with_token: bool) -> DiscordChange {
+        DiscordChange::SaveBot {
+            name: name.into(),
+            application_id: "123456789012345678".into(),
+            public_key: "0123456789abcdef".repeat(4),
+            servers: servers.iter().map(|id| (*id).to_owned()).collect(),
+            channels: vec![],
+            roles: vec![],
+            with_token,
+        }
+    }
+
+    fn connect(agents: &[&str], reads: DiscordReads, between_agents: bool) -> DiscordChange {
+        DiscordChange::Connect {
+            bot: String::new(),
+            server: SERVER.into(),
+            channel: ROOM.into(),
+            agents: agents.iter().map(|name| (*name).to_owned()).collect(),
+            reads,
+            between_agents,
+        }
+    }
+
+    #[tokio::test]
+    async fn the_settings_of_discord_are_read() {
+        let harbor = with_discord();
         let chat = harbor.look().await;
         assert_eq!(chat.slack.state, ChatState::NotSetUp);
+        let discord = chat.discord;
         assert_eq!(
-            chat.discord.unwrap().service_state.as_deref(),
+            discord.pack.unwrap().service_state.as_deref(),
             Some("ready")
         );
+        assert!(discord.python);
+        assert_eq!(discord.address, None);
+        assert_eq!(discord.rigs, ["harbor"]);
+        let setup = discord.setup.unwrap();
+        let bots: Vec<_> = setup
+            .bots
+            .iter()
+            .map(|bot| (bot.name.as_str(), bot.token, bot.state.as_deref()))
+            .collect();
+        assert_eq!(
+            bots,
+            [
+                ("", true, Some("reconnecting")),
+                ("nora", false, Some("starting"))
+            ]
+        );
+        assert_eq!(setup.bots[0].servers, [SERVER]);
+        let rooms: Vec<_> = setup
+            .rooms
+            .iter()
+            .map(|room| (room.kind, room.reads, room.agents.join(" ")))
+            .collect();
+        assert_eq!(
+            rooms,
+            [
+                (
+                    DiscordRoomKind::Direct,
+                    DiscordReads::Mentions,
+                    "mayor".into()
+                ),
+                (
+                    DiscordRoomKind::Room,
+                    DiscordReads::Named,
+                    "mayor harbor--lead".into()
+                ),
+                (
+                    DiscordRoomKind::Launch,
+                    DiscordReads::Mentions,
+                    String::new()
+                ),
+            ]
+        );
+        assert_eq!(setup.fixes[0].channel.as_deref(), Some(ROOM));
+        assert_eq!(setup.fixes[1].rig, "harbor");
+        assert_eq!(setup.last_message.unwrap().status, "delivered");
+    }
+
+    #[tokio::test]
+    async fn an_address_that_the_discord_pack_cannot_use_is_found() {
+        let harbor = with_discord();
+        let unit = "home/.config/systemd/user/gascity-supervisor.service";
+        let plain = harbor.read(unit);
+        for (line, address) in [
+            (
+                "GC_API_BASE_URL=\"http://127.0.0.1:8372\"",
+                Some(DiscordAddress::Slack),
+            ),
+            (
+                "GC_API_BASE_URL=\"http://127.0.0.1:8372/v0/city/port-city\"",
+                None,
+            ),
+        ] {
+            harbor.write(unit, &format!("{plain}Environment={line}\n[Install]\n"));
+            assert_eq!(harbor.look().await.discord.address, address, "{line}");
+        }
+        harbor.write("home/.gc/supervisor.toml", "[supervisor]\nport = 9000\n");
+        harbor.write(unit, &plain);
+        assert_eq!(
+            harbor.look().await.discord.address,
+            Some(DiscordAddress::Moved)
+        );
+        harbor.write(
+            unit,
+            &format!("{plain}Environment=GC_SUPERVISOR_API_BASE_URL=\"http://127.0.0.1:9000\"\n"),
+        );
+        assert_eq!(harbor.look().await.discord.address, None);
+    }
+
+    #[tokio::test]
+    async fn the_discord_pack_is_added_and_removed() {
+        let harbor = Harbor::new();
+        assert!(refused(&harbor, bot("", &[], true))
+            .await
+            .contains("Add the Discord pack"));
+        let result = change(&harbor, DiscordChange::Install).await;
+        assert!(result.succeeded, "{result:?}");
+        assert!(result.chat.unwrap().discord.pack.is_some());
+        assert_eq!(
+            harbor.read("calls"),
+            "import add https://github.com/gastownhall/gascity-packs/tree/main/discord --name discord|\n"
+        );
+        assert!(refused(&harbor, DiscordChange::Install)
+            .await
+            .contains("already"));
+        let folder = "Port City/.gc/services/discord";
+        harbor.write(&format!("{folder}/secrets/bot-token.txt"), DISCORD_TOKEN);
+        harbor.write(&format!("{folder}/data/config.json"), "{}");
+        let result = change(&harbor, DiscordChange::Remove).await;
+        assert!(result.succeeded, "{result:?}");
+        assert!(result.chat.unwrap().discord.pack.is_none());
+        assert_eq!(harbor.read(&format!("{folder}/secrets/bot-token.txt")), "");
+        assert_eq!(harbor.read(&format!("{folder}/data/config.json")), "{}");
+    }
+
+    #[tokio::test]
+    async fn the_token_of_discord_is_only_passed_as_input() {
+        let harbor = with_discord();
+        let action = ChatAction::Discord {
+            change: bot("", &[SERVER], true),
+        };
+        let shown = harbor.chat.preview(&harbor.city(), &action).await.unwrap();
+        let city = harbor.city();
+        for token in ["", "two words", "short"] {
+            let answer = harbor
+                .chat
+                .perform(&city, &action, token, &shown.command)
+                .await;
+            assert!(answer.is_err(), "{token}");
+        }
+        assert_eq!(harbor.read("calls"), "");
+        let result = harbor.perform_with(action, DISCORD_TOKEN).await;
+        assert!(result.succeeded, "{result:?}");
+        assert_eq!(harbor.read("token"), format!("{DISCORD_TOKEN}\n"));
+        let calls = harbor.read("calls");
+        assert_eq!(
+            calls,
+            format!(
+                "discord import-app --application-id 123456789012345678 --public-key {} --guild-allowlist {SERVER} \
+                 --channel-allowlist  --role-allowlist  --bot-token-file /dev/stdin|http://127.0.0.1:8372|Port City\n\
+                 service restart discord-gateway|\n",
+                "0123456789abcdef".repeat(4)
+            )
+        );
+        assert!(!format!("{shown:?}{calls}{result:?}").contains(DISCORD_TOKEN));
+    }
+
+    #[tokio::test]
+    async fn a_bot_keeps_its_token_and_says_when_it_has_no_limits() {
+        let harbor = with_discord();
+        let action = ChatAction::Discord {
+            change: bot("", &[], false),
+        };
+        let plan = harbor.chat.preview(&harbor.city(), &action).await.unwrap();
+        assert!(!plan.command.contains("token"), "{}", plan.command);
+        assert!(plan.changes[0].contains("no limit"), "{:?}", plan.changes);
+        assert!(refused(&harbor, bot("nora", &[], false))
+            .await
+            .contains("token"));
+        assert!(refused(&harbor, bot("nora", &[], true))
+            .await
+            .contains("cannot change"));
+        assert!(refused(&harbor, bot("Nora", &[], true))
+            .await
+            .contains("small letter"));
+        assert!(refused(&harbor, bot("x", &["harbor"], true))
+            .await
+            .contains("server ID"));
+    }
+
+    #[tokio::test]
+    async fn channels_of_discord_are_connected() {
+        let harbor = with_discord();
+        for wanted in [
+            connect(&["mayor", "harbor/lead"], DiscordReads::Named, true),
+            connect(&["mayor"], DiscordReads::Everything, false),
+            DiscordChange::ConnectDirect {
+                bot: "nora".into(),
+                channel: ROOM.into(),
+                agent: "harbor/lead".into(),
+            },
+            DiscordChange::Launch {
+                server: SERVER.into(),
+                channel: ROOM.into(),
+            },
+            DiscordChange::Fix {
+                server: SERVER.into(),
+                channel: Some(ROOM.into()),
+                rig: "harbor".into(),
+            },
+            DiscordChange::OfferCommand {
+                server: SERVER.into(),
+            },
+            DiscordChange::Test {
+                id: format!("room:{ROOM}"),
+            },
+        ] {
+            let result = change(&harbor, wanted).await;
+            assert!(result.succeeded, "{result:?}");
+        }
+        let calls = harbor
+            .read("calls")
+            .replace("|http://127.0.0.1:8372|Port City", "");
+        let calls: Vec<_> = calls
+            .lines()
+            .map(|line| line.strip_prefix("discord ").unwrap())
+            .collect();
+        assert_eq!(calls[..6], [
+            format!("bind-room --guild-id {SERVER} --enable-ambient-read --disallow-untargeted-ambient-delivery --enable-peer-fanout {ROOM} mayor harbor--lead"),
+            format!("bind-room --guild-id {SERVER} --enable-ambient-read --allow-untargeted-ambient-delivery --disable-peer-fanout {ROOM} mayor"),
+            format!("bind-dm --app nora {ROOM} harbor--lead"),
+            format!("enable-room-launch --guild-id {SERVER} {ROOM}"),
+            format!("map-channel {SERVER} {ROOM} harbor/polecat"),
+            format!("sync-commands {SERVER}"),
+        ]);
+        assert!(calls[6].starts_with(&format!("publish --binding room:{ROOM} --body ")));
+
+        for (wanted, reason) in [
+            (
+                connect(&[], DiscordReads::Mentions, false),
+                "Choose an agent",
+            ),
+            (
+                connect(&["nobody"], DiscordReads::Mentions, false),
+                "no named session",
+            ),
+            (
+                connect(&["mayor", "harbor/lead"], DiscordReads::Everything, false),
+                "Only one agent",
+            ),
+            (
+                DiscordChange::Test {
+                    id: "room:1".into(),
+                },
+                "not connected",
+            ),
+            (
+                DiscordChange::Fix {
+                    server: SERVER.into(),
+                    channel: None,
+                    rig: "dock".into(),
+                },
+                "polecat",
+            ),
+        ] {
+            let error = refused(&harbor, wanted).await;
+            assert!(error.contains(reason), "{error}");
+        }
+    }
+
+    #[tokio::test]
+    async fn entries_of_discord_are_taken_out_of_its_settings() {
+        let harbor = with_discord();
+        let folder = "Port City/.gc/services/discord";
+        let status: serde_json::Value = serde_json::from_str(STATUS).unwrap();
+        harbor.write(
+            &format!("{folder}/data/config.json"),
+            &status["config"].to_string(),
+        );
+        harbor.write(&format!("{folder}/data/locks/config.lock"), "");
+        harbor.write(
+            &format!("{folder}/secrets/bot-token-nora.txt"),
+            DISCORD_TOKEN,
+        );
+        assert!(
+            refused(&harbor, DiscordChange::ForgetBot { name: "".into() })
+                .await
+                .contains("Disconnect")
+        );
+        for wanted in [
+            DiscordChange::Disconnect {
+                id: format!("room:{ROOM}"),
+            },
+            DiscordChange::Disconnect {
+                id: "launch-room:723456789012345678".into(),
+            },
+            DiscordChange::ForgetFix {
+                id: format!("{SERVER}/harbor"),
+            },
+            DiscordChange::ForgetBot {
+                name: "nora".into(),
+            },
+        ] {
+            let result = change(&harbor, wanted).await;
+            assert!(result.succeeded, "{result:?}");
+        }
+        let left: serde_json::Value =
+            serde_json::from_str(&harbor.read(&format!("{folder}/data/config.json"))).unwrap();
+        assert_eq!(left["chat"]["bindings"].as_object().unwrap().len(), 1);
+        assert_eq!(left["chat"]["launchers"], serde_json::json!({}));
+        assert_eq!(left["rigs"], serde_json::json!({}));
+        assert_eq!(left["channels"], status["config"]["channels"]);
+        assert_eq!(left["apps"], serde_json::json!({}));
+        assert_eq!(left["policy"], status["config"]["policy"]);
+        assert_eq!(
+            harbor.read(&format!("{folder}/secrets/bot-token-nora.txt")),
+            ""
+        );
+        assert_eq!(harbor.read("calls"), "service restart discord-gateway|\n");
+    }
+
+    #[tokio::test]
+    async fn repositories_of_the_github_pack_are_connected() {
+        let harbor = Harbor::new();
+        harbor.write(
+            "services.json",
+            r#"{"ok":true,"live":true,"services":[
+              {"service_name":"github-webhook","local_state":"ready","url":"https://github.port.example"},
+              {"service_name":"github-admin","local_state":"starting","reason":"waiting"}]}"#,
+        );
+        for tool in ["python3", "openssl"] {
+            write_program(
+                &harbor.root.path().join("bin").join(tool),
+                "#!/bin/sh\nexit 0\n",
+            );
+        }
+        let city = harbor.city();
+        let github = harbor.chat.inspect_github(&city).await.unwrap();
+        assert!(github.running);
+        assert_eq!(github.missing, Vec::<String>::new());
+        assert_eq!(github.agents, ["harbor/lead", "harbor/polecat"]);
+        assert_eq!(github.status.as_deref(), Some("App: none\n"));
+        let webhook = github.webhook.unwrap();
+        assert!(webhook.ready);
+        assert_eq!(
+            webhook.address.as_deref(),
+            Some("https://github.port.example")
+        );
+        let admin = github.admin.unwrap();
+        assert_eq!(
+            (admin.ready, admin.reason.as_deref()),
+            (false, Some("waiting"))
+        );
+        assert_eq!(
+            github.page.as_deref(),
+            Some("http://127.0.0.1:8372/v0/city/port-city/svc/github-admin/")
+        );
+
+        let rules = "Port City/config/github-intake/rules.toml";
+        let save = ChatAction::Github {
+            change: GitHubChange::Save {
+                repository: "demo/port".into(),
+                users: vec!["rosa".into()],
+                installation: "".into(),
+                address: "@lead".into(),
+                agent: "harbor/lead".into(),
+            },
+        };
+        let result = harbor.perform(save.clone()).await;
+        assert!(result.succeeded, "{result:?}");
+        assert!(harbor.read(rules).contains("full_name = \"demo/port\""));
+        assert_eq!(
+            harbor.read("calls"),
+            "service restart github-webhook|\nservice restart github-admin|\n"
+        );
+        let github = harbor.chat.inspect_github(&city).await.unwrap();
+        assert_eq!(github.repositories[0].agents[0].agent, "lead");
+        assert!(
+            harbor.chat.preview(&city, &save).await.is_err(),
+            "nothing changes"
+        );
+
+        let forget = ChatAction::Github {
+            change: GitHubChange::Forget {
+                repository: "demo/port".into(),
+            },
+        };
+        // What another program writes in the meantime is not lost.
+        let facts = harbor
+            .chat
+            .github(&TargetEnvironment::Local, &city)
+            .await
+            .unwrap();
+        let old = github::plan(
+            &facts,
+            &city,
+            &GitHubChange::Forget {
+                repository: "demo/port".into(),
+            },
+        )
+        .unwrap();
+        harbor.write(rules, "version = 1\n");
+        let output = harbor
+            .chat
+            .run(
+                &TargetEnvironment::Local,
+                &city,
+                &old.script,
+                CHANGE_TIMEOUT,
+            )
+            .await
+            .unwrap();
+        assert_ne!(output.exit_code, Some(0));
+        assert_eq!(harbor.read(rules), "version = 1\n");
+        assert!(harbor.chat.preview(&city, &forget).await.is_err());
+
+        harbor.write(rules, "[broken");
+        let github = harbor.chat.inspect_github(&city).await.unwrap();
+        assert!(github.problem.unwrap().contains("not valid TOML"));
     }
 }

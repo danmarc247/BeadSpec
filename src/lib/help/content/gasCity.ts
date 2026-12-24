@@ -144,7 +144,7 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       title: 'What is a pack?',
       text: {
         manager: 'A pack is a ready-made addition to a city, for example a team of agents with a fixed way of working, or a connection to Slack. The Packs tab lists what there is, what each one adds and whether it starts something automatically. Agents of a pack use the same paid account as the others.',
-        developer: 'A pack is a folder with a pack.toml: agents, formulas, orders, commands, skills and background services. The city imports it from a Git repository at a fixed commit. Its scripts run with your rights, without a sandbox. The Packs tab reads the files at that commit and lists every command that can run, before you add it. Changes are tried in a copy of the city first and can be undone.',
+        developer: 'A pack is a folder with a pack.toml: agents, formulas, orders, commands, skills and background services. The city imports it from a Git repository at a fixed commit. Its scripts run with your rights, without a sandbox. The Packs tab reads the files at that commit and lists every command that can run, before you add it. Changes are tried in a copy of the city first and can be undone. For the GitHub pack, its page also has the steps after that: services, GitHub App and repositories.',
       },
       keywords: ['pack', 'plugin', 'extension', 'registry', 'import', 'add', 'install', 'slack', 'discord', 'github'],
       related: ['gas-city.orders', 'gas-city.agents', 'gas-city.sandbox', 'gas-city.cost'],
@@ -180,9 +180,11 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
 Switch it on in Settings > Your view, under Gas City. The city then has a tab Chat with a setup in steps. A developer should do the part with the tokens.
 
 Everyone in a connected channel can give work to its agent. Start with a private channel.`,
-        developer: `Switch it on in Settings > Your view, under Gas City. The tab Chat then sets up the pack Slack Channel. It uses Socket Mode, so the computer needs no public address. For Discord, BeadSpec+ shows the commands and does not run them, because the pack has no licence.
+        developer: `Switch it on in Settings > Your view, under Gas City. The tab Chat then sets up the pack Slack Channel. It uses Socket Mode, so the computer needs no public address. For Discord it adds the pack \`discord\`, which has no licence, and saves one or more bots, their limits and the connected channels. Its bot tokens are in \`.gc/services/discord/secrets\` of the city.
 
-The tokens are in \`~/.gc/secrets.env\`. The background service of Gas City gets them, too. Agents run as the same user and can read both.
+**External conversations** lists the conversations that other adapters have registered, with their messages, participants and routes.
+
+The tokens of Slack are in \`~/.gc/secrets.env\`. The background service of Gas City gets them, too. Agents run as the same user and can read both.
 
 Only a \`[[named_session]]\` can receive messages. A mention goes to the default agent, and a connected channel has its own.
 

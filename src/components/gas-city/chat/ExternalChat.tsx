@@ -1,36 +1,26 @@
-import { useId, useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { CityChat, ExternalChatChange, ExternalConversation } from '../../../bindings'
+import type { CityChat, ExternalChat as External, ExternalChatChange, ExternalConversationRow, ExternalGroupChange } from '../../../bindings'
 import { commands, unwrap } from '../../../ipc'
 import { errorMessage } from '../../../lib/errorMessage'
+import { formatAbsolute, formatRelative } from '../../../lib/format/date'
+import { Notice } from '../../openspec/parts'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
-import { Field, TextInput } from '../../ui/Field'
 import { useCity } from '../shared/cityContext'
 import { Panel } from '../shared/Panel'
 import { GAS_CITY_KEY } from '../useGasCity'
-import { AgentSelect } from './Channels'
+import { ConversationDetails } from './ConversationDetails'
+import { RouteForm } from './RouteForm'
+import { describeConversation, sessionName } from './external'
 
-export function ChatField({ label, value, onChange, helper, error }: {
+/** A change of a route or a group, as the question shows it. */
+export interface ExternalQuestion {
+  title: string
+  text: ReactNode
   label: string
-  value: string
-  onChange: (value: string) => void
-  helper?: string
-  error?: string
-}) {
-  const id = useId()
-  return (
-    <Field id={id} label={label} helper={helper} error={error}>
-      <TextInput id={id} aria-describedby={error ? `${id}-error` : helper ? `${id}-helper` : undefined}
-        value={value} onChange={event => onChange(event.target.value)} autoComplete="off" spellCheck={false} maxLength={512} invalid={!!error} />
-    </Field>
-  )
-}
-
-const labels = { bind: 'Connect', handoff: 'Hand off', unbind: 'Disconnect' }
-
-function describe(c: ExternalConversation) {
-  return `${c.provider} · ${c.account_id} · ${c.kind} ${c.conversation_id}${c.parent_conversation_id ? ` in ${c.parent_conversation_id}` : ''} · scope ${c.scope_id}`
+  isDangerous?: boolean
+  change: { route: ExternalChatChange } | { group: ExternalGroupChange }
 }
 
 export function ExternalChat({ chat }: { chat: CityChat }) {
@@ -38,111 +28,110 @@ export function ExternalChat({ chat }: { chat: CityChat }) {
   const [open, setOpen] = useState(false)
   return (
     <Panel title="External conversations" icon="MessageSquare"
-      aside={<Button size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide routes' : 'Manage routes'}</Button>}>
+      aside={<Button size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide conversations' : 'Show conversations'}</Button>}>
       <div className="space-y-4 p-4 text-sm">
         <p className="text-(--color-fg-muted)">A route decides which agent or session gets the messages of one conversation. The conversation comes from an adapter, which is a program that connects a chat service to Gas City. The Slack channels above also use a route, so connect and disconnect them there. The Discord pack has its own list of rooms and does not use these routes.</p>
         {open && (city.state === 'running'
-          ? <Routes chat={chat} key={city.path} />
-          : <p>These controls require a running local city.</p>)}
+          ? <Conversations chat={chat} key={city.path} />
+          : <p>This needs a running city on this computer.</p>)}
       </div>
     </Panel>
   )
 }
 
-function Routes({ chat }: { chat: CityChat }) {
+function Conversations({ chat }: { chat: CityChat }) {
   const { city } = useCity()
   const client = useQueryClient()
-  const [selected, setSelected] = useState('')
-  const [session, setSession] = useState('')
-  const [agent, setAgent] = useState(chat.agents[0] ?? '')
-  const [target, setTarget] = useState(chat.agents.length ? 'agent' : 'session')
-  const [conversation, setConversation] = useState<ExternalConversation>({
-    account_id: 'default', scope_id: city.name, conversation_id: '', provider: '', parent_conversation_id: '', kind: 'room',
-  })
-  const [review, setReview] = useState<ExternalChatChange>()
   const key = [GAS_CITY_KEY, 'external-chat', city.path]
-  const list = useQuery({
-    queryKey: [...key, selected], enabled: !!selected, retry: false,
-    queryFn: () => unwrap(commands.listCityBindings(city.path, selected)),
-  })
+  const list = useQuery({ queryKey: [...key, 'list'], queryFn: () => unwrap(commands.listExternalChat(city.path)), retry: false, refetchOnWindowFocus: false })
+  const [question, setQuestion] = useState<ExternalQuestion>()
   const apply = useMutation({
-    networkMode: 'always',
-    mutationFn: (change: ExternalChatChange) => unwrap(commands.changeCityBinding(city.path, change)),
-    retry: false,
-    onSuccess: (_, change) => {
-      setReview(undefined)
-      if (change.target === 'session') setSelected(change.name)
+    networkMode: 'always', retry: false,
+    mutationFn: ({ change }: ExternalQuestion) => unwrap('route' in change
+      ? commands.changeCityBinding(city.path, change.route)
+      : commands.changeExternalGroup(city.path, change.group)),
+    onSuccess: () => {
+      setQuestion(undefined)
       void client.invalidateQueries({ queryKey: key })
     },
   })
-  function ask(change: ExternalChatChange) {
-    apply.reset()
-    setReview(change)
-  }
-  const name = target === 'agent' ? agent : session.trim()
-  const canSubmit = name && conversation.provider.trim() && conversation.account_id.trim() && conversation.scope_id.trim() && conversation.conversation_id.trim()
-  function prepare(action: keyof typeof labels) {
-    ask({ action, target, name, conversation: {
-      provider: conversation.provider.trim(), scope_id: conversation.scope_id.trim(),
-      account_id: conversation.account_id.trim(), conversation_id: conversation.conversation_id.trim(),
-      kind: conversation.kind, parent_conversation_id: conversation.kind === 'thread' ? conversation.parent_conversation_id.trim() : '',
-    } })
-  }
+  const ask = (next: ExternalQuestion) => { apply.reset(); setQuestion(next) }
 
+  if (list.isPending) return <p role="status">Reading conversations…</p>
+  if (!list.data) return <Notice tone="danger" role="alert" action={<Button size="sm" onClick={() => void list.refetch()}>Try again</Button>}>{errorMessage(list.error)}</Notice>
+  const { adapters, conversations, truncated } = list.data
   return (
     <>
-      <div className="grid items-start gap-3 @lg:grid-cols-2">
-        <ChatField label="Provider" value={conversation.provider} onChange={provider => setConversation({ ...conversation, provider })} helper="Use the adapter name, such as telegram." />
-        <ChatField label="Account ID" value={conversation.account_id} onChange={account_id => setConversation({ ...conversation, account_id })} helper="Use the public account ID. Never enter a token." />
-        <ChatField label="Scope ID" value={conversation.scope_id} onChange={scope_id => setConversation({ ...conversation, scope_id })} />
-        <AgentSelect label="Conversation type" agents={['room', 'dm', 'thread']} value={conversation.kind} onChange={kind => setConversation({ ...conversation, kind })} />
-        <ChatField label="Conversation ID" value={conversation.conversation_id} onChange={conversation_id => setConversation({ ...conversation, conversation_id })} />
-        {conversation.kind === 'thread' && <ChatField label="Parent conversation ID (optional)" value={conversation.parent_conversation_id} onChange={parent_conversation_id => setConversation({ ...conversation, parent_conversation_id })} />}
-        <AgentSelect label="Route to" agents={chat.agents.length ? ['agent', 'session'] : ['session']} value={target} onChange={setTarget} />
-        {target === 'agent' && <AgentSelect label="Receiving agent" agents={chat.agents} value={agent} onChange={setAgent} helper="An incoming message can wake the agent." />}
-      </div>
-      <div className="flex flex-wrap items-end gap-3">
-        <ChatField label="Session ID" value={session} onChange={setSession} helper={target === 'session' ? 'Receives messages until the session ends.' : 'For looking up existing routes only.'} />
-        <Button disabled={!session.trim() || list.isFetching} onClick={() => {
-          if (selected === session.trim()) void list.refetch()
-          else setSelected(session.trim())
-        }}>Find routes</Button>
-      </div>
-      {selected && <div className="space-y-2 [overflow-wrap:anywhere]">
-        <h4 className="font-medium">Routes for {selected}</h4>
-        {list.isFetching && <p role="status">Reading routes…</p>}
-        {list.error && <p role="alert">{errorMessage(list.error)}</p>}
-        {list.data?.length === 0 && <p>No active routes found.</p>}
-        {list.data?.map(row => (
-          <div className="flex flex-wrap items-center justify-between gap-2" key={row.id}>
-            <span>{describe(row.conversation)}{row.agent_name && ` · ${row.agent_name}`}</span>
-            <Button size="sm" onClick={() => ask({ action: 'unbind', conversation: row.conversation, target: 'session', name: row.session_id })}>Disconnect route</Button>
-          </div>
-        ))}
-      </div>}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" disabled={!canSubmit} onClick={() => prepare('bind')}>Connect…</Button>
-        {target === 'agent' && <Button disabled={!canSubmit} onClick={() => prepare('handoff')}>Hand off…</Button>}
-        <Button disabled={!canSubmit} onClick={() => prepare('unbind')}>Disconnect…</Button>
-      </div>
-      {apply.isSuccess && <p role="status">Conversation routing updated.</p>}
-      {review && <Dialog.Root open onOpenChange={open => { if (!open && !apply.isPending) setReview(undefined) }}>
+      {list.isError && <p role="alert">This list is not current. {errorMessage(list.error)}</p>}
+      <section aria-label="Adapters" className="space-y-1">
+        <h4 className="font-medium">Adapters</h4>
+        {adapters.length === 0
+          ? <p className="text-(--color-fg-muted)">No adapter is registered. An adapter registers when it starts, and must do so again after a restart of the city.</p>
+          : <ul>{adapters.map(({ provider, account_id, name }) => <li key={`${provider}|${account_id}`} className="[overflow-wrap:anywhere]">{name || provider} <span className="text-(--color-fg-muted)">{provider}, account {account_id}</span></li>)}</ul>}
+      </section>
+      <section aria-label="Conversations" className="space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-medium">Conversations</h4>
+          <Button size="sm" loading={list.isFetching} onClick={() => void client.invalidateQueries({ queryKey: key })}>Reload</Button>
+        </div>
+        {conversations.length === 0 && <p className="text-(--color-fg-muted)">None yet. Gas City lists a conversation after it has a route or a group.</p>}
+        {truncated && <p className="text-(--color-fg-muted)">There are more conversations than shown here.</p>}
+        <ul className="divide-y divide-(--color-border)">
+          {conversations.map(row => <Row key={JSON.stringify(row.conversation)} row={row} chat={chat} external={list.data} onAsk={ask} />)}
+        </ul>
+      </section>
+      <details>
+        <summary className="cursor-pointer font-medium">Connect a conversation</summary>
+        <div className="mt-3"><RouteForm chat={chat} external={list.data} onAsk={ask} /></div>
+      </details>
+      {apply.isSuccess && <p role="status">The change is saved.</p>}
+      {question && <Dialog.Root open onOpenChange={open => { if (!open && !apply.isPending) setQuestion(undefined) }}>
         <Dialog.Content>
-          <Dialog.Header>{labels[review.action as keyof typeof labels]} this conversation?</Dialog.Header>
+          <Dialog.Header>{question.title}</Dialog.Header>
           <Dialog.Body className="space-y-3 [overflow-wrap:anywhere]">
-            <p>{city.name} · {describe(review.conversation)}</p>
-            <p>{review.action === 'unbind' ? 'Remove only the matching route to' : 'Messages will go to'} {review.target} <strong>{review.name}</strong>.</p>
-            {review.action === 'handoff' && <p>This replaces the current destination, even if another agent is handling the conversation.</p>}
-            {review.action !== 'unbind' && <p>People with access to this conversation can give the agent work. Their messages may reach its AI provider.</p>}
-            {apply.error && <p role="alert">{errorMessage(apply.error)}</p>}
+            {question.text}
+            {apply.error && <Notice tone="danger" role="alert">{errorMessage(apply.error)}</Notice>}
           </Dialog.Body>
           <Dialog.Footer>
-            <Button disabled={apply.isPending} onClick={() => setReview(undefined)}>Cancel</Button>
-            <Button variant={review.action === 'bind' ? 'primary' : 'danger'} loading={apply.isPending}
-              onClick={() => apply.mutate(review)}>{labels[review.action as keyof typeof labels]}</Button>
+            <Button disabled={apply.isPending} onClick={() => setQuestion(undefined)}>Cancel</Button>
+            <Button variant={question.isDangerous ? 'danger' : 'primary'} loading={apply.isPending} onClick={() => apply.mutate(question)}>{question.label}</Button>
           </Dialog.Footer>
         </Dialog.Content>
       </Dialog.Root>}
     </>
+  )
+}
+
+interface RowProps { row: ExternalConversationRow; chat: CityChat; external: External; onAsk: (question: ExternalQuestion) => void }
+
+function Row({ row, chat, external, onAsk }: RowProps) {
+  const [open, setOpen] = useState<'conversation' | 'route' | null>(null)
+  const { conversation, route, group } = row
+  const toggle = (part: typeof open) => setOpen(open === part ? null : part)
+  const target = route && (route.target === 'agent' ? route.name : `the session ${sessionName(external, route.name)}`)
+  return (
+    <li className="space-y-3 py-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 [overflow-wrap:anywhere]">
+          <p className="font-medium">{describeConversation(conversation)}</p>
+          <p className="text-(--color-fg-muted)">
+            {target ? <>Messages go to {target}</> : group ? <>A group of {group.participants.length} decides who gets a message</> : 'No route'}
+            {route?.since && <>, since <time dateTime={route.since} title={formatAbsolute(route.since)}>{formatRelative(route.since)}</time></>}
+            {` · ${row.messages} ${row.messages === 1 ? 'message' : 'messages'}`}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" aria-expanded={open === 'conversation'} onClick={() => toggle('conversation')}>Messages and participants</Button>
+          <Button size="sm" aria-expanded={open === 'route'} onClick={() => toggle('route')}>{route ? 'Change route' : 'Connect'}</Button>
+          {route && <Button size="sm" onClick={() => onAsk({
+            title: 'Disconnect this conversation?', label: 'Disconnect', isDangerous: true,
+            text: <><p>{describeConversation(conversation)}</p><p>Its messages no longer go to {target}. {group ? 'The group decides who gets them.' : 'They go to the default route of the provider in city.toml. Without one, no agent gets them.'}</p></>,
+            change: { route: { action: 'unbind', conversation, target: route.target, name: route.name } },
+          })}>Disconnect…</Button>}
+        </div>
+      </div>
+      {open === 'conversation' && <ConversationDetails row={row} external={external} onAsk={onAsk} />}
+      {open === 'route' && <RouteForm chat={chat} external={external} row={row} onAsk={onAsk} />}
+    </li>
   )
 }

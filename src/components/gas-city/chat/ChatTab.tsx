@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { CityChat, ChatPack } from '../../../bindings'
+import type { CityChat } from '../../../bindings'
 import { explainBlocker, finishedParts } from '../../../lib/chat/problems'
 import { USE_CASES } from '../../../lib/chat/useCases'
 import { errorMessage } from '../../../lib/errorMessage'
@@ -7,7 +7,6 @@ import { formatAbsolute, formatRelative } from '../../../lib/format/date'
 import { openChatSetup } from '../../../stores/chatSettings'
 import { HelpLink } from '../../help/HelpLink'
 import { SetupText } from '../../setup/SetupPage'
-import { OpenPage } from '../../trackers/OpenPage'
 import { Badge } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
 import { ErrorState } from '../../ui/ErrorState'
@@ -19,7 +18,7 @@ import { CopyCommand } from '../shared/CopyCommand'
 import { Panel } from '../shared/Panel'
 import { ChannelForm, ChannelList } from './Channels'
 import { ChatActionDialog } from './ChatAction'
-import { DiscordGuide } from './DiscordGuide'
+import { Discord } from './Discord'
 import { ExternalChat } from './ExternalChat'
 import { ChatSetup } from './ChatSetup'
 import { ChatStatePill, ProblemNote } from './ChatStatus'
@@ -37,7 +36,7 @@ export function ChatTab() {
   }
   if (!query.data) return <ErrorState title="Could not read the chat settings of this city" description={errorMessage(query.error)} retry={() => void query.refetch()} />
   const chat = query.data
-  const used = chat.slack.pack !== null || chat.discord !== null || chat.slack.state !== 'not_set_up'
+  const used = chat.slack.pack !== null || chat.discord.pack !== null || chat.slack.state !== 'not_set_up'
   return (
     <>
       {query.isError && <p role="alert" className="text-sm text-(--color-warning-fg)">This is not current. The last try failed: {errorMessage(query.error)}</p>}
@@ -45,8 +44,8 @@ export function ChatTab() {
       {used
         ? <>
             {chat.slack.state !== 'not_set_up' && <Slack chat={chat} />}
-            {chat.discord && <Discord pack={chat.discord} />}
-            {!chat.blocker && (chat.slack.state === 'not_set_up' || !chat.discord) && <Another chat={chat} />}
+            <Discord chat={chat} />
+            {!chat.blocker && (chat.slack.state === 'not_set_up' || !chat.discord.pack) && <Another chat={chat} />}
           </>
         : <Introduction chat={chat} />}
       <ExternalChat chat={chat} />
@@ -199,36 +198,13 @@ function Unfinished({ chat }: { chat: CityChat }) {
   )
 }
 
-const DISCORD_STATE: Record<string, { text: string; variant: 'success' | 'warning' | 'muted' }> = {
-  ready: { text: 'Running', variant: 'success' },
-  starting: { text: 'Starting', variant: 'muted' },
-  degraded: { text: 'Does not work', variant: 'warning' },
-}
-
-function Discord({ pack }: { pack: ChatPack }) {
-  const state = DISCORD_STATE[pack.service_state ?? ''] ?? { text: 'Not running', variant: 'muted' as const }
-  return (
-    <Panel title="Discord" icon="MessageSquare" aside={<Badge variant={state.variant}>{state.text}</Badge>} tour="chat-discord">
-      <div className="flex flex-col items-start gap-3 p-4 text-sm text-(--color-fg-muted)">
-        <p>The city has the Discord pack. BeadSpec+ shows whether it runs. Its settings are changed in a terminal.</p>
-        {pack.service_reason && <p className="font-mono text-xs [overflow-wrap:anywhere]">{pack.service_reason}</p>}
-        <OpenPage size="sm" url="https://github.com/gastownhall/gascity-packs/tree/main/discord">Open the Discord pack</OpenPage>
-        <details className="w-full">
-          <summary className="mb-3 cursor-pointer">Set up a Discord channel</summary>
-          <DiscordGuide />
-        </details>
-      </div>
-    </Panel>
-  )
-}
-
 function Another({ chat }: { chat: CityChat }) {
   const { city } = useCity()
   const missing = chat.slack.state === 'not_set_up' ? 'Slack' : 'Discord'
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-(--color-fg-muted)">
       <p>The city can use {missing} as well.</p>
-      <Button size="sm" onClick={() => openChatSetup(city.path, 'app')}>{`Set up ${missing}`}</Button>
+      <Button size="sm" onClick={() => openChatSetup(city.path, 'app', missing === 'Slack' ? 'slack' : 'discord')}>{`Set up ${missing}`}</Button>
     </div>
   )
 }

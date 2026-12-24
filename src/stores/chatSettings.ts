@@ -41,8 +41,8 @@ export function changeProgress(city: string, change: Partial<ChatProgress>) {
 }
 
 /** Goes on where the setup stopped, or opens the given step. */
-export function openChatSetup(city: string, step?: string) {
-  if (step) changeProgress(city, { step })
+export function openChatSetup(city: string, step?: string, app?: ChatApp) {
+  if (step) changeProgress(city, app ? { step, app } : { step })
   useChatSettings.setState({ open: city })
 }
 

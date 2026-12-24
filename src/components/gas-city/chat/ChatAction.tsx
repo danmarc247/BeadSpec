@@ -6,7 +6,7 @@ import { Badge } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { Skeleton } from '../../ui/Skeleton'
-import { useChatAction } from './useChat'
+import { useChatAction, useKeepChat } from './useChat'
 
 /** Everything an action does, before it runs. */
 export function PlanText({ plan, place }: { plan: ChatPlan; place: string }) {
@@ -14,7 +14,7 @@ export function PlanText({ plan, place }: { plan: ChatPlan; place: string }) {
     <div className="flex flex-col gap-3">
       <div>
         <p className="mb-1 text-xs text-(--color-fg-muted)">Runs on: {place}</p>
-        <CommandText testId="chat-command" command={plan.command} />
+        {plan.command && <CommandText testId="chat-command" command={plan.command} />}
       </div>
       {plan.changes.length > 0 && (
         <ul aria-label="What changes" className="list-disc space-y-1 pl-5 text-sm text-(--color-fg-muted)">
@@ -43,20 +43,30 @@ export function ResultText({ result }: { result: ChatResult }) {
 }
 
 /** Shows the command first and runs it after the click. */
-export function ChatActionDialog({ action, title, label, place, danger = false, children, onClose }: {
+export function ChatActionDialog({ action, token, title, label, place, danger = false, children, onDone, onClose }: {
   action: ChatAction
+  /** The bot token of Discord, for an action that saves one. It is sent once and kept nowhere. */
+  token?: string
   title: string
   /** The button that runs it. */
   label: string
   place: string
   danger?: boolean
   children?: ReactNode
-  onClose: () => void
+  /** The commands succeeded. The dialog still shows the result. */
+  onDone?: () => void
+  onClose: (isDone: boolean) => void
 }) {
-  const { plan, run } = useChatAction(action)
+  const { plan, run } = useChatAction(action, { token, isHeld: true })
+  const keep = useKeepChat()
+  // The new state can take the form away that opened this dialog, so it waits until the result was read.
+  const close = () => {
+    if (run.data) keep(run.data.chat)
+    onClose(run.data?.succeeded ?? false)
+  }
   const failure = plan.error ?? run.error
   return (
-    <Dialog.Root open onOpenChange={open => { if (!open && !run.isPending) onClose() }}>
+    <Dialog.Root open onOpenChange={open => { if (!open && !run.isPending) close() }}>
       <Dialog.Content data-tour="chat-action">
         <Dialog.Header>{title}</Dialog.Header>
         <Dialog.Body className="flex flex-col gap-4">
@@ -68,13 +78,13 @@ export function ChatActionDialog({ action, title, label, place, danger = false, 
         </Dialog.Body>
         <Dialog.Footer>
           {run.data?.succeeded
-            ? <Button variant="primary" onClick={onClose}>Close</Button>
+            ? <Button variant="primary" onClick={close}>Close</Button>
             : (
               <>
-                <Button variant="ghost" disabled={run.isPending} onClick={onClose}>Cancel</Button>
+                <Button variant="ghost" disabled={run.isPending} onClick={close}>Cancel</Button>
                 <Button
                   variant={danger ? 'danger' : 'primary'} disabled={!plan.data} loading={run.isPending}
-                  onClick={() => { if (plan.data) run.mutate(plan.data.command) }}
+                  onClick={() => { if (plan.data) run.mutate(plan.data.command, { onSuccess: result => { if (result.succeeded) onDone?.() } }) }}
                 >
                   {run.data ? 'Try again' : label}
                 </Button>

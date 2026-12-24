@@ -12,7 +12,7 @@ const POLL_MS: Record<ChatState, number | false> = {
 }
 const WATCH_MS = 3_000
 
-const chatKey = (city: string) => [GAS_CITY_KEY, 'chat', city]
+export const chatKey = (city: string) => [GAS_CITY_KEY, 'chat', city]
 
 /** What is set up for chat in the city on screen. `watch` is for the page that waits for a message. */
 export function useCityChat(watch = false) {
@@ -20,7 +20,11 @@ export function useCityChat(watch = false) {
   return useQuery({
     queryKey: chatKey(city.path),
     queryFn: () => unwrap(commands.inspectCityChat(city.path)),
-    refetchInterval: query => watch ? WATCH_MS : query.state.data ? POLL_MS[query.state.data.slack.state] : false,
+    refetchInterval: ({ state: { data } }) => {
+      if (watch) return WATCH_MS
+      if (!data) return false
+      return POLL_MS[data.slack.state] || (data.discord.setup?.bots.length ? POLL_MS.running : false)
+    },
     retry: false,
   })
 }
@@ -35,8 +39,11 @@ export function useKeepChat() {
   }
 }
 
-/** The commands of an action, and the way to run them after they were shown. */
-export function useChatAction(action: ChatAction | null) {
+/**
+ * The commands of an action, and the way to run them after they were shown. With `isHeld`, the
+ * caller puts the new state on the page itself.
+ */
+export function useChatAction(action: ChatAction | null, { token = '', isHeld = false } = {}) {
   const { city } = useCity()
   const keep = useKeepChat()
   const client = useQueryClient()
@@ -50,9 +57,9 @@ export function useChatAction(action: ChatAction | null) {
     refetchOnWindowFocus: false,
   })
   const run = useMutation({
-    mutationFn: (command: string) => unwrap(commands.runChatAction(city.path, action!, command)),
+    mutationFn: (command: string) => unwrap(commands.runChatAction(city.path, action!, token, command)),
     onSuccess: result => {
-      keep(result.chat)
+      if (!isHeld) keep(result.chat)
       // Some of the commands may have run, so a second try can need fewer.
       if (!result.succeeded) void client.invalidateQueries({ queryKey: planKey })
     },

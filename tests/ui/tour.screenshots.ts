@@ -1556,7 +1556,7 @@ const DIALOGS: Stop[] = [
       await setup.getByRole('button', { name: 'Continue' }).click()
       await setup.getByRole('checkbox').press('Space')
       await setup.getByRole('button', { name: 'Continue' }).click()
-      await expect(setup.getByRole('heading', { level: 1, name: 'Set up Discord in a terminal' })).toBeVisible()
+      await expect(setup.getByRole('heading', { level: 1, name: 'Add Discord to the city' })).toBeVisible()
     },
   },
   {

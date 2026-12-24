@@ -54,6 +54,21 @@ After you remove a pack with a background service, its data stays in `.gc/servic
 The commands were checked with Gas City 1.5.3 on Linux. BeadSpec+'s own changes were tested with a stand-in for `gc` that behaves as recorded, not with a real city.
 :::
 
+## Set up GitHub
+
+With the pack `github`, people mention an address such as `@mayor` in a comment on GitHub, and an agent of the city gets the request. After you added the pack, its page shows the remaining steps:
+
+1. **Start the services** shows whether the two services of the pack run, and restarts them. They need `python3` and `openssl`.
+2. **Give the city a public address.** GitHub has to reach the service `github-webhook`. The address comes from the platform that hosts Gas City. A city on your own computer has none, and BeadSpec+ does not open one.
+3. **Create the GitHub App** opens the setup page of the pack. You confirm the App at GitHub and install it in your repositories.
+4. **Connect repositories** takes the repository, the agent, its address in comments and the GitHub names of the people who may give it work. BeadSpec+ writes them to `config/github-intake/rules.toml` of the city and keeps everything else in this file. The agent has to belong to a rig, and all agents of a repository to the same one.
+
+To use an App that exists already, run `gc github import-app` in a terminal. The command takes the webhook secret as an argument, which other programs on the computer can read, so BeadSpec+ does not run it.
+
+::: info What this is based on
+Written in December 2026 from the README of the pack 0.1.0 and tested with a stand-in for `gc`. It was not tried with GitHub or with the pack itself.
+:::
+
 ## What BeadSpec+ requests
 
 Only when you open the page, and without any information about you or your projects:

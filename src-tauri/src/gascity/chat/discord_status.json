@@ -1,0 +1,194 @@
+{
+  "admin_url": "",
+  "chat_bindings": [
+    {
+      "conversation_id": "523456789012345678",
+      "guild_id": "",
+      "id": "dm:523456789012345678",
+      "kind": "dm",
+      "session_names": [
+        "mayor"
+      ]
+    },
+    {
+      "conversation_id": "323456789012345678",
+      "guild_id": "223456789012345678",
+      "id": "room:323456789012345678",
+      "kind": "room",
+      "policy": {
+        "allow_untargeted_ambient_delivery": false,
+        "allow_untargeted_peer_fanout": false,
+        "ambient_read_enabled": true,
+        "max_peer_triggered_publishes_per_root": 1,
+        "max_peer_triggered_publishes_per_session_per_minute": 5,
+        "max_total_peer_deliveries_per_root": 8,
+        "peer_fanout_enabled": false
+      },
+      "session_names": [
+        "mayor",
+        "harbor--lead"
+      ]
+    }
+  ],
+  "chat_launchers": [
+    {
+      "conversation_id": "723456789012345678",
+      "default_qualified_handle": "",
+      "guild_id": "223456789012345678",
+      "id": "launch-room:723456789012345678",
+      "kind": "room",
+      "policy": {
+        "allow_untargeted_ambient_delivery": false,
+        "allow_untargeted_peer_fanout": true,
+        "ambient_read_enabled": false,
+        "max_peer_triggered_publishes_per_root": 1,
+        "max_peer_triggered_publishes_per_session_per_minute": 5,
+        "max_total_peer_deliveries_per_root": 8,
+        "peer_fanout_enabled": true
+      },
+      "response_mode": "mention_only"
+    }
+  ],
+  "config": {
+    "app": {
+      "application_id": "123456789012345678",
+      "bot_token_present": true,
+      "command_name": "gc",
+      "public_key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "apps": {
+      "nora": {
+        "application_id": "623456789012345678",
+        "bot_token_present": false,
+        "command_name": "gc",
+        "policy": {
+          "channel_allowlist": [],
+          "guild_allowlist": [],
+          "role_allowlist": []
+        },
+        "public_key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      }
+    },
+    "channels": {
+      "223456789012345678/323456789012345678": {
+        "channel_id": "323456789012345678",
+        "commands": {
+          "fix": {
+            "formula": "mol-discord-fix-issue"
+          }
+        },
+        "guild_id": "223456789012345678",
+        "target": "harbor/polecat"
+      }
+    },
+    "chat": {
+      "bindings": {
+        "dm:523456789012345678": {
+          "conversation_id": "523456789012345678",
+          "guild_id": "",
+          "id": "dm:523456789012345678",
+          "kind": "dm",
+          "session_names": [
+            "mayor"
+          ]
+        },
+        "room:323456789012345678": {
+          "conversation_id": "323456789012345678",
+          "guild_id": "223456789012345678",
+          "id": "room:323456789012345678",
+          "kind": "room",
+          "policy": {
+            "allow_untargeted_ambient_delivery": false,
+            "allow_untargeted_peer_fanout": false,
+            "ambient_read_enabled": true,
+            "max_peer_triggered_publishes_per_root": 1,
+            "max_peer_triggered_publishes_per_session_per_minute": 5,
+            "max_total_peer_deliveries_per_root": 8,
+            "peer_fanout_enabled": false
+          },
+          "session_names": [
+            "mayor",
+            "harbor--lead"
+          ]
+        }
+      },
+      "launchers": {
+        "launch-room:723456789012345678": {
+          "conversation_id": "723456789012345678",
+          "default_qualified_handle": "",
+          "guild_id": "223456789012345678",
+          "id": "launch-room:723456789012345678",
+          "kind": "room",
+          "policy": {
+            "allow_untargeted_ambient_delivery": false,
+            "allow_untargeted_peer_fanout": true,
+            "ambient_read_enabled": false,
+            "max_peer_triggered_publishes_per_root": 1,
+            "max_peer_triggered_publishes_per_session_per_minute": 5,
+            "max_total_peer_deliveries_per_root": 8,
+            "peer_fanout_enabled": true
+          },
+          "response_mode": "mention_only"
+        }
+      }
+    },
+    "policy": {
+      "channel_allowlist": [],
+      "guild_allowlist": [
+        "223456789012345678"
+      ],
+      "role_allowlist": []
+    },
+    "rigs": {
+      "223456789012345678/harbor": {
+        "commands": {
+          "fix": {
+            "formula": "mol-discord-fix-issue"
+          }
+        },
+        "guild_id": "223456789012345678",
+        "rig_name": "harbor",
+        "target": "harbor/polecat"
+      }
+    },
+    "schema_version": 1
+  },
+  "gateway_status": {
+    "connected": false,
+    "failed_messages": 0,
+    "routed_messages": 0,
+    "state": "reconnecting",
+    "updated_at": "2026-12-24T18:26:02Z"
+  },
+  "gateway_statuses": {
+    "default": {
+      "connected": false,
+      "failed_messages": 0,
+      "routed_messages": 0,
+      "state": "reconnecting",
+      "updated_at": "2026-12-24T18:26:02Z"
+    },
+    "nora": {
+      "app": "nora",
+      "connected": false,
+      "failed_messages": 0,
+      "routed_messages": 0,
+      "state": "starting",
+      "updated_at": "2026-12-24T18:25:58Z"
+    }
+  },
+  "interactions_url": "",
+  "recent_chat_ingress": [
+    {
+      "ingress_id": "in-1",
+      "created_at": "2026-12-24T18:30:00Z",
+      "conversation_id": "323456789012345678",
+      "binding_id": "room:323456789012345678",
+      "status": "delivered"
+    }
+  ],
+  "recent_chat_publishes": [],
+  "recent_requests": [],
+  "recent_room_launches": [],
+  "service_name": ""
+}

@@ -126,13 +126,6 @@ describe('the tab', () => {
     expect(findButton('Remove')).toBeUndefined()
   })
 
-  it('shows the Discord pack and offers no command of it', async () => {
-    await show('discord')
-    expect(text()).toContain('The city has the Discord pack')
-    expect(findButton('Restart the service')).toBeUndefined()
-    expect(button('Set up Slack')).toBeTruthy()
-  })
-
   it('keeps the last state when a later look fails', async () => {
     await show('new', { inspectCityChat: () => { throw 'gc did not answer' } })
     expect(text()).toContain('Could not read the chat settings of this city')
@@ -256,74 +249,215 @@ describe('the setup', () => {
     await click(button('Close'))
     expect(document.querySelector('[data-tour=chat-setup]')).toBeNull()
   })
+})
 
-  it('names the Discord pack, its missing licence and its command, and runs nothing', async () => {
+describe('Discord', () => {
+  const TOKEN = 'made-up.token_0123456789'
+  const SERVER = '223456789012345678'
+  const ROOM = '523456789012345678'
+  const inside = (selector: string, name: string) => {
+    const found = [...document.querySelectorAll(`${selector} button`)].find(other => other.textContent === name)
+    if (!found) throw new Error(`No button ${name}`)
+    return found
+  }
+  const run = async (label: string) => {
+    await click(inside('[data-tour=chat-action]', label))
+    await click(inside('[data-tour=chat-action]', 'Close'))
+  }
+  const changes = (calls: IpcCall[]) => calls.filter(({ command }) => command === 'run_chat_action').map(({ args }) => (args.action as { change: Record<string, unknown> }).change)
+  const agent = (name: string) => [...document.querySelectorAll('fieldset label')].find(label => label.textContent === name)!.querySelector('input')!
+
+  it('is set up from the pack to a connected channel', async () => {
     const calls = await show('new', {}, 'app')
-    await click(radio('BeadSpec+ explains it.'))
+    await click(radio('Slash commands need a public address'))
     await click(button('Continue'))
     await click(checkbox())
     await click(button('Continue'))
-    expect(heading()).toBe('Set up Discord in a terminal')
-    expect(text()).toContain('has no licence')
-    expect(text()).toContain('import add https://github.com/gastownhall/gascity-packs/tree/main/discord --name discord')
-    await click(button('Finish'))
-    expect(calls.filter(({ command }) => /preview|run_chat|save_slack/.test(command))).toEqual([])
+    expect(heading()).toBe('Add Discord to the city')
+    expect(text()).toContain('without a licence')
+    expect(text()).toContain('gc import add https://github.com/gastownhall/gascity-packs/tree/main/discord --name discord')
+    expect(changes(calls)).toEqual([])
+    await click(button('Run the commands'))
+    await click(button('Continue'))
+
+    expect(heading()).toBe('Create the bot')
+    await type(field('Application ID'), 'harbor')
+    await click(button('Add the bot…'))
+    expect(text()).toContain('Use the number that Discord copies')
+    expect(text()).toContain('Enter the bot token.')
+    await type(field('Application ID'), '123456789012345678')
+    await type(field('Public key'), 'a'.repeat(64))
+    expect(field('Bot token').type).toBe('password')
+    await type(field('Bot token'), TOKEN)
+    await type(field('Allowed servers'), SERVER)
+    await click(button('Add the bot…'))
+    expect(text()).toContain('--bot-token-file /dev/stdin')
+    await run('Save')
+    expect(calls.find(({ command, args }) => command === 'run_chat_action' && args.token)?.args.token).toBe(TOKEN)
+    // Only the one call that saves the token has it.
+    expect(calls.filter(({ args }) => JSON.stringify(args).includes(TOKEN))).toHaveLength(1)
+    expect(document.body.innerHTML + JSON.stringify([{ ...localStorage }, useChatSettings.getState()])).not.toContain(TOKEN)
+    await click(button('Continue'))
+
+    expect(heading()).toBe('Connect channels')
+    expect(field('Server ID').value).toBe(SERVER)
+    await type(field('Channel ID'), ROOM)
+    await click(agent('mayor'))
+    await click(button('Connect…'))
+    await run('Connect')
+    expect(changes(calls).pop()).toEqual({ kind: 'connect', bot: '', server: SERVER, channel: ROOM, agents: ['harbor/reviewer', 'mayor'], reads: 'mentions', between_agents: false })
+    expect(document.querySelector('[aria-label="Discord channels"]')?.textContent).toContain('Messages that mention the bot go to harbor/reviewer, mayor')
+    await click(button('Continue'))
+    expect(heading()).toBe('Try it')
+    await click(button('Finish without a test'))
+    expect(document.querySelector('[data-tour=chat-discord]')?.textContent).toContain(ROOM)
+  })
+
+  it('changes and disconnects channels, and asks first', async () => {
+    const calls = await show('discord')
+    expect(text()).toContain('Messages that name an agent go to mayor, harbor/reviewer')
+    expect(text()).toContain('A message starts the agent it names')
+    expect(text()).toContain('The last message')
+    await click(document.querySelector('[aria-label="Change 323456789012345678"]')!)
+    await click(agent('harbor/reviewer'))
+    await click(button('Save…'))
+    await run('Save')
+    expect(changes(calls)).toEqual([{ kind: 'connect', bot: '', server: SERVER, channel: '323456789012345678', agents: ['mayor'], reads: 'named', between_agents: false }])
+    await click(document.querySelector('[aria-label="Disconnect 323456789012345678"]')!)
+    expect(changes(calls)).toHaveLength(1)
+    expect(text()).toContain('is taken out of .gc/services/discord/data/config.json')
+    await run('Disconnect')
+    expect(document.querySelector('[aria-label="Disconnect 323456789012345678"]')).toBeNull()
+  })
+
+  it('keeps the stored token when the limits change', async () => {
+    const calls = await show('discord')
+    await click(document.querySelector('[aria-label="Change Main bot"]')!)
+    await type(field('Allowed roles'), '623456789012345678, 723456789012345678')
+    await click(button('Save…'))
+    expect(text()).not.toContain('--bot-token-file')
+    await run('Save')
+    expect(changes(calls)[0]).toMatchObject({ kind: 'save_bot', name: '', servers: [SERVER], roles: ['623456789012345678', '723456789012345678'], with_token: false })
+    expect(text()).toContain('Limited to 1 server, 2 roles')
+  })
+
+  it('says why messages cannot arrive, and what the pack lacks', async () => {
+    const chat = await inspected('discord')
+    chat.discord.address = 'slack'
+    chat.discord.rigs = []
+    await show('discord', { inspectCityChat: () => chat })
+    expect(text()).toContain('messages from Discord do not reach the agents')
+    expect(text()).toContain('No rig of this city has an agent named polecat')
+    await cleanupApps()
+    chat.discord.setup = null
+    chat.discord.pack!.name = 'chat'
+    await show('discord', { inspectCityChat: () => chat })
+    expect(text()).toContain('The pack was added as chat.')
+  })
+
+  it('does not start without Python', async () => {
+    const chat = await inspected('new')
+    chat.discord.python = false
+    await show('new', { inspectCityChat: () => chat }, 'app')
+    await click(radio('Slash commands need a public address'))
+    await click(button('Continue'))
+    await click(checkbox())
+    await click(button('Continue'))
+    expect(text()).toContain('Python 3.11 or newer')
+    expect(findButton('Run the commands')).toBeUndefined()
+    expect(button('Look again')).toBeTruthy()
   })
 })
 
 describe('external conversations', () => {
-  it('builds a Discord room setup with both allowlists and no token field', async () => {
-    const calls = await show('discord')
-    await type(field('Application ID'), '123456789012345678')
-    await type(field('Public key'), 'a'.repeat(64))
-    await type(field('Server ID'), '223456789012345678')
-    await type(field('Channel ID'), '323456789012345678')
-    await type(field('Named session'), 'agent;echo')
-    expect(text()).not.toContain('discord import-app')
-    await type(field('Named session'), 'sky')
-    expect(text()).toContain('--guild-allowlist 223456789012345678 --channel-allowlist 323456789012345678')
-    expect(text()).toContain('--bot-token-file "${DISCORD_TOKEN_FILE:?Set DISCORD_TOKEN_FILE first}"')
-    expect(text()).toContain('discord bind-room --guild-id 223456789012345678 323456789012345678 sky')
-    expect(calls.filter(({ command }) => /run_chat|change_city_binding/.test(command))).toEqual([])
-  })
+  const options = (label: string) => {
+    const id = [...document.querySelectorAll('label')].find(el => el.textContent === label)?.htmlFor
+    return [...document.getElementById(id!)!.querySelectorAll('option')].map(option => option.textContent)
+  }
+  const choose = async (label: string, value: string) => {
+    const id = [...document.querySelectorAll('label')].find(el => el.textContent === label)!.htmlFor
+    const select = document.getElementById(id) as HTMLSelectElement
+    select.value = value
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle()
+  }
+  const changes = (calls: IpcCall[]) => calls.filter(({ command }) => /^change_/.test(command))
+  const open = async (handlers: Partial<CommandHandlers> = {}) => {
+    const calls = await show('new', handlers)
+    expect(calls.some(({ command }) => command === 'list_external_chat')).toBe(false)
+    await click(button('Show conversations'))
+    await settle()
+    return calls
+  }
 
-  it('requires confirmation before replacing a conversation destination', async () => {
-    const chat = await inspected('new')
-    const calls = await show('new', { changeCityBinding: () => null })
-    await click(button('Manage routes'))
-    await type(field('Provider'), 'telegram')
-    await type(field('Conversation ID'), 'group-42')
-    await click(button('Hand off…'))
-    expect(text()).toContain('This replaces the current destination')
-    const changes = () => calls.filter(({ command }) => command === 'change_city_binding')
-    expect(changes()).toHaveLength(0)
+  it('lists what is known and asks before a route is replaced or removed', async () => {
+    const calls = await open()
+    expect(text()).toContain('Telegram bridge')
+    expect(text()).toContain('Messages go to mayor')
+    await click(button('Change route'))
+    await choose('Agent', 'harbor/reviewer')
+    await click(button('Change route…'))
+    expect(text()).toContain('This replaces mayor')
     await click(button('Cancel'))
-    expect(changes()).toHaveLength(0)
-    await click(button('Hand off…'))
-    await click(button('Hand off'))
-    expect(changes()).toHaveLength(1)
-    expect(changes()[0].args).toMatchObject({
-      cityPath: CITY_PATH, change: { action: 'handoff', target: 'agent', name: chat.agents[0],
-        conversation: { provider: 'telegram', account_id: 'default', conversation_id: 'group-42', kind: 'room' } },
-    })
+    expect(changes(calls)).toEqual([])
+    await click(button('Change route…'))
+    const conversation = { scope_id: 'port-city', provider: 'telegram', account_id: 'default', conversation_id: '4711', parent_conversation_id: '', kind: 'room' }
+    await click([...document.querySelectorAll('[role=dialog] button')].find(other => other.textContent === 'Change route')!)
+    await settle()
+    expect(changes(calls)[0].args).toEqual({ cityPath: CITY_PATH, change: { action: 'handoff', target: 'agent', name: 'harbor/reviewer', conversation } })
+    expect(text()).toContain('Messages go to harbor/reviewer')
+    await click(button('Disconnect…'))
+    await click(button('Disconnect'))
+    await settle()
+    expect(changes(calls)[1].args).toEqual({ cityPath: CITY_PATH, change: { action: 'unbind', target: 'agent', name: 'harbor/reviewer', conversation } })
   })
 
-  it('looks up routes by session and disconnects only the selected conversation', async () => {
-    const conversation = { account_id: 'default', scope_id: 'harbor', provider: 'telegram', conversation_id: '42', kind: 'thread', parent_conversation_id: '12' }
-    const calls = await show('new', {
-      listCityBindings: () => [{ id: 'b1', conversation, session_id: 's1', agent_name: '' }],
-      changeCityBinding: () => null,
-    })
-    await click(button('Manage routes'))
-    expect(calls.some(({ command }) => command === 'list_city_bindings')).toBe(false)
-    await type(field('Session ID'), 's1')
-    await click(button('Find routes'))
-    expect(calls.find(({ command }) => command === 'list_city_bindings')?.args).toEqual({ cityPath: CITY_PATH, sessionId: 's1' })
-    await click(button('Disconnect route'))
-    expect(text()).toContain('thread 42 in 12')
-    await click(button('Disconnect'))
-    expect(calls.find(({ command }) => command === 'change_city_binding')?.args).toEqual({
-      cityPath: CITY_PATH, change: { action: 'unbind', target: 'session', name: 's1', conversation },
-    })
+  it('offers known adapters, conversations and sessions when it connects', async () => {
+    const calls = await open()
+    expect(options('Adapter')).toEqual(['Telegram bridge (telegram, default)', 'Another adapter'])
+    expect(options('Conversation')).toHaveLength(3)
+    await type(field('Conversation ID'), '99')
+    await choose('Conversation type', 'thread')
+    await type(field('Parent conversation ID (optional)'), '4711')
+    await choose('Route to', 'session')
+    expect(options('Session')).toEqual(['mayor', 'harbor/coder-1'])
+    await click(button('Connect…'))
+    expect(text()).toContain('Their messages may reach its AI provider')
+    await click([...document.querySelectorAll('[role=dialog] button')].find(other => other.textContent === 'Connect')!)
+    await settle()
+    expect(changes(calls)[0].args.change).toMatchObject({ action: 'bind', target: 'session', name: 'gc-mayor', conversation: { provider: 'telegram', conversation_id: '99', parent_conversation_id: '4711', kind: 'thread' } })
+  })
+
+  it('shows who takes part and what was said', async () => {
+    const calls = await open()
+    const [routed, grouped] = [...document.querySelectorAll('button')].filter(other => other.textContent === 'Messages and participants')
+    await click(routed)
+    await settle()
+    expect(calls.find(({ command }) => command === 'read_external_messages')?.args).toMatchObject({ limit: 50 })
+    expect(text()).toContain('The importer test passed')
+    expect(text()).toContain('mayor has read 2 of 3')
+    expect(text()).toContain('the group is not used')
+    await click(routed)
+    await click(grouped)
+    await settle()
+    await type(field('Name in the conversation'), 'Coder')
+    await choose('Session', 'gc-coder-1')
+    await click(button('Add participant…'))
+    await click(button('Add'))
+    await settle()
+    expect(changes(calls)[0].args.change).toMatchObject({ group_id: 'gc-g1', handle: 'coder', session_id: 'gc-coder-1', public: false })
+    await click(button('Remove coder'))
+    await click(button('Remove'))
+    await settle()
+    expect(changes(calls)[1].args.change).toMatchObject({ group_id: 'gc-g1', handle: 'coder', session_id: null })
+  })
+
+  it('says what to do without an adapter and shows a failure', async () => {
+    await open({ listExternalChat: () => ({ adapters: [], conversations: [], sessions: [], truncated: false }) })
+    expect(text()).toContain('No adapter is registered')
+    expect(field('Provider').value).toBe('')
+    await cleanupApps()
+    await open({ listExternalChat: () => { throw new Error('the supervisor did not answer') } })
+    expect(text()).toContain('the supervisor did not answer')
   })
 })

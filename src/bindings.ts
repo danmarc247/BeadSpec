@@ -142,13 +142,18 @@ export const commands = {
 	readRufloEvents: (projectPath: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("read_ruflo_events", { projectPath }, options)),
 	/** Reads files and asks `gc` about its configuration. Starts and changes nothing. */
 	inspectCityChat: (cityPath: string, options?: InvokeOptions) => typedError<CityChat, string>(__TAURI_INVOKE("inspect_city_chat", { cityPath }, options)),
+	/** Asks the GitHub pack of a city for its state. Starts and changes nothing. */
+	inspectCityGithub: (cityPath: string, options?: InvokeOptions) => typedError<GitHubSetup, string>(__TAURI_INVOKE("inspect_city_github", { cityPath }, options)),
 	/** Stores the values on the computer of the city. An empty value keeps the stored one. */
 	saveSlackValues: (cityPath: string, botToken: string, appToken: string, workspace: string, options?: InvokeOptions) => typedError<CityChat, string>(__TAURI_INVOKE("save_slack_values", { cityPath, botToken, appToken, workspace }, options)),
 	deleteSlackValues: (cityPath: string, options?: InvokeOptions) => typedError<CityChat, string>(__TAURI_INVOKE("delete_slack_values", { cityPath }, options)),
 	/** The commands and changes of an action, without running anything. */
-	previewChatAction: (cityPath: string, action: ChatAction, options?: InvokeOptions) => typedError<ChatPlan, string>(__TAURI_INVOKE("preview_chat_action", { cityPath, action }, options)),
-	/** Runs the commands that `preview_chat_action` showed and the user confirmed. */
-	runChatAction: (cityPath: string, action: ChatAction, confirmedCommand: string, options?: InvokeOptions) => typedError<ChatResult, string>(__TAURI_INVOKE("run_chat_action", { cityPath, action, confirmedCommand }, options)),
+	previewChatAction: (cityPath: string, action: ChatAction_Deserialize, options?: InvokeOptions) => typedError<ChatPlan, string>(__TAURI_INVOKE("preview_chat_action", { cityPath, action }, options)),
+	/**
+	 * Runs the commands that `preview_chat_action` showed and the user confirmed. `token` is the bot
+	 * token of Discord for an action that saves one, and empty otherwise.
+	 */
+	runChatAction: (cityPath: string, action: ChatAction_Deserialize, token: string, confirmedCommand: string, options?: InvokeOptions) => typedError<ChatResult, string>(__TAURI_INVOKE("run_chat_action", { cityPath, action, token, confirmedCommand }, options)),
 	/** Every command with its arguments, flags and risk. Starts no program. */
 	listCliCommands: (program: CliProgram, options?: InvokeOptions) => __TAURI_INVOKE<CliCatalogue>("list_cli_commands", { program }, options),
 	/** Commands that the packs of a city add to `gc`. Asks the `gc` of the city for its help. */
@@ -205,7 +210,10 @@ export const commands = {
 	previewPackPublish: (path: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("preview_pack_publish", { path }, options)),
 	submitPackPublish: (path: string, reviewed: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("submit_pack_publish", { path, reviewed }, options)),
 	configureCityProvider: (cityPath: string, name: string, create: boolean, settings: ProviderSettings_Deserialize, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("configure_city_provider", { cityPath, name, create, settings }, options)),
-	listCityBindings: (cityPath: string, sessionId: string, options?: InvokeOptions) => typedError<ExternalChatBinding[], string>(__TAURI_INVOKE("list_city_bindings", { cityPath, sessionId }, options)),
+	listExternalChat: (cityPath: string, options?: InvokeOptions) => typedError<ExternalChat, string>(__TAURI_INVOKE("list_external_chat", { cityPath }, options)),
+	/** The newest messages of one conversation, oldest first. */
+	readExternalMessages: (cityPath: string, conversation: ExternalConversation_Deserialize, limit: number, options?: InvokeOptions) => typedError<ExternalMessage[], string>(__TAURI_INVOKE("read_external_messages", { cityPath, conversation, limit }, options)),
+	changeExternalGroup: (cityPath: string, change: ExternalGroupChange_Deserialize, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_external_group", { cityPath, change }, options)),
 	changeCityBinding: (cityPath: string, change: ExternalChatChange_Deserialize, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_city_binding", { cityPath, change }, options)),
 	listCityFormulas: (cityPath: string, rig: string | null, options?: InvokeOptions) => typedError<CityFormulas, string>(__TAURI_INVOKE("list_city_formulas", { cityPath, rig }, options)),
 	startCityLoop: (cityPath: string, agent: string, rig: string | null, formula: CityFormulaSelection, options: LoopOptions | null, _options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("start_city_loop", { cityPath, agent, rig, formula, options }, _options)),
@@ -1228,9 +1236,13 @@ export type ChangedFile = {
 	mode_change: string | null,
 };
 
+export type ChatAction_Deserialize = 
+/**  Adds the pack, the default agent and the stored values, as far as they are missing. */
+{ kind: "set_up"; agent: string } | { kind: "restart" } | { kind: "connect"; channel: string; agent: string } | { kind: "disconnect"; channel: string } | { kind: "send_test"; channel: string } | { kind: "remove" } | { kind: "discord"; change: DiscordChange_Deserialize } | { kind: "github"; change: GitHubChange };
+
 export type ChatAction = 
 /**  Adds the pack, the default agent and the stored values, as far as they are missing. */
-{ kind: "set_up"; agent: string } | { kind: "restart" } | { kind: "connect"; channel: string; agent: string } | { kind: "disconnect"; channel: string } | { kind: "send_test"; channel: string } | { kind: "remove" };
+{ kind: "set_up"; agent: string } | { kind: "restart" } | { kind: "connect"; channel: string; agent: string } | { kind: "disconnect"; channel: string } | { kind: "send_test"; channel: string } | { kind: "remove" } | { kind: "discord"; change: DiscordChange } | { kind: "github"; change: GitHubChange };
 
 /**  Why chat cannot be set up in this city from here. */
 export type ChatBlocker = 
@@ -1388,7 +1400,7 @@ export type CityChat_Deserialize = {
 	/**  Agents that can receive messages. */
 	agents: string[],
 	slack: SlackChat_Deserialize,
-	discord?: ChatPack_Deserialize | null,
+	discord: DiscordChat_Deserialize,
 };
 
 export type CityChat = {
@@ -1402,7 +1414,7 @@ export type CityChat = {
 	/**  Agents that can receive messages. */
 	agents: string[],
 	slack: SlackChat,
-	discord: ChatPack | null,
+	discord: DiscordChat,
 };
 
 export type CityConvoys_Deserialize = {
@@ -2299,6 +2311,168 @@ export type DifferenceKind =
 /**  Several tasks or issues fit, or the issues of one task disagree. */
 "unclear";
 
+/**  Why the services of the Discord pack do not find Gas City, so that no message arrives. */
+export type DiscordAddress = 
+/**  Slack is set up on this computer. Both packs read GC_API_BASE_URL, each in its own way. */
+"slack" | 
+/**  Gas City has another address than the usual one, and the services do not get it. */
+"moved";
+
+export type DiscordBot_Deserialize = {
+	/**  Empty for the first bot. */
+	name: string,
+	application_id: string,
+	public_key: string,
+	token: boolean,
+	/**  The allowed servers, channels and roles. An empty list allows all. */
+	servers: string[],
+	channels: string[],
+	roles: string[],
+	/**  The connection, for example `ready` or `reconnecting`. */
+	state?: string | null,
+	delivered: number,
+	failed: number,
+};
+
+export type DiscordBot = {
+	/**  Empty for the first bot. */
+	name: string,
+	application_id: string,
+	public_key: string,
+	token: boolean,
+	/**  The allowed servers, channels and roles. An empty list allows all. */
+	servers: string[],
+	channels: string[],
+	roles: string[],
+	/**  The connection, for example `ready` or `reconnecting`. */
+	state: string | null,
+	delivered: number,
+	failed: number,
+};
+
+export type DiscordChange_Deserialize = { kind: "install" } | 
+/**  Adds a bot or changes it. The token is no part of this. */
+{ kind: "save_bot"; name: string; application_id: string; public_key: string; servers: string[]; channels: string[]; roles: string[]; with_token: boolean } | { kind: "forget_bot"; name: string } | { kind: "connect"; bot: string; server: string; channel: string; agents: string[]; reads: DiscordReads; between_agents: boolean } | { kind: "connect_direct"; bot: string; channel: string; agent: string } | { kind: "launch"; server: string; channel: string } | { kind: "disconnect"; id: string } | { kind: "test"; id: string } | { kind: "fix"; server: string; channel?: string | null; rig: string } | { kind: "forget_fix"; id: string } | 
+/**  Shows `/gc` on a server. */
+{ kind: "offer_command"; server: string } | { kind: "restart" } | { kind: "remove" };
+
+export type DiscordChange = { kind: "install" } | 
+/**  Adds a bot or changes it. The token is no part of this. */
+{ kind: "save_bot"; name: string; application_id: string; public_key: string; servers: string[]; channels: string[]; roles: string[]; with_token: boolean } | { kind: "forget_bot"; name: string } | { kind: "connect"; bot: string; server: string; channel: string; agents: string[]; reads: DiscordReads; between_agents: boolean } | { kind: "connect_direct"; bot: string; channel: string; agent: string } | { kind: "launch"; server: string; channel: string } | { kind: "disconnect"; id: string } | { kind: "test"; id: string } | { kind: "fix"; server: string; channel: string | null; rig: string } | { kind: "forget_fix"; id: string } | 
+/**  Shows `/gc` on a server. */
+{ kind: "offer_command"; server: string } | { kind: "restart" } | { kind: "remove" };
+
+export type DiscordChat_Deserialize = {
+	pack?: ChatPack_Deserialize | null,
+	/**  Python 3.11 or newer is there, which the pack needs. */
+	python: boolean,
+	address?: DiscordAddress | null,
+	/**  None without the pack, or when it did not answer. */
+	setup?: DiscordSetup_Deserialize | null,
+	/**  Rigs with the agent that carries out `/gc fix`. */
+	rigs: string[],
+};
+
+export type DiscordChat = {
+	pack: ChatPack | null,
+	/**  Python 3.11 or newer is there, which the pack needs. */
+	python: boolean,
+	address: DiscordAddress | null,
+	/**  None without the pack, or when it did not answer. */
+	setup: DiscordSetup | null,
+	/**  Rigs with the agent that carries out `/gc fix`. */
+	rigs: string[],
+};
+
+/**  Where `/gc fix` starts work. */
+export type DiscordFix_Deserialize = {
+	id: string,
+	server: string,
+	/**  None when the command names the rig. */
+	channel?: string | null,
+	rig: string,
+};
+
+/**  Where `/gc fix` starts work. */
+export type DiscordFix = {
+	id: string,
+	server: string,
+	/**  None when the command names the rig. */
+	channel: string | null,
+	rig: string,
+};
+
+export type DiscordMessage_Deserialize = {
+	/**  RFC 3339 */
+	time?: string | null,
+	channel: string,
+	status: string,
+};
+
+export type DiscordMessage = {
+	/**  RFC 3339 */
+	time: string | null,
+	channel: string,
+	status: string,
+};
+
+/**  The messages that agents get from a channel. */
+export type DiscordReads = 
+/**  Those that mention the bot. */
+"mentions" | 
+/**  Those that name an agent. */
+"named" | "everything";
+
+export type DiscordRoomKind = "room" | "direct" | 
+/**  A message starts an agent, which answers in a thread. */
+"launch";
+
+export type DiscordRoom_Deserialize = {
+	id: string,
+	kind: DiscordRoomKind,
+	bot: string,
+	server: string,
+	channel: string,
+	/**  Names of sessions, such as `harbor--lead`. */
+	agents: string[],
+	/**  Starts for messages that name no agent. */
+	default_agent?: string | null,
+	reads: DiscordReads,
+	between_agents: boolean,
+};
+
+export type DiscordRoom = {
+	id: string,
+	kind: DiscordRoomKind,
+	bot: string,
+	server: string,
+	channel: string,
+	/**  Names of sessions, such as `harbor--lead`. */
+	agents: string[],
+	/**  Starts for messages that name no agent. */
+	default_agent: string | null,
+	reads: DiscordReads,
+	between_agents: boolean,
+};
+
+export type DiscordSetup_Deserialize = {
+	bots: DiscordBot_Deserialize[],
+	rooms: DiscordRoom_Deserialize[],
+	fixes: DiscordFix_Deserialize[],
+	/**  The public address for slash commands, as Discord needs it. */
+	address?: string | null,
+	last_message?: DiscordMessage_Deserialize | null,
+};
+
+export type DiscordSetup = {
+	bots: DiscordBot[],
+	rooms: DiscordRoom[],
+	fixes: DiscordFix[],
+	/**  The public address for slash commands, as Discord needs it. */
+	address: string | null,
+	last_message: DiscordMessage | null,
+};
+
 export type DispatchIssue_Deserialize = {
 	id: string,
 	title: string,
@@ -2498,29 +2672,16 @@ export type EpicReadySnapshot = {
 	source: SnapshotSource,
 };
 
-export type ExternalChatBinding_Deserialize = ((({
-	id: string,
-} & {
-	ID: string,
-}) extends infer T extends object ? { [K in keyof T]: { [P in keyof T as P extends K ? P : never]: T[P] } & { [P in keyof T as P extends K ? never : P]?: never } }[keyof T] & object : never)) & ((({
-	conversation: ExternalConversation_Deserialize,
-} & {
-	Conversation: ExternalConversation_Deserialize,
-}) extends infer T extends object ? { [K in keyof T]: { [P in keyof T as P extends K ? P : never]: T[P] } & { [P in keyof T as P extends K ? never : P]?: never } }[keyof T] & object : never)) & ((({
-	session_id: string,
-} & {
-	SessionID: string,
-}) extends infer T extends object ? { [K in keyof T]: { [P in keyof T as P extends K ? P : never]: T[P] } & { [P in keyof T as P extends K ? never : P]?: never } }[keyof T] & object : never)) & ({
-	agent_name?: string,
-} & {
-	AgentName?: string,
-});
+export type ExternalAdapter_Deserialize = {
+	provider: string,
+	account_id: string,
+	name?: string,
+};
 
-export type ExternalChatBinding = {
-	id: string,
-	conversation: ExternalConversation,
-	session_id: string,
-	agent_name: string,
+export type ExternalAdapter = {
+	provider: string,
+	account_id: string,
+	name: string,
 };
 
 export type ExternalChatChange_Deserialize = {
@@ -2537,6 +2698,47 @@ export type ExternalChatChange = {
 	name: string,
 };
 
+/**  What is known about external conversations in a city. */
+export type ExternalChat_Deserialize = {
+	/**  Only those that run now. Gas City forgets them when it restarts. */
+	adapters: ExternalAdapter_Deserialize[],
+	conversations: ExternalConversationRow_Deserialize[],
+	sessions: ExternalSession[],
+	/**  Not everything is in the lists. */
+	truncated: boolean,
+};
+
+/**  What is known about external conversations in a city. */
+export type ExternalChat = {
+	/**  Only those that run now. Gas City forgets them when it restarts. */
+	adapters: ExternalAdapter[],
+	conversations: ExternalConversationRow[],
+	sessions: ExternalSession[],
+	/**  Not everything is in the lists. */
+	truncated: boolean,
+};
+
+export type ExternalConversationRow_Deserialize = {
+	conversation: ExternalConversation_Deserialize,
+	/**  Gets every message. Without a route, the group decides. */
+	route?: ExternalRoute_Deserialize | null,
+	group?: ExternalGroup_Deserialize | null,
+	/**  Sessions, or agents without one, that read the conversation. */
+	readers: ExternalReader[],
+	messages: number,
+};
+
+export type ExternalConversationRow = {
+	conversation: ExternalConversation,
+	/**  Gets every message. Without a route, the group decides. */
+	route: ExternalRoute | null,
+	group: ExternalGroup | null,
+	/**  Sessions, or agents without one, that read the conversation. */
+	readers: ExternalReader[],
+	messages: number,
+};
+
+/**  Compared as a whole: Gas City treats two IDs with another scope or parent as two conversations. */
 export type ExternalConversation_Deserialize = {
 	scope_id: string,
 	provider: string,
@@ -2546,6 +2748,7 @@ export type ExternalConversation_Deserialize = {
 	kind: string,
 };
 
+/**  Compared as a whole: Gas City treats two IDs with another scope or parent as two conversations. */
 export type ExternalConversation = {
 	scope_id: string,
 	provider: string,
@@ -2553,6 +2756,100 @@ export type ExternalConversation = {
 	conversation_id: string,
 	parent_conversation_id: string,
 	kind: string,
+};
+
+/**
+ *  Adds a session to the group of a conversation, or takes it out. Without a group, adding
+ *  creates one.
+ */
+export type ExternalGroupChange_Deserialize = {
+	conversation: ExternalConversation_Deserialize,
+	group_id?: string | null,
+	handle: string,
+	/**  None takes the participant out. */
+	session_id?: string | null,
+	public: boolean,
+};
+
+/**
+ *  Adds a session to the group of a conversation, or takes it out. Without a group, adding
+ *  creates one.
+ */
+export type ExternalGroupChange = {
+	conversation: ExternalConversation,
+	group_id: string | null,
+	handle: string,
+	/**  None takes the participant out. */
+	session_id: string | null,
+	public: boolean,
+};
+
+export type ExternalGroup_Deserialize = {
+	id: string,
+	default_handle?: string | null,
+	last_handle?: string | null,
+	participants: ExternalParticipant[],
+};
+
+export type ExternalGroup = {
+	id: string,
+	default_handle: string | null,
+	last_handle: string | null,
+	participants: ExternalParticipant[],
+};
+
+export type ExternalMessage_Deserialize = {
+	sequence: number,
+	/**  From the chat service to the city. */
+	inbound: boolean,
+	author: string,
+	is_bot: boolean,
+	text: string,
+	at?: string | null,
+	attachments: number,
+};
+
+export type ExternalMessage = {
+	sequence: number,
+	/**  From the chat service to the city. */
+	inbound: boolean,
+	author: string,
+	is_bot: boolean,
+	text: string,
+	at: string | null,
+	attachments: number,
+};
+
+export type ExternalParticipant = {
+	handle: string,
+	session_id: string,
+	session_name: string,
+	public: boolean,
+};
+
+export type ExternalReader = {
+	name: string,
+	/**  Up to this message. */
+	read: number,
+};
+
+export type ExternalRoute_Deserialize = {
+	/**  `agent` or `session`, as in a change. */
+	target: string,
+	name: string,
+	since?: string | null,
+};
+
+export type ExternalRoute = {
+	/**  `agent` or `session`, as in a change. */
+	target: string,
+	name: string,
+	since: string | null,
+};
+
+export type ExternalSession = {
+	id: string,
+	name: string,
 };
 
 /**  A step of a run that gc will not try again, or a whole run that failed. */
@@ -2761,6 +3058,80 @@ export type GcInstall = {
 	version: string | null,
 	/**  Why a `gc` on PATH was not accepted, such as Graphviz's tool of the same name. */
 	note: string | null,
+};
+
+export type GitHubAddress = {
+	/**  Such as `@mayor`. */
+	address: string,
+	agent: string,
+};
+
+export type GitHubChange = 
+/**  Sends comments with an address such as `@mayor` in a repository to an agent. */
+{ kind: "save"; repository: string; users: string[]; installation: string; address: string; agent: string } | { kind: "forget"; repository: string } | { kind: "restart" };
+
+export type GitHubRepository = {
+	/**  `owner/name` */
+	name: string,
+	rig: string,
+	/**  The people who may write to its agents. */
+	users: string[],
+	installation: string,
+	agents: GitHubAddress[],
+};
+
+/**  A service of the GitHub pack. */
+export type GitHubService_Deserialize = {
+	name: string,
+	ready: boolean,
+	reason?: string | null,
+	/**  The public address. */
+	address?: string | null,
+};
+
+/**  A service of the GitHub pack. */
+export type GitHubService = {
+	name: string,
+	ready: boolean,
+	reason: string | null,
+	/**  The public address. */
+	address: string | null,
+};
+
+/**  What the GitHub pack of a city can do at the moment. */
+export type GitHubSetup_Deserialize = {
+	running: boolean,
+	webhook?: GitHubService_Deserialize | null,
+	admin?: GitHubService_Deserialize | null,
+	/**  The page of the pack that creates the GitHub App, on the computer of the city. */
+	page?: string | null,
+	/**  Programs that the pack needs: `python3`, `openssl`. */
+	missing: string[],
+	/**  Agents of rigs, as `rig/agent`. */
+	agents: string[],
+	repositories: GitHubRepository[],
+	/**  Why the rules could not be read. */
+	problem?: string | null,
+	/**  What `gc github status` says. */
+	status?: string | null,
+};
+
+/**  What the GitHub pack of a city can do at the moment. */
+export type GitHubSetup = {
+	running: boolean,
+	webhook: GitHubService | null,
+	admin: GitHubService | null,
+	/**  The page of the pack that creates the GitHub App, on the computer of the city. */
+	page: string | null,
+	/**  Programs that the pack needs: `python3`, `openssl`. */
+	missing: string[],
+	/**  Agents of rigs, as `rig/agent`. */
+	agents: string[],
+	repositories: GitHubRepository[],
+	/**  Why the rules could not be read. */
+	problem: string | null,
+	/**  What `gc github status` says. */
+	status: string | null,
 };
 
 /**  Git refs (commits + branches) that mention a given issue ID. */

@@ -11,6 +11,15 @@ pub async fn inspect_city_chat(
     chat.inspect(&city_path).await
 }
 
+/// Asks the GitHub pack of a city for its state. Starts and changes nothing.
+#[tauri::command]
+pub async fn inspect_city_github(
+    city_path: String,
+    chat: State<'_, Chat>,
+) -> Result<GitHubSetup, String> {
+    chat.inspect_github(&city_path).await
+}
+
 /// Stores the values on the computer of the city. An empty value keeps the stored one.
 #[tauri::command]
 pub async fn save_slack_values(
@@ -42,13 +51,16 @@ pub async fn preview_chat_action(
     chat.preview(&city_path, &action).await
 }
 
-/// Runs the commands that `preview_chat_action` showed and the user confirmed.
+/// Runs the commands that `preview_chat_action` showed and the user confirmed. `token` is the bot
+/// token of Discord for an action that saves one, and empty otherwise.
 #[tauri::command]
 pub async fn run_chat_action(
     city_path: String,
     action: ChatAction,
+    token: String,
     confirmed_command: String,
     chat: State<'_, Chat>,
 ) -> Result<ChatResult, String> {
-    chat.perform(&city_path, &action, &confirmed_command).await
+    chat.perform(&city_path, &action, &token, &confirmed_command)
+        .await
 }

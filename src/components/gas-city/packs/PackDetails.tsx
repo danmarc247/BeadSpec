@@ -16,6 +16,7 @@ import { Pill } from '../shared/StatePill'
 import { isAutomatic, needsNewerGc, PARTS, partsOf, runGroups, runName, samePack, scopeText, updateFor, versionOf, type PackRow, type Part } from './packModel'
 import { PackPicture, PROBLEM_TEXT } from './parts'
 import { useBroughtIn, useOpenPack } from './usePacks'
+import { GitHubSetup } from '../github/GitHubSetup'
 
 /** Everything about one pack, before and after a city has it. */
 export function PackDetails({ row, rows, city, gc, loading, onBack, onChange }: {
@@ -50,6 +51,7 @@ export function PackDetails({ row, rows, city, gc, loading, onBack, onChange }: 
 
       <Notices lookup={lookup} gc={gc} contents={contents} />
       <CityState row={row} city={city} gc={gc} loading={loading} onChange={onChange} />
+      {pack.name === 'github' && row.used.length > 0 && canChange(city, gc) && <GitHubSetup />}
 
       {loading && !lookup && <div role="status" aria-label="Reading what is in the pack" className="space-y-3"><Skeleton className="h-28 w-full" /><Skeleton className="h-28 w-full" /></div>}
       {contents && (

@@ -1,13 +1,14 @@
 //! What a confirmed action runs, and how it is shown before.
 use super::facts::{Facts, SLACK_NAME};
 use super::model::*;
-use super::{script, store_script};
+use super::{discord, script, store_script};
 use crate::wsl::quote_posix;
 
 const SOURCE: &str = "https://github.com/gastownhall/gascity-packs/tree/main/slack-channel";
 /// The first release that connects without a public address. `gc` checks its content.
 const VERSION: &str = "0.1.2";
-const TEST_TEXT: &str = "Test message from BeadSpec+. Mention me here to write to an agent.";
+pub(super) const TEST_TEXT: &str =
+    "Test message from BeadSpec+. Mention me here to write to an agent.";
 
 pub(super) struct Plan {
     pub shown: ChatPlan,
@@ -18,7 +19,7 @@ pub(super) struct Plan {
 }
 
 /// Leaves simple words without quotes, so that the shown command is easy to read.
-fn word(text: &str) -> String {
+pub(super) fn word(text: &str) -> String {
     let simple = |c: char| c.is_ascii_alphanumeric() || "-_./:=,@".contains(c);
     if !text.is_empty() && text.chars().all(simple) {
         text.to_owned()
@@ -27,7 +28,7 @@ fn word(text: &str) -> String {
     }
 }
 
-fn gc(folder: &str, args: &[&str]) -> String {
+pub(super) fn gc(folder: &str, args: &[&str]) -> String {
     let words: Vec<String> = ["gc", "--city", folder]
         .iter()
         .chain(args)
@@ -37,10 +38,10 @@ fn gc(folder: &str, args: &[&str]) -> String {
 }
 
 /// Shown and run in the same form. `gc` in the script is the program that was found.
-struct Commands(Vec<String>);
+pub(super) struct Commands(pub Vec<String>);
 
 impl Commands {
-    fn script(&self) -> String {
+    pub fn script(&self) -> String {
         self.0
             .iter()
             .map(|command| format!("{command} || exit 1\n"))
@@ -122,6 +123,19 @@ fn refresh_shown() -> String {
 const RESTARTS: &str =
     "The background service of Gas City restarts. Agents that are working keep their sessions.";
 
+pub(super) const RESTARTS_SERVICE: &str =
+    "The Discord service connects again, which takes a few seconds.";
+
+/// A command of the pack, run in the folder of the city: `gc` hands `--city` on to the program
+/// of a pack, which takes it for the channel.
+fn of_pack(folder: &str, args: &[&str]) -> [String; 2] {
+    let args: Vec<String> = args.iter().map(|arg| word(arg)).collect();
+    [
+        format!("cd {}", word(folder)),
+        format!("gc {}", args.join(" ")),
+    ]
+}
+
 pub(super) fn plan(facts: &Facts, folder: &str, action: &ChatAction) -> Result<Plan, String> {
     if facts.city_file.is_empty() {
         return Err("There is no city in this folder.".into());
@@ -132,6 +146,9 @@ pub(super) fn plan(facts: &Facts, folder: &str, action: &ChatAction) -> Result<P
     let Some(config) = &facts.config else {
         return Err("Gas City could not read the configuration of this city.".into());
     };
+    if let ChatAction::Discord { change } = action {
+        return discord::plan(facts, config, folder, change);
+    }
     let pack = facts.slack_pack();
     if let Some(other) = pack.filter(|pack| pack.kind != ChatPackKind::SlackChannel) {
         return Err(format!(
@@ -217,6 +234,9 @@ pub(super) fn plan(facts: &Facts, folder: &str, action: &ChatAction) -> Result<P
                     .into(),
             );
             changes.push(RESTARTS.into());
+            if facts.discord_pack().is_some() {
+                changes.push("The Discord pack of this city can then no longer deliver messages to the agents, because it reads one of these values in another way.".into());
+            }
             Ok(Plan {
                 shown: ChatPlan {
                     command: shown.join("\n"),
@@ -245,8 +265,10 @@ pub(super) fn plan(facts: &Facts, folder: &str, action: &ChatAction) -> Result<P
                 .as_deref()
                 .ok_or("The workspace ID is missing.")?;
             let verb = if kind == "dm" { "bind-dm" } else { "bind-room" };
+            let [place, bind] = of_pack(folder, &[name, verb, channel, agent]);
             let commands = [
-                gc(folder, &[name, verb, channel, agent]),
+                place,
+                bind,
                 gc(
                     folder,
                     &[
@@ -322,19 +344,17 @@ pub(super) fn plan(facts: &Facts, folder: &str, action: &ChatAction) -> Result<P
         ChatAction::SendTest { channel } => {
             channel_kind(channel)?;
             running()?;
+            let send = [
+                name,
+                "publish-to-channel",
+                "--channel",
+                channel,
+                "--body",
+                TEST_TEXT,
+            ];
             simple(
                 start,
-                gc(
-                    folder,
-                    &[
-                        name,
-                        "publish-to-channel",
-                        "--channel",
-                        channel,
-                        "--body",
-                        TEST_TEXT,
-                    ],
-                ),
+                of_pack(folder, &send).join("\n"),
                 vec!["The message is visible to everyone in the channel.".into()],
                 "Slack accepted the message.",
             )
@@ -380,6 +400,9 @@ pub(super) fn plan(facts: &Facts, folder: &str, action: &ChatAction) -> Result<P
                 done: "Slack was removed from the city. Delete the app at Slack as well, which makes its tokens invalid.".into(),
             })
         }
+        ChatAction::Discord { .. } | ChatAction::Github { .. } => {
+            Err("This action does not belong to Slack.".into())
+        }
     }
 }
 
@@ -409,6 +432,16 @@ pub(super) fn explain(output: &str) -> Option<&'static str> {
         ("account_inactive", "The app was removed from the workspace. Install it again."),
         ("does not resolve to a configured named session", "Gas City has no named session for this agent."),
         ("service unavailable", "The Slack service does not run yet."),
+        ("(HTTP 401)", "Discord refused the bot token. Reset it in the Developer Portal and enter the new one."),
+        ("401: Unauthorized", "Discord refused the bot token. Reset it in the Developer Portal and enter the new one."),
+        ("Missing Access", "The bot is not on this server, or it cannot see the channel. Invite it first."),
+        ("Unknown Channel", "Discord has no such channel, or the bot cannot see it. Check the ID and invite the bot."),
+        ("guild_not_allowed", "The server is not in the list of allowed servers of this bot."),
+        ("channel_not_allowed", "The channel is not in the list of allowed channels of this bot."),
+        ("does not match Discord channel guild", "The channel is on another server than the server ID says."),
+        ("room launch is already enabled", "People can already start agents in this channel. Disconnect it first."),
+        ("directly bound room", "This channel is connected with an agent already. Disconnect it first."),
+        ("application_id is already configured", "Another bot of this city has this application ID already."),
     ]
     .iter()
     .find(|(code, _)| output.contains(code))

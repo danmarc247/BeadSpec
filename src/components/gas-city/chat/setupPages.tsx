@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import type { CityChat } from '../../../bindings'
 import { botNameFor, PUBLIC_POSTING, SLACK_PERMISSIONS, slackManifest } from '../../../lib/chat/manifest'
 import { finishedParts, TOOL_LINKS } from '../../../lib/chat/problems'
@@ -15,11 +15,9 @@ import { Choice } from '../../ui/Choice'
 import { Icon } from '../../ui/Icon'
 import { Skeleton } from '../../ui/Skeleton'
 import { useCity } from '../shared/cityContext'
-import { gcCommand } from '../shared/commands'
-import { CopyCommand } from '../shared/CopyCommand'
-import { AgentSelect, ChannelForm, ChannelList } from './Channels'
+import { ChannelForm, ChannelList } from './Channels'
+import { ChatSelect } from './fields'
 import { PlanText, ResultText } from './ChatAction'
-import { DiscordGuide } from './DiscordGuide'
 import { Conversation } from './Conversation'
 import { ProblemNote, Progress } from './ChatStatus'
 import { SlackValuesForm, useSlackValues } from './SlackValuesForm'
@@ -88,8 +86,8 @@ const APPS: readonly { id: ChatApp; name: string; how: string; points: readonly 
   {
     id: 'discord',
     name: 'Discord',
-    how: 'BeadSpec+ explains it. The commands run in a terminal.',
-    points: ['Direct messages, mentions and channels', 'Lists of allowed servers, channels and roles', 'Slash commands need a public address', 'Needs Python 3.11 or newer on the computer of the city'],
+    how: 'BeadSpec+ sets it up step by step.',
+    points: ['Direct messages, mentions, channels and several bots', 'Lists of allowed servers, channels and roles', 'Slash commands need a public address', 'Needs Python 3.11 or newer on the computer of the city'],
   },
 ]
 
@@ -282,7 +280,7 @@ export function InstallPage({ chat }: PageProps) {
         )}
         {done.tokens && missing.length === 0 && (
           <>
-            <AgentSelect label="Default agent" helper="Gets the messages from channels that have no agent of their own." agents={chat.agents} value={agent} onChange={value => { setAgent(value); run.reset() }} />
+            <ChatSelect label="Default agent" helper="Gets the messages from channels that have no agent of their own." options={chat.agents} value={agent} onChange={value => { setAgent(value); run.reset() }} />
             {plan.isPending && ready && <div role="status" aria-label="Preparing the commands"><Skeleton className="h-24 w-full" /></div>}
             {plan.data && ready && !run.data?.succeeded && <PlanText plan={plan.data} place={chat.environment_label} />}
           </>
@@ -335,38 +333,3 @@ export function TestPage(_: PageProps) {
     </StepPage>
   )
 }
-
-const DISCORD_PACK = 'https://github.com/gastownhall/gascity-packs/tree/main/discord'
-
-/** Names the pack and what it needs. It has no licence, so BeadSpec+ contains and runs nothing of it. */
-export function DiscordPage({ chat }: PageProps) {
-  const { finish } = useSetup()
-  const { city } = useCity()
-  return (
-    <StepPage title="Set up Discord in a terminal" lead="The Discord pack of Gas City has no licence. BeadSpec+ therefore contains none of its files and does not run it. The instructions are on the page of the pack." primary={{ label: 'Finish', onClick: finish }}>
-      <ol className="flex flex-col gap-6">
-        <SetupStep number={1} title="Read the page of the pack">
-          <p>It explains how to create the app at Discord and which values are needed.</p>
-          <OpenPage url={DISCORD_PACK}>Open the Discord pack</OpenPage>
-        </SetupStep>
-        <SetupStep number={2} title="Add the pack to the city" done={chat.discord !== null}>
-          <p>This changes pack.toml and packs.lock of the city. Run it on: {chat.environment_label}.</p>
-          <CopyCommand className="w-full" command={gcCommand(city.path, 'import', 'add', DISCORD_PACK, '--name', 'discord')} />
-        </SetupStep>
-        <SetupStep number={3} title="Limit who can send messages">
-          <Notes>
-            <li>Pass the bot token as a file, as the page describes. A token in the command itself can be read by other programs.</li>
-            <li>Set the lists of allowed servers and channels. Without them, everyone who can write to the bot can give work to the agents.</li>
-            <li>To read messages without a mention, Discord needs the Message Content Intent.</li>
-          </Notes>
-        </SetupStep>
-        <SetupStep number={4} title="Connect a channel to a named session">
-          <DiscordGuide />
-        </SetupStep>
-      </ol>
-      <p className="mt-6 text-sm text-(--color-fg-muted)">The Chat tab shows whether the pack is installed and running.</p>
-    </StepPage>
-  )
-}
-
-const Notes = ({ children }: { children: ReactNode }) => <ul className="list-disc space-y-1.5 pl-5">{children}</ul>

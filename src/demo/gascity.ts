@@ -6,6 +6,7 @@ import type {
 import { groupRepeated, timesText } from '../lib/gas-city/repeated'
 import { createSessions } from './citySessions'
 import { PROJECTS, PROJECT_PATH, REMOTE_PROJECT, hoursAgo } from './data'
+import { createExternalChatHandlers } from './externalChat'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { createPackHandlers } from './packs'
@@ -72,7 +73,7 @@ const EVENTS: Array<Pick<CityEventRow, 'kind' | 'actor' | 'subject' | 'detail'> 
 type GasCityHandlers = Pick<CommandHandlers,
   | 'getGasCityContext' | 'listGasCities' | 'getCityOverview' | 'listCityAgents' | 'listCityRigs' | 'listCityConvoys'
   | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'
-  | 'listCityFormulas' | 'startCityLoop' | 'submitPackPublish' | 'accessRemoteCity' | 'configureCityProvider' | 'sendCityFormula' | 'readCityFormulaSource' | 'saveCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listPackRegistries' | 'changePackRegistry' | 'previewPackPublish' | 'listCityBindings' | 'changeCityBinding' | 'readCityReport' | 'runCityOperation'
+  | 'listCityFormulas' | 'startCityLoop' | 'submitPackPublish' | 'accessRemoteCity' | 'configureCityProvider' | 'sendCityFormula' | 'readCityFormulaSource' | 'saveCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listPackRegistries' | 'changePackRegistry' | 'previewPackPublish' | 'listExternalChat' | 'readExternalMessages' | 'changeCityBinding' | 'changeExternalGroup' | 'readCityReport' | 'runCityOperation'
   | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'
   | 'startCitySession' | 'listCityProviders' | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'
   | 'runCityOrder' | 'lookAtRun'>
@@ -342,8 +343,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       }
     },
     getCityUsage: path => ({ info: info(path, 'files'), available: live, today: live ? spent(0.6) : null, last_24h: live ? spent(1) : null }),
-    listCityBindings: () => [],
-    changeCityBinding: () => fail('Conversation routing requires a running local city.'),
+    ...createExternalChatHandlers(),
     listPackRegistries: () => [],
     changePackRegistry: () => fail('Registry changes require the installed Gas City CLI.'),
     previewPackPublish: () => fail('Publishing previews require a local pack.'),

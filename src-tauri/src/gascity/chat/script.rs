@@ -90,7 +90,8 @@ in_unit() {
 }
 "#;
 
-pub(super) const INSPECT: &str = r#"
+/// Answers in parts: `P <name> <bytes>` and the text.
+pub(super) const PARTS: &str = r#"
 part() {
   body=$(cat; printf x)
   body=${body%x}
@@ -98,7 +99,9 @@ part() {
   printf '%s\n' "$body"
 }
 say() { printf '%s' "$2" | part "$1"; }
+"#;
 
+pub(super) const INSPECT: &str = r#"
 say zone "$(date +%z)"
 say city "$city"
 [ -n "$city" ] && [ -f "$city/city.toml" ] || { say end ''; exit 0; }
@@ -111,9 +114,20 @@ for go in /opt/homebrew/bin/go /usr/local/go/bin/go /usr/local/bin/go /usr/bin/g
   if [ -x "$go" ]; then tools="$tools go"; fi
 done
 say tools "$tools"
+# Without the developer tools, python3 of macOS only opens a window that offers them.
+if command -v python3 >/dev/null 2>&1 &&
+   { [ "$(command -v python3)" != /usr/bin/python3 ] || [ "$(uname -s)" != Darwin ] || xcode-select -p >/dev/null 2>&1; } &&
+   python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then say python yes; fi
 find_unit
 say manager "$manager"
 say unit "$unit"
+if [ -n "$unit" ]; then
+  case $(sed -n '/GC_API_BASE_URL/{$!N;p;}' "$unit") in
+    '') if grep -q GC_SUPERVISOR_API_BASE_URL "$unit"; then say address set; fi ;;
+    */v0/city/*) say address set ;;
+    *) say address unscoped ;;
+  esac
+fi
 say secrets "$secrets"
 applied=yes
 kept=
@@ -146,7 +160,13 @@ log=$city/.gc/services/slack-channel/logs/service.log
 if find_gc; then
   say gc "$gc"
   cd "$city" || exit 1
-  "$gc" --city "$city" config show --json 2>/dev/null | part config
+  config=$("$gc" --city "$city" config show --json 2>/dev/null)
+  say config "$config"
+  case $config in
+    *discord*)
+      "$gc" discord status --json --limit 1 2>/dev/null | part discord
+      "$gc" --city "$city" agent list --json 2>/dev/null | part agents ;;
+  esac
   "$gc" --city "$city" service list --json 2>/dev/null | part services
 fi
 say end ''
@@ -302,6 +322,72 @@ write_city() {
   if [ -L "$config" ]; then printf '%s' "$new_config" >"$config"; return; fi
   copy=$(mktemp "$city/.city.toml.XXXXXX") || return 1
   cp -p "$config" "$copy" && printf '%s' "$new_config" >"$copy" && mv -f "$copy" "$config"
+}
+"#;
+
+pub(super) const INSPECT_GITHUB: &str = r#"
+say city "$city"
+[ -n "$city" ] && [ -f "$city/city.toml" ] || { say end ''; exit 0; }
+tools=
+for tool in python3 openssl; do
+  if command -v "$tool" >/dev/null 2>&1; then tools="$tools $tool"; fi
+done
+say tools "$tools"
+[ ! -f "$gc_home/cities.toml" ] || part cities <"$gc_home/cities.toml"
+[ ! -f "$gc_home/supervisor.toml" ] || part supervisor <"$gc_home/supervisor.toml"
+[ ! -f "$city/.gc/site.toml" ] || part site <"$city/.gc/site.toml"
+part city_file <"$city/city.toml"
+rules=$city/config/github-intake/rules.toml
+[ ! -f "$rules" ] || part rules <"$rules"
+if find_gc; then
+  cd "$city" || exit 1
+  "$gc" --city "$city" service list --json 2>/dev/null | part services
+  "$gc" --city "$city" agent list --json 2>/dev/null | part agents
+  "$gc" github status 2>&1 | part status
+fi
+say end ''
+"#;
+
+/// Writes `$new` when the rules of the GitHub pack still have the text `$old`.
+pub(super) const WRITE_RULES: &str = r#"
+write_rules() {
+  file=$city/config/github-intake/rules.toml
+  now=
+  if [ -f "$file" ]; then now=$(cat "$file"; printf x); now=${now%x}; fi
+  if [ "$now" != "$old" ]; then
+    echo "The rules were changed in the meantime. Try again." >&2
+    return 1
+  fi
+  mkdir -p "${file%/*}" || return 1
+  if [ -L "$file" ]; then printf '%s' "$new" >"$file"; return; fi
+  copy=$(mktemp "$file.XXXXXX") || return 1
+  if [ -f "$file" ]; then cp -p "$file" "$copy"; else chmod 644 "$copy"; fi &&
+    printf '%s' "$new" >"$copy" && mv -f "$copy" "$file"
+}
+"#;
+
+/// Takes one entry out of the settings of the Discord pack. The arguments are the keys that lead
+/// to it. The lock is the one that the programs of the pack use.
+pub(super) const DISCORD_FORGET: &str = r#"
+discord_forget() {
+  python3 - "$city/.gc/services/discord/data" "$@" <<'PYTHON'
+import fcntl, json, os, sys, tempfile
+folder, *keys, last = sys.argv[1:]
+path = os.path.join(folder, "config.json")
+with open(os.path.join(folder, "locks", "config.lock"), "a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    with open(path, encoding="utf-8") as file:
+        config = part = json.load(file)
+    for key in keys:
+        part = part[key]
+    del part[last]
+    handle, copy = tempfile.mkstemp(dir=folder)
+    with os.fdopen(handle, "w", encoding="utf-8") as file:
+        json.dump(config, file, indent=2, sort_keys=True)
+        file.write("\n")
+    os.chmod(copy, 0o640)
+    os.replace(copy, path)
+PYTHON
 }
 "#;
 

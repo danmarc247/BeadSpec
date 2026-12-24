@@ -205,12 +205,11 @@ impl Saved {
             || (grant && auth::program(&self.grant_command).is_none())
         {
             "credential_command or grant_command: Use the absolute path of an .exe file with simple arguments."
-        } else if let Some(name) = self.other.keys().next() {
+        } else {
+            let name = self.other.keys().next()?;
             return Some(format!(
                 "{name}: BeadSpec+ does not support this setting. Use gc for this city."
             ));
-        } else {
-            return None;
         };
         Some(reason.into())
     }

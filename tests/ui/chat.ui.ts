@@ -109,7 +109,7 @@ test('the setup goes on where it was closed, and no token is kept', async ({ pag
   expect(kept).not.toMatch(/xox[a-z]-made|xapp-made/)
 })
 
-test('Discord is explained without running anything', async ({ page, openDemo }) => {
+test('Discord is only added after the command was shown', async ({ page, openDemo }) => {
   await openChat(page, openDemo, { chat: 'new' })
   await page.getByRole('button', { name: 'Set up chat' }).click()
   await proceed(page)
@@ -117,11 +117,13 @@ test('Discord is explained without running anything', async ({ page, openDemo })
   await proceed(page)
   await wizard(page).getByRole('checkbox').press('Space')
   await proceed(page)
-  await title(page, 'Set up Discord in a terminal')
-  await expect(wizard(page)).toContainText('has no licence')
-  await expect(wizard(page).getByRole('button', { name: /^Copy: gc .*import add .*discord/ })).toBeVisible()
-  await proceed(page, 'Finish')
+  await title(page, 'Add Discord to the city')
+  await expect(wizard(page)).toContainText('without a licence')
+  await expect(wizard(page).getByTestId('chat-command')).toContainText('gc import add https://github.com/gastownhall/gascity-packs/tree/main/discord')
   expect(await ran(page)).toBe(0)
+  await proceed(page, 'Run the commands')
+  await expect(wizard(page).getByText('The city has the Discord pack.')).toBeVisible()
+  expect(await ran(page)).toBe(1)
 })
 
 test('a failure names its cause and leads to the repair', async ({ page, openDemo }) => {

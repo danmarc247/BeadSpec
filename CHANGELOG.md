@@ -10,7 +10,7 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **OpenSpec without Node.js:** Tools & Updates also offers the standalone installer of OpenSpec, and pnpm, Bun and Yarn. OpenSpec sends no usage statistics when BeadSpec+ runs it
 - **Reload settings** in the menu of a city, with or without a restart of the sessions whose settings changed. A city whose folder is gone can be taken off the list with **Forget…**
 - **BeadSpec+ updates itself** on Windows (`.exe`), macOS and as an AppImage: it downloads the new version, checks its signature, and installs it after you agree. For other packages it shows the command or the download page
-- **Chat from Slack and Discord** for Gas City: a setup in steps explains what it is good for and who can then write to the agents, and connects a city with Slack. For Discord, it shows the command to run. Off at first, in Settings > Your view
+- **Chat from Slack and Discord** for Gas City: a setup in steps explains what it is good for and who can then write to the agents, and connects a city with Slack. Discord is set up in the same way, with several bots and channels. Off at first, in Settings > Your view
 - **Gas City packs:** the new tab Packs lists the packs of a city and those of registry.gascity.com, with search. The page of a pack shows its agents, orders, formulas and commands, and what runs on the computer and when. Works without a city and, after the first time, without a connection
 - **Packs can be added, updated, repaired and removed** in a city on this computer. Each change is first tried in a copy of the settings, then shown with the command, the changed files and what starts automatically. A change that does not work is taken back, and the last one can be undone
 - **Open in editor** for files of plans, code changes and Code flows, at the right line. The editor is chosen the first time and in **Settings → Editor**. VS Code and Cursor also open files on SSH hosts
@@ -35,6 +35,8 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Clean up** in the OpenSpec view lists finished changes and archives several one after another, with a preview first and a result for each. It also lists open issues that look forgotten, with the reason
 - **Import from a code scan:** creates issues from a SARIF file or from the TODO and FIXME comments of a project. You choose the findings first, and a finding that has an issue already is left out
 - **Remote Gas City cities** can be added, removed and made the default. Contexts with a server name, a time limit, a credential provider, a helper with shell syntax or a local `http://` address work too
+- **External conversations** of a city are listed with their messages, participants and routes. Adapters, agents and sessions are offered as choices
+- **Set up GitHub** on the page of the GitHub pack: shows its services, opens its page for the GitHub App, and connects repositories and people with agents
 
 ### Changed
 - Similar issues are found while you type a title even with spelling mistakes, in other languages and in large projects. Quick Capture shows them too
