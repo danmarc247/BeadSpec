@@ -19,6 +19,8 @@ export function useRufloAvailable() {
     enabled: rufloEnabled && !!project,
     staleTime: Infinity,
     retry: false,
+    // The setup page uses this query too. If it checked again on opening, the view would alternate between loading and the page.
+    retryOnMount: false,
   })
   return {
     available: rufloEnabled && query.data === true,

@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CityOverview, CitySummary, GasCityContext, GasCityList, SectionInfo } from '../../bindings'
 import { HashStateProvider } from '../../contexts/HashStateContext'
+import { parseOptions } from '../../demo/options'
+import { createToolsHandlers } from '../../demo/tools'
 import { useProjectStore } from '../../hooks/useProject'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { findLeaf } from '../../utils/paneTree'
@@ -248,7 +250,8 @@ describe('other situations', () => {
   const info = (state: CitySummary['state']): SectionInfo => ({ ...(stopped.get_city_overview.info as SectionInfo), state })
 
   it('explains Gas City and how to install it when gc is missing', async () => {
-    await show({ ...running, list_gas_cities: { ...none, gc: { found: false, path: null, version: null, note: '/usr/bin/gc did not answer as Gas City. Graphviz has a tool with the same name.' } } })
+    const tools = createToolsHandlers(parseOptions(new URLSearchParams({ gascity: 'not-installed' }))).inspectTools(null, false)
+    await show({ ...running, inspect_tools: tools, list_gas_cities: { ...none, gc: { found: false, path: null, version: null, note: '/usr/bin/gc did not answer as Gas City. Graphviz has a tool with the same name.' } } })
     expect(text()).toContain('Gas City is not installed')
     expect(text()).toContain('brew install gascity')
     expect(text()).toContain('Graphviz')

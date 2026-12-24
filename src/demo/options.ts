@@ -10,6 +10,7 @@ const CHOICES = {
     'connecting', 'error', 'connect-error', 'recovery', 'bd-missing',
     'openspec-only', 'gascity-only', 'beads-only', 'all-closed',
   ],
+  has: ['everything', 'no-openspec', 'nothing'],
   theme: ['dark', 'oled', 'light', 'cream', 'system'],
   density: ['default', 'compact', 'comfortable'],
   gitnexus: ['fresh', 'stale', 'off', 'unindexed', 'broken', 'outdated', 'too-large'],
@@ -77,6 +78,7 @@ export function parseOptions(params: URLSearchParams): DemoOptions {
 
   return {
     scenario: choice('scenario'),
+    has: choice('has'),
     theme: choice('theme'),
     density: choice('density'),
     gitnexus: choice('gitnexus'),

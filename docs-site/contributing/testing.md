@@ -82,6 +82,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | Option | Values (first is the default) |
 |---|---|
 | `scenario` | `default`, `no-project`, `first-run` (opens the setup), `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `recovery` (a dialog that the desktop app does not open), `bd-missing`, `all-closed` (every issue is finished) |
+| `has` | What the project has: `everything`, `no-openspec`, `nothing` (a folder with Git only). Together with `tools`, `openspec`, `gitnexus`, `gascity`, `ruflo` and `tracker=unfinished` it shows each setup page, for example `has=nothing&tools=missing` for Beads |
 | `theme` | `dark`, `oled`, `light`, `cream`, `system` |
 | `density` | `default`, `compact`, `comfortable` |
 | `issues` | Number of extra generated issues, such as `5000` |
@@ -97,7 +98,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `needs` | `default`, `none`, `failing`: what waits in **Needs you** |
 | `ruflo` | `on`, `off` |
 | `doctor` | `on`, `unsupported` (a database that `bd doctor` cannot check) |
-| `tools` | `preview`, `failing` (pretends to run a command that fails), `missing` (only Gas City is installed) |
+| `tools` | `preview`, `failing` (pretends to run a command that fails), `missing` (Beads, OpenSpec and GitNexus are not installed) |
 | `place` | What **Add project** finds: `found`, `empty`, `plans-only` (OpenSpec without Beads), or a problem: `folder-missing`, `not-a-folder`, `no-permission`, `ssh-missing`, `host-key-unknown`, `host-key-changed`, `not-signed-in`, `host-not-found`, `host-unreachable`, `wsl-missing`, `distribution-missing`, `other` |
 | `found` | `some`, `none` (no project in the usual folders) |
 | `wsl` | `on`, `off` (a computer without WSL) |

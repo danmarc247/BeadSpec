@@ -61,6 +61,9 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
   }
 
   const capabilities = (): ProjectCapabilities => {
+    if (options.has === 'nothing') {
+      return { has_beads: false, has_openspec: false, has_gas_city: false, has_gitnexus: false, has_git: true, detected_trackers: [] }
+    }
     if (scenario === 'openspec-only') {
       return {
         has_beads: false,
@@ -93,7 +96,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     }
     return {
       has_beads: true,
-      has_openspec: true,
+      has_openspec: options.has !== 'no-openspec',
       has_gas_city: true,
       has_gitnexus: true,
       has_git: true,
@@ -103,7 +106,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
 
   const locations = createLocationHandlers(options, capabilities)
   const cityHandlers = createGasCityHandlers(
-    scenario === 'openspec-only' || scenario === 'beads-only' ? 'none' : gascity,
+    scenario === 'openspec-only' || scenario === 'beads-only' || (options.has === 'nothing' && gascity === 'running') ? 'none' : gascity,
     project,
   )
 
@@ -290,7 +293,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ...createAgentAppHandlers(),
     ...cityHandlers,
     ...createNeedsYouHandlers(options, project, cityHandlers),
-    ...createToolsHandlers(options.tools, options.gitnexus),
+    ...createToolsHandlers(options),
     ...createAgentsHandlers(options.agents),
 
     // Activity

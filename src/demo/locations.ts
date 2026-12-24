@@ -101,5 +101,5 @@ export function createLocationHandlers(options: DemoOptions, capabilities: () =>
       return { succeeded: true, message: 'The work list is ready.', output: '', truncated: false }
     },
   }
-  return { handlers, added, capabilitiesOf: (address: string) => (added.has(address) && place !== 'found' ? has(address) : capabilities()) }
+  return { handlers, added, capabilitiesOf: (address: string) => (added.has(address) && place !== 'found' ? has(address) : { ...capabilities(), ...(setUp.has(address) && { has_beads: true }) }) }
 }

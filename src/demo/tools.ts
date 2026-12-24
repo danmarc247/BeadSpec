@@ -231,14 +231,16 @@ export function buildDemoToolsReport(
 }
 
 /** `failing` pretends to run a command, to show what a failed run looks like. */
-export function createToolsHandlers(mode: DemoOptions['tools'] = 'preview', gitnexus?: DemoOptions['gitnexus']) {
+export function createToolsHandlers({ tools: mode, gitnexus, openspec, gascity }: Pick<DemoOptions, 'tools' | 'gitnexus' | 'openspec' | 'gascity'>) {
+  const isMissing = (id: string) =>
+    (id === 'gc' ? gascity === 'not-installed' : mode === 'missing') || (id === 'openspec' && openspec === 'off')
   const report = (targetPath: string | null, checkLatest: boolean): ToolsEnvironmentReport => {
-    const preview = buildDemoToolsReport(targetPath, checkLatest, gitnexus)
-    if (mode === 'missing') {
-      const tools = preview.tools.map(tool => tool.id === 'gc' ? tool : { ...tool, installed: false, status: 'missing' as const, resolved_path: null, installed_version: null })
-      return { ...preview, tools }
+    const demo = buildDemoToolsReport(targetPath, checkLatest, gitnexus)
+    const preview = {
+      ...demo,
+      tools: demo.tools.map(tool => isMissing(tool.id) ? { ...tool, installed: false, status: 'missing' as const, resolved_path: null, installed_version: null } : tool),
     }
-    return mode === 'preview'
+    return mode !== 'failing'
       ? preview
       : { ...preview, read_only: false, environment_label: 'Demo (nothing is really run)' }
   }
