@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, mainNav, openTab, openView, test } from './demo'
+import { expect, openTab, openView, test } from './demo'
 
 const bar = (page: Page) => page.locator('[data-tour="view-filters"]')
 const cards = (page: Page) => page.locator('[data-formula]')
@@ -86,7 +86,7 @@ test('a date can be typed, also with one digit too many', async ({ page, openDem
 test('the filter bar wraps in a narrow window', async ({ page, openDemo }) => {
   await page.setViewportSize({ width: 520, height: 800 })
   await openDemo()
-  await mainNav(page).getByRole('button', { name: 'Activity' }).click()
+  await openView(page, 'Activity')
   await page.getByRole('button', { name: 'Event', exact: true }).click()
   for (const option of await page.getByRole('checkbox').all()) await option.click()
 

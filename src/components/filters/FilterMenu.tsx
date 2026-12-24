@@ -47,7 +47,7 @@ export function FilterMenu({ label, name = label, selected = 0, icon, className,
         align="start"
         collisionPadding={8}
         aria-label={name}
-        className="w-64 max-w-[calc(100vw-1rem)] p-1"
+        className="w-max max-w-[min(16rem,calc(100vw-1rem))] p-1"
       >
         {children(() => setOpen(false))}
       </Popover.Content>
@@ -111,7 +111,8 @@ export function OptionList({ label, options, selected, multiple = false, onSelec
           value={query}
           onChange={event => setQuery(event.target.value)}
           onKeyDown={moveFocus}
-          className={cn(fieldClass, 'mb-1 w-full')}
+          // The menu keeps its width while the list gets shorter.
+          className={cn(fieldClass, 'mb-1 w-full min-w-60')}
         />
       )}
       <div ref={listRef} role={multiple ? 'group' : 'radiogroup'} aria-label={label}>
@@ -130,7 +131,7 @@ export function OptionList({ label, options, selected, multiple = false, onSelec
               onFocus={() => setCurrent(option.value)}
               onKeyDown={moveFocus}
               onClick={() => onSelect(option.value)}
-              className="h-auto min-h-7 w-full justify-start gap-2 rounded px-2 py-1 text-left font-normal text-(--color-fg) focus-visible:outline-offset-[-2px]"
+              className="flex h-auto min-h-7 w-full justify-start gap-2 rounded px-2 py-1 text-left font-normal text-(--color-fg) focus-visible:outline-offset-[-2px]"
             >
               <span
                 className={cn(

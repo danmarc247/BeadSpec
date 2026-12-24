@@ -403,7 +403,8 @@ describe.skipIf(!hasBd).each(TRACKER_IDS)('bd %s', id => {
     it('leaves out pull requests', async () => {
       const project = harness.project()
       expect((await project.pull()).code).toBe(0)
-      const refs = (await project.beads()).flatMap(bead => bead.external_ref ?? [])
+      // One bead of the sample project names a ticket of another system.
+      const refs = (await project.beads()).flatMap(bead => bead.external_ref ?? []).filter(ref => ref.startsWith(harness.mock.origin))
       expect(refs).toHaveLength(6)
       expect(refs.filter(ref => ref.includes('/pull/'))).toEqual([])
     })

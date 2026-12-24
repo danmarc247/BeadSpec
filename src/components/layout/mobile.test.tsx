@@ -49,4 +49,15 @@ describe('mobile portrait representations', () => {
     await click(columnTabs[1] as HTMLElement)
     expect(columnTabs[1].getAttribute('aria-selected')).toBe('true')
   })
+
+  it('keeps refresh, live mode and help within reach', async () => {
+    await setMobileMode(true)
+    await click(find('button', 'More views', document.querySelector('[data-mobile-nav]')!))
+    const menu = document.querySelector('[role="dialog"][aria-label="More views"]')!
+    expect(find('button', 'Refresh', menu)).toBeTruthy()
+    expect(menu.querySelector('[data-tour="live-mode-toggle"]')).not.toBeNull()
+    await click(find('button', 'Help', menu))
+    await settle()
+    expect(document.querySelector('aside[aria-label="Help"]')!.contains(document.activeElement)).toBe(true)
+  })
 })

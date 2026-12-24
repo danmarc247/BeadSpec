@@ -1,6 +1,6 @@
 //! Updating BeadSpec+ itself. Each step starts with a click of the user.
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_updater::UpdaterExt;
 
 use crate::product;
@@ -50,7 +50,9 @@ pub async fn download_app_update(
             "This version cannot be installed by BeadSpec+. Check for updates again.",
         ));
     };
-    if let Some(app_image) = app.env().appimage {
+    // Only Linux has AppImages, and only there does Tauri offer the field.
+    #[cfg(target_os = "linux")]
+    if let Some(app_image) = tauri::Manager::env(&app).appimage {
         self_update::check_replaceable(app_image.as_ref())?;
     }
     let before_exit = {

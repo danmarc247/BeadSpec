@@ -337,14 +337,6 @@ mod tests {
         assert!(!output.truncated);
     }
 
-    fn long_running_cmd() -> (&'static str, Vec<&'static str>) {
-        if cfg!(windows) {
-            ("ping", vec!["-n", "100", "127.0.0.1"])
-        } else {
-            ("sh", vec!["-c", "sleep 100"])
-        }
-    }
-
     #[test]
     fn a_timeout_names_the_program_and_how_long_it_had() {
         for (cmd, stderr, expected) in [
@@ -374,12 +366,17 @@ mod tests {
     #[cfg(not(target_os = "windows"))]
     #[tokio::test]
     async fn spawn_managed_times_out_and_kills_child() {
-        let (cmd, args_vec) = long_running_cmd();
-        let args: Vec<&str> = args_vec.to_vec();
         let start = std::time::Instant::now();
         let tmp = std::env::temp_dir();
 
-        let result = spawn_managed(cmd, &args, &tmp, Duration::from_millis(100), &[]).await;
+        let result = spawn_managed(
+            "sh",
+            &["-c", "sleep 100"],
+            &tmp,
+            Duration::from_millis(100),
+            &[],
+        )
+        .await;
 
         let elapsed = start.elapsed();
         assert!(

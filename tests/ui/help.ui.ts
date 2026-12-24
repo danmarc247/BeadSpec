@@ -58,6 +58,8 @@ test('the command palette hands the focus to the shortcut list', async ({ page, 
 test('in a narrow window the help lies over the app and fits', async ({ page, openDemo }) => {
   await page.setViewportSize({ width: 480, height: 700 })
   await openDemo()
+  const more = page.getByRole('button', { name: 'More views' })
+  await more.click()
   await helpButton(page).click()
   await expect(help(page)).toBeVisible()
   const box = (await help(page).boundingBox())!
@@ -67,7 +69,7 @@ test('in a narrow window the help lies over the app and fits', async ({ page, op
   expect(overflow).toBeLessThanOrEqual(0)
   await help(page).getByRole('button', { name: 'Close help' }).click()
   await expect(help(page)).toBeHidden()
-  await expect(helpButton(page)).toBeFocused()
+  await expect(more).toBeFocused()
 })
 
 test('managers read their own wording and find nothing about code', async ({ page, openDemo }) => {

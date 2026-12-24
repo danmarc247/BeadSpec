@@ -64,6 +64,7 @@ for (const theme of THEMES) {
 
     test('fits cleanly at 520px width without clipping or overlap', async ({ page }) => {
       await page.setViewportSize({ width: 520, height: 800 })
+      await page.getByRole('button', { name: 'More views' }).click()
       await liveToggle(page).click()
       await expect(liveToggle(page)).toHaveAttribute('aria-pressed', 'true')
 
