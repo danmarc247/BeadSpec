@@ -12,11 +12,20 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::mpsc;
 
 use super::poller::PollHandle;
+use crate::openspec_home::last_folder;
 
 /// Payload emitted on the `changes_list_changed` event.
 #[derive(Debug, Clone, Serialize)]
 pub struct ChangesListChangedPayload {
     pub project: String,
+}
+
+/// Tells every window that the changes of a project have to be read again.
+pub(crate) fn report_changes(app: &AppHandle, project: &str) {
+    let payload = ChangesListChangedPayload {
+        project: project.into(),
+    };
+    app.emit("changes_list_changed", payload).ok();
 }
 
 pub struct OpenSpecWatchHandle {
@@ -39,11 +48,11 @@ impl OpenSpecWatcher {
         Self { project_path, app }
     }
 
-    /// Start watching `openspec/changes/` for directory create/remove events.
+    /// Start watching `openspec/changes/` for directory create/remove events. The folder moves
+    /// when the project gets its changes from another store.
     /// It may not exist yet. Other failures are silent: the watcher thread exits,
     /// the channel closes, and the tokio task terminates cleanly.
     pub fn start(self) -> OpenSpecWatchHandle {
-        let changes_dir = PathBuf::from(&self.project_path).join("openspec/changes");
         let project = self.project_path.clone();
         let app = self.app.clone();
 
@@ -56,13 +65,18 @@ impl OpenSpecWatcher {
 
         let (tx, mut rx) = mpsc::channel::<()>(16);
 
-        if let Ok(Some(wsl)) = crate::wsl::WslWorkspace::parse(&project) {
+        let watched = project.clone();
+        if let Ok(Some(_)) = crate::wsl::WslWorkspace::parse(&project) {
             // Windows `notify` / ReadDirectoryChangesW accepts \\wsl.localhost paths
             // without error but emits zero events across the 9P boundary. Run a
             // lightweight tethered watcher inside WSL that exits when stdin closes.
             std::thread::spawn(move || {
                 use std::io::{BufRead, BufReader};
                 while running_watch.load(Ordering::SeqCst) {
+                    let folder = last_folder(&watched);
+                    let Ok(Some(wsl)) = crate::wsl::WslWorkspace::parse(&folder) else {
+                        return;
+                    };
                     let Ok((mut child, tether)) = wsl.spawn_tethered_openspec_watcher() else {
                         return;
                     };
@@ -80,7 +94,7 @@ impl OpenSpecWatcher {
                             }
                         }
                     });
-                    while running_watch.load(Ordering::SeqCst) {
+                    while running_watch.load(Ordering::SeqCst) && last_folder(&watched) == folder {
                         match child.try_wait() {
                             Ok(Some(_)) | Err(_) => break,
                             Ok(None) => std::thread::sleep(Duration::from_millis(200)),
@@ -110,7 +124,8 @@ impl OpenSpecWatcher {
             });
         } else {
             std::thread::spawn(move || {
-                watch_folder(&changes_dir, &running_watch, move || {
+                let changes_dir = || Path::new(&last_folder(&watched)).join("openspec/changes");
+                watch_folder(changes_dir, &running_watch, move || {
                     let _ = tx.try_send(());
                 });
             });
@@ -125,13 +140,7 @@ impl OpenSpecWatcher {
                 while rx.try_recv().is_ok() {}
 
                 if running_tokio.load(Ordering::SeqCst) {
-                    app.emit(
-                        "changes_list_changed",
-                        ChangesListChangedPayload {
-                            project: project.clone(),
-                        },
-                    )
-                    .ok();
+                    report_changes(&app, &project);
                 }
             }
         });
@@ -142,12 +151,19 @@ impl OpenSpecWatcher {
 
 const FOLDER_CHECK: Duration = Duration::from_millis(500);
 
-/// Reports changes below `folder` until `running` is false. The folder can appear later, for example
-/// when OpenSpec is set up while the project is open, and can go away and come back with another branch.
-fn watch_folder(folder: &Path, running: &AtomicBool, on_change: impl Fn() + Send + Sync + 'static) {
+/// Reports changes below the folder that `current` names until `running` is false. The folder can
+/// appear later, for example when OpenSpec is set up while the project is open, can go away and come
+/// back with another branch, and can become another one.
+fn watch_folder(
+    current: impl Fn() -> PathBuf,
+    running: &AtomicBool,
+    on_change: impl Fn() + Send + Sync + 'static,
+) {
     let on_change = Arc::new(on_change);
     let mut appeared = false;
     while running.load(Ordering::SeqCst) {
+        let folder = current();
+        let folder = folder.as_path();
         if !folder.is_dir() {
             appeared = true;
             std::thread::sleep(FOLDER_CHECK);
@@ -185,6 +201,7 @@ fn watch_folder(folder: &Path, running: &AtomicBool, on_change: impl Fn() + Send
         // A folder that is removed and created again at once, as `git switch` does, is another folder:
         // the watch ended with the old one.
         while running.load(Ordering::SeqCst)
+            && current() == folder
             && folder.is_dir()
             && !removed.load(Ordering::SeqCst)
             && identity(folder) == watched
@@ -298,9 +315,13 @@ mod tests {
         let thread = std::thread::spawn({
             let (folder, running) = (folder.clone(), Arc::clone(&running));
             move || {
-                watch_folder(&folder, &running, move || {
-                    let _ = tx.send(());
-                })
+                watch_folder(
+                    move || folder.clone(),
+                    &running,
+                    move || {
+                        let _ = tx.send(());
+                    },
+                )
             }
         });
 
@@ -330,9 +351,13 @@ mod tests {
         let thread = std::thread::spawn({
             let (folder, running) = (folder.clone(), Arc::clone(&running));
             move || {
-                watch_folder(&folder, &running, move || {
-                    let _ = tx.send(());
-                })
+                watch_folder(
+                    move || folder.clone(),
+                    &running,
+                    move || {
+                        let _ = tx.send(());
+                    },
+                )
             }
         });
         std::thread::sleep(FOLDER_CHECK * 2);
@@ -341,6 +366,36 @@ mod tests {
         std::fs::create_dir(&folder).unwrap();
         wait_for_change(&changes);
         std::fs::create_dir(folder.join("rotate-keys")).unwrap();
+        wait_for_change(&changes);
+
+        running.store(false, Ordering::SeqCst);
+        thread.join().unwrap();
+    }
+
+    /// A person can choose another store while the project is open.
+    #[test]
+    fn follows_the_project_to_another_store() {
+        let stores = tempfile::tempdir().unwrap();
+        for store in ["ours", "theirs"] {
+            std::fs::create_dir(stores.path().join(store)).unwrap();
+        }
+        let current = Arc::new(Mutex::new(stores.path().join("ours")));
+        let running = Arc::new(AtomicBool::new(true));
+        let (tx, changes) = channel();
+        let thread = std::thread::spawn({
+            let (current, running) = (Arc::clone(&current), Arc::clone(&running));
+            move || {
+                let folder = move || current.lock().unwrap().clone();
+                watch_folder(folder, &running, move || {
+                    let _ = tx.send(());
+                })
+            }
+        });
+        std::thread::sleep(FOLDER_CHECK * 2);
+
+        *current.lock().unwrap() = stores.path().join("theirs");
+        wait_for_change(&changes);
+        std::fs::create_dir(stores.path().join("theirs/add-berths")).unwrap();
         wait_for_change(&changes);
 
         running.store(false, Ordering::SeqCst);

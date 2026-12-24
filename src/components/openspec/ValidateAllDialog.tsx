@@ -7,6 +7,7 @@ import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Skeleton } from '../ui/Skeleton'
 import { Chip, IssueNotice, Notice } from './parts'
+import { StoreLine } from './PlanningStore'
 
 interface ValidateAllDialogProps { project: string; onClose: () => void; onOpen: (state: OpenSpecState) => void }
 
@@ -25,6 +26,7 @@ export function ValidateAllDialog({ project, onClose, onOpen }: ValidateAllDialo
       <Dialog.Content className="flex max-h-[85vh] max-w-3xl flex-col">
         <Dialog.Header>Check all changes and specs</Dialog.Header>
         <Dialog.Body className="min-h-0 flex-1 space-y-5 overflow-y-auto">
+          <StoreLine project={project} />
           {isFetching ? (
             <div role="status" className="space-y-3">
               <p>Checking…</p>

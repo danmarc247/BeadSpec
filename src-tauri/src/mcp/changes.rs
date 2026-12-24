@@ -10,6 +10,8 @@ use crate::commands::openspec::{
 };
 use crate::commands::project::owns_path;
 use crate::commands::spec_review::files::{read_change_source, SpecFile};
+use crate::commands::spec_review::remote::RemoteFolder;
+use crate::openspec_home;
 use rmcp::schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -22,19 +24,32 @@ fn failed(error: String) -> Problem {
 /// Whether a part of a change belongs to the project. A link can lead to another one, whose
 /// change names and task counts are nobody's business here. The list of a project on another
 /// machine leaves links out on its own.
-fn is_own(project: &Project, change: &ChangeInfo, file: &str) -> bool {
+/// `folder` is where the changes of the project are, which can be a store.
+fn is_own(folder: &str, change: &ChangeInfo, file: &str) -> bool {
     let archive = if change.is_archived { "archive/" } else { "" };
     let path = format!("openspec/changes/{archive}{}/{file}", change.name);
-    let root = Path::new(&project.path);
-    project.is_remote() || owns_path(root, &root.join(path))
+    let root = Path::new(folder);
+    !matches!(RemoteFolder::parse(folder), Ok(None)) || owns_path(root, &root.join(path))
+}
+
+/// Finds the changes with the OpenSpec command that is set in the app. A store that a person only
+/// chose to look at in the app does not count: OpenSpec does not use it in this project either.
+async fn folder(server: &Server, project: &Project) -> Result<String, Problem> {
+    openspec_home::use_program(&server.settings().settings.binary_paths.openspec);
+    openspec_home::folder(&project.path).await.map_err(failed)
 }
 
 /// The change with this name. Only names from the list are used, so a name is never a path.
-pub(super) async fn find(project: &Project, wanted: &str) -> Result<ChangeInfo, Problem> {
+pub(super) async fn find(
+    server: &Server,
+    project: &Project,
+    wanted: &str,
+) -> Result<ChangeInfo, Problem> {
+    let folder = folder(server, project).await?;
     let changes = list_changes(project.path.clone()).await.map_err(failed)?;
     changes
         .into_iter()
-        .find(|change| change.name == wanted && is_own(project, change, ""))
+        .find(|change| change.name == wanted && is_own(&folder, change, ""))
         .ok_or_else(|| {
             Problem::new("not_found", "There is no such change in this project.")
                 .hint("Use the name from change_list.")
@@ -97,6 +112,7 @@ pub async fn list(server: &Server, project: &Project, args: ListArgs) -> Result<
         },
         _ => (None, None),
     };
+    let folder = folder(server, project).await?;
     let summaries = load_change_summaries(&project.path, source.as_ref())
         .await
         .map_err(failed)?;
@@ -109,10 +125,10 @@ pub async fn list(server: &Server, project: &Project, args: ListArgs) -> Result<
         .into_iter()
         .filter(|change| change.info.is_archived == args.archived)
         .filter(|change| change.info.name.to_lowercase().contains(&search))
-        .filter(|change| is_own(project, &change.info, ""))
+        .filter(|change| is_own(&folder, &change.info, ""))
         .map(|mut change| {
             let counted = !matches!(change.tasks, TaskProgressState::Missing);
-            if counted && !is_own(project, &change.info, "tasks.md") {
+            if counted && !is_own(&folder, &change.info, "tasks.md") {
                 change.tasks = TaskProgressState::Missing;
             }
             change
@@ -143,8 +159,8 @@ pub struct ReadArgs {
     cursor: Option<String>,
 }
 
-pub async fn read(_server: &Server, project: &Project, args: ReadArgs) -> Result<Reply, Problem> {
-    let change = find(project, &args.change).await?;
+pub async fn read(server: &Server, project: &Project, args: ReadArgs) -> Result<Reply, Problem> {
+    let change = find(server, project, &args.change).await?;
     let source = read_change_source(project.path.clone(), change.name)
         .await
         .map_err(failed)?;
@@ -191,7 +207,7 @@ pub async fn validate(
     project: &Project,
     args: ValidateArgs,
 ) -> Result<Reply, Problem> {
-    let change = active(project, &args.change).await?;
+    let change = active(server, project, &args.change).await?;
     let openspec = server.settings().settings.binary_paths.openspec;
     let result = validate_open_spec_with_path(&project.path, &change.name, &openspec)
         .await
@@ -211,8 +227,8 @@ pub async fn validate(
         .fact("total", result.errors.len()))
 }
 
-async fn active(project: &Project, name: &str) -> Result<ChangeInfo, Problem> {
-    let change = find(project, name).await?;
+async fn active(server: &Server, project: &Project, name: &str) -> Result<ChangeInfo, Problem> {
+    let change = find(server, project, name).await?;
     match change.is_archived {
         true => Err(Problem::new("archived", "This change is archived.")),
         false => Ok(change),
@@ -236,7 +252,7 @@ pub async fn issues(
     project: &Project,
     args: IssuesArgs,
 ) -> Result<Reply, Problem> {
-    let change = find(project, &args.change).await?;
+    let change = find(server, project, &args.change).await?;
     let snapshot = beads::fresh(&beads::source(server, project).await?).await?;
     let rows = snapshot
         .change_issues(&change.slug)
@@ -264,7 +280,7 @@ pub async fn link_issue(
     project: &Project,
     args: LinkArgs,
 ) -> Result<Reply, Problem> {
-    let change = active(project, &args.change).await?;
+    let change = active(server, project, &args.change).await?;
     let label = format!("openspec:{}", change.slug);
     beads::add_label(server, project, args.id, label, args.expected_revision).await
 }

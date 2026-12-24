@@ -2,17 +2,16 @@
 ///
 /// All paths are resolved relative to the project root stored in `project_path`.
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use crate::bd::api::BeadsDataSource;
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::commands::read::string_field;
 use crate::commands::spec_review::check_change_name;
-use crate::commands::spec_review::workflow::{
-    find_openspec, remote_openspec, OPENSPEC_ENVIRONMENT,
-};
+use crate::commands::spec_review::workflow::OpenSpec;
 use crate::db::pool::ProjectRegistry;
+use crate::openspec_home;
 use crate::openspec_tasks::{
     beads_by_change_from_snapshot, parse_tasks, plan_sync, replace_if_unchanged,
     resolve_inside_project, tick, Bead, TaskDifference, WriteOutcome,
@@ -477,16 +476,21 @@ fn check_remote_artifact(change: &str, artifact: &str) -> Result<(), String> {
 /// List all OpenSpec changes (active and archived) for the given project.
 #[tauri::command]
 pub async fn list_changes(project_path: String) -> Result<Vec<ChangeInfo>, String> {
-    if let Some(remote) = SshWorkspace::parse(&project_path)? {
+    list_changes_in(&openspec_home::folder(&project_path).await?).await
+}
+
+/// The changes in a folder that [`openspec_home`] gave.
+async fn list_changes_in(folder: &str) -> Result<Vec<ChangeInfo>, String> {
+    if let Some(remote) = SshWorkspace::parse(folder)? {
         let manifest = remote.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await?;
         return parse_ssh_change_manifest(&manifest);
     }
-    if let Some(wsl) = WslWorkspace::parse(&project_path)? {
+    if let Some(wsl) = WslWorkspace::parse(folder)? {
         let manifest = wsl.text(&["sh", "-c", SSH_CHANGE_MANIFEST]).await?;
         return parse_ssh_change_manifest(&manifest);
     }
-    let base = changes_dir(&project_path);
-    let arch = archive_dir(&project_path);
+    let base = changes_dir(folder);
+    let arch = archive_dir(folder);
 
     let mut results: Vec<ChangeInfo> = Vec::new();
 
@@ -537,6 +541,7 @@ pub async fn read_change_artifact(
     change: String,
     artifact: String,
 ) -> Result<String, String> {
+    let project_path = openspec_home::folder(&project_path).await?;
     if let Some(remote) = SshWorkspace::parse(&project_path)? {
         check_remote_artifact(&change, &artifact)?;
         return remote
@@ -720,7 +725,8 @@ pub(crate) async fn load_change_summaries(
     project_path: &str,
     source: Option<&BeadsDataSource>,
 ) -> Result<ChangeSummariesResponse, String> {
-    let changes = list_changes(project_path.to_owned()).await?;
+    let folder = openspec_home::folder(project_path).await?;
+    let changes = list_changes_in(&folder).await?;
     let (revision, beads_error, snapshot) = match source {
         Some(source) => match source.snapshot().await {
             Ok(snapshot) => (snapshot.revision, None, Some(snapshot)),
@@ -730,13 +736,13 @@ pub(crate) async fn load_change_summaries(
     };
 
     let remote_counts = if changes.iter().any(|info| info.has_tasks) {
-        remote_task_counts(project_path).await?
+        remote_task_counts(&folder).await?
     } else {
         None
     };
-    let project_root = Path::new(project_path);
-    let active_base = changes_dir(project_path);
-    let archive_base = archive_dir(project_path);
+    let project_root = Path::new(&folder);
+    let active_base = changes_dir(&folder);
+    let archive_base = archive_dir(&folder);
 
     let mut summaries = Vec::with_capacity(changes.len());
     for info in changes {
@@ -837,15 +843,6 @@ fn validate_change_id(change: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn resolve_openspec_program(configured: &str) -> PathBuf {
-    let trimmed = configured.trim();
-    if !trimmed.is_empty() {
-        PathBuf::from(trimmed)
-    } else {
-        find_openspec("").unwrap_or_else(|| PathBuf::from("openspec"))
-    }
-}
-
 /// Run OpenSpec directly and read its structured validation report.
 #[tauri::command]
 pub async fn run_openspec_validate(
@@ -875,41 +872,25 @@ pub(crate) async fn validate_open_spec_with_path(
     openspec_path: &str,
 ) -> Result<ValidationResult, String> {
     validate_change_id(change)?;
-    let args = [
-        "validate",
-        change,
-        "--type",
-        "change",
-        "--json",
-        "--no-interactive",
-    ];
-    let output = if let Some(remote) = SshWorkspace::parse(project_path)? {
-        let output = remote.run(&remote_openspec(&args)).await?;
-        crate::commands::external::CommandOutput {
-            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
-            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-            exit_code: output.exit_code.unwrap_or(-1),
-        }
-    } else if let Some(wsl) = WslWorkspace::parse(project_path)? {
-        let output = wsl.run(&remote_openspec(&args)).await?;
-        crate::commands::external::CommandOutput {
-            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
-            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-            exit_code: output.exit_code.unwrap_or(-1),
-        }
-    } else {
-        let program = resolve_openspec_program(openspec_path);
-        crate::commands::external::run_subprocess(
-            &program,
-            &args.map(str::to_owned),
-            project_path,
-            &OPENSPEC_ENVIRONMENT,
-        )
-        .await
-    };
+    let folder = openspec_home::folder(project_path).await?;
+    let output = OpenSpec::at(&folder, openspec_path)?
+        .output(&[
+            "validate",
+            change,
+            "--type",
+            "change",
+            "--json",
+            "--no-interactive",
+        ])
+        .await?;
 
-    let report: Value = serde_json::from_str(&output.stdout)
-        .map_err(|_| format!("OpenSpec did not return a validation report. Check that the OpenSpec CLI is on PATH. {}", output.stderr.trim()))?;
+    let report: Value = serde_json::from_slice(&output.stdout).map_err(|_| {
+        let error = String::from_utf8_lossy(&output.stderr);
+        format!(
+            "OpenSpec did not return a validation report. {}",
+            error.trim()
+        )
+    })?;
     let item = report["items"]
         .as_array()
         .and_then(|items| items.first())
@@ -917,7 +898,7 @@ pub(crate) async fn validate_open_spec_with_path(
     let valid = item["valid"]
         .as_bool()
         .ok_or("OpenSpec returned a result without a validity status")?
-        && output.exit_code == 0;
+        && output.exit_code == Some(0);
     let errors = if valid {
         vec![]
     } else {
@@ -947,6 +928,15 @@ pub async fn reconcile_tasks_checkboxes_from_snapshot(
     if project_path.starts_with("ssh://") {
         return empty_sync_report();
     }
+    let folder = match openspec_home::folder(project_path).await {
+        Ok(folder) => folder,
+        Err(error) => {
+            let mut report = empty_sync_report();
+            report.errors.push(error);
+            return report;
+        }
+    };
+    let project_path = folder.as_str();
     let wsl = WslWorkspace::parse(project_path).ok().flatten();
     let mut change_slugs = if let Some(wsl) = wsl.as_ref() {
         wsl_active_change_slugs(wsl).await
@@ -1775,26 +1765,6 @@ mod tests {
             .unwrap();
         let err = import::preview(&source, "add-greeting").await.unwrap_err();
         assert!(err.contains("outside project directory"), "{err}");
-    }
-
-    #[test]
-    fn resolve_openspec_program_prefers_non_empty_setting() {
-        assert_eq!(
-            resolve_openspec_program("/custom/bin/openspec"),
-            PathBuf::from("/custom/bin/openspec")
-        );
-        assert_eq!(
-            resolve_openspec_program("  /custom/bin/openspec  "),
-            PathBuf::from("/custom/bin/openspec")
-        );
-        let fallback = resolve_openspec_program("   ");
-        assert!(
-            fallback
-                .file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| n.starts_with("openspec")),
-            "unexpected fallback path: {fallback:?}"
-        );
     }
 
     #[cfg(unix)]

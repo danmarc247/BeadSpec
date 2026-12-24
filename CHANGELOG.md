@@ -5,6 +5,8 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 ## [Unreleased]
 
 ### Added
+- **OpenSpec stores:** a project whose plans are in a store shows the changes and specs from there, and another registered store can be chosen. Stores can be created with Git and a remote address, registered from any folder, and deleted with their folder. Worksets open with every program that OpenSpec knows
+- **OpenSpec in WSL and over SSH:** new changes, edits, archiving with a preview, setup and customizing work there, with the OpenSpec that is installed on that computer
 - **OpenSpec without Node.js:** Tools & Updates also offers the standalone installer of OpenSpec, and pnpm, Bun and Yarn. OpenSpec sends no usage statistics when BeadSpec+ runs it
 - **BeadSpec+ updates itself** on Windows (`.exe`), macOS and as an AppImage: it downloads the new version, checks its signature, and installs it after you agree. For other packages it shows the command or the download page
 - **Chat from Slack and Discord** for Gas City: a setup in steps explains what it is good for and who can then write to the agents, and connects a city with Slack. For Discord, it shows the command to run. Off at first, in Settings > Your view

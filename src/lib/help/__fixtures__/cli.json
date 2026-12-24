@@ -1014,6 +1014,10 @@
         "--schema",
         "--store"
       ],
+      "store list": [
+        "--help",
+        "--json"
+      ],
       "validate": [
         "--all",
         "--archived",
@@ -1027,6 +1031,10 @@
         "--store",
         "--strict",
         "--type"
+      ],
+      "workset list": [
+        "--help",
+        "--json"
       ]
     }
   },

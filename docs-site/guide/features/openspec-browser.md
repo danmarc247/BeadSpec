@@ -20,27 +20,24 @@ OpenSpec can send anonymous usage statistics to its makers. BeadSpec+ always run
 
 ## Checking the workspace
 
-Choose **OpenSpec tools** above the change list. **Project health** shows which planning folder OpenSpec found and whether its links are healthy. If a change seems to be missing, compare that folder with the one you opened in BeadSpec+. A project can point to a separate store.
+Choose **OpenSpec tools** above the change list. **Project health** shows which planning folder OpenSpec found and whether its links are healthy. If a change seems to be missing, compare that folder with the one you opened in BeadSpec+. A project can use a [store](#stores-and-worksets).
 
-Select **Working context** to see related repositories, **Stores** or **Store health** to check registrations, and **Worksets** to find groups of folders that open together. **All changes** checks planning progress across the active changes. Expand a row for the full details. Lists show 25 records at a time.
+Select **Working context** to see related repositories and **Store health** to check registrations. **All changes** checks planning progress across the active changes. Expand a row for the full details. Lists show 25 records at a time.
 
 The other reports cover lifecycle actions, creation guidance, workflow sources and checks, template paths, the global profile and the installed CLI. Each selection reads only that report on the project's machine. **Refresh** runs it again. The profile report omits machine identifiers. The reports can show private paths and project instructions, so review them before sharing.
 
 Choose **Terminal commands and agent prompts** for setup, administration, planning a new change or learning the workflow. Copying a command or prompt does not run it. The sample project hides these machine-specific tools.
 
-## Managing a local project
+## Managing a project
 
 If you have no OpenSpec folder yet, choose one or more coding tools on the setup page or leave **Project structure only** selected. Choose **Review action**, check the project path and command, then confirm. BeadSpec+ looks for the new folder.
 
-For an existing local project, choose **OpenSpec tools → Manage OpenSpec**. Every action has a review step. Changing your selection discards that review.
+For an existing project, choose **OpenSpec tools → Manage OpenSpec**. Every action has a review step. Changing your selection discards that review.
 
 - **Set up project tools** accepts the full OpenSpec 2.4.2 list. Pick tools one by one to combine them, remove a selection with **×**, or select **All supported tools**. The app skips GitHub Copilot cloud setup.
 - **Update instructions** shows a dry run. Check for changes outside this project, including global settings. If OpenSpec would ask something first, the questions are listed with what happens without an answer. Update without an answer, replace edited files and remove old ones, or answer in a terminal.
 - **Create a schema** starts with proposal, specs, design and tasks. **Copy spec-driven** makes an editable copy of the standard workflow. Both leave the default unchanged.
 - **Link a local preset** reads `openspec-presets/presets/NAME.yaml` in your project and shows it for review. Only link a trusted preset. Its instructions can include automatic actions, and later edits take effect immediately. See [OpenSpec presets](https://openspec.dev/docs/presets).
-- **Register this project as a store** gives this planning folder a local ID. OpenSpec may create `.openspec-store/store.yaml`. **Forget a store** removes its registration and leaves files in place. Projects that depend on the store may need to register it again.
-- **Create a workset** saves this project and up to 32 other registered store folders as a personal working view on this computer. The current folder comes first. **Forget a workset** removes the saved view and leaves all its member folders in place.
-- **Export a VS Code workspace** previews the folders in the current OpenSpec context. Enter a name such as `fleet` to create `fleet.code-workspace` in the project folder. Choose a different name if that file exists.
 - Use lowercase names starting with a letter, with digits and single hyphens, up to 64 characters. Use the terminal for existing registrations outside this format.
 - **Restore the core profile** replaces the global selection of workflows on this computer. Existing projects still need an update to pick up the change. See [OpenSpec profiles](https://openspec.dev/docs/profiles).
 
@@ -48,7 +45,7 @@ Open a change and choose **Show workflow instructions** to read the instructions
 
 ## Customizing OpenSpec
 
-In a local project, choose **OpenSpec tools → Customize OpenSpec**. To revise a plan, select **Edit a change document**, enter the active change name and a relative Markdown path such as `tasks.md`, then choose **Load file**. Concurrent edits invalidate your review. Select an action and choose **Review customization**. Check the command or the before and after text before confirming. If you edit an input, review the action again.
+Choose **OpenSpec tools → Customize OpenSpec**. To revise a plan, select **Edit a change document**, enter the active change name and a relative Markdown path such as `tasks.md`, then choose **Load file**. Concurrent edits invalidate your review. Select an action and choose **Review customization**. Check the command or the before and after text before confirming. If you edit an input, review the action again.
 
 - **Choose global workflows** replaces your selection across this computer. Choose from all twelve workflows. The CLI writes the list, then switches the profile to custom. If either step fails, inspect **Profile** before retrying. Update each project separately to install the new selection.
 - **Default skill location**, **Anonymous usage statistics** and **Default planning store** set global preferences. **Restore a setting** clears one override.
@@ -58,14 +55,20 @@ In a local project, choose **OpenSpec tools → Customize OpenSpec**. To revise 
 
 For lifecycle actions, use **OpenSpec tools → Lifecycle actions** to inspect hooks and copy a review prompt into your agent. Approve only the actions you intend to run.
 
-## External stores and worksets
+## Stores and worksets
 
-In a local project, choose **OpenSpec tools → External stores and worksets**.
+A store is a separate folder with changes and specs that several projects share. A project uses a store when its `openspec/config.yaml` names one and it has no changes or specs of its own. BeadSpec+ asks OpenSpec which folder that is and shows the changes and specs from there. The name and folder of the store are above the lists and in every dialog that creates, checks, edits, imports or archives a change. If the store cannot be read, the same place says why and what to do.
 
-- **Browse a registered store** lists changes or specs. Search by name and select an item to read its OpenSpec report. The main project browser keeps its own folder.
-- **Create a store** creates and registers a new folder under the parent you choose. It leaves Git setup to you.
-- **Bind a dedicated checkout** requires a project whose `openspec/config.yaml` declares a store with `checkout: dedicated`. Choose a separate local checkout of that store. **Unbind this checkout** removes the local binding and leaves the checkout in place.
-- **Group local folders** saves the current project with up to 32 other local folders. **Open a workset** opens the saved group in VS Code or Cursor. Review the folders before opening them.
+Choose **OpenSpec tools → Stores and worksets** to manage them. The commands run on the computer of the project, also in WSL and over SSH.
+
+- **Work in this store** shows another registered store in this project. New changes, edits, checks and archived changes then go to that store. **Leave this store** returns to the files of the project. The choice is kept in BeadSpec+ and does not change the project.
+- **Create a store** makes a folder and registers it. Git is set up in it with a first commit, unless you select **No init git**. A remote address is noted down in the store, and nothing is sent to it.
+- **Register a folder** adds a folder that has OpenSpec plans already, such as a cloned store.
+- **Forget** removes a store from the list and keeps its folder. **Delete with folder** also deletes the folder with all changes and specs in it. It asks for the name of the store first and cannot be undone.
+- **A separate copy of the store for this project** is for projects that declare a store with `checkout: dedicated`.
+- **New workset** saves a group of folders that open together, with the program to open them in. **Open** starts that program from your terminal. BeadSpec+ remembers the program you chose last for each workset.
+- **Programs that can open a workset** lists the programs that OpenSpec knows, including those under `openers` in its global settings, and says why one is not available.
+- **Save a VS Code workspace** writes the folders that belong to the plans of this project to a `.code-workspace` file.
 
 ## Finding a change
 
@@ -133,7 +136,7 @@ If T3 Code is switched on under **Settings → Agent environments**, **Open as d
 
 The tab **Clean up** helps to put away what is done. It changes nothing until you confirm it.
 
-**Finished changes** lists the changes whose tasks are all ticked and whose issues are all closed, with the result of the check. A change with errors cannot be archived. Select one or more changes and choose **Archive**. A preview shows what each one changes in the main specs. BeadSpec+ then archives them one after another and shows a result for each. If one fails, the others continue. The preview works on a copy, also when the project links [presets](https://openspec.dev/docs/presets) from another folder. Archiving cannot be undone in BeadSpec+; in a Git project you can go back to the last commit. In SSH projects BeadSpec+ lists the changes but does not archive them.
+**Finished changes** lists the changes whose tasks are all ticked and whose issues are all closed, with the result of the check. A change with errors cannot be archived. Select one or more changes and choose **Archive**. A preview shows what each one changes in the main specs. BeadSpec+ then archives them one after another and shows a result for each. If one fails, the others continue. The preview works on a copy, also when the project links [presets](https://openspec.dev/docs/presets) from another folder. Archiving cannot be undone in BeadSpec+; in a Git project you can go back to the last commit. In WSL and over SSH, OpenSpec makes the preview and archives the changes on the computer of the project.
 
 If the epic of an archived change is still open, BeadSpec+ offers to close it.
 
@@ -163,9 +166,9 @@ Checked against the [installation guide](https://openspec.dev/docs/installation)
 | Installation and version | Tools & Updates installs, updates and removes OpenSpec with npm, Homebrew, pnpm, Bun, Yarn or the standalone installer. OpenSpec tools shows install details and offers shell completion. | Installation with Deno or Nix |
 | Setup and profiles | Local setup, project skill installation, previewed updates, Copilot cloud, custom and core profiles, project YAML and selected global settings | Interactive updates and other global settings |
 | Browse and check | List, search, show, dashboard, per-change and all-change status, validation and history | Specialized CLI output formats, flags and deprecated noun aliases |
-| Changes | New change with workflow selection, local Markdown document editing, requirement editing, archive previews, single and batch archive | Creating arbitrary new documents, resolving conflicting spec updates and operations against an explicitly selected external store |
+| Changes | New change with workflow selection, local Markdown document editing, requirement editing, archive previews, single and batch archive | Creating arbitrary new documents and resolving conflicting spec updates |
 | Workflows | Creation guidance, artifact instructions and status, schema selection, sources, validation, creation, copying installed schemas, editing project Markdown templates, linking local and HTTPS presets, extraction and updates | Other template layouts, SSH presets and script-based actions |
 | [Lifecycle actions](https://openspec.dev/docs/lifecycle-actions) | Inspect configured actions and copy a review prompt | Running configured actions as part of an agent workflow |
-| [Stores](https://openspec.dev/docs/stores) and [worksets](https://openspec.dev/docs/worksets) | Inspect health, create and browse stores, register projects, bind dedicated checkouts, compose local worksets, open in VS Code or Cursor, forget registrations and export a VS Code workspace. | Store Git setup, destructive store removal, editing plans in an explicitly selected external store and other workset launchers. |
+| [Stores](https://openspec.dev/docs/stores) and [worksets](https://openspec.dev/docs/worksets) | Show and edit the plans of the store a project uses, or of any registered store. Create, register, connect, forget and delete stores. Create, open and remove worksets with any program that OpenSpec knows, and export a VS Code workspace | Changing the program that is saved with a workset, and adding programs to the settings of OpenSpec |
 | Agent skills | Prompts for proposing, exploring, drafting, continuing, revising, building, verifying, syncing and onboarding. The app can scaffold and archive changes directly. | Running the skills themselves in a compatible coding agent with the required profile |
 | Feedback | Draft a report and open a prefilled OpenSpec issue | Review and publish on GitHub |

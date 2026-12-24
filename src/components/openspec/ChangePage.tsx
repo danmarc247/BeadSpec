@@ -17,6 +17,7 @@ import { Tabs } from '../ui/Tabs'
 import { ArchiveDialog } from './ArchiveDialog'
 import { ChangeOverview } from './ChangeOverview'
 import { Chip, Notice } from './parts'
+import { StoreLine } from './PlanningStore'
 import { RequirementReview } from './RequirementReview'
 import { HelpLink } from '../help/HelpLink'
 import { NewsNote } from '../unseen/News'
@@ -68,6 +69,7 @@ export function ChangePage({ project, change, section, requirement, onNavigate }
             {showsCode && <Tabs.Trigger value="code">Code changes</Tabs.Trigger>}
           </Tabs.List>
         </div>
+        <StoreLine project={project} className="mx-4 mt-3 flex-shrink-0 @sm:mx-5" />
         {news && <NewsNote className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">{planNewsSentence(news)}</NewsNote>}
         {isSshProject(project) && (
           <Notice tone="info" className="mx-4 mt-3 flex-shrink-0 @sm:mx-5">

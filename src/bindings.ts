@@ -279,6 +279,10 @@ export const commands = {
 	undoMarkAllSeen: (projectPath: string, options?: InvokeOptions) => typedError<boolean, string>(__TAURI_INVOKE("undo_mark_all_seen", { projectPath }, options)),
 	/** The user is there. True when a new visit begins with this. */
 	noteVisit: (projectPath: string, options?: InvokeOptions) => typedError<boolean, string>(__TAURI_INVOKE("note_visit", { projectPath }, options)),
+	/** Where the changes and specs of a project are. */
+	getPlanningHome: (projectPath: string, options?: InvokeOptions) => typedError<PlanningHomeState, string>(__TAURI_INVOKE("get_planning_home", { projectPath }, options)),
+	/** Use this store for a project, or with `None` the files the project itself uses. */
+	choosePlanningStore: (projectPath: string, store: string | null, options?: InvokeOptions) => typedError<PlanningHomeState, string>(__TAURI_INVOKE("choose_planning_store", { projectPath, store }, options)),
 	/** List all OpenSpec changes (active and archived) for the given project. */
 	listChanges: (projectPath: string, options?: InvokeOptions) => typedError<ChangeInfo[], string>(__TAURI_INVOKE("list_changes", { projectPath }, options)),
 	/**
@@ -335,6 +339,8 @@ export const commands = {
 	getChangePlan: (projectPath: string, change: string, options?: InvokeOptions) => typedError<ChangePlan, string>(__TAURI_INVOKE("get_change_plan", { projectPath, change }, options)),
 	/** Validate one change, or all changes and specs. */
 	validateSpecs: (projectPath: string, change: string | null, options?: InvokeOptions) => typedError<ValidationReport, string>(__TAURI_INVOKE("validate_specs", { projectPath, change }, options)),
+	/** The stores, worksets and programs OpenSpec knows on the computer of the project. */
+	readOpenSpecPlaces: (projectPath: string, options?: InvokeOptions) => typedError<OpenSpecPlaces, string>(__TAURI_INVOKE("read_open_spec_places", { projectPath }, options)),
 	/** The workflows a new change can follow. */
 	listWorkflowSchemas: (projectPath: string, options?: InvokeOptions) => typedError<WorkflowSchema[], string>(__TAURI_INVOKE("list_workflow_schemas", { projectPath }, options)),
 	/** Inspect the selected project's workflow without changing it. */
@@ -3506,6 +3512,22 @@ export type NotesPlace = "project" |
 /**  Where BeadSpec+ 0.3 and older kept all notes. */
 "home";
 
+export type OpenSpecPlaces_Deserialize = {
+	stores: RegisteredStore[],
+	worksets: Workset_Deserialize[],
+	tools: WorksetTool_Deserialize[],
+	/**  The programs in the OpenSpec settings cannot be read. The built-in ones are listed. */
+	tools_problem?: string | null,
+};
+
+export type OpenSpecPlaces = {
+	stores: RegisteredStore[],
+	worksets: Workset[],
+	tools: WorksetTool[],
+	/**  The programs in the OpenSpec settings cannot be read. The built-in ones are listed. */
+	tools_problem: string | null,
+};
+
 export type OrderRow_Deserialize = {
 	name: string,
 	description?: string | null,
@@ -4018,6 +4040,40 @@ export type PlannedIssue = {
 	depth: number,
 };
 
+/**  What [`get_planning_home`] reports. A store that cannot be used is worth showing too. */
+export type PlanningHomeState_Deserialize = {
+	home?: PlanningHome_Deserialize | null,
+	/**  The store chosen in BeadSpec+, also when it cannot be used. */
+	chosen?: string | null,
+	problem?: string | null,
+};
+
+/**  What [`get_planning_home`] reports. A store that cannot be used is worth showing too. */
+export type PlanningHomeState = {
+	home: PlanningHome | null,
+	/**  The store chosen in BeadSpec+, also when it cannot be used. */
+	chosen: string | null,
+	problem: string | null,
+};
+
+export type PlanningHome_Deserialize = {
+	/**  The folder that contains `openspec`, written like the path of a project. */
+	folder: string,
+	/**  The store this folder belongs to. `None` for the project's own files. */
+	store?: string | null,
+	/**  The store was chosen in BeadSpec+. Otherwise the project or the global settings name it. */
+	is_chosen: boolean,
+};
+
+export type PlanningHome = {
+	/**  The folder that contains `openspec`, written like the path of a project. */
+	folder: string,
+	/**  The store this folder belongs to. `None` for the project's own files. */
+	store: string | null,
+	/**  The store was chosen in BeadSpec+. Otherwise the project or the global settings name it. */
+	is_chosen: boolean,
+};
+
 export type ProcessDetail_Deserialize = {
 	id: string,
 	name: string,
@@ -4384,6 +4440,12 @@ export type ReadyIssue = {
 	unblocked_by: string[],
 	/**  Blocked issues that are waiting for this one. */
 	unblocks: string[],
+};
+
+export type RegisteredStore = {
+	id: string,
+	/**  As its own computer names it. */
+	folder: string,
 };
 
 export type RemoteCityContext_Deserialize = {
@@ -6014,6 +6076,43 @@ export type WorkingItem = {
 	 */
 	live: boolean | null,
 	updated_at: string | null,
+};
+
+export type WorksetMember = {
+	name: string,
+	path: string,
+};
+
+/**  A program that can open a workset. */
+export type WorksetTool_Deserialize = {
+	id: string,
+	label: string,
+	/**  Why it cannot be used now. */
+	problem?: string | null,
+};
+
+/**  A program that can open a workset. */
+export type WorksetTool = {
+	id: string,
+	label: string,
+	/**  Why it cannot be used now. */
+	problem: string | null,
+};
+
+export type Workset_Deserialize = {
+	name: string,
+	/**  The program that was saved with it. */
+	tool?: string | null,
+	/**  The first one is the primary folder. */
+	members: WorksetMember[],
+};
+
+export type Workset = {
+	name: string,
+	/**  The program that was saved with it. */
+	tool: string | null,
+	/**  The first one is the primary folder. */
+	members: WorksetMember[],
 };
 
 /**  Workspace context derived from git for the connected project. */

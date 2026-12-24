@@ -2,7 +2,7 @@
 import { feedbackUrl } from '../OpenSpecFeedback'
 import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { button, cleanupApps, click, mockCommands, renderApp, settle, type as typeText } from '../../../test/renderApp'
+import { button, cleanupApps, click, mockCommands, renderApp, settle } from '../../../test/renderApp'
 import { WorkspaceTools } from '../WorkspaceTools'
 
 const project = '/projects/harbor'
@@ -34,27 +34,27 @@ describe('OpenSpec workspace tools', () => {
     ])
   })
 
-  it('shows a retryable failure and pages long workset lists', async () => {
+  it('shows a retryable failure and pages long lists', async () => {
     let attempts = 0
-    const worksets = Array.from({ length: 26 }, (_, i) => ({ name: `workset-${i}` }))
+    const changes = Array.from({ length: 26 }, (_, i) => ({ name: `change-${i}` }))
     mockCommands({
       inspect_open_spec: ({ report }) => {
         if (report === 'doctor') return '{"root":{"healthy":false}}'
-        if (report !== 'workset list') throw 'Unexpected report'
+        if (report !== 'status --all') throw 'Unexpected report'
         if (++attempts === 1) throw 'Command unavailable'
-        return JSON.stringify({ worksets })
+        return JSON.stringify({ changes })
       },
     })
     await renderApp(<WorkspaceTools project={project} onClose={() => {}} />)
     await settle()
     expect(document.body.textContent).toContain('Project links need attention.')
-    await selectTool('workset list')
+    await selectTool('status --all')
     expect(document.body.textContent).toContain('Command unavailable')
     await click(button('Try again'))
-    expect(document.body.textContent).toContain('workset-24')
-    expect(document.body.textContent).not.toContain('workset-25')
+    expect(document.body.textContent).toContain('change-24')
+    expect(document.body.textContent).not.toContain('change-25')
     await click(button('Show more (1 left)'))
-    expect(document.body.textContent).toContain('workset-25')
+    expect(document.body.textContent).toContain('change-25')
   })
 })
 
@@ -89,44 +89,6 @@ describe('OpenSpec management', () => {
       { projectPath: project, operation: 'preview-init', value: 'codex,github-copilot' },
       { projectPath: project, operation: 'init', value: 'codex,github-copilot#confirm-codex,github-copilot' },
     ])
-  })
-
-  it('passes registration IDs for workset membership and previews removal separately', async () => {
-    const calls = mockCommands({
-      inspect_open_spec: () => JSON.stringify({ stores: [{ id: 'plans', root: '/projects/plans' }, { id: 'current', root: project }] }),
-      manage_open_spec: () => JSON.stringify({ command: 'openspec workset create', allowed: true, token: 't' }),
-    })
-    await renderApp(<WorkspaceTools project={project} onClose={() => {}} />)
-    await selectTool('manage')
-    await changeSelect(document.querySelectorAll('select')[1]!, 'workset')
-    await typeText(document.querySelector<HTMLInputElement>('input[placeholder="team-planning"]')!, 'fleet')
-    expect(document.querySelectorAll('input[type=checkbox]')).toHaveLength(1)
-    await click(document.querySelector('input[type=checkbox]')!)
-    await click(button('Review action'))
-    await changeSelect(document.querySelectorAll('select')[1]!, 'unregister')
-    await changeSelect(document.querySelectorAll('select')[2]!, 'plans')
-    await click(button('Review action'))
-    expect(calls.filter(call => call.command === 'manage_open_spec').map(call => call.args)).toEqual([
-      { projectPath: project, operation: 'preview-workset', value: 'fleet,plans' },
-      { projectPath: project, operation: 'preview-unregister', value: 'plans' },
-    ])
-  })
-
-  it('previews the named workspace before exporting', async () => {
-    const calls = mockCommands({
-      inspect_open_spec: () => '{}',
-      manage_open_spec: () => JSON.stringify({ command: 'openspec context', allowed: true, token: 't' }),
-    })
-    await renderApp(<WorkspaceTools project={project} onClose={() => {}} />)
-    await selectTool('manage')
-    await changeSelect(document.querySelectorAll('select')[1]!, 'export')
-    await typeText(document.querySelector<HTMLInputElement>('input[placeholder="team-planning"]')!, 'fleet')
-    await click(button('Review action'))
-    expect(calls.filter(call => call.command === 'manage_open_spec').map(call => call.args)).toEqual([
-      { projectPath: project, operation: 'preview-export', value: 'fleet.code-workspace' },
-    ])
-    await click(button('Confirm · Export a VS Code workspace'))
-    expect(calls[calls.length - 1]?.args).toMatchObject({ operation: 'export', value: 'fleet.code-workspace#t' })
   })
 
   it('shows what an update would ask and passes on the answer', async () => {
@@ -173,6 +135,7 @@ describe('OpenSpec management', () => {
     await renderApp(<WorkspaceTools project={path} onClose={() => {}} />)
     expect(document.querySelector('option[value=manage]')).not.toBeNull()
     expect(document.querySelector('option[value=custom]')).not.toBeNull()
+    expect(document.querySelector('option[value=external]')).not.toBeNull()
   })
 })
 

@@ -124,6 +124,10 @@ async fn read_checklists(
     if expected_names.is_empty() {
         return HashMap::new();
     }
+    let Ok(folder) = crate::openspec_home::folder(project_path).await else {
+        return mark_all_unreadable(&expected_names);
+    };
+    let project_path = folder.as_str();
 
     if let Ok(Some(remote)) = SshWorkspace::parse(project_path) {
         return match remote.run(&["sh", "-c", SSH_READ_ALL_TASKS]).await {

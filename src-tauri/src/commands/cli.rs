@@ -60,7 +60,11 @@ pub async fn run_cli_command(
     gas: Gas<'_>,
     settings: Settings<'_>,
 ) -> Result<CliOutcome, String> {
-    cli.run(&programs(&gas, &settings), &request, &token).await
+    let outcome = cli.run(&programs(&gas, &settings), &request, &token).await;
+    if matches!(request.program, CliProgram::Openspec) {
+        crate::openspec_home::forget();
+    }
+    outcome
 }
 
 /// Opens a command that was previewed in the user's terminal.

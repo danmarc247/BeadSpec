@@ -10,6 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 
 use super::{blocking, check_change_name, hex_hash, write_atomically};
+use crate::openspec_home;
 
 /// The text of a requirement at the moment someone accepted it.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -309,22 +310,23 @@ fn apply(review: &mut SpecReview, update: ReviewUpdate) -> Result<(), String> {
     Ok(())
 }
 
-fn store(app: &AppHandle, project_path: &str) -> Result<ReviewStore, String> {
+/// The reviews of the changes in a planning home, so that projects share those of a store.
+fn store(app: &AppHandle, folder: &str) -> Result<ReviewStore, String> {
     let app_data = app
         .path()
         .app_data_dir()
         .map_err(|error| format!("Cannot find the app's data folder: {error}"))?;
-    Ok(ReviewStore::new(&app_data, project_path))
+    Ok(ReviewStore::new(&app_data, folder))
 }
 
-/// Move the review of a change that was just archived.
+/// Move the review of a change that was just archived. `folder` is its planning home.
 pub(super) fn follow_archived_change(
     app: &AppHandle,
-    project_path: &str,
+    folder: &str,
     from: &str,
     to: &str,
 ) -> Result<(), String> {
-    store(app, project_path)?.rename(from, to)
+    store(app, folder)?.rename(from, to)
 }
 
 /// Read the stored review of a change. A change without one has an empty review.
@@ -335,7 +337,7 @@ pub async fn get_spec_review(
     change: String,
 ) -> Result<StoredReview, String> {
     check_change_name(&change)?;
-    let store = store(&app, &project_path)?;
+    let store = store(&app, &openspec_home::folder(&project_path).await?)?;
     blocking(move || store.get(&change)).await
 }
 
@@ -348,7 +350,7 @@ pub async fn update_spec_review(
     update: ReviewUpdate,
 ) -> Result<StoredReview, String> {
     check_change_name(&change)?;
-    let store = store(&app, &project_path)?;
+    let store = store(&app, &openspec_home::folder(&project_path).await?)?;
     let name = change.clone();
     let stored = blocking(move || store.update(&name, update)).await?;
     app.emit(

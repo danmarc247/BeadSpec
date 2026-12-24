@@ -88,6 +88,7 @@ impl IssueMark {
 }
 
 async fn read_tasks(project_path: &str, change: &str) -> Result<String, String> {
+    let project_path = &crate::openspec_home::folder(project_path).await?;
     let remote = [
         "sh",
         "-c",

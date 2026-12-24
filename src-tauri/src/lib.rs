@@ -19,6 +19,7 @@ pub mod locations;
 mod main_window;
 pub mod mcp;
 pub mod needs_you;
+pub mod openspec_home;
 pub mod openspec_tasks;
 pub mod paths;
 mod process;
@@ -253,6 +254,8 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::seen::mark_all_seen,
         commands::seen::undo_mark_all_seen,
         commands::seen::note_visit,
+        openspec_home::get_planning_home,
+        openspec_home::choose_planning_store,
         commands::openspec::list_changes,
         commands::openspec::list_change_summaries,
         commands::openspec::read_change_artifact,
@@ -273,6 +276,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::spec_review::store::update_spec_review,
         commands::spec_review::workflow::get_change_plan,
         commands::spec_review::workflow::validate_specs,
+        commands::spec_review::workflow::read_open_spec_places,
         commands::spec_review::workflow::list_workflow_schemas,
         commands::spec_review::workflow::inspect_open_spec,
         commands::spec_review::workflow::manage_open_spec,
@@ -382,6 +386,10 @@ pub fn run() {
             // Section 2.2: Load settings from disk and populate managed state + AppState shortcut.
             {
                 let loaded = crate::settings::load_settings(app.handle());
+                openspec_home::configure(
+                    app.path().app_data_dir().ok(),
+                    &loaded.binary_paths.openspec,
+                );
                 let shortcut_from_settings = loaded.quick_capture_shortcut.clone();
                 {
                     let mut s = settings_state.lock().unwrap();
@@ -400,6 +408,7 @@ pub fn run() {
                 let handle = app.handle().clone();
                 app.listen("settings-changed", move |_event| {
                     let reloaded = crate::settings::load_settings(&handle);
+                    openspec_home::use_program(&reloaded.binary_paths.openspec);
                     *state_clone.lock().unwrap() = reloaded;
                     follow::window::apply_settings(&handle);
                 });

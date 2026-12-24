@@ -90,6 +90,27 @@ Accepted marks and comments belong to BeadSpec+. OpenSpec has no command to appr
       related: ['openspec.requirement', 'openspec.validate'],
     },
     {
+      id: 'openspec.store',
+      kind: 'explain',
+      title: 'What is a store?',
+      text: {
+        manager: `A store is a separate folder with changes and specs that several projects share. If a project uses one, BeadSpec+ shows the plans from there, and the name of the store is above the list.
+
+Under **OpenSpec tools**, **Stores and worksets**, you can work in another store and return to the files of the project. New changes and edits go to the store that is named in the dialog.`,
+        developer: `A store is a separate OpenSpec folder, registered on this computer under a name. A project uses it when \`openspec/config.yaml\` has the key \`store\` and the project has no changes or specs of its own.
+
+BeadSpec+ asks OpenSpec which folder applies. Under **OpenSpec tools**, **Stores and worksets**, you can choose another registered store for this project. This is what \`--store\` does on the command line, and it does not change the project. A workset is a saved group of folders that open together in an editor.`,
+      },
+      keywords: ['stores', 'shared', 'workset', 'worksets', 'several projects', 'register', '--store', 'editor'],
+      related: ['openspec.change', 'openspec.spec'],
+      commands: [
+        { command: 'openspec store list', does: 'Lists the stores on this computer.', changes: null },
+        { command: 'openspec list --store <id>', does: 'Lists the changes in a store.', changes: null },
+        { command: 'openspec workset list', does: 'Lists the worksets.', changes: null },
+      ],
+      source: { label: 'OpenSpec commands', url: `${DOCS}/cli.md` },
+    },
+    {
       id: 'openspec.validate',
       kind: 'explain',
       title: 'What does “valid” mean?',

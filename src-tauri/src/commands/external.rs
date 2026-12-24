@@ -13,14 +13,6 @@ use serde_json::Value;
 
 // ── Output types ──────────────────────────────────────────────────────────────
 
-/// Generic output from a shelled-out CLI command.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
-pub struct CommandOutput {
-    pub stdout: String,
-    pub stderr: String,
-    pub exit_code: i32,
-}
-
 /// Workspace context derived from git for the connected project.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
 pub struct WorkspaceContext {
@@ -111,37 +103,6 @@ pub(crate) fn find_ruflo_with_override(settings_path: &str) -> Option<std::path:
             })
         })
     })
-}
-
-/// Run a generic subprocess via `spawn_managed`. Returns `CommandOutput` regardless
-/// of exit status. Uses `kill_on_drop(true)` and a hard 10-second timeout.
-pub(crate) async fn run_subprocess(
-    program: &std::path::Path,
-    args: &[String],
-    cwd: &str,
-    env: &[(&str, &str)],
-) -> CommandOutput {
-    let cmd = program.to_string_lossy();
-    let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
-    let cwd_path = std::path::Path::new(cwd);
-
-    match spawn_managed(&cmd, &arg_refs, cwd_path, Duration::from_secs(10), env).await {
-        Ok(out) => CommandOutput {
-            stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
-            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
-            exit_code: out.exit_code.unwrap_or(-1),
-        },
-        Err(crate::bd::runner::SpawnError::Timeout { .. }) => CommandOutput {
-            stdout: String::new(),
-            stderr: "Command timed out after 10 seconds".into(),
-            exit_code: -1,
-        },
-        Err(crate::bd::runner::SpawnError::Io(e)) => CommandOutput {
-            stdout: String::new(),
-            stderr: format!("IO error: {e}"),
-            exit_code: -1,
-        },
-    }
 }
 
 // ── Named bd commands ─────────────────────────────────────────────────────────

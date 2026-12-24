@@ -21,6 +21,7 @@ import { Dialog } from '../ui/Dialog'
 import { Skeleton } from '../ui/Skeleton'
 import { StatusPill } from '../ui/StatusPill'
 import { Notice, Section } from './parts'
+import { StoreLine } from './PlanningStore'
 
 interface ImportDialogProps {
   project: string
@@ -68,6 +69,7 @@ export function ImportDialog({ project, change, onClose }: ImportDialogProps) {
           <span className="min-w-0 break-words">Import “{change}” into Beads</span>
           <HelpLink topic="openspec.import" />
         </Dialog.Header>
+        <StoreLine project={project} className="px-5 pt-3" />
         {phase.step === 'running' ? <Running issues={phase.issues} />
           : phase.step === 'done' ? <Result run={phase.run} onClose={onClose} />
           : preview && !isFetching && !previewError

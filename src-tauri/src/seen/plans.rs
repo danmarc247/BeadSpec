@@ -177,6 +177,7 @@ async fn read_texts(
     plans: Vec<ChangeInfo>,
     cache: &std::sync::Arc<TextCache>,
 ) -> Result<Texts, String> {
+    let project_path = &crate::openspec_home::folder(project_path).await?;
     let args = ["sh", "-c", REMOTE_TEXTS];
     if let Some(remote) = SshWorkspace::parse(project_path)? {
         return Ok(parse_remote(&remote.text(&args).await?));

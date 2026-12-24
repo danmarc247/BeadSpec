@@ -83,7 +83,7 @@ pub async fn change(
     args: ChangeArgs,
 ) -> Result<Reply, Problem> {
     check_on(server)?;
-    let name = changes::find(project, &args.change).await?.name;
+    let name = changes::find(server, project, &args.change).await?.name;
     show(server, project, FocusTarget::Change { name }).await
 }
 

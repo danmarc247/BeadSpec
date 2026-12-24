@@ -9,6 +9,7 @@ import { draftId, useSpecDrafts } from '../../stores/specDrafts'
 import { Button } from '../ui/Button'
 import { DraftForm } from './Comments'
 import { Notice } from './parts'
+import { StoreLine } from './PlanningStore'
 
 interface RequirementEditorProps {
   project: string
@@ -58,6 +59,7 @@ export function RequirementEditor({ project, source, item, actions, onSaved }: R
 
   return (
     <div className="space-y-2">
+      <StoreLine project={project} />
       {error && <Notice tone="danger" role="alert">{error}</Notice>}
       {changedMeanwhile && (
         <Notice tone="warning" role="alert">

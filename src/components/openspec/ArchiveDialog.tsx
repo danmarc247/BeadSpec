@@ -11,6 +11,7 @@ import { Dialog } from '../ui/Dialog'
 import { Skeleton } from '../ui/Skeleton'
 import { useToast } from '../ui/useToast'
 import { Chip, Notice, OperationChip } from './parts'
+import { StoreLine } from './PlanningStore'
 import { Lines, RequirementText } from './SpecText'
 
 interface ArchiveDialogProps {
@@ -58,6 +59,7 @@ export function ArchiveDialog({ project, change, progress, onClose, onArchived }
       <Dialog.Content data-tour={ready ? 'openspec-archive-preview' : undefined} className="flex max-h-[85vh] max-w-3xl flex-col">
         <Dialog.Header>Archive “{change}”</Dialog.Header>
         <Dialog.Body className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+          <StoreLine project={project} />
           {error && <Notice tone="danger" role="alert">{error}</Notice>}
           {previewError && !isFetching && (
             <Notice tone="danger" role="alert" action={<Button size="xs" onClick={() => void refetch()}>Try again</Button>}>{String(previewError)}</Notice>

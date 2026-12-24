@@ -37,7 +37,7 @@ pub(super) fn check_change_name(name: &str) -> Result<(), String> {
 }
 
 /// Replace a file in one step, so readers never see half of it. Keeps its permissions.
-fn write_atomically(path: &Path, content: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_atomically(path: &Path, content: &[u8]) -> std::io::Result<()> {
     use std::sync::atomic::{AtomicU32, Ordering};
     static COUNTER: AtomicU32 = AtomicU32::new(0);
 

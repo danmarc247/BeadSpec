@@ -17,6 +17,7 @@ import { createIssueChangeHandlers } from './issueChanges'
 import { createLocationHandlers } from './locations'
 import { createNeedsYouHandlers } from './needsYou'
 import { createSeenHandlers } from './seen'
+import { createStoreHandlers } from './stores'
 import { createToolActionHandlers } from './toolActions'
 import { createToolsHandlers } from './tools'
 import { buildDemoProgressOverview } from './progress'
@@ -49,7 +50,6 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
   }
   const memory = { project: MEMORY, home: HOME_MEMORY }
   const needsOpenspec = () => { if (openspec === 'off') fail('The OpenSpec command was not found. Install it with “npm install -g @fission-ai/openspec”, or set its path in Settings.') }
-  const needsLocal = (path: string) => { if (path.startsWith('ssh://')) fail('This is not available for projects on another computer') }
 
   const finishWork = createFinishedWork(options, project)
 
@@ -375,7 +375,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     // OpenSpec reviews
     readChangeSource: (_path, change) => (scenario === 'loading' ? never : project.specs.source(change)),
     readMainSpecs: () => (scenario === 'loading' ? never : scenario === 'error' ? fail('Could not read openspec/specs') : project.specs.specs()),
-    saveRequirement: (path, _change, edit) => { needsLocal(path); return project.specs.save(edit) },
+    saveRequirement: (_path, _change, edit) => project.specs.save(edit),
     getSpecReview: (_path, change) => project.specs.review(change),
     updateSpecReview: (_path, change, update) => project.specs.updateReview(change, update),
     getChangePlan: (_path, change) => { needsOpenspec(); return project.specs.plan(change) },
@@ -383,22 +383,21 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     manageOpenSpec: () => { throw new Error("OpenSpec setup requires a local project.") },
     customizeOpenSpec: () => { throw new Error('OpenSpec customization requires a local project.') },
     inspectOpenSpec: () => JSON.stringify({ message: "Open a local OpenSpec project to inspect its CLI and workspace." }),
-    listWorkflowSchemas: path => {
+    listWorkflowSchemas: () => {
       needsOpenspec()
-      needsLocal(path)
       return [
         { name: 'spec-driven', description: 'Proposal, specs, design, then tasks', artifacts: ['proposal', 'specs', 'design', 'tasks'] },
         { name: 'quick-fix', description: 'Specs and tasks for small corrections', artifacts: ['specs', 'tasks'] },
       ]
     },
+    ...createStoreHandlers(),
     createChange: async (path, name, description) => {
       needsOpenspec()
-      needsLocal(path)
       project.specs.create(name, description)
       await emit('changes_list_changed', { project: path })
       return null
     },
-    previewArchive: (path, change) => { needsOpenspec(); needsLocal(path); return project.specs.previewArchive(change) },
+    previewArchive: (_path, change) => { needsOpenspec(); return project.specs.previewArchive(change) },
     archiveChange: async (path, change, fingerprint, allowUnfinished) => {
       const archived = project.specs.archive(change, fingerprint, allowUnfinished)
       await emit('changes_list_changed', { project: path })

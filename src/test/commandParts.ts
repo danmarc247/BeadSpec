@@ -36,7 +36,7 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
     'runOpenspecValidate', 'previewImport', 'runImport', 'undoImport', 'listPlanDifferences', 'readChangeSource',
     'readMainSpecs', 'saveRequirement', 'getSpecReview', 'getUnseenPlans',
     'updateSpecReview', 'getChangePlan', 'validateSpecs', 'listWorkflowSchemas', 'inspectOpenSpec', 'manageOpenSpec', 'customizeOpenSpec', 'createChange', 'previewArchive',
-    'archiveChange',
+    'archiveChange', 'getPlanningHome', 'choosePlanningStore', 'readOpenSpecPlaces',
   ]),
   ...all(['gascity'], [
     'getGasCityContext', 'listGasCities', 'getCityOverview', 'listCityAgents', 'listCityRigs', 'listCityConvoys',

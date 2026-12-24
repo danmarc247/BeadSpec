@@ -13,6 +13,7 @@ import { Dialog } from '../ui/Dialog'
 import { Icon } from '../ui/Icon'
 import { Merges } from './ArchiveDialog'
 import { Notice, ProgressBar } from './parts'
+import { StoreLine } from './PlanningStore'
 
 interface ArchiveSeveralDialogProps {
   project: string
@@ -77,6 +78,7 @@ export function ArchiveSeveralDialog({ project, changes, onClose }: ArchiveSever
         {/* The list scrolls and can be without a control, so it needs a tab stop. */}
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
         <div tabIndex={0} role="region" aria-label="Changes to archive" className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-sm text-(--color-fg-muted) focus-visible:outline-offset-[-2px]">
+          <StoreLine project={project} />
           {phase.step === 'preview' && (
             <Running text="Trying the changes on a copy of your specs…" done={phase.done} total={changes.length} note="Your files stay as they are." />
           )}

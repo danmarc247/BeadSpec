@@ -1,7 +1,6 @@
 import { OpenSpecFeedback } from './OpenSpecFeedback'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { isSshProject, isWslProject } from '../../lib/projectPath'
 import { commands, unwrap } from '../../ipc'
 import { CopyCommand } from '../gas-city/shared/CopyCommand'
 import { Button } from '../ui/Button'
@@ -15,9 +14,7 @@ import { Notice } from './parts'
 const REPORTS = [
   ['doctor', 'Project health', 'Check the planning folder and its links to other repositories.'],
   ['context', 'Working context', 'See which repositories belong to this planning workspace.'],
-  ['store list', 'Stores', 'Find the shared planning repositories registered on this machine.'],
   ['store doctor', 'Store health', 'Check registrations and metadata for all stores.'],
-  ['workset list', 'Worksets', 'See saved groups of folders that open together.'],
   ['status --all', 'All changes', 'Check which documents each active change still needs.'],
   ['lifecycle actions', 'Lifecycle actions', 'Inspect the actions configured for each stage. Nothing runs.'],
   ['instructions create', 'Creation guidance', 'Read project guidance and actions for starting a change.'],
@@ -38,14 +35,6 @@ const EXAMPLES = [
     ['Review standalone installation options', 'install --help'],
     ['Set up shell completion', 'completion install'],
     ['Review feedback options', 'feedback --help'],
-  ]],
-  ['Shared planning', [
-    ['Create a shared planning repository', 'store setup'],
-    ['Register an existing store', 'store register'],
-    ['Connect a checkout to this project', 'store bind --help'],
-    ['Create a group of folders', 'workset create'],
-    ['Open a saved workset', 'workset open --help'],
-    ['Export an editor workspace', 'context --help'],
   ]],
   ['Custom workflows', [
     ['Create a workflow schema', 'schema init --help'],
@@ -152,9 +141,9 @@ export function ReportPanel({ project, report, showCommand = true }: { project: 
   )
 }
 
-export function WorkspaceTools({ project, onClose }: { project: string; onClose: () => void }) {
+export function WorkspaceTools({ project, start = 'doctor', onClose }: { project: string; start?: string; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
-  const [selected, setSelected] = useState<string>('doctor')
+  const [selected, setSelected] = useState(start)
   const report = REPORTS.find(([id]) => id === selected)
   return (
     <Dialog.Root open onOpenChange={open => { if (!open && !busy) onClose() }}>
@@ -168,7 +157,7 @@ export function WorkspaceTools({ project, onClose }: { project: string; onClose:
                 {REPORTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </optgroup>
               <option value="manage">Manage OpenSpec</option>
-              {!isSshProject(project) && !isWslProject(project) && <option value="external">External stores and worksets</option>}
+              <option value="external">Stores and worksets</option>
               <option value="custom">Customize OpenSpec</option>
               <option value="commands">All commands</option>
               <option value="guide">Terminal commands and agent prompts</option>
@@ -180,7 +169,7 @@ export function WorkspaceTools({ project, onClose }: { project: string; onClose:
               <p>{report[2]}</p>
               <ReportPanel key={report[0]} project={project} report={report[0]} />
             </>
-          ) : selected === 'commands' ? <CommandCatalogue program="openspec" place={{ projectPath: project }} /> : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'custom' ? <CustomizeOpenSpec key={project} project={project} onBusy={setBusy} /> : selected === 'external' ? <StoreControls key={project} project={project} onBusy={setBusy} /> : selected === 'manage' ? <ManageOpenSpec project={project} onBusy={setBusy} /> : <TerminalGuide />}
+          ) : selected === 'commands' ? <CommandCatalogue program="openspec" place={{ projectPath: project }} /> : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'custom' ? <CustomizeOpenSpec key={project} project={project} onBusy={setBusy} /> : selected === 'external' ? <StoreControls key={project} project={project} /> : selected === 'manage' ? <ManageOpenSpec project={project} onBusy={setBusy} /> : <TerminalGuide />}
         </Dialog.Body>
         <Dialog.Footer><Button disabled={busy} onClick={onClose}>Close</Button></Dialog.Footer>
       </Dialog.Content>

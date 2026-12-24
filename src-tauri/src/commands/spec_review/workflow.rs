@@ -7,12 +7,12 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Manager};
 
 use super::{blocking, check_change_name, store, yaml};
+use crate::openspec_home;
 use crate::settings::AppSettings;
 
 mod program;
 mod remote_archive;
-use program::OpenSpec;
-pub(crate) use program::{find_openspec, remote_openspec, OPENSPEC_ENVIRONMENT};
+pub(crate) use program::{find_openspec, OpenSpec};
 
 /// One document of the change's workflow, as its schema defines it.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -522,6 +522,12 @@ async fn archive(
 
 type Settings<'a> = tauri::State<'a, Arc<Mutex<AppSettings>>>;
 
+/// OpenSpec in the folder that contains the changes of a project: its own, or that of its store.
+/// There the command finds the same files as with `--store` in the project.
+async fn openspec_at_home(project_path: &str, settings: &Settings<'_>) -> Result<OpenSpec, String> {
+    OpenSpec::new(&openspec_home::folder(project_path).await?, settings)
+}
+
 /// Ask OpenSpec which documents of a change exist and how many tasks are done.
 #[tauri::command]
 pub async fn get_change_plan(
@@ -530,7 +536,7 @@ pub async fn get_change_plan(
     settings: Settings<'_>,
 ) -> Result<ChangePlan, String> {
     check_change_name(&change)?;
-    let openspec = OpenSpec::new(&project_path, &settings)?;
+    let openspec = openspec_at_home(&project_path, &settings).await?;
     let status_args = ["status", "--change", &change, "--json"];
     let apply_args = ["instructions", "apply", "--change", &change, "--json"];
     let (status, apply) = tokio::join!(openspec.json(&status_args), openspec.json(&apply_args));
@@ -545,7 +551,7 @@ pub async fn validate_specs(
     change: Option<String>,
     settings: Settings<'_>,
 ) -> Result<ValidationReport, String> {
-    let openspec = OpenSpec::new(&project_path, &settings)?;
+    let openspec = openspec_at_home(&project_path, &settings).await?;
     let output = if let Some(change) = &change {
         check_change_name(change)?;
         let args = [
@@ -587,9 +593,6 @@ fn report_args(report: &str) -> Result<&'static [&'static str], String> {
 }
 
 fn inspection_args(report: &str) -> Result<Vec<&str>, String> {
-    if let Some(request) = report.strip_prefix("store:") {
-        return management::stores::report(request);
-    }
     if let Some(request) = report.strip_prefix("artifact:") {
         let (artifact, change) = request.split_once(':').ok_or("Missing change name")?;
         check_change_name(change)?;
@@ -614,7 +617,12 @@ pub async fn inspect_open_spec(
     settings: Settings<'_>,
 ) -> Result<String, String> {
     let args = inspection_args(&report)?;
-    let mut output = OpenSpec::new(&project_path, &settings)?.json(&args).await?;
+    // The project itself names no store that was only chosen in BeadSpec+.
+    let folder = match openspec_home::home(&project_path).await {
+        Ok(home) if home.is_chosen => home.folder,
+        _ => project_path,
+    };
+    let mut output = OpenSpec::new(&folder, &settings)?.json(&args).await?;
     if report == "config list" {
         // Keep machine identifiers and unrelated global settings out of IPC.
         if let Some(config) = output.as_object_mut() {
@@ -635,11 +643,20 @@ pub async fn manage_open_spec(
     registry: tauri::State<'_, Arc<crate::db::pool::ProjectRegistry>>,
     settings: Settings<'_>,
 ) -> Result<String, String> {
-    let cli = OpenSpec::new(&project_path, &settings)?;
+    // Workflows and presets belong to the changes that use them.
+    let is_for_changes = ["schema", "fork", "preset"]
+        .contains(&operation.strip_prefix("preview-").unwrap_or(&operation));
+    let cli = if is_for_changes {
+        openspec_at_home(&project_path, &settings).await?
+    } else {
+        OpenSpec::new(&project_path, &settings)?
+    };
     if !registry.is_open_without_beads(&project_path).await {
         registry.get(&project_path).await?;
     }
-    management::manage(&cli, &operation, &value).await
+    let result = management::manage(&cli, &operation, &value).await;
+    openspec_home::forget();
+    result
 }
 
 mod custom;
@@ -654,11 +671,22 @@ pub async fn customize_open_spec(
     registry: tauri::State<'_, Arc<crate::db::pool::ProjectRegistry>>,
     settings: Settings<'_>,
 ) -> Result<String, String> {
-    let cli = OpenSpec::new(&project_path, &settings)?;
+    let cli = openspec_at_home(&project_path, &settings).await?;
     if !registry.is_open_without_beads(&project_path).await {
         registry.get(&project_path).await?;
     }
     custom::customize(&cli, &operation, &value).await
+}
+
+pub mod stores;
+
+/// The stores, worksets and programs OpenSpec knows on the computer of the project.
+#[tauri::command]
+pub async fn read_open_spec_places(
+    project_path: String,
+    settings: Settings<'_>,
+) -> Result<stores::OpenSpecPlaces, String> {
+    stores::places(&OpenSpec::new(&project_path, &settings)?).await
 }
 
 /// The workflows a new change can follow.
@@ -667,7 +695,8 @@ pub async fn list_workflow_schemas(
     project_path: String,
     settings: Settings<'_>,
 ) -> Result<Vec<WorkflowSchema>, String> {
-    let output = OpenSpec::new(&project_path, &settings)?
+    let output = openspec_at_home(&project_path, &settings)
+        .await?
         .json(&["schemas", "--json"])
         .await?;
     let schemas = output
@@ -693,7 +722,7 @@ pub async fn create_change(
     settings: Settings<'_>,
 ) -> Result<(), String> {
     check_change_name(&name)?;
-    let openspec = OpenSpec::new(&project_path, &settings)?;
+    let openspec = openspec_at_home(&project_path, &settings).await?;
     // Without this folder the CLI would use one from a parent folder.
     let has_folder = match &openspec {
         OpenSpec::Local { dir, .. } => dir.join("openspec").is_dir(),
@@ -735,7 +764,7 @@ pub async fn preview_archive(
     change: String,
     settings: Settings<'_>,
 ) -> Result<ArchivePreview, String> {
-    let openspec = OpenSpec::new(&project_path, &settings)?;
+    let openspec = openspec_at_home(&project_path, &settings).await?;
     preview(&openspec, &change, &scratch(&app)?).await
 }
 
@@ -749,7 +778,8 @@ pub async fn archive_change(
     allow_unfinished: bool,
     settings: Settings<'_>,
 ) -> Result<String, String> {
-    let openspec = OpenSpec::new(&project_path, &settings)?;
+    let folder = openspec_home::folder(&project_path).await?;
+    let openspec = OpenSpec::new(&folder, &settings)?;
     let name = archive(
         &openspec,
         &change,
@@ -759,7 +789,7 @@ pub async fn archive_change(
     )
     .await?;
     // The change is archived either way. A lost review must not look like a failure.
-    if let Err(error) = store::follow_archived_change(&app, &project_path, &change, &name) {
+    if let Err(error) = store::follow_archived_change(&app, &folder, &change, &name) {
         eprintln!("[warn] the review of {change} stays under its old name: {error}");
     }
     Ok(name)
@@ -882,7 +912,7 @@ mod tests {
             "list 1\nschema 1\nvalidate 1\n"
         );
         assert_eq!(
-            remote_openspec(&["list"]).join(" "),
+            program::remote_openspec(&["list"]).join(" "),
             "env NO_COLOR=1 DO_NOT_TRACK=1 GIT_TERMINAL_PROMPT=0 openspec list"
         );
     }

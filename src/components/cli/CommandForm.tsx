@@ -117,10 +117,10 @@ export function QuestionText({ preview }: { preview: CliPreview }) {
   )
 }
 
-export function QuestionButton({ question: { preview }, isOpening, onRun, onTerminal }: { question: CommandQuestion; isOpening: boolean; onRun: () => void; onTerminal: () => void }) {
+export function QuestionButton({ question: { preview }, isOpening, disabled, onRun, onTerminal }: { question: CommandQuestion; isOpening: boolean; disabled?: boolean; onRun: () => void; onTerminal: () => void }) {
   return preview.mode === 'terminal'
-    ? <Button variant="primary" loading={isOpening} onClick={onTerminal}>Open terminal</Button>
-    : <Button variant={preview.risk === 'destructive' ? 'danger' : 'primary'} onClick={onRun}>Run command</Button>
+    ? <Button variant="primary" loading={isOpening} disabled={disabled} onClick={onTerminal}>Open terminal</Button>
+    : <Button variant={preview.risk === 'destructive' ? 'danger' : 'primary'} disabled={disabled} onClick={onRun}>Run command</Button>
 }
 
 interface FieldProps { id: string; value: string; onChange: (value: string) => void }

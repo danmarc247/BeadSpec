@@ -304,7 +304,16 @@ const MISSING: &str = "This file is not there. It may have been moved or deleted
 
 /// Finds the file and checks that it belongs to the project.
 async fn locate(file: &EditorFile) -> Result<Place, String> {
-    let environment = TargetEnvironment::resolve(Some(&file.project_path))?;
+    // The changes and specs of a project can be in a store.
+    let is_plan = ["openspec/changes/", "openspec/specs/"]
+        .iter()
+        .any(|folder| file.path.starts_with(folder));
+    let project_path = &if is_plan && matches!(file.root, FileRoot::Project) {
+        crate::openspec_home::folder(&file.project_path).await?
+    } else {
+        file.project_path.clone()
+    };
+    let environment = TargetEnvironment::resolve(Some(project_path))?;
     let is_windows_path = cfg!(windows) && matches!(environment, TargetEnvironment::Local);
     check_relative(&file.path, is_windows_path)?;
     let root = match file.root {
@@ -314,7 +323,7 @@ async fn locate(file: &EditorFile) -> Result<Place, String> {
     let args = ["sh", "-c", LOCATE, "beadspec", root, &file.path];
     match environment {
         TargetEnvironment::Local => {
-            locate_here(Path::new(&file.project_path), file.root, &file.path).map(Place::Here)
+            locate_here(Path::new(project_path), file.root, &file.path).map(Place::Here)
         }
         TargetEnvironment::Wsl(wsl) => {
             let path = located(&wsl.run(&args).await?)?;
@@ -562,6 +571,7 @@ mod tests {
 
         use super::*;
         use crate::agent_env::find::tests::Computer;
+        use crate::test_programs::write_program;
 
         const NAME: &str = "-a \"b\" $(id) ü.md";
 
@@ -645,6 +655,35 @@ mod tests {
                 };
                 assert_eq!(by_script(&project, name, path).await, expected, "{path}");
             }
+        }
+
+        #[tokio::test]
+        async fn a_plan_in_a_store_is_opened_there() {
+            let folder = tempfile::tempdir().unwrap();
+            let (project, store) = (folder.path().join("app"), folder.path().join("team"));
+            std::fs::create_dir_all(project.join("openspec")).unwrap();
+            std::fs::write(project.join("openspec/config.yaml"), "store: team").unwrap();
+            std::fs::create_dir_all(store.join("openspec/changes/x")).unwrap();
+            std::fs::write(store.join("openspec/changes/x/tasks.md"), "").unwrap();
+            let bin = folder.path().join("bin");
+            let root = format!(
+                r#"{{"root":{{"path":"{}","store_id":"team"}}}}"#,
+                store.display()
+            );
+            write_program(&bin.join("openspec"), format!("#!/bin/sh\necho '{root}'\n"));
+            let file = |path: &str| EditorFile {
+                project_path: crate::commands::spec_review::remote::test_host::address(
+                    &bin, &project,
+                ),
+                root: FileRoot::Project,
+                path: path.into(),
+                line: None,
+            };
+            let place = locate(&file("openspec/changes/x/tasks.md")).await.unwrap();
+            assert!(place.shown().ends_with("/team/openspec/changes/x/tasks.md"));
+            // The project keeps its own settings.
+            let place = locate(&file("openspec/config.yaml")).await.unwrap();
+            assert!(place.shown().ends_with("/app/openspec/config.yaml"));
         }
 
         #[tokio::test]

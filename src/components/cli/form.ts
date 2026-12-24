@@ -26,10 +26,16 @@ function values(field: CliArgument | CliFlag, text: string): string[] {
   return text === '' ? [] : [text]
 }
 
-/** Says what is missing, or null. The backend checks everything again. */
-export function missing(command: CliCommand, draft: CliDraft): string | null {
-  const empty = command.args.filter(arg => arg.required && values(arg, draft.args[arg.name] ?? '').length === 0)
-  return empty.length ? `Enter ${empty.map(arg => `“${labelOf(arg.name)}”`).join(' and ')} first.` : null
+/**
+ * Says what is missing, or null. The backend checks everything again.
+ * `needed` names fields the program would ask for in a terminal.
+ */
+export function missing(command: CliCommand, draft: CliDraft, needed: readonly string[] = []): string | null {
+  const empty = [
+    ...command.args.filter(arg => (arg.required || needed.includes(arg.name)) && values(arg, draft.args[arg.name] ?? '').length === 0),
+    ...command.flags.filter(flag => needed.includes(flag.name) && values(flag, draft.flags[flag.name] ?? '').length === 0),
+  ]
+  return empty.length ? `Enter ${empty.map(({ name }) => `“${labelOf(name)}”`).join(' and ')} first.` : null
 }
 
 /** Whether the command, with these options, needs a terminal. */

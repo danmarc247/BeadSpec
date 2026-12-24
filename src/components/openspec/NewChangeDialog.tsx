@@ -8,6 +8,7 @@ import { useTextDraft } from '../../stores/textDrafts'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Notice } from './parts'
+import { StoreLine } from './PlanningStore'
 
 const FIELD = 'mt-1 block w-full rounded-md border border-(--color-border-control) bg-(--color-bg) px-3 py-2 text-sm text-(--color-fg) placeholder:text-(--color-fg-subtle) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent)'
 
@@ -49,6 +50,7 @@ export function NewChangeDialog({ project, onClose, onCreated }: { project: stri
         <form onSubmit={event => void create(event)}>
           <Dialog.Header>New change</Dialog.Header>
           <Dialog.Body className="space-y-4">
+            <StoreLine project={project} />
             {(error ?? schemas.error) && <Notice tone="danger" role="alert">{error ?? String(schemas.error)}</Notice>}
             <label htmlFor="new-change-description" className="block text-sm font-medium text-(--color-fg)">
               What should change, and why?

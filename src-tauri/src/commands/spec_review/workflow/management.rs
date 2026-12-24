@@ -1,6 +1,5 @@
 //! OpenSpec writes, on the computer of the project. The renderer selects an operation, never a program,
-//! source URL or command line. Users select local folders for external stores.
-pub(super) mod stores;
+//! source URL or command line.
 use super::program::{read_there, ProjectFiles};
 use super::{cli_problem, OpenSpec};
 use crate::commands::spec_review::{files::openspec_root, hex_hash};
@@ -49,14 +48,6 @@ fn arguments<'a>(operation: &str, value: &'a str) -> Result<Vec<&'a str>, String
             }
             args
         }
-        "export" if value.strip_suffix(".code-workspace").is_some_and(named) => {
-            vec!["context", "--code-workspace", value, "--json"]
-        }
-        "register" if named(value) => {
-            vec!["store", "register", ".", "--id", value, "--yes", "--json"]
-        }
-        "unregister" if named(value) => vec!["store", "unregister", value, "--json"],
-        "forget" if named(value) => vec!["workset", "remove", value, "--yes", "--json"],
         "update" if matches!(value, "" | "unanswered") => vec!["update"],
         "update" if value == "force" => vec!["update", "--force"],
         "core" if value.is_empty() => vec!["config", "profile", "core"],
@@ -72,7 +63,6 @@ fn arguments<'a>(operation: &str, value: &'a str) -> Result<Vec<&'a str>, String
             "--json",
         ],
         "fork" if named(value) => vec!["schema", "fork", "spec-driven", value, "--json"],
-        "workset" if named(value) => vec!["workset", "create", value, "--member", ".", "--json"],
         "preset" if named(value) => vec!["preset", "add", value, "./openspec-presets"],
         _ => {
             return Err(
@@ -85,15 +75,6 @@ fn arguments<'a>(operation: &str, value: &'a str) -> Result<Vec<&'a str>, String
 fn check_project(dir: &Path, operation: &str, name: &str) -> Result<(), String> {
     if !dir.is_absolute() || !dir.is_dir() {
         return Err("Select a local project folder.".into());
-    }
-    if operation == "export" && dir.join(name).symlink_metadata().is_ok() {
-        return Err("That workspace already exists. Choose another name.".into());
-    }
-    if operation == "register"
-        && (dir.join(".openspec-store").is_symlink()
-            || dir.join(".openspec-store/store.yaml").is_symlink())
-    {
-        return Err("The store metadata must be inside this project.".into());
     }
     let spec = dir.join("openspec");
     if operation == "init" && !spec.is_symlink() && !spec.exists() {
@@ -121,8 +102,6 @@ fail() { printf '%s\n' "$1" >&2; exit 1; }
 case $1 in
     schema|fork) [ ! -e "openspec/schemas/$2" ] && [ ! -L "openspec/schemas/$2" ] ||
         fail "That schema already exists. Choose another name." ;;
-    export) [ ! -e "$2" ] && [ ! -L "$2" ] ||
-        fail "That workspace already exists. Choose another name." ;;
 esac
 "#;
 
@@ -147,43 +126,6 @@ fn read_preset(dir: &Path, name: &str) -> Result<String, String> {
     std::fs::read_to_string(file).map_err(|e| e.to_string())
 }
 
-fn registration(data: &Value, id: &str, workset: bool) -> Result<Value, String> {
-    let (list, key) = if workset {
-        ("worksets", "name")
-    } else {
-        ("stores", "id")
-    };
-    data[list]
-        .as_array()
-        .and_then(|rows| rows.iter().find(|row| row[key] == id))
-        .cloned()
-        .ok_or_else(|| format!("Registration {id} is no longer available."))
-}
-
-fn member_arguments(stores: &Value, members: &[&str]) -> Result<Vec<String>, String> {
-    let mut result = Vec::new();
-    for &id in members {
-        if !named(id) || members.len() > 32 {
-            return Err("Choose up to 32 registered stores.".into());
-        }
-        let entry = registration(stores, id, false)?;
-        let folder = entry["root"].as_str().ok_or("Missing store path.")?;
-        let path = Path::new(folder);
-        if !path.is_absolute()
-            || folder.starts_with('\\')
-            || folder.starts_with("//")
-            || folder
-                .chars()
-                .any(|c| c.is_control() || r#""%&|<>^!"#.contains(c))
-            || !path.is_dir()
-        {
-            return Err(format!("Store {id} needs a local folder."));
-        }
-        result.push(format!("{id}={folder}"));
-    }
-    Ok(result)
-}
-
 pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<String, String> {
     let (operation, name, confirmation) = if let Some(operation) = action.strip_prefix("preview-") {
         (operation, value, None)
@@ -193,30 +135,7 @@ pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<
             .ok_or("Preview the operation first.")?;
         (action, name, Some(token))
     };
-    if let Some(action) = operation.strip_prefix("external-") {
-        let OpenSpec::Local { dir, .. } = cli else {
-            return Err("This needs a project on this computer.".into());
-        };
-        check_project(dir, operation, "")?;
-        let (args, detail) = stores::prepare(cli, dir, action, name).await?;
-        return finish(
-            cli,
-            args.iter().map(String::as_str).collect(),
-            detail,
-            true,
-            confirmation,
-        )
-        .await;
-    }
-    // Only IDs travel from the UI. Re-read the registry at confirmation so
-    // changing a registration invalidates the displayed preview.
-    let mut parts = name.split(',');
-    let (name, members) = if operation == "workset" {
-        (parts.next().unwrap_or_default(), parts.collect::<Vec<_>>())
-    } else {
-        (name, Vec::new())
-    };
-    let mut args = arguments(operation, name)?;
+    let args = arguments(operation, name)?;
     let files = cli.files();
     match &files {
         ProjectFiles::Here(dir) => check_project(dir, operation, name)?,
@@ -225,19 +144,7 @@ pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<
             ssh.text(&args).await?;
         }
     }
-    let member_paths = if members.is_empty() {
-        Vec::new()
-    } else {
-        member_arguments(&cli.json(&["store", "list", "--json"]).await?, &members)?
-    };
-    for member in &member_paths {
-        args.extend(["--member", member.as_str()]);
-    }
     let detail = match operation {
-        "unregister" => registration(&cli.json(&["store", "list", "--json"]).await?, name, false)?,
-        "forget" => registration(&cli.json(&["workset", "list", "--json"]).await?, name, true)?,
-        "workset" => json!({"additionalFolders": member_paths}),
-        "export" => cli.json(&["context", "--json"]).await?,
         "update" => {
             let plan: Vec<&str> = args
                 .iter()
@@ -259,15 +166,11 @@ pub(super) async fn manage(cli: &OpenSpec, action: &str, value: &str) -> Result<
         }
         _ => Value::Null,
     };
-    let allowed = if operation == "export" {
-        detail["root"]["path"].is_string()
-    } else {
-        operation != "update"
-            // Without a terminal nothing is asked, so the answer has to be chosen before.
-            || ((detail["asks"] == false || name == "unanswered")
-                && detail["failures"].as_array().is_some_and(Vec::is_empty)
-                && detail["changes"].is_array())
-    };
+    let allowed = operation != "update"
+        // Without a terminal nothing is asked, so the answer has to be chosen before.
+        || ((detail["asks"] == false || name == "unanswered")
+            && detail["failures"].as_array().is_some_and(Vec::is_empty)
+            && detail["changes"].is_array());
     finish(cli, args, detail, allowed, confirmation).await
 }
 
@@ -326,7 +229,7 @@ mod tests {
             "x\ny",
             "https://example.org",
         ] {
-            for op in ["schema", "fork", "workset", "preset"] {
+            for op in ["schema", "fork", "preset"] {
                 assert!(arguments(op, value).is_err());
             }
         }
@@ -343,27 +246,6 @@ mod tests {
         ] {
             assert!(arguments("init", malformed).is_err());
         }
-        assert_eq!(
-            arguments("unregister", "team").unwrap(),
-            ["store", "unregister", "team", "--json"]
-        );
-        assert_eq!(
-            arguments("export", "team.code-workspace").unwrap(),
-            [
-                "context",
-                "--code-workspace",
-                "team.code-workspace",
-                "--json"
-            ]
-        );
-        for name in [
-            "../team.code-workspace",
-            "team",
-            "--help.code-workspace",
-            "team.json",
-        ] {
-            assert!(arguments("export", name).is_err());
-        }
         assert!(arguments("remove", "team").is_err());
         assert!(arguments("update", "--force").is_err());
         assert_eq!(arguments("update", "unanswered").unwrap(), ["update"]);
@@ -373,23 +255,6 @@ mod tests {
             arguments("preset", "quality").unwrap(),
             ["preset", "add", "quality", "./openspec-presets"]
         );
-        assert_eq!(
-            arguments("workset", "plan-2").unwrap(),
-            ["workset", "create", "plan-2", "--member", ".", "--json"]
-        );
-    }
-
-    #[test]
-    fn resolves_only_registered_members_for_worksets() {
-        let project = tempfile::tempdir().unwrap();
-        let data = json!({"stores":[{"id":"local","root":project.path()}]});
-        assert_eq!(
-            member_arguments(&data, &["local"]).unwrap(),
-            [format!("local={}", project.path().display())]
-        );
-        assert!(member_arguments(&data, &["unknown"]).is_err());
-        assert!(member_arguments(&data, &["../elsewhere"]).is_err());
-        assert!(registration(&data, "local", true).is_err());
     }
 
     #[cfg(unix)]
@@ -442,8 +307,6 @@ esac
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         std::fs::create_dir_all(root.join("openspec/schemas/old")).unwrap();
-        std::fs::write(root.join("team.code-workspace"), "existing").unwrap();
-        assert!(check_project(root, "export", "team.code-workspace").is_err());
         assert!(check_project(root, "fork", "old").is_err());
         std::fs::create_dir_all(root.join("openspec-presets/presets")).unwrap();
         let file = root.join("openspec-presets/presets/lint.yaml");

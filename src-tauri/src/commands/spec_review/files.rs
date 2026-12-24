@@ -6,6 +6,7 @@ use std::sync::Mutex;
 
 use super::{blocking, check_change_name, hex_hash, write_atomically};
 use crate::commands::spec_review::remote::RemoteFolder;
+use crate::openspec_home;
 use crate::ssh::SshWorkspace;
 
 /// A Markdown file below `openspec/`.
@@ -535,6 +536,7 @@ pub async fn read_change_source(
     project_path: String,
     change: String,
 ) -> Result<ChangeSource, String> {
+    let project_path = openspec_home::folder(&project_path).await?;
     if let Some(remote) = SshWorkspace::parse(&project_path)? {
         return read_remote_change(&RemoteFolder::Ssh(remote), &change).await;
     }
@@ -544,6 +546,7 @@ pub async fn read_change_source(
 /// Read all main specs and which active changes touch them.
 #[tauri::command]
 pub async fn read_main_specs(project_path: String) -> Result<Vec<SpecEntry>, String> {
+    let project_path = openspec_home::folder(&project_path).await?;
     if let Some(remote) = SshWorkspace::parse(&project_path)? {
         return read_remote_specs(&RemoteFolder::Ssh(remote)).await;
     }
@@ -557,6 +560,7 @@ pub async fn save_requirement(
     change: String,
     edit: RequirementEdit,
 ) -> Result<SaveOutcome, String> {
+    let project_path = openspec_home::folder(&project_path).await?;
     if let Some(remote) = SshWorkspace::parse(&project_path)? {
         return save_remote_edit(&remote, &change, &edit).await;
     }
