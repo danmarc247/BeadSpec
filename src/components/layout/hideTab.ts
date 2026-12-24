@@ -12,9 +12,21 @@ export const openHealthTab = (requested: HealthTab | undefined, hidden: readonly
 
 const PLACES: Record<Exclude<TabPlace, 'view'>, string> = { issue: ' in issues', health: ' in Health' }
 
-const focusTab = (key: TabKey) => {
+/** The issue that this element belongs to: with two panes, each has its own tabs. Other tabs exist once. */
+const tabsAround = (element?: Element | null): ParentNode => element?.closest('[data-issue-detail]') ?? document
+
+const focusSoon = (selector: string, around: ParentNode) => {
   // The menu gives the focus back when it closes, so wait for that.
-  setTimeout(() => document.querySelector<HTMLElement>(`[data-tab="${key}"]`)?.focus(), 50)
+  setTimeout(() => around.querySelector<HTMLElement>(selector)?.focus(), 50)
+}
+
+/**
+ * Moves the focus to the open tab of the same place. The tabs of an issue and of Health open when they
+ * get the focus, so it must not go to any other of them.
+ */
+export function focusOpenTab(place: TabPlace, element?: Element | null) {
+  const open = place === 'view' ? '[aria-current=page]' : '[aria-selected=true]'
+  focusSoon(`[data-tab^="${place}."]${open}`, tabsAround(element))
 }
 
 /** Switches single tabs off and on. */
@@ -63,12 +75,15 @@ export function useHideTab() {
       if (!shown) leave(key)
       setTabHidden(key, !shown)
     },
-    /** For the menu at the tab: says how to get it back, and offers to undo. */
-    hide: (key: TabKey) => {
+    /** For the menu at the tab: says how to get it back, and offers to undo. `from` is the tab, or something in its panel. */
+    hide: (key: TabKey, from?: Element | null) => {
       const { restore, next } = leave(key)
       setTabHidden(key, true)
-      focusTab(next ?? tabKey('issue', 'details'))
       const [place, id] = split(key)
+      // In the navigation the focus opens nothing, so it can stay where the tab was.
+      const panel = from?.closest('[data-issue-detail]')
+      const focus = (view: TabKey | null) => place === 'view' && view ? focusSoon(`[data-tab="${view}"]`, document) : focusOpenTab(place, panel)
+      focus(next)
       const name = place === 'view'
         ? reachable.find(view => view.id === id)?.label ?? ALL_VIEWS.find(view => view.id === id)?.label
         : [...ISSUE_TABS, ...HEALTH_TABS].find(tab => tab.id === id)?.label
@@ -82,7 +97,7 @@ export function useHideTab() {
         undoFn: () => {
           setTabHidden(key, false)
           restore()
-          focusTab(key)
+          focus(key)
         },
       })
     },

@@ -77,11 +77,29 @@ describe('hiding a tab of the navigation', () => {
     expect(document.querySelector<HTMLElement>('[data-settings-section]')?.dataset.settingsSection).toBe('Your view')
   })
 
+  it('opens the plans of a project without Beads, also with All hidden', async () => {
+    let connected = () => {}
+    await renderApp({
+      modules: hiddenModules(['view.all']),
+      handlers: {
+        // Connecting takes a moment, and what the project has is unknown until then.
+        connect_project: () => new Promise(resolve => { connected = () => resolve({ project_path: '/projects/harbor', project_id: 'p1', name: 'harbor', prefix: 'harbor', compatible: true, schema_message: '' }) }),
+        detect_project_capabilities: () => ({ has_beads: false, has_openspec: true, has_gas_city: false, has_gitnexus: false, has_git: true, detected_trackers: [] }),
+      },
+    })
+    await act(async () => connected())
+    await settle()
+    expect(openTab()).toBe('OpenSpec')
+    expect(nav()).not.toContain('Focus')
+  })
+
   it('shows it again from the note', async () => {
     await renderApp({ hash: { view: 'activity' }, modules: hiddenModules(['view.activity']) })
     await click(find('button', 'Show it again'))
     expect(text()).not.toContain('You hid this tab.')
     expect(saved().hidden).toEqual([])
+    await settle(10)
+    expect(document.activeElement).toBe(tab('view.activity'))
   })
 })
 
@@ -107,6 +125,37 @@ describe('hiding a tab of an issue', () => {
     await act(async () => { tab('issue.details').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })) })
     await settle()
     expect(find('[role=menuitem]', /^Hide this tab/).textContent).toContain('This tab always stays.')
+  })
+})
+
+const select = async (key: string) => {
+  await act(async () => { tab(key).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })) })
+  await settle()
+}
+const isOpen = (key: string) => tab(key).getAttribute('aria-selected') === 'true'
+
+describe('hiding a tab that is not open', () => {
+  it('stays on the open tab of an issue, also after Undo', async () => {
+    await renderApp()
+    await click(row(document.querySelector('[data-issue-row]')!.getAttribute('data-issue-row')!))
+    await select('issue.code')
+    await hide('issue.activity')
+    expect(isOpen('issue.code')).toBe(true)
+    expect(document.activeElement).toBe(tab('issue.code'))
+    await click(find('button', 'Undo'))
+    await settle(10)
+    expect(isOpen('issue.code')).toBe(true)
+    expect(issueTabs()).toContain('Activity')
+  })
+
+  it('stays on the open tab of Health, also after Undo', async () => {
+    await renderApp({ hash: { view: 'health', healthTab: 'reviews' } })
+    await hide('health.checks')
+    expect(isOpen('health.reviews')).toBe(true)
+    await click(find('button', 'Undo'))
+    await settle(10)
+    expect(isOpen('health.reviews')).toBe(true)
+    expect(healthTabs()).toContain('Checks')
   })
 })
 

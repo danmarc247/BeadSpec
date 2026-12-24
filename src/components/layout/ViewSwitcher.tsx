@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
 import { useNeedsYou } from '../../hooks/useNeedsYou'
-import { useHasBeads } from '../../hooks/useProject'
+import { useActiveProject, useHasBeads } from '../../hooks/useProject'
 import { tabKey } from '../../lib/tabs'
 import { hasDocumentTab, useWorkspaceStore } from '../../stores/workspace'
 import { openSettingsPage } from '../settings/SettingsDialog'
@@ -17,15 +17,17 @@ export function ViewSwitcher() {
   const setState = useSetAppState()
   const { views, activeView } = useViews()
   const requested = useAppStateValue(state => state.view) ?? 'all'
+  const hasProject = useActiveProject() !== null
   const { items } = useNeedsYou()
   const waiting = items.length
   const { tabProps, menu } = useTabMenu()
   useLeaveClosedDocuments()
 
-  // Keep the address in step with what is on screen.
+  // Keep the address in step with what is on screen. Until a project is open, the view is a guess, and in
+  // the address it would count as the view that was asked for.
   useEffect(() => {
-    if (requested !== activeView) setState({ view: activeView })
-  }, [requested, activeView, setState])
+    if (hasProject && requested !== activeView) setState({ view: activeView })
+  }, [hasProject, requested, activeView, setState])
 
   return (
     <div className="flex min-w-0 items-center gap-1">
