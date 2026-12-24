@@ -40,6 +40,27 @@ For an existing local project, choose **OpenSpec tools → Manage OpenSpec**. Ev
 
 Open a change and choose **Show workflow instructions** to read the instructions for a specific artifact, including custom ones, or for applying or archiving the change. Reading instructions leaves lifecycle actions untouched.
 
+## Customizing OpenSpec
+
+In a local project, choose **OpenSpec tools → Customize OpenSpec**. To revise a plan, select **Edit a change document**, enter the active change name and a relative Markdown path such as `tasks.md`, then choose **Load file**. Concurrent edits invalidate your review. Select an action and choose **Review customization**. Check the command or the before and after text before confirming. If you edit an input, review the action again.
+
+- **Choose global workflows** replaces your selection across this computer. Choose from all twelve workflows. The CLI writes the list, then switches the profile to custom. If either step fails, inspect **Profile** before retrying. Update each project separately to install the new selection.
+- **Default skill location**, **Anonymous usage statistics** and **Default planning store** set global preferences. **Restore a setting** clears one override.
+- **Copy a workflow** takes an installed schema name and a new project schema name. To edit an existing Markdown template in a project schema, enter the schema and the file name without `.md`, then choose **Load file**. **Edit project configuration** opens the local YAML, where you can add language guidance to the context. Check YAML syntax yourself before saving. Both editors reject stale files and accept up to 256 KiB.
+- **Link a remote preset** and **Update linked presets** use an HTTPS Git repository without credentials in the URL. The preview shows the request and current project configuration. The CLI fetches the latest revision when you confirm. Only use sources you trust and inspect changes before running your agent. **Extract a preset** moves settings into `openspec-presets` and may change active plans. Commit your work first.
+- **Set up Copilot cloud** creates coding-agent files. Check the generated workflow before pushing. **Install shell completion** and **Remove shell completion** cover Bash, Zsh, Fish and PowerShell. **Install standalone OpenSpec** requires an existing CLI to download the latest or a specific version.
+
+For lifecycle actions, use **OpenSpec tools → Lifecycle actions** to inspect hooks and copy a review prompt into your agent. Approve only the actions you intend to run.
+
+## External stores and worksets
+
+In a local project, choose **OpenSpec tools → External stores and worksets**.
+
+- **Browse a registered store** lists changes or specs. Search by name and select an item to read its OpenSpec report. The main project browser keeps its own folder.
+- **Create a store** creates and registers a new folder under the parent you choose. It leaves Git setup to you.
+- **Bind a dedicated checkout** requires a project whose `openspec/config.yaml` declares a store with `checkout: dedicated`. Choose a separate local checkout of that store. **Unbind this checkout** removes the local binding and leaves the checkout in place.
+- **Group local folders** saves the current project with up to 32 other local folders. **Open a workset** opens the saved group in VS Code or Cursor. Review the folders before opening them.
+
 ## Finding a change
 
 The tab **Changes** lists the open and the archived changes. Search them by name or spec, filter them by status, spec or date, and sort them. A search counts for both, and the numbers show where the matches are. The tab **Specs** lists the main specs and the requirements in them.
@@ -133,12 +154,12 @@ Checked against the [installation guide](https://openspec.dev/docs/installation)
 
 | Area | In BeadSpec+ | Requires a terminal, editor or agent |
 |---|---|---|
-| Installation and version | Tools & Updates checks the binary and supports recognized npm and Homebrew installs. OpenSpec tools shows install details. | Standalone installation, other package managers and shell completions |
-| Setup and profiles | Local setup, project skill installation, previewed updates, profile inspection and restoring the core profile | Copilot cloud setup, interactive updates, custom profile selection and arbitrary configuration edits |
+| Installation and version | Tools & Updates checks the binary and supports recognized npm and Homebrew installs. OpenSpec tools shows install details and offers standalone installation and shell completion. | Standalone bootstrap without an installed CLI and other package managers |
+| Setup and profiles | Local setup, project skill installation, previewed updates, Copilot cloud, custom and core profiles, project YAML and selected global settings | Interactive updates and other global settings |
 | Browse and check | List, search, show, dashboard, per-change and all-change status, validation and history | Specialized CLI output formats, flags and deprecated noun aliases |
-| Changes | New change with workflow selection, requirement editing, archive previews, single and batch archive | Full document authoring, resolving conflicting spec updates and operations against an explicitly selected external store |
-| Workflows | Creation guidance, artifact instructions and status, schema selection, sources, validation, creation, copying spec-driven, default templates and local preset linking | Editing templates, copying other workflows, remote presets, extraction and updates |
-| [Lifecycle actions](https://openspec.dev/docs/lifecycle-actions) | Inspect configured actions | Running configured actions as part of an agent workflow |
-| [Stores](https://openspec.dev/docs/stores) and [worksets](https://openspec.dev/docs/worksets) | Inspect context, relationship health, store registrations and health. Register this project, create worksets with registered folders forget registrations and export the current context as a VS Code workspace. | Creating or binding a separate store, adding arbitrary folders and opening worksets. The file browser still reads the project’s own OpenSpec folder. |
+| Changes | New change with workflow selection, local Markdown document editing, requirement editing, archive previews, single and batch archive | Creating arbitrary new documents, resolving conflicting spec updates and operations against an explicitly selected external store |
+| Workflows | Creation guidance, artifact instructions and status, schema selection, sources, validation, creation, copying installed schemas, editing project Markdown templates, linking local and HTTPS presets, extraction and updates | Other template layouts, SSH presets and script-based actions |
+| [Lifecycle actions](https://openspec.dev/docs/lifecycle-actions) | Inspect configured actions and copy a review prompt | Running configured actions as part of an agent workflow |
+| [Stores](https://openspec.dev/docs/stores) and [worksets](https://openspec.dev/docs/worksets) | Inspect health, create and browse stores, register projects, bind dedicated checkouts, compose local worksets, open in VS Code or Cursor, forget registrations and export a VS Code workspace. | Store Git setup, destructive store removal, editing plans in an explicitly selected external store and other workset launchers. |
 | Agent skills | Prompts for proposing, exploring, drafting, continuing, revising, building, verifying, syncing and onboarding. The app can scaffold and archive changes directly. | Running the skills themselves in a compatible coding agent with the required profile |
 | Feedback | Command help | Review and send feedback through the CLI |
