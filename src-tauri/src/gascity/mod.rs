@@ -8,6 +8,7 @@
 //!   a rig there too, then writes into it or reports no sessions.
 //! - Values that could not be read are `None`, never zero.
 mod api;
+pub mod chat;
 mod detect;
 mod host;
 pub mod model;

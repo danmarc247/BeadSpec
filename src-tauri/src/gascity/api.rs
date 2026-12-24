@@ -179,7 +179,7 @@ pub(crate) fn base_url(tools: &LocalTools) -> Option<Url> {
     parse_base_url(&config)
 }
 
-fn parse_base_url(config: &str) -> Option<Url> {
+pub(crate) fn parse_base_url(config: &str) -> Option<Url> {
     let config: toml::Table = config.parse().unwrap_or_default();
     let section = config.get("supervisor").and_then(toml::Value::as_table);
     let port = section

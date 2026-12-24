@@ -160,6 +160,11 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::gitnexus::lookup_symbols,
         events::activity::list_recent_events,
         events::activity::read_ruflo_events,
+        commands::chat::inspect_city_chat,
+        commands::chat::save_slack_values,
+        commands::chat::delete_slack_values,
+        commands::chat::preview_chat_action,
+        commands::chat::run_chat_action,
         commands::gascity::get_gas_city_context,
         commands::gascity::list_gas_cities,
         commands::gascity::get_city_overview,
@@ -266,6 +271,7 @@ pub fn run() {
         .manage(settings_state.clone())
         .manage(Arc::new(gascity::GasCity::default()))
         .manage(actions::Actions::default())
+        .manage(gascity::chat::Chat::default())
         .manage(trackers::TrackerCredentials::default())
         .manage(follow::window::Follow::default())
         .manage(commands::needs_you::ReplyCache::default())

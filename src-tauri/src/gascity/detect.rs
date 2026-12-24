@@ -137,6 +137,33 @@ fn resolve(base: &str, relative: &str) -> String {
     }
 }
 
+fn name_of(
+    registered_name: Option<String>,
+    path: &str,
+    site: &toml::Table,
+    config: &toml::Table,
+) -> String {
+    registered_name
+        .or_else(|| text(site, "workspace_name"))
+        .or_else(|| text(config.get("workspace")?.as_table()?, "name"))
+        .or_else(|| {
+            path.rsplit(['/', '\\'])
+                .find(|part| !part.is_empty())
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| path.to_owned())
+}
+
+/// The name that gc's API uses for the city in this folder, from the text of its files.
+pub(crate) fn city_name(path: &str, cities: &str, site: &str, city: &str) -> String {
+    let registered = parse_registry(cities, &mut Vec::new())
+        .into_iter()
+        .find(|(_, folder)| folder.trim_end_matches('/') == path)
+        .and_then(|(name, _)| name);
+    let table = |text: &str| text.parse().unwrap_or_default();
+    name_of(registered, path, &table(site), &table(city))
+}
+
 fn city_from_files(
     registered_name: Option<String>,
     path: String,
@@ -199,15 +226,7 @@ fn city_from_files(
         }
     }
 
-    let name = registered_name
-        .or_else(|| text(&site, "workspace_name"))
-        .or_else(|| text(config.get("workspace")?.as_table()?, "name"))
-        .or_else(|| {
-            path.rsplit(['/', '\\'])
-                .find(|part| !part.is_empty())
-                .map(str::to_owned)
-        })
-        .unwrap_or_else(|| path.clone());
+    let name = name_of(registered_name, &path, &site, &config);
     CityFiles {
         name,
         registered,
