@@ -1,8 +1,10 @@
-<img src="docs-site/public/logo.png" alt="BS+, the sign of BeadSpec+" width="112" height="112">
+<img src="docs-site/public/logo.png" alt="BS+, the sign of BeadSpec+" width="192" height="192">
 
 # BeadSpec+
 
-BeadSpec+ is a desktop app for [Beads](https://github.com/gastownhall/beads) issues, [OpenSpec](https://github.com/Fission-AI/OpenSpec) changes, [Gas City](https://docs.gascity.com) agents and [GitNexus](https://www.npmjs.com/package/gitnexus) code maps. It runs on macOS, Windows and Linux, and can open projects in WSL and over SSH.
+BeadSpec+ gives you one desktop window to plan software work, track tasks and dependencies, and supervise coding agents without juggling terminal commands. It surfaces questions, decisions, and stuck work that need a person, while showing how each plan and issue is progressing in real time. Everything stays in your project's own files and tools, whether the repository lives on your machine, in WSL, or over SSH.
+
+Under the hood, BeadSpec+ connects [Beads](https://github.com/gastownhall/beads) issues, [OpenSpec](https://github.com/Fission-AI/OpenSpec) changes, [Gas City](https://docs.gascity.com) agents, and [GitNexus](https://www.npmjs.com/package/gitnexus) code maps on macOS, Windows, and Linux.
 
 [![CI](https://github.com/danmarc247/BeadSpecPlus/actions/workflows/ci.yml/badge.svg)](https://github.com/danmarc247/BeadSpecPlus/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/danmarc247/BeadSpecPlus)](https://github.com/danmarc247/BeadSpecPlus/releases/latest)
@@ -18,7 +20,7 @@ BeadSpec+ is based on [BeadSpec](https://github.com/boardthatpowder/BeadSpec) by
 
 The plus stands for what was added in this project: Gas City with its agents, the Progress and Needs you views, the introductions in Learn, links to other issue trackers, an MCP server, projects over SSH, and more use of GitNexus. BeadSpec+ is a separate project with its own releases. The name keeps the origin visible and avoids confusion with the original.
 
-The repository is called `BeadSpecPlus`, because GitHub does not allow a plus sign in names. The help texts and the installers still use the name BeadSpec+. This will change in a later version.
+The repository is called `BeadSpecPlus`, because GitHub does not allow a plus sign in names. The installers and executable still use the name `BeadSpec`; this will change in a later version.
 
 **Thank you, Dean Hart**, for creating BeadSpec and publishing it under an open licence. The issue list, the dependency graph, the OpenSpec browser, Quick Capture and the first GitNexus integration began in the original, and BeadSpec+ is built on that work.
 

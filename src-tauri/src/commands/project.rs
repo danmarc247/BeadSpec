@@ -460,6 +460,7 @@ pub async fn disconnect_project(
     let gate = watcher_registry.lifecycle_gate(&project_path);
     let _lifecycle = gate.lock().await;
     watcher_registry.stop_project(&project_path);
+    crate::events::activity::stop_project_sources(&project_path);
     registry.close(&project_path).await;
     Ok(())
 }

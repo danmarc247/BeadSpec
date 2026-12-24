@@ -11,27 +11,30 @@ export interface ViewCapabilities {
   has_git: boolean
 }
 
+export type ViewGroup = 'work' | 'insights' | 'modules'
+
 export interface ViewItem {
   id: TopLevelView
   label: string
   description: string
+  group: ViewGroup
   feature?: 'openspec' | 'ruflo' | 'gascity' | 'git' | 'tracker'
 }
 
 export const ALL_VIEWS: ViewItem[] = [
-  { id: 'needs-you', label: 'Needs you', description: 'Questions, decisions and stuck work that wait for a person' },
-  { id: 'all', label: 'All', description: 'All tasks across the project' },
-  { id: 'focus', label: 'Focus', description: 'Tasks assigned to you' },
-  { id: 'ready', label: 'Ready', description: 'Tasks with no blockers' },
-  { id: 'board', label: 'Board', description: 'Issues as cards in columns, by status, assignee, priority or plan' },
-  { id: 'progress', label: 'Progress', description: 'How far open plans and items are, and what is active now' },
-  { id: 'health', label: 'Health', description: 'Checks, formulas, sessions and reviews' },
-  { id: 'activity', label: 'Activity', description: 'What happened, newest first' },
-  { id: 'processes', label: 'Code flows', description: 'How your code runs, step by step (GitNexus)', feature: 'git' },
-  { id: 'memory', label: 'Memory', description: 'Notes that coding agents saved', feature: 'ruflo' },
-  { id: 'changes', label: 'OpenSpec', description: 'Written plans and what they change', feature: 'openspec' },
-  { id: 'gascity', label: 'Gas City', description: 'Teams of coding agents and what they are doing', feature: 'gascity' },
-  { id: 'tracker', label: 'Issue tracker', description: 'Which bead belongs to which outside issue', feature: 'tracker' },
+  { id: 'needs-you', label: 'Needs you', description: 'Questions, decisions and stuck work that wait for a person', group: 'work' },
+  { id: 'all', label: 'All', description: 'All tasks across the project', group: 'work' },
+  { id: 'focus', label: 'Focus', description: 'Tasks assigned to you', group: 'work' },
+  { id: 'ready', label: 'Ready', description: 'Tasks with no blockers', group: 'work' },
+  { id: 'board', label: 'Board', description: 'Issues as cards in columns, by status, assignee, priority or plan', group: 'work' },
+  { id: 'progress', label: 'Progress', description: 'How far open plans and items are, and what is active now', group: 'insights' },
+  { id: 'health', label: 'Health', description: 'Checks, formulas, sessions and reviews', group: 'insights' },
+  { id: 'activity', label: 'Activity', description: 'What happened, newest first', group: 'insights' },
+  { id: 'processes', label: 'Code flows', description: 'How your code runs, step by step (GitNexus)', group: 'modules', feature: 'git' },
+  { id: 'memory', label: 'Memory', description: 'Notes that coding agents saved', group: 'modules', feature: 'ruflo' },
+  { id: 'changes', label: 'OpenSpec', description: 'Written plans and what they change', group: 'modules', feature: 'openspec' },
+  { id: 'gascity', label: 'Gas City', description: 'Teams of coding agents and what they are doing', group: 'modules', feature: 'gascity' },
+  { id: 'tracker', label: 'Issue tracker', description: 'Which bead belongs to which outside issue', group: 'modules', feature: 'tracker' },
 ]
 
 export interface ViewContext {
@@ -56,7 +59,7 @@ export interface AvailableView extends ViewItem {
 }
 
 /** Without Beads the work area has no issues to list, so it only shows the open plan documents. */
-const DOCUMENTS_VIEW: ViewItem = { id: 'all', label: 'Documents', description: 'Plan documents you have open' }
+const DOCUMENTS_VIEW: ViewItem = { id: 'all', label: 'Documents', description: 'Plan documents you have open', group: 'work' }
 
 /** Every view whose part is on. One whose tool is missing or not set up is among them, because it explains that. */
 export function getAvailableViews(ctx: ViewContext): AvailableView[] {

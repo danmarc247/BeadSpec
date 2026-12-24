@@ -92,11 +92,13 @@ function Look({ look, name, updatedAt }: { look: SessionLook; name: string; upda
   const { city } = useCity()
   return (
     <Tabs.Root defaultValue="conversation" className="flex min-h-0 flex-1 flex-col">
-      <Tabs.List aria-label="Session" className="shrink-0 px-5">
-        <Tabs.Trigger value="conversation">Conversation</Tabs.Trigger>
-        <Tabs.Trigger value="screen">Terminal</Tabs.Trigger>
+      <div className="flex shrink-0 items-center px-5">
+        <Tabs.List aria-label="Session" className="border-b-0">
+          <Tabs.Trigger value="conversation">Conversation</Tabs.Trigger>
+          <Tabs.Trigger value="screen">Terminal</Tabs.Trigger>
+        </Tabs.List>
         <span className="ml-auto text-xs tabular-nums text-(--color-fg-muted)">{new Date(updatedAt).toLocaleTimeString()}</span>
-      </Tabs.List>
+      </div>
       <Tabs.Content value="conversation" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
         <Turns turns={look.turns} truncated={look.truncated} name={name} />
       </Tabs.Content>

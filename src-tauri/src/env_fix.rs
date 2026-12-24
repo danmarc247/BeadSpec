@@ -109,10 +109,12 @@ fn shell_path() -> Option<String> {
     if cfg!(windows) {
         return None;
     }
+    const START: &str = "__BEADSPEC_PATH_START__";
+    const END: &str = "__BEADSPEC_PATH_END__";
     let shell = std::env::var("SHELL").ok().filter(|s| !s.is_empty())?;
     let mut child = Command::new(&shell)
         .arg("-ilc")
-        .arg("printf %s \"$PATH\"")
+        .arg(format!("printf '{START}%s{END}' \"$PATH\""))
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::null())
@@ -128,7 +130,12 @@ fn shell_path() -> Option<String> {
                 if let Some(mut pipe) = child.stdout.take() {
                     let _ = pipe.read_to_string(&mut out);
                 }
-                let trimmed = out.trim();
+                let sliced = out
+                    .split_once(START)
+                    .and_then(|(_, rest)| rest.split_once(END))
+                    .map(|(path, _)| path)
+                    .unwrap_or(&out);
+                let trimmed = sliced.trim();
                 return if trimmed.is_empty() {
                     None
                 } else {
@@ -139,6 +146,7 @@ fn shell_path() -> Option<String> {
             Ok(None) => {
                 if start.elapsed() > timeout {
                     let _ = child.kill();
+                    let _ = child.wait();
                     return None;
                 }
                 std::thread::sleep(Duration::from_millis(25));

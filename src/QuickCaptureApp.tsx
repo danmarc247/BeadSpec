@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { emitTo, listen } from '@tauri-apps/api/event'
 import { load } from '@tauri-apps/plugin-store'
@@ -28,7 +28,8 @@ export default function QuickCaptureApp() {
   const [loadingProject, setLoadingProject] = useState(true)
   const inputRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
-  const appWindow = getCurrentWindow()
+  const loadSeqRef = useRef(0)
+  const appWindow = useMemo(() => getCurrentWindow(), [])
 
   useThemeEffect(theme)
 
@@ -48,45 +49,51 @@ export default function QuickCaptureApp() {
   }, [])
 
   const loadActiveProject = useCallback(async (pathOverride?: string | null) => {
+    const seq = ++loadSeqRef.current
     try {
       let path = pathOverride
       if (path === undefined) {
         const store = await load('app.json')
         path = await store.get<string>('last-active-project') ?? null
       }
+      if (seq !== loadSeqRef.current) return
       setProjectPath(path)
       if (path) {
         const [ctx, beads] = await Promise.all([
           unwrap(commands.getWorkspaceContext(path)),
           unwrap(commands.detectProjectCapabilities(path)).then(found => found.has_beads, () => true),
         ])
+        if (seq !== loadSeqRef.current) return
         setChips(contextLabels(ctx))
         setHasBeads(beads)
       } else {
         setChips([])
       }
     } catch {
+      if (seq !== loadSeqRef.current) return
       setProjectPath(null)
       setChips([])
     } finally {
-      setLoadingProject(false)
+      if (seq === loadSeqRef.current) setLoadingProject(false)
     }
   }, [])
 
   // Load on mount and keep in sync when main window changes the active project
   useEffect(() => {
-    loadActiveProject()
+    void loadActiveProject()
     const unlisten = listen<ActiveProjectChangedPayload>(
       ACTIVE_PROJECT_EVENT,
-      (e) => loadActiveProject(e.payload.path),
+      (e) => { void loadActiveProject(e.payload.path) },
     )
-    return () => { unlisten.then(fn => fn()) }
+    return () => { void unlisten.then(fn => fn()).catch(() => {}) }
   }, [loadActiveProject])
 
   // Auto-focus input when window becomes visible
   useEffect(() => {
+    let focusTimer: ReturnType<typeof setTimeout> | undefined
     const focusInput = () => {
-      setTimeout(() => {
+      clearTimeout(focusTimer)
+      focusTimer = setTimeout(() => {
         inputRef.current?.focus()
         inputRef.current?.select()
       }, 50)
@@ -100,8 +107,11 @@ export default function QuickCaptureApp() {
       setGitViews(readPersistedModuleSettings().enableGitCodeViews)
       focusInput()
     })
-    return () => { unlisten.then(fn => fn()) }
-  }, [])
+    return () => {
+      clearTimeout(focusTimer)
+      void unlisten.then(fn => fn()).catch(() => {})
+    }
+  }, [appWindow])
 
   const form = useIssueForm(hasBeads ? projectPath : null, { ...EMPTY_DRAFT, title, labels: chips })
 
@@ -115,7 +125,7 @@ export default function QuickCaptureApp() {
     const unlisten = appWindow.onFocusChanged(({ payload: focused }) => {
       if (!focused) appWindow.hide().catch(() => {})
     })
-    return () => { unlisten.then(fn => fn()) }
+    return () => { void unlisten.then(fn => fn()).catch(() => {}) }
   }, [appWindow])
 
   const handleSubmit = async () => {

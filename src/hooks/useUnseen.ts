@@ -60,7 +60,7 @@ const refresh = (client: QueryClient, project: string) => Promise.all([
 ])
 
 /** Runs `look` once something was in front of the user for a moment: the window visible and in use. */
-function useLook(isWanted: boolean, look: () => void) {
+function useLook(isWanted: boolean, key: string, look: () => void) {
   const latest = useRef(look)
   useEffect(() => { latest.current = look })
   useEffect(() => {
@@ -80,7 +80,7 @@ function useLook(isWanted: boolean, look: () => void) {
       window.removeEventListener('blur', update)
       document.removeEventListener('visibilitychange', update)
     }
-  }, [isWanted])
+  }, [isWanted, key])
 }
 
 /**
@@ -91,7 +91,7 @@ function useOpenNews<News>(key: string, current: News | null, add: (before: News
   const [seen, setSeen] = useState<{ key: string; news: News } | null>(null)
   const before = seen?.key === key ? seen.news : null
   const news = add(before, current)
-  useLook(current !== null, () => {
+  useLook(current !== null, key, () => {
     if (news) setSeen({ key, news })
     see().catch((error: unknown) => console.warn('[unseen] could not mark as seen:', errorMessage(error)))
   })

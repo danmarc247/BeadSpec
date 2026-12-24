@@ -132,7 +132,7 @@ pub(crate) fn canonical_path(path: &str) -> Result<String, String> {
     if let Some(wsl) = crate::wsl::WslWorkspace::parse(path)? {
         return Ok(wsl.to_string());
     }
-    std::fs::canonicalize(path)
+    dunce::canonicalize(path)
         .map(|path| path.to_string_lossy().into_owned())
         .map_err(|error| format!("Invalid project path: {error}"))
 }

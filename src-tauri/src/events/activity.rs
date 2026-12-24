@@ -86,7 +86,8 @@ impl ActivityRingBuffer {
 }
 
 static RING: OnceLock<ActivityRingBuffer> = OnceLock::new();
-static STARTED_PROJECTS: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+static STARTED_PROJECTS: OnceLock<Mutex<HashMap<String, tokio::task::AbortHandle>>> =
+    OnceLock::new();
 
 fn ring() -> &'static ActivityRingBuffer {
     RING.get_or_init(ActivityRingBuffer::new)
@@ -163,18 +164,29 @@ pub fn emit_event(handle: &AppHandle, event: ActivityEvent) {
 
 pub fn start_all_sources(handle: AppHandle, project_dir: String) {
     let project_dir = crate::db::pool::canonical_path(&project_dir).unwrap_or(project_dir);
-    let started = STARTED_PROJECTS.get_or_init(|| Mutex::new(HashSet::new()));
-    {
-        let mut guard = started.lock().unwrap();
-        if !guard.insert(project_dir.clone()) {
-            return;
-        }
+    let started = STARTED_PROJECTS.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut guard = started.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.contains_key(&project_dir) {
+        return;
     }
 
-    tokio::spawn(async move {
+    let dir = project_dir.clone();
+    let task = tokio::spawn(async move {
         tokio::time::sleep(Duration::from_secs(2)).await;
-        start_gitnexus_source(handle, PathBuf::from(project_dir)).await;
+        start_gitnexus_source(handle, PathBuf::from(dir)).await;
     });
+    guard.insert(project_dir, task.abort_handle());
+}
+
+pub fn stop_project_sources(project_dir: &str) {
+    let project_dir =
+        crate::db::pool::canonical_path(project_dir).unwrap_or_else(|_| project_dir.to_string());
+    if let Some(started) = STARTED_PROJECTS.get() {
+        let mut guard = started.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(handle) = guard.remove(&project_dir) {
+            handle.abort();
+        }
+    }
 }
 
 /// Report index builds, including those started in a terminal.

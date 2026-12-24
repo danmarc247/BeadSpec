@@ -68,12 +68,13 @@ export function ActivityTimeline({ taskId, project, activeTab }: Props) {
   const queryClient = useQueryClient()
 
   useEffect(() => {
-    const unlisten = listen<{ task_ids: string[] }>('tasks_changed', (e) => {
+    const unlisten = listen<{ project?: string; task_ids: string[] }>('tasks_changed', (e) => {
+      if (e.payload.project && e.payload.project !== project) return
       if (e.payload.task_ids.includes(taskId)) {
         queryClient.invalidateQueries({ queryKey: ['task-history', project, taskId] })
       }
     })
-    return () => { unlisten.then(fn => fn()) }
+    return () => { void unlisten.then(fn => fn()).catch(() => {}) }
   }, [taskId, project, queryClient])
 
   const shared = useProjectBackendStatus(project).status.data?.shared_server ?? false

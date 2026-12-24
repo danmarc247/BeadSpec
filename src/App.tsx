@@ -84,22 +84,24 @@ export default function App() {
             <FinishedWorkNotifier />
             <UpdateWatcher />
             <ToastContainer />
-            <CommandPalette />
-            <ActionKeys />
-            <ChangeDialog />
-            <ToolActionDialog />
-            <DispatchDialog />
-            <NewIssueDialog />
-            <ChangePromptDialog />
-            <ConnectingOverlay />
-            <SettingsDialog />
-            <LearnDialog />
-            <Onboarding />
-            <AddProjectDialog />
-            <EditorChooser />
-            <TrackerSetup />
-            <TrackerGuide />
-            <SampleProject />
+            <ErrorBoundary>
+              <CommandPalette />
+              <ActionKeys />
+              <ChangeDialog />
+              <ToolActionDialog />
+              <DispatchDialog />
+              <NewIssueDialog />
+              <ChangePromptDialog />
+              <ConnectingOverlay />
+              <SettingsDialog />
+              <LearnDialog />
+              <Onboarding />
+              <AddProjectDialog />
+              <EditorChooser />
+              <TrackerSetup />
+              <TrackerGuide />
+              <SampleProject />
+            </ErrorBoundary>
             <TestDataBadge />
           </DensityProvider>
         </HashStateProvider>

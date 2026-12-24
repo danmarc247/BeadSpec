@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react'
 import { loadSettings, readNotificationPrefs, saveModuleSwitches, saveSettings, AppSettings, DEFAULT_SETTINGS } from '../stores/settingsStore'
 import type { FeatureFlags } from '../stores/settingsStore'
 import { useModuleSettingsStore } from '../stores/moduleSettings'
@@ -55,12 +55,22 @@ function migrateFromLocalStorage(loaded: AppSettings): AppSettings {
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
+  const settingsRef = useRef<AppSettings>(DEFAULT_SETTINGS)
+  const pendingPatchRef = useRef<Partial<AppSettings>>({})
 
   useEffect(() => {
+    let cancelled = false
     loadSettings().then(loaded => {
+      if (cancelled) return
       const migrated = migrateFromLocalStorage(loaded)
-      setSettings(migrated)
+      const merged = { ...migrated, ...pendingPatchRef.current }
+      settingsRef.current = merged
+      setSettings(merged)
+      if (Object.keys(pendingPatchRef.current).length > 0) {
+        void saveSettings(merged)
+      }
     })
+    return () => { cancelled = true }
   }, [])
 
   const enableOpenSpec = useModuleSettingsStore(s => s.enableOpenSpec)
@@ -71,11 +81,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, [enableOpenSpec, enableGasCity, enableGitCodeViews])
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
-    setSettings(prev => {
-      const next = { ...prev, ...patch }
-      saveSettings(next)
-      return next
-    })
+    pendingPatchRef.current = { ...pendingPatchRef.current, ...patch }
+    const next = { ...settingsRef.current, ...patch }
+    settingsRef.current = next
+    setSettings(next)
+    void saveSettings(next)
   }, [])
 
   return (

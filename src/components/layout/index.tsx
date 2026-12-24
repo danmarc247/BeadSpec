@@ -120,6 +120,7 @@ const TopBar = memo(function TopBar() {
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
   const capabilities = useProjectCapabilities()
   const hasBeads = useHasBeads()
+  const isNarrow = useWorkspaceStore(s => s.isNarrow)
   const showRigBadge = enableGasCity && (capabilities === null || capabilities.has_beads || capabilities.has_gas_city)
   const showGitnexusBadge = enableGitCodeViews && (capabilities === null || capabilities.has_beads || capabilities.has_gitnexus || capabilities.has_git)
 
@@ -137,10 +138,12 @@ const TopBar = memo(function TopBar() {
           {showRigBadge && <RigBadge />}
         </div>
 
-        {/* KpiBar — fills middle, and wraps before it would lie under its neighbours */}
-        <div className="min-w-min flex-1">
-          {hasBeads && <KpiBar />}
-        </div>
+        {/* KpiBar — fills middle, and collapses on narrow viewports so the header stays single-row */}
+        {!isNarrow && (
+          <div className="min-w-min flex-1">
+            {hasBeads && <KpiBar />}
+          </div>
+        )}
 
         {/* Live mode + notifications + refresh + settings */}
         <div className="ml-auto flex flex-shrink-0 flex-wrap items-center gap-1 max-w-full">

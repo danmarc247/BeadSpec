@@ -208,6 +208,41 @@ pub async fn set_issue_status(
     }
 }
 
+fn check_issue_id(id: &str) -> Result<(), String> {
+    if crate::commands::external::is_valid_issue_id(id) {
+        Ok(())
+    } else {
+        Err(format!("Invalid issue ID: {id}"))
+    }
+}
+
+fn check_editable_field(field: &str) -> Result<(), String> {
+    const ALLOWED_FIELDS: &[&str] = &[
+        "title",
+        "description",
+        "design",
+        "acceptance",
+        "acceptance_criteria",
+        "notes",
+        "status",
+        "priority",
+        "type",
+        "issue_type",
+        "assignee",
+        "add-label",
+        "remove-label",
+        "defer",
+        "due",
+        "estimate",
+        "external-ref",
+    ];
+    if ALLOWED_FIELDS.contains(&field) {
+        Ok(())
+    } else {
+        Err(format!("Unsupported issue field: {field}"))
+    }
+}
+
 #[tauri::command]
 pub async fn update_task_field(
     project_path: String,
@@ -216,6 +251,8 @@ pub async fn update_task_field(
     value: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<WriteResult, String> {
+    check_issue_id(&issue_id)?;
+    check_editable_field(&field)?;
     let flag = format!("--{}={}", field, value);
     run_write(&project_path, &["update", &issue_id, &flag], &registry).await
 }
@@ -227,6 +264,7 @@ pub async fn add_label(
     label: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<WriteResult, String> {
+    check_issue_id(&issue_id)?;
     run_write(&project_path, &["tag", &issue_id, &label], &registry).await
 }
 
@@ -237,6 +275,7 @@ pub async fn remove_label(
     label: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<WriteResult, String> {
+    check_issue_id(&issue_id)?;
     let flag = format!("--remove-label={}", label);
     run_write(&project_path, &["update", &issue_id, &flag], &registry).await
 }
@@ -248,6 +287,7 @@ pub async fn add_comment(
     body: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<WriteResult, String> {
+    check_issue_id(&issue_id)?;
     run_write(
         &project_path,
         &["comment", &issue_id, "--", &body],
@@ -263,6 +303,8 @@ pub async fn link_dependency(
     blocking_id: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<WriteResult, String> {
+    check_issue_id(&blocked_id)?;
+    check_issue_id(&blocking_id)?;
     run_write(
         &project_path,
         &["dep", "add", &blocked_id, &blocking_id],
@@ -278,6 +320,8 @@ pub async fn unlink_dependency(
     blocking_id: String,
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<WriteResult, String> {
+    check_issue_id(&blocked_id)?;
+    check_issue_id(&blocking_id)?;
     run_write(
         &project_path,
         &["dep", "remove", &blocked_id, &blocking_id],
@@ -452,6 +496,18 @@ mod tests {
         assert_eq!(body, json!({"actor":"me","patch":{"status":"open"}}));
         // The HTTP patch has no defer field, so bd itself has to do it.
         assert!(http(Some("2098-12-31T23:00:00Z")).is_none());
+    }
+
+    #[test]
+    fn rejects_disallowed_fields_and_invalid_issue_ids() {
+        assert!(check_editable_field("title").is_ok());
+        assert!(check_editable_field("priority").is_ok());
+        assert!(check_editable_field("db").is_err());
+        assert!(check_editable_field("config").is_err());
+        assert!(check_editable_field("actor").is_err());
+        assert!(check_issue_id("BEADSPEC-123").is_ok());
+        assert!(check_issue_id("--db=/tmp/x").is_err());
+        assert!(check_issue_id("../bad").is_err());
     }
 
     /// A bd that answers every write with success. `show` prints `before` until the

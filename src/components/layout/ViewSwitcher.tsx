@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
 import { useNeedsYou } from '../../hooks/useNeedsYou'
 import { useActiveProject, useHasBeads } from '../../hooks/useProject'
@@ -33,35 +33,40 @@ export function ViewSwitcher() {
     <div className="flex min-w-0 items-center gap-1">
       <nav aria-label="Main views" className="min-w-0 overflow-x-auto overflow-y-hidden">
         <div className="flex w-max items-center gap-1 rounded-lg bg-(--color-surface)/70 p-0.5">
-          {views.map(v => (
-            <Tooltip key={v.id} label={v.label} description={v.description}>
-              <Button
-                variant="ghost"
-                size="xs"
-                aria-current={activeView === v.id ? 'page' : undefined}
-                aria-label={v.id === 'needs-you' && waiting > 0 ? `${v.label}, ${waiting} ${waiting === 1 ? 'item' : 'items'}` : undefined}
-                data-tour={v.id === 'needs-you' ? 'needs-you-nav' : 'view'}
-                data-tour-item={v.id}
-                onClick={() => setState(viewSelectionState(v.id))}
-                {...tabProps(tabKey('view', v.id), v.label)}
-                className={[
-                  'h-auto whitespace-nowrap border-0 px-2.5 py-1',
-                  activeView === v.id
-                    ? 'bg-(--color-surface-hi) text-(--color-fg)'
-                    : 'text-(--color-fg-subtle) hover:text-(--color-fg-muted)',
-                ].join(' ')}
-              >
-                {v.label}
-                {/* The space separates name and number for speech input. It takes no room. */}
-                {v.id === 'needs-you' && waiting > 0 && ' '}
-                {v.id === 'needs-you' && waiting > 0 && (
-                  <span className="inline-flex items-center gap-1">
-                    <span className="size-1.5 rounded-full bg-(--color-warning)" />
-                    <span className="font-semibold tabular-nums text-(--color-fg)">{waiting}</span>
-                  </span>
-                )}
-              </Button>
-            </Tooltip>
+          {views.map((v, i) => (
+            <Fragment key={v.id}>
+              {i > 0 && views[i - 1].group !== v.group && (
+                <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-(--color-border-strong)" />
+              )}
+              <Tooltip label={v.label} description={v.description}>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  aria-current={activeView === v.id ? 'page' : undefined}
+                  aria-label={v.id === 'needs-you' && waiting > 0 ? `${v.label}, ${waiting} ${waiting === 1 ? 'item' : 'items'}` : undefined}
+                  data-tour={v.id === 'needs-you' ? 'needs-you-nav' : 'view'}
+                  data-tour-item={v.id}
+                  onClick={() => setState(viewSelectionState(v.id))}
+                  {...tabProps(tabKey('view', v.id), v.label)}
+                  className={[
+                    'h-auto whitespace-nowrap border-0 px-2.5 py-1',
+                    activeView === v.id
+                      ? 'bg-(--color-surface-hi) text-(--color-fg)'
+                      : 'text-(--color-fg-subtle) hover:text-(--color-fg-muted)',
+                  ].join(' ')}
+                >
+                  {v.label}
+                  {/* The space separates name and number for speech input. It takes no room. */}
+                  {v.id === 'needs-you' && waiting > 0 && ' '}
+                  {v.id === 'needs-you' && waiting > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <span className="size-1.5 rounded-full bg-(--color-warning)" />
+                      <span className="font-semibold tabular-nums text-(--color-fg)">{waiting}</span>
+                    </span>
+                  )}
+                </Button>
+              </Tooltip>
+            </Fragment>
           ))}
         </div>
       </nav>

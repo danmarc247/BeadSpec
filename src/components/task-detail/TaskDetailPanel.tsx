@@ -86,6 +86,7 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
     data: task,
     isLoading,
     error,
+    refetch,
   } = useQuery<TaskDetail>({
     queryKey: ["task", project, taskId],
     queryFn: () => unwrap(commands.getTask(project!, taskId!)),
@@ -109,14 +110,17 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
     staleTime: 60_000,
   });
 
-  if (isLoading) return <DetailPanelSkeleton />;
+  if (!project || isLoading) return <DetailPanelSkeleton />;
 
   if (error || !task) {
     return (
-      <div className="h-full flex items-center justify-center">
+      <div className="h-full flex flex-col items-center justify-center gap-3 p-4 text-center">
         <div className="text-(--color-danger-fg) text-sm">
-          Failed to load task: {String(error)}
+          {error ? `Failed to load task: ${errorMessage(error)}` : "Task not found."}
         </div>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+          Retry
+        </Button>
       </div>
     );
   }

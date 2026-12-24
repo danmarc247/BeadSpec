@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import type { HistoryEntry } from '../../bindings'
@@ -25,6 +25,7 @@ function EmptyStateInline({ iconName, title, description }: { iconName: string; 
 interface Props { taskId: string; project: string }
 
 export function CommentsSection({ taskId, project }: Props) {
+  const noteId = useId()
   const [submitting, setSubmitting] = useState(false)
   const { toast } = useToast()
   const queryClient = useQueryClient()
@@ -89,11 +90,11 @@ export function CommentsSection({ taskId, project }: Props) {
       ))}
 
       {/* Composer */}
-      <p id={`comment-note-${taskId}`} className="text-xs text-(--color-fg-subtle)">A comment cannot be changed or deleted after sending.</p>
+      <p id={noteId} className="text-xs text-(--color-fg-subtle)">A comment cannot be changed or deleted after sending.</p>
       <div className="flex gap-2 mt-2">
         <textarea
           aria-label="Add a comment"
-          aria-describedby={`comment-note-${taskId}`}
+          aria-describedby={noteId}
           rows={2}
           value={draft}
           readOnly={submitting}

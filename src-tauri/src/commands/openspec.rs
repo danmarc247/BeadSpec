@@ -560,33 +560,53 @@ pub async fn read_change_artifact(
             ])
             .await;
     }
+    validate_change_id(&change)?;
     // Resolve the change directory (active or archived)
-    let active_change_dir = changes_dir(&project_path).join(&change);
-    let archive_change_dir = archive_dir(&project_path).join(&change);
+    let active_root = changes_dir(&project_path);
+    let archive_root = archive_dir(&project_path);
+    let active_change_dir = active_root.join(&change);
+    let archive_change_dir = archive_root.join(&change);
 
     let active_path = active_change_dir.join(&artifact);
     let archive_path = archive_change_dir.join(&artifact);
 
-    let (path, change_dir) = if active_path.exists() {
-        (active_path, active_change_dir)
+    let (path, change_dir, root_dir) = if active_path.exists() {
+        (active_path, active_change_dir, active_root)
     } else if archive_path.exists() {
-        (archive_path, archive_change_dir)
+        (archive_path, archive_change_dir, archive_root)
     } else {
         return Err(format!(
             "Artifact '{artifact}' not found for change '{change}' in project '{project_path}'"
         ));
     };
 
-    // Security: prevent directory traversal by ensuring the resolved path
+    // Security: prevent directory traversal by ensuring the resolved change
+    // directory stays within openspec/changes (or archive) and the artifact
     // stays within the change directory.
+    let canonical_root = root_dir
+        .canonicalize()
+        .map_err(|e| format!("Cannot resolve changes dir: {e}"))?;
     let canonical_change = change_dir
         .canonicalize()
         .map_err(|e| format!("Cannot resolve change dir: {e}"))?;
+    if !canonical_change.starts_with(&canonical_root) {
+        return Err("path traversal denied".to_string());
+    }
     let canonical_full = path
         .canonicalize()
         .map_err(|e| format!("Cannot resolve artifact path: {e}"))?;
     if !canonical_full.starts_with(&canonical_change) {
         return Err("path traversal denied".to_string());
+    }
+
+    const MAX_ARTIFACT_BYTES: u64 = 4 * 1024 * 1024;
+    let meta = std::fs::metadata(&canonical_full)
+        .map_err(|e| format!("Failed to read artifact metadata: {e}"))?;
+    if meta.len() > MAX_ARTIFACT_BYTES {
+        return Err(format!(
+            "Artifact '{artifact}' is too large to read ({} bytes)",
+            meta.len()
+        ));
     }
 
     std::fs::read_to_string(&canonical_full).map_err(|e| format!("Failed to read artifact: {e}"))
@@ -1299,6 +1319,28 @@ mod tests {
         assert!(check_remote_artifact("alpha", "../tasks.md").is_err());
         assert!(check_remote_artifact("alpha", "specs/../spec.md").is_err());
         assert!(check_remote_artifact("alpha", "specs/a/b/spec.md").is_err());
+    }
+
+    #[tokio::test]
+    async fn local_read_change_artifact_rejects_change_traversal() {
+        let tmp = tempfile::tempdir().unwrap();
+        let secret = tmp.path().join("secret.txt");
+        std::fs::write(&secret, "top-secret").unwrap();
+        std::fs::create_dir_all(tmp.path().join("openspec/changes/alpha")).unwrap();
+        let project = tmp.path().to_string_lossy().into_owned();
+
+        assert!(
+            read_change_artifact(project.clone(), "../..".into(), "secret.txt".into())
+                .await
+                .is_err()
+        );
+        assert!(read_change_artifact(
+            project,
+            tmp.path().to_string_lossy().into_owned(),
+            "secret.txt".into()
+        )
+        .await
+        .is_err());
     }
 
     #[cfg(unix)]

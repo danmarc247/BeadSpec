@@ -9,6 +9,7 @@ import { LocalCityProjects } from '../gas-city/LocalCityProjects'
 import { projectBaseName, projectOriginTag } from '../../lib/projectPath'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { IconButton } from '../ui/IconButton'
 
 export function ProjectSwitcher() {
   const activeProject = useProjectStore(state => state.activeProject)
@@ -27,13 +28,16 @@ export function ProjectSwitcher() {
 
   // Close on outside click
   useEffect(() => {
-    if (!open) return
+    if (!open && !connectError) return
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false)
+        setConnectError(null)
+      }
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
-  }, [open, setOpen])
+  }, [open, connectError, setOpen])
 
   const switchProject = async (path: string, adding = false) => {
     setConnectError(null)
@@ -62,8 +66,16 @@ export function ProjectSwitcher() {
       </Button>
 
       {connectError && (
-        <div className="absolute top-full left-0 mt-1 text-xs text-(--color-danger-fg) bg-(--color-surface) border border-(--color-danger)/40 rounded px-2 py-1.5 z-50 max-w-xs whitespace-pre-wrap">
-          {connectError}
+        <div role="alert" className="absolute top-full left-0 mt-1 flex items-start gap-2 text-xs text-(--color-danger-fg) bg-(--color-surface) border border-(--color-danger)/40 rounded px-2.5 py-1.5 z-50 max-w-xs whitespace-pre-wrap">
+          <span className="flex-1">{connectError}</span>
+          <IconButton
+            size="sm"
+            label="Dismiss error"
+            onClick={() => setConnectError(null)}
+            className="shrink-0"
+          >
+            <Icon name="X" size="sm" />
+          </IconButton>
         </div>
       )}
 
