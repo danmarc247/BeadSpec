@@ -2,6 +2,7 @@ import { load } from '@tauri-apps/plugin-store'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { draftStorage } from '../lib/draftStorage'
+import { useHelpStore } from './help'
 import { MODULE_SETTINGS_STORAGE_KEY, type WorkspaceRole } from './moduleSettings'
 
 interface OnboardingState {
@@ -30,6 +31,8 @@ export const useOnboarding = create<OnboardingState>()(persist(
 
 /** Opens at the step where it stopped, or from the start when it was finished. */
 export function openSetup() {
+  // First: help about a view does not cover the setup, and would take the focus from its heading.
+  useHelpStore.setState({ open: false })
   useOnboarding.setState(({ finished, step }) => ({ open: true, unasked: false, started: true, step: finished ? null : step }))
 }
 

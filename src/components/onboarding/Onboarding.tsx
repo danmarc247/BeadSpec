@@ -26,12 +26,8 @@ function Setup() {
   const { id, Component } = steps[index]
 
   const help = useHelpStore(state => state.open)
-  // Help that belongs to a setup page ends with it, and help about a view does not cover the setup.
-  useEffect(() => {
-    const close = () => useHelpStore.setState({ open: false })
-    close()
-    return close
-  }, [])
+  // Help that belongs to a setup page ends with it.
+  useEffect(() => () => useHelpStore.setState({ open: false }), [])
 
   const { remember, giveBack } = useReturnFocus()
 
