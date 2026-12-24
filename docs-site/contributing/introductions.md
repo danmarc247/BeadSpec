@@ -1,6 +1,6 @@
 # Introductions
 
-The [Learn](/guide/features/learn) page shows two kinds of content. Both are typed data with tests, so a change to a text needs no change to a component.
+The [Learn](../guide/features/learn.md) page shows two kinds of content. Both are typed data with tests, so a change to a text needs no change to a component.
 
 | Content | Where |
 |---|---|
@@ -39,7 +39,7 @@ Then add what a reader does to `ACT` in `tests/ui/learn.ui.ts`. The test goes th
 
 ## The sample project
 
-The sample is the whole app in a frame of its own, with the backend of the [browser demo](/contributing/testing#browser-demo).
+The sample is the whole app in a frame of its own, with the backend of the [browser demo](./testing.md#browser-demo).
 
 - `vite.sample.config.ts` builds it into `dist/sample/`, apart from the real app. It renames Tauri's bridge in the code, so the sample cannot call the real backend.
 - `src/sample/storage.ts` keeps its settings in memory, apart from those of the reader.

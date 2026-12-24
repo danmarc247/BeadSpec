@@ -6,7 +6,7 @@ It is a separate program and works without the BeadSpec app running.
 
 ## Set it up
 
-For Claude Code, Codex, OpenCode, Antigravity and Pi, BeadSpec does this for you: see [Coding agents](/guide/coding-agents). For any other agent:
+For Claude Code, Codex, OpenCode, Antigravity and Pi, BeadSpec does this for you: see [Coding agents](./coding-agents.md). For any other agent:
 
 1. Find the program. It is installed next to the app:
 

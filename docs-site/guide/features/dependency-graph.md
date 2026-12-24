@@ -2,7 +2,7 @@
 
 The dependency graph shows what has to be done before an issue, and what can start once it is closed.
 
-![An issue in the middle, the issue it needs on the left and the issues that wait for it on the right](/screenshots/dependency-graph.webp)
+![An issue in the middle, the issue it needs on the left and the issues that wait for it on the right](../../public/screenshots/dependency-graph.webp)
 
 ## Opening the graph
 

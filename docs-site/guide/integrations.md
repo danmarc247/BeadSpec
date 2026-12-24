@@ -15,7 +15,7 @@ A tab whose tool is not installed, or not set up in the project, shows how to ad
 
 BeadSpec can install Beads, OpenSpec, Gas City and GitNexus from this page, set up Beads and index the project. You see each command before it runs. Ruflo and the setup of OpenSpec and Gas City need a terminal. After a step in a terminal, choose **Look again**.
 
-If you do not want to use a tool, **Hide this tab** at the end of the page removes its tab from the navigation. See [Hiding tabs](/guide/features/settings#tabs).
+If you do not want to use a tool, **Hide this tab** at the end of the page removes its tab from the navigation. See [Hiding tabs](./features/settings.md#tabs).
 
 GitNexus and Ruflo cannot be used in SSH projects. The page then says so and has no steps. Gas City does not run on Windows: open a project inside WSL to get its steps. BeadSpec does not show a city inside WSL yet.
 
@@ -34,7 +34,7 @@ If a program is not on your `PATH`, enter its full path in **Settings → Binary
 
 [OpenSpec](https://github.com/Fission-AI/OpenSpec) keeps written plans for changes, with requirements and tasks. BeadSpec adds:
 
-- **OpenSpec view**: the open and archived changes in `openspec/changes/`, and the main specs. See [OpenSpec Browser](/guide/features/openspec-browser).
+- **OpenSpec view**: the open and archived changes in `openspec/changes/`, and the main specs. See [OpenSpec Browser](./features/openspec-browser.md).
 - **Document tabs**: the proposal, design, tasks and specs of a change open as read-only tabs in the workspace.
 - **Import to Beads**: creates issues from the `tasks.md` of a change. Each one gets the label `openspec:<change-id>`, which is used to count progress. Add the same label to related issues that you create yourself.
 - **Checks**: runs `openspec validate` and shows the result.
@@ -45,22 +45,22 @@ Changes can be read without the `openspec` program. It is needed to validate, cr
 
 [Ruflo](https://github.com/ruvnet/ruflo) is a command-line tool that stores notes of coding agents. BeadSpec adds:
 
-- **Memory**: the notes that Ruflo keeps in the current project, in the [Memory view](/guide/features/ruflo-memory) and in issues.
+- **Memory**: the notes that Ruflo keeps in the current project, in the [Memory view](./features/ruflo-memory.md) and in issues.
 - **Ruflo filters**: filters for labels whose name contains `ruflo`.
 
 If the `ruflo` program is not found, Memory shows [how to install it](#the-setup-page-of-a-tool), and the notes and filters are hidden. In the view for project managers, Memory is then not listed.
 
 ## Issue trackers
 
-BeadSpec can show the Linear, Jira, GitHub or GitLab issues that belong to your beads. It only reads them, and it is off at first. See [Issue Trackers](/guide/features/issue-trackers).
+BeadSpec can show the Linear, Jira, GitHub or GitLab issues that belong to your beads. It only reads them, and it is off at first. See [Issue Trackers](./features/issue-trackers.md).
 
 ## Coding agents
 
-BeadSpec comes with an [MCP server](/guide/mcp-server) through which coding agents can work with the same issues and changes. It can set up Claude Code, Codex, OpenCode, Antigravity and Pi: see [Coding agents](/guide/coding-agents).
+BeadSpec comes with an [MCP server](./mcp-server.md) through which coding agents can work with the same issues and changes. It can set up Claude Code, Codex, OpenCode, Antigravity and Pi: see [Coding agents](./coding-agents.md).
 
 ## Agent environments
 
-Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca run coding agents. BeadSpec explains what works with each, and can open your work in some of them. This is off at first. See [Agent environments](/guide/agent-environments).
+Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev and Orca run coding agents. BeadSpec explains what works with each, and can open your work in some of them. This is off at first. See [Agent environments](./agent-environments.md).
 
 ## When a program is missing
 

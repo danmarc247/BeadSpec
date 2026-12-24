@@ -65,8 +65,8 @@ sudo apt-get install libwebkit2gtk-4.1-0
 
 ## Step 3: Launch
 
-Open BeadSpec. The first time, a [short setup](/guide/features/projects#the-first-start) asks how you work and which project to open. If `bd` is missing, install it under **Settings → Tools & Updates**. If it is installed but not found, set its path under **Settings → Binary Paths**.
+Open BeadSpec. The first time, a [short setup](./features/projects.md#the-first-start) asks how you work and which project to open. If `bd` is missing, install it under **Settings → Tools & Updates**. If it is installed but not found, set its path under **Settings → Binary Paths**.
 
 ## Building from Source
 
-See [Contributing](/contributing/) for the prerequisites and commands.
+See [Contributing](../contributing/index.md) for the prerequisites and commands.

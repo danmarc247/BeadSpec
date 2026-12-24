@@ -4,7 +4,7 @@ The navigation bar at the top of the window lists the views. Which ones appear d
 
 | View | What it shows | Appears |
 |---|---|---|
-| **Needs you** | Questions, decisions and stuck work that wait for a person. See [Needs you](/guide/features/needs-you) | Always |
+| **Needs you** | Questions, decisions and stuck work that wait for a person. See [Needs you](./needs-you.md) | Always |
 | **All** | All issues of the project | With Beads |
 | **Focus** | Issues assigned to you | With Beads |
 | **Ready** | Issues without open blockers | With Beads |
@@ -12,16 +12,16 @@ The navigation bar at the top of the window lists the views. Which ones appear d
 | **Health** | Checks, worker findings, formulas, sessions and reviews | With Beads |
 | **Activity** | Recent events in the project | Always |
 | **Code flows** | How the code runs, from a GitNexus index | When **Git & PR / Code views** is on |
-| **Memory** | Notes that agents saved with Ruflo. See [Ruflo Memory](/guide/features/ruflo-memory) | When Ruflo is installed and switched on |
-| **OpenSpec** | Changes and specs. See [OpenSpec Browser](/guide/features/openspec-browser) | When OpenSpec is switched on |
-| **Gas City** | Teams of coding agents and their work. See [Gas City](/guide/features/gas-city) | When Gas City is switched on |
-| Name of your tracker | Which bead belongs to which outside issue. See [Issue Trackers](/guide/features/issue-trackers) | When **Settings → Task source → Issue tracker** is on |
+| **Memory** | Notes that agents saved with Ruflo. See [Ruflo Memory](./ruflo-memory.md) | When Ruflo is installed and switched on |
+| **OpenSpec** | Changes and specs. See [OpenSpec Browser](./openspec-browser.md) | When OpenSpec is switched on |
+| **Gas City** | Teams of coding agents and their work. See [Gas City](./gas-city.md) | When Gas City is switched on |
+| Name of your tracker | Which bead belongs to which outside issue. See [Issue Trackers](./issue-trackers.md) | When **Settings → Task source → Issue tracker** is on |
 
 In a project without Beads, the views OpenSpec, Gas City and Code flows appear only if the project has the data for them.
 
 ## All
 
-Shows every issue in the project. The filter bar narrows the list by status, assignee, priority, label or text. See [Task List](/guide/features/task-list).
+Shows every issue in the project. The filter bar narrows the list by status, assignee, priority, label or text. See [Task List](./task-list.md).
 
 ## Focus
 
@@ -45,7 +45,7 @@ Work in progress is marked when it has had no recorded change for 4 hours. **How
 
 ## Health
 
-See [Health & Formulas](/guide/features/health-and-formulas) for details.
+See [Health & Formulas](./health-and-formulas.md) for details.
 
 - **Checks** runs `bd` diagnostics on the project and says what they found: the Beads setup, incomplete descriptions, forgotten issues, and issues that look finished but are still open. The checks run when the tab is opened, and again with **Check again**.
 - **Worker findings** lists issues that background workers filed.

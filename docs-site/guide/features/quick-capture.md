@@ -2,7 +2,7 @@
 
 Quick Capture is a small window for creating an issue while another app is in front. It closes after the issue is created.
 
-![Quick Capture window with workspace context chips](/screenshots/quick-capture.webp)
+![Quick Capture window with workspace context chips](../../public/screenshots/quick-capture.webp)
 
 ## Global shortcut
 
@@ -11,7 +11,7 @@ Quick Capture is a small window for creating an issue while another app is in fr
 | macOS | `⌘⇧N` |
 | Windows / Linux | `Ctrl+Shift+N` |
 
-The shortcut works even when BeadSpec is not in the foreground. BeadSpec must be running; its window can be minimized or hidden. On Windows and Linux, closing the main window ends BeadSpec, and the shortcut stops working. See [System Tray](/guide/features/tray#closing-the-main-window).
+The shortcut works even when BeadSpec is not in the foreground. BeadSpec must be running; its window can be minimized or hidden. On Windows and Linux, closing the main window ends BeadSpec, and the shortcut stops working. See [System Tray](./tray.md#closing-the-main-window).
 
 The shortcut can be changed in **Settings → Quick Capture**.
 

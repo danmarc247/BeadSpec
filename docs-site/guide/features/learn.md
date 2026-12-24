@@ -4,7 +4,7 @@ Learn explains the tools that BeadSpec works with, and lets you try them on a ma
 
 Open it with **Learn what each tool does** beside the issue list while no issue is open, with **Learn** in the help, or from the command palette. The button **Introduction** in the views OpenSpec, Gas City, Code flows and Issue tracker opens the introduction to that tool.
 
-![An introduction: one step on the left, BeadSpec with the sample project on the right](/screenshots/learn.webp)
+![An introduction: one step on the left, BeadSpec with the sample project on the right](../../public/screenshots/learn.webp)
 
 ## What each tool does
 
@@ -14,7 +14,7 @@ The first page has one line per tool: what it does and what it stores. Open a li
 
 **What does not happen automatically** lists steps that are often expected to be automatic, but have to be done by a person.
 
-The developer wording is also [in this guide](/guide/how-the-tools-fit).
+The developer wording is also [in this guide](../how-the-tools-fit.md).
 
 ## Introductions
 
@@ -33,10 +33,10 @@ Each step says what you see and why it matters, outlines the place, and asks you
 - You can close Learn at any time. **Go on** in the list takes you back to the step where you stopped.
 - `F6` moves between the steps and the sample.
 
-Before you start a real Gas City, read [Before you start a city](/guide/features/gas-city#before-you-start-a-city).
+Before you start a real Gas City, read [Before you start a city](./gas-city.md#before-you-start-a-city).
 
 The sample is a second BeadSpec inside the window, with the invented project Harbor. It cannot reach your projects, and it starts no agents.
 
 ## Two wordings
 
-**Project manager** and **Developer** at the top change the wording without leaving the step. The wording for project managers is about progress, and has no commands and no introduction to GitNexus. Learn starts with the role from [Settings](/guide/features/settings); choosing another wording here changes only Learn.
+**Project manager** and **Developer** at the top change the wording without leaving the step. The wording for project managers is about progress, and has no commands and no introduction to GitNexus. Learn starts with the role from [Settings](./settings.md); choosing another wording here changes only Learn.

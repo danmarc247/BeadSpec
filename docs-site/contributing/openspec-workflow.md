@@ -63,7 +63,7 @@ Before implementing a feature or fix, check whether a spec exists:
 openspec/specs/<feature>/spec.md
 ```
 
-The feature directories match the areas listed in [Architecture](/contributing/architecture):
+The feature directories match the areas listed in [Architecture](./architecture.md):
 `task-list`, `dependency-graph`, `task-workspace`, `bd-health-panel`, `bd-formulas`, `quick-capture`, `openspec-change-browser`, `ruflo-memory-panel`, `notifications`, `app-settings`, etc.
 
 If the spec disagrees with current behavior, the spec applies. If you think that the spec is wrong, raise it before you implement the change.

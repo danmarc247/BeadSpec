@@ -26,7 +26,7 @@ Journal events refresh the affected views. All data is also refreshed every 30 s
 | Dependencies | `bd dep list <id>` | **Dependencies** tab, as a graph or a list |
 | Health checks | `bd doctor`, `bd preflight`, etc. | **Health → Checks** |
 | Formulas | `bd formula list`, `bd mol pour` | **Health → Formulas** |
-| Questions for a person | `bd human list/respond/dismiss` | [Needs you](/guide/features/needs-you) |
+| Questions for a person | `bd human list/respond/dismiss` | [Needs you](./features/needs-you.md) |
 | OpenSpec changes | No (`openspec list`) | OpenSpec view (optional) |
 | Capture from another app | No | Quick Capture window |
 | Scripting and CI | Yes | No |

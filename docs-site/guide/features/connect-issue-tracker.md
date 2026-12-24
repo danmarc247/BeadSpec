@@ -2,7 +2,7 @@
 
 # Connect an Issue Tracker
 
-Steps for Linear, Jira, GitHub and GitLab, in the cloud and on your own server. The same guide is in BeadSpec under **Settings → Task source → Open the guide**. What the view shows is described in [Issue Trackers](./issue-trackers).
+Steps for Linear, Jira, GitHub and GitLab, in the cloud and on your own server. The same guide is in BeadSpec under **Settings → Task source → Open the guide**. What the view shows is described in [Issue Trackers](./issue-trackers.md).
 
 The menus, permissions and limits were checked in the documentation of each service on 2026-12-23.
 

@@ -2,7 +2,7 @@
 
 The command palette finds issues, views, settings and actions with the keyboard.
 
-![Command palette with fuzzy search results](/screenshots/command-palette.webp)
+![Command palette with fuzzy search results](../../public/screenshots/command-palette.webp)
 
 ## Opening
 

@@ -2,7 +2,7 @@
 
 **Needs you** is the first entry of the navigation. It lists the work in the open project that cannot continue or be finished without a person. The number next to it is the number of items.
 
-![Needs you with a decision open](/screenshots/needs-you.webp)
+![Needs you with a decision open](../../public/screenshots/needs-you.webp)
 
 ## What is listed
 
@@ -36,13 +36,13 @@ If the question has a line that says only "Options" with a list below it, the en
 
 If something cannot be saved, you see the error and your text stays.
 
-Closing, opening and putting off are the same changes as in the [issue list](/guide/features/task-list#undo): the message has an **Undo** button, and `⌘Z` / `Ctrl+Z` takes back the last one. If Beads refuses to close an issue, you see what stands in the way first. An answer stays in the issue, so a closed question offers **Reopen** instead.
+Closing, opening and putting off are the same changes as in the [issue list](./task-list.md#undo): the message has an **Undo** button, and `⌘Z` / `Ctrl+Z` takes back the last one. If Beads refuses to close an issue, you see what stands in the way first. An answer stays in the issue, so a closed question offers **Reopen** instead.
 
 ## Agents in Gas City
 
 For a permission request you see the command as Gas City reads it in the agent's terminal, and allow or refuse that one request. This cannot be taken back. Hidden characters are shown as codes. If the agent asks for something else in the meantime, nothing is sent. If Gas City can read only a part of the request, it can only be allowed in the session. Other questions can only be answered in the session, and the view shows the command that opens it. Gas City cannot see every question that an agent asks in its own terminal.
 
-If an agent does not start on its task, or stops again and again, you see the task with the likely causes and what to do about each. See [Agents that do not get on](/guide/features/gas-city#agents-that-do-not-get-on).
+If an agent does not start on its task, or stops again and again, you see the task with the likely causes and what to do about each. See [Agents that do not get on](./gas-city.md#agents-that-do-not-get-on).
 
 Mail with the same sender and subject is one item. It is marked as new when another one arrives.
 

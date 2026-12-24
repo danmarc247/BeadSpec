@@ -2,7 +2,7 @@
 
 On macOS, `⌘` is the Command key. On Windows/Linux, `Ctrl` is used instead of `⌘`.
 
-Press `F1` anywhere, or `?` when no input is focused, to open the [help](/guide/features/help). Its **Keyboard shortcuts** page lists every key for your system. The command palette opens that page too.
+Press `F1` anywhere, or `?` when no input is focused, to open the [help](./features/help.md). Its **Keyboard shortcuts** page lists every key for your system. The command palette opens that page too.
 
 ## Navigation
 

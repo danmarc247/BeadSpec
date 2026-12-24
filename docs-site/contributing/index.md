@@ -4,10 +4,10 @@ Please read [CODE_OF_CONDUCT.md](https://github.com/danmarc247/BeadSpec/blob/mai
 
 ## Quick links
 
-- [Architecture](/contributing/architecture): how BeadSpec is structured
-- [OpenSpec workflow](/contributing/openspec-workflow): when a change needs a spec
-- [Testing](/contributing/testing): how to run the tests
-- [Release process](/contributing/release-process): how a version is released
+- [Architecture](./architecture.md): how BeadSpec is structured
+- [OpenSpec workflow](./openspec-workflow.md): when a change needs a spec
+- [Testing](./testing.md): how to run the tests
+- [Release process](./release-process.md): how a version is released
 
 ## Getting the repo running
 
@@ -42,9 +42,9 @@ bun run tauri dev
 ## Contribution workflow
 
 1. Fork and create a branch from `main` (maintainers commit to `main` directly)
-2. For behavior changes, check `openspec/specs/<feature>/spec.md` before coding. See [OpenSpec Workflow](/contributing/openspec-workflow)
+2. For behavior changes, check `openspec/specs/<feature>/spec.md` before coding. See [OpenSpec Workflow](./openspec-workflow.md)
 3. Make your change with small, atomic commits
-4. Run the full test suite (see [Testing](/contributing/testing))
+4. Run the full test suite (see [Testing](./testing.md))
 5. Update `docs-site/` for any user-facing changes
 6. Open a PR against `main`
 

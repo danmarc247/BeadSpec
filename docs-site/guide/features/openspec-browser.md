@@ -1,6 +1,6 @@
 # OpenSpec Browser
 
-> **Optional.** Appears when **Settings → Your view → OpenSpec** is on. In a project without a folder `openspec`, it shows [how to set it up](/guide/integrations#the-setup-page-of-a-tool). Validating, creating and archiving changes needs the `openspec` program. See [Integrations](/guide/integrations#openspec).
+> **Optional.** Appears when **Settings → Your view → OpenSpec** is on. In a project without a folder `openspec`, it shows [how to set it up](../integrations.md#the-setup-page-of-a-tool). Validating, creating and archiving changes needs the `openspec` program. See [Integrations](../integrations.md#openspec).
 
 The OpenSpec view shows the change proposals and specs of a project, together with the Beads issues that belong to them.
 
@@ -18,12 +18,12 @@ The tab **Changes** lists the open and the archived changes. Search them by name
 
 Each change shows its progress and buttons for its documents. A document opens as a read-only tab in the workspace, where it can stay open next to an issue. **Review** opens the change.
 
-![OpenSpec Browser with change list and task checklist](/screenshots/openspec-browser.webp)
+![OpenSpec Browser with change list and task checklist](../../public/screenshots/openspec-browser.webp)
 
 An open change has these parts:
 - **Overview**: the next step, the result of the checks, the stages of the change, and its linked issues
 - **Requirements**: each requirement compared with the main spec. You can accept it, comment on it and edit it
-- **Code changes**: commits and pull requests of the change. See [Code Changes](/guide/features/code-changes)
+- **Code changes**: commits and pull requests of the change. See [Code Changes](./code-changes.md)
 
 ## How progress is tracked
 

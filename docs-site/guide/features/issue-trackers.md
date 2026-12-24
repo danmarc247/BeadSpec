@@ -13,7 +13,7 @@ BeadSpec only reads. It never changes a bead or an issue, and it does not run `b
 3. For Jira, GitHub and GitLab, choose the cloud service or your own server. The form then shows the fields that it needs.
 4. Enter where the issues are, and a token.
 
-[Connect an Issue Tracker](./connect-issue-tracker) has the steps for each tracker: which token to create and with which rights, what to enter, how to keep the token, how to copy issues with `bd`, and what to do about errors. In BeadSpec, **Open the guide** shows the same steps.
+[Connect an Issue Tracker](./connect-issue-tracker.md) has the steps for each tracker: which token to create and with which rights, what to enter, how to keep the token, how to copy issues with `bd`, and what to do about errors. In BeadSpec, **Open the guide** shows the same steps.
 
 These services can be connected:
 
@@ -26,7 +26,7 @@ These services can be connected:
 
 ## Where the token is kept
 
-BeadSpec keeps a token that you enter in memory until you close the app. It never saves it, so you enter it again next time. To avoid that, [set an environment variable](./connect-issue-tracker#keep-the-token). An entered token takes precedence over the variable.
+BeadSpec keeps a token that you enter in memory until you close the app. It never saves it, so you enter it again next time. To avoid that, [set an environment variable](./connect-issue-tracker.md#keep-the-token). An entered token takes precedence over the variable.
 
 The token is sent only to the host that Settings shows, and only over `https`. BeadSpec does not follow redirects to other addresses. Projects with the same tracker, address and account share the token, so **Forget token** and **Disconnect** apply to all of them.
 

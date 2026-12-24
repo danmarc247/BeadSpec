@@ -31,7 +31,7 @@ Issues and plans always stay in your project. The programs keep their own data:
 
 ## One setup in the coding agent
 
-MCP servers and skills belong to the coding agent inside the program, for example Claude Code or Codex. Set them up once under [Settings → Coding agents](/guide/coding-agents). The exceptions:
+MCP servers and skills belong to the coding agent inside the program, for example Claude Code or Codex. Set them up once under [Settings → Coding agents](./coding-agents.md). The exceptions:
 
 | Program | What to know |
 |---|---|

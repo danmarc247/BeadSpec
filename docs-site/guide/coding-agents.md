@@ -5,7 +5,7 @@ BeadSpec can set up your coding agents, so that they work with the same issues a
 Each agent gets two things, for your whole user account:
 
 - **A skill**: a short text that tells the agent when and how to use BeadSpec, and what it must leave to you.
-- **MCP tools**: an entry that starts BeadSpec's [MCP server](/guide/mcp-server).
+- **MCP tools**: an entry that starts BeadSpec's [MCP server](./mcp-server.md).
 
 ## Set up an agent
 

@@ -7,7 +7,7 @@
 **Fix**:
 1. Run `bd --version` in a terminal to check that `bd` 1.3 or newer is installed.
 2. If `bd` is installed but not found, enter its full path in **Settings → Binary Paths**, for example `/usr/local/bin/bd`.
-3. If `bd` is not installed, install it under **Settings → Tools & Updates**, or see the [Installation guide](/guide/installation).
+3. If `bd` is not installed, install it under **Settings → Tools & Updates**, or see the [Installation guide](./installation.md).
 
 ## A project does not open
 
@@ -47,13 +47,13 @@ The activity feed contains retained journal and session activity, bounded to sev
 **Fix**:
 1. Run `ruflo --version` in a terminal to check that it is installed.
 2. If it is installed but not on your `PATH`, enter its path in **Settings → Binary Paths**.
-3. If it is not installed, the notes in issues stay hidden, and **Memory** shows how to install it. See [Integrations → Ruflo](/guide/integrations#ruflo).
+3. If it is not installed, the notes in issues stay hidden, and **Memory** shows how to install it. See [Integrations → Ruflo](./integrations.md#ruflo).
 
 ## A Gas City agent does not start on its task
 
 **Symptom**: The agent looks active or idle, but the issue stays open. Or the agent sends the same “BLOCKED” mail again and again.
 
-**Fix**: See [Agents that do not get on](/guide/features/gas-city#agents-that-do-not-get-on).
+**Fix**: See [Agents that do not get on](./features/gas-city.md#agents-that-do-not-get-on).
 
 ## Launch at login
 

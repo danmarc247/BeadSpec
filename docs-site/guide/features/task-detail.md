@@ -2,7 +2,7 @@
 
 Click any issue in the task list to open its detail panel as a tab. It has the tabs **Details**, **Dependencies**, **Activity**, **Code changes** and **Impact**.
 
-![Task detail panel showing fields and description editor](/screenshots/task-detail.webp)
+![Task detail panel showing fields and description editor](../../public/screenshots/task-detail.webp)
 
 ## Details tab
 
@@ -32,11 +32,11 @@ HTML is shown as text. Images from the web are not loaded; click their name to o
 
 ### Human decision flag
 
-The **flag for human decision** button (⚑) toggles the `human` label on an issue. Flagged issues appear in [Needs you](/guide/features/needs-you).
+The **flag for human decision** button (⚑) toggles the `human` label on an issue. Flagged issues appear in [Needs you](./needs-you.md).
 
 ## Dependencies tab
 
-Shows what has to be done before this issue and what waits for it, as a [graph or a list](/guide/features/dependency-graph). From here you can:
+Shows what has to be done before this issue and what waits for it, as a [graph or a list](./dependency-graph.md). From here you can:
 - See which issues block this one and which issues this one blocks
 - Click any card to open that issue
 - Press `Backspace` to go back
@@ -51,7 +51,7 @@ All changes to the issue, in order of time:
 
 **Dolt revisions** lists each Dolt commit that changed the issue, with the values of the fields before and after.
 
-![Activity tab showing status-change events and Dolt revision rows](/screenshots/task-activity.webp)
+![Activity tab showing status-change events and Dolt revision rows](../../public/screenshots/task-activity.webp)
 
 ### Adding a comment
 
@@ -59,4 +59,4 @@ Type in the comment box at the bottom of the **Details** tab and press `⌘Enter
 
 ## Code changes tab
 
-Shows the commits and pull requests that belong to the issue, with their changed lines. See [Code Changes](/guide/features/code-changes).
+Shows the commits and pull requests that belong to the issue, with their changed lines. See [Code Changes](./code-changes.md).

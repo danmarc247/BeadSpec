@@ -23,7 +23,7 @@ Clicking an issue opens it as a **preview tab** (italic title). The next issue y
 
 You can also split by **dragging a tab** to the left, right, top or bottom edge of a pane. The edge is highlighted, and the new pane opens on that side.
 
-![Two-pane split with pinned and preview tabs visible](/screenshots/workspace-split.webp)
+![Two-pane split with pinned and preview tabs visible](../../public/screenshots/workspace-split.webp)
 
 To close a pane, close all its tabs.
 

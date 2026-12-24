@@ -8,12 +8,12 @@ Open it with the **?** button in the top bar, with `F1`, or with `?` when no inp
 - **All topics** lists explanations, how-tos and common problems per tool, a glossary, and every keyboard shortcut.
 - A small **?** next to a difficult term opens its explanation.
 
-To try the tools instead of reading about them, open [Learn](/guide/features/learn).
+To try the tools instead of reading about them, open [Learn](./learn.md).
 
 Each topic links to the official page and names the tool version it was checked with.
 
 ## Wording
 
-If you chose [For project managers](/guide/features/settings#your-view), the help uses wording for them, without commands, code or GitNexus. For developers it uses their wording. Switching single modules afterwards does not change the wording.
+If you chose [For project managers](./settings.md#your-view), the help uses wording for them, without commands, code or GitNexus. For developers it uses their wording. Switching single modules afterwards does not change the wording.
 
 Topics about a module that is switched off are still listed. They are marked, and a button switches the module on.

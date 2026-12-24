@@ -2,7 +2,7 @@
 
 The task list shows the issues of a Beads project, with groups and filters.
 
-![Task list with KPI bar and grouped issues](/screenshots/task-list.webp)
+![Task list with KPI bar and grouped issues](../../public/screenshots/task-list.webp)
 
 ## Layout
 
@@ -22,7 +22,7 @@ Use the **Group** selector in the toolbar to choose the grouping:
 - **Status** and **Priority** have their own menus. **Filters** has the other fields and the labels. Each value shows its number of issues, and filters can be combined.
 - **Clear** removes the filters and the grouping.
 
-**Workspace scope** appears for projects in Git when **Git & PR / Code views** is on. It limits the list to issues with the `worktree:` and `repo:` labels of the open project, and can be switched off. [Quick Capture](/guide/features/quick-capture) adds these labels to new issues. Issues created with `bd create` need them too to appear while the scope is on.
+**Workspace scope** appears for projects in Git when **Git & PR / Code views** is on. It limits the list to issues with the `worktree:` and `repo:` labels of the open project, and can be switched off. [Quick Capture](./quick-capture.md) adds these labels to new issues. Issues created with `bd create` need them too to appear while the scope is on.
 
 ## New issue
 
@@ -48,7 +48,7 @@ Comments and closed gates cannot be taken back. BeadSpec says so before you send
 
 ## Issue detail
 
-Click an issue to open it as a tab, where its fields can be edited. See [Task Detail](/guide/features/task-detail).
+Click an issue to open it as a tab, where its fields can be edited. See [Task Detail](./task-detail.md).
 
 ## Keyboard navigation
 
@@ -64,4 +64,4 @@ Click an issue to open it as a tab, where its fields can be edited. See [Task De
 | `Escape` | Clear the selection |
 | `/` | Focus filter input |
 
-See [Keyboard Shortcuts](/guide/keyboard-shortcuts) for the full list.
+See [Keyboard Shortcuts](../keyboard-shortcuts.md) for the full list.

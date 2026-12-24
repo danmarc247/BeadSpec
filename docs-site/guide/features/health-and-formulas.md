@@ -14,7 +14,7 @@ BeadSpec runs these checks when you open the tab, and again with **Check again**
 | Finished, but still open | `bd orphans` | Open issues that a commit mentions |
 | Before a pull request | `bd preflight` | A checklist to work through. BeadSpec does not check its items |
 
-![Checks with a sentence for each result](/screenshots/health-checks.webp)
+![Checks with a sentence for each result](../../public/screenshots/health-checks.webp)
 
 The last two are left out when **Git & PR / Code views** is off in Settings.
 
