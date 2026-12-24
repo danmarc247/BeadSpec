@@ -1833,7 +1833,7 @@ export type SlotCount = {
 	took_minutes: number[],
 };
 
-export type SnapshotSource = "BdCli" | "Dolt" | "Http";
+export type SnapshotSource = "BdCli" | "Http";
 
 /**  A main spec, or one that an active change is about to add. */
 export type SpecEntry = {

@@ -28,17 +28,10 @@ pub struct BeadsSync {
 }
 pub struct PollHandle {
     running: Arc<AtomicBool>,
-    paused: Arc<AtomicBool>,
 }
 impl PollHandle {
     pub fn stop(&self) {
         self.running.store(false, Ordering::SeqCst);
-    }
-    pub fn pause(&self) {
-        self.paused.store(true, Ordering::SeqCst);
-    }
-    pub fn resume(&self) {
-        self.paused.store(false, Ordering::SeqCst);
     }
 }
 impl BeadsSync {
@@ -47,10 +40,8 @@ impl BeadsSync {
     }
     pub fn start(self) -> PollHandle {
         let running = Arc::new(AtomicBool::new(true));
-        let paused = Arc::new(AtomicBool::new(false));
         let handle = PollHandle {
             running: running.clone(),
-            paused: paused.clone(),
         };
         tauri::async_runtime::spawn(async move {
             let mut checkpoint = 0;
@@ -59,10 +50,6 @@ impl BeadsSync {
             let mut last_revision: Option<u32> = None;
             let mut next_reconcile = tokio::time::Instant::now();
             while running.load(Ordering::SeqCst) {
-                if paused.load(Ordering::SeqCst) {
-                    tokio::time::sleep(Duration::from_millis(200)).await;
-                    continue;
-                }
                 let enabled = self.source.status().await.journal_enabled;
                 if !enabled {
                     self.source.stop_following_journal();
@@ -124,8 +111,7 @@ impl BeadsSync {
                             self.mode(LiveUpdateMode::Streaming, None).await;
                             let mut parser = SseParser::default();
                             loop {
-                                if !running.load(Ordering::SeqCst) || paused.load(Ordering::SeqCst)
-                                {
+                                if !running.load(Ordering::SeqCst) {
                                     break;
                                 }
                                 let chunk = tokio::select! {

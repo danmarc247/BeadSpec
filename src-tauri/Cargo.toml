@@ -26,7 +26,6 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-opener = "2"
-tauri-plugin-shell = "2"
 tauri-plugin-store = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-window-state = "2"
@@ -49,7 +48,6 @@ tauri-specta = { version = "=2.0.0-rc.25", features = ["derive", "typescript"] }
 # Structured error handling
 thiserror = "2"
 # Async traits
-async-trait = "0.1"
 # OpenSpec filesystem change detection
 notify = "8"
 # Cross-platform process enumeration (orphan dolt-server detection)

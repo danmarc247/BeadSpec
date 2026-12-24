@@ -28,7 +28,6 @@ pub struct BlockerLink {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type, PartialEq, Eq)]
 pub enum SnapshotSource {
     BdCli,
-    Dolt,
     Http,
 }
 

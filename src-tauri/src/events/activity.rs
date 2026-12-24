@@ -161,28 +161,6 @@ pub fn emit_event(handle: &AppHandle, event: ActivityEvent) {
     handle.emit("workflow:activity", event).ok();
 }
 
-pub fn emit_bd_event(
-    handle: &AppHandle,
-    kind: impl Into<String>,
-    issue_id: impl Into<String>,
-    summary: impl Into<String>,
-    detail: Value,
-) {
-    let issue_id = issue_id.into();
-    emit_event(
-        handle,
-        ActivityEvent {
-            id: format!("bd:{issue_id}:{}", Utc::now().timestamp_millis()),
-            ts: Utc::now().to_rfc3339(),
-            kind: kind.into(),
-            source: "bd".into(),
-            summary: summary.into(),
-            detail: detail.to_string(),
-            correlation_id: Some(issue_id),
-        },
-    );
-}
-
 pub fn start_all_sources(handle: AppHandle, project_dir: String) {
     let project_dir = crate::db::pool::canonical_path(&project_dir).unwrap_or(project_dir);
     let started = STARTED_PROJECTS.get_or_init(|| Mutex::new(HashSet::new()));
