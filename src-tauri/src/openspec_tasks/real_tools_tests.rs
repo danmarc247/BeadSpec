@@ -8,7 +8,9 @@
 //! (with `CARGO_HOME` and `RUSTUP_HOME` set, as cargo looks for them in `HOME`).
 use super::*;
 use crate::bd::api::BeadsDataSource;
-use crate::commands::openspec::{import_open_spec_tasks, reconcile_tasks_checkboxes, SyncReport};
+use crate::commands::openspec::{
+    import_open_spec_tasks, reconcile_tasks_checkboxes_from_snapshot, SyncReport,
+};
 use std::path::{Path, PathBuf};
 
 const CHANGE: &str = "add-greeting";
@@ -97,7 +99,8 @@ impl Project {
     }
     async fn sync_unchecked(&self) -> SyncReport {
         let path = &self.source.project_path;
-        let report = reconcile_tasks_checkboxes(path, &self.source).await;
+        let snapshot = self.source.snapshot().await.unwrap();
+        let report = reconcile_tasks_checkboxes_from_snapshot(path, &snapshot, None).await;
         assert!(report.errors.is_empty(), "{:?}", report.errors);
         report
     }

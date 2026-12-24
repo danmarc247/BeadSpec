@@ -1,21 +1,12 @@
 use crate::db::pool::{BeadsDataSource, ProjectRegistry};
 use serde_json::{json, Value};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use tauri::State;
 
-static OPTIMISTIC_COUNTER: AtomicU64 = AtomicU64::new(0);
-
-fn next_optimistic_id() -> String {
-    format!("opt-{}", OPTIMISTIC_COUNTER.fetch_add(1, Ordering::Relaxed))
-}
-
-/// Returned by write commands. The frontend uses this to track pending mutations
-/// and roll back the optimistic update if the command fails.
+/// What bd or the Beads server answered to a write command.
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, specta::Type)]
 pub struct WriteResult {
-    pub optimistic_id: String,
     pub output: String,
 }
 
@@ -138,7 +129,6 @@ async fn run_write(
 ) -> Result<WriteResult, String> {
     let source = registry.get(project_path).await?;
     Ok(WriteResult {
-        optimistic_id: next_optimistic_id(),
         output: write_issue(&source, args).await?,
     })
 }
@@ -217,29 +207,6 @@ pub async fn set_issue_status(
         )),
     }
 }
-#[tauri::command]
-#[specta::specta]
-pub async fn create_task(
-    project_path: String,
-    title: String,
-    description: Option<String>,
-    priority: Option<u8>,
-    task_type: Option<String>,
-    registry: State<'_, Arc<ProjectRegistry>>,
-) -> Result<WriteResult, String> {
-    let mut args: Vec<String> = vec!["create".into(), format!("--title={}", title)];
-    if let Some(desc) = description {
-        args.push(format!("--description={}", desc));
-    }
-    if let Some(p) = priority {
-        args.push(format!("--priority={}", p));
-    }
-    if let Some(t) = task_type {
-        args.push(format!("--type={}", t));
-    }
-    let arg_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
-    run_write(&project_path, &arg_refs, &registry).await
-}
 
 #[tauri::command]
 #[specta::specta]
@@ -252,22 +219,6 @@ pub async fn update_task_field(
 ) -> Result<WriteResult, String> {
     let flag = format!("--{}={}", field, value);
     run_write(&project_path, &["update", &issue_id, &flag], &registry).await
-}
-
-#[tauri::command]
-#[specta::specta]
-pub async fn change_task_status(
-    project_path: String,
-    issue_id: String,
-    status: String,
-    force: bool,
-    registry: State<'_, Arc<ProjectRegistry>>,
-) -> Result<WriteResult, String> {
-    let source = registry.get(&project_path).await?;
-    Ok(WriteResult {
-        output: set_issue_status(&source, &issue_id, &status, force).await?,
-        optimistic_id: next_optimistic_id(),
-    })
 }
 
 #[tauri::command]

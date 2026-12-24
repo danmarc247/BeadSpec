@@ -72,7 +72,6 @@ describe('PlanDifferences', () => {
     const change = calls.find(call => call.command === 'change_issues')
     expect(change?.args).toMatchObject({ projectPath: PROJECT, change: { kind: 'close', force: false } })
     expect(host.textContent).toBe('')
-    expect(calls.some(call => call.command === 'reconcile_openspec_checkboxes')).toBe(false)
   })
 
   it('offers no action when it is unclear what belongs together', async () => {

@@ -117,21 +117,6 @@ pub async fn list_reviews(
     read_reviews(&ruflo, |review| matches_scope(review, &scope)).await
 }
 
-#[tauri::command]
-#[specta::specta]
-pub async fn get_review(
-    project_path: String,
-    key: String,
-    settings: State<'_, Arc<Mutex<AppSettings>>>,
-) -> Result<ReviewEntry, String> {
-    let ruflo = Ruflo::for_project(&project_path, &settings)?;
-    let found = read_reviews(&ruflo, |review| review.key == key).await?;
-    found
-        .into_iter()
-        .next()
-        .ok_or_else(|| format!("Review not found: {key}"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

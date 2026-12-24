@@ -249,20 +249,6 @@ pub async fn bd_formula_pour(
     run_project_bd(&project_id, registry.inner(), &args).await
 }
 
-/// Run `bd human list --json` in the given project. Read op — 10s timeout.
-#[tauri::command]
-#[specta::specta]
-pub async fn bd_human_list(
-    project_id: String,
-    _settings: State<'_, Arc<Mutex<AppSettings>>>,
-    registry: State<'_, Arc<ProjectRegistry>>,
-) -> Result<String, String> {
-    if registry.is_open_without_beads(&project_id).await {
-        return Ok("[]".into());
-    }
-    run_project_bd(&project_id, registry.inner(), &["human", "list", "--json"]).await
-}
-
 /// The answer goes in `--response=` so that text starting with a dash stays text. As a plain
 /// argument, "- yes" failed as an unknown flag, and "--help" reported success without
 /// recording an answer.
@@ -273,51 +259,6 @@ pub(crate) fn human_respond_args(issue_id: &str, text: &str) -> [String; 4] {
         issue_id.into(),
         format!("--response={text}"),
     ]
-}
-
-/// Run `bd human respond <issue_id> --response=<text>` in the given project. Write op — 30s timeout.
-#[tauri::command]
-#[specta::specta]
-pub async fn bd_human_respond(
-    project_id: String,
-    issue_id: String,
-    text: String,
-    _settings: State<'_, Arc<Mutex<AppSettings>>>,
-    registry: State<'_, Arc<ProjectRegistry>>,
-) -> Result<String, String> {
-    if !is_valid_issue_id(&issue_id) {
-        return Err(format!("invalid issue_id '{issue_id}'"));
-    }
-    if text.is_empty() {
-        return Err("text must not be empty".to_string());
-    }
-    let args = human_respond_args(&issue_id, &text);
-    run_project_bd(
-        &project_id,
-        registry.inner(),
-        &args.each_ref().map(String::as_str),
-    )
-    .await
-}
-
-/// Run `bd human dismiss <issue_id>` in the given project. Write op — 30s timeout.
-#[tauri::command]
-#[specta::specta]
-pub async fn bd_human_dismiss(
-    project_id: String,
-    issue_id: String,
-    _settings: State<'_, Arc<Mutex<AppSettings>>>,
-    registry: State<'_, Arc<ProjectRegistry>>,
-) -> Result<String, String> {
-    if !is_valid_issue_id(&issue_id) {
-        return Err(format!("invalid issue_id '{issue_id}'"));
-    }
-    run_project_bd(
-        &project_id,
-        registry.inner(),
-        &["human", "dismiss", &issue_id],
-    )
-    .await
 }
 
 // ── Workspace / git helpers ───────────────────────────────────────────────────
@@ -447,8 +388,6 @@ fn formula_pour_args(name: &str) -> Result<[&str; 3], String> {
 
 /// Returns `true` if `id` is a safe Beads issue ID: alphanumeric characters, hyphens,
 /// underscores and dots (child issues are numbered `demo-86e.1`), and not a flag.
-///
-/// `bd_human_respond` and `bd_human_dismiss` check IDs with this.
 pub fn is_valid_issue_id(id: &str) -> bool {
     id.starts_with(|c: char| c.is_alphanumeric())
         && id
@@ -568,7 +507,7 @@ mod ipc_allowlist_tests {
     }
 
     /// Shell metacharacters and path-traversal sequences must also fail issue
-    /// ID validation (`bd_human_respond`, `bd_human_dismiss`).
+    /// ID validation.
     #[test]
     fn issue_id_rejects_metacharacters() {
         let dangerous = [

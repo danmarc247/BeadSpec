@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { IssueChange } from '../bindings'
 import { createHandlers } from './handlers'
 import { parseOptions } from './options'
 import { DemoProject } from './project'
@@ -8,7 +9,16 @@ const PATH = '/home/dev/code/harbor'
 function setup(query = '') {
   const options = parseOptions(new URLSearchParams(query))
   const project = new DemoProject(options)
-  return { handlers: createHandlers(options, project), project }
+  const handlers = createHandlers(options, project)
+  /** Sets the status of issues the way the app does. */
+  const setStatus = (status: string, ...ids: string[]) => {
+    const change: IssueChange = status === 'closed' ? { kind: 'close', reason: null, force: true } : { kind: 'status', status }
+    return handlers.changeIssues(PATH, ids.map(id => project.get(id)).map(({ id, status, priority, assignee }) => ({ id, status, priority, assignee })), change)
+  }
+  const create = (title: string, labels: string[] = []) => handlers.createIssue(PATH, {
+    title, description: '', issue_type: 'task', priority: 1, assignee: null, labels, parent: null,
+  })
+  return { handlers, project, setStatus, create }
 }
 
 function list(query: string, ...args: [status: string[] | null, labels: string[] | null]) {
@@ -61,7 +71,7 @@ describe('listTasks', () => {
 
 describe('listReadyIssues', () => {
   it('leaves out blocked work and system records, and follows the ledger', async () => {
-    const { handlers } = setup()
+    const { handlers, setStatus } = setup()
     const { tasks } = await handlers.listTasks(PATH, null, null, null, null, null)
     expect(tasks.filter(t => t.is_system).map(t => t.task_type).sort()).toEqual(['gate', 'message', 'molecule'])
 
@@ -71,16 +81,15 @@ describe('listReadyIssues', () => {
     expect(before.has('harbor-j7n')).toBe(false)
     expect(before.get('harbor-k4p')).toMatchObject({ reason: 'no blocking dependencies', unblocks: ['harbor-j7n'] })
 
-    await handlers.changeTaskStatus(PATH, 'harbor-k4p', 'closed', false)
+    await setStatus('closed', 'harbor-k4p')
     expect((await ready()).get('harbor-j7n')).toMatchObject({ reason: '1 blocker(s) resolved', unblocked_by: ['harbor-k4p'] })
   })
 })
 
 describe('writes', () => {
   it('shows a created and labelled issue in later reads', async () => {
-    const { handlers } = setup()
-    const { output } = await handlers.createTask(PATH, 'Paint the harbour office', null, 1, null)
-    const id = output.replace('Created issue: ', '')
+    const { handlers, create } = setup()
+    const id = await create('Paint the harbour office')
     await handlers.addLabel(PATH, id, 'area:paint')
 
     const { tasks } = await handlers.listTasks(PATH, null, null, ['area:paint'], null, null)
@@ -98,12 +107,12 @@ describe('writes', () => {
     expect((await handlers.getTask(PATH, 'harbor-e8m')).dependencies).toEqual([])
   })
 
-  it('lists decisions the way bd does and closes them when answered', async () => {
+  it('lists questions and closes them when answered', async () => {
     const { handlers } = setup()
-    const waiting = async () => JSON.parse(await handlers.bdHumanList(PATH)) as { id: string; description: string }[]
+    const waiting = async () => (await handlers.getNeedsYou(PATH)).items.filter(item => item.kind === 'question')
     const [first] = await waiting()
-    expect(first.description).toBe((await handlers.getTask(PATH, first.id)).description)
-    await handlers.bdHumanRespond(PATH, first.id, 'Use the north pier')
+    expect(first.text).toBe((await handlers.getTask(PATH, first.id)).description)
+    expect(await handlers.answerQuestion(PATH, first.id, 'Use the north pier', 'close', false)).toEqual({ kind: 'done' })
     expect((await handlers.getTask(PATH, first.id)).status).toBe('closed')
     expect((await waiting()).map(item => item.id)).not.toContain(first.id)
   })
@@ -120,42 +129,25 @@ describe('writes', () => {
 
   it.each([...OFFERED, 'deferred'])('changes an issue that is %s to every offered status', async from => {
     for (const to of OFFERED) {
-      const { handlers, project } = setup()
+      const { handlers, project, setStatus } = setup()
       project.setField('harbor-e8m', 'status', from)
-      await handlers.changeTaskStatus(PATH, 'harbor-e8m', to, false)
+      await setStatus(to, 'harbor-e8m')
       expect((await handlers.getTask(PATH, 'harbor-e8m')).status).toBe(to)
     }
   })
 
   it('changes several issues at once', async () => {
-    const { handlers } = setup()
+    const { handlers, setStatus } = setup()
     const { tasks } = await handlers.listTasks(PATH, null, null, null, null, null)
-    await Promise.all(tasks.map(task => handlers.changeTaskStatus(PATH, task.id, 'open', false)))
+    await setStatus('open', ...tasks.map(task => task.id))
     const after = await handlers.listTasks(PATH, null, null, null, null, null)
     expect(new Set(after.tasks.map(task => task.status))).toEqual(new Set(['open']))
   })
 
-  it('refuses to close a blocked issue unless forced', async () => {
-    const { handlers } = setup()
-    const close = (force: boolean) => (async () => handlers.changeTaskStatus(PATH, 'harbor-j7n', 'closed', force))()
-    await expect(close(false)).rejects.toThrow('blocked by open issues [harbor-k4p]')
-    expect((await handlers.getTask(PATH, 'harbor-j7n')).status).toBe('open')
-    await close(true)
-    expect((await handlers.getTask(PATH, 'harbor-j7n')).status).toBe('closed')
-  })
-
-  it('pages, summarizes, counts, and tracks issue revisions', async () => {
-    const { handlers } = setup('issues=20&changes=5')
+  it('summarizes issues and tracks their revision', async () => {
+    const { handlers, create } = setup('issues=20&changes=5')
     const rev1 = await handlers.getIssueRevision(PATH)
-    const page1 = await handlers.listTasksPage(PATH, null, ['open'], null, 'priority', 'asc', 0, 5)
-    expect(page1.tasks.length).toBe(5)
-    expect(page1.total_count).toBeGreaterThan(5)
-    expect(page1.has_more).toBe(true)
-    expect(page1.revision).toBe(rev1)
-
-    const counts = await handlers.getTaskCounts(PATH, null)
-    expect(counts.total).toBeGreaterThanOrEqual(page1.total_count)
-    expect(counts.by_status.open).toBe(page1.total_count)
+    expect((await handlers.listTasks(PATH, null, null, null, null, null)).revision).toBe(rev1)
 
     const summary = await handlers.getTaskSummaries(PATH, ['harbor-9k2.1', 'harbor-9k2.1', 'nonexistent'])
     expect(summary.tasks.map(t => t.id)).toEqual(['harbor-9k2.1'])
@@ -167,7 +159,7 @@ describe('writes', () => {
     expect(changeSummaries.beads_error).toBeNull()
     expect(changeSummaries.changes.length).toBeGreaterThan(5)
 
-    await handlers.createTask(PATH, 'Bump revision', null, 2, null)
+    await create('Bump revision')
     const rev2 = await handlers.getIssueRevision(PATH)
     expect(rev2).toBeGreaterThan(rev1)
   })

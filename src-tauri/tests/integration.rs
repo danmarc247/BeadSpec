@@ -8,7 +8,7 @@ use beadspec_lib::bd::api::{BeadsDataSource, JournalRecord, LiveUpdateMode, Tran
 use beadspec_lib::commands::issue_changes::{change_all, IssueChange, SeenIssue};
 use beadspec_lib::commands::openspec::{
     get_change_progress, import_open_spec_tasks, list_changes, read_change_artifact,
-    reconcile_tasks_checkboxes, validate_open_spec,
+    reconcile_tasks_checkboxes_from_snapshot, validate_open_spec,
 };
 use beadspec_lib::commands::read::load_task_detail;
 use beadspec_lib::commands::write::write_issue;
@@ -51,7 +51,7 @@ impl Project {
             .unwrap_or_else(|error| panic!("{args:?}: {error}"))
     }
 
-    /// Creates an issue the way `create_task` does and returns its ID.
+    /// Creates an issue and returns its ID.
     async fn create(&self, title: &str) -> String {
         let title_arg = format!("--title={title}");
         let output = self
@@ -556,7 +556,8 @@ async fn imports_a_change_once_and_syncs_its_checkboxes() {
     );
 
     project.write(&["close", &text(first, "id")]).await;
-    let report = reconcile_tasks_checkboxes(&project.path, &project.source).await;
+    let snapshot = project.source.snapshot().await.unwrap();
+    let report = reconcile_tasks_checkboxes_from_snapshot(&project.path, &snapshot, None).await;
     assert!(report.errors.is_empty(), "{:?}", report.errors);
     let progress = get_change_progress(project.path.clone(), change.into())
         .await

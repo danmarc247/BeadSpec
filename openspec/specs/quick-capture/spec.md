@@ -39,7 +39,7 @@ The quick-capture window SHALL pre-populate three label chips (`branch:<HEAD>`, 
 - **THEN** no label chips are pre-populated; the user may type labels manually
 
 ### Requirement: Submit creates issue in active project
-Submitting the quick-capture form SHALL call the existing `create_task` Tauri command against the active project, apply any labels shown in the form, and close the window. The newly created issue id SHALL be shown briefly as a toast in the main window.
+Submitting the quick-capture form SHALL call the existing `create_issue` Tauri command against the active project, apply any labels shown in the form, and close the window. The newly created issue id SHALL be shown briefly as a toast in the main window.
 
 #### Scenario: Successful capture
 - **WHEN** the user types a title in the quick-capture window and presses Enter or clicks "Create"

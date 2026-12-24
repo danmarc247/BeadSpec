@@ -3,6 +3,25 @@ use super::*;
 use crate::bd::fake::FakeBd;
 use serde_json::json;
 
+/// The links of one change, read as the list of changes reads them.
+async fn links_of(fake: &FakeBd, slug: &str) -> (Vec<ChangeDepLink>, Vec<ChangeDepLink>) {
+    let changes = std::path::Path::new(&fake.path()).join("openspec/changes");
+    std::fs::create_dir_all(changes.join(slug)).unwrap();
+    let source = fake.connect().await;
+    let response = load_change_summaries(&fake.path(), Some(&source))
+        .await
+        .unwrap();
+    let change = response.changes.into_iter().find(|c| c.info.slug == slug);
+    match change.unwrap().beads {
+        BeadsChangeState::Imported {
+            upstream,
+            downstream,
+            ..
+        } => (upstream, downstream),
+        other => panic!("{slug}: {other:?}"),
+    }
+}
+
 /// Changes `up` and `down`, where the epic of `down` waits for the epic of `up`.
 fn linked_changes() -> Value {
     json!([
@@ -17,11 +36,10 @@ fn linked_changes() -> Value {
 async fn change_links_take_one_list_and_no_dependency_reads() {
     let fake = FakeBd::new();
     fake.answer("list", &linked_changes());
-    let source = fake.connect().await;
-    let links = load_change_dependencies(&source, "down").await.unwrap();
-    assert_eq!(links.upstream[0].slug, "up");
-    let links = load_change_dependencies(&source, "up").await.unwrap();
-    assert_eq!(links.downstream[0].slug, "down");
+    let (upstream, _) = links_of(&fake, "down").await;
+    assert_eq!(upstream[0].slug, "up");
+    let (_, downstream) = links_of(&fake, "up").await;
+    assert_eq!(downstream[0].slug, "down");
     assert_eq!(fake.count("dep list"), 0);
 }
 
@@ -36,9 +54,8 @@ async fn change_links_ask_for_edges_when_the_rows_lack_them() {
         .unwrap();
     fake.answer("list", &rows);
     fake.answer("edges", &edges);
-    let source = fake.connect().await;
-    let links = load_change_dependencies(&source, "down").await.unwrap();
-    assert_eq!(links.upstream[0].slug, "up");
+    let (upstream, _) = links_of(&fake, "down").await;
+    assert_eq!(upstream[0].slug, "up");
     assert_eq!(fake.calls().last().unwrap(), "dep list T-up T-down --json");
 }
 
@@ -50,9 +67,8 @@ async fn a_project_without_edges_is_not_asked_for_them() {
         &json!([{"id":"T-1","issue_type":"epic","status":"open","labels":["openspec:one"],
             "dependency_count":0,"dependent_count":0}]),
     );
-    let source = fake.connect().await;
-    let links = load_change_dependencies(&source, "one").await.unwrap();
-    assert!(links.upstream.is_empty() && links.downstream.is_empty());
+    let (upstream, downstream) = links_of(&fake, "one").await;
+    assert!(upstream.is_empty() && downstream.is_empty());
     assert_eq!(fake.count("dep list"), 0);
 }
 

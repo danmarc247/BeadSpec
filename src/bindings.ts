@@ -7,9 +7,7 @@ import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";
 
 /** Commands */
 export const commands = {
-	createTask: (projectPath: string, title: string, description: string | null, priority: number | null, taskType: string | null) => typedError<WriteResult, string>(__TAURI_INVOKE("create_task", { projectPath, title, description, priority, taskType })),
 	updateTaskField: (projectPath: string, issueId: string, field: string, value: string) => typedError<WriteResult, string>(__TAURI_INVOKE("update_task_field", { projectPath, issueId, field, value })),
-	changeTaskStatus: (projectPath: string, issueId: string, status: string, force: boolean) => typedError<WriteResult, string>(__TAURI_INVOKE("change_task_status", { projectPath, issueId, status, force })),
 	addLabel: (projectPath: string, issueId: string, label: string) => typedError<WriteResult, string>(__TAURI_INVOKE("add_label", { projectPath, issueId, label })),
 	removeLabel: (projectPath: string, issueId: string, label: string) => typedError<WriteResult, string>(__TAURI_INVOKE("remove_label", { projectPath, issueId, label })),
 	addComment: (projectPath: string, issueId: string, body: string) => typedError<WriteResult, string>(__TAURI_INVOKE("add_comment", { projectPath, issueId, body })),
@@ -59,15 +57,8 @@ export const commands = {
 } | null, statusFilter: string[] | null, labelFilter: string[] | null, sortCol: string | null, sortDir: string | null) => typedError<TasksResponse, string>(__TAURI_INVOKE("list_tasks", { projectPath, filters, statusFilter, labelFilter, sortCol, sortDir })),
 	/**  Issues Beads itself considers ready to start. */
 	listReadyIssues: (projectPath: string) => typedError<ReadyIssue[], string>(__TAURI_INVOKE("list_ready_issues", { projectPath })),
-	listTasksPage: (projectPath: string, filters: {
-	status: string[],
-	priority: number[],
-	labels: string[],
-	search: string | null,
-} | null, statusFilter: string[] | null, labelFilter: string[] | null, sortCol: string | null, sortDir: string | null, offset: number, limit: number) => typedError<TasksPageResponse, string>(__TAURI_INVOKE("list_tasks_page", { projectPath, filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit })),
 	getTask: (projectPath: string, issueId: string) => typedError<TaskDetail, string>(__TAURI_INVOKE("get_task", { projectPath, issueId })),
 	getTaskSummaries: (projectPath: string, ids: string[]) => typedError<TaskSummariesResponse, string>(__TAURI_INVOKE("get_task_summaries", { projectPath, ids })),
-	getTaskCounts: (projectPath: string, labels: string[] | null) => typedError<TaskCounts, string>(__TAURI_INVOKE("get_task_counts", { projectPath, labels })),
 	getIssueRevision: (projectPath: string) => typedError<number, string>(__TAURI_INVOKE("get_issue_revision", { projectPath })),
 	getTaskHistory: (projectPath: string, issueId: string) => typedError<HistoryEntry[], string>(__TAURI_INVOKE("get_task_history", { projectPath, issueId })),
 	searchTasks: (projectPath: string, query: string) => typedError<SearchResult[], string>(__TAURI_INVOKE("search_tasks", { projectPath, query })),
@@ -91,12 +82,6 @@ export const commands = {
 	 *  Returns an error when [`is_valid_formula_name`] refuses the name.
 	 */
 	bdFormulaPour: (projectId: string, formulaName: string) => typedError<string, string>(__TAURI_INVOKE("bd_formula_pour", { projectId, formulaName })),
-	/**  Run `bd human list --json` in the given project. Read op — 10s timeout. */
-	bdHumanList: (projectId: string) => typedError<string, string>(__TAURI_INVOKE("bd_human_list", { projectId })),
-	/**  Run `bd human respond <issue_id> --response=<text>` in the given project. Write op — 30s timeout. */
-	bdHumanRespond: (projectId: string, issueId: string, text: string) => typedError<string, string>(__TAURI_INVOKE("bd_human_respond", { projectId, issueId, text })),
-	/**  Run `bd human dismiss <issue_id>` in the given project. Write op — 30s timeout. */
-	bdHumanDismiss: (projectId: string, issueId: string) => typedError<string, string>(__TAURI_INVOKE("bd_human_dismiss", { projectId, issueId })),
 	/**  Search the notes of a project by meaning. */
 	rufloMemorySearch: (projectPath: string, query: string) => typedError<MemoryHit[], string>(__TAURI_INVOKE("ruflo_memory_search", { projectPath, query })),
 	/**  The newest `limit` notes, without their texts. */
@@ -223,14 +208,10 @@ export const commands = {
 	 *  feature/epic-typed issue, if present).
 	 */
 	getChangeBeadsProgress: (projectPath: string, changeSlug: string) => typedError<ChangeBeadsProgress, string>(__TAURI_INVOKE("get_change_beads_progress", { projectPath, changeSlug })),
-	/**  Resolve direct upstream and downstream OpenSpec epics from raw Beads edges. */
-	getChangeDependencies: (projectPath: string, changeSlug: string) => typedError<ChangeDependencies, string>(__TAURI_INVOKE("get_change_dependencies", { projectPath, changeSlug })),
 	/**  Run OpenSpec directly and read its structured validation report. */
 	runOpenspecValidate: (projectPath: string, change: string) => typedError<ValidationResult, string>(__TAURI_INVOKE("run_openspec_validate", { projectPath, change })),
 	/**  Import unchecked OpenSpec tasks as children of a Beads epic. */
 	importChangeToBeads: (projectPath: string, change: string) => typedError<CommandOutput, string>(__TAURI_INVOKE("import_change_to_beads", { projectPath, change })),
-	/**  Manually trigger `tasks.md` checkbox reconciliation for all active OpenSpec changes. */
-	reconcileOpenspecCheckboxes: (projectPath: string) => typedError<SyncReport, string>(__TAURI_INVOKE("reconcile_openspec_checkboxes", { projectPath })),
 	/**  The tasks of a change that Beads sees differently, for a person to settle. */
 	listPlanDifferences: (projectPath: string, change: string) => typedError<TaskDifference[], string>(__TAURI_INVOKE("list_plan_differences", { projectPath, change })),
 	recordOpenspecValidation: (projectPath: string, changeSlug: string, resultJson: string) => typedError<null, string>(__TAURI_INVOKE("record_openspec_validation", { projectPath, changeSlug, resultJson })),
@@ -264,7 +245,6 @@ export const commands = {
 	/**  Archive a change as previewed. Returns its new folder name. */
 	archiveChange: (projectPath: string, change: string, fingerprint: string, allowUnfinished: boolean) => typedError<string, string>(__TAURI_INVOKE("archive_change", { projectPath, change, fingerprint, allowUnfinished })),
 	listReviews: (projectPath: string, scope: ReviewScope) => typedError<ReviewEntry[], string>(__TAURI_INVOKE("list_reviews", { projectPath, scope })),
-	getReview: (projectPath: string, key: string) => typedError<ReviewEntry, string>(__TAURI_INVOKE("get_review", { projectPath, key })),
 	getEpicReadySnapshot: (projectPath: string, epicId: string) => typedError<EpicReadySnapshot, string>(__TAURI_INVOKE("get_epic_ready_snapshot", { projectPath, epicId })),
 	claimTask: (projectPath: string, taskId: string) => typedError<Task, string>(__TAURI_INVOKE("claim_task", { projectPath, taskId })),
 	/**  Return the current quick-capture shortcut and whether it's available. */
@@ -614,16 +594,6 @@ export type ChangeBeadsProgress = {
 export type ChangeDepLink = {
 	slug: string,
 	epic_id: string,
-};
-
-/**
- *  Upstream and downstream inter-change dependency lists for a single change.
- *  `upstream` = changes this one is blocked by; `downstream` = changes that
- *  depend on this one.
- */
-export type ChangeDependencies = {
-	upstream: ChangeDepLink[],
-	downstream: ChangeDepLink[],
 };
 
 /**  Metadata for a single OpenSpec change directory. */
@@ -2000,17 +1970,6 @@ export type SymbolRef = {
 	file: string,
 };
 
-/**  Report returned by `reconcile_openspec_checkboxes`. */
-export type SyncReport = {
-	changes_scanned: number,
-	lines_flipped: number,
-	lines_already_correct: number,
-	issues_unmatched: number,
-	errors: string[],
-	/**  Where `tasks.md` and Beads disagree and a person has to decide. */
-	differences: TaskDifference[],
-};
-
 export type Task = {
 	id: string,
 	title: string,
@@ -2024,13 +1983,6 @@ export type Task = {
 	is_system: boolean,
 	created_at: string,
 	updated_at: string,
-};
-
-export type TaskCounts = {
-	revision: number,
-	total: number,
-	by_status: { [key in string]: number },
-	by_priority: { [key in number]: number },
 };
 
 export type TaskDetail = {
@@ -2096,15 +2048,6 @@ export type TaskSummary = {
 	 *  finished first"; a parent or a related issue does not hold anything up.
 	 */
 	links: TaskLink[],
-};
-
-export type TasksPageResponse = {
-	tasks: Task[],
-	total_count: number,
-	offset: number,
-	limit: number,
-	has_more: boolean,
-	revision: number,
 };
 
 export type TasksResponse = {
@@ -2399,12 +2342,8 @@ export type WorkspaceContext = {
 	label_repo: string,
 };
 
-/**
- *  Returned by write commands. The frontend uses this to track pending mutations
- *  and roll back the optimistic update if the command fails.
- */
+/**  What bd or the Beads server answered to a write command. */
 export type WriteResult = {
-	optimistic_id: string,
 	output: string,
 };
 

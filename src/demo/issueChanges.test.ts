@@ -82,8 +82,10 @@ describe('changing issues', () => {
     const close = (force: boolean) => ({ kind: 'close', reason: null, force }) as const
     const [refused] = await handlers.changeIssues(PATH, [seen(blocked.id)], close(false))
     expect(refused.outcome).toMatchObject({ kind: 'failed', refusal: { blockers: project.openBlockers(blocked) } })
+    expect(project.get(blocked.id).status).toBe(blocked.status)
     const [closed] = await handlers.changeIssues(PATH, [seen(blocked.id)], close(true))
     expect(closed.outcome.kind).toBe('changed')
+    expect(project.get(blocked.id).status).toBe('closed')
   })
 
   it('creates an issue with everything the form offers', async () => {

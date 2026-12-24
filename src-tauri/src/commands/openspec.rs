@@ -110,10 +110,9 @@ pub struct ChangeSummariesResponse {
 /// Upstream and downstream inter-change dependency lists for a single change.
 /// `upstream` = changes this one is blocked by; `downstream` = changes that
 /// depend on this one.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
-pub struct ChangeDependencies {
-    pub upstream: Vec<ChangeDepLink>,
-    pub downstream: Vec<ChangeDepLink>,
+struct ChangeDependencies {
+    upstream: Vec<ChangeDepLink>,
+    downstream: Vec<ChangeDepLink>,
 }
 
 /// Result from running `openspec validate` against a change.
@@ -123,8 +122,8 @@ pub struct ValidationResult {
     pub errors: Vec<String>,
 }
 
-/// Report returned by `reconcile_openspec_checkboxes`.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+/// What `reconcile_tasks_checkboxes_from_snapshot` did.
+#[derive(Debug, Clone)]
 pub struct SyncReport {
     pub changes_scanned: u32,
     pub lines_flipped: u32,
@@ -807,45 +806,6 @@ pub(crate) async fn load_change_summaries(
     })
 }
 
-/// Resolve direct upstream and downstream OpenSpec epics from raw Beads edges.
-#[tauri::command]
-#[specta::specta]
-pub async fn get_change_dependencies(
-    project_path: String,
-    change_slug: String,
-    registry: tauri::State<'_, Arc<ProjectRegistry>>,
-) -> Result<ChangeDependencies, String> {
-    let source = match registry.get(&project_path).await {
-        Ok(source) => source,
-        Err(_) if registry.is_open_without_beads(&project_path).await => {
-            return Ok(ChangeDependencies {
-                upstream: vec![],
-                downstream: vec![],
-            });
-        }
-        Err(_) => {
-            return Err(format!(
-                "Project not connected — call connect_project first for '{project_path}'"
-            ));
-        }
-    };
-    load_change_dependencies(&source, &change_slug).await
-}
-
-async fn load_change_dependencies(
-    source: &BeadsDataSource,
-    change_slug: &str,
-) -> Result<ChangeDependencies, String> {
-    let snapshot = source.snapshot().await?;
-    let Some(epic_id) = change_beads_progress(&snapshot, change_slug).epic_id else {
-        return Ok(ChangeDependencies {
-            upstream: vec![],
-            downstream: vec![],
-        });
-    };
-    Ok(change_dependency_links(&snapshot, &epic_id))
-}
-
 fn validate_change_id(change: &str) -> Result<(), String> {
     if change.is_empty()
         || change.starts_with('-')
@@ -1122,47 +1082,13 @@ pub async fn import_open_spec_tasks(
 
 // ── Checkbox sync ─────────────────────────────────────────────────────────────
 
-/// Reconcile every active OpenSpec change's `tasks.md` against Beads issue status.
+/// Reconcile the `tasks.md` of the active OpenSpec changes with the status of their issues,
+/// or only of the changes in `only_changes`.
 ///
 /// Ticks tasks whose linked Beads issues are all closed. Never removes an existing
 /// tick; disagreements are reported in `SyncReport::differences`.
-/// This function never returns an error — failures are collected in `SyncReport::errors`.
-pub async fn reconcile_tasks_checkboxes(
-    project_path: &str,
-    source: &BeadsDataSource,
-) -> SyncReport {
-    if project_path.starts_with("ssh://") {
-        return empty_sync_report();
-    }
-    let wsl = WslWorkspace::parse(project_path).ok().flatten();
-    let change_slugs = if let Some(wsl) = wsl.as_ref() {
-        wsl_active_change_slugs(wsl).await
-    } else {
-        active_change_slugs(project_path)
-    };
-    if change_slugs.is_empty() {
-        return empty_sync_report();
-    }
-    match source.snapshot().await {
-        Ok(snapshot) => {
-            let by_change = beads_by_change_from_snapshot(&snapshot);
-            if let Some(wsl) = wsl.as_ref() {
-                reconcile_wsl_changes_with_beads(wsl, &change_slugs, &by_change).await
-            } else {
-                reconcile_changes_with_beads(project_path, &change_slugs, &by_change)
-            }
-        }
-        Err(error) => {
-            let mut report = empty_sync_report();
-            report.errors.push(format!("bd list failed: {error}"));
-            report
-        }
-    }
-}
-
-/// Reconcile checkboxes using an already-loaded snapshot, optionally limiting the
-/// scan to a specific set of affected change slugs.
-pub(crate) async fn reconcile_tasks_checkboxes_from_snapshot(
+/// This function never returns an error. Failures are collected in `SyncReport::errors`.
+pub async fn reconcile_tasks_checkboxes_from_snapshot(
     project_path: &str,
     snapshot: &IssueSnapshot,
     only_changes: Option<&std::collections::HashSet<String>>,
@@ -1440,24 +1366,6 @@ pub async fn list_plan_differences(
     }
     let source = registry.get(&project_path).await?;
     plan_differences(&project_path, &change, &*source.snapshot().await?).await
-}
-
-/// Manually trigger `tasks.md` checkbox reconciliation for all active OpenSpec changes.
-#[tauri::command]
-#[specta::specta]
-pub async fn reconcile_openspec_checkboxes(
-    project_path: String,
-    _settings: tauri::State<'_, Arc<Mutex<AppSettings>>>,
-    registry: tauri::State<'_, Arc<ProjectRegistry>>,
-) -> Result<SyncReport, String> {
-    if SshWorkspace::parse(&project_path)?.is_some() {
-        return Err("Remote OpenSpec artifacts are read-only in BeadSpec".into());
-    }
-    if registry.is_open_without_beads(&project_path).await {
-        return Err("Beads is not initialized in this workspace.".into());
-    }
-    let source = registry.get(&project_path).await?;
-    Ok(reconcile_tasks_checkboxes(&project_path, &source).await)
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -1833,41 +1741,19 @@ mod tests {
         assert_eq!(parse_task_line(""), None);
     }
 
-    /// Mirrors the slug extraction logic in `get_change_dependencies::rows_to_links`
-    /// so we can unit-test it without spinning up a database.
-    fn extract_slug(label: &str) -> Option<String> {
-        let s = label.strip_prefix("openspec:")?;
-        if s.is_empty() {
-            None
-        } else {
-            Some(s.to_string())
+    #[test]
+    fn change_slugs_come_from_openspec_labels_and_keep_inner_colons() {
+        let slugs = |label: &str| -> Vec<String> {
+            let issues = serde_json::json!([{"id":"B-1","labels":[label]}]);
+            let snapshot = IssueSnapshot::from_values(issues.as_array().unwrap());
+            let slugs = snapshot.get("B-1").unwrap().change_slugs();
+            slugs.map(ToOwned::to_owned).collect()
+        };
+        assert_eq!(slugs("openspec:bd-formulas"), ["bd-formulas"]);
+        assert_eq!(slugs("openspec:foo:bar"), ["foo:bar"]);
+        for label in ["openspec:", "branch:main", "openspecX:foo"] {
+            assert!(slugs(label).is_empty(), "{label}");
         }
-    }
-
-    #[test]
-    fn slug_extraction_normal() {
-        assert_eq!(
-            extract_slug("openspec:bd-formulas"),
-            Some("bd-formulas".into())
-        );
-    }
-
-    #[test]
-    fn slug_extraction_inner_colon_preserved() {
-        // `strip_prefix` only strips the literal `openspec:` once, so any
-        // subsequent colons stay inside the slug.
-        assert_eq!(extract_slug("openspec:foo:bar"), Some("foo:bar".into()));
-    }
-
-    #[test]
-    fn slug_extraction_rejects_empty() {
-        assert_eq!(extract_slug("openspec:"), None);
-    }
-
-    #[test]
-    fn slug_extraction_rejects_non_openspec() {
-        assert_eq!(extract_slug("branch:main"), None);
-        assert_eq!(extract_slug("openspecX:foo"), None);
     }
 
     fn issue_snapshot(rows: &Value) -> IssueSnapshot {
@@ -1952,43 +1838,6 @@ mod tests {
             .map(|entry| entry.unwrap().file_name())
             .collect();
         assert_eq!(entries, [std::ffi::OsStr::new("tasks.md")]);
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn reconcile_tasks_checkboxes_failed_list_writes_nothing() {
-        let dir = tempfile::tempdir().unwrap();
-        let beads_dir = dir.path().join(".beads");
-        let change_dir = dir.path().join("openspec/changes/add-greeting");
-        std::fs::create_dir_all(&beads_dir).unwrap();
-        std::fs::create_dir_all(&change_dir).unwrap();
-        let tasks_path = change_dir.join("tasks.md");
-        let original = b"- [ ] 1.1 First\n- [x] 1.2 Second\n";
-        std::fs::write(&tasks_path, original).unwrap();
-
-        let fake_bd = dir.path().join("fake-bd.sh");
-        let script = format!(
-            "#!/bin/sh\n\
-             case \" $* \" in\n\
-               *' version'*) echo 'bd version 1.4.1' ;;\n\
-               *' context '*) printf '{{\"beads_dir\":\"{}\",\"backend\":\"cli\",\"dolt_mode\":\"embedded\"}}\\n' ;;\n\
-               *' list '*) echo 'database locked' >&2; exit 1 ;;\n\
-               *) exit 1 ;;\n\
-             esac\n",
-            beads_dir.display()
-        );
-        crate::test_programs::write_program(&fake_bd, script);
-
-        let project = dir.path().to_str().unwrap();
-        let source = BeadsDataSource::connect(project, fake_bd.to_str().unwrap(), "tester")
-            .await
-            .unwrap();
-        let report = reconcile_tasks_checkboxes(project, &source).await;
-        assert_eq!(report.lines_flipped, 0);
-        assert_eq!(report.changes_scanned, 0);
-        assert_eq!(report.errors.len(), 1);
-        assert!(report.errors[0].contains("database locked"));
-        assert_eq!(std::fs::read(&tasks_path).unwrap(), original);
     }
 
     #[cfg(unix)]

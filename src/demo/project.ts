@@ -3,16 +3,12 @@ import type {
   HistoryEntry,
   ReadyIssue,
   Task,
-  TaskCounts,
   TaskDetail,
   TaskDifference,
-  TaskFilters,
   TaskLink,
   TaskSummariesResponse,
-  TasksPageResponse,
 } from '../bindings'
 import { historyOf, REPLIED } from './data'
-import { filterTasks } from './filterTasks'
 import { loadChanges, loadTasks } from './sample'
 import type { DemoOptions } from './options'
 import { fail } from './ipc'
@@ -92,28 +88,6 @@ export class DemoProject {
     return task.dependencies.filter(id => this.get(id).status !== 'closed')
   }
 
-  queryPage(
-    filters: TaskFilters | null,
-    statusFilter: string[] | null,
-    labelFilter: string[] | null,
-    sortCol: string | null,
-    sortDir: string | null,
-    offset: number,
-    limit: number,
-  ): TasksPageResponse {
-    const all = filterTasks(this.tasks.values(), filters, statusFilter, labelFilter, sortCol, sortDir)
-    const start = Math.min(offset, all.length)
-    const end = Math.min(start + limit, all.length)
-    return {
-      tasks: all.slice(start, end).map(toTask),
-      total_count: all.length,
-      offset,
-      limit,
-      has_more: end < all.length,
-      revision: this._revision,
-    }
-  }
-
   summaries(ids: string[]): TaskSummariesResponse {
     const seen = new Set<string>()
     const tasks: TaskSummariesResponse['tasks'] = []
@@ -149,20 +123,6 @@ export class DemoProject {
       ...dependents.map(link('blocks', false)),
       ...parts.map(link('parent-child', false)),
     ]
-  }
-
-  counts(labels: string[] = []): TaskCounts {
-    const by_status: Record<string, number> = {}
-    const by_priority: Record<number, number> = {}
-    let total = 0
-    for (const task of this.tasks.values()) {
-      if (task.status === 'deleted') continue
-      if (!labels.every(label => task.labels.includes(label))) continue
-      total += 1
-      by_status[task.status] = (by_status[task.status] ?? 0) + 1
-      by_priority[task.priority] = (by_priority[task.priority] ?? 0) + 1
-    }
-    return { revision: this._revision, total, by_status, by_priority }
   }
 
   /** Mirrors ready_issues() in src-tauri/src/commands/read.rs, with the reasons bd gives. */

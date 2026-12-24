@@ -28,7 +28,7 @@ import { createTrackerHandlers } from './trackers'
 export function createHandlers(options: DemoOptions, project: DemoProject): CommandHandlers {
   const { scenario, gascity, gitnexus, openspec, ruflo, needs } = options
   const never = new Promise<never>(() => {})
-  const written = (output = ''): WriteResult => ({ optimistic_id: 'demo', output })
+  const written = (): WriteResult => ({ output: '' })
   const needsBd = () => { if (scenario === 'bd-missing') fail('bd CLI not found') }
   const needsRuflo = () => { if (ruflo === 'off') fail('ruflo CLI not found') }
   const needsRufloIn = (path: string, place: NotesPlace = 'project') => {
@@ -142,17 +142,11 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
       return project.ready()
     },
-    listTasksPage: (_path, filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit) => {
-      if (scenario === 'loading') return never
-      if (scenario === 'error') return fail('connection_failed: connection refused (127.0.0.1:3307)')
-      return project.queryPage(filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit)
-    },
     getTask: (_path, id) => {
       const { worker: _worker, ...detail } = project.get(id)
       return detail
     },
     getTaskSummaries: (_path, ids) => project.summaries(ids),
-    getTaskCounts: (_path, labels) => project.counts(labels ?? []),
     getIssueRevision: () => project.revision,
     getTaskHistory: (_path, id) => project.history(id),
     searchTasks: (_path, query) => {
@@ -163,15 +157,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       const { id, title, priority, status, created_at, worker_provenance: provenance } = toTask(task)
       return provenance ? [{ issue_id: id, title, priority, status, created_at, ...provenance }] : []
     }),
-    createTask: (_path, title, description, priority, type) =>
-      written(`Created issue: ${project.create(title, description, priority, type)}`),
     updateTaskField: (_path, id, field, value) => { project.setField(id, field, value); return written() },
-    changeTaskStatus: (_path, id, status, force) => {
-      const blockers = project.openBlockers(project.get(id))
-      if (status === 'closed' && !force && blockers.length > 0) return fail(`blocked by open issues [${blockers.join(', ')}]`)
-      project.setField(id, 'status', status)
-      return written()
-    },
     claimTask: (_path, id) => {
       project.setField(id, 'status', 'in_progress')
       project.setField(id, 'assignee', options.actor)
@@ -220,12 +206,6 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       return JSON.stringify(scenario === 'empty' ? [] : FORMULAS)
     },
     bdFormulaPour: () => 'Created harbor-w01 and 4 child issues',
-    bdHumanList: () => {
-      needsBd()
-      return JSON.stringify(project.labelled('human').filter(t => t.status !== 'closed').map(({ id, title, description }) => ({ id, title, description })))
-    },
-    bdHumanRespond: (_projectId, id, body) => { project.comment(id, body); project.setField(id, 'status', 'closed'); return '' },
-    bdHumanDismiss: (_projectId, id) => { project.setField(id, 'status', 'closed'); return '' },
 
     // Ruflo
     rufloVersionProbe: () => { needsRuflo(); return 'ruflo 3.1.0' },
@@ -264,7 +244,6 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       }))
     },
     listReviews: () => REVIEWS,
-    getReview: (_path, key) => REVIEWS.find(entry => entry.key === key) ?? fail(`Review not found: ${key}`),
 
     // Git and Dolt history
     getDoltHistoryForIssue: (_path, id) => [{
@@ -328,9 +307,6 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
         epic_id: issues.find(t => t.task_type === 'epic')?.id ?? null,
       }
     },
-    getChangeDependencies: (_path, slug) => slug === 'add-berth-reservations'
-      ? { upstream: [{ slug: 'upgrade-postgres', epic_id: 'harbor-c0e' }], downstream: [{ slug: 'offline-tablets', epic_id: 'harbor-q8c' }] }
-      : { upstream: [], downstream: [] },
     getProgressOverview: (_path, slotStarts, includePlans) => {
       if (scenario === 'loading') return never
       if (scenario === 'error') return fail('connection_failed: could not load project progress')
@@ -365,10 +341,6 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ],
     recordOpenspecValidation: () => null,
     importChangeToBeads: () => ({ stdout: 'Created epic harbor-z01\nCreated 6 tasks', stderr: '', exit_code: 0 }),
-    reconcileOpenspecCheckboxes: () => ({
-      changes_scanned: project.changes.filter(c => !c.is_archived).length,
-      lines_flipped: 0, lines_already_correct: 14, issues_unmatched: 0, errors: [], differences: [],
-    }),
     listPlanDifferences: (_path, change) => (scenario === 'loading' ? never : project.planDifferences(change)),
 
     ...createTrackerHandlers(options, project),

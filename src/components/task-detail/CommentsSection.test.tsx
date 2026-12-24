@@ -13,7 +13,7 @@ afterEach(cleanupApps)
 const SOURCE = '- keep the dash\n- and **the stars**\n\n`Vec<String>`'
 
 it('sends a comment exactly as typed', async () => {
-  const calls = mockCommands({ get_task_history: () => [], add_comment: () => ({ optimistic_id: 'opt-1', output: '' }) })
+  const calls = mockCommands({ get_task_history: () => [], add_comment: () => ({ output: '' }) })
   await renderApp(<CommentsSection taskId="demo-app-19c" project="/repo" />)
   await type(textarea(), SOURCE)
   await click(button('Send'))

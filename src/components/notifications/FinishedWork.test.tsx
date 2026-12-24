@@ -83,10 +83,6 @@ async function start({ prefs = {}, withPlans = true, live = true, onPlans }: {
         issues[HARBOR] = issues[HARBOR].map(entry => (entry.id === id ? { ...entry, status } : entry))
         return { kind: 'undone', now: before }
       },
-      change_task_status: args => {
-        close(String(args.issueId))
-        return { optimistic_id: 'x', output: '' }
-      },
     },
   })
   useLiveModeStore.getState().setEnabled(live)
@@ -120,6 +116,7 @@ const click = async (pattern: string | RegExp) => {
 }
 const bell = () => name(find(/^Notifications/)!)
 const history = (project = HARBOR) => useNotificationStore.getState().notes[project] ?? []
+const seen = (id: string) => ({ id, status: 'open', priority: 2, assignee: null })
 const setVisibility = async (state: DocumentVisibilityState) => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
   await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
@@ -335,8 +332,8 @@ describe('silence', () => {
 
   it('for what was closed in this window', async () => {
     await start()
-    await act(async () => { await commands.changeTaskStatus(HARBOR, 'x', 'closed', false) })
-    expect(issues[HARBOR].find(entry => entry.id === 'x')!.status).toBe('closed')
+    await act(async () => { await commands.changeIssues(HARBOR, [seen('d')], { kind: 'close', reason: null, force: false }) })
+    expect(issues[HARBOR].find(entry => entry.id === 'd')!.status).toBe('closed')
     close('a')
     await refresh()
     expect(toastText()).toEqual(['Title of aIssue finished in Berth reservations'])
@@ -344,7 +341,6 @@ describe('silence', () => {
 
   it('for what several issues or an undo closed in this window, but not for what somebody else closed first', async () => {
     await start()
-    const seen = (id: string) => ({ id, status: 'open', priority: 2, assignee: null })
     const state = (id: string, status: string) => ({
       id, issue_type: 'task', status, priority: 2, assignee: null, labels: [], defer_until: null, close_reason: null, revision: status,
     })

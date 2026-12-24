@@ -69,7 +69,7 @@ beforeEach(() => {
       if (failWith) throw failWith
       expect(field).toBe('description')
       stored = value as string
-      return { optimistic_id: 'opt-1', output: '' }
+      return { output: '' }
     },
     lookup_symbols: () => { throw 'gitnexus not found' },
   })

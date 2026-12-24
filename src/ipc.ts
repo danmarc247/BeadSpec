@@ -10,7 +10,6 @@ import type {
   AgentAppsReport,
   ProjectBackendStatus,
   ChangeBeadsProgress,
-  ChangeDependencies,
   ChangeInfo,
   ChangeProgress,
   ChangeSummariesResponse,
@@ -31,10 +30,7 @@ import type {
   StoreHealth,
   SymbolDetail,
   Task,
-  TaskCounts,
-  TaskFilters,
   TaskSummariesResponse,
-  TasksPageResponse,
   AgentActionKind,
   AgentActionResult,
   AgentId,
@@ -51,10 +47,6 @@ import type {
 /** The generated commands. Those that close something note it, so it is not reported as news. */
 export const commands: typeof generated = {
   ...generated,
-  changeTaskStatus: (project, id, status, force) => {
-    const send = () => generated.changeTaskStatus(project, id, status, force)
-    return status === 'closed' ? ownActions.during(project, 'issue', id, send) : send()
-  },
   changeIssues: (project, issues, change) => {
     const send = () => generated.changeIssues(project, issues, change)
     if (!isClosing(change)) return send()
@@ -68,10 +60,6 @@ export const commands: typeof generated = {
     return ownActions.duringAll(project, 'issue', [after.id], send, result =>
       result.status === 'ok' && result.data.kind === 'undone' && result.data.now.status === 'closed' ? [after.id] : [])
   },
-  bdHumanRespond: (project, id, body) =>
-    ownActions.during(project, 'issue', id, () => generated.bdHumanRespond(project, id, body)),
-  bdHumanDismiss: (project, id) =>
-    ownActions.during(project, 'issue', id, () => generated.bdHumanDismiss(project, id)),
   archiveChange: (project, change, fingerprint, allowUnfinished) =>
     ownActions.during(project, 'plan', change, () => generated.archiveChange(project, change, fingerprint, allowUnfinished)),
 }
@@ -93,27 +81,8 @@ export function listChangeSummaries(projectPath: string): Promise<ChangeSummarie
   return unwrap(commands.listChangeSummaries(projectPath))
 }
 
-export function listTasksPage(
-  projectPath: string,
-  filters: TaskFilters | null,
-  statusFilter: string[] | null,
-  labelFilter: string[] | null,
-  sortCol: string | null,
-  sortDir: string | null,
-  offset: number,
-  limit: number,
-): Promise<TasksPageResponse> {
-  return unwrap(
-    commands.listTasksPage(projectPath, filters, statusFilter, labelFilter, sortCol, sortDir, offset, limit),
-  )
-}
-
 export function getTaskSummaries(projectPath: string, ids: string[]): Promise<TaskSummariesResponse> {
   return unwrap(commands.getTaskSummaries(projectPath, ids))
-}
-
-export function getTaskCounts(projectPath: string, labels: string[] | null = null): Promise<TaskCounts> {
-  return unwrap(commands.getTaskCounts(projectPath, labels))
 }
 
 export function getIssueRevision(projectPath: string): Promise<number> {
@@ -134,10 +103,6 @@ export function getChangeProgress(projectPath: string, change: string): Promise<
 
 export function getChangeBeadsProgress(projectPath: string, changeSlug: string): Promise<ChangeBeadsProgress> {
   return unwrap(commands.getChangeBeadsProgress(projectPath, changeSlug))
-}
-
-export function getChangeDependencies(projectPath: string, changeSlug: string): Promise<ChangeDependencies> {
-  return unwrap(commands.getChangeDependencies(projectPath, changeSlug))
 }
 
 export function runOpenspecValidate(projectPath: string, change: string): Promise<ValidationResult> {
@@ -218,10 +183,6 @@ export function listRecentEvents(projectPath: string, limit: number, sinceTs?: s
 
 export function listReviews(projectPath: string, scope: ReviewScope): Promise<ReviewEntry[]> {
   return unwrap(commands.listReviews(projectPath, scope))
-}
-
-export function getReview(projectPath: string, key: string): Promise<ReviewEntry> {
-  return unwrap(commands.getReview(projectPath, key))
 }
 
 export function getEpicReadySnapshot(projectPath: string, epicId: string): Promise<EpicReadySnapshot> {

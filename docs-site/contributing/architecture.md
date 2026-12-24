@@ -107,7 +107,7 @@ Use `react-hotkeys-hook` with platform detection. Never hardcode `Ctrl` or `Cmd`
 Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 
 **Writes (via Beads data source)**
-`create_issue`, `change_issues`, `undo_issue_change`, `create_task`, `update_task_field`, `change_task_status`, `add_label`, `remove_label`, `add_comment`, `delete_task`, `link_dependency`, `unlink_dependency`
+`create_issue`, `change_issues`, `undo_issue_change`, `update_task_field`, `add_label`, `remove_label`, `add_comment`, `delete_task`, `link_dependency`, `unlink_dependency`
 
 **Reads (via Beads data source; native history)**
 `list_tasks`, `get_task`, `get_task_history`, `search_tasks`
@@ -119,7 +119,7 @@ Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 `get_shortcut_status`, `register_quick_capture_shortcut`, `validate_binary_path`
 
 **External bd tools**
-`bd_preflight`, `bd_doctor`, `bd_lint`, `bd_stale`, `bd_orphans`, `bd_formula_list`, `bd_formula_pour`, `bd_human_list`, `bd_human_respond`, `bd_human_dismiss`
+`bd_preflight`, `bd_doctor`, `bd_lint`, `bd_stale`, `bd_orphans`, `bd_formula_list`, `bd_formula_pour`
 
 **Ruflo (optional)**
 `ruflo_version_probe`, `ruflo_memory_list`, `ruflo_memory_text`, `ruflo_memory_search`, `ruflo_memory_store`, `ruflo_memory_delete`, `read_ruflo_events`. All of them run Ruflo through `src-tauri/src/ruflo.rs`, in the project folder.
@@ -128,7 +128,7 @@ Commands are registered in `src-tauri/src/lib.rs`. Grouped by domain:
 `get_workspace_context`, `get_git_refs_for_issue`, `get_dolt_history_for_issue`
 
 **OpenSpec (optional)**
-`list_changes`, `read_change_artifact`, `get_change_progress`, `run_openspec_validate`, `import_change_to_beads`, `reconcile_openspec_checkboxes`, `list_plan_differences`
+`list_changes`, `read_change_artifact`, `get_change_progress`, `run_openspec_validate`, `import_change_to_beads`, `list_plan_differences`
 
 ## Technology stack
 

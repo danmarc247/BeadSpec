@@ -46,7 +46,6 @@ const changeHandlers = {
   }),
   get_change_progress: () => ({ done: 1, total: 3 }),
   get_change_beads_progress: () => ({ done: 1, total: 3, epic_id: EPIC }),
-  get_change_dependencies: () => ({ upstream: [{ slug: 'tides', epic_id: IMPORTER }], downstream: [] }),
   get_epic_ready_snapshot: () => ({
     ready: [REPORT],
     blocked: [{ blocker_id: SCHEDULER, blocker_title: 'Dock scheduler accepts overlapping berths', blocker_status: 'open' }],
