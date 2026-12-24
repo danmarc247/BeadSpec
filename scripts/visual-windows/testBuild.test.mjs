@@ -11,7 +11,6 @@ describe('the Windows test build', () => {
   it('shares no data with an installed BeadSpec', () => {
     expect(test.identifier).toBe('com.beadsspec.visualtest')
     expect(test.identifier).not.toBe(app.identifier)
-    expect(test.plugins.updater.endpoints).toEqual([])
   })
 
   it('opens the same windows as the app, but hidden and without taking the focus', () => {

@@ -103,6 +103,6 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           releaseId: ${{ needs.draft.outputs.release-id }}
-          # Nothing in the app checks for updates, and the updater still names the upstream project.
+          # The app has no updater.
           uploadUpdaterJson: false
           args: ${{ matrix.args }}

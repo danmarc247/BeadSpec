@@ -48,13 +48,5 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
-  },
-  "plugins": {
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ4MjdCMDAxRkVCOUQzREYKUldUZjA3bitBYkFuU1BjcjVYREJKSU1pTm1UcHZsRjg2Ulkyci94c3liUWo0enJpOFNhYXptOUwK",
-      "endpoints": [
-        "https://github.com/boardthatpowder/BeadSpec/releases/latest/download/latest.json"
-      ]
-    }
   }
 }

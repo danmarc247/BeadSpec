@@ -29,10 +29,5 @@
         "center": true
       }
     ]
-  },
-  "plugins": {
-    "updater": {
-      "endpoints": []
-    }
   }
 }

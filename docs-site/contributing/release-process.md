@@ -48,7 +48,7 @@ The macOS app has an ad-hoc signature and is not notarized. The Windows installe
 
 ## Updates
 
-Users update by hand. The updater plugin is part of the app, but nothing calls it, and releases have no `latest.json`. Its address in `src-tauri/tauri.conf.json` still points to the upstream project. Change that before the updater is turned on. Otherwise users of this fork would be offered upstream versions.
+Users update by hand. The app has no updater, and releases have no `latest.json`.
 
 ## Secrets
 

@@ -4,8 +4,7 @@ version = "0.4.0"
 description = "Desktop app for Beads issues, OpenSpec changes, Gas City agents and GitNexus code maps"
 authors = ["Dean Hart"]
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/boardthatpowder/BeadSpec"
-homepage = "https://boardthatpowder.github.io/BeadSpec"
+repository = "https://github.com/danmarc247/BeadSpec"
 edition = "2021"
 default-run = "beadspec"
 
@@ -28,15 +27,13 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-opener = "2"
 tauri-plugin-shell = "2"
-tauri-plugin-notification = "2"
 tauri-plugin-store = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-window-state = "2"
-tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-# rustls supplies the provider omitted by the updater's unified reqwest features, and checks
-# certificates with the trust store of the system. Clients of local services switch proxies off;
+# The rustls feature brings its own crypto provider (aws-lc-rs) and checks certificates with the
+# trust store of the system. Clients of local services switch proxies off;
 # the others use the proxy of the environment or of the system.
 reqwest = { version = "0.13.3", default-features = false, features = ["json", "stream", "query", "rustls", "system-proxy"] }
 # Only to recognise a refused certificate in an error of reqwest.
