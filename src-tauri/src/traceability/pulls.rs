@@ -29,6 +29,8 @@ pub(super) struct Repository {
     owner: String,
     name: String,
     over_ssh: bool,
+    /// What SSH calls the host, when that is something else.
+    ssh_host: Option<String>,
 }
 
 impl Repository {
@@ -67,6 +69,7 @@ impl Repository {
                     name: name.to_owned(),
                     host,
                     over_ssh,
+                    ssh_host: None,
                 })
             }
             _ => Err(host),
@@ -74,7 +77,9 @@ impl Repository {
     }
 
     pub fn is(&self, host: &str, owner: &str, name: &str) -> bool {
-        self.host.eq_ignore_ascii_case(host)
+        std::iter::once(&self.host)
+            .chain(&self.ssh_host)
+            .any(|own| own.eq_ignore_ascii_case(host))
             && self.owner.eq_ignore_ascii_case(owner)
             && self.name.eq_ignore_ascii_case(name)
     }
@@ -93,8 +98,8 @@ fn usual_host(host: &str) -> String {
 }
 
 /// The repository of one remote, with an SSH alias of github.com such as `github-work` replaced.
-/// Any other name stays: it can be a GitHub Enterprise server that SSH reaches at another
-/// address, and gh has only the name.
+/// For any other host, both names stay: the one in the remote can be an alias of a GitHub
+/// Enterprise server, or the server itself, which SSH reaches at another address.
 async fn repository_of(workspace: &Workspace, remote: &str) -> Result<Repository, TraceError> {
     let output = workspace
         .git(&["remote", "get-url", remote], 64 * 1024)
@@ -104,8 +109,12 @@ async fn repository_of(workspace: &Workspace, remote: &str) -> Result<Repository
         .map_err(|place| not_github(&place))?;
     if repository.over_ssh && repository.host != "github.com" {
         let host = workspace.ssh_host(&repository.host).await;
-        if host.is_some_and(|host| usual_host(&host) == "github.com") {
-            repository.host = "github.com".to_owned();
+        match host.map(|host| usual_host(&host)) {
+            Some(host) if host == "github.com" => repository.host = host,
+            Some(host) if host != repository.host && is_repository_part(&host) => {
+                repository.ssh_host = Some(host);
+            }
+            _ => {}
         }
     }
     Ok(repository)
@@ -146,16 +155,26 @@ fn not_github(place: &str) -> TraceError {
 }
 
 /// Any other host can be a GitHub Enterprise server, if the user signed in to it with gh.
-async fn check_host(workspace: &Workspace, repository: &Repository) -> Result<(), TraceError> {
+/// The host is then the name that gh has for it.
+async fn check_host(
+    workspace: &Workspace,
+    mut repository: Repository,
+) -> Result<Repository, TraceError> {
     if repository.host == "github.com" {
-        return Ok(());
+        return Ok(repository);
     }
-    let args = ["auth", "status", "--hostname", &repository.host];
-    match workspace.gh(&args, 64 * 1024).await {
-        Ok(output) if output.code == Some(0) => Ok(()),
-        Err(ToolError::TimedOut) => Err(offline()),
-        _ => Err(not_github(&repository.host)),
+    for host in std::iter::once(&repository.host).chain(&repository.ssh_host) {
+        let args = ["auth", "status", "--hostname", host];
+        match workspace.gh(&args, 64 * 1024).await {
+            Ok(output) if output.code == Some(0) => {
+                repository.host = host.clone();
+                return Ok(repository);
+            }
+            Err(ToolError::TimedOut) => return Err(offline()),
+            _ => {}
+        }
     }
+    Err(not_github(&repository.host))
 }
 
 fn offline() -> TraceError {
@@ -291,8 +310,7 @@ pub(crate) async fn linked_pull_requests(
     if !commits.iter().all(|hash| is_commit_hash(hash)) {
         return Err(TraceError::invalid("commit"));
     }
-    let repository = own_repository(workspace).await?;
-    check_host(workspace, &repository).await?;
+    let repository = check_host(workspace, own_repository(workspace).await?).await?;
 
     let names = Names::of(target);
     let mut query = Query::default();
@@ -511,8 +529,7 @@ pub(crate) async fn pull_request_diff(
     workspace: &Workspace,
     number: u32,
 ) -> Result<PullRequestDiff, TraceError> {
-    let repository = own_repository(workspace).await?;
-    check_host(workspace, &repository).await?;
+    let repository = check_host(workspace, own_repository(workspace).await?).await?;
     let number = number.to_string();
     let place = format!("{}/{}", repository.host, repository.full_name());
     let args = ["pr", "diff", &number, "--repo", &place, "--color", "never"];

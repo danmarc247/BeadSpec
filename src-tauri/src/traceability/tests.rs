@@ -874,24 +874,44 @@ mod pull_requests {
         assert_eq!(failed.unwrap_err().kind, TraceErrorKind::NoRemote);
     }
 
+    /// The user is signed in to github.corp.example. SSH calls it by another name, either in
+    /// the remote or in the configuration.
     #[tokio::test]
-    async fn an_enterprise_server_keeps_its_name_when_ssh_uses_another_address() {
-        let text = answer(json!({}), json!({}));
-        let (repo, workspace) = repo_with_gh(&text, "", 0);
-        let ssh = repo.script("ssh", "printf 'user git\\nhostname 10.1.2.3\\n'");
-        let workspace = workspace.with_ssh(&ssh);
-        let origin = "git@github.corp.example:acme/harbor.git";
-        repo.git(&["remote", "set-url", "origin", origin]);
-        let own = pulls::own_repository(&workspace).await.unwrap();
-        assert!(own.is("github.corp.example", "acme", "harbor"), "{own:?}");
-        linked_pull_requests(&workspace, &issue("x.1"), &[])
-            .await
-            .unwrap();
-        assert!(
-            args(&repo).contains("github.corp.example"),
-            "{}",
-            args(&repo)
+    async fn an_enterprise_server_is_found_by_the_name_that_gh_has() {
+        let (repo, _) = repo_with_gh(&answer(json!({}), json!({})), "", 0);
+        let dir = repo.dir.path().display();
+        let gh = repo.script(
+            "gh",
+            &format!(
+                "if [ \"$1\" = auth ]; then [ \"$4\" = github.corp.example ]; exit; fi\n\
+                 printf '%s\\n' \"$@\" > '{dir}/args'\ncat '{dir}/answer'"
+            ),
         );
+        let workspace = |hostname: &str| {
+            let ssh = repo.script("ssh", &format!("echo 'hostname {hostname}'"));
+            repo.workspace().with_tools("git", &gh).with_ssh(&ssh)
+        };
+        for (host, hostname) in [
+            ("github.corp.example", "10.1.2.3"),
+            ("ghe-work", "github.corp.example"),
+        ] {
+            let origin = format!("git@{host}:acme/harbor.git");
+            repo.git(&["remote", "set-url", "origin", &origin]);
+            let workspace = workspace(hostname);
+            let own = pulls::own_repository(&workspace).await.unwrap();
+            assert!(own.is("github.corp.example", "acme", "harbor"), "{own:?}");
+            linked_pull_requests(&workspace, &issue("x.1"), &[])
+                .await
+                .unwrap();
+            assert!(args(&repo).contains("--hostname\ngithub.corp.example\n"));
+            pull_request_diff(&workspace, 12).await.unwrap();
+            assert!(args(&repo).contains("--repo\ngithub.corp.example/acme/harbor\n"));
+        }
+        // Signed in to neither: the message has the name from the remote.
+        let failed = linked_pull_requests(&workspace("10.1.2.3"), &issue("x.1"), &[]).await;
+        let failed = failed.unwrap_err();
+        assert_eq!(failed.kind, TraceErrorKind::NotGithub);
+        assert!(failed.message.contains("ghe-work"), "{}", failed.message);
     }
 
     #[tokio::test]
