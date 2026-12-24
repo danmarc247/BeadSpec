@@ -2,7 +2,6 @@ import { memo, useState, useRef, useEffect, type ComponentType, type KeyboardEve
 import { load } from '@tauri-apps/plugin-store'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { ViewSwitcher } from './ViewSwitcher'
-import { ConnectionFailed } from '../projects/ConnectionFailed'
 import { WorkspaceRoot } from '../workspace/WorkspacePane'
 import { useWorkspaceShortcuts } from '../../hooks/useWorkspaceShortcuts'
 import { useFocusShownPart } from './useFocusShownPart'
@@ -45,6 +44,7 @@ const PAGES: Partial<Record<TopLevelView, ComponentType>> = {
 }
 
 const BeadsSetup = onDemand(async () => (await import('../setup/BeadsSetup')).BeadsSetup)
+const ConnectionFailed = onDemand(async () => (await import('../projects/ConnectionFailed')).ConnectionFailed)
 /** Views that need the issues of the project. */
 const ISSUE_VIEWS: ReadonlySet<TopLevelView> = new Set<TopLevelView>(['all', 'focus', 'ready', 'health'])
 
