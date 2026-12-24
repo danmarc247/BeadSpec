@@ -102,6 +102,11 @@ export function createChatHandlers(option: DemoOptions['chat']): ChatHandlers {
   let looks: number | null = null
   const cityAt = (path: string) => { if (path !== CITY_PATH) fail(`No city at ${path}`) }
 
+  function start() {
+    Object.assign(chat.slack, { state: 'starting', connected: false, problem: null, detail: null })
+    looks = 0
+  }
+
   function apply(action: ChatAction) {
     const { slack } = chat
     switch (action.kind) {
@@ -109,10 +114,10 @@ export function createChatHandlers(option: DemoOptions['chat']): ChatHandlers {
         slack.default_agent = action.agent
         slack.pack = { ...PACK, service_state: 'starting' }
         slack.values.applied = true
-        // falls through: the service starts again
+        start()
+        break
       case 'restart':
-        Object.assign(slack, { state: 'starting', connected: false, problem: null, detail: null })
-        looks = 0
+        start()
         break
       case 'connect':
         slack.channels = [...slack.channels.filter(({ id }) => id !== action.channel), { id: action.channel, direct: action.channel.startsWith('D'), agents: [action.agent] }]
