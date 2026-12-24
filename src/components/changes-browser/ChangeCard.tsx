@@ -252,7 +252,7 @@ export function ChangeCard({ summary, isReadOnly = false, changesBySlug }: Chang
               onClick={(e) => { e.stopPropagation(); setImporting(true) }}
               className="whitespace-nowrap"
             >
-              {importedEpicId ? 'Import missing tasks' : 'Import to Beads'}
+              {importedEpicId ? 'Import again' : 'Import to Beads'}
             </Button>
           )}
           <Button

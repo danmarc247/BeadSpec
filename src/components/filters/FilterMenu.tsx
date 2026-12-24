@@ -140,7 +140,7 @@ export function OptionList({ label, options, selected, multiple = false, onSelec
                   ? <Icon name="Check" strokeWidth={3} className="h-2.5 w-2.5" />
                   : <span className="h-1.5 w-1.5 rounded-full bg-(--color-accent-fg)" />)}
               </span>
-              <span className="min-w-0 flex-1 break-words">{option.label}</span>
+              <span className="min-w-0 flex-1 break-words whitespace-normal">{option.label}</span>
               {option.count !== undefined && <span className="text-(--color-fg-muted) tabular-nums">{option.count}</span>}
             </Button>
           )

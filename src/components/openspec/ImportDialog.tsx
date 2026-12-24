@@ -34,6 +34,7 @@ type Phase = { step: 'choose' } | { step: 'running'; issues: number } | { step: 
 /** Shows what an import of a change into Beads creates and what exists, and runs what was chosen. */
 export function ImportDialog({ project, change, onClose }: ImportDialogProps) {
   const client = useQueryClient()
+  const content = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<Phase>({ step: 'choose' })
   const [error, setError] = useState<string | null>(null)
   const { data: preview, error: previewError, isFetching, refetch } = useQuery({
@@ -57,7 +58,12 @@ export function ImportDialog({ project, change, onClose }: ImportDialogProps) {
 
   return (
     <Dialog.Root open onOpenChange={open => { if (!open && phase.step !== 'running') onClose() }}>
-      <Dialog.Content size="wide" aria-describedby={undefined} data-tour={preview && !isFetching && phase.step === 'choose' ? 'openspec-import' : undefined}>
+      <Dialog.Content
+        ref={content} size="wide" aria-describedby={undefined}
+        data-tour={preview && !isFetching && phase.step === 'choose' ? 'openspec-import' : undefined}
+        // Not on the help button, which is the first control.
+        onOpenAutoFocus={event => { event.preventDefault(); content.current?.focus() }}
+      >
         <Dialog.Header className="flex items-center justify-between gap-3">
           <span className="min-w-0 break-words">Import “{change}” into Beads</span>
           <HelpLink topic="openspec.import" />

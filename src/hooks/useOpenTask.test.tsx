@@ -163,7 +163,7 @@ describe('opening an issue', () => {
       [() => click(find('button', 'proposal')), 'doc:berths:proposal.md'],
       [() => click(find('button', 'spec: docking')), 'doc:berths:specs/docking/spec.md'],
       [async () => {
-        await click(find('button', 'Import missing tasks'))
+        await click(find('button', 'Import again'))
         await settle(20)
         await click(find('button', 'Create 1 issue'))
         await settle(20)
