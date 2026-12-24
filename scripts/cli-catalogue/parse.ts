@@ -70,7 +70,7 @@ export interface Command {
 
 const HEADING = /^([A-Z][A-Za-z ]*):(?:\s+(.*))?$/
 /** Set by the app or without use in a form. */
-const NOT_OFFERED = new Set(['help', 'json-schema', 'version'])
+const NOT_OFFERED = new Set(['help', 'json-schema'])
 
 /** The indented lines below each heading. The text before the first one has the key ''. */
 function sections(help: string): Map<string, string[]> {
@@ -118,7 +118,8 @@ function parseFlags(lines: string[]): Flag[] {
     const standard = /\(default:? "?(.*?)"?\)$/.exec(flag.help)?.[1]
     flag.default = (flag.kind === 'switch' && standard !== 'true') || !standard || standard === '[]' ? null : standard
   }
-  return flags.filter(flag => !NOT_OFFERED.has(flag.name))
+  // `--version` alone prints the version of the program. With a value, it is an option like others.
+  return flags.filter(flag => !NOT_OFFERED.has(flag.name) && (flag.name !== 'version' || flag.kind !== 'switch'))
 }
 
 /** Whether a command that has subcommands also does something without one. */

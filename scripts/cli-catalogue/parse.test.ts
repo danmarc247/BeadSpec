@@ -38,6 +38,12 @@ Options:
 `
 
 describe('reading help', () => {
+  it('offers a version to choose, and not the switch that prints the version', () => {
+    const flags = (line: string) => parseHelp(`Usage:\n  gc x [flags]\n\nFlags:\n${line}\n`).flags.map(({ name, kind }) => [name, kind])
+    expect(flags('      --version string   release version')).toEqual([['version', 'text']])
+    expect(flags('  -V, --version          output the version number')).toEqual([])
+  })
+
   it('reads the arguments and flags of gc', () => {
     const help = parseHelp(COBRA)
     expect(help.description).toBe('Send a message.\n\nSecond paragraph.')

@@ -4621,6 +4621,18 @@
      "risk": null,
      "mode": null,
      "choices": []
+    },
+    {
+     "name": "version",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "string",
+     "default": null,
+     "help": "Version constraint for git-backed imports",
+     "risk": null,
+     "mode": null,
+     "choices": []
     }
    ],
    "secret_flags": []
@@ -7420,6 +7432,18 @@
      "risk": null,
      "mode": null,
      "choices": []
+    },
+    {
+     "name": "version",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "string",
+     "default": null,
+     "help": "release version; defaults to [pack].version",
+     "risk": null,
+     "mode": null,
+     "choices": []
     }
    ],
    "secret_flags": [
@@ -7924,6 +7948,18 @@
      "value_name": "string",
      "default": null,
      "help": "pack source; required when creating a new [[pack]]",
+     "risk": null,
+     "mode": null,
+     "choices": []
+    },
+    {
+     "name": "version",
+     "short": null,
+     "kind": "text",
+     "many": false,
+     "value_name": "string",
+     "default": null,
+     "help": "release version to stamp",
      "risk": null,
      "mode": null,
      "choices": []
