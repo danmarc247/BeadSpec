@@ -3,7 +3,7 @@ import { rendersDuring } from '../../test/renders' // before React
 import { emit } from '@tauri-apps/api/event'
 import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { HARBOR, PROJECT, click, closeApp, press, renderApp, row, settle, type } from '../../test/app'
+import { HARBOR, PROJECT, click, closeApp, find, press, renderApp, row, settle, type } from '../../test/app'
 
 afterEach(closeApp)
 
@@ -30,6 +30,37 @@ describe('what renders again', () => {
 
     expect(document.querySelectorAll('[data-issue-row]').length).toBeGreaterThan(5)
     expect(counts.TaskListItem).toBe(2)
+  })
+
+  it('another view leaves the parts of the top bar alone that stay the same', async () => {
+    await renderApp()
+    const counts = await rendersDuring(() => click(find('nav button', 'Focus')))
+
+    expect(counts.ViewSwitcher).toBeGreaterThan(0)
+    const same = ['ProjectSwitcher', 'NotificationBell', 'LiveModeToggle', 'RefreshButton', 'SettingsButton', 'LeafPane']
+    expect(Object.keys(counts).filter(name => same.includes(name))).toEqual([])
+  })
+
+  it('a message leaves the rest of the window alone', async () => {
+    await renderApp()
+    const { useToastStore } = await import('../ui/useToast')
+    const counts = await rendersDuring(() => act(async () => { useToastStore.getState().add({ message: 'Saved' }) }))
+    expect(document.body.textContent).toContain('Saved')
+    expect(Object.keys(counts).filter(name => ['TaskListPanel', 'TaskListItem', 'LeafPane', 'TopBar', 'ProjectSwitcher', 'ActionKeys'].includes(name))).toEqual([])
+  })
+
+  it('a change of one issue leaves another open issue alone', async () => {
+    let tasks = HARBOR.tasks
+    const [shown, changed] = HARBOR.tasks.filter(task => task.status === 'open')
+    await renderApp({ handlers: { list_tasks: () => ({ tasks, total_count: tasks.length, revision: 2 }) } })
+    await click(row(shown.id))
+    tasks = tasks.map(task => task.id === changed.id ? { ...task, title: 'Another title' } : task)
+    const counts = await rendersDuring(() => refresh([changed.id]))
+
+    expect(row(changed.id).textContent).toContain('Another title')
+    expect(counts.TaskListItem).toBe(1)
+    const outside = ['AppLayout', 'TopBar', 'LeafPane', 'TabBar', 'TaskDetailPanel']
+    expect(Object.keys(counts).filter(name => outside.includes(name))).toEqual([])
   })
 
   it.each(['all', 'ready', 'needs-you', 'health', 'progress', 'changes'])('a refresh that brings nothing new renders nothing in the view %s', async view => {

@@ -12,7 +12,7 @@ interface TabProps {
 }
 
 export function Tab({ taskId, paneId, label, isPreview, isActive, onContextMenu }: TabProps) {
-  const { closeTab, promoteToPinned, setActiveTab } = useWorkspaceStore()
+  const { closeTab, promoteToPinned, setActiveTab } = useWorkspaceStore.getState()
   const isDoc = taskId.startsWith('doc:')
 
   function handleClick() {

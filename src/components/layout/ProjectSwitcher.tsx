@@ -11,7 +11,9 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 
 export function ProjectSwitcher() {
-  const { activeProject, switcherOpen: open, setSwitcherOpen: setOpen } = useProjectStore()
+  const activeProject = useProjectStore(state => state.activeProject)
+  const open = useProjectStore(state => state.switcherOpen)
+  const setOpen = useProjectStore(state => state.setSwitcherOpen)
   const openProject = useSwitchProject()
   const gasCity = useModuleSettingsStore(s => s.enableGasCity)
   const addToProjects = useAddToProjects()
@@ -25,12 +27,13 @@ export function ProjectSwitcher() {
 
   // Close on outside click
   useEffect(() => {
+    if (!open) return
     const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
-  }, [setOpen])
+  }, [open, setOpen])
 
   const switchProject = async (path: string, adding = false) => {
     setConnectError(null)

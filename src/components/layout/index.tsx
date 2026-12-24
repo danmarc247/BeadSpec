@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, type ComponentType } from 'react'
+import { memo, useState, useCallback, useRef, useEffect, type ComponentType } from 'react'
 import { load } from '@tauri-apps/plugin-store'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { ViewSwitcher } from './ViewSwitcher'
@@ -131,7 +131,8 @@ export function AppLayout() {
   )
 }
 
-function TopBar() {
+/** Its parts follow what they show, so another view does not render all of it. */
+const TopBar = memo(function TopBar() {
   const enableGasCity = useModuleSettingsStore(s => s.enableGasCity)
   const enableGitCodeViews = useModuleSettingsStore(s => s.enableGitCodeViews)
   const capabilities = useProjectCapabilities()
@@ -177,15 +178,15 @@ function TopBar() {
       </div>
     </div>
   )
-}
+})
 
-function DetailPanel() {
+const DetailPanel = memo(function DetailPanel() {
   return (
     <div className="h-full overflow-hidden">
       <WorkspaceRoot />
     </div>
   )
-}
+})
 
 function ResizableDivider({ onMouseDown }: { onMouseDown: () => void }) {
   return (

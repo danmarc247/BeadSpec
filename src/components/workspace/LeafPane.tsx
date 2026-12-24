@@ -2,7 +2,7 @@
 import { useQueries } from '@tanstack/react-query'
 import { commands, unwrap } from '../../ipc'
 import { useWorkspaceStore } from '../../stores/workspace'
-import { useTasks } from '../../hooks/useTasks'
+import { useTasksValue } from '../../hooks/useTasks'
 import { useActiveProject } from '../../hooks/useProject'
 import { StartHere } from './StartHere'
 import { TabBar } from './TabBar'
@@ -24,12 +24,8 @@ interface LeafPaneProps {
 }
 
 export function LeafPane({ node, isRoot = false }: LeafPaneProps) {
-  const { activePaneId, setActivePane } = useWorkspaceStore()
-  const isActive = activePaneId === node.id
-  const project = useActiveProject()
-
-  // Resolve task titles for the tab bar labels via query cache.
-  const tabMeta = useTabTitles(node.tabs, project)
+  const setActivePane = useWorkspaceStore(state => state.setActivePane)
+  const isActive = useWorkspaceStore(state => state.activePaneId === node.id)
   // Tabs of a module that is off stay in the workspace, so they return when it is switched on.
   const openspecEnabled = useFeatureFlag('openspec')
   const shownTabs = openspecEnabled ? node.tabs : node.tabs.filter(tab => !isOpenSpecTab(tab))
@@ -52,9 +48,7 @@ export function LeafPane({ node, isRoot = false }: LeafPaneProps) {
       <EdgeDropZone paneId={node.id} edge="right" />
       <EdgeDropZone paneId={node.id} edge="top" />
       <EdgeDropZone paneId={node.id} edge="bottom" />
-      {shownTabs.length > 0 && (
-        <TabBar paneId={node.id} tabs={shownTabs} tasks={tabMeta} />
-      )}
+      {shownTabs.length > 0 && <TitledTabBar paneId={node.id} tabs={shownTabs} />}
       <div className="flex-1 min-h-0 overflow-hidden">
         {activeTab ? (
           <ActiveTab tab={activeTab} paneId={node.id} />
@@ -64,6 +58,11 @@ export function LeafPane({ node, isRoot = false }: LeafPaneProps) {
       </div>
     </div>
   )
+}
+
+/** Apart from the pane, so that a new title does not render the open issue. */
+function TitledTabBar({ paneId, tabs }: { paneId: string; tabs: TabId[] }) {
+  return <TabBar paneId={paneId} tabs={tabs} tasks={useTabTitles(tabs, useActiveProject())} />
 }
 
 function ActiveTab({ tab, paneId }: { tab: TabId; paneId: string }) {
@@ -106,7 +105,10 @@ function EdgeDropZone({ paneId, edge }: { paneId: string; edge: EdgeSide }) {
 
 /** Titles for the tab bar, from what is already loaded. An issue still loading shows its id. */
 function useTabTitles(tabs: TabId[], project: string | null): { taskId: string; title: string }[] {
-  const { allTasks } = useTasks()
+  const listed = useTasksValue(tasks => {
+    const open = new Set(tabs.map(tab => tab.id))
+    return Object.fromEntries(tasks.filter(task => open.has(task.id)).map(task => [task.id, task.title]))
+  })
   // Observe the detail of each open issue without fetching, so an edited title shows at once.
   const details = useQueries({
     queries: tabs.map((tab) => ({
@@ -119,7 +121,7 @@ function useTabTitles(tabs: TabId[], project: string | null): { taskId: string; 
     if (tab.kind === 'epic') return { taskId: tab.id, title: `${tab.change} · dashboard` }
     const doc = tab.kind === 'doc' ? tab : parseDocTabId(tab.id)
     if (doc) return { taskId: tab.id, title: `${doc.change}/${doc.artifact.split('/').pop() ?? doc.artifact}` }
-    const title = details[i].data?.title ?? allTasks.find((t) => t.id === tab.id)?.title
+    const title = details[i].data?.title ?? listed[tab.id]
     return { taskId: tab.id, title: title ?? tab.id }
   })
 }

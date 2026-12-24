@@ -11,16 +11,20 @@ import { useActiveProject, useHasBeads, useProjectStore, useWorkspaceContext } f
 const NO_TASKS: Task[] = []
 const NO_READY: ReadyIssue[] = []
 
-/** Every issue of the active project. Filtering happens in lib/taskView, on this one copy. */
-export function useTasks() {
+function useTasksQuery() {
   const project = useActiveProject()
   const hasBeads = useHasBeads()
-  const { data, isLoading, error, refetch } = useQuery({
+  return {
     queryKey: ['tasks', project],
     queryFn: () => unwrap(commands.listTasks(project!, null, null, null, null, null)),
     enabled: !!project && hasBeads,
     staleTime: 30_000,
-  })
+  }
+}
+
+/** Every issue of the active project. Filtering happens in lib/taskView, on this one copy. */
+export function useTasks() {
+  const { data, isLoading, error, refetch } = useQuery(useTasksQuery())
   const allTasks = data?.tasks ?? NO_TASKS
   return {
     allTasks,
@@ -31,6 +35,12 @@ export function useTasks() {
     error,
     refetch,
   }
+}
+
+/** Something read from all issues. The component renders again only when that changes, not with every issue. */
+export function useTasksValue<T>(select: (tasks: Task[]) => T): T {
+  const { data } = useQuery({ ...useTasksQuery(), select: ({ tasks }) => select(tasks) })
+  return data === undefined ? select(NO_TASKS) : data
 }
 
 /** The issues Beads itself reports as ready. */

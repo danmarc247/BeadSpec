@@ -85,11 +85,12 @@ export function dismissUndoOf(entryId: number) {
   for (const toast of toasts) if (toast.undoes === entryId) remove(toast.id)
 }
 
+const TOAST = {
+  toast: (message: string, opts?: Pick<Toast, 'undoFn' | 'undoes' | 'duration'>) => useToastStore.getState().add({ message, ...opts }),
+  dismiss: (id: string) => useToastStore.getState().remove(id),
+}
+
+/** Shows messages, without following the ones on screen. */
 export function useToast() {
-  const { add, remove } = useToastStore()
-  return {
-    toast: (message: string, opts?: Pick<Toast, 'undoFn' | 'undoes' | 'duration'>) =>
-      add({ message, ...opts }),
-    dismiss: remove,
-  }
+  return TOAST
 }

@@ -33,7 +33,7 @@ import { ReviewsSection } from "../reviews/ReviewsSection";
 import { useFeatureFlag } from "../../contexts/SettingsContext";
 import { useAppStateValue, useSetAppState } from "../../contexts/HashStateContext";
 import { useModuleSettingsStore } from "../../stores/moduleSettings";
-import { useTasks } from "../../hooks/useTasks";
+import { useTasksValue } from "../../hooks/useTasks";
 import { findScopeChangeChild } from "../../lib/findScopeChangeChild";
 import { formatAbsolute } from "../../lib/format/date";
 import { Button } from "../ui/Button";
@@ -52,13 +52,12 @@ interface TaskDetailPanelProps {
 
 export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
   const project = useActiveProject();
-  const { innerSubTab, setInnerSubTab } = useWorkspaceStore();
+  const setInnerSubTab = useWorkspaceStore(state => state.setInnerSubTab);
   const impactSymbol = useAppStateValue(state => state.impactSymbol);
-  const { allTasks } = useTasks();
   const enableGitCodeViews = useModuleSettingsStore((s) => s.enableGitCodeViews);
 
   // Per-tab inner sub-tab state (task 6.2): keyed by paneId:taskId.
-  const storedTab = innerSubTab[`${paneId}:${taskId}`] ?? "details";
+  const storedTab = useWorkspaceStore(state => state.innerSubTab[`${paneId}:${taskId}`]) ?? "details";
   const activeTab: TabId =
     !enableGitCodeViews && (storedTab === "code" || storedTab === "impact") ? "details" : storedTab;
   function setActiveTab(tab: TabId) {
@@ -82,6 +81,11 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
     queryFn: () => unwrap(commands.getTask(project!, taskId!)),
     enabled: !!project && !!taskId,
     staleTime: 30_000,
+  });
+
+  const scopeChangeChild = useTasksValue(tasks => {
+    const child = task && findScopeChangeChild(task, tasks, [...task.dependencies, ...task.dependents]);
+    return child ? { id: child.id, title: child.title } : null;
   });
 
   const { available: rufloAvailable } = useRufloAvailable();
@@ -117,11 +121,6 @@ export function TaskDetailPanel({ taskId, paneId }: TaskDetailPanelProps) {
       ? [{ id: "code" as const, label: "Code changes" }, { id: "impact" as const, label: "Impact" }]
       : []),
   ];
-  const scopeChangeChild = findScopeChangeChild(
-    task,
-    allTasks,
-    [...task.dependencies, ...task.dependents],
-  );
 
   return (
     <div data-issue-detail={taskId} className="h-full flex flex-col overflow-hidden">

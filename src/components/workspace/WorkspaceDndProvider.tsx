@@ -21,17 +21,19 @@ export function useDragActive() { return useContext(DragActiveCtx) }
 export function WorkspaceDndProvider({ children }: { children: React.ReactNode }) {
   const [activeTabId, setActiveTabId] = useState<string | null>(null)
   const [activeSrcPaneId, setActiveSrcPaneId] = useState<string | null>(null)
-  const { root, reorderTab, promoteToPinned, moveTab, splitWithTab } = useWorkspaceStore()
+  const [activeLabel, setActiveLabel] = useState('')
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
 
   function handleDragStart(e: DragStartEvent) {
     const taskId = String(e.active.id)
     setActiveTabId(taskId)
-    setActiveSrcPaneId(findPaneForTab(root, taskId))
+    setActiveLabel(String(e.active.data.current?.label ?? taskId))
+    setActiveSrcPaneId(findPaneForTab(useWorkspaceStore.getState().root, taskId))
   }
 
   function handleDragEnd(e: DragEndEvent) {
     const { active, over } = e
+    const { root, reorderTab, promoteToPinned, moveTab, splitWithTab } = useWorkspaceStore.getState()
     const srcPaneId = activeSrcPaneId
     setActiveTabId(null)
     setActiveSrcPaneId(null)
@@ -98,7 +100,7 @@ export function WorkspaceDndProvider({ children }: { children: React.ReactNode }
             <Tab
               taskId={activeTabId}
               paneId={activeSrcPaneId}
-              label={getTabLabel(root, activeTabId)}
+              label={activeLabel}
               isPreview={false}
               isActive={true}
               onContextMenu={() => {}}
@@ -117,10 +119,4 @@ function findPaneForTab(root: PaneNode, taskId: string): string | null {
     if (found) return found
   }
   return null
-}
-
-function getTabLabel(root: PaneNode, taskId: string): string {
-  // Tab labels are not stored in the tree; fall back to taskId for the overlay
-  void root
-  return taskId
 }

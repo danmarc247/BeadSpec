@@ -12,7 +12,7 @@ interface TabContextMenuProps {
 }
 
 export function TabContextMenu({ taskId, paneId, x, y, onDismiss }: TabContextMenuProps) {
-  const { closeTab, closeOthers, closeToRight, closeAll, splitPane } = useWorkspaceStore()
+  const { closeTab, closeOthers, closeToRight, closeAll, splitPane } = useWorkspaceStore.getState()
 
   function item(label: string, action: () => void) {
     return (

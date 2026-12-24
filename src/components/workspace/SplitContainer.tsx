@@ -11,7 +11,7 @@ interface SplitContainerProps {
 }
 
 export function SplitContainer({ node, renderChild }: SplitContainerProps) {
-  const { updateSplitSizes } = useWorkspaceStore()
+  const { updateSplitSizes } = useWorkspaceStore.getState()
 
   function handleLayoutChanged(layout: Layout) {
     // v4: layout is { [panelId]: sizePercent }. Convert to ordered array.

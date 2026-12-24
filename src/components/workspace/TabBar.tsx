@@ -44,8 +44,8 @@ function TabSlotDropzone({ paneId, index }: TabSlotDropzoneProps) {
 }
 
 export function TabBar({ paneId, tabs, tasks }: TabBarProps) {
-  const { root, activePaneId } = useWorkspaceStore()
-  const leaf = findLeaf(root, paneId)
+  const leaf = useWorkspaceStore(state => findLeaf(state.root, paneId))
+  const isActivePane = useWorkspaceStore(state => state.activePaneId === paneId)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   const { setNodeRef: setBarRef, isOver: isBarOver } = useDroppable({ id: `tabbar:${paneId}` })
 
@@ -77,7 +77,7 @@ export function TabBar({ paneId, tabs, tasks }: TabBarProps) {
                 paneId={paneId}
                 label={getTabLabel(tabId, tasks)}
                 isPreview={!leaf.pinned[tabId]}
-                isActive={leaf.activeTabId === tabId && activePaneId === paneId}
+                isActive={leaf.activeTabId === tabId && isActivePane}
                 onContextMenu={(e) => handleContextMenu(e, tabId)}
               />
             </Fragment>
@@ -119,6 +119,7 @@ function getTabLabel(taskId: string, tasks: { taskId: string; title: string }[])
 function SortableTab(props: React.ComponentProps<typeof Tab>) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: props.taskId,
+    data: { label: props.label },
   })
   return (
     <div

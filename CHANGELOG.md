@@ -64,6 +64,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - When a dialog closes, the keyboard focus goes back to where it was
 - After switching projects, no change, tracker entry or memory filter of the last project stays open
 - Links to the guide open the pages of this repository
+- A dragged tab shows its title instead of its ID
 
 ### Security
 - Tauri 2.13.1 and current Rust libraries fix known vulnerabilities, among them one that let a window of the app read data meant for another window (GHSA-w28w-mhc8-qvjv). The unused updater, which pointed to the original project, is removed
