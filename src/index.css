@@ -1,3 +1,6 @@
+/* The styles of React Flow are in the layer xyflow. It comes after base, because Tailwind's reset would
+   remove some of them, and before the classes of the app. */
+@layer theme, base, xyflow, components, utilities;
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./components/markdown/markdown.css" layer(components);

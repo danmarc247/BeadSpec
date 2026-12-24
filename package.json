@@ -59,7 +59,7 @@
     "@tauri-apps/api": "2.13.0",
     "@tauri-apps/plugin-opener": "2.7.3",
     "@tauri-apps/plugin-store": "2.5.1",
-    "@xyflow/react": "^12.12.1",
+    "@xyflow/react": "^13.1.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.94.0",

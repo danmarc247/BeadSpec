@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, type CSSProperties } from 'react'
 import {
-  Handle, MarkerType, MiniMap, Position, ReactFlow, ReactFlowProvider, useReactFlow, useStore,
-  type Edge, type Node, type NodeTypes, type ReactFlowState, type Viewport,
+  Handle, MarkerType, MiniMap, Position, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore,
+  type Edge, type Node, type NodeTypes, type Viewport, type ViewportStore,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { cn } from '../../lib/cn'
@@ -66,12 +66,12 @@ function Heading({ data }: { data: HeadingNode['data'] }) {
 
 const nodeTypes: NodeTypes = { card: Card, heading: Heading }
 
-const paneSize = (state: ReactFlowState) => `${state.width}x${state.height}`
+const paneSize = (state: ViewportStore) => `${state.width}x${state.height}`
 
 /** Moves the view when keyboard focus lands on a card outside of it. */
 function useReveal() {
   const flow = useReactFlow()
-  const size = useStore(paneSize)
+  const size = useViewportStore(paneSize)
   return useCallback((id: string) => {
     const node = flow.getNode(id)
     if (!node) return
@@ -105,7 +105,7 @@ function Canvas({ graph, items, width }: DependencyCanvasProps) {
   const layout = useMemo(() => layoutGraph(graph.items, width), [graph.items, width])
   const { nodes, edges } = useMemo(() => toFlow(graph, items, layout), [graph, items, layout])
   const flow = useReactFlow()
-  const size = useStore(paneSize)
+  const size = useViewportStore(paneSize)
   const [paneWidth, paneHeight] = size.split('x').map(Number)
   const isSmall = paneWidth === 0 || fits(layout, paneWidth, paneHeight)
 
@@ -129,6 +129,8 @@ function Canvas({ graph, items, width }: DependencyCanvasProps) {
           minZoom={0.2}
           maxZoom={1.5}
           proOptions={{ hideAttribution: true }}
+          // Without it the library paints its own background, in the colours of the system theme.
+          style={{ '--xy-background-color': 'transparent' } as CSSProperties}
         />
       </div>
       <div className="flex shrink-0 items-end justify-between gap-4 px-6 py-3">
