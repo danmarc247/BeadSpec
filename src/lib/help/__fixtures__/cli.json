@@ -1051,6 +1051,32 @@
         "--json-schema",
         "--rig"
       ],
+      "config explain": [
+        "--agent",
+        "--city",
+        "--city-name",
+        "--city-url",
+        "--context",
+        "--file",
+        "--help",
+        "--json",
+        "--json-schema",
+        "--provider",
+        "--rig"
+      ],
+      "config show": [
+        "--city",
+        "--city-name",
+        "--city-url",
+        "--context",
+        "--file",
+        "--help",
+        "--json",
+        "--json-schema",
+        "--provenance",
+        "--rig",
+        "--validate"
+      ],
       "convoy list": [
         "--city",
         "--city-name",
@@ -1353,6 +1379,15 @@
         "--json-schema",
         "--rig",
         "--timeout"
+      ],
+      "storage status": [
+        "--city",
+        "--city-name",
+        "--city-url",
+        "--context",
+        "--help",
+        "--json-schema",
+        "--rig"
       ],
       "supervisor start": [
         "--city",

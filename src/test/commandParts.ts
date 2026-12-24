@@ -40,8 +40,9 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
   ]),
   ...all(['gascity'], [
     'getGasCityContext', 'listGasCities', 'getCityOverview', 'listCityAgents', 'listCityRigs', 'listCityConvoys',
-    'getCityConvoy', 'listCityOrders', 'listCityMail', 'listCityActivity', 'getCityUsage', 'listCityRuns', 'listCityFormulas', 'startCityLoop', 'configureCityProvider', 'submitPackPublish', 'accessRemoteCity', 'sendCityFormula', 'readCityFormulaSource', 'saveCityFormula', 'watchCityStream', 'listRemoteCities', 'readRemoteCity', 'pauseRemoteCity', 'listPackRegistries', 'changePackRegistry', 'previewPackPublish', 'listExternalChat', 'readExternalMessages', 'changeCityBinding', 'changeExternalGroup', 'readCityReport', 'runCityOperation', 'startCitySession', 'listCityProviders',
+    'getCityConvoy', 'listCityOrders', 'listCityMail', 'listCityActivity', 'getCityUsage', 'listCityRuns', 'listCityFormulas', 'startCityLoop', 'configureCityProvider', 'submitPackPublish', 'accessRemoteCity', 'sendCityFormula', 'readCityFormulaSource', 'saveCityFormula', 'watchCityStream', 'listRemoteCities', 'readRemoteCity', 'pauseRemoteCity', 'changePackRegistry', 'previewPackPublish', 'listExternalChat', 'readExternalMessages', 'changeCityBinding', 'changeExternalGroup', 'readCityReport', 'runCityOperation', 'startCitySession', 'listCityProviders',
     'checkCityProviders', 'openProviderSignIn', 'setProviderDefaults', 'createCityAgent', 'listCityReminders', 'listSessionHelpers', 'readSessionHelper', 'cloneCityRig',
+    'getCitySettings', 'listPackAccess', 'savePackToken', 'discardPackToken', 'getRegistryAccount', 'getPublishRequest',
     'getCityNeeds', 'getSessionQuestion', 'answerCitySession', 'replyToCityMail', 'markCityMail', 'listSshCityRigs',
     'listWslCityRigs',
     'inspectCityChat', 'inspectCityGithub', 'saveSlackValues', 'deleteSlackValues', 'previewChatAction', 'runChatAction',

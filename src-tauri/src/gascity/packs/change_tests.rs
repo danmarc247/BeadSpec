@@ -1,6 +1,7 @@
 use super::change::{commands, PackChanges};
 use super::model::*;
 use crate::gascity::host::LocalTools;
+use crate::gascity::settings::model::{CityEdit, PatchKind, PatchPlace, SettingValue};
 use crate::gascity::GasCity;
 use crate::test_programs::write_program;
 use std::fs;
@@ -167,13 +168,166 @@ fn every_change_is_one_plain_command() {
     assert!(joined(remove("", PackScope::City)).is_err());
     assert!(joined(PackChange::Add(on(PackScope::Rig("-x".into())))).is_err());
     assert!(joined(PackChange::Add(on(PackScope::NewRigs))).is_err());
-    for source in ["/etc", "file:///x", "ext::sh -c x", "--help"] {
+    for source in [
+        "https://a:secret@example.org/x",
+        "ext::sh -c x",
+        "--help",
+        "x",
+    ] {
         let bad = PackWanted {
             source: source.into(),
             ..wanted(COMMIT)
         };
         assert!(joined(PackChange::Add(bad)).is_err(), "{source}");
     }
+}
+
+/// Writes a pack where the fake `gc` has downloaded it.
+fn download(town: &Town, source: &str, commit: &str, order: &str) {
+    let (url, folder) = super::source::repository(source);
+    let name = super::inventory::hex(format!("{url}{commit}").as_bytes());
+    let folder = town.root.join("home/cache/repos").join(name).join(folder);
+    write_pack(&folder, order);
+}
+
+fn write_pack(folder: &Path, order: &str) {
+    fs::create_dir_all(folder.join("orders")).unwrap();
+    fs::write(folder.join("pack.toml"), "[pack]\nname = \"own\"").unwrap();
+    let text = format!("[order]\nexec = \"{order}\"\ntrigger = \"cron\"\n");
+    fs::write(folder.join("orders/night.toml"), text).unwrap();
+}
+
+/// A rule for the fake `gc`: writes a pack into the settings and into the list of versions.
+fn takes(arguments: &str, source: &str, commit: &str) -> String {
+    format!(
+        r#"  "{arguments}") printf '\n[imports.own]\nsource = "{source}"\n' >> "$city/pack.toml"
+    printf '\n[packs."{source}"]\nversion = "sha:{commit}"\ncommit = "{commit}"\n' >> "$city/packs.lock";;
+"#
+    )
+}
+
+fn other(source: &str) -> PackWanted {
+    PackWanted {
+        name: "own".into(),
+        source: source.into(),
+        commit: None,
+        ..wanted(COMMIT)
+    }
+}
+
+#[tokio::test]
+async fn a_private_repository_is_added_and_shown_from_the_files_that_gas_city_took() {
+    let town = Town::new("without-tide");
+    let source = "ssh://git@git.example.org/team/packs.git//own";
+    let add = format!("import add {source} --name own");
+    let (gas, changes, city) = (
+        town.gas_city(&takes(&add, source, COMMIT)),
+        town.changes(),
+        town.address(),
+    );
+    download(&town, source, COMMIT, "sh night.sh");
+    // The copy gets the list of access entries, or the download would fail only there.
+    fs::write(town.city().join(".gc/credentials.toml"), "").unwrap();
+    let preview = gas
+        .preview_pack_change(&city, PackChange::Add(other(source)), &changes)
+        .await
+        .unwrap();
+    assert_eq!(preview.refused, None);
+    assert_eq!(preview.contents.len(), 1);
+    let own = &preview.contents[0];
+    assert_eq!((own.source.as_str(), own.commit.as_str()), (source, COMMIT));
+    assert_eq!(
+        own.contents.as_ref().unwrap().runs[0].command,
+        "sh night.sh"
+    );
+    let done = gas.apply_pack_change(&city, &preview.id, &changes).await;
+    assert_eq!(done.unwrap().undone, None);
+    assert_eq!(town.done(), [add]);
+}
+
+#[tokio::test]
+async fn the_copy_of_the_settings_knows_the_access_entries() {
+    let town = Town::new("without-tide");
+    let source = "https://git.example.org/team/own.git";
+    let rule = r#"  "import add "*) [ -f "$city/.gc/credentials.toml" ] || broken 'gc import add "x": authentication required for git.example.org (no credential rule matches git.example.org): fatal';;"#;
+    let (gas, changes, city) = (town.gas_city(rule), town.changes(), town.address());
+    let ask = || gas.preview_pack_change(&city, PackChange::Add(other(source)), &changes);
+    let refused = ask().await.unwrap().refused.unwrap();
+    assert_eq!(refused.reason, PackRefusalReason::NeedsAccess);
+    fs::write(town.city().join(".gc/credentials.toml"), "").unwrap();
+    assert_eq!(ask().await.unwrap().refused, None);
+}
+
+#[tokio::test]
+async fn a_folder_is_added_with_its_full_path() {
+    let town = Town::new("without-tide");
+    let folder = town.root.join("my packs");
+    write_pack(&folder, "sh day.sh");
+    let full = folder.to_string_lossy().into_owned();
+    let rule = format!(
+        r#"  "import add {full} --name own") printf '\n[imports.own]\nsource = "{full}"\n' >> "$city/pack.toml";;"#
+    );
+    let (gas, changes, city) = (town.gas_city(&rule), town.changes(), town.address());
+    let preview = gas
+        .preview_pack_change(&city, PackChange::Add(other("../my packs")), &changes)
+        .await
+        .unwrap();
+    assert_eq!(
+        preview.commands[0],
+        ["import", "add", &full, "--name", "own"]
+    );
+    assert_eq!(preview.packs, []);
+    assert_eq!(preview.contents[0].commit, "");
+    let contents = preview.contents[0].contents.as_ref().unwrap();
+    assert_eq!(contents.runs[0].command, "sh day.sh");
+
+    let missing = PackChange::Add(other("../nothing"));
+    let missing = gas.preview_pack_change(&city, missing, &changes).await;
+    assert!(missing.unwrap_err().contains("no pack.toml"));
+}
+
+#[tokio::test]
+async fn a_pack_without_a_registry_is_updated_to_the_newest_commit() {
+    let town = Town::new("without-tide");
+    let source = "file:///srv/own.git";
+    for (file, text) in [
+        (
+            "pack.toml",
+            format!("\n[imports.own]\nsource = \"{source}\"\n"),
+        ),
+        (
+            "packs.lock",
+            format!("\n[packs.\"{source}\"]\ncommit = \"{COMMIT}\"\n"),
+        ),
+    ] {
+        let text = town.text(file) + &text;
+        fs::write(town.city().join(file), text).unwrap();
+    }
+    let add = format!("import add {source} --name own");
+    // `upgrade` finds nothing for a pack that is fixed to a commit.
+    let remove = r#"  "import upgrade own") ;;
+  "import remove own") for file in pack.toml packs.lock; do
+    sed -e '/\.own\]/,$d' -e '/own\.git/,$d' "$city/$file" > "$city/new" && mv "$city/new" "$city/$file"
+  done;;
+"#;
+    let update = |commit: &str| {
+        let gas = town.gas_city(&(remove.to_owned() + &takes(&add, source, commit)));
+        let (changes, city) = (town.changes(), town.address());
+        async move {
+            let change = PackChange::Update(other(source));
+            gas.preview_pack_change(&city, change, &changes).await
+        }
+    };
+    let newer = update(NEWER).await.unwrap();
+    assert_eq!(newer.refused, None);
+    assert_eq!(newer.packs[0].from_commit.as_deref(), Some(COMMIT));
+    assert_eq!(newer.packs[0].to_commit.as_deref(), Some(NEWER));
+    assert_eq!(newer.commands.len(), 2);
+
+    let same = update(COMMIT).await.unwrap();
+    assert_eq!(same.refused, None);
+    assert_eq!((same.files, same.packs), (vec![], vec![]));
+    assert_eq!(same.commands, [["import", "upgrade", "own"]]);
 }
 
 #[tokio::test]
@@ -490,4 +644,173 @@ async fn only_cities_on_this_computer_are_changed() {
         let refused = refused.await.unwrap_err();
         assert!(refused.contains(reason), "{refused}");
     }
+}
+
+fn settings(key: &str, value: &str) -> PackChange {
+    let one = SettingValue {
+        key: key.into(),
+        value: Some(value.into()),
+    };
+    PackChange::Settings {
+        title: "Runtime".into(),
+        edits: vec![CityEdit::Values { values: vec![one] }],
+    }
+}
+
+#[tokio::test]
+async fn a_setting_is_tried_in_a_copy_then_written_then_undone() {
+    let town = Town::new("without-tide");
+    let (gas, changes, city) = (town.gas_city(""), town.changes(), town.address());
+    let before = town.texts();
+    let change = settings("session.startup_timeout", "90s");
+    let preview = gas.preview_pack_change(&city, change.clone(), &changes);
+    let preview = preview.await.unwrap();
+    assert_eq!((preview.refused, preview.commands.len()), (None, 0));
+    assert_eq!(preview.files.len(), 1);
+    assert_eq!(preview.files[0].name, "city.toml");
+    assert_eq!(town.texts(), before);
+    let done = gas.apply_pack_change(&city, &preview.id, &changes).await;
+    assert_eq!(done.unwrap().undone, None);
+    assert!(town.text("city.toml").contains("startup_timeout = \"90s\""));
+    assert_eq!(changes.last(&city).unwrap().change, change);
+    gas.undo_pack_change(&city, &changes).await.unwrap();
+    assert_eq!(town.texts(), before);
+    // No pack changed, so nothing is downloaded.
+    assert!(town.done().is_empty());
+}
+
+#[tokio::test]
+async fn a_setting_that_gas_city_refuses_or_ignores_is_not_written() {
+    let town = Town::new("without-tide");
+    let rule = r#"  "config show --validate") grep -q mirror "$city/city.toml" && echo 'gc config show: warning: city.toml: unknown field "events.mirror"' >&2
+    grep -q socket "$city/city.toml" && broken 'gc config show: bad socket'; exit 0;;"#;
+    let (gas, changes, city) = (town.gas_city(rule), town.changes(), town.address());
+    for (key, value, reason) in [
+        (
+            "events.mirror.path",
+            "/logs/a",
+            PackRefusalReason::UnknownSetting,
+        ),
+        ("session.socket", "x", PackRefusalReason::Invalid),
+    ] {
+        let change = settings(key, value);
+        let preview = gas.preview_pack_change(&city, change, &changes).await;
+        assert_eq!(preview.unwrap().refused.unwrap().reason, reason);
+    }
+    let wrong = settings("session.startup_timeout", "soon");
+    let wrong = gas.preview_pack_change(&city, wrong, &changes).await;
+    let wrong = wrong.unwrap().refused.unwrap();
+    assert_eq!(wrong.reason, PackRefusalReason::Refused);
+    assert!(wrong.detail.contains("30s, 5m or 1h"));
+}
+
+#[test]
+fn values_of_environment_variables_are_not_part_of_the_shown_files() {
+    let text = "# Kept\n[providers.a]\nbase = \"x\" # why\nenv = { A = \"secret-1\" }\n\n[providers.b.env]\n# OLD = \"secret-2\"\nB = \"secret-3\" # secret-4\nC = \"\"\"\nsecret-5\"\"\"\n\n[[patches.agent]]\nname = \"dog\"\nenv.D = \"secret-6\"\n\n[agents]\nlist = [{ name = \"e\", env = { E = \"secret-7\" } }]\n";
+    let shown = super::change::without_env(text);
+    assert!(!shown.contains("secret-"), "{shown}");
+    for kept in [
+        "# Kept",
+        "base = \"x\" # why",
+        "A = \"(hidden)\"",
+        "B = \"(hidden)\"",
+        "env.D",
+    ] {
+        assert!(shown.contains(kept), "{kept} is missing in {shown}");
+    }
+    assert!(!super::change::without_env("env = secret-8").contains("secret-"));
+}
+
+/// `BEADSPEC_TEST_CITY` is a throwaway city that is not running, with the pack `bd`, and
+/// `BEADSPEC_TEST_GC_HOME` the folder of Gas City with its downloaded packs.
+#[tokio::test]
+#[ignore = "needs BEADSPEC_TEST_GC, BEADSPEC_TEST_GC_HOME and BEADSPEC_TEST_CITY"]
+async fn real_gc_takes_settings_patches_and_a_folder_and_gives_them_back() {
+    let variable = |name: &str| PathBuf::from(std::env::var(name).expect(name));
+    let city = variable("BEADSPEC_TEST_CITY");
+    let gas = GasCity::new(LocalTools {
+        gc_home: Some(variable("BEADSPEC_TEST_GC_HOME")),
+        gc: Some(variable("BEADSPEC_TEST_GC")),
+    });
+    let temp = tempfile::tempdir().unwrap();
+    let changes = PackChanges::new(Some(temp.path().to_owned()));
+    let texts = || ["city.toml", "pack.toml"].map(|file| fs::read(city.join(file)).unwrap());
+    let before = texts();
+    let address = city.to_string_lossy().into_owned();
+    let shown = gas.city_settings(&address, &changes).await.unwrap();
+    assert!(shown.check.ok, "{:?}", shown.check);
+    let agents = shown.offers.iter().find(|o| o.kind == PatchKind::Agent);
+    let dog = agents.unwrap().targets.iter().find(|t| t.name == "bd.dog");
+    let place = PatchPlace {
+        file: "city.toml".into(),
+        kind: PatchKind::Agent,
+        at: None,
+        name: dog.unwrap().name.clone(),
+        rig: None,
+    };
+    let values = |key: &str, value: &str| {
+        vec![SettingValue {
+            key: key.into(),
+            value: Some(value.into()),
+        }]
+    };
+    let folder = temp.path().join("extra");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(
+        folder.join("pack.toml"),
+        "[pack]\nname = \"extra\"\nschema = 2\n",
+    )
+    .unwrap();
+    let edits = [
+        CityEdit::Values {
+            values: values("session.startup_timeout", "90s"),
+        },
+        CityEdit::Patch {
+            place,
+            values: values("idle_timeout", "2h"),
+        },
+        CityEdit::Storage {
+            path: Some(String::new()),
+        },
+    ];
+    let mut tried: Vec<_> = edits
+        .into_iter()
+        .map(|edit| PackChange::Settings {
+            title: "Test".into(),
+            edits: vec![edit],
+        })
+        .collect();
+    let folder = folder.to_string_lossy();
+    tried.push(PackChange::Add(PackWanted {
+        name: "extra".into(),
+        ..other(&folder)
+    }));
+    for change in tried {
+        let preview = gas.preview_pack_change(&address, change, &changes);
+        let preview = preview.await.unwrap();
+        assert_eq!(preview.refused, None);
+        let done = gas.apply_pack_change(&address, &preview.id, &changes).await;
+        assert_eq!(done.unwrap().undone, None);
+        assert_ne!(texts(), before);
+        let shown = gas.city_settings(&address, &changes).await.unwrap();
+        assert!(shown.check.ok, "{:?}", shown.check);
+        if let Some(patch) = shown.patches.first() {
+            assert_eq!(patch.place.name, "bd.dog");
+            let mut origins = shown.origins.iter();
+            let dog = origins.find(|one| one.name == "bd.dog").unwrap();
+            let mut idle = dog.values.iter().filter(|one| one.key == "idle_timeout");
+            assert!(idle.any(|one| one.patched && one.from == "city.toml"));
+        }
+        gas.undo_pack_change(&address, &changes).await.unwrap();
+        assert_eq!(texts(), before);
+    }
+    let mirror = PackChange::Settings {
+        title: "Test".into(),
+        edits: vec![CityEdit::Values {
+            values: values("events.mirror.path", "/srv/events.jsonl"),
+        }],
+    };
+    let mirror = gas.preview_pack_change(&address, mirror, &changes).await;
+    let refused = mirror.unwrap().refused.unwrap();
+    assert_eq!(refused.reason, PackRefusalReason::UnknownSetting);
 }

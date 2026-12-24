@@ -1,9 +1,9 @@
 import type {
-  CataloguePack, CityPack, CitySummary, DiffHunk, GcInstall, PackChange, PackContents, PackFileChange, PackRefusalReason, PackRun, PackScope, PackWanted,
+  CataloguePack, CityPack, CitySummary, DiffHunk, GcInstall, PackChange, PackContents, PackFileChange, PackLookup, PackPreview, PackRefusalReason, PackRun, PackScope, PackWanted,
 } from '../../../bindings'
 import { diffSequence } from '../../../lib/openspec/diff'
 import { hostOf } from '../shared/commands'
-import { isAutomatic, scopeText, type PackRow } from './packModel'
+import { isAutomatic, packKey, scopeText, type PackRow } from './packModel'
 
 /** BeadSpec+ runs `gc` for a change only on this computer. Elsewhere it shows the command. */
 export const canChange = (city: CitySummary | null, gc: GcInstall): boolean =>
@@ -33,8 +33,9 @@ function versionFor(pack: CataloguePack, version: string): Pick<PackWanted, 'ver
 export const addChange = (pack: CataloguePack, scope: PackScope, version: string): Extract<PackChange, { kind: 'add' }> =>
   ({ kind: 'add', name: pack.import_name, source: pack.source, scope, ...versionFor(pack, version) })
 
-export const updateChange = (used: CityPack, pack: CataloguePack): PackChange =>
-  ({ kind: 'update', name: used.name, source: used.source, scope: used.scope, ...versionFor(pack, pack.releases[0].version) })
+/** Without a registry entry, Gas City looks for something newer in the repository of the pack. */
+export const updateChange = (used: CityPack, pack: CataloguePack | undefined): PackChange =>
+  ({ kind: 'update', name: used.name, source: used.source, scope: used.scope, ...(pack ? versionFor(pack, pack.releases[0].version) : { version: null, commit: null }) })
 
 export const removeChange = ({ name, scope }: CityPack): PackChange => ({ kind: 'remove', name, scope })
 
@@ -54,12 +55,15 @@ export function doneText(change: PackChange): string {
     case 'update': return `${change.name} updated${where(change.scope)}`
     case 'remove': return `${change.name} removed${where(change.scope)}`
     case 'repair': return 'Files of the packs repaired'
+    case 'settings': return `${change.title} changed`
   }
 }
 
 export const REFUSALS: Record<PackRefusalReason, { title: string; text: string }> = {
   refused: { title: 'Gas City refuses this change', text: 'It was tried in a copy of the settings. The city is as it was.' },
+  needs_access: { title: 'The server does not give access to this pack', text: 'The repository is private, or the address is wrong. For a private repository, Gas City needs an access entry. The city is as it was.' },
   invalid: { title: 'The city could not start with this change', text: 'It was tried in a copy of the settings. The city is as it was.' },
+  unknown_setting: { title: 'The installed version of Gas City does not have this setting', text: 'It would have no effect, so nothing was saved. The city is as it was.' },
   other_version: {
     title: 'Gas City would take another version',
     text: 'Its own list of versions does not match the one shown here. Without a connection, or some minutes after a new release, it can be older. Try again later.',
@@ -69,11 +73,18 @@ export const REFUSALS: Record<PackRefusalReason, { title: string; text: string }
 
 // ── What it starts ────────────────────────────────────────────────────────────
 
+/** Packs before and after the change, read by Gas City or from their public repositories. */
+export function readBy({ packs, contents }: Pick<PackPreview, 'packs' | 'contents'>, lookups: ReadonlyMap<string, PackLookup>) {
+  const all = contents.map(entry => (entry.contents ? entry : lookups.get(packKey(entry)) ?? entry))
+  const isOld = (entry: PackLookup) => packs.some(({ source, from_commit }) => source === entry.source && from_commit === entry.commit)
+  return { before: all.filter(isOld), after: all.filter(entry => !isOld(entry)) }
+}
+
 const runKey = ({ moment, kind, name, command }: PackRun) => [moment, kind, name, command].join('\u0000')
 
 /** What will run without being asked for, and did not before. */
-export function startsNew(after: readonly (PackContents | null | undefined)[], before: PackContents | null | undefined): PackRun[] {
-  const known = new Set(before?.runs.map(runKey))
+export function startsNew(after: readonly (PackContents | null | undefined)[], before: readonly (PackContents | null | undefined)[]): PackRun[] {
+  const known = new Set(before.flatMap(contents => contents?.runs.map(runKey) ?? []))
   return after.flatMap(contents => contents?.runs ?? []).filter(run => isAutomatic(run) && !known.has(runKey(run)))
 }
 

@@ -1,6 +1,8 @@
 //! The registry of packs, https://registry.gascity.com. It is one public TOML file.
 //! It is read when the page is open, and a copy is kept for the time without a network.
-use super::model::{CataloguePack, PackCatalogue, PackRelease};
+//! Registries that were added on this computer have the same form, and can also be files.
+use super::model::{CataloguePack, PackRegistry, PackRelease};
+use crate::gascity::registry::{safe_source, Configured, Place};
 use crate::tools::version::parse_version;
 use chrono::{DateTime, Utc};
 use std::path::PathBuf;
@@ -19,9 +21,73 @@ pub(super) struct Catalogue {
     pub folder: Option<PathBuf>,
 }
 
+/// The packs of one registry.
+pub(super) struct Listed {
+    pub packs: Vec<CataloguePack>,
+    pub read_at: Option<String>,
+    pub problem: Option<String>,
+}
+
+/// Reads a registry from the settings of Gas City.
+pub(super) async fn own(
+    one: Configured,
+    folder: Option<PathBuf>,
+    refresh: bool,
+) -> (PackRegistry, Vec<CataloguePack>) {
+    let preset = one.is_preset();
+    let listed = match one.place() {
+        _ if preset => known(Vec::new(), None, None),
+        Ok(Place::Url(url)) => {
+            let folder = folder.map(|folder| folder.join(super::inventory::hex(url.as_bytes())));
+            Catalogue { url, folder }.read(refresh).await
+        }
+        Ok(Place::File(file)) => match read_file(file).await {
+            Ok(packs) => known(packs, Some(Utc::now()), None),
+            Err(problem) => known(Vec::new(), None, Some(problem)),
+        },
+        Err(problem) => known(Vec::new(), None, Some(problem)),
+    };
+    let packs: Vec<_> = listed
+        .packs
+        .into_iter()
+        .map(|pack| CataloguePack {
+            id: format!("{}:{}", one.name, pack.name),
+            registry: Some(one.name.clone()),
+            // Only the public registry can say so.
+            maintained: false,
+            ..pack
+        })
+        .collect();
+    let registry = PackRegistry {
+        source: Some(one.source.clone()).filter(|source| safe_source(source)),
+        name: one.name,
+        preset,
+        count: packs.len() as u32,
+        read_at: listed.read_at,
+        problem: listed.problem,
+    };
+    (registry, packs)
+}
+
+async fn read_file(file: PathBuf) -> Result<Vec<CataloguePack>, String> {
+    let text = tokio::task::spawn_blocking(move || {
+        let file = if file.is_dir() {
+            file.join(FILE_NAME)
+        } else {
+            file
+        };
+        if std::fs::metadata(&file)?.len() > MAX_BYTES as u64 {
+            return Err(std::io::Error::other("the file is too large"));
+        }
+        std::fs::read_to_string(file)
+    });
+    let text = text.await.map_err(|error| error.to_string())?;
+    parse(&text.map_err(|error| format!("The file cannot be read: {error}"))?)
+}
+
 impl Catalogue {
     /// `refresh` asks the registry even when the copy is less than an hour old.
-    pub async fn read(&self, refresh: bool) -> PackCatalogue {
+    pub async fn read(&self, refresh: bool) -> Listed {
         let saved = self.saved();
         let fresh = |at: &DateTime<Utc>| Utc::now().signed_duration_since(*at) < MAX_AGE;
         if let Some((packs, at)) = saved.as_ref().filter(|(_, at)| !refresh && fresh(at)) {
@@ -47,6 +113,8 @@ impl Catalogue {
         let client = reqwest::Client::builder()
             .user_agent(USER_AGENT)
             .timeout(TIMEOUT)
+            // An address with https must not lead to one without.
+            .https_only(self.url.starts_with("https://"))
             .build()
             .map_err(|error| error.to_string())?;
         let answer = client.get(&self.url).send().await;
@@ -73,12 +141,8 @@ impl Catalogue {
     }
 }
 
-fn known(
-    packs: Vec<CataloguePack>,
-    at: Option<DateTime<Utc>>,
-    problem: Option<String>,
-) -> PackCatalogue {
-    PackCatalogue {
+fn known(packs: Vec<CataloguePack>, at: Option<DateTime<Utc>>, problem: Option<String>) -> Listed {
+    Listed {
         packs,
         read_at: at.map(|at| at.to_rfc3339()),
         problem,
@@ -120,6 +184,8 @@ pub(super) fn parse(text: &str) -> Result<Vec<CataloguePack>, String> {
                 return None;
             }
             Some(CataloguePack {
+                id: name.clone(),
+                registry: None,
                 import_name: import_name(&name),
                 description: text("description").unwrap_or_default().to_owned(),
                 publisher: text("publisher").map(str::to_owned),

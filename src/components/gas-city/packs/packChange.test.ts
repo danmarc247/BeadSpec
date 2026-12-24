@@ -4,7 +4,7 @@ import { addChange, canChange, doneText, fileHunks, losesComments, startsNew, up
 
 const release = (version: string, commit: string) => ({ version, commit, hash: null, description: null })
 const PACK: CataloguePack = {
-  name: 'gascity', import_name: 'gc', description: '', source: 'https://github.com/demo/packs/tree/main/gascity', publisher: null, maintained: true, featured: false,
+  id: 'gascity', registry: null, name: 'gascity', import_name: 'gc', description: '', source: 'https://github.com/demo/packs/tree/main/gascity', publisher: null, maintained: true, featured: false,
   releases: [release('0.1.7', 'c7'), release('0.1.6', 'c6')],
 }
 
@@ -45,8 +45,8 @@ it('lists only what starts without being asked and did not before', () => {
   const run = (moment: PackRun['moment'], name: string): PackRun => ({ moment, name, kind: 'order', command: 'x', file: 'f' })
   const contents = (...runs: PackRun[]) => ({ runs }) as never
   const after = [contents(run('schedule', 'old'), run('schedule', 'new'), run('on_request', 'asked')), null, contents(run('at_once', 'brought'))]
-  expect(startsNew(after, contents(run('schedule', 'old'))).map(({ name }) => name)).toEqual(['new', 'brought'])
-  expect(startsNew(after, null)).toHaveLength(3)
+  expect(startsNew(after, [contents(run('schedule', 'old'))]).map(({ name }) => name)).toEqual(['new', 'brought'])
+  expect(startsNew(after, [])).toHaveLength(3)
 })
 
 describe('the differences of a file', () => {

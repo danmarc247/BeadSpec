@@ -206,12 +206,24 @@ export const commands = {
 	pauseRemoteCity: (key: string, paused: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("pause_remote_city", { key, paused }, options)),
 	/** Only used after explicit approval of the named context's saved helper. */
 	accessRemoteCity: (key: string, paused: boolean | null, options?: InvokeOptions) => typedError<RemoteCityStatus | null, string>(__TAURI_INVOKE("access_remote_city", { key, paused }, options)),
-	listPackRegistries: (options?: InvokeOptions) => typedError<PackRegistryEntry[], string>(__TAURI_INVOKE("list_pack_registries", undefined, options)),
-	/** A missing source removes the named registry. */
-	changePackRegistry: (name: string, source: string | null, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_pack_registry", { name, source }, options)),
+	/** How Gas City gets into private repositories of packs. Secrets are not part of the answer. */
+	listPackAccess: (cityPath: string, options?: InvokeOptions) => typedError<PackAccess[], string>(__TAURI_INVOKE("list_pack_access", { cityPath }, options)),
+	/** Writes a token into a file for the user alone and returns its path. */
+	savePackToken: (token: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("save_pack_token", { token }, options)),
+	/** Deletes a file of `save_pack_token`. */
+	discardPackToken: (file: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("discard_pack_token", { file }, options)),
+	/**
+	 * Adds a registry, or removes it when there is no source. With `check`, only a list that Gas City
+	 * can use is saved.
+	 */
+	changePackRegistry: (name: string, source: string | null, check: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_pack_registry", { name, source, check }, options)),
 	/** Only constructs the request. This command has no submit mode. */
-	previewPackPublish: (path: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("preview_pack_publish", { path }, options)),
-	submitPackPublish: (path: string, reviewed: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("submit_pack_publish", { path, reviewed }, options)),
+	previewPackPublish: (options: PublishOptions_Deserialize, _options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("preview_pack_publish", { options }, _options)),
+	submitPackPublish: (options: PublishOptions_Deserialize, reviewed: string, _options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("submit_pack_publish", { options, reviewed }, _options)),
+	/** Who is signed in at the registry, and the publish requests of this account. */
+	getRegistryAccount: (registry: string | null, options?: InvokeOptions) => typedError<RegistryAccount, string>(__TAURI_INVOKE("get_registry_account", { registry }, options)),
+	/** One publish request with the answers of the registry. */
+	getPublishRequest: (id: string, registry: string | null, options?: InvokeOptions) => typedError<PublishRequest, string>(__TAURI_INVOKE("get_publish_request", { id, registry }, options)),
 	configureCityProvider: (cityPath: string, name: string, create: boolean, settings: ProviderSettings_Deserialize, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("configure_city_provider", { cityPath, name, create, settings }, options)),
 	listExternalChat: (cityPath: string, options?: InvokeOptions) => typedError<ExternalChat, string>(__TAURI_INVOKE("list_external_chat", { cityPath }, options)),
 	/** The newest messages of one conversation, oldest first. */
@@ -260,7 +272,12 @@ export const commands = {
 	cloneCityRig: (cityPath: string, rig: RigClone, options?: InvokeOptions) => typedError<boolean, string>(__TAURI_INVOKE("clone_city_rig", { cityPath, rig }, options)),
 	/** The packs a city uses and what is wrong with them. Starts nothing. */
 	listCityPacks: (cityPath: string, options?: InvokeOptions) => typedError<CityPacks, string>(__TAURI_INVOKE("list_city_packs", { cityPath }, options)),
-	/** The public registry of packs. It is asked at most once an hour, or now with `refresh`. */
+	/** The settings of a city with the files they come from, and its patches. Starts nothing. */
+	getCitySettings: (cityPath: string, options?: InvokeOptions) => typedError<CitySettings, string>(__TAURI_INVOKE("get_city_settings", { cityPath }, options)),
+	/**
+	 * The public registry of packs, and the ones added on this computer. They are asked at most once
+	 * an hour, or now with `refresh`.
+	 */
 	getPackCatalogue: (refresh: boolean, options?: InvokeOptions) => typedError<PackCatalogue, string>(__TAURI_INVOKE("get_pack_catalogue", { refresh }, options)),
 	/** What each pack adds, read from its public repository without running anything of it. */
 	readPackContents: (wanted: PackRef_Deserialize[], options?: InvokeOptions) => typedError<PackLookup[], string>(__TAURI_INVOKE("read_pack_contents", { wanted }, options)),
@@ -1065,6 +1082,10 @@ export type CapabilitySource = {
 };
 
 export type CataloguePack_Deserialize = {
+	/**  The name, with `<registry>:` before it when it is not from the public registry. */
+	id: string,
+	/**  The registry on this computer that lists it. `None` for the public one. */
+	registry?: string | null,
 	/**  Unique in the registry, such as `slack-full` or `someone/their-pack`. */
 	name: string,
 	/**  The name that `gc import add` gets. Agents and commands of the pack start with it. */
@@ -1080,6 +1101,10 @@ export type CataloguePack_Deserialize = {
 };
 
 export type CataloguePack = {
+	/**  The name, with `<registry>:` before it when it is not from the public registry. */
+	id: string,
+	/**  The registry on this computer that lists it. `None` for the public one. */
+	registry: string | null,
 	/**  Unique in the registry, such as `slack-full` or `someone/their-pack`. */
 	name: string,
 	/**  The name that `gc import add` gets. Agents and commands of the pack start with it. */
@@ -1471,6 +1496,24 @@ export type CityConvoys = {
 	truncated: boolean,
 };
 
+export type CityEdit_Deserialize = 
+/**  In `city.toml`. */
+{ kind: "values"; values: SettingValue_Deserialize[] } | 
+/**
+ *  `Some` puts the state of the city into a SQLite store of its own in this folder. `None`
+ *  leaves it with the beads.
+ */
+{ kind: "storage"; path?: string | null } | { kind: "patch"; place: PatchPlace_Deserialize; values: SettingValue_Deserialize[] } | { kind: "remove_patch"; place: PatchPlace_Deserialize };
+
+export type CityEdit = 
+/**  In `city.toml`. */
+{ kind: "values"; values: SettingValue[] } | 
+/**
+ *  `Some` puts the state of the city into a SQLite store of its own in this folder. `None`
+ *  leaves it with the beads.
+ */
+{ kind: "storage"; path: string | null } | { kind: "patch"; place: PatchPlace; values: SettingValue[] } | { kind: "remove_patch"; place: PatchPlace };
+
 export type CityEventRow_Deserialize = {
 	key: string,
 	/**  Set where events of several cities are read together. */
@@ -1768,6 +1811,20 @@ export type CityPacks = {
 	undo: PackUndo | null,
 };
 
+export type CityPatch_Deserialize = {
+	place: PatchPlace_Deserialize,
+	settings: CitySetting_Deserialize[],
+	/**  Keys that BeadSpec+ keeps and cannot edit. */
+	others: string[],
+};
+
+export type CityPatch = {
+	place: PatchPlace,
+	settings: CitySetting[],
+	/**  Keys that BeadSpec+ keeps and cannot edit. */
+	others: string[],
+};
+
 /**  A coding agent that gc can start. */
 export type CityProvider = {
 	name: string,
@@ -1886,6 +1943,62 @@ export type CityRuns = {
 	truncated: boolean,
 };
 
+export type CitySetting_Deserialize = {
+	/**  Such as `events.rotation.enabled`. In a patch, it starts at the patch. */
+	key: string,
+	label: string,
+	help: string,
+	kind: SettingKind,
+	choices: SettingChoice[],
+	/**  What Gas City uses without the setting. */
+	preset?: string | null,
+	value?: string | null,
+	/**  The file with the value. */
+	file?: string | null,
+};
+
+export type CitySetting = {
+	/**  Such as `events.rotation.enabled`. In a patch, it starts at the patch. */
+	key: string,
+	label: string,
+	help: string,
+	kind: SettingKind,
+	choices: SettingChoice[],
+	/**  What Gas City uses without the setting. */
+	preset: string | null,
+	value: string | null,
+	/**  The file with the value. */
+	file: string | null,
+};
+
+export type CitySettings_Deserialize = {
+	info: SectionInfo,
+	check: SettingsCheck,
+	groups: SettingGroup_Deserialize[],
+	storage: CityStorage_Deserialize,
+	patches: CityPatch_Deserialize[],
+	offers: PatchOffer_Deserialize[],
+	origins: SettingOrigin_Deserialize[],
+	/**  The files that were read, in the order in which Gas City puts them together. */
+	files: string[],
+	/**  The last change of the settings or packs, if it can be taken back. */
+	undo?: PackUndo_Deserialize | null,
+};
+
+export type CitySettings = {
+	info: SectionInfo,
+	check: SettingsCheck,
+	groups: SettingGroup[],
+	storage: CityStorage,
+	patches: CityPatch[],
+	offers: PatchOffer[],
+	origins: SettingOrigin[],
+	/**  The files that were read, in the order in which Gas City puts them together. */
+	files: string[],
+	/**  The last change of the settings or packs, if it can be taken back. */
+	undo: PackUndo | null,
+};
+
 export type CitySource = 
 /**  Live data from the supervisor's HTTP API. */
 "api" | 
@@ -1908,6 +2021,22 @@ export type CityState =
 "remote" | 
 /**  The city folder, or its `city.toml`, no longer exists. */
 "missing";
+
+/**  Where the state of the city itself is kept: sessions, mail, orders and nudges. */
+export type CityStorage_Deserialize = {
+	/**  The class, and the store it is assigned to. Empty when everything is with the beads. */
+	classes: StorageClass[],
+	stores: StorageStore_Deserialize[],
+	file?: string | null,
+};
+
+/**  Where the state of the city itself is kept: sessions, mail, orders and nudges. */
+export type CityStorage = {
+	/**  The class, and the store it is assigned to. Empty when everything is with the beads. */
+	classes: StorageClass[],
+	stores: StorageStore[],
+	file: string | null,
+};
 
 export type CityStranded_Deserialize = {
 	info: SectionInfo,
@@ -4248,6 +4377,26 @@ export type OrderRun = {
 	agent: string | null,
 };
 
+export type OriginKind = "city" | "agent" | "rig" | "provider";
+
+export type OriginValue_Deserialize = {
+	key: string,
+	/**  `None` for an environment variable, which can be a secret. */
+	value?: string | null,
+	from: string,
+	/**  A patch changed it. */
+	patched: boolean,
+};
+
+export type OriginValue = {
+	key: string,
+	/**  `None` for an environment variable, which can be a secret. */
+	value: string | null,
+	from: string,
+	/**  A patch changed it. */
+	patched: boolean,
+};
+
 /**  An issue as the tracker shows it. All texts come from outside and are not trusted. */
 export type OutsideIssue_Deserialize = {
 	/**  `HAR-42` in Linear and Jira, `#112` in GitHub and GitLab. */
@@ -4293,6 +4442,37 @@ export type OutsideLink = { kind: "none" } |
 /**  What all trackers can say about progress. */
 export type OutsideState = "open" | "in_progress" | "closed";
 
+/**  How Gas City gets into a repository that is not public. */
+export type PackAccessKind = 
+/**  A file with a token that BeadSpec+ wrote. */
+"token" | "token_file" | "variable" | "program" | "ssh_key";
+
+export type PackAccess_Deserialize = {
+	/**  A server, or a server and the start of a path. `None` applies to every address. */
+	address?: string | null,
+	username?: string | null,
+	kind: PackAccessKind,
+	/**  The file, the name of the variable or the name of the program. Never a secret. */
+	value: string,
+	/**  For all cities on this computer, not only for this one. */
+	everywhere: boolean,
+	/**  It comes from an environment variable that Gas City reads without an entry. */
+	from_environment: boolean,
+};
+
+export type PackAccess = {
+	/**  A server, or a server and the start of a path. `None` applies to every address. */
+	address: string | null,
+	username: string | null,
+	kind: PackAccessKind,
+	/**  The file, the name of the variable or the name of the program. Never a secret. */
+	value: string,
+	/**  For all cities on this computer, not only for this one. */
+	everywhere: boolean,
+	/**  It comes from an environment variable that Gas City reads without an entry. */
+	from_environment: boolean,
+};
+
 export type PackAgent_Deserialize = {
 	name: string,
 	description?: string | null,
@@ -4313,22 +4493,30 @@ export type PackAgent = {
 	always_on: boolean,
 };
 
-/**  The public list of packs. */
+/**  The packs of the public registry and of the registries that were added on this computer. */
 export type PackCatalogue_Deserialize = {
 	packs: CataloguePack_Deserialize[],
-	/**  When the registry was read. `None` when it never was. */
+	/**  When the public registry was read. `None` when it never was. */
 	read_at?: string | null,
-	/**  Why `packs` is an older copy, or empty. */
+	/**  Why its packs are an older copy, or missing. */
 	problem?: string | null,
+	/**  The registries in the settings of Gas City. */
+	registries: PackRegistry_Deserialize[],
+	/**  Why these settings could not be read. */
+	registries_problem?: string | null,
 };
 
-/**  The public list of packs. */
+/**  The packs of the public registry and of the registries that were added on this computer. */
 export type PackCatalogue = {
 	packs: CataloguePack[],
-	/**  When the registry was read. `None` when it never was. */
+	/**  When the public registry was read. `None` when it never was. */
 	read_at: string | null,
-	/**  Why `packs` is an older copy, or empty. */
+	/**  Why its packs are an older copy, or missing. */
 	problem: string | null,
+	/**  The registries in the settings of Gas City. */
+	registries: PackRegistry[],
+	/**  Why these settings could not be read. */
+	registries_problem: string | null,
 };
 
 /**  What to change about the packs of a city. */
@@ -4336,18 +4524,26 @@ export type PackChange_Deserialize = {
 	kind: "add",
 } & PackWanted_Deserialize | {
 	kind: "update",
-} & PackWanted_Deserialize | { kind: "remove"; name: string; scope: PackScope } | 
+} & PackWanted_Deserialize | ({ kind: "remove"; name: string; scope: PackScope }) & { edits?: never; title?: never } | 
 /**  Downloads missing or changed files again. */
-({ kind: "repair" }) & { name?: never; scope?: never };
+({ kind: "repair" }) & { edits?: never; name?: never; scope?: never; title?: never } | 
+/**  Values and patches in `city.toml` and `pack.toml`. */
+({ kind: "settings"; 
+/**  Such as `Runtime`, to name the change afterwards. */
+title: string; edits: CityEdit_Deserialize[] }) & { name?: never; scope?: never };
 
 /**  What to change about the packs of a city. */
 export type PackChange = {
 	kind: "add",
 } & PackWanted | {
 	kind: "update",
-} & PackWanted | { kind: "remove"; name: string; scope: PackScope } | 
+} & PackWanted | ({ kind: "remove"; name: string; scope: PackScope }) & { edits?: never; title?: never } | 
 /**  Downloads missing or changed files again. */
-({ kind: "repair" }) & { name?: never; scope?: never };
+({ kind: "repair" }) & { edits?: never; name?: never; scope?: never; title?: never } | 
+/**  Values and patches in `city.toml` and `pack.toml`. */
+({ kind: "settings"; 
+/**  Such as `Runtime`, to name the change afterwards. */
+title: string; edits: CityEdit[] }) & { name?: never; scope?: never };
 
 export type PackContents_Deserialize = {
 	name?: string | null,
@@ -4537,6 +4733,11 @@ export type PackPreview_Deserialize = {
 	commands: string[][],
 	files: PackFileChange_Deserialize[],
 	packs: PackMove_Deserialize[],
+	/**
+	 *  The packs of the change, read from the files that Gas City downloaded for it. The pack that
+	 *  was asked for comes first. The commit is empty for a folder without versions.
+	 */
+	contents: PackLookup_Deserialize[],
 	/**  Why the change cannot be made. */
 	refused?: PackRefusal | null,
 	/**  Why the city does not work even without the change. */
@@ -4551,6 +4752,11 @@ export type PackPreview = {
 	commands: string[][],
 	files: PackFileChange[],
 	packs: PackMove[],
+	/**
+	 *  The packs of the change, read from the files that Gas City downloaded for it. The pack that
+	 *  was asked for comes first. The commit is empty for a folder without versions.
+	 */
+	contents: PackLookup[],
 	/**  Why the change cannot be made. */
 	refused: PackRefusal | null,
 	/**  Why the city does not work even without the change. */
@@ -4592,6 +4798,10 @@ export type PackRefusal = {
 export type PackRefusalReason = 
 /**  `gc` did not make the change. */
 "refused" | 
+/**  The server of the pack wants a user name, a token or a key. */
+"needs_access" | 
+/**  This version of Gas City does not have the setting, and would ignore it. */
+"unknown_setting" | 
 /**  `gc` made it, but the city could not start with it. */
 "invalid" | 
 /**  `gc` took another version than the one on the page. */
@@ -4599,9 +4809,28 @@ export type PackRefusalReason =
 /**  The configuration does not work in a copy, so nothing can be said about the change. */
 "not_tried";
 
-export type PackRegistryEntry = {
+export type PackRegistry_Deserialize = {
 	name: string,
-	source: string,
+	/**  `None` when the address contains a password or token. */
+	source?: string | null,
+	/**  The preset of Gas City. Its packs are part of the public registry, so they are not repeated. */
+	preset: boolean,
+	count: number,
+	read_at?: string | null,
+	/**  Why its packs are an older copy, or missing. */
+	problem?: string | null,
+};
+
+export type PackRegistry = {
+	name: string,
+	/**  `None` when the address contains a password or token. */
+	source: string | null,
+	/**  The preset of Gas City. Its packs are part of the public registry, so they are not repeated. */
+	preset: boolean,
+	count: number,
+	read_at: string | null,
+	/**  Why its packs are an older copy, or missing. */
+	problem: string | null,
 };
 
 export type PackRelease_Deserialize = {
@@ -4683,6 +4912,54 @@ export type ParameterKind =
 "issue" | 
 /**  Text of any length. */
 "long_text";
+
+export type PatchKind = "agent" | "rig" | "provider" | "named_session" | "github_monitor";
+
+/**  What a new patch can be about. */
+export type PatchOffer_Deserialize = {
+	kind: PatchKind,
+	targets: PatchTarget_Deserialize[],
+	settings: CitySetting_Deserialize[],
+};
+
+/**  What a new patch can be about. */
+export type PatchOffer = {
+	kind: PatchKind,
+	targets: PatchTarget[],
+	settings: CitySetting[],
+};
+
+/**  Which `[[patches]]` entry of which file. */
+export type PatchPlace_Deserialize = {
+	/**  `city.toml` or `pack.toml`. */
+	file: string,
+	kind: PatchKind,
+	/**  The position in its list. `None` for a new one. */
+	at?: number | null,
+	name: string,
+	rig?: string | null,
+};
+
+/**  Which `[[patches]]` entry of which file. */
+export type PatchPlace = {
+	/**  `city.toml` or `pack.toml`. */
+	file: string,
+	kind: PatchKind,
+	/**  The position in its list. `None` for a new one. */
+	at: number | null,
+	name: string,
+	rig: string | null,
+};
+
+export type PatchTarget_Deserialize = {
+	name: string,
+	rig?: string | null,
+};
+
+export type PatchTarget = {
+	name: string,
+	rig: string | null,
+};
 
 export type PieceKind = "plan" | "group";
 
@@ -5030,6 +5307,84 @@ export type ProviderState = "ready" | "needs_sign_in" | "not_installed" |
 /**  The check itself failed, so nothing is known. */
 "unknown";
 
+export type PublishComment_Deserialize = {
+	author: string,
+	text: string,
+	at?: string | null,
+};
+
+export type PublishComment = {
+	author: string,
+	text: string,
+	at: string | null,
+};
+
+/**  What Gas City would otherwise take from `pack.toml`, the branch and its own settings. */
+export type PublishOptions_Deserialize = {
+	/**  The folder with the `pack.toml`. */
+	path: string,
+	name?: string | null,
+	version?: string | null,
+	/**  The label of the release, such as a tag. */
+	revision?: string | null,
+	description?: string | null,
+	registry_url?: string | null,
+	allow_unscoped_name: boolean,
+	/**  The registry checks the request at once. */
+	validate: boolean,
+};
+
+/**  What Gas City would otherwise take from `pack.toml`, the branch and its own settings. */
+export type PublishOptions = {
+	/**  The folder with the `pack.toml`. */
+	path: string,
+	name: string | null,
+	version: string | null,
+	/**  The label of the release, such as a tag. */
+	revision: string | null,
+	description: string | null,
+	registry_url: string | null,
+	allow_unscoped_name: boolean,
+	/**  The registry checks the request at once. */
+	validate: boolean,
+};
+
+/**  A request to publish one version of a pack. */
+export type PublishRequest_Deserialize = {
+	id: string,
+	name: string,
+	version: string,
+	status: string,
+	/**  Such as `await_validation` or `respond_to_feedback`. */
+	next_step: string,
+	repository?: string | null,
+	commit?: string | null,
+	reason?: string | null,
+	validation_error?: string | null,
+	unread: boolean,
+	updated_at?: string | null,
+	/**  Only in the answer about one request. */
+	comments: PublishComment_Deserialize[],
+};
+
+/**  A request to publish one version of a pack. */
+export type PublishRequest = {
+	id: string,
+	name: string,
+	version: string,
+	status: string,
+	/**  Such as `await_validation` or `respond_to_feedback`. */
+	next_step: string,
+	repository: string | null,
+	commit: string | null,
+	reason: string | null,
+	validation_error: string | null,
+	unread: boolean,
+	updated_at: string | null,
+	/**  Only in the answer about one request. */
+	comments: PublishComment[],
+};
+
 export type PullRequestDiff_Deserialize = {
 	files: ChangedFile_Deserialize[],
 	/**  One patch per file, in the same order. */
@@ -5135,6 +5490,24 @@ export type RegisteredStore = {
 	id: string,
 	/**  As its own computer names it. */
 	folder: string,
+};
+
+export type RegistryAccount_Deserialize = {
+	/**  `None` without a sign-in. */
+	handle?: string | null,
+	requests: PublishRequest_Deserialize[],
+	unread: number,
+	/**  Why the account or its requests could not be read. */
+	problem?: string | null,
+};
+
+export type RegistryAccount = {
+	/**  `None` without a sign-in. */
+	handle: string | null,
+	requests: PublishRequest[],
+	unread: number,
+	/**  Why the account or its requests could not be read. */
+	problem: string | null,
 };
 
 export type ReminderState = "waiting" | "sending" | 
@@ -5628,6 +6001,75 @@ export type SessionTurn = {
 	at: string | null,
 };
 
+export type SettingChoice = {
+	/**  Empty for what Gas City does without the setting. */
+	value: string,
+	label: string,
+};
+
+export type SettingGroup_Deserialize = {
+	/**  `runtime`, `events` or `beads`. */
+	id: string,
+	settings: CitySetting_Deserialize[],
+};
+
+export type SettingGroup = {
+	/**  `runtime`, `events` or `beads`. */
+	id: string,
+	settings: CitySetting[],
+};
+
+export type SettingKind = "text" | 
+/**  Such as `90s` or `1h30m`. */
+"duration" | "number" | "switch" | 
+/**  One of `choices`. */
+"choice" | 
+/**  One of `choices`, or `exec:` and the path of a script. */
+"program" | 
+/**  One entry per line. */
+"list" | 
+/**  `name=value` per line. */
+"map" | 
+/**  Names of environment variables. Their values can be secrets, so they are never sent. */
+"names";
+
+/**  Where the values of one part of the city come from. */
+export type SettingOrigin_Deserialize = {
+	kind: OriginKind,
+	name: string,
+	/**  The file, or the pack with the name it has in the city. */
+	from: string,
+	values: OriginValue_Deserialize[],
+};
+
+/**  Where the values of one part of the city come from. */
+export type SettingOrigin = {
+	kind: OriginKind,
+	name: string,
+	/**  The file, or the pack with the name it has in the city. */
+	from: string,
+	values: OriginValue[],
+};
+
+export type SettingValue_Deserialize = {
+	key: string,
+	/**  `None` takes the setting out of the file. */
+	value?: string | null,
+};
+
+export type SettingValue = {
+	key: string,
+	/**  `None` takes the setting out of the file. */
+	value: string | null,
+};
+
+export type SettingsCheck = {
+	/**  Gas City can start with these settings. */
+	ok: boolean,
+	problems: string[],
+	warnings: string[],
+};
+
 export type SetupFile = {
 	path: string,
 	/**  `add`, `update` or `delete`. */
@@ -5838,6 +6280,23 @@ export type StateCounts = {
 	waiting: number,
 	stuck: number,
 	postponed: number,
+};
+
+export type StorageClass = {
+	name: string,
+	store: string,
+};
+
+export type StorageStore_Deserialize = {
+	name: string,
+	provider: string,
+	path?: string | null,
+};
+
+export type StorageStore = {
+	name: string,
+	provider: string,
+	path: string | null,
 };
 
 /**  Size and garbage-collection guidance for the local Beads store. */

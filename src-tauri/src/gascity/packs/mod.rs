@@ -2,23 +2,27 @@
 //!
 //! Reading the registry and the public repositories sends nothing but the request, and only
 //! while the page is open. Nothing of a pack is run to look at it.
+mod access;
 mod catalogue;
 mod change;
 #[cfg(all(test, unix))]
 mod change_tests;
 mod city;
+mod disk;
 mod git;
 mod inventory;
 pub mod model;
+mod source;
 #[cfg(test)]
 mod tests;
 
+use super::registry;
 use catalogue::Catalogue;
 pub use change::PackChanges;
 use git::{Failure, Files, Git, Place};
 use model::*;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Increase it when `inventory` reads more or something else from the files.
 const CONTENTS_FOLDER: &str = "contents-1";
@@ -28,10 +32,12 @@ pub struct Packs {
     git: Git,
     /// Copies of public data, which can be deleted at any time.
     folder: Option<PathBuf>,
+    /// Where Gas City keeps its registries and the packs that it downloaded.
+    gc_home: Option<PathBuf>,
 }
 
 impl Packs {
-    pub fn new(cache: Option<PathBuf>) -> Self {
+    pub fn new(cache: Option<PathBuf>, gc_home: Option<PathBuf>) -> Self {
         let folder = cache.map(|folder| folder.join("packs"));
         Self {
             catalogue: Catalogue {
@@ -40,11 +46,38 @@ impl Packs {
             },
             git: Git::default(),
             folder,
+            gc_home,
         }
     }
 
+    /// The public registry, and the ones that were added on this computer.
     pub async fn catalogue(&self, refresh: bool) -> PackCatalogue {
-        self.catalogue.read(refresh).await
+        let own = registry::configured(self.gc_home.as_deref());
+        let (own, registries_problem) = match own {
+            Ok(own) => (own, None),
+            Err(problem) => (Vec::new(), Some(problem)),
+        };
+        let mut asked = tokio::task::JoinSet::new();
+        for (at, one) in own.into_iter().enumerate() {
+            let folder = self.folder.as_ref().map(|folder| folder.join("registries"));
+            asked.spawn(async move { (at, catalogue::own(one, folder, refresh).await) });
+        }
+        let public = self.catalogue.read(refresh).await;
+        let mut own = asked.join_all().await;
+        own.sort_by_key(|(at, _)| *at);
+        let mut packs = public.packs;
+        let mut registries = Vec::new();
+        for (_, (registry, listed)) in own {
+            registries.push(registry);
+            packs.extend(listed);
+        }
+        PackCatalogue {
+            packs,
+            read_at: public.read_at,
+            problem: public.problem,
+            registries,
+            registries_problem,
+        }
     }
 
     /// What is in each pack. A commit never changes, so it is only read once.
@@ -80,6 +113,15 @@ impl Packs {
                 let answer = lookup(&packs[*at], files);
                 self.save(&answer);
                 answers[*at] = Some(answer);
+            }
+        }
+        for (pack, answer) in packs.iter().zip(answers.iter_mut()) {
+            // A private repository, which Gas City may have downloaded already.
+            if answer.as_ref().is_some_and(|one| one.contents.is_none()) {
+                let on_disk = on_disk(pack, self.gc_home.as_deref());
+                if on_disk.contents.is_some() {
+                    *answer = Some(on_disk);
+                }
             }
         }
         answers.into_iter().flatten().collect()
@@ -118,6 +160,18 @@ impl Packs {
                 });
         }
     }
+}
+
+/// What is in a pack that is on this computer.
+fn on_disk(pack: &PackRef, gc_home: Option<&Path>) -> PackLookup {
+    let failure = |detail: String| Failure {
+        problem: PackProblem::Unreadable,
+        detail,
+    };
+    let files = disk::folder_of(&pack.source, &pack.commit, gc_home)
+        .ok_or_else(|| failure("Gas City has not downloaded the files".into()))
+        .and_then(|folder| disk::read(&folder).map_err(|error| failure(error.to_string())));
+    lookup(pack, files)
 }
 
 fn lookup(pack: &PackRef, files: Result<Files, Failure>) -> PackLookup {

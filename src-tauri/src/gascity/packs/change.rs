@@ -5,6 +5,8 @@
 //! put back when Gas City refuses the change or could not start with it.
 use super::model::*;
 use crate::gascity::host::{GcFailure, Host, GC_TIMEOUT};
+use crate::gascity::model::CityState;
+use crate::gascity::settings::{edit, model::CityEdit};
 use crate::gascity::{City, GasCity};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
@@ -12,6 +14,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
+use toml_edit::{DocumentMut, Item, TableLike, Value};
 
 /// Everything that `gc import` writes in a city.
 const FILES: [&str; 3] = ["pack.toml", "city.toml", "packs.lock"];
@@ -105,6 +108,12 @@ impl PackChanges {
         }
     }
 
+    /// The change that can be undone now. While a change runs, the files are between two states.
+    pub(crate) fn last(&self, city: &str) -> Option<PackUndo> {
+        let _idle = self.tried.try_lock().ok()?;
+        self.undo(city)
+    }
+
     /// The change that can be undone now: nobody touched the files since.
     fn undo(&self, city: &str) -> Option<PackUndo> {
         let saved = self.saved(city)?;
@@ -131,10 +140,7 @@ impl GasCity {
         changes: &PackChanges,
     ) -> Result<CityPacks, String> {
         let mut packs = self.packs(city_path).await?;
-        // While a change runs, the files are between two states.
-        if let Ok(_idle) = changes.tried.try_lock() {
-            packs.undo = changes.undo(city_path);
-        }
+        packs.undo = changes.last(city_path);
         Ok(packs)
     }
 
@@ -147,9 +153,11 @@ impl GasCity {
     ) -> Result<PackPreview, String> {
         let mut tried = changes.tried.lock().await;
         tried.remove(city_path);
-        let commands = commands(&change)?;
         let city = self.open_local(city_path).await?;
         let folder = Path::new(&city.files.path);
+        let change = resolved(change, folder)?;
+        let commands = commands(&change)?;
+        may_change(&city, &change)?;
         let before = read(folder)?;
         let broken = validate(&city, folder).await.err();
         let trial = if change == PackChange::Repair {
@@ -161,11 +169,24 @@ impl GasCity {
         let id = changes.count.fetch_add(1, Ordering::Relaxed).to_string();
         let old = locked(&before);
         let new = locked(&trial.after);
+        let packs = moves(&old, &new);
+        let contents = match &change {
+            _ if trial.refused.is_some() => Vec::new(),
+            PackChange::Add(wanted) | PackChange::Update(wanted) => {
+                let own = written(&trial.after, wanted).map(|source| {
+                    let commit = new.get(&source).and_then(|(_, commit)| commit.clone());
+                    (source, commit.unwrap_or_default())
+                });
+                downloaded(own, &packs, self.tools.home()).await?
+            }
+            _ => Vec::new(),
+        };
         let preview = PackPreview {
             id: id.clone(),
             commands: trial.commands.clone(),
             files: file_changes(&before, &trial.after),
-            packs: moves(&old, &new),
+            packs,
+            contents,
             refused: trial.refused,
             broken,
         };
@@ -212,7 +233,8 @@ impl GasCity {
         };
         changes.save(&saved)?;
 
-        let mut problem = run_all(&city, folder, &tried.commands).await.err();
+        let made = make(&city, folder, &tried.change, &tried.commands).await;
+        let mut problem = made.err();
         if problem.is_none() && tried.change != PackChange::Repair {
             let got = read(folder).map(|texts| locked(&texts));
             if commits(&got.unwrap_or_default()) != commits(&tried.after) {
@@ -280,6 +302,65 @@ impl GasCity {
     }
 }
 
+/// The change with the full path of a folder, which is the same in the copy and in the city.
+fn resolved(change: PackChange, city: &Path) -> Result<PackChange, String> {
+    let PackChange::Add(mut wanted) = change else {
+        return Ok(change);
+    };
+    wanted.source = super::source::resolve(&wanted.source, city, crate::paths::home_dir())?;
+    Ok(PackChange::Add(wanted))
+}
+
+/// The source of a pack as Gas City wrote it. A folder in a repository gets another one.
+fn written([pack, city, _]: &Texts, wanted: &PackWanted) -> Option<String> {
+    let table = |text: &Option<String>| text.as_ref()?.parse::<toml::Table>().ok();
+    let source = |imports: Option<&toml::Value>| {
+        let source = imports?.get(&wanted.name)?.get("source")?.as_str()?;
+        Some(source.to_owned())
+    };
+    match &wanted.scope {
+        PackScope::City => [pack, city]
+            .into_iter()
+            .find_map(|text| source(table(text)?.get("imports"))),
+        PackScope::Rig(name) => {
+            let city = table(city)?;
+            let rigs = city.get("rigs")?.as_array()?;
+            let is_it = |rig: &&toml::Value| rig.get("name").and_then(|v| v.as_str()) == Some(name);
+            source(rigs.iter().find(is_it)?.get("imports"))
+        }
+        PackScope::NewRigs => None,
+    }
+}
+
+/// What is in the packs of a change, before and after, as far as Gas City downloaded them.
+async fn downloaded(
+    own: Option<(String, String)>,
+    moves: &[PackMove],
+    gc_home: Option<PathBuf>,
+) -> Result<Vec<PackLookup>, String> {
+    let mut wanted: Vec<(String, String)> = own.into_iter().collect();
+    for one in moves {
+        for commit in [&one.to_commit, &one.from_commit].into_iter().flatten() {
+            let pack = (one.source.clone(), commit.clone());
+            if !wanted.contains(&pack) {
+                wanted.push(pack);
+            }
+        }
+    }
+    tokio::task::spawn_blocking(move || {
+        let wanted = wanted.into_iter().map(|(source, commit)| PackRef {
+            source,
+            commit,
+            hash: None,
+        });
+        wanted
+            .map(|pack| super::on_disk(&pack, gc_home.as_deref()))
+            .collect()
+    })
+    .await
+    .map_err(|error| error.to_string())
+}
+
 // ── The commands ──────────────────────────────────────────────────────────────
 
 /// The arguments of `gc`, without `--city`.
@@ -292,7 +373,40 @@ pub(super) fn commands(change: &PackChange) -> Result<Vec<Command>, String> {
         }
         PackChange::Remove { name, scope } => remove(name, scope)?,
         PackChange::Repair => words(&["import", "install"]),
+        // Gas City has no command for them.
+        PackChange::Settings { .. } => return Ok(Vec::new()),
     }])
+}
+
+/// A running city has its state open, and a store that is changed below it would split it.
+fn may_change(city: &City, change: &PackChange) -> Result<(), String> {
+    let PackChange::Settings { edits, .. } = change else {
+        return Ok(());
+    };
+    let is_storage = |edit: &CityEdit| match edit {
+        CityEdit::Storage { .. } => true,
+        CityEdit::Values { values } => values.iter().any(|one| one.key.starts_with("beads.")),
+        _ => false,
+    };
+    let runs = matches!(city.state, CityState::Running | CityState::Starting);
+    if runs && edits.iter().any(is_storage) {
+        return Err("Stop the city before its storage is changed".into());
+    }
+    Ok(())
+}
+
+async fn make(
+    city: &City,
+    folder: &Path,
+    change: &PackChange,
+    commands: &[Command],
+) -> Result<(), String> {
+    let PackChange::Settings { edits, .. } = change else {
+        return run_all(city, folder, commands).await;
+    };
+    let [pack, settings, lock] = read(folder)?;
+    let [pack, settings] = edit::apply([pack.as_deref(), settings.as_deref()], edits)?;
+    write(folder, &[pack, settings, lock])
 }
 
 /// For an update that the version range in the settings does not allow.
@@ -308,9 +422,7 @@ fn add(wanted: &PackWanted) -> Result<Command, String> {
         version,
         ..
     } = wanted;
-    if super::git::Place::parse(source).is_none() {
-        return Err("Only packs from a public repository can be added".into());
-    }
+    super::source::check(source)?;
     let mut command = for_rig(scope)?;
     command.extend(["import", "add", source, "--name", plain(name, "name")?].map(str::to_owned));
     if let Some(version) = version {
@@ -390,16 +502,19 @@ async fn try_in_copy(
         .map_err(|error| format!("Could not copy the configuration of the city: {error}"))?;
     let folder = copy.path();
     let before = read(folder)?;
-    if !was_broken {
-        if let Err(reason) = validate(city, folder).await {
-            // The configuration reads something that is not in the copy.
+    let mut unknown_before = Vec::new();
+    match validate(city, folder).await {
+        Ok(unknown) => unknown_before = unknown,
+        // The configuration reads something that is not in the copy.
+        Err(reason) if !was_broken => {
             return Ok(
                 Trial::unchanged(commands, &before).refused(PackRefusalReason::NotTried, reason)
             );
         }
+        Err(_) => {}
     }
 
-    let mut result = run_all(city, folder, &commands).await;
+    let mut result = make(city, folder, change, &commands).await;
     let wanted = match change {
         PackChange::Add(wanted) | PackChange::Update(wanted) => Some(wanted),
         _ => None,
@@ -415,16 +530,26 @@ async fn try_in_copy(
     };
     let mut after = read(folder)?;
     if let PackChange::Update(wanted) = change {
+        let same = |after: &Texts| commits(&locked(after)) == commits(&locked(&before));
+        // Without a registry there is no commit to compare with.
+        let any_newer = wanted.commit.is_none();
         // `gc import upgrade` also succeeds when it finds nothing newer in the allowed range.
-        if result.is_err() || !reached(&after) {
+        if result.is_err() || !reached(&after) || (any_newer && same(&after)) {
             write(folder, &before)?;
-            commands = replace(wanted)?;
+            let upgrade = std::mem::replace(&mut commands, replace(wanted)?);
             result = run_all(city, folder, &commands).await;
             after = read(folder)?;
+            if result.is_ok() && any_newer && same(&after) {
+                return Ok(Trial::unchanged(upgrade, &before));
+            }
         }
     }
     if let Err(reason) = result {
-        return Ok(Trial::unchanged(commands, &before).refused(PackRefusalReason::Refused, reason));
+        let kind = match super::source::needs_access(&reason) {
+            true => PackRefusalReason::NeedsAccess,
+            false => PackRefusalReason::Refused,
+        };
+        return Ok(Trial::unchanged(commands, &before).refused(kind, reason));
     }
     let trial = Trial {
         commands,
@@ -438,6 +563,13 @@ async fn try_in_copy(
         // Removing one of two bad packs is still a step forward.
         Err(reason) if !was_broken || matches!(change, PackChange::Add(_)) => {
             trial.refused(PackRefusalReason::Invalid, reason)
+        }
+        Ok(unknown) if matches!(change, PackChange::Settings { .. }) => {
+            let new = unknown.iter().find(|one| !unknown_before.contains(one));
+            match new.cloned() {
+                Some(new) => trial.refused(PackRefusalReason::UnknownSetting, new),
+                None => trial,
+            }
         }
         _ => trial,
     })
@@ -458,12 +590,17 @@ fn copy_configuration(city: &Path) -> io::Result<tempfile::TempDir> {
         }
         copy_all(&entry.path(), &copy.path().join(name), &mut left)?;
     }
-    let site = Path::new(".gc").join("site.toml");
     std::fs::create_dir(copy.path().join(".gc"))?;
-    match std::fs::copy(city.join(&site), copy.path().join(&site)) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
-        _ => Ok(copy),
+    // The second one says how to get into private repositories. It names files with tokens, and
+    // the copy keeps its permissions.
+    for name in ["site.toml", "credentials.toml"] {
+        let file = Path::new(".gc").join(name);
+        match std::fs::copy(city.join(&file), copy.path().join(&file)) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+            _ => {}
+        }
     }
+    Ok(copy)
 }
 
 fn copy_all(from: &Path, to: &Path, left: &mut (usize, u64)) -> io::Result<()> {
@@ -506,12 +643,24 @@ async fn run_all(city: &City, folder: &Path, commands: &[Command]) -> Result<(),
     Ok(())
 }
 
-/// Whether Gas City could start with this configuration. `gc import add` does not tell.
-async fn validate(city: &City, folder: &Path) -> Result<(), String> {
-    gc(city, folder, &["config", "show", "--validate"], GC_TIMEOUT).await
+/// Whether Gas City could start with this configuration. `gc import add` does not tell. Returns
+/// the settings that this version of Gas City does not have.
+async fn validate(city: &City, folder: &Path) -> Result<Vec<String>, String> {
+    let messages = gc(city, folder, &["config", "show", "--validate"], GC_TIMEOUT).await?;
+    let unknown = messages.lines().filter_map(|line| {
+        let (_, name) = line.split_once("unknown field \"")?;
+        Some(name.split('"').next()?.to_owned())
+    });
+    Ok(unknown.collect())
 }
 
-async fn gc(city: &City, folder: &Path, args: &[&str], timeout: Duration) -> Result<(), String> {
+/// Returns the messages of a command that worked.
+async fn gc(
+    city: &City,
+    folder: &Path,
+    args: &[&str],
+    timeout: Duration,
+) -> Result<String, String> {
     let path = folder.to_string_lossy();
     let args = [&["--city", &*path], args].concat();
     let output = city
@@ -519,10 +668,10 @@ async fn gc(city: &City, folder: &Path, args: &[&str], timeout: Duration) -> Res
         .gc_output(city.gc.as_deref(), Some(&path), &args, timeout)
         .await
         .map_err(|GcFailure { message }| message)?;
-    if output.exit_code == Some(0) {
-        return Ok(());
-    }
     let errors = String::from_utf8_lossy(&output.stderr);
+    if output.exit_code == Some(0) {
+        return Ok(errors.into_owned());
+    }
     let reason = errors.lines().map(str::trim).rfind(|line| !line.is_empty());
     Err(reason.unwrap_or("gc gave no reason").to_owned())
 }
@@ -561,7 +710,11 @@ fn write(folder: &Path, texts: &Texts) -> Result<(), String> {
 /// The old files, and the downloads they need. Without a connection the downloads that are
 /// still there are enough, so a failure of the second step shows up in the next check.
 async fn put_back(city: &City, folder: &Path, texts: &Texts) -> Result<(), String> {
+    let same_packs = read(folder)?[2] == texts[2];
     write(folder, texts)?;
+    if same_packs {
+        return Ok(());
+    }
     if gc(city, folder, &["import", "install"], IMPORT_TIMEOUT)
         .await
         .is_err()
@@ -623,8 +776,46 @@ fn file_changes(before: &Texts, after: &Texts) -> Vec<PackFileChange> {
         .filter(|(_, (before, after))| before != after)
         .map(|(name, (before, after))| PackFileChange {
             name: (*name).to_owned(),
-            before: before.clone(),
-            after: after.clone(),
+            before: before.as_deref().map(without_env),
+            after: after.as_deref().map(without_env),
         })
         .collect()
+}
+
+/// The text for the interface. Values of environment variables can be secrets, so they stay here.
+pub(super) fn without_env(text: &str) -> String {
+    match text.parse::<DocumentMut>() {
+        Ok(mut document) => {
+            hide_env(document.as_table_mut());
+            document.to_string()
+        }
+        Err(_) => "# This file has a mistake, so it is not shown.\n".into(),
+    }
+}
+
+fn hide_env(table: &mut dyn TableLike) {
+    for (key, item) in table.iter_mut() {
+        if key.get() == "env" {
+            hide_all(item);
+        } else if let Some(tables) = item.as_array_of_tables_mut() {
+            tables.iter_mut().for_each(|table| hide_env(table));
+        } else if let Some(list) = item.as_array_mut() {
+            let tables = list.iter_mut().filter_map(Value::as_inline_table_mut);
+            tables.for_each(|table| hide_env(table));
+        } else if let Some(table) = item.as_table_like_mut() {
+            hide_env(table);
+        }
+    }
+}
+
+fn hide_all(item: &mut Item) {
+    let Some(table) = item.as_table_like_mut() else {
+        *item = toml_edit::value("(hidden)");
+        return;
+    };
+    for (mut key, item) in table.iter_mut() {
+        // A comment can be an old value.
+        key.leaf_decor_mut().clear();
+        hide_all(item);
+    }
 }

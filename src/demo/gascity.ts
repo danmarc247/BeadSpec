@@ -12,6 +12,7 @@ import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { createPackHandlers } from './packs'
 import { CHECKS, PROVIDERS } from './cityProviders'
+import { publishHandlers } from './publish'
 import type { DemoProject, DemoTask } from './project'
 
 // An invented city, "port-city", that works on the demo projects.
@@ -86,11 +87,12 @@ const REMINDERS: CityReminder[] = [
 type GasCityHandlers = Pick<CommandHandlers,
   | 'getGasCityContext' | 'listGasCities' | 'getCityOverview' | 'listCityAgents' | 'listCityRigs' | 'listCityConvoys'
   | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'
-  | 'startCityLoop' | 'submitPackPublish' | 'accessRemoteCity' | 'configureCityProvider' | 'sendCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listPackRegistries' | 'changePackRegistry' | 'previewPackPublish' | 'listExternalChat' | 'readExternalMessages' | 'changeCityBinding' | 'changeExternalGroup' | 'readCityReport' | 'runCityOperation'
+  | 'startCityLoop' | 'accessRemoteCity' | 'configureCityProvider' | 'sendCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listExternalChat' | 'readExternalMessages' | 'changeCityBinding' | 'changeExternalGroup' | 'readCityReport' | 'runCityOperation'
   | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'
   | 'startCitySession' | 'listCityProviders' | 'checkCityProviders' | 'openProviderSignIn' | 'setProviderDefaults' | 'createCityAgent' | 'listCityReminders' | 'listSessionHelpers' | 'readSessionHelper' | 'cloneCityRig' | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'
   | 'runCityOrder' | 'lookAtRun'>
   & ReturnType<typeof createPackHandlers> & ReturnType<typeof createCityWork>
+  & typeof publishHandlers
 
 /** Mirrors left_out() in src-tauri/src/gascity/dispatch.rs. */
 function leftOut(task: DemoTask | undefined, isGroup: boolean): LeftOutReason | null {
@@ -276,6 +278,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
   const handlers: GasCityHandlers = {
     ...createPackHandlers(packs, path => info(path, 'files')),
     ...createCityWork({ info: path => info(path, 'files'), bead, isLive: () => live, runs, spent }),
+    ...publishHandlers,
     getGasCityContext: path => {
       const rig = exists ? RIGS.find(({ path: folder }) => folder === path) : undefined
       const role = exists && path === CITY_PATH ? 'city' : rig ? 'rig' : 'none'
@@ -366,9 +369,6 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     },
     getCityUsage: path => ({ info: info(path, 'files'), available: live, today: live ? spent(0.6) : null, last_24h: live ? spent(1) : null }),
     ...createExternalChatHandlers(),
-    listPackRegistries: () => [],
-    changePackRegistry: () => fail('Registry changes require the installed Gas City CLI.'),
-    previewPackPublish: () => fail('Publishing previews require a local pack.'),
     listRemoteCities: () => [{
       key: 'staging', name: 'staging', city: 'harbor-staging', default: false, origin: 'https://city.harbor.example', blocked: null, insecure: false, read_only: false, helper: null,
     }],
@@ -395,7 +395,6 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       return { info: info(path, 'files'), rows: [{ cells: Object.entries(sample[report]) }], truncated: false }
     },
     startCityLoop: () => fail('Starting a loop requires a running local city.'),
-    submitPackPublish: () => fail('Publishing requires a local pack.'),
     accessRemoteCity: () => fail('No context of the sample has a helper.'),
     configureCityProvider: () => fail('Provider changes require a local city.'),
     runCityOperation: () => fail('These controls require a running local city. The sample is read-only here.'),

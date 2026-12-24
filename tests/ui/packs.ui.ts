@@ -14,7 +14,7 @@ async function openPacks(page: Page, openDemo: (query?: DemoQuery) => Promise<vo
 
 test('a pack is found by what it contains, read and left again with the keyboard', async ({ page, openDemo }) => {
   await openPacks(page, openDemo)
-  await expect(packs(page).getByRole('listitem')).toHaveCount(10)
+  await expect(packs(page).getByRole('listitem')).toHaveCount(11)
   await page.getByRole('textbox', { name: 'Search packs' }).fill('refinery')
   await expect(packs(page).getByRole('listitem')).toHaveCount(1)
   await pack(page, 'gastown').focus()
@@ -129,6 +129,97 @@ for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
     await openPacks(page, openDemo, { theme, packs: 'refused' })
     await page.getByRole('button', { name: 'Update gascity, Whole city' }).click()
     await expect(change(page).getByText('The city could not start with this change')).toBeVisible()
+    expect(await accessibilityProblems(page, '[role=dialog]')).toEqual([])
+  })
+}
+
+const PHONE = { width: 390, height: 844 }
+/** How far the open tab and dialog are wider than the window lets them be. */
+const tooWide = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[role=tabpanel], [role=dialog]')].flatMap(part => [part, ...part.querySelectorAll('*')])
+  .filter(part => ['auto', 'scroll'].includes(getComputedStyle(part).overflowY) || part.getAttribute('role') === 'tabpanel').map(part => part.scrollWidth - part.clientWidth).filter(more => more > 0))
+
+test('a pack from a private repository asks for access, and the token stays out of the command', async ({ page, openDemo }) => {
+  await page.setViewportSize(PHONE)
+  await openPacks(page, openDemo)
+  await page.getByRole('button', { name: 'Add from an address or folder…' }).click()
+  await change(page).getByRole('button', { name: 'Show what changes' }).click()
+  await expect(change(page).getByRole('alert')).toHaveText('Enter the address or folder of the pack first.')
+  await change(page).getByLabel('Address or folder').fill('https://closed.example.org/harbor/tools.git')
+  expect(await tooWide(page)).toEqual([])
+  await page.keyboard.press('Enter')
+  await change(page).getByRole('button', { name: 'Show what changes' }).click()
+  await expect(change(page).getByText('The server does not give access to this pack')).toBeVisible()
+  await change(page).getByRole('button', { name: 'Add access…' }).click()
+  await expect(change(page).getByLabel('Server, or server and path')).toHaveValue('closed.example.org')
+  await change(page).getByLabel('Token', { exact: true }).last().fill('secret-token')
+  expect(await tooWide(page)).toEqual([])
+  await change(page).getByRole('button', { name: 'Review…' }).click()
+  await expect(change(page).getByText('The command contains no token.')).toBeVisible()
+  const asked = await page.evaluate(() => JSON.stringify(window.__DEMO__!.calls.filter(call => call.command.includes('cli_command'))))
+  expect(asked).not.toContain('secret-token')
+})
+
+test('own registries, access entries and publish requests can be read on a phone', async ({ page, openDemo }) => {
+  await page.setViewportSize(PHONE)
+  await openPacks(page, openDemo)
+  await page.getByText('Registries (2)').click()
+  await expect(page.getByRole('list', { name: 'Registries' })).toContainText('https://packs.example.org/registry.toml')
+  await page.getByText('Access to private repositories').click()
+  await expect(page.getByRole('list', { name: 'Access entries' })).toContainText('Environment variable HARBOR_PACKS_TOKEN')
+  await page.getByText('Publish a pack', { exact: true }).click()
+  await page.getByRole('button', { name: 'Show account and requests' }).click()
+  await page.getByRole('group', { name: 'Publish requests' }).getByText('Your answer is needed').click()
+  await expect(page.getByText('Please say in the readme which logs the agent reads.')).toBeVisible()
+  await page.getByText('More options').click()
+  expect(await tooWide(page)).toEqual([])
+  expect(await accessibilityProblems(page, '[role=tabpanel]')).toEqual([])
+})
+
+async function openSettings(page: Page, openDemo: (query?: DemoQuery) => Promise<void>, query?: DemoQuery) {
+  await openDemo(query)
+  await openView(page, 'Gas City')
+  await openTab(page, 'Settings')
+}
+
+test('a setting is changed with the keyboard, shown with its file, and taken back', async ({ page, openDemo }) => {
+  await openSettings(page, openDemo)
+  await page.getByRole('button', { name: 'Change Runtime' }).press('Enter')
+  await change(page).getByLabel('Time to start an agent').fill('2m')
+  await page.keyboard.press('Enter')
+  await change(page).getByText('city.toml').first().click()
+  await expect(change(page).getByText('session.startup_timeout = "2m"')).toBeVisible()
+  await change(page).getByRole('button', { name: 'Save' }).press('Enter')
+  await expect(change(page)).toHaveCount(0)
+  await expect(page.getByText(/^Last change: Runtime changed/)).toBeVisible()
+  await expect(page.getByText('2m city.toml')).toBeVisible()
+  await page.getByRole('tabpanel').getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('90s city.toml')).toBeVisible()
+})
+
+test('a patch is added for an agent of a pack', async ({ page, openDemo }) => {
+  await page.setViewportSize(PHONE)
+  await openSettings(page, openDemo)
+  await page.getByRole('button', { name: 'Add a patch…' }).click()
+  await change(page).getByLabel('Which one').selectOption('mayor')
+  await change(page).getByLabel('End after no activity').fill('30m')
+  expect(await tooWide(page)).toEqual([])
+  await change(page).getByRole('button', { name: 'Show what changes' }).click()
+  await change(page).getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('list', { name: 'Patches' })).toContainText('Agent mayor')
+})
+
+for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
+  test(`the settings are readable and fit on a phone, ${theme} theme`, async ({ page, openDemo }) => {
+    await page.setViewportSize(PHONE)
+    await openSettings(page, openDemo, { theme })
+    await expect(page.getByRole('heading', { name: 'Where values come from' })).toBeVisible()
+    await page.getByLabel('Find an agent, a setting or a file').fill('polecat')
+    await expect(page.getByText('env.HARBOR_TOKEN')).toBeVisible()
+    expect(await tooWide(page)).toEqual([])
+    expect(await accessibilityProblems(page, '[role=tabpanel]')).toEqual([])
+    await page.getByRole('button', { name: 'Change Runtime' }).click()
+    await expect(change(page).getByLabel('Runtime', { exact: true })).toBeVisible()
+    expect(await tooWide(page)).toEqual([])
     expect(await accessibilityProblems(page, '[role=dialog]')).toEqual([])
   })
 }

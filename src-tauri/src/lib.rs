@@ -205,10 +205,14 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::city_contexts::read_remote_city,
         commands::city_contexts::pause_remote_city,
         commands::city_contexts::access_remote_city,
-        commands::city_registry::list_pack_registries,
+        commands::city_registry::list_pack_access,
+        commands::city_registry::save_pack_token,
+        commands::city_registry::discard_pack_token,
         commands::city_registry::change_pack_registry,
         commands::city_registry::preview_pack_publish,
         commands::city_registry::submit_pack_publish,
+        commands::city_registry::get_registry_account,
+        commands::city_registry::get_publish_request,
         commands::city_formulas::configure_city_provider,
         commands::city_external_chat::list_external_chat,
         commands::city_external_chat::read_external_messages,
@@ -236,6 +240,7 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::city_people::read_session_helper,
         commands::city_people::clone_city_rig,
         commands::gascity::list_city_packs,
+        commands::gascity::get_city_settings,
         commands::gascity::get_pack_catalogue,
         commands::gascity::read_pack_contents,
         commands::gascity::preview_pack_change,
@@ -371,7 +376,10 @@ pub fn run() {
             let data_dir = app.path().app_data_dir().ok();
             app.manage(needs_you::reminders::Reminders::new(data_dir.as_deref()));
             app.manage(seen::Seen::new(data_dir.as_deref()));
-            app.manage(gascity::packs::Packs::new(app.path().app_cache_dir().ok()));
+            app.manage(gascity::packs::Packs::new(
+                app.path().app_cache_dir().ok(),
+                gascity::LocalTools::default().home(),
+            ));
             app.manage(gascity::packs::PackChanges::new(data_dir.clone()));
             app.manage(tools::latest::VersionBook::new(
                 data_dir,

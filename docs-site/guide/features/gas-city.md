@@ -48,7 +48,17 @@ In WSL, open a project in the target distribution to discover its cities and rig
 
 You can create a provider based on an existing one, rename its label or remove a custom provider. Choose **New custom provider** or **Edit launch settings** to set the executable, ACP executable, arguments and environment. Enter one argument per line. Blank fields leave settings alone. Environment entries merge by name. Keep secrets out of these fields.
 
-Under **Packs → Local registries and publishing**, adding or removing a registry changes settings across this computer. Adding an address saves it without fetching the catalogue. The pack browser still shows the public catalogue. Previewing a publish request runs a dry run. Choose **Submit request** and confirm to send the request using local credentials. A fresh preview must match before submission. Avoid changing the checkout while submitting.
+Under **Packs → Registries**, adding or removing a registry changes settings across this computer. Gas City reads the list before it is saved. [Gas City Packs](./packs.md) describes private repositories, publish requests and the account at the registry.
+
+### Settings of a city
+
+**Settings** shows the runtime, the event log, the storage, the patches and the origin of each value. For a city on this computer, choose **Change…**. BeadSpec+ tries the change in a copy, lets Gas City check it, shows the difference of the files, and saves it after you agree. A setting that the installed version of Gas City does not have is refused. **Undo** takes back the last change.
+
+- **Runtime:** where sessions run, such as tmux, processes, ACP or Kubernetes, and the time limits. Stop the city before you change the runtime, because running sessions stay in the old one.
+- **Event log:** the program or file for events, when a new file starts, and how long old files are kept. The copy of the event log needs a version of Gas City that is newer than 1.5.3.
+- **Storage:** the store of the beads, and a separate store for sessions, mail, orders and nudges. It can be changed only while the city is stopped. A change of the settings moves no data. After you choose a separate store, the city does not start until you run **Move the state now…**. Gas City cannot move the state back.
+- **Patches:** changes to single settings of an agent, rig, provider, permanent session or GitHub monitor, also when it comes from a pack. You can add, change and remove them. Of environment variables, only the names are shown. Set their values in the file.
+- **Where values come from:** the file, pack or patch behind each value of an agent, rig or provider.
 
 **Health → GitHub PR monitors** queries all configured pull request monitors. Review failures before creating repair beads. Confirmation applies to the whole selected monitor, including results hidden by search. **Usage metrics** shows the local reporting status.
 

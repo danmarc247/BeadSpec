@@ -42,3 +42,9 @@ export const PROBLEM_TEXT: Record<PackProblem, { title: string; text: string }> 
   gone: { title: 'This pack cannot be added right now', text: 'The registry lists it, but its files are no longer in the repository.' },
   unreadable: { title: 'The files of this pack could not be read', text: 'What it adds and runs is unknown. Look at its source before you add it.' },
 }
+
+/** The same for a pack of an own registry, whose repository can be private. */
+export const PRIVATE_TEXT = {
+  title: 'What this pack contains is not known yet',
+  text: 'Its repository is not public, or no longer there. Before the pack is added, Gas City downloads it, and BeadSpec+ then shows what it runs.',
+}

@@ -15,6 +15,7 @@ import { OrdersTab } from './orders/OrdersTab'
 import { OverviewTab } from './overview/OverviewTab'
 import { PacksTab } from './packs/PacksTab'
 import { RigsTab } from './rigs/RigsTab'
+import { SettingsTab } from './settings/SettingsTab'
 
 export interface CityTab {
   /** Kept in the URL hash as `gasCityTab`. */
@@ -39,6 +40,7 @@ export const CITY_TABS: readonly CityTab[] = [
   { id: 'health', label: 'Health', icon: 'HeartPulse', Component: HealthTab },
   { id: 'mail', label: 'Mail', icon: 'Mail', Component: MailTab },
   { id: 'packs', label: 'Packs', icon: 'Package', Component: PacksTab },
+  { id: 'settings', label: 'Settings', icon: 'Settings', Component: SettingsTab },
   { id: 'chat', label: 'Chat', icon: 'MessageSquare', Component: ChatTab, chat: true },
   { id: 'activity', label: 'Activity', icon: 'Activity', Component: ActivityTab },
   { id: 'contexts', label: 'Remote cities', icon: 'Globe', Component: RemoteCities },

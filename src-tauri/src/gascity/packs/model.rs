@@ -1,20 +1,42 @@
 //! What the page about packs shows.
 use crate::gascity::model::SectionInfo;
+use crate::gascity::settings::model::CityEdit;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-/// The public list of packs.
+/// The packs of the public registry and of the registries that were added on this computer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct PackCatalogue {
     pub packs: Vec<CataloguePack>,
-    /// When the registry was read. `None` when it never was.
+    /// When the public registry was read. `None` when it never was.
     pub read_at: Option<String>,
-    /// Why `packs` is an older copy, or empty.
+    /// Why its packs are an older copy, or missing.
+    pub problem: Option<String>,
+    /// The registries in the settings of Gas City.
+    pub registries: Vec<PackRegistry>,
+    /// Why these settings could not be read.
+    pub registries_problem: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackRegistry {
+    pub name: String,
+    /// `None` when the address contains a password or token.
+    pub source: Option<String>,
+    /// The preset of Gas City. Its packs are part of the public registry, so they are not repeated.
+    pub preset: bool,
+    pub count: u32,
+    pub read_at: Option<String>,
+    /// Why its packs are an older copy, or missing.
     pub problem: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct CataloguePack {
+    /// The name, with `<registry>:` before it when it is not from the public registry.
+    pub id: String,
+    /// The registry on this computer that lists it. `None` for the public one.
+    pub registry: Option<String>,
     /// Unique in the registry, such as `slack-full` or `someone/their-pack`.
     pub name: String,
     /// The name that `gc import add` gets. Agents and commands of the pack start with it.
@@ -238,6 +260,12 @@ pub enum PackChange {
     },
     /// Downloads missing or changed files again.
     Repair,
+    /// Values and patches in `city.toml` and `pack.toml`.
+    Settings {
+        /// Such as `Runtime`, to name the change afterwards.
+        title: String,
+        edits: Vec<CityEdit>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -261,6 +289,9 @@ pub struct PackPreview {
     pub commands: Vec<Vec<String>>,
     pub files: Vec<PackFileChange>,
     pub packs: Vec<PackMove>,
+    /// The packs of the change, read from the files that Gas City downloaded for it. The pack that
+    /// was asked for comes first. The commit is empty for a folder without versions.
+    pub contents: Vec<PackLookup>,
     /// Why the change cannot be made.
     pub refused: Option<PackRefusal>,
     /// Why the city does not work even without the change.
@@ -296,6 +327,10 @@ pub struct PackRefusal {
 pub enum PackRefusalReason {
     /// `gc` did not make the change.
     Refused,
+    /// The server of the pack wants a user name, a token or a key.
+    NeedsAccess,
+    /// This version of Gas City does not have the setting, and would ignore it.
+    UnknownSetting,
     /// `gc` made it, but the city could not start with it.
     Invalid,
     /// `gc` took another version than the one on the page.
@@ -319,4 +354,30 @@ pub struct PackUndo {
     pub at: String,
     /// BeadSpec+ was ended during the change.
     pub interrupted: bool,
+}
+
+/// How Gas City gets into a repository that is not public.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum PackAccessKind {
+    /// A file with a token that BeadSpec+ wrote.
+    Token,
+    TokenFile,
+    Variable,
+    Program,
+    SshKey,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackAccess {
+    /// A server, or a server and the start of a path. `None` applies to every address.
+    pub address: Option<String>,
+    pub username: Option<String>,
+    pub kind: PackAccessKind,
+    /// The file, the name of the variable or the name of the program. Never a secret.
+    pub value: String,
+    /// For all cities on this computer, not only for this one.
+    pub everywhere: bool,
+    /// It comes from an environment variable that Gas City reads without an entry.
+    pub from_environment: bool,
 }

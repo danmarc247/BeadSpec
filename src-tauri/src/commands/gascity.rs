@@ -3,6 +3,7 @@ use crate::db::pool::ProjectRegistry;
 use crate::gascity::dispatch;
 use crate::gascity::model::*;
 use crate::gascity::packs::{model::*, PackChanges, Packs};
+use crate::gascity::settings::model::CitySettings;
 use crate::gascity::GasCity;
 use chrono::Utc;
 use std::collections::BTreeMap;
@@ -165,7 +166,18 @@ pub async fn undo_pack_change(
     gas.undo_pack_change(&city_path, &changes).await
 }
 
-/// The public registry of packs. It is asked at most once an hour, or now with `refresh`.
+/// The settings of a city with the files they come from, and its patches. Starts nothing.
+#[tauri::command]
+pub async fn get_city_settings(
+    city_path: String,
+    gas: Gas<'_>,
+    changes: State<'_, PackChanges>,
+) -> Result<CitySettings, String> {
+    gas.city_settings(&city_path, &changes).await
+}
+
+/// The public registry of packs, and the ones added on this computer. They are asked at most once
+/// an hour, or now with `refresh`.
 #[tauri::command]
 pub async fn get_pack_catalogue(
     refresh: bool,

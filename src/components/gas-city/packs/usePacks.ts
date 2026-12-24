@@ -8,10 +8,10 @@ import { useToast } from '../../ui/useToast'
 import { GAS_CITY_KEY } from '../useGasCity'
 import { newestRef, packKey } from './packModel'
 
-const CATALOGUE = [GAS_CITY_KEY, 'pack-catalogue']
+export const CATALOGUE = [GAS_CITY_KEY, 'pack-catalogue']
 const HOUR = 60 * 60_000
 
-/** The public registry. The first use of it makes the first request. */
+/** The public registry and the own ones. The first use of it makes the first request. */
 export function useCatalogue() {
   const client = useQueryClient()
   const query = useQuery({ queryKey: CATALOGUE, queryFn: () => unwrap(commands.getPackCatalogue(false)), staleTime: HOUR, refetchOnWindowFocus: false, retry: false })
@@ -72,13 +72,13 @@ export function useUndoPackChange(city: CitySummary) {
   return useMutation({
     mutationFn: () => unwrap(commands.undoPackChange(city.path)),
     onSettled: () => client.invalidateQueries({ queryKey: [GAS_CITY_KEY] }),
-    onSuccess: ({ broken }) => toast(broken === null ? 'Change of the packs undone' : `Change undone. The city still has a problem: ${broken}`),
+    onSuccess: ({ broken }) => toast(broken === null ? 'Change undone' : `Change undone. The city still has a problem: ${broken}`),
     onError: error => toast(`Not undone: ${errorMessage(error)}`),
   })
 }
 
-/** Opens the page of one pack from anywhere, by its name in the registry, such as `slack-full`. Null opens the list. */
+/** Opens the page of one pack from anywhere, by its id. In the public registry, this is its name, such as `slack-full`. Null opens the list. */
 export function useOpenPack() {
   const setState = useSetAppState()
-  return (name: string | null) => setState({ view: 'gascity', gasCityTab: 'packs', gasCityPack: name ?? undefined })
+  return (id: string | null) => setState({ view: 'gascity', gasCityTab: 'packs', gasCityPack: id ?? undefined })
 }

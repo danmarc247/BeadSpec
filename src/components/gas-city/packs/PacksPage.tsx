@@ -8,11 +8,13 @@ import { ErrorState } from '../../ui/ErrorState'
 import { Icon } from '../../ui/Icon'
 import { Skeleton } from '../../ui/Skeleton'
 import { Fold } from '../shared/Panel'
+import { AccessList } from './AccessList'
 import { InThisCity } from './InThisCity'
 import { canChange } from './packChange'
 import { PackChangeDialog, type PackRequest } from './PackChangeDialog'
 import { PackDetails } from './PackDetails'
 import { packRows } from './packModel'
+import { PublishPack } from './PublishPack'
 import { RegistryList } from './RegistryList'
 import { RegistrySettings } from './RegistrySettings'
 import { useCatalogue, useCityPacks, useNewestContents, useOpenPack } from './usePacks'
@@ -33,11 +35,12 @@ export function PacksPage({ city, gc }: { city: CitySummary | null; gc: GcInstal
   const [last, setLast] = useState<string | null>(null)
   if (open !== undefined && open !== last) setLast(open)
 
-  const dialog = change && city && canChange(city, gc) && <PackChangeDialog request={change} city={city} rows={rows} onClose={() => setChange(null)} />
+  const local = city && canChange(city, gc) ? city : null
+  const dialog = change && local && <PackChangeDialog request={change} city={local} rows={rows} onClose={() => setChange(null)} />
 
   if (open !== undefined) {
     if (query.isPending) return <PageSkeleton label="Loading the pack" />
-    const row = rows.find(({ pack }) => pack.name === open)
+    const row = rows.find(({ pack }) => pack.id === open)
     if (row) return <><PackDetails key={open} row={row} rows={rows} city={city} gc={gc} loading={contents.loading} onBack={() => openPack(null)} onChange={setChange} />{dialog}</>
     return (
       <ErrorState
@@ -51,8 +54,14 @@ export function PacksPage({ city, gc }: { city: CitySummary | null; gc: GcInstal
   return (
     <div className="space-y-5" data-tour="packs">
       <Introduction />
-      {gc.found && city?.state !== 'remote' && <RegistrySettings />}
       {city && <InThisCity city={city} gc={gc} query={cityPacks} rows={rows} onOpen={openPack} onChange={setChange} />}
+      {local && <AccessList city={local} />}
+      {gc.found && city?.state !== 'remote' && (
+        <>
+          {query.data && <RegistrySettings catalogue={query.data} />}
+          <Fold summary="Publish a pack"><div className="p-4 text-sm"><PublishPack /></div></Fold>
+        </>
+      )}
       {dialog}
       {query.isPending ? <PageSkeleton label="Loading the registry" />
         : rows.length === 0 ? <NoRegistry reason={reasonOf(query.data, query.error)} busy={refresh.isPending} onRetry={() => refresh.mutate()} />

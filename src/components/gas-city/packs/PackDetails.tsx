@@ -13,8 +13,8 @@ import type { PackRequest } from './PackChangeDialog'
 import { Fold, Panel } from '../shared/Panel'
 import { PlainButton } from '../shared/PlainButton'
 import { Pill } from '../shared/StatePill'
-import { isAutomatic, needsNewerGc, PARTS, partsOf, runGroups, runName, samePack, scopeText, updateFor, versionOf, type PackRow, type Part } from './packModel'
-import { PackPicture, PROBLEM_TEXT } from './parts'
+import { isAutomatic, isGone, needsNewerGc, originOf, PARTS, partsOf, runGroups, runName, samePack, scopeText, updateFor, versionOf, type PackRow, type Part } from './packModel'
+import { PackPicture, PRIVATE_TEXT, PROBLEM_TEXT } from './parts'
 import { useBroughtIn, useOpenPack } from './usePacks'
 import { GitHubSetup } from '../github/GitHubSetup'
 
@@ -43,13 +43,13 @@ export function PackDetails({ row, rows, city, gc, loading, onBack, onChange }: 
           <p className="max-w-3xl text-sm text-(--color-fg-muted)">{pack.description}</p>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-(--color-fg-muted)">
             <span>Version {pack.releases[0].version}</span>
-            <span>{pack.maintained ? 'Made by Gas City' : `From the community${pack.publisher ? `, by ${pack.publisher}` : ''}`}</span>
+            <span>{originOf(pack)}</span>
             <Button variant="link" size="xs" className="h-auto" trailingIcon={<Icon name="ExternalLink" size="sm" />} onClick={() => void openUrl(pack.source)}>Source</Button>
           </p>
         </div>
       </header>
 
-      <Notices lookup={lookup} gc={gc} contents={contents} />
+      <Notices lookup={lookup} gc={gc} contents={contents} isPublic={pack.registry === null} />
       <CityState row={row} city={city} gc={gc} loading={loading} onChange={onChange} />
       {pack.name === 'github' && row.used.length > 0 && canChange(city, gc) && <GitHubSetup />}
 
@@ -87,15 +87,16 @@ function Notice({ tone, icon, title, children }: { tone: 'neutral' | 'danger'; i
 }
 
 /** Reasons not to add it. */
-function Notices({ lookup, contents, gc }: { lookup: PackLookup | undefined; contents: PackContents | null; gc: GcInstall }) {
+function Notices({ lookup, contents, gc, isPublic }: { lookup: PackLookup | undefined; contents: PackContents | null; gc: GcInstall; isPublic: boolean }) {
   const problem = lookup?.problem
+  const words = problem && (isPublic || (problem !== 'gone' && problem !== 'unreadable') ? PROBLEM_TEXT[problem] : PRIVATE_TEXT)
   const newer = needsNewerGc(contents?.requires_gc ?? null, gc.version)
   return (
     <>
-      {problem && (
-        <Notice tone="neutral" icon="Info" title={PROBLEM_TEXT[problem].title}>
-          {PROBLEM_TEXT[problem].text}
-          {lookup.detail && <details className="mt-2 text-xs"><summary className="cursor-pointer">Technical details</summary><p className="mt-1 font-mono [overflow-wrap:anywhere]">{lookup.detail}</p></details>}
+      {words && (
+        <Notice tone="neutral" icon="Info" title={words.title}>
+          {words.text}
+          {lookup?.detail && <details className="mt-2 text-xs"><summary className="cursor-pointer">Technical details</summary><p className="mt-1 font-mono [overflow-wrap:anywhere]">{lookup.detail}</p></details>}
         </Notice>
       )}
       {contents?.hash_matches === false && (
@@ -137,13 +138,13 @@ function CityState({ row, city, gc, loading, onChange }: { row: PackRow; city: C
             )
           })}
         </ul>
-        {local && freeScopes(row, local).length > 0 && lookup?.problem !== 'gone' && (
+        {local && freeScopes(row, local).length > 0 && !isGone(row) && (
           <div className="border-t border-(--color-border) px-4 py-3"><Button size="sm" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => onChange({ kind: 'add', row })}>Add somewhere else</Button></div>
         )}
       </Panel>
     )
   }
-  if (lookup?.problem === 'gone' || lookup?.contents?.hash_matches === false) return null
+  if (isGone(row) || lookup?.contents?.hash_matches === false) return null
   if (local) return <Button variant="primary" disabled={loading && !lookup} leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => onChange({ kind: 'add', row })}>Add to {local.name}</Button>
   const args = commandArgs(addChange(pack, { kind: 'city' }, pack.releases[0].version))
   return (
@@ -266,7 +267,7 @@ function Needs({ contents, rows }: { contents: PackContents; rows: PackRow[] }) 
                 return (
                   <li key={entry.name}>
                     {known
-                      ? <PlainButton onClick={() => openPack(known.pack.name)} className="rounded-sm text-(--color-accent-text) underline-offset-4 hover:underline">{known.pack.name}</PlainButton>
+                      ? <PlainButton onClick={() => openPack(known.pack.id)} className="rounded-sm text-(--color-accent-text) underline-offset-4 hover:underline">{known.pack.name}</PlainButton>
                       : <span className="[overflow-wrap:anywhere]">{entry.name}, from {entry.source.replace('https://', '')}</span>}
                   </li>
                 )

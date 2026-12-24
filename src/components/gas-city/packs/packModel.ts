@@ -27,6 +27,15 @@ export function packRows(packs: readonly CataloguePack[], lookups: ReadonlyMap<s
   }))
 }
 
+/** Who lists the pack and who made it. */
+export function originOf({ registry, maintained, publisher }: CataloguePack): string {
+  if (registry !== null) return `From the registry ${registry}${publisher ? `, by ${publisher}` : ''}`
+  return maintained ? 'Made by Gas City' : `From the community${publisher ? `, by ${publisher}` : ''}`
+}
+
+/** The public registry lists it, but its files are gone. Another registry can list private repositories. */
+export const isGone = ({ pack, lookup }: PackRow) => pack.registry === null && lookup?.problem === 'gone'
+
 // ── Versions ──────────────────────────────────────────────────────────────────
 
 /** The version in the words of the registry. A pack can be fixed to a commit, which only the registry can name. */

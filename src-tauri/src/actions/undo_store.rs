@@ -213,7 +213,7 @@ fn read<T: DeserializeOwned>(path: &Path) -> Option<T> {
 
 /// Written next to its place and then moved there, so that there is never half a file.
 /// `NamedTempFile` creates files that only the user can read.
-fn write_private(folder: &Path, path: &Path, text: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_private(folder: &Path, path: &Path, text: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     let mut builder = std::fs::DirBuilder::new();
     builder.recursive(true);

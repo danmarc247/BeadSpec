@@ -10,6 +10,8 @@ Open **Gas City > Packs**. Without a city, choose **Look at the packs** on the s
 
 The list comes from the public registry at [registry.gascity.com](https://registry.gascity.com). The search also looks into the packs, so “review” finds a pack that has an agent for reviews. Filters show only packs with agents, commands, background services and so on.
 
+The list also contains the packs of your own registries. Open **Registries** to add one with an HTTPS address, a folder or a `registry.toml`. BeadSpec+ lets Gas City read the list before it is saved. Each pack names its registry, and the filter **Registry** shows only the packs of one of them.
+
 Each entry says what the pack adds, and whether something of it runs without being asked: in the background, on a schedule, or as an agent that is always on.
 
 ## Before you add one
@@ -22,6 +24,12 @@ The page of a pack lists all its parts, and under **What runs on the computer** 
 - “The files are the ones that the registry lists” means that nobody changed them on the way. It does not say that somebody checked them.
 
 Packs **made by Gas City** come from its own repository. All others are **from the community**.
+
+## Packs that no registry lists
+
+**Add from an address or folder…** takes what `gc import add` takes: a repository with https, http, ssh or file, an address such as `git@git.example.org:team/packs.git//review`, or a folder with a `pack.toml`. The change is tried and shown like any other. A folder outside a repository has no versions, and changes in it apply to the city at once. For packs that no registry lists, **Look for an update** asks their repository for something newer.
+
+For a private repository, open **Access to private repositories** and choose **Add access…**. Gas City can use a token, a file with a token, an environment variable, an SSH key or a program. BeadSpec+ writes a token into a file below `~/.gc/pack-tokens` that only your account can read, and gives Gas City the name of the file. The token is never part of a command.
 
 ## In this city
 
@@ -50,6 +58,12 @@ A running city uses the change after some seconds. If the settings were changed 
 
 After you remove a pack with a background service, its data stays in `.gc/services` in the folder of the city. This can include access keys. Delete it there if you no longer need it.
 
+## Publish a pack
+
+**Publish a pack** makes a publish request for a pack in a local Git checkout. You can set its name, version, label, description and registry. The preview submits nothing. The request is sent after you confirm it.
+
+**Show account and requests** asks the registry who is signed in, and lists your publish requests with their next step, the result of the check and the comments. **Sign in…** opens the sign-in of Gas City in a terminal. Below it are the commands that write and check the `registry.toml` of a team.
+
 ::: info What this is based on
 The commands were checked with Gas City 1.5.3 on Linux. BeadSpec+'s own changes were tested with a stand-in for `gc` that behaves as recorded, not with a real city.
 :::
@@ -73,7 +87,7 @@ Written in December 2026 from the README of the pack 0.1.0 and tested with a sta
 
 Only when you open the page, and without any information about you or your projects:
 
-- the list from `registry.gascity.com`, at most once an hour,
+- the list from `registry.gascity.com` and the lists of your own registries, at most once an hour,
 - the files of the listed packs from their public repositories, once for each version. BeadSpec+ reads them and runs nothing. This needs `git`.
 
 Both are kept on your computer, so the page also works without a connection.

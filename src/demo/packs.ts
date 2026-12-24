@@ -1,4 +1,5 @@
-import type { CataloguePack, CityPack, PackChange, PackContents, PackFileChange, PackIssue, PackLookup, PackMove, PackRun, SectionInfo } from '../bindings'
+import type { CataloguePack, CityPack, PackAccess, PackChange, PackContents, PackFileChange, PackIssue, PackLookup, PackMove, PackRegistry, PackRun, SectionInfo } from '../bindings'
+import { demoSettings, editedSettings, settingsFiles } from './citySettings'
 import { hoursAgo } from './data'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
@@ -122,9 +123,21 @@ const EMPTY: PackContents = {
 }
 
 const CATALOGUE: CataloguePack[] = PACKS.map(({ name, description, versions, publisher, source, featured = false }) => ({
-  name, description, featured, source: source ?? `${REPOSITORY}${name}`, publisher: publisher ?? 'Gas City', maintained: !publisher, import_name: name === 'gascity' ? 'gc' : name.replace(/^.*\//, ''),
+  id: name, registry: null, name, description, featured, source: source ?? `${REPOSITORY}${name}`, publisher: publisher ?? 'Gas City', maintained: !publisher, import_name: name === 'gascity' ? 'gc' : name.replace(/^.*\//, ''),
   releases: versions.map(([version, text]) => ({ version, commit: commit(`${name} ${version}`), hash: 'sha256:demo', description: text })),
 }))
+
+/** A registry of the invented team, with one pack in a private repository. */
+const TEAM: PackRegistry = { name: 'team', source: 'https://packs.example.org/registry.toml', preset: false, count: 1, read_at: hoursAgo(0.1), problem: null }
+const TEAM_PACK: CataloguePack = {
+  id: 'team:harbor-watch', registry: 'team', name: 'harbor-watch', import_name: 'harbor-watch', description: 'Checks of the harbor team before a release.', source: 'https://git.example.org/harbor/packs.git//harbor-watch',
+  publisher: 'Harbor team', maintained: false, featured: false, releases: [{ version: '1.0.0', commit: commit('harbor-watch 1.0.0'), hash: null, description: 'First version.' }],
+}
+/** What Gas City finds in repositories that no registry lists. */
+const PRIVATE: Partial<PackContents> = {
+  agents: agents({ lookout: 'Reads the logs of the harbor.' }), orders: [{ name: 'night-check', description: 'Checks the harbor at night.', trigger: 'cron', when: '0 2 * * *', formula: null }],
+  runs: [run('schedule', 'order', 'night-check', 'sh scripts/night-check.sh', 'orders/night-check.toml')],
+}
 
 const CORE = '5618ef7125124542c1765d6cfe50dfcd975b126a'
 const builtIn = (name: string, path: string): CityPack => ({
@@ -141,19 +154,20 @@ const sameScope = (a: CityPack['scope'], b: CityPack['scope']) => JSON.stringify
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 function changed(packs: CityPack[], change: PackChange): CityPack[] {
-  if (change.kind === 'repair') return packs
+  if (change.kind === 'repair' || change.kind === 'settings') return packs
   const others = packs.filter(pack => !(pack.name === change.name && sameScope(pack.scope, change.scope)))
   if (change.kind === 'remove') return others
   const release = CATALOGUE.find(pack => pack.source === change.source)?.releases.find(entry => entry.commit === change.commit)
   const pack: CityPack = {
-    name: change.name, scope: change.scope, source: change.source, commit: change.commit, version: release?.version ?? null, local: false, built_in: false,
-    constraint: change.version ?? `^${release?.version.split('.').slice(0, 2).join('.')}`,
+    name: change.name, scope: change.scope, source: change.source, commit: change.commit, version: release?.version ?? `sha:${change.commit}`, local: false, built_in: false,
+    constraint: change.version ?? (release ? `^${release.version.split('.').slice(0, 2).join('.')}` : `sha:${change.commit}`),
   }
   return change.kind === 'add' ? [...packs, pack] : packs.map(entry => (others.includes(entry) ? entry : pack))
 }
 
 function commandsOf(change: PackChange): string[][] {
   if (change.kind === 'repair') return [['import', 'install']]
+  if (change.kind === 'settings') return []
   const rig = change.scope.kind === 'rig' ? ['--rig', change.scope.rig] : []
   if (change.kind === 'add') return [[...rig, 'import', 'add', change.source, '--name', change.name, ...(change.version ? ['--version', change.version] : [])]]
   return [[...(change.kind === 'remove' ? rig : []), 'import', change.kind === 'update' ? 'upgrade' : 'remove', change.name]]
@@ -170,46 +184,79 @@ function filesOf(before: CityPack[], after: CityPack[]): PackFileChange[] {
   return (['pack.toml', 'city.toml', 'packs.lock'] as const).filter(name => old[name] !== now[name]).map(name => ({ name, before: `${old[name]}\n`, after: `${now[name]}\n` }))
 }
 
-type PackHandlers = Pick<CommandHandlers, 'getPackCatalogue' | 'readPackContents' | 'listCityPacks' | 'previewPackChange' | 'applyPackChange' | 'undoPackChange'>
+type PackHandlers = Pick<CommandHandlers, 'getPackCatalogue' | 'readPackContents' | 'listCityPacks' | 'previewPackChange' | 'applyPackChange' | 'undoPackChange' | 'changePackRegistry' | 'listPackAccess' | 'savePackToken' | 'discardPackToken' | 'getCitySettings'>
 
-/** The registry of packs and the packs of the invented city. */
+/** The registry of packs, and the packs and settings of the invented city. */
 export function createPackHandlers(option: DemoOptions['packs'], info: (path: string) => SectionInfo): PackHandlers {
   const offline = 'There is no connection to the registry'
   let packs: CityPack[] = [builtIn('bd', 'examples/bd'), builtIn('core', 'internal/bootstrap/packs/core')]
   if (option !== 'none') packs.push(inCity('gascity', '0.1.6', { kind: 'city' }, '^0.1'), inCity('superpowers', '0.1.1', { kind: 'rig', rig: 'harbor' }, '^0.1'))
   let issues: PackIssue[] = option === 'broken' ? [{ code: 'cache-worktree-dirty', pack: 'gc', scope: { kind: 'city' }, text: 'cached repository has local worktree changes' }] : []
 
+  let registries: PackRegistry[] = [TEAM]
+  let access: PackAccess[] = [{ address: 'git.example.org/harbor', username: 'x-access-token', kind: 'variable', value: 'HARBOR_PACKS_TOKEN', everywhere: true, from_environment: false }]
+  const isPrivate = (source: string) => !CATALOGUE.some(pack => pack.source === source)
+  const newest = (change: PackChange) => (change.kind === 'add' || change.kind === 'update' ? change.commit ?? commit(`newest ${change.source}`) : null)
+
+  let settings = demoSettings()
   let count = 0
-  let tried: { id: string; change: PackChange; after: CityPack[] } | null = null
-  let last: { change: PackChange; at: string; before: CityPack[] } | null = null
+  let tried: { id: string; change: PackChange; after: CityPack[]; settings: typeof settings } | null = null
+  let last: { change: PackChange; at: string; before: CityPack[]; settings: typeof settings } | null = null
+  const undo = () => last && { change: last.change, at: last.at, interrupted: false }
 
   const lookup = (source: string, wanted: string): PackLookup => {
     const at = CATALOGUE.findIndex(pack => pack.source === source)
     const contents = at < 0 ? 'gone' : PACKS[at].contents
     const answer = { source, commit: wanted, contents: null, detail: null }
     if (option === 'no-git') return { ...answer, problem: 'no_git' }
+    if (isPrivate(source)) return { ...answer, problem: null, contents: { ...EMPTY, name: source.replace(/^.*\//, ''), hash_matches: null, ...PRIVATE } }
     if (contents === 'gone') return { ...answer, problem: 'gone', detail: `fatal: remote error: upload-pack: not our ref ${wanted}` }
     return { ...answer, problem: null, contents: { ...EMPTY, name: CATALOGUE[at].name, ...contents } }
   }
 
   return {
     getPackCatalogue: () => {
-      if (option === 'unreachable') return { packs: [], read_at: null, problem: offline }
-      if (option === 'saved') return { packs: CATALOGUE, read_at: hoursAgo(52), problem: offline }
-      return { packs: CATALOGUE, read_at: hoursAgo(0.1), problem: null }
+      const own = { registries, registries_problem: null }
+      const listed = registries.includes(TEAM) ? [TEAM_PACK] : []
+      if (option === 'unreachable') return { packs: [], read_at: null, problem: offline, registries: registries.map(entry => ({ ...entry, count: 0, read_at: null, problem: offline })), registries_problem: null }
+      if (option === 'saved') return { packs: [...CATALOGUE, ...listed], read_at: hoursAgo(52), problem: offline, ...own }
+      return { packs: [...CATALOGUE, ...listed], read_at: hoursAgo(0.1), problem: null, ...own }
     },
-    readPackContents: wanted => wanted.map(pack => lookup(pack.source, pack.commit)),
-    listCityPacks: path => ({ info: info(path), packs, issues, checked: true, undo: last && { change: last.change, at: last.at, interrupted: false } }),
+    changePackRegistry: (name, source, check) => {
+      if (source !== null && check && /missing/.test(source)) return fail('The list cannot be used: fetching registry catalog: HTTP 404')
+      registries = registries.filter(entry => entry.name !== name).concat(source === null ? [] : [{ name, source, preset: false, count: 0, read_at: hoursAgo(0), problem: null }])
+      return null
+    },
+    listPackAccess: () => access,
+    savePackToken: () => {
+      access = [...access, { address: 'packs.example.org', username: 'x-access-token', kind: 'token', value: '/home/demo/.gc/pack-tokens/1', everywhere: false, from_environment: false }]
+      return '/home/demo/.gc/pack-tokens/1'
+    },
+    discardPackToken: () => {
+      access = access.filter(({ kind }) => kind !== 'token')
+      return null
+    },
+    readPackContents: wanted => wanted.map(pack => (isPrivate(pack.source)
+      ? { source: pack.source, commit: pack.commit, contents: null, problem: 'gone', detail: 'fatal: repository not found' }
+      : lookup(pack.source, pack.commit))),
+    listCityPacks: path => ({ info: info(path), packs, issues, checked: true, undo: undo() }),
+    getCitySettings: path => ({ ...settings, info: info(path), undo: undo() }),
     previewPackChange: async (_, asked) => {
-      const change = asked as PackChange
+      const wanted = asked as PackChange
+      const change = wanted.kind === 'add' || wanted.kind === 'update' ? { ...wanted, commit: newest(wanted) } : wanted
       await wait(600)
       const after = changed(packs, change)
       const id = String(++count)
-      tried = { id, change, after }
-      const refused = option === 'refused' ? { reason: 'invalid' as const, detail: 'gc config show: pack requires city agent "harbourmaster" — include a pack that provides it' } : null
+      const edited = change.kind === 'settings' ? editedSettings(settings, change.edits) : settings
+      tried = { id, change, after, settings: edited }
+      const noAccess = change.kind === 'add' && /closed\.example/.test(change.source) && !access.some(({ kind }) => kind === 'token')
+      const refused = noAccess ? { reason: 'needs_access' as const, detail: 'gc import add: authentication required for closed.example.org (no credential rule matches closed.example.org)' }
+        : change.kind === 'settings' && change.edits.some(edit => edit.kind === 'values' && edit.values.some(({ key }) => key.startsWith('events.mirror.'))) ? { reason: 'unknown_setting' as const, detail: 'city.toml: unknown field "events.mirror"' }
+        : option === 'refused' ? { reason: 'invalid' as const, detail: 'gc config show: pack requires city agent "harbourmaster" — include a pack that provides it' } : null
       return {
         id, commands: commandsOf(change), refused, broken: null,
-        files: refused || change.kind === 'repair' ? [] : filesOf(packs, after),
+        files: refused || change.kind === 'repair' ? [] : change.kind === 'settings' ? settingsFiles(settings, edited) : filesOf(packs, after),
+        contents: refused || (change.kind !== 'add' && change.kind !== 'update') ? [] : [lookup(change.source, change.commit!)],
         packs: refused ? [] : after.flatMap((pack): PackMove[] => {
           const old = packs.find(entry => entry.source === pack.source)
           return old?.commit === pack.commit ? [] : [{ source: pack.source, from: old?.version ?? null, from_commit: old?.commit ?? null, to: pack.version, to_commit: pack.commit }]
@@ -220,16 +267,18 @@ export function createPackHandlers(option: DemoOptions['packs'], info: (path: st
       if (tried?.id !== id) return fail('This preview is no longer current. Look at the change again')
       await wait(900)
       if (option === 'taken-back') return { undone: 'gc import add: no space left on device', broken: null }
-      const { change, after } = tried
+      const { change, after, settings: edited } = tried
       tried = null
       issues = []
-      if (change.kind !== 'repair') last = { change, at: hoursAgo(0), before: packs }
+      if (change.kind !== 'repair') last = { change, at: hoursAgo(0), before: packs, settings }
       packs = after
+      settings = edited
       return { undone: null, broken: null }
     },
     undoPackChange: () => {
       if (!last) return fail('The settings of the city were changed since then, so this can no longer be undone')
       packs = last.before
+      settings = last.settings
       last = null
       return { undone: null, broken: null }
     },

@@ -146,15 +146,32 @@ Change this rig sets another main branch, prefix, folder or database, and can re
       title: 'What is a pack?',
       text: {
         manager: 'A pack is a ready-made addition to a city, for example a team of agents with a fixed way of working, or a connection to Slack. The Packs tab lists what there is, what each one adds and whether it starts something automatically. Agents of a pack use the same paid account as the others.',
-        developer: 'A pack is a folder with a pack.toml: agents, formulas, orders, commands, skills and background services. The city imports it from a Git repository at a fixed commit. Its scripts run with your rights, without a sandbox. The Packs tab reads the files at that commit and lists every command that can run, before you add it. Changes are tried in a copy of the city first and can be undone. For the GitHub pack, its page also has the steps after that: services, GitHub App and repositories.',
+        developer: 'A pack is a folder with a pack.toml: agents, formulas, orders, commands, skills and background services. The city imports it from a Git repository at a fixed commit. Its scripts run with your rights, without a sandbox. The Packs tab reads the files at that commit and lists every command that can run, before you add it. Changes are tried in a copy of the city first and can be undone. For the GitHub pack, its page also has the steps after that: services, GitHub App and repositories. Packs from your own registries, from any repository address and from a folder can be added too. For a private repository, add an access entry first.',
       },
-      keywords: ['pack', 'plugin', 'extension', 'registry', 'import', 'add', 'install', 'slack', 'discord', 'github'],
+      keywords: ['pack', 'plugin', 'extension', 'registry', 'import', 'add', 'install', 'slack', 'discord', 'github', 'private', 'token', 'publish'],
       related: ['gas-city.orders', 'gas-city.agents', 'gas-city.sandbox', 'gas-city.cost'],
       commands: [
         { command: 'gc import status', does: 'Lists the packs of a city and their versions.', changes: null },
         { command: 'gc import check', does: 'Checks whether their files are complete and unchanged.', changes: null },
       ],
       source: { label: 'Registry of packs', url: 'https://registry.gascity.com' },
+    },
+    {
+      id: 'gas-city.settings',
+      kind: 'explain',
+      title: 'Settings of a city',
+      text: {
+        manager: 'The Settings tab shows where the agents of a city run, where its data is kept and which file or pack each value comes from. A change is a job for a developer. BeadSpec+ tries it in a copy, shows the difference and can undo it.',
+        developer: 'The Settings tab shows and changes the values in city.toml and pack.toml: the runtime of the sessions, the event log, the storage and the patches. Gas City checks a change in a copy before it is saved. A change of the storage moves no data. With a separate store, the city starts again only after gc storage migrate.',
+      },
+      keywords: ['settings', 'configuration', 'city.toml', 'runtime', 'tmux', 'kubernetes', 'storage', 'events', 'patch', 'origin', 'provenance'],
+      related: ['gas-city.packs', 'gas-city.agents'],
+      commands: [
+        { command: 'gc config show --validate', does: 'Checks the settings of a city.', changes: null },
+        { command: 'gc config explain', does: 'Shows each value of the agents and its origin.', changes: null },
+        { command: 'gc storage status', does: 'Shows where the data of a city is kept.', changes: null },
+      ],
+      source: { label: 'Settings of a city', url: `${DOCS}/reference/config` },
     },
     {
       id: 'gas-city.mail',

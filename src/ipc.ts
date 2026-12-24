@@ -86,7 +86,7 @@ export const commands: typeof generated = countRunning(noted, {
   applyCodingAgentChange: 'The settings of a coding agent are being changed.',
   answerCitySession: CITY, replyToCityMail: CITY, sendCityMail: CITY, writeToSession: CITY, changeCity: CITY, powerCity: CITY,
   pauseRemoteCity: CITY, changePackRegistry: CITY, changeCityBinding: CITY, sendCityFormula: CITY, startCityLoop: CITY, configureCityProvider: CITY, submitPackPublish: CITY, accessRemoteCity: CITY, saveCityFormula: CITY, runCityOperation: CITY,
-  runCityOrder: CITY, sendIssueToCity: CITY, createCityConvoy: CITY, applyPackChange: CITY, undoPackChange: CITY, runChatAction: CITY,
+  runCityOrder: CITY, sendIssueToCity: CITY, createCityConvoy: CITY, applyPackChange: CITY, undoPackChange: CITY, savePackToken: CITY, discardPackToken: CITY, runChatAction: CITY,
   rufloMemoryStore: 'A Ruflo note is being saved.', rufloMemoryDelete: 'A Ruflo note is being deleted.',
 })
 

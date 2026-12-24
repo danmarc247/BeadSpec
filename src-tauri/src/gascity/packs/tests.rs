@@ -32,7 +32,7 @@ async fn server(
 }
 
 fn packs(url: &str, folder: &Path) -> Packs {
-    let mut packs = Packs::new(Some(folder.to_owned()));
+    let mut packs = Packs::new(Some(folder.to_owned()), None);
     packs.catalogue.url = url.to_owned();
     packs
 }
@@ -94,6 +94,56 @@ async fn the_registry_is_asked_once_an_hour_and_on_request() {
         assert!(answer.read_at.is_some());
         assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), requests);
     }
+}
+
+#[tokio::test]
+async fn the_registries_of_this_computer_are_listed_with_their_packs() {
+    let (cache, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let (url, _) = server(200, REGISTRY).await;
+    let own = home.path().join("own");
+    fs::create_dir(&own).unwrap();
+    fs::write(own.join("registry.toml"), REGISTRY).unwrap();
+    let settings = format!(
+        "[[registry]]\nname = 'team'\nsource = '{}'\n[[registry]]\nname = 'gone'\nsource = '/no/such/file'\n[[registry]]\nname = 'secret'\nsource = 'https://a:b@127.0.0.1:1/registry.toml'\n",
+        own.display()
+    );
+    fs::write(home.path().join("registries.toml"), settings).unwrap();
+    let mut packs = Packs::new(Some(cache.path().to_owned()), Some(home.path().to_owned()));
+    packs.catalogue.url = url;
+    let answer = packs.catalogue(false).await;
+    assert_eq!((answer.packs.len(), answer.registries_problem), (8, None));
+    let gascity: Vec<_> = answer
+        .packs
+        .iter()
+        .filter(|p| p.name == "gascity")
+        .collect();
+    assert_eq!(
+        (gascity[0].id.as_str(), &gascity[0].registry),
+        ("gascity", &None)
+    );
+    assert_eq!(gascity[1].id, "team:gascity");
+    assert_eq!(gascity[1].registry.as_deref(), Some("team"));
+    assert!(gascity[0].maintained && !gascity[1].maintained);
+    let states: Vec<_> = answer
+        .registries
+        .iter()
+        .map(|one| {
+            (
+                one.name.as_str(),
+                one.count,
+                one.problem.is_some(),
+                one.source.is_some(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        states,
+        [
+            ("team", 4, false, true),
+            ("gone", 0, true, true),
+            ("secret", 0, true, false)
+        ]
+    );
 }
 
 #[tokio::test]
@@ -396,7 +446,7 @@ async fn a_commit_that_is_gone_does_not_hide_the_other_packs() {
 
 #[tokio::test]
 async fn packs_that_cannot_be_read_say_why() {
-    let mut packs = Packs::new(None);
+    let mut packs = Packs::new(None, None);
     let pack = |source: &str| PackRef {
         source: source.into(),
         commit: "6e089ef4c28f8f885f95da38482d5cb95d319148".into(),
@@ -425,7 +475,7 @@ async fn packs_that_cannot_be_read_say_why() {
 #[tokio::test]
 async fn a_saved_pack_is_read_without_git() {
     let folder = tempfile::tempdir().unwrap();
-    let mut packs = Packs::new(Some(folder.path().to_owned()));
+    let mut packs = Packs::new(Some(folder.path().to_owned()), None);
     packs.git.program = "no-such-git".into();
     let contents = PackContents {
         hash: "sha256:1".into(),
@@ -508,7 +558,7 @@ fn the_check_of_gas_city_names_the_pack_and_the_reason() {
 #[tokio::test]
 #[ignore = "reads the public registry and public repositories"]
 async fn public_packs_can_be_read() {
-    let packs = Packs::new(None);
+    let packs = Packs::new(None, None);
     let list = packs.catalogue(true).await;
     assert_eq!(list.problem, None);
     let newest = list.packs.iter().map(|pack| PackRef {

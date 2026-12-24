@@ -4,7 +4,7 @@ import { automaticText, isAutomatic, needsNewerGc, packIcon, packRows, packKey, 
 
 const release = (version: string, digit: string) => ({ version, commit: digit.repeat(40), hash: null, description: null })
 const PACK: CataloguePack = {
-  name: 'tide', import_name: 'tide', description: 'Tides', source: 'https://github.com/a/packs/tree/main/tide', publisher: 'Gas City', maintained: true, featured: false,
+  id: 'tide', registry: null, name: 'tide', import_name: 'tide', description: 'Tides', source: 'https://github.com/a/packs/tree/main/tide', publisher: 'Gas City', maintained: true, featured: false,
   releases: [release('0.10.0', 'c'), release('0.9.0', 'b'), release('0.1.0', 'a')],
 }
 const used = (values: Partial<CityPack>): CityPack => ({

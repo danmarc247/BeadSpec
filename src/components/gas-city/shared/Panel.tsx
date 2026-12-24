@@ -14,12 +14,12 @@ export function Panel({ title, icon, aside, children, className, tour }: {
 }) {
   return (
     <Card data-tour={tour} className={cn('min-w-0', className)}>
-      <div className="flex items-center justify-between gap-3 border-b border-(--color-border) px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-(--color-border) px-4 py-2.5">
         <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
           {icon && <Icon name={icon} size="sm" className="shrink-0 text-(--color-fg-subtle)" />}
           <span className="min-w-0 truncate">{title}</span>
         </h3>
-        {aside && <div className="shrink-0 text-xs text-(--color-fg-muted)">{aside}</div>}
+        {aside && <div className="max-w-full shrink-0 text-xs text-(--color-fg-muted)">{aside}</div>}
       </div>
       {children}
     </Card>
@@ -37,9 +37,9 @@ export function Nothing({ icon = 'Check', children }: { icon?: IconName; childre
 }
 
 /** Collapsed rows, such as the helpers Gas City brings itself. */
-export function Fold({ summary, children, open }: { summary: ReactNode; children: ReactNode; open?: boolean }) {
+export function Fold({ summary, children, open, onToggle }: { summary: ReactNode; children: ReactNode; open?: boolean; onToggle?: (open: boolean) => void }) {
   return (
-    <details open={open} className="group rounded-lg border border-(--color-border) bg-(--color-surface)">
+    <details open={open} onToggle={event => onToggle?.(event.currentTarget.open)} className="group rounded-lg border border-(--color-border) bg-(--color-surface)">
       <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2.5 text-sm text-(--color-fg-muted) hover:text-(--color-fg)">
         <Icon name="ChevronRight" size="sm" className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
         {summary}
