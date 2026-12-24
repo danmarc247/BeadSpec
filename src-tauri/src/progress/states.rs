@@ -1,5 +1,6 @@
 //! Which Beads records are items of work, and the one state each item is in.
 
+use super::parse_ts_ms;
 use crate::bd::snapshot::IssueRow;
 use std::collections::HashMap;
 
@@ -69,6 +70,17 @@ pub fn is_question(row: &IssueRow) -> bool {
     row.task.labels.iter().any(|label| label == "human")
 }
 
+/// Whether an open record is set aside at this time. bd changes the status back only when
+/// something asks for ready work, so once the time has passed, the status alone is out of date.
+fn is_put_off(row: &IssueRow, now_ms: f64) -> bool {
+    row.task.status == "deferred"
+        && !row
+            .defer_until
+            .as_deref()
+            .and_then(parse_ts_ms)
+            .is_some_and(|until| until <= now_ms)
+}
+
 fn is_system(row: &IssueRow) -> bool {
     row.task.is_system
         || matches!(row.task.status.as_str(), "pinned" | "deleted" | "tombstone")
@@ -106,13 +118,16 @@ pub struct Items<'a> {
     /// Open records that have to be finished first. Does not include those of the group.
     pub blockers: Vec<Vec<usize>>,
     pub roles: Vec<Role>,
+    /// Set aside, and the time to go on has not come.
+    pub put_off: Vec<bool>,
     causes: Vec<Option<usize>>,
     in_circle: Vec<bool>,
 }
 
 impl<'a> Items<'a> {
-    pub fn new(rows: Vec<&'a IssueRow>) -> Self {
+    pub fn new(rows: Vec<&'a IssueRow>, now_ms: f64) -> Self {
         let count = rows.len();
+        let put_off = rows.iter().map(|row| is_put_off(row, now_ms)).collect();
         let index: HashMap<&str, usize> = rows
             .iter()
             .enumerate()
@@ -189,6 +204,7 @@ impl<'a> Items<'a> {
             parents,
             blockers,
             roles,
+            put_off,
             causes: vec![None; count],
             in_circle: vec![false; count],
         };
@@ -206,6 +222,14 @@ impl<'a> Items<'a> {
         std::iter::successors(Some(i), |&at| self.parents[at]).take(MAX_DEPTH)
     }
 
+    /// The next time at which something that is put off can go on.
+    pub fn next_return_ms(&self) -> Option<f64> {
+        (0..self.rows.len())
+            .filter(|&i| self.put_off[i] && self.roles[i] != Role::System)
+            .filter_map(|i| parse_ts_ms(self.rows[i].defer_until.as_deref()?))
+            .min_by(f64::total_cmp)
+    }
+
     /// The groups around a record for as long as they are open.
     fn open_groups<'b>(&'b self, i: usize, open: &'b [bool]) -> impl Iterator<Item = usize> + 'b {
         self.with_groups(i).skip(1).take_while(|&group| open[group])
@@ -214,10 +238,11 @@ impl<'a> Items<'a> {
     fn state(&self, i: usize, open: &[bool]) -> ItemState {
         let status = self.rows[i].task.status.as_str();
         let is_active = matches!(status, "in_progress" | "hooked");
-        let is_deferred = |at: usize| self.rows[at].task.status == "deferred";
         if status == "closed" {
             ItemState::Done
-        } else if is_deferred(i) || (!is_active && self.open_groups(i, open).any(is_deferred)) {
+        } else if self.put_off[i]
+            || (!is_active && self.open_groups(i, open).any(|group| self.put_off[group]))
+        {
             ItemState::Postponed
         } else if self.own_cause(i).is_some() || (!is_active && self.causes[i].is_some()) {
             ItemState::Stuck
@@ -241,7 +266,7 @@ impl<'a> Items<'a> {
         }
         match self.rows[i].task.status.as_str() {
             "blocked" => Some(CauseKind::Marked),
-            "deferred" => Some(CauseKind::Postponed),
+            _ if self.put_off[i] => Some(CauseKind::Postponed),
             _ => None,
         }
     }

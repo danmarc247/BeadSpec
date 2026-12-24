@@ -287,6 +287,10 @@ async fn writable(
         .map_err(|_| not_connected(project_path))
 }
 
+fn now_ms() -> f64 {
+    Utc::now().timestamp_millis() as f64
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn get_needs_you(
@@ -302,7 +306,7 @@ pub async fn get_needs_you(
         });
     };
     let snapshot = source.snapshot().await?;
-    Ok(needs_you(&snapshot, Utc::now().timestamp_millis() as f64))
+    Ok(needs_you(&snapshot, now_ms()))
 }
 
 #[tauri::command]
@@ -312,7 +316,7 @@ pub async fn list_waiting_work(
     registry: State<'_, Arc<ProjectRegistry>>,
 ) -> Result<Vec<WaitingItem>, String> {
     match source_of(&project_path, &registry).await? {
-        Some(source) => Ok(waiting_work(&*source.snapshot().await?)),
+        Some(source) => Ok(waiting_work(&*source.snapshot().await?, now_ms())),
         None => Ok(Vec::new()),
     }
 }

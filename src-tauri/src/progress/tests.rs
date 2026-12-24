@@ -127,7 +127,7 @@ fn real_blocking_recording_handles_deferred_groups_and_waits_for() {
     let values = parsed["list"].as_array().expect("list array");
     let snapshot = IssueSnapshot::from_values(values);
     let rows: Vec<&IssueRow> = snapshot.rows().collect();
-    let items = Items::new(rows);
+    let items = Items::new(rows, 0.0);
 
     let role_of = |id: &str| {
         let idx = items
@@ -194,7 +194,7 @@ fn drop_rules_distinguish_duplicate_work_from_dropped_duplicates() {
     ];
     let snapshot = IssueSnapshot::from_values(&values);
     let rows: Vec<&IssueRow> = snapshot.rows().collect();
-    let items = Items::new(rows);
+    let items = Items::new(rows, 0.0);
 
     let role_of = |id: &str| items.roles[items.rows.iter().position(|r| r.task.id == id).unwrap()];
     assert_eq!(role_of("t-1"), Role::Dropped(DropRule::Replaced));
@@ -221,7 +221,7 @@ fn nested_groups_childless_epic_and_only_dropped_children() {
 
     let snapshot = IssueSnapshot::from_values(&values);
     let rows: Vec<&IssueRow> = snapshot.rows().collect();
-    let items = Items::new(rows.clone());
+    let items = Items::new(rows.clone(), 0.0);
 
     let role_of = |id: &str| items.roles[items.rows.iter().position(|r| r.task.id == id).unwrap()];
     assert_eq!(role_of("e-1"), Role::Group);
@@ -606,4 +606,62 @@ fn counts_quiet_and_late_work_in_minutes() {
         .find(|item| item.id == "fresh")
         .unwrap();
     assert_eq!(active.quiet_minutes, 35);
+}
+
+#[test]
+fn work_put_off_until_a_time_goes_on_when_that_time_has_passed() {
+    let row = |id: &str, more: Value| {
+        let mut row = json!({"id": id, "title": id, "status": "open", "priority": 2, "issue_type": "task",
+            "created_at": "2026-12-01T00:00:00Z", "updated_at": "2026-12-01T00:00:00Z"});
+        for (key, value) in more.as_object().unwrap() {
+            row[key] = value.clone();
+        }
+        row
+    };
+    let until = "2026-12-23T15:00:00Z";
+    let snapshot = IssueSnapshot::from_values(&[
+        row("a", json!({"status": "deferred", "defer_until": until})),
+        row(
+            "b",
+            json!({"dependencies": [{"depends_on_id": "a", "type": "blocks"}]}),
+        ),
+        row(
+            "g",
+            json!({"status": "deferred", "defer_until": until, "issue_type": "epic"}),
+        ),
+        row("g.1", json!({"parent": "g"})),
+        row("later", json!({"status": "deferred"})),
+    ]);
+    let rows: Vec<&IssueRow> = snapshot.rows().collect();
+    let at = |now: &str| {
+        let slots = slots_of(now, 4, HOUR);
+        let transport = "http".into();
+        let overview = aggregate(
+            &rows,
+            &[],
+            &HashMap::new(),
+            &slots,
+            None,
+            None,
+            1,
+            1,
+            transport,
+        );
+        let mut counts = overview.outside.counts;
+        for piece in &overview.pieces {
+            counts.ready += piece.counts.ready;
+            counts.postponed += piece.counts.postponed;
+        }
+        (counts, overview.causes.len(), overview.next_return_ms)
+    };
+    let counts = |ready, waiting, stuck, postponed| StateCounts {
+        ready,
+        waiting,
+        stuck,
+        postponed,
+        ..StateCounts::default()
+    };
+    let returns = parse_ts_ms(until);
+    assert_eq!(at("2026-12-23T14:59:59Z"), (counts(0, 0, 1, 3), 1, returns));
+    assert_eq!(at(until), (counts(2, 1, 0, 1), 0, None));
 }

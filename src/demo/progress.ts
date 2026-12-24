@@ -394,6 +394,7 @@ export function buildDemoProgressOverview(
       causes: [],
       causes_total: 0,
       active_items: [],
+      next_return_ms: null,
       notes: {
         dropped: [],
         dropped_total: 0,
@@ -599,6 +600,7 @@ export function buildDemoProgressOverview(
     causes,
     causes_total: causes.length,
     active_items: activeItems.slice(0, 40),
+    next_return_ms: null,
     notes: {
       dropped: [
         { id: 'harbor-old-1', title: 'Superseded berth lock draft', rule: 'replaced' },

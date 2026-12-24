@@ -70,7 +70,7 @@ fn recorded_project_shows_each_kind_once() {
     let mut put_off: Vec<_> = found.put_off.iter().map(|p| p.id.as_str()).collect();
     put_off.sort_unstable();
     assert_eq!(put_off, ["harbor-3sc", "harbor-u5p"]);
-    let waiting = waiting_work(&recorded());
+    let waiting = waiting_work(&recorded(), at("2026-12-23T18:00:00Z"));
     assert_eq!(found.waiting_total as usize, waiting.len());
     let mut waiting: Vec<_> = waiting.iter().map(|w| w.id.as_str()).collect();
     waiting.sort_unstable();
@@ -149,7 +149,7 @@ fn a_circle_is_one_item_that_names_its_members() {
     members.sort_unstable();
     assert_eq!(members, ["B-1", "B-2"]);
     assert_eq!(found.items[0].holds, 1);
-    let waiting = waiting_work(&IssueSnapshot::from_values(&rows));
+    let waiting = waiting_work(&IssueSnapshot::from_values(&rows), at(NOW));
     assert_eq!(waiting.len(), 1);
     assert_eq!(waiting[0].id, "B-3");
 }
@@ -218,6 +218,31 @@ fn work_in_a_put_off_group_stays_quiet_but_its_question_does_not() {
 }
 
 #[test]
+fn work_in_a_group_goes_on_when_its_date_has_passed() {
+    let until = json!({"issue_type": "epic", "defer_until": "2026-01-02T00:00:00Z"});
+    let rows = [
+        row("A", "deferred", until),
+        row("A.1", "blocked", json!({"parent": "A"})),
+        row(
+            "B",
+            "deferred",
+            json!({"defer_until": "2026-01-02T00:00:00Z",
+                "dependencies": [{"depends_on_id": "C", "type": "blocks"}]}),
+        ),
+        row("C", "open", json!({})),
+    ];
+    assert_eq!(needs(&rows, "2026-01-01T23:59:59Z").items, []);
+    let found = needs(&rows, NOW);
+    let expected = [
+        ("A", NeedKind::Due),
+        ("A.1", NeedKind::Blocked),
+        ("B", NeedKind::Due),
+    ];
+    assert_eq!(kinds(&found), expected);
+    assert_eq!(found.waiting_total, 0, "listed as due, so not here too");
+}
+
+#[test]
 fn records_that_beads_keeps_for_itself_are_left_out() {
     let rows = [
         row("B-1", "pinned", json!({"labels": ["human"]})),
@@ -239,7 +264,7 @@ fn waiting_work_names_what_it_waits_for_even_through_its_group() {
         row("A.1", "open", json!({"parent": "A"})),
         row("B-1", "open", json!({"labels": ["human"]})),
     ];
-    let waiting = waiting_work(&IssueSnapshot::from_values(&rows));
+    let waiting = waiting_work(&IssueSnapshot::from_values(&rows), at(NOW));
     assert_eq!(waiting.len(), 1);
     assert_eq!(waiting[0].id, "A.1");
     assert_eq!(waiting[0].waits_for[0].id, "B-1");

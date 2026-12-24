@@ -5,7 +5,8 @@ import type { ProgressOverview } from '../bindings'
 import { useFeatureFlag } from '../contexts/SettingsContext'
 import { buildSlotStarts } from '../lib/progress/time'
 
-/** How often the periods move on while the view is open. This only counts again, without a request. */
+/** How often the periods move on while the view is open. This only counts again. A request is
+ * sent when work that was put off can go on, because its state comes from the backend. */
 const TICK_MS = 30_000
 
 /** The overview with the boundaries that its slots refer to. */
@@ -46,6 +47,13 @@ export function useProgress(projectPath: string | null | undefined): UseProgress
     const id = window.setInterval(tick, TICK_MS)
     return () => window.clearInterval(id)
   }, [query.dataUpdatedAt])
+
+  const { refetch } = query
+  const returnsAt = query.data?.next_return_ms ?? null
+  const isOutdated = returnsAt !== null && now >= returnsAt && query.error === null
+  useEffect(() => {
+    if (isOutdated) void refetch({ cancelRefetch: false })
+  }, [isOutdated, refetch])
 
   const lastGoodAt = useMemo(
     () => (query.dataUpdatedAt > 0 ? new Date(query.dataUpdatedAt) : null),

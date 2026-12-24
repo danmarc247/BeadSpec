@@ -88,10 +88,6 @@ fn is_open(row: &IssueRow) -> bool {
     row.task.status != "closed"
 }
 
-fn has_passed(date: Option<&str>, now_ms: f64) -> bool {
-    date.and_then(parse_ts_ms).is_some_and(|at| at <= now_ms)
-}
-
 /// The open records that have to be finished before this one, its own or those of its groups.
 fn open_blockers(items: &Items<'_>, i: usize) -> Vec<usize> {
     let mut found: Vec<usize> = items
@@ -104,12 +100,20 @@ fn open_blockers(items: &Items<'_>, i: usize) -> Vec<usize> {
     found
 }
 
+/// Whether an issue was put off until a time that has passed.
+fn is_due(items: &Items<'_>, i: usize) -> bool {
+    items.rows[i].task.status == "deferred" && !items.put_off[i]
+}
+
 /// Whether an item only waits for other work, so that no person has to do anything about it.
 fn only_waits(items: &Items<'_>, i: usize) -> bool {
     let row = items.rows[i];
     match items.roles[i] {
         Role::Item(ItemState::Waiting | ItemState::Stuck) => {
-            !is_question(row) && !items.in_circle(i) && !open_blockers(items, i).is_empty()
+            !is_question(row)
+                && !is_due(items, i)
+                && !items.in_circle(i)
+                && !open_blockers(items, i).is_empty()
         }
         _ => false,
     }
@@ -171,7 +175,7 @@ fn count_children<'a>(items: &Items<'a>) -> Vec<Children<'a>> {
 }
 
 pub fn needs_you(snapshot: &IssueSnapshot, now_ms: f64) -> NeedsYou {
-    let items = Items::new(snapshot.rows().collect());
+    let items = Items::new(snapshot.rows().collect(), now_ms);
     let holds = count_held(&items);
     let children = count_children(&items);
     let mut circles: HashMap<usize, Vec<usize>> = HashMap::new();
@@ -189,9 +193,7 @@ pub fn needs_you(snapshot: &IssueSnapshot, now_ms: f64) -> NeedsYou {
             continue;
         }
         waiting_total += u32::from(only_waits(&items, i));
-        let is_put_off = row.task.status == "deferred";
-        let is_due = is_put_off && has_passed(row.defer_until.as_deref(), now_ms);
-        if is_put_off && !is_due {
+        if items.put_off[i] {
             put_off.push(PutOffItem {
                 id: row.task.id.clone(),
                 title: clean_item_title(&row.task.title),
@@ -204,17 +206,15 @@ pub fn needs_you(snapshot: &IssueSnapshot, now_ms: f64) -> NeedsYou {
             .with_groups(i)
             .skip(1)
             .take_while(|&group| is_open(items.rows[group]))
-            .any(|group| items.rows[group].task.status == "deferred");
+            .any(|group| items.put_off[group]);
         let is_quiet = || {
+            let since = now_ms - f64::from(QUIET_MINUTES) * MS_PER_MINUTE;
             items.roles[i] == Role::Item(ItemState::Active)
-                && has_passed(
-                    Some(&row.task.updated_at),
-                    now_ms - f64::from(QUIET_MINUTES) * MS_PER_MINUTE,
-                )
+                && parse_ts_ms(&row.task.updated_at).is_some_and(|updated| updated <= since)
         };
         let kind = if is_question(row) {
             NeedKind::Question
-        } else if is_due {
+        } else if is_due(&items, i) {
             NeedKind::Due
         } else if in_put_off_group {
             continue;
@@ -275,8 +275,8 @@ pub fn needs_you(snapshot: &IssueSnapshot, now_ms: f64) -> NeedsYou {
 }
 
 /// Everything behind `waiting_total`, in the order of the issue list.
-pub fn waiting_work(snapshot: &IssueSnapshot) -> Vec<WaitingItem> {
-    let items = Items::new(snapshot.rows().collect());
+pub fn waiting_work(snapshot: &IssueSnapshot, now_ms: f64) -> Vec<WaitingItem> {
+    let items = Items::new(snapshot.rows().collect(), now_ms);
     (0..items.rows.len())
         .filter(|&i| only_waits(&items, i))
         .map(|i| {

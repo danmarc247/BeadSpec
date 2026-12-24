@@ -86,6 +86,7 @@ function makeOverview(pieces: ProgressPiece[], extra: Partial<ProgressOverview> 
     causes: extra.causes ?? [],
     causes_total: extra.causes_total ?? (extra.causes?.length ?? 0),
     active_items: extra.active_items ?? [],
+    next_return_ms: extra.next_return_ms ?? null,
     notes: extra.notes ?? {
       dropped: [],
       dropped_total: 0,

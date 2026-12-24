@@ -45,6 +45,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ### Fixed
 - When the project of the last session cannot be opened, one page says why, what to do next and lets you try again. Before, a short message disappeared and the window said that no project was open
+- Progress and its status report no longer count work as postponed, or what depends on it as stuck, when the date until which it was put off has passed
 - Health says that a check is not available when Beads does not have it for the kind of database, in place of a red failure
 - When every issue is closed, the list says that everything is finished and offers the closed issues. Before, it said that nothing matches the filters
 - Plan documents open in a project without Beads

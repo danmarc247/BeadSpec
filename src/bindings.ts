@@ -1567,6 +1567,11 @@ export type ProgressOverview = {
 	causes_total: number,
 	/**  Items currently `in_progress` or `hooked` across the project (open plans, groups, outside). */
 	active_items: ActiveItem[],
+	/**
+	 *  The next time at which something that is put off can go on, in epoch milliseconds. The
+	 *  states are out of date from then on.
+	 */
+	next_return_ms: number | null,
 	notes: ProgressNotes,
 	items_error: string | null,
 	plans_error: string | null,

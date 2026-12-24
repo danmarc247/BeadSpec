@@ -270,6 +270,9 @@ pub struct ProgressOverview {
     pub causes_total: u32,
     /// Items currently `in_progress` or `hooked` across the project (open plans, groups, outside).
     pub active_items: Vec<ActiveItem>,
+    /// The next time at which something that is put off can go on, in epoch milliseconds. The
+    /// states are out of date from then on.
+    pub next_return_ms: Option<f64>,
     pub notes: ProgressNotes,
     pub items_error: Option<String>,
     pub plans_error: Option<String>,
@@ -405,8 +408,8 @@ pub fn aggregate(
     elapsed_ms: u32,
     transport: String,
 ) -> ProgressOverview {
-    let items = Items::new(rows.to_vec());
     let now_ms = slot_starts.last().copied().unwrap_or(0.0);
+    let items = Items::new(rows.to_vec(), now_ms);
 
     // Split active and archived OpenSpec changes.
     let mut active_changes: Vec<&ChangeInfo> = Vec::new();
@@ -1017,6 +1020,7 @@ pub fn aggregate(
         causes,
         causes_total,
         active_items,
+        next_return_ms: items.next_return_ms(),
         notes,
         items_error,
         plans_error,
