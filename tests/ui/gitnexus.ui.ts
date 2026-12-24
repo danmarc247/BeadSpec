@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { ISSUE, expect, issueRow, openTab, openView, test } from './demo'
 
-const badge = (page: Page) => page.getByRole('button', { name: /^GitNexus/ })
+const badge = (page: Page) => page.locator('[data-tour=gitnexus-status]')
 
 const analyze = async (page: Page, name: string) => {
   await page.getByRole('textbox', { name: 'Symbol name' }).fill(name)
@@ -11,7 +11,7 @@ const analyze = async (page: Page, name: string) => {
 test('shows the install command in the setup and hides the badge without GitNexus', async ({ page, openDemo }) => {
   await openDemo({ gitnexus: 'off' })
   await openView(page, 'Code flows')
-  await expect(page.getByText('Free for noncommercial use only.')).toBeVisible()
+  await expect(page.getByText('Free for noncommercial use only.', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Index this project' })).toBeDisabled()
   await expect(badge(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'Install GitNexus' }).click()

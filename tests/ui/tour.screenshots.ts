@@ -638,6 +638,77 @@ const SETUP: Stop[] = [
   { name: 'onboarding-add-ssh-narrow', viewport: { width: 720, height: 600 }, prepare: testSsh },
 ]
 
+const setupPage = (page: Page) => expect(page.getByRole('article').getByRole('button', { name: 'Look again' })).toBeVisible()
+
+/** What each view shows while its tool is missing, or not set up in the project. */
+const missing = (name: string, view: string, query: DemoQuery, preset?: 'pm'): Stop => ({
+  name: `setup-${name}`,
+  query,
+  preset,
+  // High enough for the whole page.
+  viewport: { width: 1280, height: 1500 },
+  prepare: async page => { await openView(page, view); await setupPage(page) },
+})
+
+const MISSING: Stop[] = [
+  missing('openspec-install', 'OpenSpec', { has: 'no-openspec', openspec: 'off' }),
+  missing('openspec-project', 'OpenSpec', { has: 'no-openspec' }),
+  missing('openspec-manager', 'OpenSpec', { has: 'no-openspec' }, 'pm'),
+  missing('beads-install', 'All', { has: 'nothing', tools: 'missing' }),
+  missing('beads-project', 'All', { has: 'nothing' }),
+  missing('beads-manager', 'All', { has: 'nothing', tools: 'missing' }, 'pm'),
+  missing('gas-city-install', 'Gas City', { gascity: 'not-installed' }),
+  missing('gas-city-create', 'Gas City', { gascity: 'none' }),
+  missing('gitnexus-install', 'Code flows', { gitnexus: 'off' }),
+  missing('gitnexus-index', 'Code flows', { gitnexus: 'unindexed' }),
+  missing('ruflo', 'Memory', { ruflo: 'off' }),
+  missing('tracker', 'Linear', { tracker: 'unfinished' }),
+  {
+    name: 'setup-impact', query: { gitnexus: 'off' },
+    prepare: async page => { await openIssue(page); await openTab(page, 'Impact'); await setupPage(page) },
+  },
+  {
+    name: 'setup-sessions', query: { ruflo: 'off' },
+    prepare: async page => { await openHealthTab(page, 'Sessions'); await setupPage(page) },
+  },
+]
+
+const openTabMenu = async (page: Page, tab: string) => {
+  await loaded(page)
+  await mainNav(page).getByRole('button', { name: tab, exact: true }).click({ button: 'right' })
+}
+
+const TABS: Stop[] = [
+  { name: 'tabs-menu', prepare: async page => { await openTabMenu(page, 'Focus'); await expect(page.getByRole('menuitem', { name: 'Hide this tab' })).toBeVisible() } },
+  {
+    name: 'tabs-undo',
+    prepare: async page => {
+      await openTabMenu(page, 'Focus')
+      await page.getByRole('menuitem', { name: 'Hide this tab' }).click()
+      await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible()
+    },
+  },
+  {
+    name: 'tabs-hidden-view',
+    prepare: async page => {
+      await openTabMenu(page, 'Activity')
+      await page.getByRole('menuitem', { name: 'Hide this tab' }).click()
+      await page.keyboard.press('ControlOrMeta+k')
+      await page.keyboard.type('what happened')
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('note')).toContainText('You hid this tab.')
+    },
+  },
+  {
+    name: 'tabs-settings',
+    prepare: async page => {
+      await openSettings(page, 'Your view')
+      await dialog(page).getByRole('switch', { name: 'Activity tab', exact: true }).click()
+      await dialog(page).getByRole('switch', { name: 'Reviews in Health' }).scrollIntoViewIfNeeded()
+    },
+  },
+]
+
 const DIALOGS: Stop[] = [
   { name: 'landing-no-project', query: { scenario: 'no-project' }, prepare: page => expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible() },
   { name: 'landing-manager', preset: 'pm', prepare: page => expect(mainNav(page).getByRole('button', { name: 'Code flows' })).toHaveCount(0) },
@@ -702,22 +773,6 @@ const DIALOGS: Stop[] = [
     },
   },
   {
-    name: 'gas-city-setup-install',
-    query: { gascity: 'not-installed' },
-    prepare: async page => {
-      await openView(page, 'Gas City')
-      await expect(page.getByText('brew install gascity').first()).toBeVisible()
-    },
-  },
-  {
-    name: 'gas-city-setup-create',
-    query: { gascity: 'none' },
-    prepare: async page => {
-      await openView(page, 'Gas City')
-      await expect(page.getByText('You have no city yet').first()).toBeVisible()
-    },
-  },
-  {
     name: 'gas-city-stopped',
     query: { gascity: 'off' },
     prepare: async page => {
@@ -731,22 +786,6 @@ const DIALOGS: Stop[] = [
       await openView(page, 'Gas City')
       await page.getByRole('button', { name: 'Commands' }).click()
       await expect(dialog(page)).toBeVisible()
-    },
-  },
-  {
-    name: 'gitnexus-setup-install',
-    query: { gitnexus: 'off' },
-    prepare: async page => {
-      await openView(page, 'Code flows')
-      await expect(page.getByRole('button', { name: 'Index this project' })).toBeVisible()
-    },
-  },
-  {
-    name: 'gitnexus-setup-index',
-    query: { gitnexus: 'unindexed' },
-    prepare: async page => {
-      await openView(page, 'Code flows')
-      await expect(page.getByRole('button', { name: 'Index this project' })).toBeEnabled()
     },
   },
   {
@@ -1083,7 +1122,7 @@ const DIALOGS: Stop[] = [
   { name: 'learn-step-trackers', prepare: page => openStep(page, 'Project manager', 'Jira and other trackers: issues from outside', 2) },
 ]
 
-const STOPS = [...VIEWS, ...DIALOGS, ...SETUP]
+const STOPS = [...VIEWS, ...DIALOGS, ...SETUP, ...MISSING, ...TABS]
 
 STOPS.forEach(({ name, query, viewport, preset, prepare }, index) => {
   const file = `${String(index + 1).padStart(2, '0')}-${name}`

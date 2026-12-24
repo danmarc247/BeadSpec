@@ -88,7 +88,7 @@ export function SetupPage({ tool, title, topic, project, tab, where, notice, chi
               </p>
             )}
             <ol className="flex flex-col gap-5 rounded-lg bg-(--color-surface) p-5 shadow-(--shadow-panel)">{children}</ol>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
               <Button loading={state === 'looking'} leadingIcon={<Icon name="RefreshCw" size="sm" />} onClick={() => void look()}>Look again</Button>
               <span role="status" className="text-xs text-(--color-fg-muted)">
                 {state === 'done' ? 'BeadSpec looked again. The steps show what it found.'
@@ -139,7 +139,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function SetupText({ children, className }: { children: string; className?: string }) {
-  return <MarkdownView source={children} project={null} className={cn('learn-text text-(--color-fg-muted)', className)} />
+  return <MarkdownView source={children} project={null} className={cn('learn-text text-(--color-fg-muted) [&_code]:whitespace-nowrap', className)} />
 }
 
 /** Something to know before the steps. Amber is kept for what is stuck, and a missing tool is not. */
@@ -236,7 +236,7 @@ function Install({ tool, action, label, onOpen }: { tool: ToolStatus; action: 'i
       {plan.notes.map(note => <SetupText key={note}>{note}</SetupText>)}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Button variant="primary" size="lg" onClick={onOpen}>{label}</Button>
-        <span className="text-xs">BeadSpec shows the command again and runs it when you agree.</span>
+        <span className="text-xs">You see the command again before it runs.</span>
       </div>
     </>
   )

@@ -54,8 +54,9 @@ interface SwitchRowProps {
 }
 
 export function SwitchRow({ label, name = label, description, nested, locked, checked, onChange }: SwitchRowProps) {
+  // The line of the group comes after the last nested row, so that a part and its tabs read as one.
   return (
-    <div data-setting={name} className={cn('flex items-center justify-between gap-6', nested ? 'min-h-9 border-t-0 py-1 pl-6 last:pb-3' : 'min-h-14 py-3')}>
+    <div data-setting={name} data-nested={nested || undefined} className={cn('flex items-center justify-between gap-6 has-[+[data-nested]]:border-b-0', nested ? 'min-h-9 py-1 pl-6 not-has-[+[data-nested]]:pb-3' : 'min-h-14 py-3')}>
       <div className="min-w-0">
         <div className={cn('text-sm', nested ? 'text-(--color-fg-muted)' : 'text-(--color-fg)')}>{label}</div>
         {description && <div className="mt-0.5 text-xs text-pretty text-(--color-fg-subtle)">{description}</div>}

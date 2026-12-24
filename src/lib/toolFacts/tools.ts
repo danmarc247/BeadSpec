@@ -222,7 +222,7 @@ export const TOOLS = [
     id: 'trackers',
     name: 'Linear, Jira, GitHub and GitLab',
     needed: false,
-    summary: 'Hold issues that the team tracks elsewhere.',
+    summary: 'The team tracks its issues there, outside Beads.',
     stores: {
       manager: 'Their own servers. Beads can keep copies of their issues, and each copy is linked to its original.',
       developer: 'Their own servers. `bd` can copy issues in both directions. Each copy in Beads names its original in the field `external_ref`.',

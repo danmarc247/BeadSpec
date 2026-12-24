@@ -3,17 +3,18 @@ import { HelpLink } from '../help/HelpLink'
 import { Button } from '../ui/Button'
 import { useGitnexusAnalyze } from './useGitnexus'
 
-export function AnalyzeButton({ project, label, analyzing, rebuild = false, disabled = false }: {
+export function AnalyzeButton({ project, label, analyzing, rebuild = false, disabled = false, size = 'sm' }: {
   project: string
   label: string
   analyzing: boolean
   rebuild?: boolean
   disabled?: boolean
+  size?: 'sm' | 'lg'
 }) {
   const analyze = useGitnexusAnalyze(project)
   const busy = analyzing || analyze.isPending
   return (
-    <Button variant="primary" size="sm" loading={busy} disabled={disabled} onClick={() => analyze.mutate({ rebuild })}>
+    <Button variant="primary" size={size} loading={busy} disabled={disabled} onClick={() => analyze.mutate({ rebuild })}>
       {busy ? 'Indexing…' : label}
     </Button>
   )

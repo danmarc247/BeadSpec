@@ -57,7 +57,10 @@ export function GitnexusSetupPage({ project, state, tab }: { project: string; st
           {status.data?.worktree && ' This is a git worktree, so it needs its own index.'}
         </p>
         <p>{sizeText(status.data?.files ?? null)}</p>
-        <AnalyzeButton project={project} label="Index this project" analyzing={analyzing} disabled={!ready} />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <AnalyzeButton project={project} label="Index this project" analyzing={analyzing} disabled={!ready} size="lg" />
+          {!ready && <span className="text-xs">This is possible once GitNexus {tooOld ? 'is updated' : 'is installed'}.</span>}
+        </div>
         {analyzing && <AnalyzeTime key={status.dataUpdatedAt} seconds={status.data?.analyzing_seconds ?? 0} />}
         <AnalyzeFailure error={status.data?.analyze_error} />
       </SetupStep>

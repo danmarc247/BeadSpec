@@ -32,10 +32,10 @@ export function BeadsSetup({ project, view }: { project: string; view: TopLevelV
         ) : (
           <>
             {plan.data?.beads_installed && <SetupCommand command={plan.data.command_preview} />}
-            <p>{plan.data?.beads_installed && !manager ? 'Run it in the project folder. ' : ''}It creates an empty list in the project folder. The other files of the project stay as they are.</p>
+            <p>{plan.data?.beads_installed && !manager ? 'Run it in the project folder. It creates an empty list there.' : 'It creates an empty list in the project folder.'}</p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <Button variant={isInstalled ? 'primary' : 'secondary'} size="lg" disabled={!isInstalled} onClick={() => setOpen(true)}>Set up Beads</Button>
-              <span className="text-xs">{isInstalled ? 'BeadSpec shows the command first and runs it when you agree.' : 'This is possible once Beads is installed.'}</span>
+              <span className="text-xs">{isInstalled ? 'You see the command before it runs.' : 'This is possible once Beads is installed.'}</span>
             </div>
           </>
         )}
