@@ -10,7 +10,8 @@ import { Icon, type IconName } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { PriorityChip } from '../ui/PriorityChip'
 import { useToast } from '../ui/useToast'
-import { LEVELS } from './scanFilters'
+import { countText } from '../filters/countText'
+import { LEVELS, scanFilters } from './scanFilters'
 
 /** With more findings the rules start closed, so that the list can be seen as a whole. */
 const OPEN_UP_TO = 100
@@ -166,7 +167,7 @@ function Row({ row, index, isCurrent, selected, disabled, onFocus, onSelect, onO
     const { helpUrl, text, rule, isOpen } = row
     return (
       <div className="flex min-h-8.5 items-center gap-2.5 border-t border-(--color-border) py-1.5 text-sm">
-        {check(row.findings, `Rule ${rule}, ${row.findings.length} findings`)}
+        {check(row.findings, `Rule ${rule}, ${countText(row.findings.length, scanFilters.noun)}`)}
         <Button
           variant="ghost" size="xs" tabIndex={-1} aria-expanded={isOpen} aria-label={`${isOpen ? 'Close' : 'Open'} rule ${rule}`}
           className="h-auto min-w-0 flex-1 justify-start gap-1.5 px-1 py-0.5 text-left font-normal" onClick={() => onOpen(row.id, !isOpen)}
@@ -187,7 +188,7 @@ function Row({ row, index, isCurrent, selected, disabled, onFocus, onSelect, onO
   if (row.kind === 'file') {
     return (
       <div className="flex min-h-7 items-center gap-2.5 py-1 pl-7">
-        {check(row.findings, `${row.file}, ${row.findings.length} findings`)}
+        {check(row.findings, `${row.file}, ${countText(row.findings.length, scanFilters.noun)}`)}
         <span className="min-w-0 flex-1 truncate font-mono text-xs text-(--color-fg-muted)" title={row.file}>{row.file}</span>
         {count(row.findings)}
       </div>

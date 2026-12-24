@@ -106,7 +106,8 @@ function CodeScanImport({ project }: { project: string }) {
         aria-describedby={undefined}
         className={source ? 'h-[85vh] max-w-4xl' : undefined}
         // Closing would hide the progress; Stop ends it first.
-        onEscapeKeyDown={event => { if (running) event.preventDefault() }}
+        // In the search, Escape clears the text first, as in the views.
+        onEscapeKeyDown={event => { if (running || (event.target === view.searchRef.current && view.state.search)) event.preventDefault() }}
         onInteractOutside={event => { if (running) event.preventDefault() }}
       >
         <Dialog.Header>

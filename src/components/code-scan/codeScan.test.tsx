@@ -2,7 +2,6 @@
 import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { CodeFinding, CodeScan, ImportedFinding } from '../../bindings'
-import { openCodeScan } from '../../stores/codeScan'
 import { PROJECT, click, closeApp, find, press, renderApp, settle, text, type AppOptions } from '../../test/app'
 
 afterEach(closeApp)
@@ -34,6 +33,8 @@ async function open(importFindings = createAll, handlers: AppOptions['handlers']
     },
     workspace: { branch: 'main', label_branch: 'branch:main', label_worktree: 'worktree:harbor', label_repo: 'repo:harbor' } as AppOptions['workspace'],
   })
+  // The app has its own copy of every module; see renderApp.
+  const { openCodeScan } = await import('../../stores/codeScan')
   await act(async () => { openCodeScan(PROJECT) })
   await settle()
   const sent = () => app.calls.filter(call => call.command === 'import_code_findings').map(({ args }) => ({
@@ -83,7 +84,7 @@ describe('the import from a code scan', () => {
       key, outcome: failing && key === 'two' ? { kind: 'failed', error: 'database is read only' } : { kind: 'created', id: `harbor-${key}` },
     })))
     await openFile()
-    await click(check(/^Select all/))
+    await click(find('label', /^Select all/).querySelector('input')!)
     await click(find('button', 'Create 3 issues'))
     await settle()
     expect(text()).toContain('2 issues were created. 1 could not be created and is still selected.')
@@ -99,7 +100,7 @@ describe('the import from a code scan', () => {
     const many: CodeScan = { ...SCAN, findings: Array.from({ length: 60 }, (_, i) => ({ finding: finding(`n${i}`, { line: i + 1 }), issue: null })) }
     const { sent } = await open(createAll, { read_code_scan: () => many })
     await openFile()
-    await click(check(/^Select all/))
+    await click(find('label', /^Select all/).querySelector('input')!)
     await click(find('button', 'Create 60 issues'))
     expect(sent()).toEqual([])
     expect(text()).toContain('This creates 60 issues, one for each finding.')

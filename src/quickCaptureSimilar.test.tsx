@@ -33,7 +33,9 @@ beforeEach(async () => {
     const args = (payload ?? {}) as Record<string, unknown>
     calls.push({ command, args })
     return replies[command]?.(args) ?? null
-  }, { shouldMockEvents: true })
+  })
+  // The mock of events leaves out emitTo, so the events are answered above.
+  vi.stubGlobal('__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener() {} })
   document.body.innerHTML = '<div id="root"></div>'
   await act(async () => {
     root = createRoot(document.getElementById('root')!)
