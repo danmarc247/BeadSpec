@@ -363,7 +363,7 @@ pub(crate) fn clean_output(raw: &str) -> String {
         [
             compile(r"(?i)([a-z][a-z0-9+.-]*://)[^\s/@]+@"),
             compile(r#"(?i)((?:_authtoken|_auth|_password|token|password|secret|api_?key)["']?\s*[=:]\s*["']?|\bbearer\s+|\bbasic\s+)[^\s"']{6,}"#),
-            compile(r"\b(?:gh[pousr]_|github_pat_|npm_|glpat-|sk-)[A-Za-z0-9_-]{10,}"),
+            compile(r"\b(?:gh[pousr]_|github_pat_|npm_|glpat-|sk-|xox[a-z]-|xapp-)[A-Za-z0-9_-]{10,}"),
         ]
     });
     let text = raw.replace("\r\n", "\n");
@@ -404,10 +404,11 @@ pub(super) mod tests {
             GET https://dev:hunter22@npm.example.com/x\n\
             //npm.example.com/:_authToken=abcdef123456\n\
             Authorization: Bearer abcdef.ghijkl\n\
-            using ghp_abcdefghijklmnop1234\n";
+            using ghp_abcdefghijklmnop1234\n\
+            posting with xoxb-123456789012-abcdef and xapp-1-A0-123456789-abcdef\n";
         let clean = clean_output(raw);
         assert!(clean.starts_with("==> Downloading\n100%\nGET https://[hidden]@npm.example.com/x"));
-        for secret in ["hunter22", "abcdef", "ghp_"] {
+        for secret in ["hunter22", "abcdef", "ghp_", "xoxb-", "xapp-"] {
             assert!(!clean.contains(secret), "{clean}");
         }
     }
