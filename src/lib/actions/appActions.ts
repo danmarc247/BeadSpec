@@ -94,6 +94,13 @@ export const APP_ACTIONS: readonly Action[] = [
     module: 'openspec', keywords: 'openspec agent explore draft build claude codex', applies: ({ change }) => change !== null,
     run: ({ services }) => services.showPrompt(),
   },
+  {
+    id: 'create.codeScan', group: 'create', label: 'Import from a code scan', icon: 'ScanText', level: 'A', undo: 'nothing',
+    keywords: 'sarif todo fixme comments codeql semgrep eslint trivy findings scanner issues',
+    applies: ({ hasBeads }) => hasBeads,
+    unavailable: ({ project }) => (project ? null : 'Open a project first.'),
+    run: ({ services }) => services.importCodeScan(),
+  },
   ...VIEWS,
   ...SUB_VIEWS,
   {

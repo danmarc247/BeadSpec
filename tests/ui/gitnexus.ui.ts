@@ -60,7 +60,7 @@ test('explains GitNexus and returns to the flows, also in a narrow window', asyn
   const overflow = await page.locator('[data-tour=gitnexus-about]').evaluate(element => element.scrollWidth - element.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
   await toggle.click()
-  await expect(page.getByText('7 of 7 flows')).toBeVisible()
+  await expect(page.getByText('7 flows', { exact: true })).toBeVisible()
 })
 
 test('rebuilds an index that cannot be read', async ({ page, openDemo }) => {
@@ -68,7 +68,7 @@ test('rebuilds an index that cannot be read', async ({ page, openDemo }) => {
   await openView(page, 'Code flows')
   await expect(page.getByText('The code index cannot be read')).toBeVisible()
   await page.getByRole('button', { name: 'Rebuild index' }).click()
-  await expect(page.getByText('7 of 7 flows')).toBeVisible()
+  await expect(page.getByText('7 flows', { exact: true })).toBeVisible()
 })
 
 test('says how far a stale index is behind', async ({ page, openDemo }) => {

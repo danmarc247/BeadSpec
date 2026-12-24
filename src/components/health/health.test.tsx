@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { HARBOR, click, closeApp, find, renderApp, settle, text, type Handlers } from '../../test/app'
+import { HARBOR, click, closeApp, find, renderApp, settle, text, type, type Handlers } from '../../test/app'
 
 afterEach(closeApp)
 
@@ -111,6 +111,89 @@ describe('the checks', () => {
     expect(app.calls.some(call => call.command === 'bd_lint')).toBe(false)
     await click(find('button', 'Open tools'))
     expect(document.querySelector<HTMLElement>('[data-settings-section]')!.dataset.settingsSection).toBe('Tools & Updates')
+  })
+})
+
+const bar = () => document.querySelector<HTMLElement>('[data-tour="view-filters"]')
+const count = () => bar()?.querySelector('span[aria-hidden]')?.textContent
+const choose = async (menu: string, option: RegExp) => {
+  await click(find('button', menu, bar()!))
+  await click(find('[role=checkbox], [role=radio]', option))
+}
+
+describe('the filters of the reviews', () => {
+  const review = (key: string, over: object) => ({
+    key, kind: 'CodeReview', kind_raw: 'code-review', branch: 'main', pr: null, task_id: null, title: `Review ${key}`, ts_epoch: 1_798_000_000, body: '', ...over,
+  })
+  const reviews = [
+    review('a', { body: 'The Môle is closed' }),
+    review('b', { kind: 'SecurityReview', kind_raw: 'security-review', branch: 'login' }),
+    review('c', { kind: 'PrReview', kind_raw: 'pr-review', branch: null, pr: '12' }),
+  ]
+
+  it('narrow the list, and say so when nothing is left', async () => {
+    await open({ list_reviews: () => reviews }, 'reviews')
+    expect(count()).toBe('3 reviews')
+    await type(find('input', 'Search reviews') as HTMLInputElement, 'mole')
+    expect(count()).toBe('1 of 3 reviews')
+    expect(text()).toContain('Review a')
+    await choose('Kind', /^Security review/)
+    expect(text()).toContain('Nothing matches these filters')
+    expect(text()).not.toContain('No reviews captured yet')
+    await click(find('button', 'Clear filters'))
+    expect(count()).toBe('3 reviews')
+    expect(document.activeElement).toBe(find('input', 'Search reviews'))
+  })
+
+  it('leave out pull requests and branches without the Git views', async () => {
+    await renderApp({
+      hash: { view: 'health', healthTab: 'reviews' }, handlers: { ...answers, list_reviews: () => reviews },
+      modules: { preset: 'pm', enableOpenSpec: true, enableGasCity: true, enableGitCodeViews: false },
+    })
+    await settle(5)
+    expect(count()).toBe('2 reviews')
+    expect(() => find('button', 'Branch', bar()!)).toThrow()
+  })
+
+  it('are not shown when there is no review', async () => {
+    await open({ list_reviews: () => [] }, 'reviews')
+    expect(bar()).toBeNull()
+    expect(text()).toContain('No reviews captured yet')
+  })
+})
+
+describe('the filters of the sessions', () => {
+  const sessions = [
+    { id: 's1', name: 'auto-night', created_at: '2026-12-22T08:00:00Z', is_auto: true, metadata: null },
+    { id: 's2', name: 'login loop', created_at: '2026-12-23T08:00:00Z', is_auto: false, metadata: null },
+  ]
+  const names = () => [...document.querySelectorAll('[data-session]')].map(row => row.getAttribute('data-session'))
+
+  it('narrow the list, which starts with the newest', async () => {
+    await open({ list_session_snapshots: () => sessions }, 'sessions')
+    expect(names()).toEqual(['s2', 's1'])
+    await choose('Saved', /^Automatically/)
+    expect(names()).toEqual(['s1'])
+    expect(count()).toBe('1 of 2 sessions')
+    await click(find('button', 'Clear all'))
+    expect(names()).toEqual(['s2', 's1'])
+  })
+})
+
+describe('the filters of the worker findings', () => {
+  it('keep the groups and stay after a change of view', async () => {
+    const finding = (issue_id: string, worker: string, priority: number) =>
+      ({ issue_id, title: `Finding ${issue_id}`, worker, priority, status: 'open', notes_first_line: '', created_at: '2026-12-22T08:00:00Z' })
+    await open({ list_worker_findings: () => [finding('h-1', 'audit', 2), finding('h-2', 'audit', 0), finding('h-3', 'testgaps', 2)] }, 'findings')
+    expect(count()).toBe('3 findings')
+    await choose('Priority', /^P2/)
+    expect(count()).toBe('2 of 3 findings')
+    expect(text()).not.toContain('Finding h-2')
+
+    await click(find('[role=tab]', 'Checks'))
+    expect(bar()).toBeNull()
+    await click(find('[role=tab]', 'Worker findings'))
+    expect(count()).toBe('2 of 3 findings')
   })
 })
 

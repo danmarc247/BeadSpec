@@ -125,12 +125,21 @@ describe('a new issue', () => {
   })
 
   it('shows issues that may be the same', async () => {
-    const { activeTab } = await open()
+    const { activeTab, calls } = await open({
+      handlers: { find_similar_issues: () => [{ id: 'harbor-yrh', title: 'Berth conflict report', status: 'closed' }] },
+    })
     await type(field('Title'), 'Berth conflicts report')
     await settle(60)
+    expect(calls.find(({ command }) => command === 'find_similar_issues')?.args).toEqual({ projectPath: PROJECT, title: 'Berth conflicts report' })
     expect(text()).toContain('Maybe this exists already')
-    await click(find('button', 'Berth conflict report', dialog()!))
+    await click(find('button', 'Berth conflict report, Closed', dialog()!))
     expect(activeTab()).toBe('harbor-yrh')
+  })
+
+  it('leads to the import from a code scan', async () => {
+    await open()
+    await click(find('button', 'Import from a code scan', dialog()!))
+    expect(text()).toContain('A SARIF file')
   })
 
   it('stays with its project', async () => {

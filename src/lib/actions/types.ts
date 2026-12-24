@@ -38,6 +38,7 @@ export interface ActionServices {
   toggleSelected: (ids: readonly string[]) => void
   copy: (text: string, what: string) => void
   newIssue: (parent?: IssueInfo) => void
+  importCodeScan: () => void
   show: (state: Partial<AppHashState>) => void
   openSettings: (section?: string, setting?: string) => void
   openHelp: () => void

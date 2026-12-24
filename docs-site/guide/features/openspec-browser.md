@@ -14,7 +14,7 @@ OpenSpec keeps written plans in the `openspec/` directory of the repository. A c
 
 ## Finding a change
 
-The tab **Changes** lists the open and the archived changes. Search them by name, or filter open changes by status. The tab **Specs** lists the main specs and the requirements in them.
+The tab **Changes** lists the open and the archived changes. Search them by name or spec, filter them by status, spec or date, and sort them. A search counts for both, and the numbers show where the matches are. The tab **Specs** lists the main specs and the requirements in them.
 
 Each change shows its progress and buttons for its documents. A document opens as a read-only tab in the workspace, where it can stay open next to an issue. **Review** opens the change.
 

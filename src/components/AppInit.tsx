@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { listen } from '@tauri-apps/api/event'
-import { openLastProject, restoreLastProject } from '../hooks/useProject'
+import { useOpenTask } from '../hooks/useOpenTask'
+import { openLastProject, restoreLastProject, useProjectStore } from '../hooks/useProject'
+import { OPEN_ISSUE_EVENT, type OpenIssuePayload } from '../lib/quickCapture'
 import { useToast } from './ui/useToast'
 import { useFollowMcp } from '../hooks/useFollowMcp'
 import { useVisits } from '../hooks/useUnseen'
@@ -33,6 +35,15 @@ export function AppInit() {
     })
     return () => { unlisten.then(fn => fn()) }
   }, [toast])
+
+  // A similar issue was chosen in the Quick Capture window.
+  const { openTask } = useOpenTask()
+  useEffect(() => {
+    const unlisten = listen<OpenIssuePayload>(OPEN_ISSUE_EVENT, ({ payload }) => {
+      if (payload.project === useProjectStore.getState().activeProject) openTask(payload.id, { pin: true })
+    })
+    return () => { unlisten.then(fn => fn()) }
+  }, [openTask])
 
   return null
 }

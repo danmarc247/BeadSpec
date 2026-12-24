@@ -50,9 +50,27 @@ BeadSpec+ keeps this on your computer, for up to 20,000 issues per project. Work
 
 ## New issue
 
-Press `N`, or click **+** next to the search. You can set the title, description, type, priority, assignee, labels, a parent issue and an OpenSpec change. Issues with a similar title are shown while you type.
+Press `N`, or click **+** next to the search. You can set the title, description, type, priority, assignee, labels, a parent issue and an OpenSpec change. Issues with a similar title are shown while you type, closed ones too. Spelling mistakes, other forms of a word and accents make no difference.
 
 What you wrote is kept as a draft per project when you close the form or when saving fails. After creating, open the new issue or create another one with the same settings.
+
+## Import from a code scan
+
+**Import from a code scan** creates issues from problems that were found in the code. It is in the form for a new issue and in the command palette.
+
+![Findings of a code scan by rule and file, with two of them selected](../../public/screenshots/code-scan.webp)
+
+1. Choose where the findings come from:
+   - **A SARIF file**, the format that code scanners such as CodeQL, Semgrep, ESLint and Trivy can write. Run the scanner yourself. BeadSpec+ only reads the file; it does not install or start a scanner.
+   - **TODO and FIXME comments** in the files of the project, without files that Git ignores.
+2. Select findings one by one, by file or by rule. The filters limit the list by text, level, rule and file, or show the findings that have an issue.
+3. Click **Create issues**. **Stop** ends it after the ones under way. What could not be created stays selected.
+
+Each finding becomes one issue with the label `code-scan`, the message, the rule, and the file and line. If the project is on GitHub and its commit was pushed, the file and line are a link. Errors and warnings become bugs, notes become tasks.
+
+A finding that has an issue already is left out, also if that issue is closed, so the same scan can be imported again. A finding counts as new after its file is renamed or the text of the comment changes.
+
+Results that the scanner marks as passed, fixed or suppressed are not shown. A file can have up to 64 MB, and the first 5,000 findings are shown.
 
 ## Change several issues
 

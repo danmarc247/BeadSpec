@@ -21,6 +21,7 @@ import { useTrackerGuide } from './components/trackers/guideStore'
 import { useTrackerSetup } from './components/trackers/setupStore'
 import { useAddProject } from './stores/addProject'
 import { useCityDispatch } from './stores/cityDispatch'
+import { useCodeScan } from './stores/codeScan'
 import { useChangeDialog } from './stores/changeDialog'
 import { useChangePrompt } from './stores/changePrompt'
 import { useEditorChooser } from './stores/editorChooser'
@@ -40,6 +41,8 @@ const DispatchDialog = onDemand(async () => (await import('./components/gas-city
   { useWanted: () => useCityDispatch(state => state.request !== null) })
 const NewIssueDialog = onDemand(async () => (await import('./components/new-issue/NewIssueDialog')).NewIssueDialog,
   { useWanted: () => useNewIssue(state => state.openFor !== null) })
+const CodeScanDialog = onDemand(async () => (await import('./components/code-scan/CodeScanDialog')).CodeScanDialog,
+  { useWanted: () => useCodeScan(state => state.openFor !== null) })
 const LearnDialog = onDemand(async () => (await import('./components/learn/LearnDialog')).LearnDialog,
   { useWanted: () => useLearnStore(state => state.open) })
 const ChangePromptDialog = onDemand(async () => (await import('./components/openspec/ChangePromptDialog')).ChangePromptDialog,
@@ -92,6 +95,7 @@ export default function App() {
               <DispatchDialog />
               <NewIssueDialog />
               <ChangePromptDialog />
+              <CodeScanDialog />
               <ConnectingOverlay />
               <SettingsDialog />
               <LearnDialog />

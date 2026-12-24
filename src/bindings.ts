@@ -62,6 +62,14 @@ export const commands = {
 	getIssueRevision: (projectPath: string, options?: InvokeOptions) => typedError<number, string>(__TAURI_INVOKE("get_issue_revision", { projectPath }, options)),
 	getTaskHistory: (projectPath: string, issueId: string, options?: InvokeOptions) => typedError<HistoryEntry[], string>(__TAURI_INVOKE("get_task_history", { projectPath, issueId }, options)),
 	searchTasks: (projectPath: string, query: string, options?: InvokeOptions) => typedError<SearchResult[], string>(__TAURI_INVOKE("search_tasks", { projectPath, query }, options)),
+	/** Issues with a title like this one, for the forms that create an issue. */
+	findSimilarIssues: (projectPath: string, title: string, options?: InvokeOptions) => typedError<SimilarIssue[], string>(__TAURI_INVOKE("find_similar_issues", { projectPath, title }, options)),
+	/** Opens the file picker of the system. Returns null when it was closed without a choice. */
+	pickScanFile: (options?: InvokeOptions) => typedError<string | null, string>(__TAURI_INVOKE("pick_scan_file", undefined, options)),
+	/** The findings, each with its issue if it has one. Only reads. */
+	readCodeScan: (projectPath: string, source: CodeScanSource, options?: InvokeOptions) => typedError<CodeScan, string>(__TAURI_INVOKE("read_code_scan", { projectPath, source }, options)),
+	/** Creates an issue for each finding that has none. Doing it twice creates nothing twice. */
+	importCodeFindings: (projectPath: string, findings: CodeFinding_Deserialize[], labels: string[], options?: InvokeOptions) => typedError<ImportedFinding[], string>(__TAURI_INVOKE("import_code_findings", { projectPath, findings, labels }, options)),
 	listWorkerFindings: (projectPath: string, options?: InvokeOptions) => typedError<WorkerFinding[], string>(__TAURI_INVOKE("list_worker_findings", { projectPath }, options)),
 	getStoreHealth: (projectPath: string, options?: InvokeOptions) => typedError<StoreHealth, string>(__TAURI_INVOKE("get_store_health", { projectPath }, options)),
 	/** Run `bd preflight` in the given project. Read op — 10s timeout. */
@@ -290,6 +298,8 @@ export const commands = {
 	listReviews: (projectPath: string, scope: ReviewScope, options?: InvokeOptions) => typedError<ReviewEntry[], string>(__TAURI_INVOKE("list_reviews", { projectPath, scope }, options)),
 	getEpicReadySnapshot: (projectPath: string, epicId: string, options?: InvokeOptions) => typedError<EpicReadySnapshot, string>(__TAURI_INVOKE("get_epic_ready_snapshot", { projectPath, epicId }, options)),
 	claimTask: (projectPath: string, taskId: string, options?: InvokeOptions) => typedError<Task, string>(__TAURI_INVOKE("claim_task", { projectPath, taskId }, options)),
+	/** Show the main window in front. Quick Capture uses it to open an issue. */
+	showMainWindow: (options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("show_main_window", undefined, options)),
 	/** Return the current quick-capture shortcut and whether it's available. */
 	getShortcutStatus: (options?: InvokeOptions) => __TAURI_INVOKE<ShortcutStatus>("get_shortcut_status", undefined, options),
 	/**
@@ -1675,6 +1685,70 @@ export type ClosedPlan = {
 	left_open: number,
 };
 
+export type CodeFinding_Deserialize = {
+	key: string,
+	/**  The scanner, or "Comments". */
+	tool: string,
+	rule: string,
+	/**  What the rule is about, in a sentence. */
+	rule_text?: string | null,
+	help_url?: string | null,
+	level: FindingLevel,
+	/**  0 to 4, from the severity that the scanner gives. */
+	priority: number,
+	message: string,
+	/**  Relative to the project, with forward slashes. */
+	file?: string | null,
+	line?: number | null,
+	/**  The line of code. */
+	code?: string | null,
+};
+
+export type CodeFinding = {
+	key: string,
+	/**  The scanner, or "Comments". */
+	tool: string,
+	rule: string,
+	/**  What the rule is about, in a sentence. */
+	rule_text: string | null,
+	help_url: string | null,
+	level: FindingLevel,
+	/**  0 to 4, from the severity that the scanner gives. */
+	priority: number,
+	message: string,
+	/**  Relative to the project, with forward slashes. */
+	file: string | null,
+	line: number | null,
+	/**  The line of code. */
+	code: string | null,
+};
+
+export type CodeScanSource = 
+/**  A SARIF file on this computer. */
+{ kind: "file"; path: string } | 
+/**  The TODO and FIXME comments of the project. */
+{ kind: "comments" };
+
+export type CodeScan_Deserialize = {
+	/**  Names of the scanners in the file. */
+	tools: string[],
+	findings: ScannedFinding_Deserialize[],
+	/**  All findings. More than `findings` when there were too many. */
+	total: number,
+	/**  Results that need no work: passed, fixed or suppressed in the code. */
+	settled: number,
+};
+
+export type CodeScan = {
+	/**  Names of the scanners in the file. */
+	tools: string[],
+	findings: ScannedFinding[],
+	/**  All findings. More than `findings` when there were too many. */
+	total: number,
+	/**  Results that need no work: passed, fixed or suppressed in the code. */
+	settled: number,
+};
+
 export type CodingAgent_Deserialize = {
 	id: AgentId,
 	name: string,
@@ -2108,6 +2182,19 @@ export type FileRoot = "project" |
 "repository";
 
 export type FileStatus = "added" | "modified" | "deleted" | "renamed" | "copied" | "type_changed";
+
+/**  The issue that was created from a finding. */
+export type FindingIssue = {
+	id: string,
+	title: string,
+	status: string,
+};
+
+export type FindingLevel = "error" | "warning" | "note";
+
+export type FindingOutcome = { kind: "created"; id: string } | 
+/**  It was imported before, perhaps in another window. */
+{ kind: "exists"; id: string } | { kind: "failed"; error: string };
 
 export type FindingState = 
 /**  The program is there. */
@@ -2556,6 +2643,11 @@ export type ImportUndoOutcome = { kind: "undone" } |
 { kind: "changed_since"; ids: string[] } | 
 /**  The new issues are gone, but these did not get their old title back. */
 { kind: "incomplete"; ids: string[]; error: string };
+
+export type ImportedFinding = {
+	key: string,
+	outcome: FindingOutcome,
+};
 
 export type InstallMethod = "homebrew" | "npm" | "bun" | "pnpm" | "yarn" | "winget" | "scoop" | "apt" | "dnf" | 
 /**  The tool's own installer and update command. */
@@ -4038,6 +4130,16 @@ export type SaveOutcome = { outcome: "saved"; file: SpecFile } |
 /**  Someone else changed the file. Nothing was written. */
 { outcome: "conflict"; file: SpecFile };
 
+export type ScannedFinding_Deserialize = {
+	finding: CodeFinding_Deserialize,
+	issue?: FindingIssue | null,
+};
+
+export type ScannedFinding = {
+	finding: CodeFinding,
+	issue: FindingIssue | null,
+};
+
 export type SearchResult = {
 	id: string,
 	title: string,
@@ -4275,6 +4377,13 @@ export type Shown = {
 	is_question: boolean,
 	/**  Its last change, where any change makes a difference. */
 	updated_at: string | null,
+};
+
+/**  An issue that may be about the same thing as a new one. */
+export type SimilarIssue = {
+	id: string,
+	title: string,
+	status: string,
 };
 
 /**  What happened between the last visit and now. Counts the same items as the Progress view. */

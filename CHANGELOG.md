@@ -28,8 +28,11 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Due dates** are shown in the issue list, in amber when they have passed. There is a filter for them, Progress lists what is overdue or due in the next 7 days, and overdue issues are in Needs you, where they can get a new date
 - If somebody else changed the same field in the meantime, nothing is overwritten. Both versions are shown, and texts can be merged by hand
 - **Clean up** in the OpenSpec view lists finished changes and archives several one after another, with a preview first and a result for each. It also lists open issues that look forgotten, with the reason
+- **Import from a code scan:** creates issues from a SARIF file or from the TODO and FIXME comments of a project. You choose the findings first, and a finding that has an issue already is left out
 
 ### Changed
+- Similar issues are found while you type a title even with spelling mistakes, in other languages and in large projects. Quick Capture shows them too
+- **Search and filters** work the same in Progress, OpenSpec changes, Code flows, Reviews, Sessions and Worker findings as in the other views: filters with counts, Clear all, the number of results, sorting, and they stay after a change of view. Accents make no difference in a search
 - The project is now called **BeadSpec+**, and its repository `BeadSpecPlus`. The app, its windows, the tray, the help and the docs show the new name. Files, folders and the installed app are still named `BeadSpec`, so updates and saved data are kept, and old links still work
 - A new icon, **BS+**, in the app, its installers, the tray and the web pages
 - The divider between the issue list and the open issue can be moved with the arrow keys

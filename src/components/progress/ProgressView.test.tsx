@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseOptions } from '../../demo/options'
 import { buildDemoProgressOverview } from '../../demo/progress'
 import { DemoProject } from '../../demo/project'
-import { click, closeApp, find, PROJECT, renderApp, settle } from '../../test/app'
+import { click, closeApp, find, PROJECT, renderApp, settle, type } from '../../test/app'
 
 afterEach(async () => {
   vi.useRealTimers()
@@ -67,8 +67,8 @@ describe('due work', () => {
     await open()
     expect(due()!.querySelector('li')!.textContent).toMatch(/^Login redirect loops.*2 days overdue\. In Progress\.$/)
     expect(due()!.textContent).toContain('Reject overlapping reservations')
-    await closeApp()
-    await open({ search: 'Berth reservations' })
+    await type(find('input', 'Search plans and groups') as HTMLInputElement, 'Berth reservations')
+    await settle()
     expect(due()!.textContent).toContain('Reject overlapping reservations')
     expect(due()!.textContent).not.toContain('Login redirect loops')
   })

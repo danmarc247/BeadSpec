@@ -2,18 +2,19 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useFeatureFlag, useSettings } from '../../contexts/SettingsContext'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
-import { contextLabels, describeSaveProblem, useIssueForm, useSimilarIssues } from '../../hooks/useIssueForm'
+import { contextLabels, describeSaveProblem, useIssueForm } from '../../hooks/useIssueForm'
 import { useOpenTask } from '../../hooks/useOpenTask'
 import { useActiveProject, useProjectCapabilities, useWorkspaceContext } from '../../hooks/useProject'
+import { useSimilarIssues } from '../../hooks/useSimilarIssues'
 import { listChanges } from '../../ipc'
 import { projectBaseName, projectOriginTag } from '../../lib/projectPath'
 import { PRIORITIES, priorityLabel } from '../../lib/priority'
 import { formatCombo, isMac } from '../../lib/shortcuts'
-import { statusLabel } from '../../lib/status'
 import { isGitContextLabel, useGitViews } from '../../stores/moduleSettings'
 import {
   closeNewIssue, discardNewIssue, editNewIssue, EMPTY_DRAFT, ISSUE_TYPES, useNewIssue, type IssueDraft,
 } from '../../stores/newIssue'
+import { openCodeScan } from '../../stores/codeScan'
 import { useActionContext } from '../actions/useActionContext'
 import { MarkdownField } from '../task-detail/MarkdownField'
 import { TaskPickerModal } from '../task-detail/TaskPickerModal'
@@ -22,6 +23,7 @@ import { Dialog } from '../ui/Dialog'
 import { Field, TextInput } from '../ui/Field'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
+import { SimilarIssues } from './SimilarIssues'
 
 /** The form for a new issue. It stays with the project it was opened in. */
 export function NewIssueDialog() {
@@ -108,7 +110,10 @@ function NewIssueForm({ project }: { project: string }) {
         onOpenAutoFocus={event => { event.preventDefault(); titleField.current?.focus() }}
         onKeyDown={onKeyDown}
       >
-        <Dialog.Header>New issue <span className="text-sm font-normal text-(--color-fg-subtle)">in {projectBaseName(project)}{origin && ` (${origin})`}</span></Dialog.Header>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-(--color-border) pr-5">
+          <Dialog.Header className="min-w-0 border-0">New issue <span className="text-sm font-normal text-(--color-fg-subtle)">in {projectBaseName(project)}{origin && ` (${origin})`}</span></Dialog.Header>
+          <Button size="sm" variant="ghost" leadingIcon={<Icon name="ScanText" size="sm" />} onClick={() => { closeNewIssue(); openCodeScan(project) }}>Import from a code scan</Button>
+        </div>
         <form className="flex min-h-0 flex-1 flex-col" noValidate onSubmit={event => void save(event)}>
           <fieldset disabled={form.saving} className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
             {form.failure && (
@@ -125,21 +130,7 @@ function NewIssueForm({ project }: { project: string }) {
                 onChange={event => edit({ title: event.target.value })}
               />
             </Field>
-            {similar.length > 0 && (
-              <div role="status" className="rounded-md bg-(--color-bg) px-3 py-2 text-sm">
-                <p className="text-xs text-(--color-fg-muted)">Maybe this exists already:</p>
-                <ul>
-                  {similar.map(issue => (
-                    <li key={issue.id} className="flex items-baseline gap-2">
-                      <Button variant="link" className="h-auto min-w-0 shrink truncate text-sm font-normal" title={issue.title} onClick={() => { closeNewIssue(); openTask(issue.id, { pin: true }) }}>
-                        {issue.title}
-                      </Button>
-                      <span className="shrink-0 text-xs text-(--color-fg-subtle)">{issue.id} · {statusLabel(issue.status)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            <SimilarIssues issues={similar} onOpen={id => { closeNewIssue(); openTask(id, { pin: true }) }} />
 
             <div>
               <div className="mb-1 text-sm font-medium text-(--color-fg)" aria-hidden>Description</div>

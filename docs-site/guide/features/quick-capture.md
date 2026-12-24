@@ -19,6 +19,8 @@ The shortcut can be changed in **Settings → Quick Capture**.
 
 Quick Capture asks for a title only. The issue becomes a task with priority P2. The window shows which project it goes to.
 
+Up to three issues with a similar title are shown while you type. A click opens the issue in the main window; your text is kept.
+
 For a description, type, priority, assignee, labels or parent, press `N` in the main window.
 
 ## Workspace context chips

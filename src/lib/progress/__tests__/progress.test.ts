@@ -10,15 +10,13 @@ import {
   floorPct,
   formatPct,
   isUnderOnePct,
+  type PieceFigures,
 } from '../measures'
 import { computeForecast } from '../forecast'
 import { buildSlotStarts, clockHour, closedHeading, PERIOD_IDS, progressWindow, slotsUntil, type ProgressPeriod } from '../time'
 import { untilLabel } from '../words'
-import {
-  DEFAULT_PROGRESS_FILTERS,
-  filterPieces,
-  sortPieces,
-} from '../filterPieces'
+import { activeFilters, createRowIndex, DEFAULT_STATE, toggleChoice, withSearch, withSort } from '../../view-filters'
+import { progressFilters } from '../filterPieces'
 import { escapeMarkdown, formatProgressReport } from '../report'
 import { buildDemoProgressOverview } from '../../../demo/progress'
 import { parseOptions } from '../../../demo/options'
@@ -436,15 +434,29 @@ describe('progress filters and report', () => {
   it('filters by state (active/stuck), area, and search and sorts cleanly', () => {
     const allFigs = demoOf().pieces.map((p, i) => computePieceFigures(p, i, windowOf()))
 
-    const activeOnly = filterPieces(allFigs, { ...DEFAULT_PROGRESS_FILTERS, states: ['active'] })
+    const { filter } = createRowIndex(allFigs, progressFilters)
+    const activeOnly = filter(toggleChoice(DEFAULT_STATE, progressFilters, 'state', 'active'), NOW)
     expect(activeOnly.every((f) => f.hasActiveWork)).toBe(true)
     expect(activeOnly.length).toBeGreaterThanOrEqual(3)
 
-    const dbOnly = filterPieces(allFigs, { ...DEFAULT_PROGRESS_FILTERS, areas: ['database'] })
+    const dbOnly = filter(toggleChoice(DEFAULT_STATE, progressFilters, 'area', 'database'), NOW)
+    expect(dbOnly.length).toBeGreaterThan(0)
     expect(dbOnly.every((f) => f.piece.areas.includes('database'))).toBe(true)
 
-    const sortedByStuck = sortPieces(allFigs, 'most_stuck')
-    expect(sortedByStuck[0].counts.stuck).toBeGreaterThanOrEqual(sortedByStuck[1].counts.stuck)
+    const [found] = filter(withSearch(DEFAULT_STATE, 'DATABASE upgrade'), NOW)
+    expect(found.piece.title).toBe('Database upgrade')
+
+    const sorted = (id: string) => filter(withSort(DEFAULT_STATE, id), NOW)
+    const never = (id: string, isWrong: (a: PieceFigures, b: PieceFigures) => boolean) => {
+      const rows = sorted(id)
+      expect(rows).toHaveLength(allFigs.length)
+      expect(rows.slice(1).some((fig, i) => isWrong(rows[i], fig))).toBe(false)
+    }
+    never('most_stuck', (a, b) => a.counts.stuck < b.counts.stuck)
+    never('size', (a, b) => a.unit.total < b.unit.total || (a.unit.total === b.unit.total && a.counts.active < b.counts.active))
+    never('active_first', (a, b) => !a.hasActiveWork && b.hasActiveWork)
+    // Plans without steps have no percentage and go last.
+    never('least_complete', (a, b) => (a.basis === null && b.basis !== null) || (b.basis !== null && a.pct > b.pct))
   })
 
   it('escapes Markdown metacharacters, names active filters, omits overall figure on partial error, and avoids banned words', () => {
@@ -464,7 +476,8 @@ describe('progress filters and report', () => {
         summary,
         forecast,
         window,
-        filters: DEFAULT_PROGRESS_FILTERS,
+        search: '',
+        filters: [],
         isFiltered: false,
         totalPieceCount: overview.pieces.length,
       },
@@ -495,13 +508,15 @@ describe('progress filters and report', () => {
         summary,
         forecast: { kind: 'none', reason: 'partial', hours: [], message: 'One source failed to load.' },
         window,
-        filters: { ...DEFAULT_PROGRESS_FILTERS, search: 'berth' },
+        search: 'berth',
+        filters: activeFilters(progressFilters, ['stuck', 'active'].reduce((state, value) => toggleChoice(state, progressFilters, 'state', value), DEFAULT_STATE)),
         isFiltered: true,
         totalPieceCount: overview.pieces.length,
       },
       'markdown',
     )
     expect(partialReport).toContain('Filtered view')
+    expect(partialReport).toContain('search "berth"; state: Stuck, In progress)')
     expect(partialReport).toContain('No overall figure right now')
     expect(partialReport).not.toContain('**45% done**')
   })

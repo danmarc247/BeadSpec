@@ -7,6 +7,9 @@ import { errorMessage } from '../../lib/errorMessage'
 import { isSshProject } from '../../lib/projectPath'
 import { sessionFacts } from '../../lib/health/session'
 import { useSetAppState } from '../../contexts/HashStateContext'
+import { useViewFilters } from '../../hooks/useViewFilters'
+import { NoMatches } from '../filters/NoMatches'
+import { ViewFilterBar } from '../filters/ViewFilterBar'
 import { PanelHeader } from '../shared/PanelHeader'
 import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
@@ -17,9 +20,12 @@ import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { TaskRowSkeleton } from '../ui/Skeleton'
 import { useToast } from '../ui/useToast'
+import { sessionFilters } from './healthFilters'
 import { RawOutput } from './RawOutput'
 
 const iconButtonClass = 'inline-flex h-7 w-7 items-center justify-center rounded-md border border-(--color-border) bg-(--color-surface-hi) text-(--color-fg-muted) hover:bg-(--color-surface-hi) hover:text-(--color-fg) disabled:opacity-50'
+
+const NO_SESSIONS: SessionSnapshot[] = []
 
 export function SessionsTab({ project }: { project: string }) {
   const [selected, setSelected] = useState<SessionSnapshot | null>(null)
@@ -39,6 +45,7 @@ export function SessionsTab({ project }: { project: string }) {
     retry: false,
   })
   const load = () => void refetch()
+  const view = useViewFilters('sessions', sessionFilters, snapshots ?? NO_SESSIONS)
 
   function formattedSnapshotDate(value: string) {
     return formatAbsolute(value, { includeTime: true }) || value
@@ -63,6 +70,7 @@ export function SessionsTab({ project }: { project: string }) {
           </IconButton>
         )}
       />
+      {!error && <ViewFilterBar view={view} />}
       <div className="flex-1 overflow-auto p-5">
       {error ? (
         <ErrorState title="Could not load the sessions" details={errorMessage(error)} retry={load} />
@@ -78,10 +86,12 @@ export function SessionsTab({ project }: { project: string }) {
           title="No sessions yet"
           description="Sessions appear after your first agent run."
         />
+      ) : view.rows.length === 0 ? (
+        <NoMatches view={view} />
       ) : (
         <ul className="mx-auto max-w-3xl divide-y divide-(--color-border) overflow-hidden rounded-lg border border-transparent bg-(--color-surface) shadow-(--shadow-panel)">
-          {snapshots.map(snapshot => (
-            <li key={snapshot.id}>
+          {view.rows.map(snapshot => (
+            <li key={snapshot.id} data-session={snapshot.id}>
               <Button variant="ghost" onClick={() => setSelected(snapshot)} className="h-auto w-full justify-between gap-4 rounded-none border-0 px-4 py-3 text-left font-normal">
                 <span className="min-w-0 truncate text-sm text-(--color-fg)">{snapshot.name}</span>
                 <span className="shrink-0 text-xs text-(--color-fg-muted)">{snapshot.is_auto ? 'Saved automatically' : 'Saved by hand'}{snapshot.created_at && `, ${formattedSnapshotDate(snapshot.created_at)}`}</span>

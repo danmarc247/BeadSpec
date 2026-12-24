@@ -18,13 +18,13 @@ const ANY = '\0any'
  * Search, filters, order and number of matches of a view. Put it above the list, and
  * NoMatches in place of the list when `view.rows` is empty but `view.total` is not.
  */
-export function ViewFilterBar<T>({ view }: { view: ViewFiltersHandle<T> }) {
+export function ViewFilterBar<T>({ view, className }: { view: ViewFiltersHandle<T>; className?: string }) {
   const { definition, state, total, update, searchRef } = view
   if (total === 0) return null
   const { noun, filters, sorts = [] } = definition
 
   return (
-    <div data-tour="view-filters" className="shrink-0 space-y-2 border-b border-(--color-border) px-5 py-2.5">
+    <div data-tour="view-filters" className={cn('shrink-0 space-y-2 border-b border-(--color-border) px-5 py-2.5', className)}>
       <div className="flex flex-wrap items-center gap-1.5">
         <div className="relative min-w-0 max-w-md grow basis-48">
           <Icon name="Search" size="sm" className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-(--color-fg-muted)" />

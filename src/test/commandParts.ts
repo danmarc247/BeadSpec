@@ -27,6 +27,7 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
     'openInEditor',
     // The branch and the folder of the project, for the labels of a new issue.
     'getWorkspaceContext',
+    'findSimilarIssues', 'pickScanFile', 'readCodeScan', 'importCodeFindings', 'showMainWindow',
   ]),
   ...all(['openspec'], [
     'listChanges', 'listChangeSummaries', 'readChangeArtifact', 'getChangeProgress', 'getChangeBeadsProgress',

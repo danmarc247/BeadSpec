@@ -20,6 +20,17 @@ The navigation bar at the top of the window lists the views. Which ones appear d
 
 In a project without Beads, the views OpenSpec, Gas City and Code flows appear only if the project has the data for them.
 
+## Search and filters
+
+Progress, Needs you, Activity, Memory, Code flows, OpenSpec, the tracker and the lists in Health have the same bar above their list:
+
+- **Search** finds rows that contain every word, in any order. Upper case and accents make no difference. `Escape` clears it.
+- **Filters** show how many rows each value has. The arrow keys move between the values, and `Space` selects one.
+- The bar shows how many rows match. Each active filter can be removed on its own, or all of them with **Clear all**.
+- **Sort** sets the order. **Clear all** does not change it.
+
+The choices are saved for each project and view.
+
 ## All
 
 Shows every issue in the project. The filter bar narrows the list by status, assignee, priority, label or text. See [Task List](./task-list.md).
@@ -62,6 +73,8 @@ Shows how much of each plan is done, what is worked on now, what is stuck and wh
 **Overdue or due in the next 7 days** lists open issues and groups by their due date, the longest overdue first. It appears only when there are such issues, and is also in the status report. Postponed work is left out.
 
 Work in progress is marked when it has had no recorded change for 4 hours. **How this is counted** has all the rules. **Copy status report** and **Print** use the chosen period.
+
+**Filters:** the search, the state and the area limit the plans, and with them the figures and the report. See [Search and filters](#search-and-filters).
 
 ## Health
 

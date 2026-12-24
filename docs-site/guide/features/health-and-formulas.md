@@ -2,6 +2,8 @@
 
 The **Health** view has five tabs: **Checks**, **Worker findings**, **Formulas**, **Sessions** and **Reviews**.
 
+The lists in the last four tabs have a search, filters and an order. See [Search and filters](./views.md#search-and-filters).
+
 ## Checks
 
 BeadSpec+ runs these checks when you open the tab, and again with **Check again**. Each one says in a sentence what it found, and lists the issues it is about. Click an issue to open it.

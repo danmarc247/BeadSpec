@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { cn } from '../../lib/cn'
+import { fold } from '../../lib/view-filters'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
@@ -79,8 +80,8 @@ export function OptionList({ label, options, selected, multiple = false, onSelec
   const [current, setCurrent] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
-  const text = query.trim().toLowerCase()
-  const matching = text ? options.filter(option => option.label.toLowerCase().includes(text)) : options
+  const text = fold(query.trim())
+  const matching = text ? options.filter(option => fold(option.label).includes(text)) : options
   const shown = matching.slice(0, MAX_SHOWN)
   const inTabOrder = shown.find(option => option.value === current)
     ?? shown.find(option => selected.includes(option.value))

@@ -4,6 +4,7 @@ import {
   EVENTS, FORMULAS, HOME_MEMORY, MEMORY, REMOTE_PROJECT, REVIEWS, WSL_PROJECT, demoProjectPath, demoProjects, hoursAgo,
 } from './data'
 import { filterTasks } from './filterTasks'
+import { createCodeScanHandlers } from './codeScan'
 import { createFinishedWork } from './finishedWork'
 import { createChatHandlers } from './chat'
 import { createGasCityHandlers } from './gascity'
@@ -22,6 +23,7 @@ import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 import { toTask, type DemoProject } from './project'
 import { createTraceHandlers } from './traceability'
+import { similarTitles } from './similarTitles'
 import { createTrackerHandlers } from './trackers'
 
 /**
@@ -170,6 +172,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       const filters = { status: [], priority: [], labels: [], search: query }
       return filterTasks(project.tasks.values(), filters, null, null, null, 'asc').slice(0, 20).map(({ id, title, status }) => ({ id, title, status, score: 60 }))
     },
+    findSimilarIssues: (_path, title) => similarTitles(title, project.tasks.values()),
     listWorkerFindings: () => [...project.tasks.values()].flatMap(task => {
       const { id, title, priority, status, created_at, worker_provenance: provenance } = toTask(task)
       return provenance ? [{ issue_id: id, title, priority, status, created_at, ...provenance }] : []
@@ -270,6 +273,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     ...createIssueChangeHandlers(options, project),
     ...createToolActionHandlers(project),
     ...createFormulaHandlers(project),
+    ...createCodeScanHandlers(options, project),
     ...createTraceHandlers(options, project),
     ...createGitnexusHandlers(
       scenario === 'openspec-only' || scenario === 'gascity-only' || scenario === 'beads-only' ? 'off' : gitnexus,
@@ -397,6 +401,7 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
     },
 
     // Desktop integration
+    showMainWindow: () => null,
     getShortcutStatus: () => ({ shortcut: 'CmdOrCtrl+Shift+N', available: options.shortcut === 'free' }),
     registerQuickCaptureShortcut: () => null,
     // Knows the usual places only, such as /usr/local/bin/bd.

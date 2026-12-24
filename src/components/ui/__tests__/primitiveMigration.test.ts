@@ -55,7 +55,7 @@ const tabTargets = [
 
 const popoverTargets = [
   'src/components/filters/FilterBar.tsx',
-  'src/components/changes-browser/ChangesBrowser.tsx',
+  'src/components/filters/FilterMenu.tsx',
   'src/components/process-browser/ProcessBrowser.tsx',
   'src/components/workspace/TabContextMenu.tsx',
 ]

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ChangeInfo, ChangeSummariesResponse, ChangeSummary } from '../../bindings'
 import { HashStateProvider } from '../../contexts/HashStateContext'
 import { invalidateProjectData } from '../../hooks/projectInvalidation'
+import { useViewFilterStore } from '../../stores/viewFilterStore'
 import { useProjectStore } from '../../hooks/useProject'
 import { cleanUp, click, find, mockBackend, render, type, wait } from '../../test/render'
 import { ChangesBrowser } from './ChangesBrowser'
@@ -108,6 +109,7 @@ describe('ChangesBrowser', () => {
       workspaceContext: null,
       connecting: null,
     })
+    useViewFilterStore.setState({ projects: {} })
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   })
 
@@ -150,6 +152,40 @@ describe('ChangesBrowser', () => {
     const archivedCards = document.querySelectorAll('[data-testid="change-card"]')
     expect(archivedCards.length).toBeGreaterThan(0)
     expect(archivedCards.length).toBeLessThan(30)
+  })
+
+  it('shares the search between both tabs, filters by status and says when nothing matches', async () => {
+    const change = (slug: string, done: number, is_archived = false) => makeSummaryForChange({ name: slug, slug, is_archived }, done, 4)
+    await mountBrowser(client, {
+      revision: 1, beads_error: null,
+      changes: [change('berth-plan', 0), change('tide-import', 2), change('berth-email', 2), change('berth-table', 4, true), change('login', 4, true)],
+    })
+    const cards = () => [...document.querySelectorAll('[data-testid="change-card"]')].length
+    const tab = (name: RegExp) => find('button[role="tab"]', name)
+
+    await type(document.querySelector<HTMLInputElement>('input[aria-label="Search changes"]')!, 'berth')
+    await wait(20)
+    expect(cards()).toBe(2)
+    expect(tab(/^Active \(2\)$/)).toBeTruthy()
+    await click(tab(/^Archived \(1\)$/))
+    await wait(20)
+    expect(cards()).toBe(1)
+    expect(document.querySelector<HTMLInputElement>('input[aria-label="Search changes"]')!.value).toBe('berth')
+    await click(find('button', 'Clear all'))
+    await wait(20)
+    await click(tab(/^Active \(3\)$/))
+    await wait(20)
+
+    await click(find('button', 'Status'))
+    await wait(20)
+    await click(document.querySelector<HTMLElement>('[role=checkbox][aria-label="In progress, 2"]')!)
+    await wait(20)
+    expect(cards()).toBe(2)
+    expect(document.body.textContent).toContain('2 of 3 changes')
+    await type(document.querySelector<HTMLInputElement>('input[aria-label="Search changes"]')!, 'login')
+    await wait(20)
+    expect(document.body.textContent).toContain('Nothing matches these filters')
+    expect(tab(/^Archived \(1\)$/)).toBeTruthy()
   })
 
   it('shows explicit unknown state instead of not imported when Beads fails', async () => {

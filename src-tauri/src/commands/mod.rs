@@ -4,6 +4,7 @@ pub mod agents;
 pub mod app;
 pub mod bd_mol;
 pub mod chat;
+pub mod code_scan;
 pub mod editors;
 pub mod external;
 pub mod formulas;

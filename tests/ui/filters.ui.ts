@@ -104,3 +104,38 @@ test('the filter bar wraps in a narrow window', async ({ page, openDemo }) => {
   expect(outside).toEqual([])
   expect((await bar(page).boundingBox())!.width).toBeLessThanOrEqual(520)
 })
+
+const SAME_BAR = [
+  { view: 'Progress', noun: 'plans and groups' },
+  { view: 'OpenSpec', noun: 'changes' },
+  { view: 'Code flows', noun: 'flows' },
+  { view: 'Health', tab: 'Reviews', noun: 'reviews' },
+  { view: 'Health', tab: 'Sessions', noun: 'sessions' },
+  { view: 'Health', tab: 'Worker findings', noun: 'findings' },
+]
+
+for (const { view, tab, noun } of SAME_BAR) {
+  test(`${tab ?? view} has the shared search, which stays after a change of view and fits a narrow window`, async ({ page, openDemo }) => {
+    await page.setViewportSize({ width: 720, height: 720 })
+    await openDemo()
+    const open = async () => {
+      await openView(page, view)
+      if (tab) await openTab(page, tab)
+    }
+    const search = page.getByRole('textbox', { name: `Search ${noun}` })
+    await open()
+    await expect(bar(page)).toBeVisible()
+    expect(await bar(page).evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+
+    await search.fill('no such thing')
+    await expect(bar(page).getByRole('status')).toHaveText(new RegExp(`^0 of \\d+ ${noun}$`))
+    await expect(page.getByText('Nothing matches these filters')).toBeVisible()
+    await openView(page, 'All')
+    await open()
+    await expect(search).toHaveValue('no such thing')
+
+    await page.getByRole('button', { name: 'Clear filters' }).press('Enter')
+    await expect(search).toHaveValue('')
+    await expect(search).toBeFocused()
+  })
+}

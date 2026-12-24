@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ProcessDetail, ProcessSummary, SymbolDetail } from '../../bindings'
 import { button, cleanup, click, fixture, gitnexusError, gitnexusStatus, renderApp } from '../gitnexus/__tests__/harness'
@@ -31,7 +30,7 @@ describe('ProcessBrowser', () => {
     const twins = [flows[0], { ...flows[1], name: flows[0].name }]
     const { argsOf } = await renderApp(<ProcessBrowser />, { ...handlers, list_gitnexus_processes: () => twins })
 
-    const rows = [...document.querySelectorAll<HTMLButtonElement>('aside button')]
+    const rows = [...document.querySelectorAll<HTMLButtonElement>('[data-tour="gitnexus-flow"]')]
     expect(rows).toHaveLength(2)
     await click(rows[1])
     expect(argsOf('get_gitnexus_process').map(args => args.processId)).toEqual([flows[1].id])
@@ -78,13 +77,10 @@ describe('ProcessBrowser', () => {
 
   it('counts the matches of a filter', async () => {
     const { host } = await renderApp(<ProcessBrowser />, handlers)
-    expect(host.textContent).toContain(`${flows.length} of ${flows.length} flows`)
+    expect(host.textContent).toContain(`${flows.length} flows`)
 
-    const select = host.querySelector('select')!
-    await act(async () => {
-      select.value = 'Commands'
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+    await click(button('Cluster'))
+    await click(document.querySelector<HTMLElement>('[role=checkbox][aria-label^="Commands,"]')!)
     const expected = flows.filter(item => item.cluster === 'Commands').length
     expect(expected).toBeLessThan(flows.length)
     expect(host.textContent).toContain(`${expected} of ${flows.length} flows`)

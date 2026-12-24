@@ -190,6 +190,23 @@ pub(super) async fn own_remote(workspace: &Workspace) -> Result<Option<String>, 
     })
 }
 
+/// The commit that is checked out, if a branch of the remote contains it.
+pub(crate) async fn pushed_commit(workspace: &Workspace) -> Option<String> {
+    let head = workspace
+        .git(&["rev-parse", "--verify", "HEAD"], 64 * 1024)
+        .await
+        .ok()?;
+    let args = [
+        "for-each-ref",
+        "--count=1",
+        "--contains=HEAD",
+        "--format=%(refname)",
+        "refs/remotes",
+    ];
+    let branches = workspace.git(&args, REFS_LIMIT).await.ok()?;
+    (!branches.text().trim().is_empty()).then(|| head.text().trim().to_owned())
+}
+
 async fn branches(workspace: &Workspace, labels: &[String]) -> Result<Branches, TraceError> {
     let remote = own_remote(workspace).await?;
     let mut names: Vec<&str> = labels
