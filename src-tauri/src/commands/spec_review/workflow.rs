@@ -991,6 +991,56 @@ mod tests {
         );
     }
 
+    /// Two changes add to the same spec. The second preview has to be made after the first
+    /// change is archived, because its merge depends on the result.
+    #[tokio::test]
+    #[ignore = "requires the OpenSpec CLI on PATH"]
+    async fn real_cli_archives_two_changes_of_one_spec_after_each_other() {
+        let project = harbor();
+        let scratch = tempfile::tempdir().unwrap();
+        let openspec = OpenSpec::Local {
+            program: find_openspec("").unwrap(),
+            dir: project.path().to_owned(),
+        };
+        let early = preview(&openspec, "other", scratch.path()).await.unwrap();
+        let first = preview(&openspec, "add-keys", scratch.path())
+            .await
+            .unwrap();
+        archive(
+            &openspec,
+            "add-keys",
+            &first.fingerprint,
+            true,
+            scratch.path(),
+        )
+        .await
+        .unwrap();
+
+        archive(&openspec, "other", &early.fingerprint, true, scratch.path())
+            .await
+            .expect_err("the spec changed since this preview");
+        assert!(project.path().join("openspec/changes/other").is_dir());
+
+        let second = preview(&openspec, "other", scratch.path()).await.unwrap();
+        archive(
+            &openspec,
+            "other",
+            &second.fingerprint,
+            true,
+            scratch.path(),
+        )
+        .await
+        .unwrap();
+        let spec =
+            std::fs::read_to_string(project.path().join("openspec/specs/auth/spec.md")).unwrap();
+        for requirement in ["Login", "Keys for add-keys", "Keys for other"] {
+            assert!(
+                spec.contains(&format!("Requirement: {requirement}")),
+                "{spec}"
+            );
+        }
+    }
+
     #[test]
     fn find_openspec_trims_configured_path_and_treats_whitespace_as_unset() {
         let dir = tempfile::tempdir().unwrap();

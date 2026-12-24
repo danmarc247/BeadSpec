@@ -53,6 +53,7 @@ const SUB_VIEWS: SimpleAction[] = [
   subView('health', 'sessions', 'Health: sessions', 'History', { healthTab: 'sessions' }),
   subView('health', 'reviews', 'Health: reviews', 'ListChecks', { healthTab: 'reviews' }),
   subView('changes', 'specs', 'OpenSpec: main specs', 'BookOpen', { openspec: { tab: 'specs' } }),
+  subView('changes', 'cleanup', 'OpenSpec: clean up', 'ListChecks', { openspec: { tab: 'cleanup' } }),
   city('overview', 'Gas City: overview', 'LayoutDashboard'),
   city('agents', 'Gas City: agents', 'Bot'),
   city('rigs', 'Gas City: rigs', 'Building'),

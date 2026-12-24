@@ -148,14 +148,37 @@ BeadSpec also lists tasks that were rewritten, removed or that fit several issue
       text: {
         manager: `When everything in a plan is done, it is closed (OpenSpec calls this archived): its promises become part of the specs, and the plan moves to the archive. BeadSpec shows a preview first.
 
+The tab **Clean up** in the OpenSpec view lists all finished plans, so that several can be closed one after another.
+
 Closing a plan is not a release. The plan is finished, but users may not have the result yet.`,
-        developer: `Open the change and choose **Preview archive**. BeadSpec shows what will change in the specs before it runs anything.
+        developer: `Open the change and choose **Preview archive**. BeadSpec shows what will change in the specs before it runs anything. **Clean up** lists all finished changes and archives several one after another, each with its own result.
 
 Archiving merges the requirements into \`openspec/specs/\` and moves the folder to \`openspec/changes/archive/\`. Both are plain files, so check the diff and commit it.`,
       },
-      keywords: ['done', 'complete', 'close', 'finish', 'merge'],
-      related: ['openspec.spec', 'openspec.validate'],
+      keywords: ['done', 'complete', 'close', 'finish', 'merge', 'clean up', 'several'],
+      related: ['openspec.spec', 'openspec.validate', 'openspec.forgotten'],
       commands: [{ command: 'openspec archive <change>', does: 'Finishes a change.', changes: 'Moves its folder and edits the specs.' }],
+    },
+    {
+      id: 'openspec.forgotten',
+      kind: 'explain',
+      title: 'Issues that look forgotten',
+      text: {
+        manager: `Some issues stay open although the work is done or was given up. **Clean up** in the OpenSpec view lists open issues that look like this, each with the reason.
+
+A long time without a change does not mean that an issue is unimportant. Ask the person who worked on it. Then close the issue, or choose **Still needed**. It is listed again only when there is a new reason.
+
+BeadSpec closes nothing without asking you, and you can undo it.`,
+        developer: `**Clean up** in the OpenSpec view lists open issues with one of these signs:
+
+- The change in its label \`openspec:<change>\` is archived, or its folder is missing.
+- It is in progress, but was not changed for 14 days.
+- It has no assignee and was not changed for 90 days.
+
+Deferred issues and workflow steps are left out. Paused ones are listed only for the first sign. **Still needed** hides an issue until there is a new reason. This is stored in BeadSpec on this computer, not in Beads. Closing asks first and can be undone.`,
+      },
+      keywords: ['stale', 'old', 'clean up', 'orphan', 'abandoned', 'forgotten', 'unused'],
+      related: ['openspec.archive', 'openspec.differences'],
     },
     {
       id: 'openspec.new',

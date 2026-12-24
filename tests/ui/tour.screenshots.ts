@@ -1039,6 +1039,38 @@ const DIALOGS: Stop[] = [
     },
   },
   {
+    name: 'openspec-clean-up',
+    query: { leftovers: 'on' },
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await openTab(page, 'Clean up')
+      await expect(page.getByText('Check failed')).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-archive-several',
+    query: { leftovers: 'on' },
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await openTab(page, 'Clean up')
+      await page.getByRole('checkbox', { name: 'Select all changes' }).check()
+      await page.getByRole('button', { name: 'Archive 2 changes…' }).click()
+      await expect(dialog(page).getByText(/^Requirements in 1 spec/).first()).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-archive-several-done',
+    query: { leftovers: 'on' },
+    prepare: async page => {
+      await openView(page, 'OpenSpec')
+      await openTab(page, 'Clean up')
+      await page.getByRole('checkbox', { name: 'Select all changes' }).check()
+      await page.getByRole('button', { name: 'Archive 2 changes…' }).click()
+      await dialog(page).getByRole('button', { name: 'Archive 2 changes' }).click()
+      await expect(dialog(page).getByText('2 of 2 changes archived.')).toBeVisible()
+    },
+  },
+  {
     name: 'openspec-check-all',
     prepare: async page => {
       await openView(page, 'OpenSpec')

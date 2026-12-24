@@ -35,6 +35,7 @@ function topicOf(view: TopLevelView, state: AppHashState): TopicId {
   switch (view) {
     case 'changes':
       if (state.openspec?.tab === 'specs') return 'openspec.spec'
+      if (state.openspec?.tab === 'cleanup') return 'openspec.archive'
       if (state.openspec?.change) return state.openspec.section === 'requirements' ? 'openspec.review' : 'openspec.change'
       return VIEW_TOPICS.changes
     case 'health':

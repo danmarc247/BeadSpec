@@ -5,7 +5,7 @@ export type AppView = TopLevelView
 
 /** What the OpenSpec view shows. */
 export interface OpenSpecState {
-  tab?: 'specs'  // omit for the list of changes
+  tab?: 'specs' | 'cleanup'  // omit for the list of changes
   spec?: string  // open main spec
   change?: string  // open change
   section?: 'overview' | 'requirements' | 'code'  // omit to let the change decide

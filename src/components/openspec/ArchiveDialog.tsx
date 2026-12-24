@@ -123,7 +123,8 @@ export function ArchiveDialog({ project, change, progress, onClose, onArchived }
   )
 }
 
-function Merges({ preview }: { preview: ArchivePreview }) {
+/** What happens to each main spec, requirement by requirement. */
+export function Merges({ preview }: { preview: ArchivePreview }) {
   const merges = useMemo(() => preview.merges.map(summariseMerge), [preview])
   return <ul className="space-y-2">{merges.map(merge => <Merge key={merge.id} merge={merge} />)}</ul>
 }

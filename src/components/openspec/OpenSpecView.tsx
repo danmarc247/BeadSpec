@@ -11,6 +11,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Tabs } from '../ui/Tabs'
 import { ChangePage } from './ChangePage'
+import { CleanUp } from './CleanUp'
 import { NewChangeDialog } from './NewChangeDialog'
 import { SpecsBrowser } from './SpecsBrowser'
 import { ValidateAllDialog } from './ValidateAllDialog'
@@ -38,13 +39,14 @@ function ProjectOpenSpec({ project }: { project: string }) {
       {change && <ChangePage key={change} project={project} change={change} section={section} requirement={requirement} onNavigate={navigate} />}
       {/* The lists stay mounted below an open change, so going back keeps the search and position. */}
       <Tabs.Root
-        value={tab} onValueChange={value => navigate(value === 'specs' ? { tab: 'specs' } : {})}
+        value={tab} onValueChange={value => navigate(value === 'specs' || value === 'cleanup' ? { tab: value } : {})}
         className={cn('flex h-full flex-col', change && 'hidden')}
       >
         <div className="flex flex-shrink-0 flex-wrap items-center gap-2 border-b border-(--color-border) px-4 @sm:px-5">
           <Tabs.List className="mr-auto border-b-0 pt-1.5" aria-label="OpenSpec">
             <Tabs.Trigger value="changes">Changes</Tabs.Trigger>
             <Tabs.Trigger value="specs" data-tour="openspec-specs-tab">Specs</Tabs.Trigger>
+            <Tabs.Trigger value="cleanup">Clean up</Tabs.Trigger>
           </Tabs.List>
           <LearnButton id="openspec" />
           <Button variant="ghost" size="xs" data-tour="openspec-validate-all" leadingIcon={<Icon name="ListChecks" size="sm" />} onClick={() => setDialog('validate')}>Check all</Button>
@@ -54,6 +56,7 @@ function ProjectOpenSpec({ project }: { project: string }) {
         </div>
         <Tabs.Content forceMount value="changes" className={cn('min-h-0 flex-1', tab !== 'changes' && 'hidden')}><ChangesBrowser /></Tabs.Content>
         <Tabs.Content value="specs" className="min-h-0 flex-1"><SpecsBrowser project={project} selected={spec} onNavigate={navigate} /></Tabs.Content>
+        <Tabs.Content value="cleanup" className="min-h-0 flex-1"><CleanUp project={project} onNavigate={navigate} /></Tabs.Content>
       </Tabs.Root>
       {dialog === 'new' && <NewChangeDialog project={project} onClose={() => setDialog(null)} onCreated={name => navigate({ change: name, section: 'overview' })} />}
       {dialog === 'validate' && <ValidateAllDialog project={project} onClose={() => setDialog(null)} onOpen={navigate} />}

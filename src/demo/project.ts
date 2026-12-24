@@ -8,6 +8,7 @@ import type {
   TaskSummariesResponse,
 } from '../bindings'
 import { historyOf, REPLIED } from './data'
+import { LEFTOVER_FILES, LEFTOVER_ISSUES } from './leftovers'
 import { loadChanges, loadTasks } from './sample'
 import type { DemoOptions } from './options'
 import { fail } from './ipc'
@@ -22,6 +23,8 @@ export interface DemoTask extends TaskDetail {
   /** The issue that the workflow run around it started with. */
   run: string | null
 }
+
+type ProjectOptions = Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements' | 'runs'> & Partial<Pick<DemoOptions, 'leftovers'>>
 
 /** The in-memory project behind the demo. Writes change it, so later reads show them. */
 export class DemoProject {
@@ -41,10 +44,10 @@ export class DemoProject {
     return this._revision
   }
 
-  constructor({ scenario, issues, changes, requirements, runs }: Pick<DemoOptions, 'scenario' | 'issues' | 'changes' | 'requirements' | 'runs'>) {
+  constructor({ scenario, issues, changes, requirements, runs, leftovers = 'off' }: ProjectOptions) {
     const documents = new Map<string, Record<string, string>>()
     if (scenario !== 'empty' && scenario !== 'gascity-only' && scenario !== 'beads-only') {
-      for (const { info, files } of loadChanges(changes)) {
+      for (const { info, files } of [...loadChanges(changes), ...(leftovers === 'on' ? LEFTOVER_FILES : [])]) {
         this.changes.push(info)
         documents.set(info.name, files)
       }
@@ -70,6 +73,7 @@ export class DemoProject {
       if (comments.length > 0) this.comments.set(task.id, comments)
     }
     for (const task of sampleRuns(runs)) this.insert(task)
+    if (leftovers === 'on') for (const task of LEFTOVER_ISSUES) this.insert({ ...task, labels: [...task.labels], dependencies: [], dependents: [] })
     if (this.tasks.has(REPLIED.id)) this.comments.set(REPLIED.id, REPLIED.comments)
     for (const task of this.tasks.values()) {
       for (const id of task.dependencies) this.tasks.get(id)?.dependents.push(task.id)

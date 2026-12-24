@@ -70,6 +70,23 @@ The text names the change, its files, the open tasks and the open issues. Tasks 
 
 If T3 Code is switched on under **Settings → Agent environments**, **Open as draft in T3 Code** opens the text there. Nothing is sent until you send it.
 
+## Cleaning up finished plans
+
+The tab **Clean up** helps to put away what is done. It changes nothing until you confirm it.
+
+**Finished changes** lists the changes whose tasks are all ticked and whose issues are all closed, with the result of the check. A change with errors cannot be archived. Select one or more changes and choose **Archive**. A preview shows what each one changes in the main specs. BeadSpec then archives them one after another and shows a result for each. If one fails, the others continue. Archiving cannot be undone in BeadSpec; in a Git project you can go back to the last commit. In SSH projects BeadSpec lists the changes but does not archive them.
+
+If the epic of an archived change is still open, BeadSpec offers to close it.
+
+**Nearly finished changes** are those where only the tasks or only the issues are done.
+
+**Issues that look forgotten** lists open issues with a reason:
+- the change they belong to is archived, or its folder is missing
+- they are in progress, but were not changed for 14 days
+- they have no assignee and were not changed for 90 days
+
+Deferred issues and the steps of workflow runs are not listed. Paused issues are only listed if their change is archived or missing. Select issues and choose **Close** or **Still needed**. Closing can be undone. An issue that is still needed is listed again only when there is a new reason. BeadSpec stores this on your computer, not in Beads.
+
 ## Validating a change
 
 The overview of a change runs `openspec validate` and lists what it found. **Check all** at the top of the view checks all changes and specs. In an issue, **Re-validate** checks the change it belongs to.
