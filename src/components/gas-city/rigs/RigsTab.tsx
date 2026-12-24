@@ -4,6 +4,9 @@ import { cn } from '../../../lib/cn'
 import { useGitViews } from '../../../stores/moduleSettings'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
+import { ActionButton } from '../control/ActionButtons'
+import { rigAction } from '../control/cityActions'
+import { useCityControls } from '../control/controls'
 import { CitySection, Truncated } from '../shared/CitySection'
 import { CopyCommand } from '../shared/CopyCommand'
 import { folderOf, gcCommand, hostOf } from '../shared/commands'
@@ -40,6 +43,8 @@ function RigList({ data }: { data: CityRigs }) {
 
 function RigCard({ rig }: { rig: RigRow }) {
   const gitViews = useGitViews()
+  const { city } = useCity()
+  const { canChange } = useCityControls()
   const { isOpen, openProject } = useCityNavigation()
   const open = rig.path !== null && isOpen(rig.path, rig.hq ? null : rig.name)
   const usable = rig.path !== null && rig.exists && rig.has_beads
@@ -63,9 +68,12 @@ function RigCard({ rig }: { rig: RigRow }) {
         {rig.prefix && <Fact label="Bead IDs" value={`${rig.prefix}-…`} />}
         {gitViews && rig.default_branch && <Fact label="Main branch" value={rig.default_branch} />}
       </dl>
-      {rig.suspended && <Warning icon="Pause">Paused. Agents take no work from it.</Warning>}
+      {rig.suspended && <Paused />}
       {!rig.exists && <Warning icon="FolderX">The folder is missing. It was moved, deleted, or is on a drive that is not connected.</Warning>}
       {rig.exists && !rig.has_beads && <Warning icon="CircleHelp">It has no Beads database yet, so BeadSpec cannot open it.</Warning>}
+      {canChange && !rig.hq && rig.suspended !== null && (
+        <div className="mt-auto"><ActionButton action={rigAction(city.path, rig)} about={rig.name} size="sm" /></div>
+      )}
       {rig.also_in.length > 0 && <Warning icon="Copy">Also a rig of {rig.also_in.join(', ')}. Agents of both cities may work on the same beads.</Warning>}
     </li>
   )
@@ -80,7 +88,14 @@ function Fact({ label, value }: { label: string; value: string }) {
   )
 }
 
-function Warning({ icon, children }: { icon: 'Pause' | 'FolderX' | 'CircleHelp' | 'Copy'; children: React.ReactNode }) {
+/** On purpose, so it is no warning. */
+const Paused = () => (
+  <p className="flex items-center gap-2 text-sm text-(--color-fg-muted)">
+    <Icon name="Pause" size="sm" className="shrink-0" />Paused. Agents take no work from it.
+  </p>
+)
+
+function Warning({ icon, children }: { icon: 'FolderX' | 'CircleHelp' | 'Copy'; children: React.ReactNode }) {
   return (
     <p className="flex items-start gap-2 text-sm text-(--color-fg-muted)">
       <Icon name={icon} size="sm" className="mt-0.5 shrink-0 text-(--color-warning)" />

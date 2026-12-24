@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
+import type { CitySummary } from '../../bindings'
 import { useToolsReport } from '../../hooks/useTools'
 import { cn } from '../../lib/cn'
 import { Icon, type IconName } from '../ui/Icon'
+import { ActionButton } from './control/ActionButtons'
+import { powerAction } from './control/cityActions'
+import { useCityPower } from './control/power'
 import { CopyCommand } from './shared/CopyCommand'
 import { folderOf, hostOf, shellCommand } from './shared/commands'
 import { Term } from './shared/Term'
@@ -17,9 +21,26 @@ function InstallGc({ place }: { place: string }) {
     : <p className="text-xs">{plan.notes.join(' ')}</p>
 }
 
+/** A start or stop that is under way, or that failed. */
+function PowerBanner({ city, on, error }: { city: CitySummary; on: boolean; error: string | null }) {
+  if (error) {
+    return (
+      <Banner tone="danger" icon="AlertTriangle" title={`${city.name} could not be ${on ? 'started' : 'stopped'}`} command={<ActionButton action={powerAction(city)} />}>
+        <span className="break-words">{error}</span>
+      </Banner>
+    )
+  }
+  return (
+    <Banner tone="info" icon="Loader" title={`${on ? 'Starting' : 'Stopping'} ${city.name}`}>
+      This can take a few minutes. You can go on working in BeadSpec.
+    </Banner>
+  )
+}
+
 /** Says why a city shows less than it could, and what to do about it. */
 export function CityBanner() {
   const { city, gc } = useCity()
+  const power = useCityPower(city.path)
   const host = hostOf(city.path)
   if (needsMissingGc(city, gc)) {
     return (
@@ -28,8 +49,11 @@ export function CityBanner() {
       </Banner>
     )
   }
+  // A start that ran out of time can still have worked.
+  const isReached = power?.on === (city.state === 'running')
+  if (power && !(power.error && isReached)) return <PowerBanner city={city} {...power} />
   const folder = folderOf(city.path)
-  const start = <CopyCommand command={shellCommand('gc', 'start', folder)} />
+  const start = <ActionButton action={powerAction(city)} variant="primary" />
   switch (city.state) {
     case 'running':
       return null
@@ -44,7 +68,7 @@ export function CityBanner() {
     case 'supervisor_off':
       return (
         <Banner tone="neutral" icon="Moon" title="Gas City is not running" command={start}>
-          The <Term id="supervisor">supervisor</Term> is off, so no agents work. Starting this city also starts it, and with it every city registered on this computer.
+          The <Term id="supervisor">supervisor</Term> is off, so no agents work. Starting this city also starts Gas City.
         </Banner>
       )
     case 'api_unreachable':

@@ -109,7 +109,7 @@ describe('a running city', () => {
     expect(document.querySelectorAll('[aria-label="Messages"] li')).toHaveLength(2)
     expect(text()).toContain('mayor to you, 3 times')
     expect(text()).toContain('Earlier 1')
-    expect(text()).toContain(`mail read ${first.bead.id}\ngc --city`)
+    expect(button('Mark all 3 as read')).toBeTruthy()
   })
 
   it.each([
@@ -117,7 +117,7 @@ describe('a running city', () => {
     ['Rigs', ['3 of 3', 'The folder is missing', 'Open now']],
     ['Convoys', ['Login sprint', 'Work on al-ss7']],
     ['Orders', ['Say hello every minute', 'Every minute', 'orders from packs']],
-    ['Mail', ['For you (2 unread)', 'Another', 'gc --city /work/demo-city mail reply dc-wisp-cbr']],
+    ['Mail', ['For you (2 unread)', 'Another', 'Reply to mayor']],
     ['Activity', ['alpha/worker-1 started', 'Show housekeeping']],
     ['What is Gas City?', ['How the parts fit together', 'Words you will see']],
   ])('shows the %s tab', async (tab, expected) => {
@@ -207,7 +207,7 @@ describe('a city that is not running', () => {
         : stopped.get_city_overview,
     })
     expect(text()).toContain('Gas City is not running')
-    expect(text()).toContain('gc start /work/demo-city')
+    expect(button('Start city…')).toBeTruthy()
     expect(text()).toContain('This starts the city’s database, about 200 MB of memory.')
     expect(text()).not.toMatch(/Unknown|Nothing is waiting|Nothing looks stuck/)
     expect(text()).toContain('Rig beta is missing')

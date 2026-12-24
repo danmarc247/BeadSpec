@@ -306,3 +306,53 @@ pub async fn send_issue_to_city(
     )
     .await
 }
+
+/// The screen and the conversation of one session. Reading does not disturb the agent.
+#[tauri::command]
+pub async fn look_at_session(
+    city_path: String,
+    session_id: String,
+    gas: Gas<'_>,
+) -> Result<SessionLook, String> {
+    gas.look_at_session(&city_path, &session_id).await
+}
+
+/// Pauses, resumes, wakes or ends a part of a running city.
+#[tauri::command]
+pub async fn change_city(
+    city_path: String,
+    change: CityChange,
+    gas: Gas<'_>,
+) -> Result<(), String> {
+    gas.change_city(&city_path, &change).await
+}
+
+/// Wakes a session that sleeps. The agent answers on the account of the user.
+#[tauri::command]
+pub async fn write_to_session(
+    city_path: String,
+    session_id: String,
+    message: String,
+    interrupt: bool,
+    gas: Gas<'_>,
+) -> Result<WriteOutcome, String> {
+    gas.write_to_session(&city_path, &session_id, &message, interrupt)
+        .await
+}
+
+#[tauri::command]
+pub async fn send_city_mail(
+    city_path: String,
+    to: String,
+    subject: String,
+    body: String,
+    gas: Gas<'_>,
+) -> Result<(), String> {
+    gas.send_mail(&city_path, &to, &subject, &body).await
+}
+
+/// Starts or stops a whole city. A start can take several minutes.
+#[tauri::command]
+pub async fn power_city(city_path: String, on: bool, gas: Gas<'_>) -> Result<(), String> {
+    gas.power_city(&city_path, on).await
+}

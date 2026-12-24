@@ -21,7 +21,7 @@ const CIRCLE = ['harbor-e8m', 'harbor-w8e']
 
 type NeedsYouHandlers = Pick<CommandHandlers,
   | 'getNeedsYou' | 'listReplies' | 'listWaitingWork' | 'answerQuestion' | 'closeQuestion' | 'sendComment'
-  | 'getCityNeeds' | 'getSessionQuestion' | 'answerCitySession' | 'replyToCityMail' | 'markCityMail'>
+  | 'getCityNeeds' | 'getSessionQuestion' | 'answerCitySession'>
 
 const SESSION = 'pc-harbor-reviewer'
 const QUESTION: SessionQuestion = {
@@ -38,7 +38,6 @@ export function createNeedsYouHandlers(
   city: ReturnType<typeof createGasCityHandlers>,
 ): NeedsYouHandlers {
   const answeredSessions = new Set<string>()
-  const readMail = new Set<string>()
   const isStaged = needs === 'default' && scenario === 'default'
 
   const later = project.tasks.get('harbor-u5p')
@@ -157,7 +156,7 @@ export function createNeedsYouHandlers(
         ...nothing,
         questions: agents.flatMap(({ session }) => session?.id === SESSION && !answeredSessions.has(SESSION)
           ? [{ ...session, waiting_for: 'approval' }] : []),
-        mail: messages.filter(message => message.for_you && !message.read && !readMail.has(message.bead.id)).map(message => ({
+        mail: messages.filter(message => message.for_you && !message.read).map(message => ({
           id: message.bead.id, rig: info.city_name, from: message.from, subject: message.subject, body: message.body, at: message.created_at,
         })),
         failed: [{
@@ -175,12 +174,6 @@ export function createNeedsYouHandlers(
       if (answeredSessions.has(id) || shown.request_id !== QUESTION.request_id) return 'not_waiting'
       answeredSessions.add(id)
       return 'sent'
-    },
-    replyToCityMail: (_path, id) => { readMail.add(id); return true },
-    markCityMail: (_path, id, _rig, read) => {
-      if (read) readMail.add(id)
-      else readMail.delete(id)
-      return null
     },
   }
 }

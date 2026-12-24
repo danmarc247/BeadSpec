@@ -5,17 +5,18 @@ import { formatAbsolute, formatRelative } from '../../../lib/format/date'
 import { groupRepeated, timesText, type Repeated } from '../../../lib/gas-city/repeated'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
+import { Icon } from '../../ui/Icon'
 import { BeadButton } from '../shared/BeadButton'
 import { CitySection, Truncated } from '../shared/CitySection'
-import { CopyCommand } from '../shared/CopyCommand'
-import { gcCommand } from '../shared/commands'
+import { useCityControls } from '../control/controls'
 import { matches } from '../shared/matches'
 import { Nothing } from '../shared/Panel'
 import { SearchField } from '../shared/SearchField'
 import { Term } from '../shared/Term'
-import { useCity } from '../shared/cityContext'
 import { useMail } from '../useGasCity'
 import { PlainButton } from '../shared/PlainButton'
+import { AnswerMail } from './AnswerMail'
+import { WriteMail } from './WriteMail'
 
 export function MailTab() {
   const query = useMail()
@@ -29,6 +30,8 @@ export function MailTab() {
 const person = (name: string) => name === 'human' ? 'you' : name
 
 function Mailbox({ data }: { data: CityMail }) {
+  const { canChange } = useCityControls()
+  const [isWriting, setWriting] = useState(false)
   const [box, setBox] = useState<'yours' | 'agents'>('yours')
   const [search, setSearch] = useState('')
   const [selectedKey, select] = useState<string | null>(null)
@@ -49,8 +52,12 @@ function Mailbox({ data }: { data: CityMail }) {
             <Button key={id} size="sm" variant={box === id ? 'secondary' : 'ghost'} aria-pressed={box === id} onClick={() => { setBox(id); select(null) }}>{label}</Button>
           ))}
         </div>
-        <SearchField label="Search mail" value={search} onChange={setSearch} />
+        <div className="flex min-w-0 flex-1 basis-80 items-center justify-end gap-2">
+          <SearchField label="Search mail" value={search} onChange={setSearch} />
+          {canChange && <Button size="sm" className="shrink-0" leadingIcon={<Icon name="Pencil" size="sm" />} onClick={() => setWriting(true)}>Write a message</Button>}
+        </div>
       </div>
+      {isWriting && <WriteMail onClose={() => setWriting(false)} />}
       {data.only_yours && <p className="text-xs text-(--color-fg-muted)">While the city is off, only unread mail for you can be read.</p>}
       <Truncated shown={data.messages.length} total={data.total} what="messages" />
       {!selected
@@ -96,8 +103,6 @@ function MessageRow({ group: { newest: message, earlier }, selected, onSelect }:
 }
 
 function Message({ group: { newest: message, earlier } }: { group: Repeated<MailRow> }) {
-  const { city } = useCity()
-  const id = message.bead.id
   const unread = [message, ...earlier].filter(({ read }) => !read)
   return (
     <article className="flex min-w-0 flex-col gap-4 p-5 text-sm">
@@ -122,13 +127,7 @@ function Message({ group: { newest: message, earlier } }: { group: Repeated<Mail
         </details>
       )}
       <footer className="space-y-3 border-t border-(--color-border) pt-4">
-        {message.for_you && <CopyCommand label="Answer from a terminal" command={gcCommand(city.path, 'mail', 'reply', id, '-m', 'Your answer')} />}
-        {message.for_you && unread.length > 0 && (
-          <CopyCommand
-            label={unread.length > 1 ? `Mark all ${unread.length} as read` : 'Mark as read'}
-            command={unread.map(({ bead }) => gcCommand(city.path, 'mail', 'read', bead.id)).join('\n')}
-          />
-        )}
+        {message.for_you && <AnswerMail message={message} unread={unread} />}
         <p className="flex items-center gap-2 text-xs text-(--color-fg-muted)">
           <Term id="mail">Mail</Term> is stored as a bead: <BeadButton bead={{ ...message.bead, title: null }} />
         </p>

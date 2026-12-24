@@ -389,6 +389,8 @@ pub struct MailRow {
     pub created_at: Option<String>,
     pub read: bool,
     pub for_you: bool,
+    /// Where the message is kept. Needed to answer it.
+    pub rig: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -615,4 +617,77 @@ pub struct SendResult {
     pub outcome: SendOutcome,
     pub reason: Option<LeftOutReason>,
     pub message: Option<String>,
+}
+
+/// One entry of the conversation between an agent and whoever writes to it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct SessionTurn {
+    /// `user` is everything that was sent to the agent, also by Gas City itself.
+    pub role: String,
+    pub text: String,
+    pub at: Option<String>,
+}
+
+/// A session as it is right now. Reading it does not disturb the agent.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct SessionLook {
+    pub session: SessionRow,
+    pub model: Option<String>,
+    pub effort: Option<String>,
+    pub permission_mode: Option<String>,
+    /// `None` when gc cannot tell.
+    pub is_busy: Option<bool>,
+    /// The last lines of its terminal, while it runs.
+    pub screen: Option<String>,
+    pub turns: Vec<SessionTurn>,
+    /// There are earlier turns that are not included.
+    pub truncated: bool,
+    pub problems: Vec<String>,
+}
+
+/// A change that takes effect at once. Names are the full names of gc.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum CityChange {
+    /// A paused agent, rig or city finishes what it does and starts nothing new.
+    PauseCity,
+    ResumeCity,
+    PauseRig {
+        name: String,
+    },
+    ResumeRig {
+        name: String,
+    },
+    PauseAgent {
+        name: String,
+    },
+    ResumeAgent {
+        name: String,
+    },
+    /// Ends the process and keeps the conversation.
+    SleepSession {
+        id: String,
+    },
+    WakeSession {
+        id: String,
+    },
+    /// Ends the process. Gas City starts it again with the same conversation.
+    RestartSession {
+        id: String,
+    },
+    /// Ends the conversation. It cannot be opened again.
+    CloseSession {
+        id: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum WriteOutcome {
+    /// gc took it. Whether the agent read it shows only in the conversation.
+    Sent,
+    /// The agent waits for an answer to a question first. Nothing was sent.
+    HasQuestion,
+    /// The conversation has ended. Nothing was sent.
+    Closed,
 }

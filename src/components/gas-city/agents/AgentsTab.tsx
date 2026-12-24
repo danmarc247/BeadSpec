@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import type { AgentRow, CityAgents, SessionRow } from '../../../bindings'
 import { formatRelative } from '../../../lib/format/date'
+import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
+import { ActionMenu } from '../control/ActionButtons'
+import { agentAction } from '../control/cityActions'
+import { useCityControls } from '../control/controls'
 import { shortName } from '../overview/cityMapModel'
 import { BeadButton } from '../shared/BeadButton'
 import { CitySection, Truncated } from '../shared/CitySection'
@@ -83,6 +87,8 @@ function AgentList({ data, search, stuck, onSearch }: AgentListProps) {
 }
 
 function AgentRows({ agents, stuck, known }: { agents: AgentRow[]; stuck: ReadonlySet<string>; known: boolean }) {
+  const { city } = useCity()
+  const { canChange } = useCityControls()
   return (
     <ul className="divide-y divide-(--color-border)">
       {agents.map(agent => (
@@ -94,7 +100,10 @@ function AgentRows({ agents, stuck, known }: { agents: AgentRow[]; stuck: Readon
                 {[agent.description, setUpAs(agent), agent.provider && `Uses ${agent.provider}`, sizeText(agent.scale)].filter(Boolean).join('. ') || 'No description'}
               </p>
             </div>
-            {known ? <AgentStatePill state={shownState(agent, stuck)} /> : <Pill tone="neutral">State not known</Pill>}
+            <div className="flex shrink-0 items-center gap-1">
+              {known ? <AgentStatePill state={shownState(agent, stuck)} /> : <Pill tone="neutral">State not known</Pill>}
+              {canChange && !agent.housekeeping && <ActionMenu label={`Actions for ${shortName(agent)}`} actions={[agentAction(city.path, agent)]} />}
+            </div>
           </div>
           {agent.session && <SessionFacts session={agent.session} />}
         </li>
@@ -105,6 +114,7 @@ function AgentRows({ agents, stuck, known }: { agents: AgentRow[]; stuck: Readon
 
 function SessionFacts({ session }: { session: SessionRow }) {
   const { city } = useCity()
+  const { canChange, openSession } = useCityControls()
   return (
     <>
       {session.waiting_for && (
@@ -118,6 +128,9 @@ function SessionFacts({ session }: { session: SessionRow }) {
           <Icon name="CircleDot" size="sm" className="shrink-0 text-(--color-info)" />
           <BeadButton bead={session.active_bead} />
         </p>
+      )}
+      {canChange && (
+        <Button size="sm" className="mt-2" leadingIcon={<Icon name="Eye" size="sm" />} aria-label={`Look at ${session.title ?? session.id}`} onClick={() => openSession(session)}>Look at the session</Button>
       )}
       <details className="group mt-2">
         <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-xs text-(--color-fg-muted) hover:text-(--color-fg)">

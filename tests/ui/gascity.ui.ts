@@ -94,7 +94,7 @@ test('starts nothing in a city that is off until asked', async ({ page, openDemo
   await openDemo({ gascity: 'off' })
   await openView(page, 'Gas City')
   await expect(page.getByText('Gas City is not running')).toBeVisible()
-  await expect(page.getByText('gc start /home/dev/port-city')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Start city…' })).toBeVisible()
   expect(await asked()).toEqual([])
   await page.getByRole('button', { name: 'Load the overview' }).click()
   await expect(page.getByText('The rest is only checked while the city runs.')).toBeVisible()

@@ -1055,6 +1055,41 @@ const DIALOGS: Stop[] = [
     },
   },
   {
+    name: 'gas-city-session',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await page.getByTitle('Look at the session of harbor/coder-1').click()
+      await expect(dialog(page).getByText('Running the whole test suite before I commit.')).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city-session-terminal',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await page.getByTitle('Look at the session of harbor/coder-1').click()
+      await openTab(page, 'Terminal')
+      await expect(dialog(page).getByText(/bypass permissions on/)).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city-stop',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await page.getByRole('button', { name: 'Pause or stop port-city' }).click()
+      await page.getByRole('menuitem', { name: 'Stop city…' }).click()
+      await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: 'gas-city-write-mail',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await openTab(page, 'Mail')
+      await page.getByRole('button', { name: 'Write a message' }).click()
+      await expect(dialog(page)).toBeVisible()
+    },
+  },
+  {
     name: 'gitnexus-status',
     prepare: async page => {
       await page.getByRole('button', { name: /^GitNexus/ }).click()

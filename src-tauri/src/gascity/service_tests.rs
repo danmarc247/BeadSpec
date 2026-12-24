@@ -1204,3 +1204,183 @@ async fn nothing_is_sent_to_a_city_that_does_not_run_or_does_not_have_the_projec
     let refused = gas.dispatch_targets(&elsewhere, &city).await.unwrap_err();
     assert!(refused.contains("not part of the city"), "{refused}");
 }
+
+fn session_city() -> Routes {
+    let mut routes = running_city();
+    let ok = || r#"{"status":"ok"}"#.to_owned();
+    routes.extend([
+        (
+            "/v0/city/demo-city/session/s-1",
+            200,
+            r#"{"id":"s-1","template":"alpha/worker","title":"alpha/worker-1","state":"active","running":true,
+                "last_output":"\u001b[32mdone\u001b[0m   \n> ","model":"demo-model","activity":"in-turn",
+                "options":{"effort":"max","permission_mode":"unrestricted"}}"#
+                .into(),
+        ),
+        (
+            "/v0/city/demo-city/session/s-1/transcript",
+            200,
+            r#"{"turns":[{"role":"user","text":"\u0015List the bugs","timestamp":"2026-12-23T07:31:24Z"},
+                {"role":"assistant","text":"There are two."}]}"#
+                .into(),
+        ),
+        ("/v0/city/demo-city/session/s-1/submit", 202, ok()),
+        (
+            "/v0/city/demo-city/session/s-2",
+            200,
+            r#"{"id":"s-2","state":"active"}"#.into(),
+        ),
+        (
+            "/v0/city/demo-city/session/s-2/submit",
+            409,
+            r#"{"detail":"pending_interaction: session has a pending interaction"}"#.into(),
+        ),
+        (
+            "/v0/city/demo-city/session/s-3",
+            200,
+            r#"{"id":"s-3","state":"closed"}"#.into(),
+        ),
+        ("/v0/city/demo-city/session/s-1/suspend", 200, ok()),
+        ("/v0/city/demo-city/agent/alpha/worker/suspend", 200, ok()),
+        ("/v0/city/demo-city/rig/alpha/resume", 200, ok()),
+        ("/v0/city/demo-city", 200, ok()),
+    ]);
+    routes
+}
+
+#[tokio::test]
+async fn a_session_can_be_read_without_touching_it() {
+    let (machine, server) = live_machine(session_city()).await;
+    let gas = machine.gas_city();
+    let look = gas.look_at_session(&machine.city(), "s-1").await.unwrap();
+    assert_eq!(look.screen.as_deref(), Some("done\n>"));
+    assert_eq!(look.turns[0].text, "List the bugs");
+    assert_eq!(look.turns[1].role, "assistant");
+    assert_eq!(look.permission_mode.as_deref(), Some("unrestricted"));
+    assert_eq!(
+        (look.is_busy, look.session.agent.as_deref()),
+        (Some(true), Some("alpha/worker"))
+    );
+    assert!(look.problems.is_empty());
+    // A conversation that cannot be read does not hide the screen.
+    let partial = gas.look_at_session(&machine.city(), "s-2").await.unwrap();
+    assert_eq!((partial.turns.len(), partial.problems.len()), (0, 1));
+    assert!(gas.look_at_session(&machine.city(), "..").await.is_err());
+    assert!(server.changes.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_message_reaches_only_a_session_that_can_read_it() {
+    let (machine, server) = live_machine(session_city()).await;
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let write = |id, interrupt| gas.write_to_session(&city, id, "Try again", interrupt);
+    assert_eq!(write("s-1", false).await, Ok(WriteOutcome::Sent));
+    assert_eq!(write("s-1", true).await, Ok(WriteOutcome::Sent));
+    assert_eq!(write("s-2", false).await, Ok(WriteOutcome::HasQuestion));
+    assert_eq!(write("s-3", false).await, Ok(WriteOutcome::Closed));
+    assert!(gas
+        .write_to_session(&city, "s-1", "  ", false)
+        .await
+        .is_err());
+    let intents: Vec<_> = server
+        .changes
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(path, body)| (path.contains("s-1"), body["intent"].clone()))
+        .collect();
+    assert_eq!(
+        intents,
+        [
+            (true, "default".into()),
+            (true, "interrupt_now".into()),
+            (false, "default".into())
+        ]
+    );
+}
+
+#[tokio::test]
+async fn each_control_changes_its_own_part_of_the_city() {
+    let (machine, server) = live_machine(session_city()).await;
+    let (gas, city) = (machine.gas_city(), machine.city());
+    for change in [
+        CityChange::PauseCity,
+        CityChange::ResumeRig {
+            name: "alpha".into(),
+        },
+        CityChange::PauseAgent {
+            name: "alpha/worker".into(),
+        },
+        CityChange::SleepSession { id: "s-1".into() },
+    ] {
+        gas.change_city(&city, &change).await.unwrap();
+    }
+    let paths: Vec<_> = server.changes.lock().unwrap().clone();
+    let base = "/v0/city/demo-city";
+    assert_eq!(
+        paths,
+        [
+            (base.to_owned(), serde_json::json!({"suspended": true})),
+            (format!("{base}/rig/alpha/resume"), Value::Null),
+            (format!("{base}/agent/alpha/worker/suspend"), Value::Null),
+            (format!("{base}/session/s-1/suspend"), Value::Null),
+        ]
+    );
+    let unknown = CityChange::PauseAgent {
+        name: "alpha/ghost".into(),
+    };
+    assert!(gas.change_city(&city, &unknown).await.is_err());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_city_is_started_and_stopped_with_gc_in_its_folder() {
+    let machine = Machine::new(1, true);
+    let program = |answer: &str| {
+        write_program(
+            &machine.root.join("gc"),
+            format!(
+                r#"#!/bin/sh
+echo "$PWD $*" >> '{log}'
+case "$*" in
+  "version --json") echo '{{"version":"1.5.3"}}';;
+  "start --json"|"stop --json") {answer};;
+  *) exit 1;;
+esac
+"#,
+                log = machine.path("gc.log")
+            ),
+        );
+    };
+    program(r#"echo '{"ok":true}'"#);
+    let gas = machine.gas_city();
+    gas.power_city(&machine.city(), true).await.unwrap();
+    let started = format!("{} start --json", machine.city());
+    assert!(
+        machine.gc_calls().contains(&started),
+        "{:?}",
+        machine.gc_calls()
+    );
+    program("echo 'gc start: port 8372 is in use' >&2; exit 1");
+    let refused = gas.power_city(&machine.city(), true).await.unwrap_err();
+    assert!(refused.contains("port 8372 is in use"), "{refused}");
+    assert!(gas.power_city(&machine.path("alpha"), true).await.is_err());
+}
+
+/// The supervisor is asked anew, although it was asked a moment ago.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_stopped_city_is_not_shown_as_running() {
+    let (machine, server) = live_machine(running_city()).await;
+    write_program(
+        &machine.root.join("gc"),
+        "#!/bin/sh\ncase \"$1\" in version) echo '{\"version\":\"1.5.3\"}';; stop) echo '{\"ok\":true}';; *) exit 1;; esac\n",
+    );
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let before = gas.overview(&city, false).await.unwrap().info.state;
+    assert_eq!(before, CityState::Running);
+    *server.city_stopped.lock().unwrap() = true;
+    gas.power_city(&city, false).await.unwrap();
+    let after = gas.overview(&city, false).await.unwrap().info.state;
+    assert_eq!(after, CityState::Stopped);
+}

@@ -333,6 +333,14 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'gas-city-session',
+    prepare: async page => {
+      await openView(page, 'Gas City')
+      await page.getByTitle('Look at the session of harbor/coder-1').click()
+      await expect(page.getByRole('dialog').getByText('Running the whole test suite before I commit.')).toBeVisible()
+    },
+  },
+  {
     name: 'command-palette',
     prepare: async page => {
       await expect(issueRow(page, ISSUE.title)).toBeVisible()

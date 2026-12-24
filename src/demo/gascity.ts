@@ -1,9 +1,10 @@
 import type {
-  AgentRow, AgentState, AttentionItem, BeadLink, CityEventRow, CityState, CitySummary, ConvoyRow, DispatchIssue, DispatchTarget,
+  AgentRow, AgentState, AttentionItem, BeadLink, CityChange, CityEventRow, CityState, CitySummary, ConvoyRow, DispatchIssue, DispatchTarget,
   GasCityList, LeftOutReason, MailRow,
   OrderRow, RigRow, SectionInfo, SessionRow, WorkingItem,
 } from '../bindings'
 import { groupRepeated, timesText } from '../lib/gas-city/repeated'
+import { createSessions } from './citySessions'
 import { PROJECTS, PROJECT_PATH, REMOTE_PROJECT, hoursAgo } from './data'
 import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
@@ -70,7 +71,8 @@ const EVENTS: Array<Pick<CityEventRow, 'kind' | 'actor' | 'subject' | 'detail'> 
 type GasCityHandlers = Pick<CommandHandlers,
   | 'getGasCityContext' | 'listGasCities' | 'getCityOverview' | 'listCityAgents' | 'listCityRigs' | 'listCityConvoys'
   | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'
-  | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'>
+  | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'
+  | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'>
   & ReturnType<typeof createPackHandlers>
 
 /** Mirrors left_out() in src-tauri/src/gascity/dispatch.rs. */
@@ -84,6 +86,9 @@ function leftOut(task: DemoTask | undefined, isGroup: boolean): LeftOutReason | 
   return task.status === 'open' ? null : 'blocked'
 }
 
+/** Long enough to see that it is under way. */
+const POWER_MS = 1_500
+
 const SETTINGS: Record<string, Pick<DispatchTarget, 'permission_mode' | 'effort' | 'unrestricted'>> = {
   'Claude Code': { permission_mode: 'Bypass permissions', effort: 'Max', unrestricted: true },
   Codex: { permission_mode: 'Full auto (sandboxed)', effort: 'Extra High', unrestricted: false },
@@ -92,8 +97,8 @@ const SETTINGS: Record<string, Pick<DispatchTarget, 'permission_mode' | 'effort'
 /** The Gas City commands, answered from the invented city above and the demo's issues. */
 export function createGasCityHandlers(option: DemoOptions['gascity'], packs: DemoOptions['packs'], project: DemoProject): GasCityHandlers {
   const exists = option !== 'none' && option !== 'not-installed'
-  const state: CityState = option === 'off' ? 'supervisor_off' : option === 'starting' ? 'starting' : 'running'
-  const live = state === 'running'
+  let state: CityState = option === 'off' ? 'supervisor_off' : option === 'starting' ? 'starting' : 'running'
+  let live = state === 'running'
   const city: CitySummary = { name: CITY_NAME, path: CITY_PATH, registered: true, state, rigs: RIGS }
 
   const bead = (id: string): BeadLink => {
@@ -124,23 +129,33 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
   }
   const all = <T>(items: T[]) => ({ total: items.length, truncated: false })
 
+  const sessions = createSessions()
+  const paused = { city: false, rigs: new Set<string>(), agents: new Set(AGENTS.filter(([, , agentState]) => agentState === 'suspended').map(([name]) => name)) }
+  const asleep = new Set<string>()
+  const ended = new Set<string>()
+  const sessionId = (name: string) => `pc-${name.replace(/\W/g, '-')}`
+  const poolOf = (name: string) => /-\d$/.test(name) ? name.replace(/-\d$/, '') : null
+  const agentOf = (id: string) => AGENTS.find(([name]) => sessionId(name) === id) ?? fail(`session not found: "${id}"`)
+  const stateOf = ([name, , agentState]: Agent): AgentState => {
+    if (paused.agents.has(name)) return 'suspended'
+    return !live || agentState === 'suspended' || asleep.has(name) || ended.has(name) ? 'stopped' : agentState
+  }
   const session = ([name, rig, agentState, provider, , , minutes]: Agent): SessionRow | null => {
-    if (!live || agentState === 'stopped' || agentState === 'suspended') return null
-    const id = `pc-${name.replace(/\W/g, '-')}`
+    if (!live || agentState === 'stopped' || agentState === 'suspended' || ended.has(name)) return null
+    const id = sessionId(name)
     const held = [...project.tasks.values()].find(task => task.assignee === name && task.status === 'in_progress')
     return {
-      id, session_name: id, title: name, alias: null, agent: name.replace(/-\d$/, ''), rig, provider, state: 'active',
-      live: true, attached: false, last_active: minutesAgo(minutes), active_bead: held ? bead(held.id) : null,
+      id, session_name: id, title: name, alias: null, agent: name.replace(/-\d$/, ''), rig, provider, state: asleep.has(name) ? 'suspended' : 'active',
+      live: !asleep.has(name), attached: false, last_active: minutesAgo(minutes), active_bead: held ? bead(held.id) : null,
       waiting_for: null, bead: { id, title: null, status: null, issue_type: null, rig: null, project_path: null },
     }
   }
   const agents = (): AgentRow[] => [
     ...AGENTS.map((agent): AgentRow => {
-      const [name, rig, agentState, provider, description, size] = agent
+      const [name, rig, , provider, description, size] = agent
       return {
         name, rig, provider, description, housekeeping: false, session: session(agent),
-        state: live || agentState === 'suspended' ? agentState : 'stopped',
-        pool: /-\d$/.test(name) ? name.replace(/-\d$/, '') : null,
+        state: stateOf(agent), pool: poolOf(name),
         scale: size === null ? null : `scaled (min=0, max=${size})`,
       }
     }),
@@ -154,10 +169,14 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     .map(task => ({ bead: bead(task.id), assignee: task.assignee!, agent_name: task.assignee, live: true, updated_at: task.updated_at }))
 
   const mail = MAIL.map(({ minutes, ...message }, i): MailRow => ({
-    ...message, created_at: minutesAgo(minutes), for_you: message.to === 'human',
+    ...message, created_at: minutesAgo(minutes), for_you: message.to === 'human', rig: null,
     bead: { id: `pc-mail-${i + 1}`, title: message.subject, status: null, issue_type: null, rig: null, project_path: null },
   }))
-  const unread = mail.filter(message => message.for_you && !message.read)
+  const unread = () => mail.filter(message => message.for_you && !message.read)
+  const addMail = (to: string, subject: string, body: string) => mail.unshift({
+    from: 'human', to, subject, body, read: false, for_you: false, rig: null, created_at: new Date().toISOString(),
+    bead: { id: `pc-mail-${mail.length + 1}`, title: subject, status: null, issue_type: null, rig: null, project_path: null },
+  })
   const orders = (results: boolean): OrderRow[] => [
     ...ORDERS.map(({ hours, outcome, ...order }): OrderRow => ({
       ...order, kind: order.formula ? 'formula' : 'exec', from_pack: false, reason: null,
@@ -168,6 +187,25 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       reason: null, due: results ? false : null, last_run: results ? minutesAgo(3) : null, last_outcome: results ? 'success' : null,
     })),
   ]
+  const apply = (change: CityChange) => {
+    switch (change.kind) {
+      case 'pause_city': paused.city = true; break
+      case 'resume_city': paused.city = false; break
+      case 'pause_rig': paused.rigs.add(change.name); break
+      case 'resume_rig': paused.rigs.delete(change.name); break
+      case 'pause_agent': case 'resume_agent':
+        for (const [name] of AGENTS) {
+          if (name !== change.name && poolOf(name) !== change.name) continue
+          if (change.kind === 'pause_agent') paused.agents.add(name)
+          else paused.agents.delete(name)
+        }
+        break
+      case 'sleep_session': asleep.add(agentOf(change.id)[0]); break
+      case 'wake_session': asleep.delete(agentOf(change.id)[0]); break
+      case 'close_session': ended.add(agentOf(change.id)[0]); break
+      case 'restart_session': break
+    }
+  }
   const convoy = ({ id, title, members, hours }: (typeof CONVOYS)[number]): ConvoyRow => ({
     bead: { id, title, status: 'open', issue_type: 'convoy', rig: 'harbor', project_path: PROJECT_PATH },
     closed: members.filter(member => bead(member).status === 'closed').length,
@@ -220,10 +258,10 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       const rows = agents()
       const problems = live ? stuck() : []
       const busy = live ? working() : []
-      const forYou = known ? groupRepeated(unread, message => ({ between: [message.from], subject: message.subject, at: message.created_at, id: message.bead.id })) : []
+      const forYou = known ? groupRepeated(unread(), message => ({ between: [message.from], subject: message.subject, at: message.created_at, id: message.bead.id })) : []
       return {
-        info: section, version: live ? '1.5.3' : null, uptime_seconds: live ? 372 * 60 : null, suspended: false,
-        agents: live ? { running: rows.filter(row => row.state === 'working' || row.state === 'idle').length, total: rows.length, suspended: 1, quarantined: 0 } : null,
+        info: section, version: live ? '1.5.3' : null, uptime_seconds: live ? 372 * 60 : null, suspended: paused.city,
+        agents: live ? { running: rows.filter(row => row.state === 'working' || row.state === 'idle').length, total: rows.length, suspended: paused.agents.size, quarantined: 0 } : null,
         work: known
           ? {
               in_progress: tasks.filter(task => task.status === 'in_progress').length,
@@ -231,7 +269,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
               open: tasks.filter(task => task.status === 'open').length,
             }
           : null,
-        unread_mail: known ? unread.length : null, rig_count: RIGS.length,
+        unread_mail: known ? unread().length : null, rig_count: RIGS.length,
         working: busy, working_total: busy.length,
         needs_you: forYou.map(({ newest: message, earlier }) => ({
           kind: 'mail', worker: null, title: message.subject, detail: `Mail from ${message.from}${earlier.length > 0 ? `, ${timesText(earlier.length + 1)}` : ''}`, bead: message.bead, at: message.created_at, target: message.bead.id,
@@ -247,7 +285,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
         ...PROJECTS.map(({ name, project_path, prefix }): RigRow => {
           const own = agents().filter(agent => agent.rig === name)
           return {
-            name, path: project_path, prefix, default_branch: 'main', hq: false, suspended: section.needs_details ? null : false, exists: true, has_beads: true,
+            name, path: project_path, prefix, default_branch: 'main', hq: false, suspended: section.needs_details ? null : paused.rigs.has(name), exists: true, has_beads: true,
             agents_running: live ? own.filter(agent => agent.state === 'working' || agent.state === 'idle').length : null,
             agents_total: section.needs_details ? null : own.length, also_in: [],
           }
@@ -272,7 +310,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     listCityOrders: (path, results) => ({ info: info(path, 'files'), orders: orders(results && live), ...all(orders(false)) }),
     listCityMail: (path, loadDetails) => {
       const section = info(path, loadDetails)
-      const messages = section.needs_details ? [] : live ? mail : mail.filter(message => message.for_you)
+      const messages = section.needs_details ? [] : mail.filter(message => live || message.for_you).map(message => ({ ...message }))
       return { info: section, messages, only_yours: !live && !section.needs_details, ...all(messages) }
     },
     listCityActivity: (path, routine) => {
@@ -316,7 +354,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
         pools.set(name, [...(pools.get(name) ?? []), agent])
       }
       return {
-        info: info(path, 'files'), rig, city_suspended: false, rig_suspended: false,
+        info: info(path, 'files'), rig, city_suspended: paused.city, rig_suspended: paused.rigs.has(rig),
         targets: [...pools].map(([name, members]): DispatchTarget => ({
           name, max: members.length, provider: members[0].provider, ...SETTINGS[members[0].provider ?? ''],
           running: members.filter(({ session: running }) => running).length,
@@ -335,6 +373,46 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       if (reason) return { outcome: 'left_out', reason, message: null }
       sentTo.set(id, target)
       return { outcome: 'sent', reason: null, message: null }
+    },
+    lookAtSession: (_city, id) => {
+      const agent = agentOf(id)
+      const [name, , agentState, provider] = agent
+      const row = session(agent)
+      const isLive = row?.live ?? false
+      const settings = SETTINGS[provider]
+      return {
+        session: row ?? { ...session([name, agent[1], 'idle', provider, null, null, 0])!, state: 'closed', live: false },
+        model: provider === 'Codex' ? 'gpt-5.5' : 'opus', effort: settings.effort, permission_mode: settings.permission_mode,
+        is_busy: isLive ? agentState === 'working' && name !== 'harbor/coder-2' : null,
+        screen: isLive ? sessions.screen(name) : null, turns: sessions.look(name), truncated: false, problems: [],
+      }
+    },
+    changeCity: (_city, change) => { apply(change); return null },
+    writeToSession: (_city, id, message) => {
+      const [name] = agentOf(id)
+      if (ended.has(name)) return 'closed'
+      asleep.delete(name)
+      sessions.write(name, message)
+      return 'sent'
+    },
+    sendCityMail: (_city, to, subject, body) => { addMail(to, subject, body); return null },
+    replyToCityMail: (_city, id, _rig, subject, body) => {
+      const message = mail.find(({ bead: link }) => link.id === id) ?? fail(`message not found: "${id}"`)
+      message.read = true
+      addMail(message.from, `Re: ${subject}`, body)
+      return true
+    },
+    markCityMail: (_city, id, _rig, read) => {
+      const message = mail.find(({ bead: link }) => link.id === id) ?? fail(`message not found: "${id}"`)
+      message.read = read
+      return null
+    },
+    powerCity: async (_city, on) => {
+      await new Promise(resolve => setTimeout(resolve, POWER_MS))
+      state = on ? 'running' : 'stopped'
+      live = on
+      city.state = state
+      return null
     },
   }
 }
