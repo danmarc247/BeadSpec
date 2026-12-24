@@ -47,6 +47,7 @@ pub enum ToolId {
     Paseo,
     Rex,
     Paradev,
+    Orca,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -303,7 +304,7 @@ fn build_tool_status(
     ToolStatus {
         id: tool.id.into(),
         name: tool.name.into(),
-        binary: tool.binary.into(),
+        binary: tool.command_on(env.platform.os).into(),
         group: tool.group,
         description: tool.description.into(),
         homepage: tool.homepage.into(),
@@ -708,7 +709,7 @@ mod tests {
                 vec![Running, Major],
             ),
             (ToolId::Bd, vec![], "1.4.0", TESTED_BEADS, vec![]),
-            (ToolId::Bd, vec![], "1.4.1", "1.4.2", vec![Untested]),
+            (ToolId::Bd, vec![], "1.4.1", "1.999.0", vec![Untested]),
             (
                 ToolId::Bd,
                 vec!["gc supervisor"],

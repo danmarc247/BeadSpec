@@ -13,10 +13,12 @@
 //! - Herdr: https://herdr.dev/docs/install/ (`herdr update` only for its own installer)
 //! - OpenChamber: `docs/updates.mdx`; T3 Code: `docs/user/updating.md`; Paseo:
 //!   https://paseo.sh/docs/installation; Rex: https://www.superlogical.com/rex/docs/linux/upgrading
-//!   and its section Windows; Paradev: https://docs.paradev.com/cli/getting-started
+//!   and its section Windows; Paradev: https://docs.paradev.com/cli/getting-started; Orca:
+//!   https://orca.dev/docs/install (read on 2026-12-24)
 //! - Dolt: README of dolthub/dolt; GitHub CLI: `docs/install_*.md` of cli/cli; Ruflo: README
 
 use super::latest::Source;
+use super::plan::TargetOs;
 use super::ToolId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -59,6 +61,8 @@ pub struct Tool {
     pub id: &'static str,
     pub name: &'static str,
     pub binary: &'static str,
+    /// Its name on macOS and Windows, if that is another one.
+    pub binary_elsewhere: Option<&'static str>,
     pub group: ToolGroup,
     pub description: &'static str,
     pub homepage: &'static str,
@@ -93,10 +97,20 @@ pub struct Tool {
     pub process_marks: &'static [&'static str],
 }
 
+impl Tool {
+    pub fn command_on(&self, os: TargetOs) -> &'static str {
+        match self.binary_elsewhere {
+            Some(name) if os != TargetOs::Linux => name,
+            _ => self.binary,
+        }
+    }
+}
+
 const BASE: Tool = Tool {
     id: "",
     name: "",
     binary: "",
+    binary_elsewhere: None,
     group: ToolGroup::Core,
     description: "",
     homepage: "",
@@ -138,12 +152,16 @@ const fn cask(name: &'static str) -> Brew {
     }
 }
 
+const fn github_releases(repo: &'static str) -> Source {
+    Source::Github { repo, prefix: "v" }
+}
+
 const fn github(repo: &'static str) -> Option<Source> {
-    Some(Source::Github { repo, prefix: "v" })
+    Some(github_releases(repo))
 }
 
 /// Tests of BeadSpec run with this version of Beads (`scripts/test-data/install-tools.ts`).
-pub const TESTED_BEADS: &str = "1.4.1";
+pub const TESTED_BEADS: &str = "1.4.2";
 
 pub static BEADS: Tool = Tool {
     id: "bd",
@@ -533,8 +551,53 @@ static PARADEV: Tool = Tool {
     ..BASE
 };
 
+static ORCA: Tool = Tool {
+    id: "orca",
+    name: "Orca",
+    // GNOME's screen reader is called `orca`, and would begin to speak when it is started.
+    // `agent_env::find::is_orca` tells them apart.
+    binary: "orca-ide",
+    binary_elsewhere: Some("orca"),
+    group: ToolGroup::AgentEnvironment,
+    description: "Runs several coding agents at once, each in a worktree of its own.",
+    homepage: "https://orca.dev",
+    release_notes: "https://github.com/stablyai/orca/releases",
+    install_help: "https://orca.dev/docs/install",
+    // The app itself is in `Applications`, so the path does not prove a copy from Homebrew.
+    brew: &[Brew {
+        folder: "orca",
+        cask: true,
+        name: "stablyai/orca/orca",
+        latest: github_releases("stablyai/orca"),
+    }],
+    winget: Some("StablyAI.Orca"),
+    by_hand: &[
+        ByHand {
+            marks: &["/orca.app/contents/resources/bin/orca$"],
+            reason: "Orca installs its own updates: in Orca, open Settings > General > Updates. If Homebrew installed this copy, the command below updates it as well.",
+            command: Some("brew upgrade --cask stablyai/orca/orca"),
+        },
+        // Its deb and rpm packages come from no repository, so apt and dnf find no update.
+        ByHand {
+            marks: &["/opt/orca/", "/opt/orca-ide/"],
+            reason: "This copy came from a downloaded package. Orca shows new versions in its window, with the command that installs them.",
+            command: None,
+        },
+        ByHand {
+            marks: &["/programs/orca/resources/bin/", "/.local/bin/orca-ide$"],
+            reason: "Orca installs its own updates: in Orca, open Settings > General > Updates.",
+            command: None,
+        },
+    ],
+    latest: github("stablyai/orca"),
+    self_update: Some("Orca looks for new versions itself. Copies from a deb or rpm package are updated by hand."),
+    running: Some("Orca is running. An update restarts it and can interrupt its agents."),
+    process_marks: &["/orca.app/contents/macos/", "/opt/orca/", "/programs/orca/"],
+    ..BASE
+};
+
 impl ToolId {
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::Bd,
         Self::Openspec,
         Self::Gc,
@@ -553,6 +616,7 @@ impl ToolId {
         Self::Paseo,
         Self::Rex,
         Self::Paradev,
+        Self::Orca,
     ];
 
     pub fn tool(self) -> &'static Tool {
@@ -575,6 +639,7 @@ impl ToolId {
             Self::Paseo => &PASEO,
             Self::Rex => &REX,
             Self::Paradev => &PARADEV,
+            Self::Orca => &ORCA,
         }
     }
 
@@ -593,6 +658,8 @@ impl ToolId {
 
 #[cfg(test)]
 mod tests {
+    use super::super::plan::{build_plan, TargetPlatform};
+    use super::super::ToolActionKind;
     use super::*;
     use std::collections::HashSet;
 
@@ -618,6 +685,27 @@ mod tests {
             if !matches!(tool.group, ToolGroup::Core | ToolGroup::Helper) {
                 assert!(tool.running.is_some(), "{}", tool.id);
             }
+        }
+    }
+
+    /// The pages about agent environments name these commands in their steps.
+    #[test]
+    fn the_pages_about_environments_have_the_same_commands() {
+        let facts = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../src/lib/agentEnvironments/facts.ts"
+        );
+        let facts = std::fs::read_to_string(facts).unwrap();
+        for id in [ToolId::Herdr, ToolId::Orca] {
+            let mac = TargetPlatform {
+                os: TargetOs::MacOs,
+                arch: "arm64".into(),
+            };
+            let brew = ["brew".to_owned()];
+            let plan = build_plan(id, ToolActionKind::Install, &mac, &brew, None, None).plan;
+            assert!(plan.supported);
+            let command = format!("text: '{}'", plan.command_preview);
+            assert!(facts.contains(&command), "{command}");
         }
     }
 

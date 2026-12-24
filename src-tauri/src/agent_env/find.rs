@@ -141,12 +141,12 @@ impl LocalPlaces {
             _ => {}
         }
         programs_in(&dirs, &self.file_names(self.command_name(app)))
-            .filter(|file| app != AgentApp::Orca || self.is_orca(file))
+            .filter(|file| app != AgentApp::Orca || is_orca(self.os, file))
             .collect()
     }
 
     /// Orca's app has its command inside.
-    fn orca_folders(&self) -> Vec<PathBuf> {
+    pub(crate) fn orca_folders(&self) -> Vec<PathBuf> {
         match self.os {
             TargetOs::Linux => vec![self.root.join("opt/Orca/resources/bin")],
             TargetOs::MacOs => std::iter::once(&self.root)
@@ -157,24 +157,6 @@ impl LocalPlaces {
                 .windows_app(&["Programs", "orca", "resources", "bin"])
                 .into_iter()
                 .collect(),
-        }
-    }
-
-    /// Other programs are called `orca` too: the screen reader of GNOME, and a tool by
-    /// Plotly. So the place counts, and nothing is started to find out.
-    fn is_orca(&self, file: &Path) -> bool {
-        match self.os {
-            // Only Orca uses the name `orca-ide`.
-            TargetOs::Linux => true,
-            TargetOs::MacOs => dunce::canonicalize(file)
-                .is_ok_and(|real| real.ends_with("Contents/Resources/bin/orca")),
-            TargetOs::Windows => file.parent().is_some_and(|bin| {
-                bin.ends_with("resources/bin")
-                    && bin
-                        .ancestors()
-                        .nth(2)
-                        .is_some_and(|app| app.join("Orca.exe").is_file())
-            }),
         }
     }
 
@@ -358,6 +340,24 @@ impl LocalPlaces {
             apps.extend(self.find(app).await);
         }
         apps
+    }
+}
+
+/// Other programs are called `orca` too: the screen reader of GNOME, and a tool by
+/// Plotly. So the place counts, and nothing is started to find out.
+pub(crate) fn is_orca(os: TargetOs, file: &Path) -> bool {
+    match os {
+        // Only Orca uses the name `orca-ide`.
+        TargetOs::Linux => true,
+        TargetOs::MacOs => dunce::canonicalize(file)
+            .is_ok_and(|real| real.ends_with("Contents/Resources/bin/orca")),
+        TargetOs::Windows => file.parent().is_some_and(|bin| {
+            bin.ends_with("resources/bin")
+                && bin
+                    .ancestors()
+                    .nth(2)
+                    .is_some_and(|app| app.join("Orca.exe").is_file())
+        }),
     }
 }
 

@@ -10,7 +10,7 @@
 //!
 //! The facts about each tool, with their sources, are in `catalog.rs`.
 
-use super::catalog::{Brew, Tool};
+use super::catalog::{Brew, ByHand, Tool};
 use super::latest::Source;
 use super::version::parse_version;
 use super::{InstallMethod, ToolActionKind, ToolActionPlan, ToolActionPlans, ToolId};
@@ -466,10 +466,6 @@ fn install(
         return found;
     }
     match id {
-        ToolId::Openspec | ToolId::Gitnexus => nothing(format!(
-            "{} needs Node.js, which was not found here. Install Node.js from {NODE_URL}, then check again.",
-            tool.name
-        )),
         ToolId::Bd if windows => nothing(format!(
             "Neither winget nor Scoop was found on this computer. See {} for other ways to install Beads.",
             tool.install_help
@@ -485,6 +481,10 @@ fn install(
         ToolId::Gc => nothing(format!(
             "BeadSpec installs Gas City with Homebrew, which also installs the programs it needs. Homebrew was not found here. Get it from {BREW_URL}, or follow {}.",
             tool.install_help
+        )),
+        _ if tool.node.is_some() => nothing(format!(
+            "{} needs Node.js, which was not found here. Install Node.js from {NODE_URL}, then check again.",
+            tool.name
         )),
         _ => nothing(format!(
             "BeadSpec has no command to install {} here. See {}.",
@@ -634,7 +634,9 @@ impl Change<'_> {
         let name = self.id.tool().name;
         let manager = method_label(self.origin.method);
         let Some(package) = self.origin.package else {
-            return self.by_hand("This copy belongs to a package of your Linux distribution");
+            return self.official().unwrap_or_else(|| {
+                self.by_hand("This copy belongs to a package of your Linux distribution")
+            });
         };
         let command = match (self.origin.method, update) {
             (InstallMethod::Apt, true) => {
@@ -663,6 +665,21 @@ impl Change<'_> {
         ))
     }
 
+    /// What the maker documents for an update of copies in this place.
+    fn official(&self) -> Option<ExecutablePlan> {
+        if self.action != ToolActionKind::Update {
+            return None;
+        }
+        let path = unify(self.copy.path);
+        let real = self.copy.real_path.map_or_else(|| path.clone(), unify);
+        let marked = |hand: &&ByHand| has_mark(&real, hand.marks) || has_mark(&path, hand.marks);
+        let hand = self.id.tool().by_hand.iter().find(marked)?;
+        Some(ExecutablePlan::Unsupported {
+            reason: hand.reason.into(),
+            command: hand.command.map(str::to_owned),
+        })
+    }
+
     fn unknown(&self) -> ExecutablePlan {
         let tool = self.id.tool();
         let path = unify(self.copy.path);
@@ -672,15 +689,8 @@ impl Change<'_> {
                 "This copy came from {manager}, for which BeadSpec has no commands"
             ));
         }
-        let hand = tool
-            .by_hand
-            .iter()
-            .find(|hand| has_mark(&real, hand.marks) || has_mark(&path, hand.marks));
-        if let (Some(hand), ToolActionKind::Update) = (hand, self.action) {
-            return ExecutablePlan::Unsupported {
-                reason: hand.reason.into(),
-                command: hand.command.map(str::to_owned),
-            };
+        if let Some(plan) = self.official() {
+            return plan;
         }
         // An installer from winget and one from a web page leave the same files here.
         if let (true, Some(id), ToolActionKind::Update) =
@@ -853,6 +863,12 @@ mod tests {
             install(T::Openspec, MacOs, &["brew"]).unwrap(),
             "brew install openspec"
         );
+        // Another program has the short name in Homebrew.
+        assert_eq!(
+            install(T::Orca, MacOs, &["brew"]).unwrap(),
+            "brew install --cask stablyai/orca/orca"
+        );
+        assert_eq!(install(T::Orca, Linux, &ALL), None);
     }
 
     #[test]
@@ -863,10 +879,11 @@ mod tests {
         assert!(gc(TargetOs::Windows, &ALL).notes[0].contains("WSL"));
         assert!(!gc(TargetOs::Linux, &["curl", "npm", "go"]).supported);
         assert!(gc(TargetOs::Linux, &["curl"]).notes[0].contains("Homebrew"));
-        assert_eq!(
-            command(T::Gitnexus, A::Install, TargetOs::Linux, &["curl"], None),
-            None
-        );
+        for tool in [T::Openspec, T::Gitnexus, T::Ruflo] {
+            let plan = build(tool, A::Install, TargetOs::Linux, &["curl"], None).plan;
+            assert!(!plan.supported);
+            assert!(plan.notes[0].contains("needs Node.js"), "{plan:?}");
+        }
     }
 
     #[test]
@@ -1290,6 +1307,10 @@ mod tests {
             (T::Codex, "/home/dev/.local/share/mise/installs/codex/1/bin/codex", None, None, None),
             (T::Gh, "/home/dev/.nix-profile/bin/gh", Some("/nix/store/abc-gh-2.9/bin/gh"), None, None),
             (T::Codex, "/home/dev/tools/codex", None, None, None),
+            (T::Orca, "/opt/homebrew/bin/orca", Some("/Applications/Orca.app/Contents/Resources/bin/orca"), None, Some("brew upgrade --cask stablyai/orca/orca")),
+            // apt has no source for this package, so its usual command would do nothing.
+            (T::Orca, "/usr/bin/orca-ide", Some("/opt/Orca/resources/bin/orca-ide"), Some("apt:orca-ide"), None),
+            (T::Orca, "/home/dev/.local/bin/orca-ide", None, None, None),
         ] {
             assert_eq!(manual(tool, Linux, path, real, owner).as_deref(), expected, "{path}");
         }

@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Duration;
 
+use crate::agent_env::find::{is_orca, LocalPlaces};
 use crate::bd::runner::{find_bd, spawn_managed_with_limit, ManagedOutput};
 use crate::commands::spec_review::workflow::find_openspec;
 use crate::settings::BinaryPaths;
@@ -96,11 +97,29 @@ look() {
   name=$2
   shift 2
   other=
+  search=$PATH
+  if [ "$id" = orca ]; then
+    if [ "$(uname -s)" = Darwin ]; then
+      name=orca
+      app=Applications/Orca.app/Contents/Resources/bin
+      search="$PATH:/$app:$HOME/$app"
+    else
+      search="$PATH:/opt/Orca/resources/bin"
+    fi
+  fi
   IFS=:
-  for dir in $PATH; do
+  for dir in $search; do
     unset IFS
     file=$dir/$name
     if [ ! -f "$file" ] || [ ! -x "$file" ]; then continue; fi
+    # Other programs are called orca too, such as the screen reader of GNOME, which would
+    # begin to speak. So the place counts, and nothing is started to find out.
+    if [ "$name" = orca ]; then
+      case "$(readlink -f "$file" 2>/dev/null)" in
+        */Contents/Resources/bin/orca) ;;
+        *) other=$file; continue ;;
+      esac
+    fi
     out=
     case $id in
       # Graphviz has a different gc, and several scripts are named rex.
@@ -372,6 +391,8 @@ pub struct ThisComputer {
     /// Folders of installers that are often missing from the `PATH` of an app.
     more_dirs: Vec<PathBuf>,
     binary_paths: BinaryPaths,
+    /// Orca's command inside its app. It is not needed on `PATH`.
+    orca_dirs: Vec<PathBuf>,
     /// Beads and OpenSpec are looked for exactly as when BeadSpec uses them.
     same_as_app: bool,
 }
@@ -412,6 +433,7 @@ impl ThisComputer {
                 .iter()
                 .map(|folder| home.join(folder).components().collect())
                 .collect(),
+            orca_dirs: LocalPlaces::of_this_computer().orca_folders(),
             binary_paths,
             same_as_app: true,
         }
@@ -424,12 +446,13 @@ impl ThisComputer {
     }
 
     /// Fake programs in one folder, and nothing else of this computer.
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     pub(super) fn fake(os: TargetOs, dirs: Vec<PathBuf>) -> Self {
         Self {
             os,
             dirs,
             more_dirs: vec![],
+            orca_dirs: vec![],
             binary_paths: BinaryPaths::default(),
             same_as_app: false,
         }
@@ -512,21 +535,21 @@ impl ThisComputer {
             return vec![configured.into()];
         }
         let tool = id.tool();
+        let command = tool.command_on(self.os);
         let names = if self.os == TargetOs::Windows {
-            vec![
-                format!("{}.exe", tool.binary),
-                format!("{}.cmd", tool.binary),
-            ]
+            vec![format!("{command}.exe"), format!("{command}.cmd")]
         } else {
-            vec![tool.binary.to_owned()]
+            vec![command.to_owned()]
         };
         let more = self
             .more_dirs
             .iter()
             .filter(|_| tool.group != ToolGroup::Core);
+        let orca = self.orca_dirs.iter().filter(|_| id == ToolId::Orca);
         self.dirs
             .iter()
             .chain(more)
+            .chain(orca)
             .filter(|dir| dir.is_absolute())
             .flat_map(|dir| names.iter().map(move |name| dir.join(name)))
             .filter(|file| is_program(file))
@@ -546,6 +569,10 @@ async fn look(id: ToolId, copies: Vec<PathBuf>, os: TargetOs) -> ToolProbeResult
     let mut note = None;
     for path in copies {
         let shown = path.to_string_lossy().into_owned();
+        if id == ToolId::Orca && !is_orca(os, &path) {
+            note = Some(other_program_note(id, &shown));
+            continue;
+        }
         // RexOps and others are scripts, which are not started.
         let script = id == ToolId::Rex && start_of(&path).starts_with("#!");
         let said = match id.tool().version_args {
@@ -1047,6 +1074,67 @@ OTHER_gc=/usr/bin/gc
         home.check(&here.probe(&ToolId::ALL).await);
     }
 
+    /// The screen reader would begin to speak, so it must not even be asked for its version.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn only_the_orca_that_runs_agents_is_started() {
+        let home = FakeHome::new();
+        let started = home.at("screen-reader-was-started");
+        home.program("bin/orca", &format!("touch {started}"));
+        home.program("mac/uname", "echo Darwin");
+        // Not the Orca of the computer that runs this test.
+        let script = remote_script(&[ToolId::Orca])
+            .replace(":/$app:", &format!(":{}:", home.at("none")))
+            .replace("/opt/Orca", &home.at("opt/Orca"));
+        let look_there = |os| {
+            let mac = if os == TargetOs::MacOs { "mac" } else { "none" };
+            let output = std::process::Command::new("sh")
+                .args(["-c", &script, "beadspec", "ssh"])
+                .env_clear()
+                .env(
+                    "PATH",
+                    format!("{}:{}:/usr/bin:/bin", home.at(mac), home.at("bin")),
+                )
+                .env("HOME", home.at("home"))
+                .output()
+                .unwrap();
+            let output = String::from_utf8(output.stdout).unwrap();
+            parse_remote_probe_output(&output, EnvironmentKind::Ssh, "box".into())
+                .tool(ToolId::Orca)
+        };
+        let look_here = |os| {
+            let here = ThisComputer {
+                orca_dirs: vec![home
+                    .at("home/Applications/Orca.app/Contents/Resources/bin")
+                    .into()],
+                ..ThisComputer::fake(os, vec![home.at("bin").into()])
+            };
+            async move { here.probe(&[ToolId::Orca]).await.tool(ToolId::Orca) }
+        };
+
+        for os in [TargetOs::Linux, TargetOs::MacOs] {
+            for found in [look_there(os), look_here(os).await] {
+                assert!(!found.installed, "{os:?} {found:?}");
+                // On Linux the name `orca` belongs to the screen reader.
+                assert_eq!(found.note.is_some(), os == TargetOs::MacOs, "{found:?}");
+            }
+        }
+
+        let app = "home/Applications/Orca.app/Contents/Resources/bin/orca";
+        home.program(app, "echo 1.4.321");
+        home.program("bin/orca-ide", "echo 1.4.320");
+        for (os, path, version) in [
+            (TargetOs::MacOs, app, "1.4.321"),
+            (TargetOs::Linux, "bin/orca-ide", "1.4.320"),
+        ] {
+            for found in [look_there(os), look_here(os).await] {
+                assert_eq!(found.resolved_path, Some(home.at(path)), "{os:?}");
+                assert_eq!(found.installed_version.as_deref(), Some(version));
+            }
+        }
+        assert!(!Path::new(&started).exists());
+    }
+
     /// Files as npm and Scoop write them on Windows.
     #[cfg(unix)]
     #[test]
@@ -1100,6 +1188,12 @@ OTHER_gc=/usr/bin/gc
             (ToolId::Codex, "node /srv/app/server.js", false),
             (ToolId::Gc, "/opt/homebrew/bin/gc supervisor", true),
             (ToolId::Gc, "gc status", false),
+            (
+                ToolId::Orca,
+                "/Applications/Orca.app/Contents/MacOS/Orca",
+                true,
+            ),
+            (ToolId::Orca, "/usr/bin/python3 /usr/bin/orca", false),
             (ToolId::Dolt, "dolt sql-server", true),
             (
                 ToolId::T3code,

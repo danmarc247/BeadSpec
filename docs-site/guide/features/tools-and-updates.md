@@ -13,11 +13,13 @@ The tools are searched where the open project lives: on this computer, in WSL or
 | Tools that BeadSpec shows | Beads, OpenSpec, Gas City, GitNexus |
 | Helper programs | Dolt, Ruflo, GitHub CLI |
 | Coding agents | Claude Code, Codex, OpenCode, Antigravity, Pi |
-| Agent environments | Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev |
+| Agent environments | Herdr, OpenChamber, T3 Code, Paseo, Rex, Paradev, Orca |
 
 Only the command-line programs are listed. Desktop apps of the same tools install their own updates.
 
 Paradev is not started to read its version, because its command can change files. Its version is shown only for copies from Homebrew.
+
+The command of Orca is `orca-ide` on Linux and `orca` on macOS and Windows. Other programs are called `orca` too, such as the screen reader of GNOME. BeadSpec recognises Orca by its folder and does not start the others. Orca is updated in Orca itself.
 
 ## How a copy was installed
 
@@ -32,6 +34,8 @@ An update has to use the same installer as the copy that is there. BeadSpec read
 | Nix, mise, asdf, Chocolatey, unknown | Link to the instructions | No |
 
 If there is no button, the reason is shown, with the official command if there is one.
+
+The [setup page of a tool](/guide/integrations#the-setup-page-of-a-tool) uses the same commands.
 
 ## Install, update or remove one tool
 
