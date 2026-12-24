@@ -194,8 +194,8 @@ mod tests {
     #[test]
     fn file_identity_matches_symlink_alias_on_unix() {
         let tmp = tempfile::tempdir().unwrap();
-        let real = tmp.path().join("Projects");
-        let alias = tmp.path().join("projects");
+        let real = tmp.path().join("projects");
+        let alias = tmp.path().join("link");
         std::fs::create_dir(&real).unwrap();
         std::os::unix::fs::symlink(&real, &alias).unwrap();
 

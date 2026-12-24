@@ -817,9 +817,11 @@ mod ssh_tests {
         let projects_lower = tmp.path().join("projects");
         let app = projects_upper.join("harbor");
         std::fs::create_dir_all(app.join(".beads")).unwrap();
-        // Simulate a case-insensitive filesystem alias (macOS ~/Projects == ~/projects)
-        // plus a direct project symlink inside ~/code.
-        std::os::unix::fs::symlink(&projects_upper, &projects_lower).unwrap();
+        // On a Mac, ~/Projects and ~/projects are one folder already. Elsewhere a link stands in
+        // for that. ~/code has a link to the project itself.
+        if !projects_lower.exists() {
+            std::os::unix::fs::symlink(&projects_upper, &projects_lower).unwrap();
+        }
         let code_dir = tmp.path().join("code");
         std::fs::create_dir_all(&code_dir).unwrap();
         std::os::unix::fs::symlink(&app, code_dir.join("harbor-link")).unwrap();

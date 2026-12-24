@@ -99,7 +99,14 @@ fn look_script() -> String {
     format!(
         r#"
 printf '\0{MARK}\0%s\0' "$HOME"
+seen=
 for sub in workspaces Projects projects code dev; do
+    [ -d "$HOME/$sub" ] || continue
+    # On a Mac, Projects and projects are one folder.
+    for other in $seen; do
+        [ "$HOME/$sub" -ef "$HOME/$other" ] && continue 2
+    done
+    seen="$seen $sub"
     for dir in "$HOME/$sub"/*; do
         [ -d "$dir" ] || continue
         has=

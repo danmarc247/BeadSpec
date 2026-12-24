@@ -208,6 +208,11 @@ mod scripts {
         ] {
             std::fs::create_dir_all(temp.path().join(folder)).unwrap();
         }
+        // On a Mac, this is the folder `projects` already.
+        let twice = temp.path().join("Projects");
+        if !twice.exists() {
+            std::os::unix::fs::symlink(temp.path().join("projects"), twice).unwrap();
+        }
         let output = run(&look_script(), "", temp.path());
         let look = read_look(&output, |path| Ok(path.to_owned())).unwrap();
         assert_eq!(look.home.as_deref(), temp.path().to_str());

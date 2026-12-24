@@ -77,6 +77,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - **MCP server:** a project on another machine or in WSL can no longer lead an agent to the issues of an unrelated folder there. Before, only projects on this computer were checked
 - **MCP server:** of two answers to a question at the same moment, only the first is saved
 - **MCP server:** linked change folders of another project are left out of the list of changes
+- "Add a project" no longer lists each project of a Mac twice when it looks there over SSH
 
 ### Security
 - Tauri 2.13.1 and current Rust libraries fix known vulnerabilities, among them one that let a window of the app read data meant for another window (GHSA-w28w-mhc8-qvjv). The unused updater, which pointed to the original project, is removed
