@@ -61,6 +61,9 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 - Reading commits never starts a diff program or text converter from the project's git settings
 - **Issue trackers:** the web address of GitHub Enterprise Cloud with data residency (`name.ghe.com`) works. Before, BeadSpec asked an address that does not exist
 - **Issue trackers:** a refused certificate, a proxy that asks for a sign-in and a missing single sign-on approval on GitHub have their own messages. BeadSpec uses the proxy of the Windows or macOS settings, in addition to `HTTPS_PROXY`
+- When a dialog closes, the keyboard focus goes back to where it was
+- After switching projects, no change, tracker entry or memory filter of the last project stays open
+- Links to the guide open the pages of this repository
 
 ## [0.3.0] - 2026-12-23
 
