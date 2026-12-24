@@ -16,3 +16,10 @@ The app SHALL load Markdown from active changes for editing and require a new re
 #### Scenario: An existing plan changes
 - **WHEN** another tool updates the loaded file
 - **THEN** the save fails without overwriting the new content
+
+### Requirement: Prepare feedback
+Users SHALL be able to draft feedback for OpenSpec and open a prefilled GitHub form after reviewing the destination.
+
+#### Scenario: Drafting feedback
+- **WHEN** a user types a summary and reproduction steps
+- **THEN** the app keeps them local until the user chooses to open the form and leaves submission to GitHub

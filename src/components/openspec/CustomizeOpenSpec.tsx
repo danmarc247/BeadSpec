@@ -87,10 +87,10 @@ function ActionForm({ action, project, busy, onBusy }: Props & { action: Action;
     } catch (reason) { setError(String(reason)) }
     finally { onBusy(false) }
   }
-  return <div className="space-y-3">
+  return <div className="@container space-y-3">
     <p>{ACTIONS.find(([id]) => id === action)?.[2]}</p>
     <fieldset disabled={busy} className="space-y-2" onChange={reset}>
-      {action === 'profile' && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {action === 'profile' && <div className="grid grid-cols-2 gap-2 @sm:grid-cols-3">
         {WORKFLOWS.map(id => <label key={id} className="flex items-center gap-1">
           <input type="checkbox" checked={workflows.includes(id)} onChange={event => setWorkflows(event.target.checked ? [...workflows, id] : workflows.filter(w => w !== id))} />{id}
         </label>)}

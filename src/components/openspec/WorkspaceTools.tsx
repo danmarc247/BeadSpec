@@ -1,3 +1,4 @@
+import { OpenSpecFeedback } from './OpenSpecFeedback'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { isSshProject, isWslProject } from '../../lib/projectPath'
@@ -169,6 +170,7 @@ export function WorkspaceTools({ project, onClose }: { project: string; onClose:
               {!isSshProject(project) && !isWslProject(project) && <option value="external">External stores and worksets</option>}
               {!isSshProject(project) && !isWslProject(project) && <option value="custom">Customize OpenSpec</option>}
               <option value="guide">Terminal commands and agent prompts</option>
+              <option value="feedback">Draft OpenSpec feedback</option>
             </select>
           </label>
           {report ? (
@@ -176,7 +178,7 @@ export function WorkspaceTools({ project, onClose }: { project: string; onClose:
               <p>{report[2]}</p>
               <ReportPanel key={report[0]} project={project} report={report[0]} />
             </>
-          ) : selected === 'custom' ? <CustomizeOpenSpec key={project} project={project} onBusy={setBusy} /> : selected === 'external' ? <StoreControls key={project} project={project} onBusy={setBusy} /> : selected === 'manage' ? <ManageOpenSpec project={project} onBusy={setBusy} /> : <TerminalGuide />}
+          ) : selected === 'feedback' ? <OpenSpecFeedback /> : selected === 'custom' ? <CustomizeOpenSpec key={project} project={project} onBusy={setBusy} /> : selected === 'external' ? <StoreControls key={project} project={project} onBusy={setBusy} /> : selected === 'manage' ? <ManageOpenSpec project={project} onBusy={setBusy} /> : <TerminalGuide />}
         </Dialog.Body>
         <Dialog.Footer><Button disabled={busy} onClick={onClose}>Close</Button></Dialog.Footer>
       </Dialog.Content>

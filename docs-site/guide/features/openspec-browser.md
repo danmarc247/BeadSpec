@@ -162,4 +162,4 @@ Checked against the [installation guide](https://openspec.dev/docs/installation)
 | [Lifecycle actions](https://openspec.dev/docs/lifecycle-actions) | Inspect configured actions and copy a review prompt | Running configured actions as part of an agent workflow |
 | [Stores](https://openspec.dev/docs/stores) and [worksets](https://openspec.dev/docs/worksets) | Inspect health, create and browse stores, register projects, bind dedicated checkouts, compose local worksets, open in VS Code or Cursor, forget registrations and export a VS Code workspace. | Store Git setup, destructive store removal, editing plans in an explicitly selected external store and other workset launchers. |
 | Agent skills | Prompts for proposing, exploring, drafting, continuing, revising, building, verifying, syncing and onboarding. The app can scaffold and archive changes directly. | Running the skills themselves in a compatible coding agent with the required profile |
-| Feedback | Command help | Review and send feedback through the CLI |
+| Feedback | Draft a report and open a prefilled OpenSpec issue | Review and publish on GitHub |

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { feedbackUrl } from '../OpenSpecFeedback'
 import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { button, cleanupApps, click, mockCommands, renderApp, settle, type as typeText } from '../../../test/renderApp'
@@ -146,4 +147,12 @@ describe('OpenSpec management', () => {
     await renderApp(<WorkspaceTools project={path} onClose={() => {}} />)
     expect(document.querySelector('option[value=manage]')).toBeNull()
   })
+})
+
+it('keeps feedback on the OpenSpec issue form and encodes user text', () => {
+  const url = new URL(feedbackUrl('Update & verify #42', 'a=1&template=other'))
+  expect(url.origin + url.pathname).toBe('https://github.com/Fission-AI/OpenSpec/issues/new')
+  expect(url.searchParams.get('what_happened')).toBe('Update & verify #42')
+  expect(url.searchParams.get('repro')).toBe('a=1&template=other')
+  expect(url.searchParams.getAll('template')).toEqual(['bug_report.yml'])
 })
