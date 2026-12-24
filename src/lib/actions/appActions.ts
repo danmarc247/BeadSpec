@@ -31,10 +31,12 @@ const VIEWS: SimpleAction[] = ALL_VIEWS.map(({ id, feature }) => ({
 }))
 
 /** Pages inside a view. */
-function subView(view: TopLevelView, id: string, label: string, icon: IconName, state: Partial<AppHashState>): SimpleAction {
+function subView(
+  view: TopLevelView, id: string, label: string, icon: IconName, state: Partial<AppHashState>,
+  module = ALL_VIEWS.find(item => item.id === view)?.feature,
+): SimpleAction {
   return {
-    id: `view.${view}.${id}`, group: 'view', label, icon, level: 'A', undo: 'nothing',
-    module: ALL_VIEWS.find(item => item.id === view)?.feature,
+    id: `view.${view}.${id}`, group: 'view', label, icon, level: 'A', undo: 'nothing', module,
     applies: ({ views }) => views.some(item => item.id === view),
     run: ({ services }) => services.show({ view, ...state }),
   }
@@ -50,8 +52,8 @@ const SUB_VIEWS: SimpleAction[] = [
   subView('health', 'checks', 'Health: checks', 'Stethoscope', { healthTab: 'checks' }),
   subView('health', 'findings', 'Health: worker findings', 'SearchCheck', { healthTab: 'findings' }),
   subView('health', 'formulas', 'Health: formulas', 'FlaskConical', { healthTab: 'formulas' }),
-  subView('health', 'sessions', 'Health: sessions', 'History', { healthTab: 'sessions' }),
-  subView('health', 'reviews', 'Health: reviews', 'ListChecks', { healthTab: 'reviews' }),
+  subView('health', 'sessions', 'Health: sessions', 'History', { healthTab: 'sessions' }, 'ruflo'),
+  subView('health', 'reviews', 'Health: reviews', 'ListChecks', { healthTab: 'reviews' }, 'ruflo'),
   subView('changes', 'specs', 'OpenSpec: main specs', 'BookOpen', { openspec: { tab: 'specs' } }),
   subView('changes', 'cleanup', 'OpenSpec: clean up', 'ListChecks', { openspec: { tab: 'cleanup' } }),
   city('overview', 'Gas City: overview', 'LayoutDashboard'),

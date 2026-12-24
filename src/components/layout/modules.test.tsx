@@ -109,6 +109,17 @@ describe('Git and code views off', () => {
     expect(text()).toMatch(/feat\/berths.*PR 12/)
   })
 
+  it('asks Ruflo for nothing while that part is off, also when a link opens one of its tabs', async () => {
+    for (const healthTab of ['sessions', 'reviews']) {
+      const app = await open({ hash: { view: 'health', healthTab }, settings: { features: { openspec: true, ruflo: false } } })
+      const tabs = [...document.querySelectorAll('[data-tab^="health."]')]
+      expect(tabs.map(tab => tab.textContent)).toEqual(['Checks', 'Worker findings', 'Formulas'])
+      expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+      expect(app.calls.map(call => call.command).filter(command => /ruflo|reviews|sessions?_snap/.test(command))).toEqual([])
+      await closeApp()
+    }
+  })
+
   it('leaves GitNexus events out of Activity', async () => {
     const event = (source: string, summary: string) => ({
       id: summary, ts: new Date().toISOString(), kind: `${source}.update`, source, summary, detail: 'null', correlation_id: null,

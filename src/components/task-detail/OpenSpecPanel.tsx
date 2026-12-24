@@ -15,6 +15,7 @@ import {
 } from '../../ipc'
 import { useRufloAvailable } from '../memory-browser/useRufloAvailable'
 import type { ChangeInfo, ValidationHistoryEntry, ValidationResult } from '../../bindings'
+import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { PlanDifferences } from '../openspec/PlanDifferences'
@@ -268,6 +269,7 @@ function ValidateSection({
 function ValidationHistory({ projectRoot, changeName }: { projectRoot: string; changeName: string }) {
   const [showAll, setShowAll] = useState(false)
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
+  const rufloEnabled = useFeatureFlag('ruflo')
   const { available: rufloAvailable } = useRufloAvailable()
   const history = useQuery<ValidationHistoryEntry[]>({
     queryKey: ['validation-history', projectRoot, changeName],
@@ -276,6 +278,7 @@ function ValidationHistory({ projectRoot, changeName }: { projectRoot: string; c
     staleTime: 30_000,
     retry: false,
   })
+  if (!rufloEnabled) return null
   if (!rufloAvailable) {
     return <div className="text-xs text-(--color-fg-subtle)">Validation history requires the ruflo CLI.</div>
   }

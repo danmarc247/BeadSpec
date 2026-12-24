@@ -24,7 +24,7 @@ GitNexus and Ruflo cannot be used in SSH projects. The page then says so and has
 The switches are in **Settings → Your view** and take effect at once:
 
 - **OpenSpec**: the OpenSpec view, its documents in tabs, the import of tasks into Beads, and the OpenSpec section in issues.
-- **Ruflo integration**: the Memory view, Ruflo notes in issues, and the Ruflo filters in the task list.
+- **Ruflo integration**: the Memory view, the tabs Sessions and Reviews in Health, Ruflo notes in issues, and the Ruflo filters in the task list.
 
 ## Binary paths
 

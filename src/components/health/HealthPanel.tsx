@@ -1,13 +1,12 @@
-import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
+import { useSetAppState } from '../../contexts/HashStateContext'
 import { useActiveProject } from '../../hooks/useProject'
-import { HEALTH_TABS, shownTabs, tabKey, type HealthTab } from '../../lib/tabs'
-import { useModuleSettingsStore } from '../../stores/moduleSettings'
+import { tabKey, type HealthTab } from '../../lib/tabs'
 import { ChecksTab } from './ChecksTab'
 import { WorkerFindingsPanel } from './WorkerFindingsPanel'
 import { FormulasBrowser } from '../bd-formulas/FormulasBrowser'
 import { SessionsTab } from './SessionsTab'
 import { ReviewsHealthTab } from './ReviewsHealthTab'
-import { openHealthTab } from '../layout/hideTab'
+import { useHealthTabs } from '../layout/hideTab'
 import { HiddenTabNote, useTabMenu } from '../layout/useTabMenu'
 import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
@@ -16,8 +15,7 @@ import { Tabs } from '../ui/Tabs'
 export function HealthPanel() {
   const setState = useSetAppState()
   const project = useActiveProject()
-  const hidden = useModuleSettingsStore(state => state.hidden)
-  const activeTab = openHealthTab(useAppStateValue(state => state.healthTab), hidden)
+  const { open: activeTab, shown } = useHealthTabs()
   const { tabProps, menu } = useTabMenu()
 
   return (
@@ -29,7 +27,7 @@ export function HealthPanel() {
         className="h-full flex flex-col overflow-hidden"
       >
         <Tabs.List className="flex-shrink-0 gap-0 px-5 pt-1">
-          {shownTabs('health', HEALTH_TABS, hidden, activeTab).map(tab => (
+          {shown.map(tab => (
             <Tabs.Trigger key={tab.id} value={tab.id} {...tabProps(tabKey('health', tab.id), tab.label)} className="px-4 py-2 text-xs font-medium">
               {tab.label}
             </Tabs.Trigger>

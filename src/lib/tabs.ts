@@ -21,6 +21,9 @@ export const HEALTH_TABS = [
   { id: 'reviews', label: 'Reviews' },
 ] as const
 export type HealthTab = (typeof HEALTH_TABS)[number]['id']
+/** What agents saved with Ruflo. These tabs go away together with that part. */
+export const RUFLO_HEALTH_TABS: readonly HealthTab[] = ['sessions', 'reviews']
+export const healthTabs = (ruflo: boolean) => HEALTH_TABS.filter(({ id }) => ruflo || !RUFLO_HEALTH_TABS.includes(id))
 
 interface TabIds { view: TopLevelView; issue: IssueTab; health: HealthTab }
 export type TabPlace = keyof TabIds

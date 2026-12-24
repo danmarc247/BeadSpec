@@ -4,14 +4,17 @@ use crate::bd::api::{
     BeadsDataSource, EventsPage, FeedError, JournalCursor, JournalRecord, LiveUpdateMode,
 };
 use crate::bd::snapshot::IssueSnapshot;
+use crate::commands::openspec::reconcile_tasks_checkboxes_from_snapshot;
 use crate::events::activity::{emit_project_event, retain_project_event, ActivityEvent};
+use crate::settings::read_settings;
 use std::collections::HashSet;
+use std::path::PathBuf;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
-    Arc,
+    Arc, Mutex,
 };
 use std::time::Duration;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 #[derive(Clone, serde::Serialize)]
 pub struct TasksChangedPayload {
@@ -25,6 +28,54 @@ pub struct TaskListChangedPayload {
 pub struct BeadsSync {
     source: BeadsDataSource,
     app: AppHandle,
+    ticks: PlanTicks,
+}
+
+/// Ticks the tasks of OpenSpec plans whose issues are finished. Views ask for differences
+/// themselves, with `list_plan_differences`.
+struct PlanTicks {
+    data_dir: Option<PathBuf>,
+    /// The revision of the issues that all plans agree with.
+    done: Mutex<Option<u32>>,
+}
+
+impl PlanTicks {
+    fn new(data_dir: Option<PathBuf>) -> Self {
+        Self {
+            data_dir,
+            done: Mutex::new(None),
+        }
+    }
+
+    /// `only` names the plans of the issues that changed since `previous`. All plans are read when
+    /// earlier changes are missing, for example because OpenSpec was off. While it is off, or
+    /// when the settings cannot be read, nothing is written.
+    async fn follow(
+        &self,
+        project_path: &str,
+        snapshot: &IssueSnapshot,
+        only: Option<(Option<u32>, &HashSet<String>)>,
+    ) {
+        let done = *self.done.lock().unwrap_or_else(|error| error.into_inner());
+        if done == Some(snapshot.revision) {
+            return;
+        }
+        let is_on = self
+            .data_dir
+            .as_deref()
+            .and_then(read_settings)
+            .is_some_and(|settings| settings.openspec_is_on());
+        if !is_on {
+            return;
+        }
+        let only = only
+            .filter(|(previous, _)| done.is_some() && done == *previous)
+            .map(|(_, changes)| changes);
+        if only.is_none_or(|changes| !changes.is_empty()) {
+            reconcile_tasks_checkboxes_from_snapshot(project_path, snapshot, only).await;
+        }
+        *self.done.lock().unwrap_or_else(|error| error.into_inner()) = Some(snapshot.revision);
+    }
 }
 pub struct PollHandle {
     running: Arc<AtomicBool>,
@@ -36,7 +87,8 @@ impl PollHandle {
 }
 impl BeadsSync {
     pub fn new(source: BeadsDataSource, app: AppHandle) -> Self {
-        Self { source, app }
+        let ticks = PlanTicks::new(app.path().app_data_dir().ok());
+        Self { source, app, ticks }
     }
     pub fn start(self) -> PollHandle {
         let running = Arc::new(AtomicBool::new(true));
@@ -294,15 +346,9 @@ impl BeadsSync {
                 .source
                 .first_revision()
                 .is_some_and(|first| first != snapshot.revision);
-        if last_revision.is_none() || changed {
-            // Only ticks. Views ask for differences themselves, with `list_plan_differences`.
-            let _ = crate::commands::openspec::reconcile_tasks_checkboxes_from_snapshot(
-                &self.source.project_path,
-                &snapshot,
-                None,
-            )
+        self.ticks
+            .follow(&self.source.project_path, &snapshot, None)
             .await;
-        }
         *last_revision = Some(snapshot.revision);
         if changed || initial_changed {
             self.emit_list_changed();
@@ -475,16 +521,15 @@ impl BeadsSync {
             }
         }
         if let Ok(snapshot) = self.source.absorb_journal(records).await {
-            *last_revision = Some(snapshot.revision);
-            let affected_changes = affected_changes_for_batch(&snapshot, records);
-            if !affected_changes.is_empty() {
-                let _ = crate::commands::openspec::reconcile_tasks_checkboxes_from_snapshot(
+            let previous = last_revision.replace(snapshot.revision);
+            let changes = affected_changes_for_batch(&snapshot, records);
+            self.ticks
+                .follow(
                     &self.source.project_path,
                     &snapshot,
-                    Some(&affected_changes),
+                    Some((previous, &changes)),
                 )
                 .await;
-            }
         }
         if !task_ids.is_empty() {
             self.app
@@ -593,6 +638,77 @@ mod tests {
             "seq": seq, "ts": "2026-10-16T00:00:00Z", "op": "update", "issue_id": "B-1"
         }))
         .unwrap()
+    }
+
+    #[tokio::test]
+    async fn plans_are_ticked_only_while_openspec_is_on_and_catch_up_afterwards() {
+        let folder = tempfile::tempdir().unwrap();
+        let tasks = |change: &str| {
+            let plan = folder.path().join("openspec/changes").join(change);
+            std::fs::create_dir_all(&plan).unwrap();
+            plan.join("tasks.md")
+        };
+        let plans = ["add-greeting", "add-parting"].map(tasks);
+        for plan in &plans {
+            std::fs::write(plan, "- [ ] 1.1 First\n").unwrap();
+        }
+        let ticked = || {
+            plans
+                .each_ref()
+                .map(|plan| std::fs::read_to_string(plan).unwrap().contains("[x]"))
+        };
+        let settings = |text: &str| {
+            std::fs::write(folder.path().join("settings.json"), text).unwrap();
+        };
+        let snapshot = |revision, second: &str| {
+            let issue = |id: &str, status: &str, change: &str| {
+                serde_json::json!({"id": id, "title": "1.1 First", "status": status,
+                    "issue_type": "task", "labels": [format!("openspec:{change}")]})
+            };
+            let mut snapshot = IssueSnapshot::from_values(&[
+                issue("b-1", "closed", "add-greeting"),
+                issue("b-2", second, "add-parting"),
+            ]);
+            snapshot.revision = revision;
+            snapshot
+        };
+        let ticks = PlanTicks::new(Some(folder.path().to_owned()));
+        let project = folder.path().to_str().unwrap();
+        let greeting = HashSet::from(["add-greeting".to_owned()]);
+        let changed = Some((Some(1), &greeting));
+
+        for off in [
+            r#"{"modules":{"enableOpenSpec":false}}"#,
+            r#"{"settings":{"features":{"openspec":false}}}"#,
+            // While the app writes the file.
+            r#"{"modules":{"enab"#,
+        ] {
+            settings(off);
+            ticks.follow(project, &snapshot(1, "open"), None).await;
+            ticks.follow(project, &snapshot(2, "open"), changed).await;
+            assert_eq!(ticked(), [false, false], "{off}");
+        }
+
+        // The change that was missed is made up for, although this one belongs to another plan.
+        settings("{}");
+        let parting = HashSet::from(["add-parting".to_owned()]);
+        let snapshot_3 = snapshot(3, "open");
+        ticks
+            .follow(project, &snapshot_3, Some((Some(2), &parting)))
+            .await;
+        assert_eq!(ticked(), [true, false]);
+
+        // From then on, only the plans of the changed issues are read.
+        let snapshot_4 = snapshot(4, "closed");
+        ticks
+            .follow(project, &snapshot_4, Some((Some(3), &greeting)))
+            .await;
+        assert_eq!(ticked(), [true, false]);
+        let snapshot_5 = snapshot(5, "closed");
+        ticks
+            .follow(project, &snapshot_5, Some((Some(4), &parting)))
+            .await;
+        assert_eq!(ticked(), [true, true]);
     }
 
     #[tokio::test]

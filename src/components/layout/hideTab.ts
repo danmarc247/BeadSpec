@@ -1,14 +1,24 @@
 import { useAppStateValue, useSetAppState } from '../../contexts/HashStateContext'
-import { HEALTH_TABS, ISSUE_TABS, afterHiding, isLastOf, shownTabs, tabKey, type HealthTab, type IssueTab, type TabKey, type TabPlace, type TopLevelView } from '../../lib/tabs'
+import { HEALTH_TABS, ISSUE_TABS, afterHiding, healthTabs, isLastOf, shownTabs, tabKey, type HealthTab, type IssueTab, type TabKey, type TabPlace, type TopLevelView } from '../../lib/tabs'
+import { useFeatureFlag } from '../../contexts/SettingsContext'
 import { useModuleSettingsStore } from '../../stores/moduleSettings'
 import { useWorkspaceStore } from '../../stores/workspace'
 import { useToastStore } from '../ui/useToast'
 import { useViews } from './useViews'
 import { ALL_VIEWS, viewSelectionState } from './viewSelection'
 
-/** The tab of Health to show. A hidden one is shown when a link asks for it. */
-export const openHealthTab = (requested: HealthTab | undefined, hidden: readonly TabKey[]): HealthTab =>
-  requested ?? HEALTH_TABS.find(({ id }) => !hidden.includes(tabKey('health', id)))?.id ?? 'checks'
+/** The tab of Health to show. A hidden one is shown when a link asks for it, but none whose part is off. */
+function openHealthTab(requested: HealthTab | undefined, hidden: readonly TabKey[], tabs: ReturnType<typeof healthTabs>): HealthTab {
+  if (requested && tabs.some(({ id }) => id === requested)) return requested
+  return tabs.find(({ id }) => !hidden.includes(tabKey('health', id)))?.id ?? 'checks'
+}
+
+export function useHealthTabs() {
+  const tabs = healthTabs(useFeatureFlag('ruflo'))
+  const hidden = useModuleSettingsStore(s => s.hidden)
+  const open = openHealthTab(useAppStateValue(state => state.healthTab), hidden, tabs)
+  return { open, shown: shownTabs('health', tabs, hidden, open) }
+}
 
 const PLACES: Record<Exclude<TabPlace, 'view'>, string> = { issue: ' in issues', health: ' in Health' }
 
@@ -32,7 +42,7 @@ export function focusOpenTab(place: TabPlace, element?: Element | null) {
 /** Switches single tabs off and on. */
 export function useHideTab() {
   const setState = useSetAppState()
-  const healthTab = useAppStateValue(state => state.healthTab)
+  const { open: openHealth, shown: shownHealth } = useHealthTabs()
   const { reachable, listed, activeView } = useViews()
   const hidden = useModuleSettingsStore(s => s.hidden)
   const setTabHidden = useModuleSettingsStore(s => s.setTabHidden)
@@ -47,9 +57,8 @@ export function useHideTab() {
       return { next: next && tabKey('view', next), restore: () => { if (wasOpen) setState({ view: id }) } }
     }
     if (place === 'health') {
-      const open = openHealthTab(healthTab, hidden)
-      const next = afterHiding(shownTabs('health', HEALTH_TABS, hidden, open), id)
-      const wasOpen = open === id
+      const next = afterHiding(shownHealth, id)
+      const wasOpen = openHealth === id
       if (wasOpen && next) setState({ healthTab: next })
       return { next: next && tabKey('health', next), restore: () => { if (wasOpen) setState({ healthTab: id }) } }
     }
@@ -68,7 +77,7 @@ export function useHideTab() {
       const [place, id] = split(key)
       if (place === 'issue') return null
       if (place === 'view') return isLastOf(listed, [id]) ? 'The last tab stays.' : null
-      return isLastOf(HEALTH_TABS.filter(tab => !hidden.includes(tabKey('health', tab.id))), [id]) ? 'The last tab of Health stays.' : null
+      return isLastOf(shownHealth.filter(tab => !hidden.includes(tabKey('health', tab.id))), [id]) ? 'The last tab of Health stays.' : null
     },
     /** For the settings, where the switch itself shows what happened. */
     setShown: (key: TabKey, shown: boolean) => {

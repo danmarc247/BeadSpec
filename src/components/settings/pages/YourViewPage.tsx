@@ -4,7 +4,7 @@ import { useHideTab } from '../../layout/hideTab'
 import { useViews } from '../../layout/useViews'
 import { ALL_VIEWS } from '../../layout/viewSelection'
 import { useRufloAvailable } from '../../memory-browser/useRufloAvailable'
-import { HEALTH_TABS, ISSUE_TABS, isLastOf, tabKey, tabName, type TabKey } from '../../../lib/tabs'
+import { HEALTH_TABS, ISSUE_TABS, RUFLO_HEALTH_TABS, isLastOf, tabKey, tabName, type TabKey } from '../../../lib/tabs'
 import { setChatEnabled, useChatSettings } from '../../../stores/chatSettings'
 import { useModuleSettingsStore, type WorkspaceRole } from '../../../stores/moduleSettings'
 import { openSetup, useOnboarding } from '../../../stores/onboarding'
@@ -87,7 +87,7 @@ export function YourViewPage() {
         <TabSwitch nested place="issue" tab={tabKey('issue', 'impact')} label="Impact" partIsOn={gitViews} />
         <SwitchRow
           label="Ruflo integration"
-          {...part(ruflo, 'ruflo', 'What coding agents noted down, in Memory and next to an issue')}
+          {...part(ruflo, 'ruflo', 'What coding agents noted down, in Memory, in Health and next to an issue')}
           onChange={on => updateSettings({ features: { ...settings.features, ruflo: on } })}
         />
         <TabSwitch
@@ -112,7 +112,7 @@ export function YourViewPage() {
       </SettingsGroup>
 
       <SettingsGroup title="Tabs in Health">
-        {HEALTH_TABS.map(({ id, label }) => <TabSwitch key={id} place="health" tab={tabKey('health', id)} label={label} />)}
+        {HEALTH_TABS.map(({ id, label }) => <TabSwitch key={id} place="health" tab={tabKey('health', id)} label={label} partIsOn={ruflo || !RUFLO_HEALTH_TABS.includes(id)} />)}
       </SettingsGroup>
 
       <SettingsGroup title="You">

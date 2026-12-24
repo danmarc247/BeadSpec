@@ -6,7 +6,6 @@ use crate::commands::project::{
     detect_capabilities_for_path, detect_local_capabilities, project_id_from_path, ProjectMeta,
 };
 use crate::db::pool::canonical_path;
-use crate::settings::StoredSettings;
 use rmcp::schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -203,7 +202,7 @@ impl Modules {
             .map_err(|error| {
                 Problem::new("unreachable", "The project cannot be reached.").detail(error)
             })?;
-        let StoredSettings { settings, modules } = server.settings();
+        let settings = server.settings();
         // Rigs and folders of a city count too. This reads files only.
         let in_city = || async {
             let context = server.gas.context(&project.path).await;
@@ -216,15 +215,12 @@ impl Modules {
         };
         Ok(Self([
             presence(found.has_beads, true),
-            presence(
-                found.has_openspec,
-                modules.enable_open_spec && settings.features.openspec,
-            ),
+            presence(found.has_openspec, settings.openspec_is_on()),
             presence(
                 found.has_gas_city || in_city().await,
-                modules.enable_gas_city,
+                settings.modules.enable_gas_city,
             ),
-            presence(found.has_gitnexus, modules.enable_git_code_views),
+            presence(found.has_gitnexus, settings.modules.enable_git_code_views),
         ]))
     }
 

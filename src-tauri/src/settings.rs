@@ -88,6 +88,11 @@ pub struct StoredSettings {
 }
 
 impl StoredSettings {
+    /// OpenSpec has two switches: the module, and one that older versions saved.
+    pub fn openspec_is_on(&self) -> bool {
+        self.modules.enable_open_spec && self.settings.features.openspec
+    }
+
     /// For a program that cannot tell what the person switched off.
     pub fn all_off() -> Self {
         Self {
