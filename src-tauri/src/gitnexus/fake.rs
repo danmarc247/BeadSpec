@@ -1,5 +1,5 @@
 //! Tests of every GitNexus call against a script that logs its arguments.
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// Run git in a test repository, independent of the user's configuration.
 pub(super) fn git(dir: &Path, args: &[&str]) -> String {
@@ -19,11 +19,13 @@ pub(super) fn git(dir: &Path, args: &[&str]) -> String {
 }
 
 /// A git repository with a recorded index and a fake CLI.
+#[cfg(unix)]
 pub(super) struct FakeProject {
     _dir: tempfile::TempDir,
-    pub root: PathBuf,
+    pub root: std::path::PathBuf,
 }
 
+#[cfg(unix)]
 impl FakeProject {
     pub fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();

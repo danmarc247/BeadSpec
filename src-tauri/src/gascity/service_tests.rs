@@ -12,6 +12,7 @@ struct FakeSupervisor {
     /// Path with query, and body, of everything that was not a GET.
     changes: Arc<SyncMutex<Vec<(String, Value)>>>,
     /// Answers like a supervisor after `gc stop`: it no longer knows the city.
+    #[cfg_attr(windows, allow(dead_code))]
     city_stopped: Arc<SyncMutex<bool>>,
 }
 

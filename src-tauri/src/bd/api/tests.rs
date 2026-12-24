@@ -1,7 +1,6 @@
 use super::*;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-#[cfg(unix)]
 async fn mock_source(
     body: Value,
     status_code: u16,
@@ -57,8 +56,6 @@ esac
                     .spawn()
                     .unwrap(),
                 _tether: None,
-                #[cfg(windows)]
-                _leash: None,
                 proxy_before: None,
                 capabilities: ["issues.create", "issues.list"]
                     .into_iter()
@@ -83,7 +80,6 @@ esac
     };
     (source, dir, task)
 }
-#[cfg(unix)]
 #[tokio::test]
 async fn create_preserves_capture_id_and_stamps_upstream_identity() {
     let (source, _dir, request) = mock_source(json!({"issue":{"id":"T-42"}}), 200).await;
@@ -105,7 +101,6 @@ async fn create_preserves_capture_id_and_stamps_upstream_identity() {
     assert!(request.contains("post /v0/beads/issues"));
     source.stop().await;
 }
-#[cfg(unix)]
 #[tokio::test]
 async fn refused_write_never_falls_back_or_retries() {
     let (source, _dir, request) = mock_source(json!({"code":"busy","detail":"busy"}), 503).await;
@@ -123,7 +118,6 @@ async fn refused_write_never_falls_back_or_retries() {
     assert!(request.await.unwrap().starts_with("POST"));
     source.stop().await;
 }
-#[cfg(unix)]
 #[tokio::test]
 async fn full_read_includes_hidden_issue_classes() {
     let (source, _dir, request) = mock_source(
@@ -146,7 +140,6 @@ async fn full_read_includes_hidden_issue_classes() {
     source.stop().await;
 }
 
-#[cfg(unix)]
 #[tokio::test]
 async fn disconnected_clones_do_not_restart_children() {
     let (source, _dir, request) = mock_source(json!({}), 200).await;
@@ -160,7 +153,6 @@ async fn disconnected_clones_do_not_restart_children() {
     request.abort();
 }
 
-#[cfg(unix)]
 #[tokio::test]
 async fn disconnect_during_journal_enable_remains_permanent() {
     let (source, dir, request) = mock_source(json!({}), 200).await;
@@ -198,7 +190,6 @@ esac
     request.abort();
 }
 
-#[cfg(unix)]
 async fn stalled_journal_response(error_headers: bool) {
     let (source, _directory, original_request) = mock_source(json!({}), 200).await;
     original_request.abort();
@@ -233,18 +224,15 @@ async fn stalled_journal_response(error_headers: bool) {
     server.abort();
     source.stop().await;
 }
-#[cfg(unix)]
 #[tokio::test]
 async fn journal_header_wait_is_bounded() {
     stalled_journal_response(false).await;
 }
-#[cfg(unix)]
 #[tokio::test]
 async fn journal_error_body_wait_is_bounded() {
     stalled_journal_response(true).await;
 }
 
-#[cfg(unix)]
 #[tokio::test]
 async fn native_single_anchor_keeps_raw_external_edges() {
     let (mut source, dir, request) = mock_source(json!({}), 200).await;
@@ -268,7 +256,6 @@ fi
     request.abort();
 }
 
-#[cfg(unix)]
 async fn embedded_source_with_script(
     script: &str,
 ) -> (
@@ -282,7 +269,6 @@ async fn embedded_source_with_script(
     (source, dir, request)
 }
 
-#[cfg(unix)]
 #[tokio::test]
 async fn ready_uses_beads_explanations() {
     let fixture = concat!(
@@ -301,7 +287,6 @@ async fn ready_uses_beads_explanations() {
     request.abort();
 }
 
-#[cfg(unix)]
 #[tokio::test]
 async fn ready_falls_back_to_the_plain_list_without_explain() {
     let (source, _dir, request) = embedded_source_with_script(
@@ -320,7 +305,6 @@ esac
     request.abort();
 }
 
-#[cfg(unix)]
 #[tokio::test]
 async fn ready_reports_the_failure_when_beads_cannot_answer() {
     let (source, _dir, request) =

@@ -1303,7 +1303,8 @@ fn feed_problem(status: u16, problem: &Value) -> FeedError {
     FeedError::Other(problem_message(status, problem))
 }
 
-#[cfg(test)]
+// They need a program that stands in for bd.
+#[cfg(all(test, unix))]
 #[path = "api/tests.rs"]
 mod transport_tests;
 

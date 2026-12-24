@@ -44,6 +44,7 @@ impl Home {
         base.join("com.beadsspec.app")
     }
 
+    #[cfg(unix)]
     pub fn write(&self, path: &str, content: &str) -> PathBuf {
         write(&self.path(), path, content)
     }

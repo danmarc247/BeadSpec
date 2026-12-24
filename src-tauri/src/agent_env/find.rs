@@ -738,6 +738,7 @@ pub(super) mod tests {
         }
 
         /// The names and arguments of every program that ran, one per line.
+        #[cfg(unix)]
         pub fn calls(&self) -> String {
             std::fs::read_to_string(self.dir.path().join("calls")).unwrap_or_default()
         }

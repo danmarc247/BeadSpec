@@ -460,12 +460,6 @@ mod tests {
         ("sh", vec!["-c", "sleep 100"])
     }
 
-    #[cfg(target_os = "windows")]
-    fn long_running_cmd() -> (&'static str, Vec<&'static str>) {
-        // On Windows, use a ping loop as a long-running command substitute
-        ("cmd", vec!["/c", "ping -t 127.0.0.1"])
-    }
-
     // Windows process-group killing is unreliable: child.kill() on cmd.exe does
     // not guarantee the subprocess tree (e.g. ping.exe) exits, so child.wait()
     // can block indefinitely. Skip this test on Windows.
