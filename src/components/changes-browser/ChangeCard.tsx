@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import { useOpenTask } from '../../hooks/useOpenTask'
-import { useHasBeads } from '../../hooks/useProject'
+import { useActiveProject, useHasBeads } from '../../hooks/useProject'
 import { formatRelative } from '../../lib/format/date'
 import { STATUS_PALETTE } from '../../lib/palettes'
 import { Tooltip } from '../ui/Tooltip'
-import { ImportModal } from './ImportModal'
-import type { ChangeDepLink, ChangeInfo, ChangeSummary, Task } from '../../bindings'
+import { ImportDialog } from '../openspec/ImportDialog'
+import type { ChangeDepLink, ChangeInfo, ChangeSummary } from '../../bindings'
 import { Button } from '../ui/Button'
 
 export type ChangeStatus = 'draft' | 'not_started' | 'in_progress' | 'complete' | 'archived'
@@ -38,7 +38,6 @@ const CHANGE_STATUS_PALETTE_KEY: Record<ChangeStatus, string> = {
 interface ChangeCardProps {
   summary: ChangeSummary
   isReadOnly?: boolean
-  allTasks: Task[]
   changesBySlug: Map<string, ChangeInfo>
 }
 
@@ -112,11 +111,12 @@ function ArtifactLink({ label, present, change, artifact }: ArtifactLinkProps) {
   )
 }
 
-export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlug }: ChangeCardProps) {
+export function ChangeCard({ summary, isReadOnly = false, changesBySlug }: ChangeCardProps) {
   const setState = useSetAppState()
   const { openTask, openEpic, openDoc } = useOpenTask()
+  const project = useActiveProject()
   const hasBeads = useHasBeads()
-  const [showImportModal, setShowImportModal] = useState(false)
+  const [isImporting, setImporting] = useState(false)
 
   const { info: change, tasks: taskState, beads } = summary
   const changeStatus = deriveChangeStatus(summary)
@@ -249,7 +249,7 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
             <Button
               variant="ghost"
               size="xs"
-              onClick={(e) => { e.stopPropagation(); setShowImportModal(true) }}
+              onClick={(e) => { e.stopPropagation(); setImporting(true) }}
               className="whitespace-nowrap"
             >
               {importedEpicId ? 'Import missing tasks' : 'Import to Beads'}
@@ -290,14 +290,7 @@ export function ChangeCard({ summary, isReadOnly = false, allTasks, changesBySlu
       )}
     </div>
 
-    {showImportModal && (
-      <ImportModal
-        changeName={change.name}
-        changeSlug={change.slug}
-        allTasks={allTasks}
-        onClose={() => setShowImportModal(false)}
-      />
-    )}
+    {isImporting && project && <ImportDialog project={project} change={change.name} onClose={() => setImporting(false)} />}
     </>
   )
 }

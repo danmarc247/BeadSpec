@@ -13,7 +13,6 @@ import type {
   ChangeInfo,
   ChangeProgress,
   ChangeSummariesResponse,
-  CommandOutput,
   EpicReadySnapshot,
   GitnexusAnalyzeProgress,
   GitnexusImpact,
@@ -109,10 +108,6 @@ export function getChangeBeadsProgress(projectPath: string, changeSlug: string):
 
 export function runOpenspecValidate(projectPath: string, change: string): Promise<ValidationResult> {
   return unwrap(commands.runOpenspecValidate(projectPath, change))
-}
-
-export function importChangeToBeads(projectPath: string, change: string): Promise<CommandOutput> {
-  return unwrap(commands.importChangeToBeads(projectPath, change))
 }
 
 export function listWorkerFindings(projectPath: string): Promise<WorkerFinding[]> {

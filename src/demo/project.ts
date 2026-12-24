@@ -4,7 +4,6 @@ import type {
   ReadyIssue,
   Task,
   TaskDetail,
-  TaskDifference,
   TaskLink,
   TaskSummariesResponse,
 } from '../bindings'
@@ -12,6 +11,7 @@ import { historyOf, REPLIED } from './data'
 import { loadChanges, loadTasks } from './sample'
 import type { DemoOptions } from './options'
 import { fail } from './ipc'
+import { DemoImports } from './imports'
 import { DemoSpecs, LARGE_CHANGE } from './specs'
 import { sampleRuns } from './workflows'
 
@@ -28,6 +28,7 @@ export class DemoProject {
   readonly tasks = new Map<string, DemoTask>()
   readonly changes: ChangeInfo[] = []
   readonly specs: DemoSpecs
+  readonly imports = new DemoImports(this)
   /** The day on which a deferred issue comes back. */
   readonly deferUntil = new Map<string, string>()
   private readonly idsByLabel = new Map<string, Set<string>>()
@@ -219,6 +220,10 @@ export class DemoProject {
     this._revision += 1
   }
 
+  commentCount(id: string): number {
+    return this.comments.get(id)?.length ?? 0
+  }
+
   history(id: string): HistoryEntry[] {
     return [...historyOf(id), ...(this.comments.get(id) ?? [])].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
   }
@@ -232,18 +237,6 @@ export class DemoProject {
   changeProgress(change: string) {
     const boxes = this.specs.document(change, 'tasks.md')?.match(/^\s*- \[[ x]\]/gim) ?? []
     return { done: boxes.filter(box => /x/i.test(box)).length, total: boxes.length }
-  }
-
-  /** Ticked tasks whose issue is not closed. The app links them by number and ID; here the titles are enough. */
-  planDifferences(change: string): TaskDifference[] {
-    const issues = this.labelled(`openspec:${change}`)
-    return this.document(change, 'tasks.md').split(/\r?\n/).flatMap((text, i) => {
-      const [, task, title] = /^- \[x\] ([\d.]+ (.+))$/i.exec(text) ?? []
-      const open = issues.filter(issue => issue.title === title && issue.status !== 'closed')
-      return open.length > 0
-        ? [{ change, kind: 'ticked_but_open' as const, line: i + 1, task, issue_ids: open.map(issue => issue.id) }]
-        : []
-    })
   }
 
   private insert(task: DemoTask) {

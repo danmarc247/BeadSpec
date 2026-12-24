@@ -2,7 +2,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ChangeResult, IssueChange, IssueState, SeenIssue } from '../bindings'
-import { useChangeHistory } from '../stores/changeHistory'
+import { useChangeHistory, type IssueEntry } from '../stores/changeHistory'
 import { cleanUp, mockBackend } from '../test/render'
 import { CHUNK, isProjectBusy, runChange, undoChange, whenProjectIsIdle } from './changeRunner'
 import type { IssueInfo } from './issueChanges'
@@ -149,7 +149,7 @@ describe('undo', () => {
     await runChange(client, { project: PROJECT, issues: [{ ...seen, priority: 0 }], change: { kind: 'priority', priority: 4 } })
     for (const priority of [0, 2]) {
       const { entries } = useChangeHistory.getState()
-      expect((await undoChange(client, entries[entries.length - 1])).undone).toEqual(['H-0'])
+      expect((await undoChange(client, entries[entries.length - 1] as IssueEntry)).undone).toEqual(['H-0'])
       expect(db.states.get('H-0')?.priority).toBe(priority)
     }
   })

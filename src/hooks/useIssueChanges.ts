@@ -1,8 +1,10 @@
 import { useCallback, useMemo } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { IssueChange } from '../bindings'
 import { dismissUndoOf, useToast } from '../components/ui/useToast'
 import { runChange, showValues, undoChange } from '../lib/changeRunner'
+import { errorMessage } from '../lib/errorMessage'
+import { undoImport } from '../lib/importRunner'
 import {
   changedText, countIssues, noUndoReason, willChange, withChange, type IssueInfo,
 } from '../lib/issueChanges'
@@ -10,13 +12,31 @@ import { priorityLabel } from '../lib/priority'
 import { projectBaseName } from '../lib/projectPath'
 import { statusLabel } from '../lib/status'
 import { useChangeDialog } from '../stores/changeDialog'
-import { useChangeHistory, type ChangeEntry, type ProjectRef } from '../stores/changeHistory'
+import { useChangeHistory, type ChangeEntry, type ImportEntry, type ProjectRef } from '../stores/changeHistory'
 import { useProjectStore } from './useProject'
 
 export const projectRef = (path: string): ProjectRef => ({ path, name: projectBaseName(path) })
 
 /** Long enough to read the message and to reach for the button. */
 const UNDO_MS = 8000
+
+const named = (ids: readonly string[]) => (ids.length === 1 ? ids[0] : countIssues(ids.length))
+
+/** Take an import back. Resolves to what to say about it, if anything. */
+async function importUndone(client: QueryClient, entry: ImportEntry): Promise<string | null> {
+  try {
+    const outcome = await undoImport(client, entry)
+    switch (outcome?.kind) {
+      case 'undone': return `Undone: the import of ${entry.name}.`
+      case 'changed_since':
+        return `The import of ${entry.name} was not undone, because ${named(outcome.ids)} changed since then. All issues stay as they are.`
+      case 'incomplete': return `The import of ${entry.name} is undone, but ${named(outcome.ids)} did not get the old title back: ${outcome.error}`
+      default: return null
+    }
+  } catch (error) {
+    return `Could not undo the import of ${entry.name}: ${errorMessage(error)}`
+  }
+}
 
 /** The one way the main window changes issues, and takes changes back. */
 export function useIssueChanges() {
@@ -31,14 +51,18 @@ export function useIssueChanges() {
     if (latest.project.path !== active) {
       return toast(`That change was made in ${latest.project.name}. Open that project to undo it.`)
     }
+    if (latest.kind === 'import') {
+      const message = await importUndone(client, latest)
+      if (message) toast(message, { duration: UNDO_MS })
+      return
+    }
     const { undone, changedSince, failed } = await undoChange(client, latest)
     dismissUndoOf(latest.id)
     if (undone.length + changedSince.length + failed.length === 0) return
-    const what = (ids: string[]) => (ids.length === 1 ? ids[0] : countIssues(ids.length))
     toast([
-      undone.length > 0 && `Undone: ${what(undone)}.`,
-      changedSince.length > 0 && `Not undone: ${what(changedSince)} changed again since then.`,
-      failed.length > 0 && `Could not undo ${what(failed.map(({ id }) => id))}: ${failed[0].error}`,
+      undone.length > 0 && `Undone: ${named(undone)}.`,
+      changedSince.length > 0 && `Not undone: ${named(changedSince)} changed again since then.`,
+      failed.length > 0 && `Could not undo ${named(failed.map(({ id }) => id))}: ${failed[0].error}`,
     ].filter(Boolean).join(' '), failed.length > 0 ? { undoFn: () => void undo(latest), undoes: latest.id, duration: UNDO_MS } : { duration: UNDO_MS })
   }, [client, toast])
 

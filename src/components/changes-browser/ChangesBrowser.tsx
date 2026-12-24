@@ -4,7 +4,6 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { listen } from '@tauri-apps/api/event'
 import { listChangeSummaries } from '../../ipc'
 import { useActiveProject } from '../../hooks/useProject'
-import { useTasks } from '../../hooks/useTasks'
 import { fuzzyMatch } from '../../lib/fuzzyMatch'
 import type { ChangeInfo, ChangeSummary } from '../../bindings'
 import { isSshProject, isWslProject } from '../../lib/projectPath'
@@ -132,7 +131,6 @@ function RefreshState({ project, refetch }: { project: string; refetch: () => vo
 export function ChangesBrowser() {
   const project = useActiveProject()
   const queryClient = useQueryClient()
-  const { allTasks } = useTasks()
   const [tab, setTab] = useState<ChangesTab>('active')
   const [searchQuery, setSearchQuery] = useState('')
   const deferredSearch = useDeferredValue(searchQuery)
@@ -434,7 +432,6 @@ export function ChangesBrowser() {
                   <ChangeCard
                     summary={summary}
                     isReadOnly={tab === 'archived'}
-                    allTasks={allTasks}
                     changesBySlug={changesBySlug}
                   />
                 </div>

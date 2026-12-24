@@ -145,7 +145,15 @@ describe('opening an issue', () => {
     const options = {
       hash: { view: 'changes' },
       tasks: HARBOR.tasks.map(t => t.id === EPIC ? epic : t),
-      handlers: { ...changeHandlers, import_change_to_beads: () => ({ stdout: 'ok', stderr: '', exit_code: 0 }) },
+      handlers: {
+        ...changeHandlers,
+        preview_import: () => ({
+          epic: { id: EPIC, title: 'Berths', status: 'open', labels: [], waits_for: [] }, epic_title: 'OpenSpec: berths', labels: ['openspec:berths'],
+          tasks: [{ line: 3, number: '1.1', text: 'Add berths', section: null, done: false, state: 'new', issues: [], new_title: null, after: [] }],
+          removed: [], other: [], fingerprint: 'f',
+        }),
+        run_import: () => ({ epic_id: EPIC, epic_created: false, created: ['harbor-n1'], renamed: [], problems: [], undo: null }),
+      },
     }
     const cases: Array<[() => Promise<unknown>, string]> = [
       [() => click(find('[role=button]', 'Open berths dashboard')), 'epic:berths'],
@@ -156,6 +164,9 @@ describe('opening an issue', () => {
       [() => click(find('button', 'spec: docking')), 'doc:berths:specs/docking/spec.md'],
       [async () => {
         await click(find('button', 'Import missing tasks'))
+        await settle(20)
+        await click(find('button', 'Create 1 issue'))
+        await settle(20)
         await click(find('button', 'View epic'))
       }, EPIC],
     ]

@@ -345,8 +345,10 @@ export function createHandlers(options: DemoOptions, project: DemoProject): Comm
       { change_slug: slug, valid: false, errors: ['tasks.md: no tasks'], ts_epoch: Date.parse(hoursAgo(55)) / 1000, ts_iso: hoursAgo(55) },
     ],
     recordOpenspecValidation: () => null,
-    importChangeToBeads: () => ({ stdout: 'Created epic harbor-z01\nCreated 6 tasks', stderr: '', exit_code: 0 }),
-    listPlanDifferences: (_path, change) => (scenario === 'loading' ? never : project.planDifferences(change)),
+    previewImport: (_path, change) => (scenario === 'loading' ? never : project.imports.preview(change)),
+    runImport: (_path, change, choices) => project.imports.run(change, choices),
+    undoImport: (_path, record) => project.imports.undo(record),
+    listPlanDifferences: (_path, change) => (scenario === 'loading' ? never : project.imports.differences(change)),
 
     ...createTrackerHandlers(options, project),
 

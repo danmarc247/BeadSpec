@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { ChangeOutcome, IssueChange, IssueState, Task, TaskDetail } from '../bindings'
 import { invalidateProjectData, refreshMentioned } from '../hooks/projectInvalidation'
 import { commands, unwrap } from '../ipc'
-import { useChangeHistory, type ChangeEntry, type ProjectRef } from '../stores/changeHistory'
+import { useChangeHistory, type IssueEntry, type ProjectRef } from '../stores/changeHistory'
 import { errorMessage } from './errorMessage'
 import { noUndoReason, seenIssue, type IssueInfo } from './issueChanges'
 
@@ -26,7 +26,7 @@ interface ChangeRequest {
 export interface ChangeRun {
   results: IssueResult[]
   /** What can be taken back, if anything. */
-  entry: ChangeEntry | null
+  entry: IssueEntry | null
 }
 
 /** The last change or undo of each project that has one under way. */
@@ -68,7 +68,7 @@ export function runChange(client: QueryClient, { project, issues, change, signal
 
     const steps = results.flatMap(({ issue, outcome }) =>
       outcome.kind === 'changed' && noUndoReason([issue], change) === null ? [{ before: outcome.before, after: outcome.after }] : [])
-    return { results, entry: steps.length > 0 ? useChangeHistory.getState().add({ project, change, steps }) : null }
+    return { results, entry: steps.length > 0 ? useChangeHistory.getState().add<IssueEntry>({ kind: 'issues', project, change, steps }) : null }
   })
 }
 
@@ -120,11 +120,16 @@ export interface UndoResult {
 
 const undoing = new Set<number>()
 
+function issueEntry(id: number): IssueEntry | undefined {
+  const entry = useChangeHistory.getState().entries.find(candidate => candidate.id === id)
+  return entry?.kind === 'issues' ? entry : undefined
+}
+
 /** Take a change back, newest issue first. An entry can only be used once at a time. */
-export async function undoChange(client: QueryClient, { id: entryId }: ChangeEntry): Promise<UndoResult> {
+export async function undoChange(client: QueryClient, { id: entryId }: IssueEntry): Promise<UndoResult> {
   const result: UndoResult = { undone: [], changedSince: [], failed: [] }
   // The entry as it is now: another undo may have used it, or moved its revisions on.
-  const entry = useChangeHistory.getState().entries.find(candidate => candidate.id === entryId)
+  const entry = issueEntry(entryId)
   if (!entry || undoing.has(entryId)) return result
   undoing.add(entryId)
   const { project, change } = entry
@@ -132,7 +137,7 @@ export async function undoChange(client: QueryClient, { id: entryId }: ChangeEnt
   try {
     await inTurn(project.path, async () => {
       // Read when it is its turn: an undo that ran before may have moved the revisions on.
-      const steps = useChangeHistory.getState().entries.find(candidate => candidate.id === entryId)?.steps ?? []
+      const steps = issueEntry(entryId)?.steps ?? []
       for (const { before, after } of [...steps].reverse()) {
         try {
           const outcome = await unwrap(commands.undoIssueChange(project.path, change, before, after))

@@ -8,6 +8,8 @@ import { fieldClass } from './fieldClass'
 interface FilterMenuProps {
   /** Text on the button, and the name of the menu. */
   label: string
+  /** The name for screen readers, where the text alone does not tell several buttons apart. */
+  name?: string
   /** Number of selected values. */
   selected?: number
   icon?: IconName
@@ -17,7 +19,7 @@ interface FilterMenuProps {
 }
 
 /** A button that opens a small panel. Escape closes it and returns to the button. */
-export function FilterMenu({ label, selected = 0, icon, className, children }: FilterMenuProps) {
+export function FilterMenu({ label, name = label, selected = 0, icon, className, children }: FilterMenuProps) {
   const [open, setOpen] = useState(false)
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -25,7 +27,7 @@ export function FilterMenu({ label, selected = 0, icon, className, children }: F
         <Button
           variant="secondary"
           size="xs"
-          aria-label={selected > 0 ? `${label}, ${selected} selected` : label}
+          aria-label={selected > 0 ? `${name}, ${selected} selected` : name}
           leadingIcon={icon && <Icon name={icon} size="sm" />}
           trailingIcon={<Icon name="ChevronDown" size="sm" className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-180')} />}
           className={cn(
@@ -41,7 +43,7 @@ export function FilterMenu({ label, selected = 0, icon, className, children }: F
       <Popover.Content
         align="start"
         collisionPadding={8}
-        aria-label={label}
+        aria-label={name}
         className="w-64 max-w-[calc(100vw-1rem)] p-1"
       >
         {children(() => setOpen(false))}

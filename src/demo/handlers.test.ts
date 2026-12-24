@@ -179,14 +179,53 @@ describe('validateBinaryPath', () => {
 
 // These rules mirror plan_sync() in src-tauri/src/openspec_tasks.rs.
 describe('listPlanDifferences', () => {
-  it('has one ticked task with an open issue, until the issue is closed', async () => {
+  it('has a ticked task with an open issue, until the issue is closed', async () => {
     const { handlers, project } = setup()
     const differences = () => handlers.listPlanDifferences(PATH, 'add-berth-reservations')
+    const others = [
+      { change: 'add-berth-reservations', kind: 'text_changed', line: 13, task: '3.1 Reservation calendar with one row per berth', issue_ids: ['harbor-9k2.4'] },
+      { change: 'add-berth-reservations', kind: 'not_in_tasks', line: null, task: null, issue_ids: ['harbor-9k2.5'] },
+    ]
     expect(await differences()).toEqual([{
       change: 'add-berth-reservations', kind: 'ticked_but_open', line: 8,
       task: '2.1 Expose reservation search endpoint', issue_ids: ['harbor-9k2.3'],
-    }])
+    }, ...others])
     project.setField('harbor-9k2.3', 'status', 'closed')
-    expect(await differences()).toEqual([])
+    expect(await differences()).toEqual(others)
+  })
+})
+
+// These rules mirror src-tauri/src/commands/openspec/import.rs.
+describe('importing a change', () => {
+  const CHANGE = 'add-berth-reservations'
+
+  it('creates and renames what was chosen, once, and takes it back', async () => {
+    const { handlers, project } = setup()
+    const before = project.tasks.size
+    const preview = await handlers.previewImport(PATH, CHANGE)
+    expect(preview.tasks.map(({ number, state, after }) => [number, state, after])).toEqual([
+      ['1.1', 'linked', []], ['1.2', 'linked', []], ['2.1', 'linked', []], ['2.2', 'new', [4]], ['3.1', 'rewritten', []], ['3.2', 'new', [9]],
+    ])
+    const choices = { fingerprint: preview.fingerprint, create: [{ line: 9, after: [4] }, { line: 14, after: [9] }], rename: ['harbor-9k2.4'] }
+    const { created, undo } = await handlers.runImport(PATH, CHANGE, choices)
+    expect(project.get(created[0])).toMatchObject({ title: '2.2 Return 409 with the conflicting reservation (after 1.2)', dependencies: ['harbor-9k2.2'], parent: 'harbor-9k2' })
+    expect(project.get('harbor-9k2.4').title).toBe('3.1 Reservation calendar with one row per berth')
+    expect(() => handlers.runImport(PATH, CHANGE, choices)).toThrow()
+
+    const again = await handlers.previewImport(PATH, CHANGE)
+    expect(again.tasks.every(({ state }) => state === 'linked')).toBe(true)
+    expect(await handlers.undoImport(PATH, undo!)).toEqual({ kind: 'undone' })
+    expect(project.tasks.size).toBe(before)
+    expect(project.get('harbor-9k2.4').title).toBe('Reservation calendar view')
+  })
+
+  it('makes an epic for a change without one, and keeps an import that was worked on', async () => {
+    const { handlers, project } = setup()
+    const { fingerprint } = await handlers.previewImport(PATH, 'rotate-webhook-keys')
+    const { epic_created, created, undo } = await handlers.runImport(PATH, 'rotate-webhook-keys', { fingerprint, create: [{ line: 3, after: [] }], rename: [] })
+    expect(epic_created).toBe(true)
+    project.setField(created[0], 'status', 'in_progress')
+    expect(await handlers.undoImport(PATH, undo!)).toEqual({ kind: 'changed_since', ids: created })
+    expect(project.tasks.has(created[0])).toBe(true)
   })
 })

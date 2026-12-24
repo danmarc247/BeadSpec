@@ -150,7 +150,7 @@ test.describe('OpenSpec review workspace', () => {
     const close = differences.getByRole('button', { name: 'Close issue harbor-9k2.3' })
     await close.focus()
     await page.keyboard.press('Enter')
-    await expect(differences).toHaveCount(0)
+    await expect(differences).not.toContainText('2.1 Expose reservation search endpoint')
     await page.getByRole('button', { name: 'Undo', exact: true }).click()
     await expect(close).toBeVisible()
 

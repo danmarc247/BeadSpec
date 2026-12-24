@@ -42,7 +42,7 @@ const dialogTargets = [
   'src/components/settings/SettingsWindow.tsx',
   'src/components/task-detail/TaskPickerModal.tsx',
   'src/components/memory-browser/MemoryBrowser.tsx',
-  'src/components/changes-browser/ImportModal.tsx',
+  'src/components/openspec/ImportDialog.tsx',
   'src/components/bd-formulas/PourConfirmDialog.tsx',
   'src/components/actions/ChangeDialog.tsx',
   'src/components/health/SessionsTab.tsx',

@@ -3,16 +3,15 @@ import { useQuery } from '@tanstack/react-query'
 import { useSetAppState } from '../../contexts/HashStateContext'
 import { useChangePlan, type ChangeReview, type ChangeValidation } from '../../hooks/useSpecReview'
 import { useHasBeads } from '../../hooks/useProject'
-import { useTasks } from '../../hooks/useTasks'
 import { getChangeBeadsProgress } from '../../ipc'
 import { cn } from '../../lib/cn'
 import { changeStages, nextStep, type NextAction, type Stage, type StageState } from '../../lib/openspec/stages'
 import type { ExplainedIssue } from '../../lib/openspec/validation'
 import { useWorkspaceStore } from '../../stores/workspace'
-import { ImportModal } from '../changes-browser/ImportModal'
 import { Button } from '../ui/Button'
 import { Icon, type IconName } from '../ui/Icon'
 import { Skeleton } from '../ui/Skeleton'
+import { ImportDialog } from './ImportDialog'
 import { PlanDifferences } from './PlanDifferences'
 import { IssueNotice, Notice, ProgressBar, Section } from './parts'
 
@@ -31,7 +30,6 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
   const setState = useSetAppState()
   const openDocTab = useWorkspaceStore(state => state.openDocTab)
   const openEpicTab = useWorkspaceStore(state => state.openEpicTab)
-  const { allTasks } = useTasks()
   const hasBeads = useHasBeads()
   const [importing, setImporting] = useState(false)
   const name = source!.change
@@ -169,7 +167,7 @@ export function ChangeOverview({ project, slug, review, validation, canWrite, on
           </Section>}
         </aside>
       </div>
-      {importing && <ImportModal changeName={name} changeSlug={slug} allTasks={allTasks} onClose={() => setImporting(false)} />}
+      {importing && <ImportDialog project={project} change={name} onClose={() => setImporting(false)} />}
     </div>
   )
 }

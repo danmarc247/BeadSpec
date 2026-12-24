@@ -76,6 +76,11 @@ const openHealthTab = async (page: Page, tab: string) => {
   await openTab(page, tab)
 }
 
+const openImport = async (page: Page, change: string) => {
+  await openView(page, 'OpenSpec')
+  await page.locator('[data-testid="change-card"]').filter({ hasText: change }).getByRole('button', { name: /^Import/ }).click()
+}
+
 const openChange = async (page: Page, change: string, tab?: string) => {
   await openView(page, 'OpenSpec')
   await page.getByRole('button', { name: `Review ${change}` }).click()
@@ -874,9 +879,34 @@ const DIALOGS: Stop[] = [
   {
     name: 'openspec-import',
     prepare: async page => {
-      await openView(page, 'OpenSpec')
-      await page.getByRole('button', { name: /^Import/ }).first().click()
-      await expect(dialog(page)).toBeVisible()
+      await openImport(page, 'rotate-webhook-keys')
+      await expect(dialog(page).getByText('Creates 1 epic and 6 issues.')).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-import-again',
+    prepare: async page => {
+      await openImport(page, 'add-berth-reservations')
+      await dialog(page).getByRole('button', { name: 'Rename the issue' }).click()
+      await expect(dialog(page).getByText(/^The text of the task changed/)).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-import-order',
+    prepare: async page => {
+      await openImport(page, 'rotate-webhook-keys')
+      await dialog(page).getByRole('checkbox', { name: '2.2 Document the rotation' }).uncheck()
+      await dialog(page).getByRole('button', { name: 'One after another' }).click()
+      await dialog(page).getByRole('button', { name: '1.3: Waits for 1.2' }).click()
+      await expect(page.getByRole('checkbox', { name: /^1\.1 / }).last()).toBeVisible()
+    },
+  },
+  {
+    name: 'openspec-import-done',
+    prepare: async page => {
+      await openImport(page, 'rotate-webhook-keys')
+      await dialog(page).getByRole('button', { name: 'Create 6 issues' }).click()
+      await expect(dialog(page).getByText('Created 1 epic and 6 issues.')).toBeVisible()
     },
   },
   {
