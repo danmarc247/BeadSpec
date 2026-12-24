@@ -190,13 +190,13 @@ function WorkArea({ hasList, listWidth, onResizeStart }: { hasList: boolean; lis
   const tabsAlone = useWorkspaceStore(areTabsAlone) && hasList
   const listAlone = isNarrow && !tabsAlone
   const { listRef, tabsRef, rememberFocus } = useFocusShownPart(isNarrow, tabsAlone)
-  const [awaitsSecondClick, setAwaitsSecondClick] = useState(false)
+  const [firstClick, setFirstClick] = useState<{ id: string; x: number; y: number } | null>(null)
 
   useEffect(() => {
-    if (!awaitsSecondClick) return
-    const timer = setTimeout(() => setAwaitsSecondClick(false), DOUBLE_CLICK_MS)
+    if (!firstClick) return
+    const timer = setTimeout(() => setFirstClick(null), DOUBLE_CLICK_MS)
     return () => clearTimeout(timer)
-  }, [awaitsSecondClick])
+  }, [firstClick])
 
   return (
     <div className="relative flex flex-1 overflow-hidden">
@@ -208,9 +208,10 @@ function WorkArea({ hasList, listWidth, onResizeStart }: { hasList: boolean; lis
             rememberFocus(event)
             if (!isNarrow) useWorkspaceStore.getState().showList()
           }}
-          onClick={event => {
-            const isRow = event.target instanceof Element && event.target.closest('[data-issue-row]') !== null
-            if (isRow && event.detail > 0 && areTabsAlone(useWorkspaceStore.getState())) setAwaitsSecondClick(true)
+          onPointerUp={event => {
+            if (!isNarrow || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return
+            const row = event.target instanceof Element && event.target.closest<HTMLElement>('[data-issue-row]')
+            if (row && row.dataset.issueRow) setFirstClick({ id: row.dataset.issueRow, x: event.clientX, y: event.clientY })
           }}
           className={cn('overflow-hidden', isNarrow ? 'absolute inset-0' : 'flex-shrink-0 border-r border-(--color-border)', tabsAlone && 'out-of-sight')}
           style={isNarrow ? undefined : { width: `${listWidth}%` }}
@@ -234,16 +235,16 @@ function WorkArea({ hasList, listWidth, onResizeStart }: { hasList: boolean; lis
         )}
         <div className="min-h-0 flex-1"><DetailPanel /></div>
       </section>
-      {/* The first click of a double click has replaced the list. The second one still belongs to the row. */}
-      {awaitsSecondClick && tabsAlone && (
+      {/* Only the spot of the first click still belongs to the row. Other controls work immediately. */}
+      {firstClick && tabsAlone && (
         <div
           aria-hidden
-          className="absolute inset-0 z-20"
+          className="fixed z-20 size-3 -translate-1/2"
+          style={{ left: firstClick.x, top: firstClick.y }}
           onPointerDown={event => {
             event.preventDefault()
             const workspace = useWorkspaceStore.getState()
-            const id = activeTabId(workspace)
-            if (id !== null) workspace.promoteToPinned(id)
+            if (activeTabId(workspace) === firstClick.id) workspace.promoteToPinned(firstClick.id)
           }}
         />
       )}

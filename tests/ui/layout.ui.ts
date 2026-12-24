@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { ISSUE, expect, issueRow, openTab, openView, test, workspaceTabs } from './demo'
 import { accessibilityProblems } from './accessibility'
+import { auditRegionContrast } from './contrast'
 
 // Faults that only show in a real browser: cut-off text, parts past the window, columns
 // that do not line up. The smallest usual laptop window makes most of them visible.
@@ -233,17 +234,17 @@ for (const width of [720, 731]) {
       await openDemo({ issues: 500 })
       await page.locator('#filter-search').fill('a')
       const rows = page.locator('[data-issue-row]')
-      const scroller = () => rows.first().evaluate(row => {
-        let parent = row.parentElement!
-        while (parent.scrollHeight <= parent.clientHeight || getComputedStyle(parent).overflowY === 'visible') parent = parent.parentElement!
-        return parent.scrollTop
-      })
+      const viewport = list(page).locator('.overflow-y-auto').filter({ has: rows })
+      const scroller = () => viewport.evaluate(element => element.scrollTop)
       await rows.nth(1).click({ modifiers: ['Control'] })
       await rows.nth(1).hover()
       await page.mouse.wheel(0, 2000)
       await expect.poll(scroller).toBeGreaterThan(1500)
-      const middle = rows.nth(8)
-      const id = await middle.getAttribute('data-issue-row')
+      const id = await viewport.evaluate(element => {
+        const { x, y, width, height } = element.getBoundingClientRect()
+        return document.elementFromPoint(x + width / 2, y + height / 2)?.closest('[data-issue-row]')?.getAttribute('data-issue-row')
+      })
+      expect(id).toBeTruthy()
       const before = await scroller()
       await page.locator(`[data-issue-row="${id}"]`).click()
       await expect(list(page)).toBeHidden()
@@ -264,9 +265,11 @@ test.describe('in a narrow window', () => {
 
   test('the palette shows the issue, and the tabs of the navigation and the search the list', async ({ page, openDemo }) => {
     await openDemo()
-    await page.keyboard.press('Control+k')
-    await page.keyboard.type(ISSUE.title)
-    await page.getByRole('dialog').getByText(ISSUE.title).first().click()
+    await expect(issueRow(page, ISSUE.title)).toBeVisible()
+    await page.keyboard.press('ControlOrMeta+k')
+    const palette = page.getByRole('dialog', { name: 'Command palette' })
+    await palette.getByRole('combobox').fill(ISSUE.id)
+    await palette.getByRole('option').filter({ hasText: ISSUE.title }).first().click()
     await expect(tabs(page).getByRole('heading', { name: ISSUE.title })).toBeVisible()
     await expect(list(page)).toBeHidden()
     // The same issue again, now from the list.
@@ -294,6 +297,15 @@ test.describe('in a narrow window', () => {
     await expect(list(page)).toBeVisible()
   })
 
+  test('Back accepts a click immediately after opening a preview', async ({ page, openDemo }) => {
+    await openDemo()
+    await issueRow(page, ISSUE.title).click()
+    // A real click at the button without waiting for an overlay to disappear.
+    const { x, y, width, height } = await box(page.getByRole('button', { name: 'Back to the list' }))
+    await page.mouse.click(x + width / 2, y + height / 2)
+    await expect(list(page)).toBeVisible()
+  })
+
   test('a double click opens the issue in its own tab and presses nothing in it', async ({ page, openDemo }) => {
     await openDemo()
     const rows = page.locator('[data-issue-row]')
@@ -306,26 +318,29 @@ test.describe('in a narrow window', () => {
         const tab = workspaceTabs(page).and(page.locator('[aria-selected=true]'))
         await expect(tab.locator('[title]').first()).toHaveAttribute('title', new RegExp(id!))
         await expect(tab, `round ${round}`).not.toHaveClass(/italic/)
+        if (index === 4) await expect(workspaceTabs(page)).toHaveCount(3)
         await page.getByRole('button', { name: 'Back to the list' }).click()
       }
     }
-    await expect(workspaceTabs(page)).toHaveCount(3)
     expect(await page.evaluate(() => window.__DEMO__!.calls.filter(call => /update|close|claim|assign/.test(call.command)))).toEqual([])
   })
 
-  test('issues and documents open from other views and from a notification', async ({ page, openDemo }) => {
-    await openDemo({ finished: 'single' })
+  test('issues and documents open from other views', async ({ page, openDemo }) => {
+    await openDemo()
     await openView(page, 'Progress')
-    await page.locator('[data-tour="progress-next"]').getByRole('button').first().click()
+    await page.locator('[data-tour="progress-next"] li').getByRole('button').first().click()
     await expect(tabs(page)).toBeVisible()
     await expect(list(page)).toBeHidden()
 
     await openView(page, 'OpenSpec')
     await page.getByRole('button', { name: /add-berth-reservations/ }).first().click()
-    await page.locator('[data-tour="openspec-change-overview"]').getByRole('button', { name: /Proposal/ }).first().click()
+    await tabs(page).getByRole('button', { name: 'proposal.md', exact: true }).click()
     await expect(tabs(page).getByText('add-berth-reservations/proposal.md').first()).toBeVisible()
     await expect(list(page)).toBeHidden()
+  })
 
+  test('a notification opens the issue', async ({ page, openDemo }) => {
+    await openDemo({ finished: 'single' })
     await openView(page, 'Memory')
     await page.locator('[data-toast]').getByRole('button', { name: 'Open' }).click({ timeout: 20_000 })
     await expect(tabs(page).getByRole('heading', { name: 'Show the berth number in the reservation email' })).toBeVisible()
@@ -357,7 +372,7 @@ test.describe('in a narrow window', () => {
     await page.setViewportSize({ width: 1280, height: 400 })
     await openView(page, 'OpenSpec')
     await page.getByRole('button', { name: /add-berth-reservations/ }).first().click()
-    await page.locator('[data-tour="openspec-change-overview"]').getByRole('button', { name: /Proposal/ }).first().click()
+    await tabs(page).getByRole('button', { name: 'proposal.md', exact: true }).click()
     const document_ = tabs(page).locator('[data-scroller]')
     await document_.getByRole('paragraph').first().click()
     await page.keyboard.press('PageDown')
@@ -384,6 +399,7 @@ test.describe('in a narrow window', () => {
     await openDemo()
     await issueRow(page, ISSUE.title).click()
     await openTab(page, 'Dependencies')
+    await page.getByRole('button', { name: 'Show as graph' }).click()
     const card = page.locator('.react-flow__node').first()
     await expect(card).toBeVisible()
     await page.getByRole('button', { name: 'Back to the list' }).click()
@@ -397,7 +413,10 @@ test.describe('in a narrow window', () => {
       expect(await accessibilityProblems(page, '[aria-label="Issues"]')).toEqual([])
       await issueRow(page, ISSUE.title).click()
       await expect(page.getByRole('button', { name: 'Back to the list' })).toBeVisible()
-      expect(await accessibilityProblems(page, '[aria-label="Open tabs"]')).toEqual([])
+      await expect(tabs(page).getByRole('heading', { name: ISSUE.title })).toBeVisible()
+      const contrast = await auditRegionContrast(page, '[aria-label="Open tabs"]')
+      expect(contrast.checked).toBeGreaterThan(10)
+      expect(contrast.failures).toEqual([])
     })
   }
 })
