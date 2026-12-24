@@ -179,8 +179,6 @@ fn workspace_gate(path: &Path) -> Arc<Mutex<()>> {
     gate
 }
 
-const BD_TIMEOUT: Duration = Duration::from_secs(30);
-
 async fn native(
     binary: &Path,
     project: &str,
@@ -586,9 +584,6 @@ impl BeadsDataSource {
             own.done(&output);
         }
         Ok(output)
-    }
-    fn is_attached(&self) -> bool {
-        field(&self.inner.context, "backend") == "http"
     }
     /// Held while a bd command runs. Only one works on the files of a database at a time.
     async fn turn(&self, args: &[&str]) -> Result<impl Sized + '_, String> {

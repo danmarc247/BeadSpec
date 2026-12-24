@@ -102,7 +102,7 @@ impl GitnexusError {
         if has(&["' not found"]) {
             return Self::new(GitnexusErrorKind::NotFound, readable_message(text));
         }
-        if has(&["env: node:", "env: 'node'", "env: ‘node’"]) {
+        if crate::bd::runner::lacks_node(text) {
             return Self::other("GitNexus needs Node.js, which was not found on your PATH.");
         }
         if has(&["unknown option", "unknown command"]) {

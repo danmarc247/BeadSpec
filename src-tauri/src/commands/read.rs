@@ -783,7 +783,9 @@ pub(crate) fn task_history_from_values(
         previous_time = commit_time;
     }
     entries.sort_by(|a, b| {
-        compare_timestamps(&a.timestamp, &b.timestamp).then_with(|| a.id.cmp(&b.id))
+        // Beads has dates to the second, and an issue is there before its first comment.
+        compare_timestamps(&a.timestamp, &b.timestamp)
+            .then_with(|| (a.body.is_some(), &a.id).cmp(&(b.body.is_some(), &b.id)))
     });
     entries
 }
@@ -874,6 +876,16 @@ mod tests {
             task.worker_provenance.unwrap().notes_first_line,
             "Auto-filed by ruflo-alpha worker on 2026-05-17"
         );
+    }
+
+    #[test]
+    fn a_comment_of_the_same_second_follows_the_creation() {
+        let at = "2026-12-24T08:00:00Z";
+        let created = json!({"id":"9","event_type":"created","new_value":"open","created_at":at});
+        let comment = json!({"id":"0-first-by-id","author":"a","text":"Hello","created_at":at});
+        let history = task_history_from_values(&[created], &[], &[comment]);
+        let kinds: Vec<_> = history.iter().map(|entry| &entry.entry_type).collect();
+        assert_eq!(kinds, ["field_change", "comment"]);
     }
 
     /// The frontend tests run on what these commands really return for the recorded

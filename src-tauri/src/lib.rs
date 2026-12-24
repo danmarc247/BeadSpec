@@ -3,6 +3,8 @@ pub mod agent_env;
 pub mod agents;
 pub mod bd;
 pub mod commands;
+#[cfg(test)]
+mod contracts;
 pub mod db;
 pub mod editors;
 pub mod env_fix;

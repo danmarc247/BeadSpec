@@ -3,6 +3,7 @@
 //! Ruflo keeps notes per project, in `.swarm/memory.db` of the Git root around the folder it
 //! runs in. So every call that reads or writes notes has to run in the project itself.
 
+use crate::bd::runner::lacks_node;
 use crate::commands::external::find_ruflo_with_override;
 use crate::settings::AppSettings;
 use crate::wsl::WslWorkspace;
@@ -124,11 +125,15 @@ impl Ruflo {
                     .await?
             }
         };
+        let reason = String::from_utf8_lossy(&output.stderr);
         match output.exit_code {
             Some(0) => Ok(String::from_utf8_lossy(&output.stdout).into_owned()),
+            _ if lacks_node(&reason) => {
+                Err("Ruflo needs Node.js, which was not found on your PATH".into())
+            }
             // The shell inside WSL does not know the command.
             Some(127) => Err(NOT_FOUND.into()),
-            _ => Err(failure(&String::from_utf8_lossy(&output.stderr))),
+            _ => Err(failure(&reason)),
         }
     }
 
@@ -536,6 +541,33 @@ mod tests {
                 }]
             );
             assert_eq!(fake.calls(), ["memory|list|--format=json|--limit=7"]);
+        }
+
+        #[tokio::test]
+        async fn a_missing_ruflo_is_told_from_a_failing_one() {
+            let folder = tempfile::tempdir().unwrap();
+            let program = folder.path().join("ruflo");
+            let ruflo = Ruflo(Place::Local {
+                program: program.clone(),
+                folder: folder.path().into(),
+            });
+            for (body, reason) in [
+                // A shell, such as the one inside WSL, ends like this without the program.
+                ("exit 127", NOT_FOUND),
+                (
+                    "echo \"env: 'node': No such file or directory\" >&2; exit 127",
+                    "Ruflo needs Node.js, which was not found on your PATH",
+                ),
+                (
+                    "echo '[ERROR] Database is locked' >&2; exit 1",
+                    "Ruflo failed: Database is locked",
+                ),
+            ] {
+                crate::test_programs::write_program(&program, format!("#!/bin/sh\n{body}\n"));
+                assert_eq!(ruflo.list(7).await.unwrap_err(), reason);
+            }
+            std::fs::remove_file(&program).unwrap();
+            assert!(ruflo.list(7).await.is_err());
         }
 
         #[tokio::test]

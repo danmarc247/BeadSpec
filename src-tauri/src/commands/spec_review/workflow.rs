@@ -8,7 +8,7 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Manager};
 
 use super::{blocking, check_change_name, store};
-use crate::bd::runner::{spawn_managed_with_limit, SpawnError};
+use crate::bd::runner::{lacks_node, spawn_managed_with_limit, SpawnError};
 use crate::settings::AppSettings;
 use crate::ssh::SshWorkspace;
 
@@ -177,6 +177,9 @@ impl OpenSpec {
         serde_json::from_slice(&output.stdout).map_err(|_| {
             let error = String::from_utf8_lossy(&output.stderr);
             match output.exit_code {
+                _ if lacks_node(&error) => {
+                    "OpenSpec needs Node.js, which was not found on your PATH".into()
+                }
                 Some(127) => format!("{NOT_FOUND} {}", error.trim()),
                 _ => format!("OpenSpec did not return a result. {}", error.trim()),
             }
@@ -698,6 +701,35 @@ mod tests {
             .join("tests/fixtures/openspec")
             .join(name);
         serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_program_that_does_not_work_says_why() {
+        let folder = tempfile::tempdir().unwrap();
+        let program = folder.path().join("openspec");
+        for (body, reason) in [
+            (
+                "echo \"env: 'node': No such file or directory\" >&2; exit 127",
+                "OpenSpec needs Node.js, which was not found on your PATH",
+            ),
+            (
+                "echo 'SyntaxError: Unexpected token' >&2; exit 1",
+                "OpenSpec did not return a result. SyntaxError: Unexpected token",
+            ),
+            (
+                "echo 'Update available: 3.0.0'",
+                "OpenSpec did not return a result.",
+            ),
+        ] {
+            crate::test_programs::write_program(&program, format!("#!/bin/sh\n{body}\n"));
+            let openspec = OpenSpec::Local {
+                program: program.clone(),
+                dir: folder.path().into(),
+            };
+            let error = openspec.json(&["list", "--json"]).await.unwrap_err();
+            assert!(error.contains(reason), "{error}");
+        }
     }
 
     #[test]

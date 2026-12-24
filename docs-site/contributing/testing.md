@@ -61,6 +61,22 @@ The tests of the coding agent setup (`cargo test --lib agents::`) use a temporar
 
 The tests in `src-tauri/tests/mcp/` start the real `beadspec-mcp` program and talk to it over stdin and stdout. `cargo test --test mcp` runs those that need no other tools; `bun run test:integration` also runs those in `real.rs`.
 
+### Outside products
+
+`src-tauri/src/contracts.rs` lists every product that BeadSpec talks to or looks for: Beads, OpenSpec, Gas City, GitNexus, git, GitHub CLI, Ruflo, Dolt, the coding agents, the agent environments, the issue trackers, the MCP server, SSH, WSL and the package registries. For each one it names the tests for a missing, old or broken copy, real answers, the switch that turns it off, failures, timeouts, installing, updating and removing, the interface, Windows and WSL. A question can have a reason in place of a test.
+
+`cargo test --lib contracts::` fails when a product has no entry, when a named test is gone, or when the code starts a program without an entry. So a new integration starts with an entry there.
+
+Commands of the app belong to a part in `src/test/commandParts.ts`. `tests/ui/off.ui.ts` switches the parts off, opens every tab, and fails when a command of such a part is called.
+
+Two tests use an installed program and a temporary home folder:
+
+```bash
+cd src-tauri
+BEADSPEC_TEST_GC=/path/to/gc cargo test --lib real_gc -- --ignored
+BEADSPEC_TEST_GITNEXUS=/path/to/gitnexus cargo test --lib real_gitnexus -- --ignored
+```
+
 ### Frontend
 
 Tests use [Vitest](https://vitest.dev/) and live in `src/**/__tests__/` or alongside their component as `*.test.ts` / `*.test.tsx`.
@@ -81,7 +97,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 
 | Option | Values (first is the default) |
 |---|---|
-| `scenario` | `default`, `no-project`, `first-run` (opens the setup), `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `bd-missing`, `all-closed` (every issue is finished) |
+| `scenario` | `default`, `no-project`, `first-run` (opens the setup), `empty`, `unlabelled` (issues without branch and repo labels), `loading`, `connecting`, `error`, `connect-error`, `bd-missing`, `shared-server` (joined with `bd connect`), `shared-server-refused` (without a valid token), `all-closed` (every issue is finished) |
 | `has` | What the project has: `everything`, `no-openspec`, `nothing` (a folder with Git only). Together with `tools`, `openspec`, `gitnexus`, `gascity`, `ruflo` and `tracker=unfinished` it shows each setup page, for example `has=nothing&tools=missing` for Beads |
 | `theme` | `dark`, `oled`, `light`, `cream`, `system` |
 | `density` | `default`, `compact`, `comfortable` |
@@ -100,6 +116,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `needs` | `default`, `none`, `failing`: what waits in **Needs you** |
 | `ruflo` | `on`, `off` |
+| `rufloPart` | `on`, `off` (the part is switched off in the settings; `ruflo=off` means that it is not installed) |
 | `doctor` | `on`, `unsupported` (a database that `bd doctor` cannot check) |
 | `tools` | `preview`, `failing` (pretends to run a command that fails), `missing` (no tool is installed, except Gas City, which follows `gascity`), `working` (pretends to run commands, and only OpenSpec fails) |
 | `place` | What **Add project** finds: `found`, `empty`, `plans-only` (OpenSpec without Beads), or a problem: `folder-missing`, `not-a-folder`, `no-permission`, `ssh-missing`, `host-key-unknown`, `host-key-changed`, `not-signed-in`, `host-not-found`, `host-unreachable`, `wsl-missing`, `distribution-missing`, `other` |

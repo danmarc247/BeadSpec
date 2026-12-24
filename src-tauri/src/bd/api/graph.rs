@@ -14,7 +14,7 @@ impl BeadsDataSource {
         let output = if self.inner.target.is_linux_remote() {
             let _turn = self.turn(&["create"]).await?;
             let own = self.inner.store.own_writes.begin(&["create"]);
-            let command = remote_command(self.actor(), &plan, self.is_attached());
+            let command = remote_command(self.actor(), &plan, self.is_joined());
             let command: Vec<&str> = command.iter().map(String::as_str).collect();
             let output = match &self.inner.target {
                 WorkspaceTarget::Ssh(remote) => remote.text_of_script(&command, LONG).await?,

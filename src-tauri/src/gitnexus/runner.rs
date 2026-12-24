@@ -115,7 +115,12 @@ pub(super) async fn run_for_repo(
                 }
             })?;
         if out.exit_code == Some(127) {
-            return Err(GitnexusError::not_installed());
+            let reason = String::from_utf8_lossy(&out.stderr);
+            return Err(if crate::bd::runner::lacks_node(&reason) {
+                GitnexusError::from_cli(&reason)
+            } else {
+                GitnexusError::not_installed()
+            });
         }
         return Ok(Output {
             stdout: out.stdout,

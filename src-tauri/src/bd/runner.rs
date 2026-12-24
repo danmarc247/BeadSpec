@@ -86,7 +86,8 @@ pub struct ManagedOutput {
 /// Errors that can occur when spawning a managed subprocess.
 #[derive(Debug, thiserror::Error)]
 pub enum SpawnError {
-    #[error("Process timed out after {timeout_ms}ms: {cmd}{}", if stderr.is_empty() { String::new() } else { format!(" — {stderr}") })]
+    /// Shown in the app, so it has the name of the program and not its path.
+    #[error("{} timed out. It gave no answer within {}.{}", name_of(cmd), wait(*timeout_ms), if stderr.is_empty() { String::new() } else { format!(" {stderr}") })]
     Timeout {
         cmd: String,
         timeout_ms: u64,
@@ -94,6 +95,36 @@ pub enum SpawnError {
     },
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
+}
+
+fn name_of(cmd: &str) -> &str {
+    let file = cmd.rsplit(['/', '\\']).next().unwrap_or(cmd);
+    [".exe", ".cmd"]
+        .iter()
+        .find_map(|end| file.strip_suffix(end))
+        .unwrap_or(file)
+}
+
+fn wait(ms: u64) -> String {
+    match ms / 1000 {
+        0 => format!("{ms} milliseconds"),
+        1 => "one second".into(),
+        seconds => format!("{seconds} seconds"),
+    }
+}
+
+/// Whether a program from npm was found, but not the Node.js that it needs. It then ends with 127,
+/// like a program that is missing. `stderr` comes from `env`, from a start script or from Windows.
+pub(crate) fn lacks_node(stderr: &str) -> bool {
+    [
+        "env: node:",
+        "env: 'node'",
+        "env: ‘node’",
+        "exec: node:",
+        r#"'"node"' is not recognized"#,
+    ]
+    .iter()
+    .any(|message| stderr.contains(message))
 }
 
 /// Spawn an external command with a hard timeout, explicit kill-on-timeout, and
@@ -315,6 +346,29 @@ mod tests {
     // not guarantee the subprocess tree (e.g. ping.exe) exits, so child.wait()
     // can block indefinitely. Skip this test on Windows.
     #[cfg(not(target_os = "windows"))]
+    #[test]
+    fn a_timeout_names_the_program_and_how_long_it_had() {
+        for (cmd, stderr, expected) in [
+            (
+                "/home/linuxbrew/.linuxbrew/bin/gc",
+                "",
+                "gc timed out. It gave no answer within 40 seconds.",
+            ),
+            (
+                r"C:\Program Files\nodejs\ruflo.cmd",
+                "[WARN] still loading",
+                "ruflo timed out. It gave no answer within 40 seconds. [WARN] still loading",
+            ),
+        ] {
+            let error = SpawnError::Timeout {
+                cmd: cmd.into(),
+                timeout_ms: 40_000,
+                stderr: stderr.into(),
+            };
+            assert_eq!(error.to_string(), expected);
+        }
+    }
+
     #[tokio::test]
     async fn spawn_managed_times_out_and_kills_child() {
         let (cmd, args_vec) = long_running_cmd();

@@ -129,7 +129,10 @@ impl Machine {
             "town/.gc/events.jsonl",
             include_str!("../../tests/fixtures/gascity/files/events.jsonl"),
         );
-        machine.write("town/orders/hello.toml", "");
+        machine.write(
+            "town/orders/hello.toml",
+            "[order]\ndescription = \"Say hello every minute\"\ntrigger = \"cooldown\"\ninterval = \"1m\"\nexec = \"echo hello\"\n",
+        );
         machine.write(
             "town/.beads/routes.jsonl",
             include_str!("../../tests/fixtures/gascity/files/routes.jsonl"),
@@ -459,6 +462,60 @@ async fn an_unreadable_event_log_reports_a_problem_instead_of_looking_empty() {
         .unwrap();
     assert!(activity.info.partial, "{:?}", activity.info);
     assert!(!activity.info.problems.is_empty(), "{:?}", activity.info);
+}
+
+/// The commands that BeadSpec runs before the person agrees to more, with an installed gc:
+///
+/// BEADSPEC_TEST_GC=/path/to/gc cargo test --lib real_gc -- --ignored
+///
+/// The city is never started, and gc's own files are in a temporary home.
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "needs BEADSPEC_TEST_GC set to an installed gc"]
+async fn real_gc_reads_a_stopped_city_and_leaves_it_alone() {
+    let gc = std::env::var("BEADSPEC_TEST_GC").expect("path of gc");
+    let machine = Machine::new(1, true);
+    let log = machine.path("gc.log");
+    let home = machine.path("home");
+    write_program(
+        &machine.root.join("gc"),
+        format!("#!/bin/sh\necho \"$DO_NOT_TRACK $GC_HOME $*\" >> '{log}'\nHOME='{home}' exec '{gc}' \"$@\"\n"),
+    );
+    let files = || {
+        let mut files: Vec<_> = files_below(&machine.root.join("town"));
+        // gc 1.5.3 puts a generated script there with every command, even one that only reads.
+        files.retain(|(path, _)| !path.starts_with(machine.root.join("town/.gc/scripts")));
+        files.sort();
+        files
+    };
+    let before = files();
+    let gas = machine.gas_city();
+    let city = machine.city();
+    let cities = gas.cities(Some(&machine.path("alpha"))).await.unwrap();
+    assert!(cities.gc.found, "{cities:?}");
+    assert!(cities.gc.version.is_some(), "{cities:?}");
+    let overview = gas.overview(&city, false).await.unwrap();
+    assert_eq!(overview.info.state, CityState::SupervisorOff);
+    let orders = gas.orders(&city, true).await.unwrap();
+    assert!(orders.orders.iter().any(|order| order.name == "hello"));
+    assert!(machine.gc_calls().len() >= 3, "{:?}", machine.gc_calls());
+    assert_eq!(files(), before);
+}
+
+/// Every file below a folder with its content.
+#[cfg(unix)]
+fn files_below(folder: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+    fs::read_dir(folder)
+        .unwrap()
+        .flat_map(|entry| {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                files_below(&path)
+            } else {
+                vec![(path.clone(), fs::read(&path).unwrap())]
+            }
+        })
+        .collect()
 }
 
 #[cfg(unix)]

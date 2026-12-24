@@ -22,13 +22,14 @@ export const COMMAND_PARTS: Record<keyof typeof commands, readonly Part[]> = {
     'listReplies', 'answerQuestion', 'closeQuestion', 'sendComment', 'getProgressOverview', 'getEpicReadySnapshot',
     'claimTask', 'getShortcutStatus', 'registerQuickCaptureShortcut', 'validateBinaryPath', 'inspectCodingAgents',
     'previewCodingAgentChange', 'applyCodingAgentChange', 'inspectTools', 'checkAppRelease', 'runToolAction',
-    'cancelToolAction',
+    'cancelToolAction', 'getUnseenIssues', 'markSeen', 'markAllSeen', 'undoMarkAllSeen', 'noteVisit',
     // The branch and the folder of the project, for the labels of a new issue.
     'getWorkspaceContext',
   ]),
   ...all(['openspec'], [
     'listChanges', 'listChangeSummaries', 'readChangeArtifact', 'getChangeProgress', 'getChangeBeadsProgress',
-    'runOpenspecValidate', 'importChangeToBeads', 'listPlanDifferences', 'readChangeSource', 'readMainSpecs', 'saveRequirement', 'getSpecReview',
+    'runOpenspecValidate', 'previewImport', 'runImport', 'undoImport', 'listPlanDifferences', 'readChangeSource',
+    'readMainSpecs', 'saveRequirement', 'getSpecReview', 'getUnseenPlans',
     'updateSpecReview', 'getChangePlan', 'validateSpecs', 'listWorkflowSchemas', 'createChange', 'previewArchive',
     'archiveChange',
   ]),

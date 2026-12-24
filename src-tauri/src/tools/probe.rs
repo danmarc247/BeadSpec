@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use crate::agent_env::find::{is_orca, LocalPlaces};
-use crate::bd::runner::{find_bd, spawn_managed_with_limit, ManagedOutput};
+use crate::bd::runner::{find_bd, spawn_managed_with_limit, ManagedOutput, SpawnError};
 use crate::commands::spec_review::workflow::find_openspec;
 use crate::settings::BinaryPaths;
 use crate::ssh::SshWorkspace;
@@ -137,6 +137,7 @@ look() {
       esac
     fi
     out=
+    code=0
     case $id in
       # Graphviz has a different gc, and several scripts are named rex.
       gc) out=$(brief "$file" "$@" 2>/dev/null </dev/null | tr '\r\n' '  ')
@@ -148,7 +149,9 @@ look() {
         case "$out" in *'"'*[Aa][Pp][Ii]*'"'*) ;; *) other=$file; continue ;; esac ;;
       *)
         if [ $# -gt 0 ]; then
-          out=$(brief "$file" "$@" 2>&1 </dev/null | head -n 5 | tr '\r\n' '  ')
+          out=$(brief "$file" "$@" 2>&1 </dev/null)
+          code=$?
+          out=$(printf '%s\n' "$out" | head -n 20 | tr '\r\n' ' \t')
         fi ;;
     esac
     other=
@@ -156,6 +159,7 @@ look() {
     printf 'PATH_%s=%s\n' "$id" "$file"
     printf 'REAL_%s=%s\n' "$id" "$real"
     printf 'VER_%s=%s\n' "$id" "$out"
+    if [ "$code" != 0 ]; then printf 'FAIL_%s=%s\n' "$id" "$code"; fi
     printf 'OWNER_%s=%s\n' "$id" "$(owner_of "$real")"
     case ":$base:" in
       *":$dir:"*) ;;
@@ -271,8 +275,11 @@ impl ToolProbeResult {
     }
 
     /// Reads what a program said, and leaves out another program with the same name.
-    fn read(id: ToolId, path: String, real: Option<String>, said: &str) -> Self {
+    fn read(id: ToolId, path: String, real: Option<String>, answer: &Answer) -> Self {
+        let said = &answer.said;
         let version = match id.tool().version_args {
+            // The message of a failure can name other versions, such as the one of Node.js.
+            Some(_) if answer.failed => None,
             Some(_) => parse_version(said),
             // Homebrew names the folder after the version.
             None => real.as_deref().and_then(cellar_version),
@@ -297,9 +304,38 @@ impl ToolProbeResult {
             real_path: real,
             start_path: None,
             owner: None,
-            note: None,
+            note: answer.failed.then(|| broken_note(said)),
         }
     }
+}
+
+/// What a program answered to the question for its version.
+#[derive(Debug, Default)]
+struct Answer {
+    said: String,
+    /// It could not be started, reported an error or took too long.
+    failed: bool,
+}
+
+/// `timeout` ends with this code.
+const TOOK_TOO_LONG: &str = "It gave no answer in time.";
+
+fn broken_note(said: &str) -> String {
+    let lines = || said.lines().map(str::trim).filter(|line| !line.is_empty());
+    let reason = lines()
+        .find(|line| {
+            let line = line.to_ascii_lowercase();
+            ["error", "not found", "cannot", "requires", TOOK_TOO_LONG]
+                .iter()
+                .any(|sign| line.contains(&sign.to_ascii_lowercase()))
+        })
+        .or_else(|| lines().next())
+        .unwrap_or("It ended with an error and no message.");
+    let reason: String = super::exec::clean_output(reason)
+        .chars()
+        .take(200)
+        .collect();
+    format!("This copy does not work. {reason}")
 }
 
 fn cellar_version(real: &str) -> Option<super::version::SemVer> {
@@ -633,13 +669,13 @@ async fn look(id: ToolId, copies: Vec<PathBuf>, os: TargetOs) -> ToolProbeResult
         }
         // RexOps and others are scripts, which are not started.
         let script = id == ToolId::Rex && start_of(&path).starts_with("#!");
-        let said = match id.tool().version_args {
+        let answer = match id.tool().version_args {
             Some(args) if !script => ask(&shown, args).await,
-            _ => String::new(),
+            _ => Answer::default(),
         };
         let ours = match id {
-            ToolId::Gc => said.contains("\"version\""),
-            ToolId::Rex => is_rex(&said),
+            ToolId::Gc => answer.said.contains("\"version\""),
+            ToolId::Rex => is_rex(&answer.said),
             _ => true,
         };
         if !ours {
@@ -647,7 +683,7 @@ async fn look(id: ToolId, copies: Vec<PathBuf>, os: TargetOs) -> ToolProbeResult
             continue;
         }
         let real = real_path(&path);
-        let mut found = ToolProbeResult::read(id, shown, real, &said);
+        let mut found = ToolProbeResult::read(id, shown, real, &answer);
         found.start_path = dunce::canonicalize(&path)
             .ok()
             .map(|start| start.to_string_lossy().into_owned());
@@ -677,7 +713,7 @@ fn is_rex(said: &str) -> bool {
         .unwrap_or(false)
 }
 
-async fn ask(program: &str, args: &[&str]) -> String {
+async fn ask(program: &str, args: &[&str]) -> Answer {
     let result = spawn_managed_with_limit(
         program,
         args,
@@ -688,9 +724,26 @@ async fn ask(program: &str, args: &[&str]) -> String {
     )
     .await;
     match result {
-        Ok(out) if out.stdout.is_empty() => String::from_utf8_lossy(&out.stderr).into_owned(),
-        Ok(out) => String::from_utf8_lossy(&out.stdout).into_owned(),
-        Err(_) => String::new(),
+        Ok(out) => {
+            let failed = out.exit_code != Some(0);
+            let said = if out.stdout.is_empty() || (failed && !out.stderr.is_empty()) {
+                out.stderr
+            } else {
+                out.stdout
+            };
+            Answer {
+                said: String::from_utf8_lossy(&said).into_owned(),
+                failed,
+            }
+        }
+        Err(SpawnError::Timeout { .. }) => Answer {
+            said: TOOK_TOO_LONG.into(),
+            failed: true,
+        },
+        Err(error) => Answer {
+            said: error.to_string(),
+            failed: true,
+        },
     }
 }
 
@@ -702,7 +755,7 @@ async fn owner_of(real: &str) -> Option<String> {
         return None;
     }
     let script = format!("{OWNER_SCRIPT}owner_of \"$1\"");
-    let owner = ask("sh", &["-c", &script, "beadspec", real]).await;
+    let owner = ask("sh", &["-c", &script, "beadspec", real]).await.said;
     Some(owner).filter(|owner| owner.starts_with("apt:") || owner.starts_with("dnf:"))
 }
 
@@ -863,11 +916,19 @@ pub fn parse_remote_probe_output(
                     },
                 );
             };
-            let said = tool_value("VER").unwrap_or_default();
-            let mut probe = ToolProbeResult::read(id, path, tool_value("REAL"), &said);
+            let failure = tool_value("FAIL");
+            let answer = Answer {
+                said: match failure.as_deref() {
+                    Some("124") => TOOK_TOO_LONG.into(),
+                    // The script sends all lines as one.
+                    _ => tool_value("VER").unwrap_or_default().replace('\t', "\n"),
+                },
+                failed: failure.is_some(),
+            };
+            let mut probe = ToolProbeResult::read(id, path, tool_value("REAL"), &answer);
             probe.owner = tool_value("OWNER");
             // BeadSpec itself runs only these.
-            if id.tool().group == ToolGroup::Core {
+            if id.tool().group == ToolGroup::Core && !answer.failed {
                 probe.note = tool_value("HIDDEN").map(|folder| {
                     format!("BeadSpec cannot use this copy yet: commands it sends to this computer do not look in {folder}. Add that folder to PATH for non-interactive shells there.")
                 });
@@ -898,7 +959,7 @@ pub fn parse_remote_probe_output(
 pub(super) mod tests {
     use super::*;
     #[cfg(unix)]
-    use crate::tools::InstallMethod;
+    use crate::tools::{InstallMethod, ToolStatusKind};
 
     #[test]
     fn resolves_local_wsl_and_ssh_targets() {
@@ -1132,6 +1193,177 @@ OTHER_gc=/usr/bin/gc
         let dirs = ["graphviz", "city", "bin", "pnpm"].map(|dir| home.at(dir).into());
         let here = ThisComputer::fake(local_os(), dirs.to_vec());
         home.check(&here.probe(&ToolId::ALL).await);
+    }
+
+    /// What each program answers to the question for its version. Recorded on 2026-12-24 for the
+    /// core tools and helpers without Ruflo, else as documented by the maker.
+    #[cfg(unix)]
+    fn recorded_answer(id: ToolId) -> Option<(&'static str, &'static str)> {
+        Some(match id {
+            ToolId::Bd => ("bd version 1.4.2 (Homebrew)", "1.4.2"),
+            ToolId::Openspec => ("2.4.2", "2.4.2"),
+            ToolId::Gc => (
+                r#"{"commit":"unknown","date":"unknown","long":false,"ok":true,"schema_version":"1","version":"1.5.3"}"#,
+                "1.5.3",
+            ),
+            ToolId::Gitnexus => ("1.6.12", "1.6.12"),
+            ToolId::Dolt => ("dolt version 2.9.0", "2.9.0"),
+            ToolId::Gh => (
+                "gh version 2.108.0 (2026-12-16)\nhttps://github.com/cli/cli/releases/tag/v2.108.0",
+                "2.108.0",
+            ),
+            ToolId::Ruflo => ("ruflo v3.7.0", "3.7.0"),
+            ToolId::ClaudeCode => ("2.1.356 (Claude Code)", "2.1.356"),
+            ToolId::Codex => ("codex-cli 0.180.0", "0.180.0"),
+            ToolId::Herdr => ("herdr 0.9.5", "0.9.5"),
+            ToolId::Rex => (r#"{"version":"1.0.1","api":{"min":1,"max":3}}"#, "1.0.1"),
+            ToolId::Opencode
+            | ToolId::Antigravity
+            | ToolId::Pi
+            | ToolId::Openchamber
+            | ToolId::T3code
+            | ToolId::Paseo
+            | ToolId::Orca => ("1.17.4", "1.17.4"),
+            // It is not started, so its folder tells the version.
+            ToolId::Paradev => return None,
+        })
+    }
+
+    /// Every tool that BeadSpec knows, here and at the other end of a connection.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn every_tool_is_found_missing_too_old_and_broken_in_the_same_way_everywhere() {
+        // A program for JavaScript that is too old prints its own version after the error.
+        const CRASH: &str = "file:///opt/lib/cli.js:3\nimport { styleText } from 'node:util';\n         ^\nSyntaxError: The requested module 'node:util' has no export named 'styleText'\n    at ModuleJob._instantiate (node:internal/modules/esm/module_job:123:21)\n\nNode.js v18.19.1";
+        const TOO_OLD: &str = "0.0.9";
+        let say = |text: &str| format!("cat <<'END'\n{text}\nEND");
+
+        let looks = |home: &FakeHome, id: ToolId| {
+            // Without the fixed folders, where the computer that runs this test can have the tool.
+            let script = remote_script(&[id])
+                .replace(
+                    "/home/linuxbrew/.linuxbrew/bin:/opt/homebrew/bin:/usr/local/bin:",
+                    "",
+                )
+                .replace("/opt/Orca", &home.at("opt/Orca"));
+            assert!(!script.contains("brew/bin"));
+            let output = std::process::Command::new("sh")
+                .args(["-c", &script, "beadspec", "ssh"])
+                .env_clear()
+                .env(
+                    "PATH",
+                    format!("{}:{}:/usr/bin:/bin", home.at("linux"), home.at("bin")),
+                )
+                .env("HOME", home.at("home"))
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{id:?} {output:?}");
+            let there = parse_remote_probe_output(
+                &String::from_utf8(output.stdout).unwrap(),
+                EnvironmentKind::Ssh,
+                "box".into(),
+            );
+            let here = ThisComputer::fake(TargetOs::Linux, vec![home.at("bin").into()]);
+            // A program without a first line for its shell stands in for Rex. Only a shell starts
+            // such a file, so on this computer Rex is checked by its answer alone.
+            let only_there = id == ToolId::Rex;
+            async move {
+                let mut looks = vec![("there", there)];
+                if !only_there {
+                    looks.push(("here", here.probe(&[id]).await));
+                }
+                looks
+            }
+        };
+
+        for id in ToolId::ALL {
+            let tool = id.tool();
+            let install = |body: &str| {
+                let home = FakeHome::new();
+                home.program("linux/uname", "echo Linux");
+                // A script named rex is another program.
+                let start = if id == ToolId::Rex { "" } else { "#!/bin/sh\n" };
+                // Pi is known by its folder, which it shares with no other program.
+                let file = format!("lib/node_modules/pi-coding-agent/{}", tool.binary);
+                home.write(&file, &format!("{start}{body}\n"));
+                home.link(&file, &format!("bin/{}", tool.binary));
+                home
+            };
+            let status = |found: &ToolProbeResult| {
+                crate::tools::version::classify_status(
+                    found.installed,
+                    found.installed_version.as_deref(),
+                    None,
+                    tool.min_supported_version,
+                )
+            };
+
+            let home = FakeHome::new();
+            home.program("linux/uname", "echo Linux");
+            for (place, probe) in looks(&home, id).await {
+                let found = probe.tool(id);
+                if place == "here" || !Path::new("/usr/bin").join(tool.binary).exists() {
+                    assert_eq!(status(&found), ToolStatusKind::Missing, "{id:?} {place}");
+                    assert_eq!(found.note, None, "{id:?} {place}");
+                }
+            }
+
+            let Some((answer, version)) = recorded_answer(id) else {
+                assert_eq!(tool.version_args, None);
+                continue;
+            };
+            assert_eq!(is_rex(answer), id == ToolId::Rex, "{id:?}");
+            for (place, probe) in looks(&install(&say(answer)), id).await {
+                let found = probe.tool(id);
+                assert_eq!(
+                    found.installed_version.as_deref(),
+                    Some(version),
+                    "{id:?} {place}"
+                );
+                assert_eq!(status(&found), ToolStatusKind::Installed, "{id:?} {place}");
+                assert_eq!(found.note, None, "{id:?} {place}");
+            }
+
+            for (place, probe) in looks(&install(&say(&answer.replace(version, TOO_OLD))), id).await
+            {
+                let expected = match tool.min_supported_version {
+                    Some(_) => ToolStatusKind::OutdatedUnsupported,
+                    None => ToolStatusKind::Installed,
+                };
+                assert_eq!(status(&probe.tool(id)), expected, "{id:?} {place}");
+            }
+
+            let crash = say(CRASH).replacen("cat", "cat >&2", 1) + "\nexit 1";
+            for (place, probe) in looks(&install(&crash), id).await {
+                let found = probe.tool(id);
+                assert_eq!(found.installed_version, None, "{id:?} {place}");
+                let note = found.note.unwrap_or_default();
+                if matches!(id, ToolId::Gc | ToolId::Rex) {
+                    // Only its answer tells it from other programs with the same name.
+                    assert!(note.contains("different program"), "{id:?} {place}: {note}");
+                } else {
+                    assert!(found.installed, "{id:?} {place}");
+                    assert!(
+                        note.starts_with("This copy does not work. SyntaxError: The requested"),
+                        "{id:?} {place}: {note}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_tool_that_gives_no_answer_is_told_from_one_that_fails() {
+        let output = "UNAME_S=Linux\nPATH_bd=/usr/local/bin/bd\nFAIL_bd=124\nPATH_openspec=/usr/local/bin/openspec\nVER_openspec=env: 'node': No such file or directory\nFAIL_openspec=127\nPATH_gh=/usr/bin/gh\nFAIL_gh=1\nDONE=1\n";
+        let probe = parse_remote_probe_output(output, EnvironmentKind::Ssh, "box".into());
+        for (id, reason) in [
+            (ToolId::Bd, TOOK_TOO_LONG),
+            (ToolId::Openspec, "env: 'node': No such file or directory"),
+            (ToolId::Gh, "It ended with an error and no message."),
+        ] {
+            let note = probe.tool(id).note.unwrap();
+            assert_eq!(note, format!("This copy does not work. {reason}"));
+        }
     }
 
     /// The screen reader would begin to speak, so it must not even be asked for its version.

@@ -32,7 +32,7 @@ fn each_recorded_ssh_message_has_its_own_problem() {
         ),
         ("IO error: No such file or directory", Kind::SshMissing),
         (
-            "Process timed out after 25000ms: ssh",
+            "ssh timed out. It gave no answer within 25 seconds.",
             Kind::HostUnreachable,
         ),
         ("something new", Kind::Other),
