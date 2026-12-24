@@ -8,21 +8,24 @@ import { Icon } from '../../ui/Icon'
 import { Skeleton } from '../../ui/Skeleton'
 import { CopyCommand } from '../shared/CopyCommand'
 import { gcCommand } from '../shared/commands'
+import { addChange, canChange, commandArgs, freeScopes } from './packChange'
+import type { PackRequest } from './PackChangeDialog'
 import { Fold, Panel } from '../shared/Panel'
 import { PlainButton } from '../shared/PlainButton'
 import { Pill } from '../shared/StatePill'
-import { isAutomatic, needsNewerGc, packKey, PARTS, partsOf, runGroups, runName, samePack, scopeText, updateFor, versionOf, type PackRow, type Part } from './packModel'
+import { isAutomatic, needsNewerGc, PARTS, partsOf, runGroups, runName, samePack, scopeText, updateFor, versionOf, type PackRow, type Part } from './packModel'
 import { PackPicture, PROBLEM_TEXT } from './parts'
-import { useContents, useOpenPack } from './usePacks'
+import { useBroughtIn, useOpenPack } from './usePacks'
 
 /** Everything about one pack, before and after a city has it. */
-export function PackDetails({ row, rows, city, gc, loading, onBack }: {
+export function PackDetails({ row, rows, city, gc, loading, onBack, onChange }: {
   row: PackRow
   rows: PackRow[]
   city: CitySummary | null
   gc: GcInstall
   loading: boolean
   onBack: () => void
+  onChange: (request: PackRequest) => void
 }) {
   const { pack, lookup } = row
   const contents = lookup?.contents ?? null
@@ -46,7 +49,7 @@ export function PackDetails({ row, rows, city, gc, loading, onBack }: {
       </header>
 
       <Notices lookup={lookup} gc={gc} contents={contents} />
-      <CityState row={row} city={city} />
+      <CityState row={row} city={city} gc={gc} loading={loading} onChange={onChange} />
 
       {loading && !lookup && <div role="status" aria-label="Reading what is in the pack" className="space-y-3"><Skeleton className="h-28 w-full" /><Skeleton className="h-28 w-full" /></div>}
       {contents && (
@@ -108,7 +111,9 @@ function Notices({ lookup, contents, gc }: { lookup: PackLookup | undefined; con
 }
 
 /** Whether the city has it, and how to add it. */
-function CityState({ row: { pack, used, lookup }, city }: { row: PackRow; city: CitySummary | null }) {
+function CityState({ row, city, gc, loading, onChange }: { row: PackRow; city: CitySummary | null; gc: GcInstall; loading: boolean; onChange: (request: PackRequest) => void }) {
+  const { pack, used, lookup } = row
+  const local = city && canChange(city, gc) ? city : null
   if (used.length > 0) {
     return (
       <Panel title="In this city" icon="Building">
@@ -120,15 +125,25 @@ function CityState({ row: { pack, used, lookup }, city }: { row: PackRow; city: 
                 <span className="font-medium">{scopeText(entry.scope)}</span>
                 <span className="text-(--color-fg-muted)">Version {versionOf(entry, pack) ?? 'not known'}{entry.name !== pack.name && `, called ${entry.name}`}</span>
                 <span className="ml-auto">{update ? <Pill tone="info">Version {update} is available</Pill> : versionOf(entry, pack) === pack.releases[0].version && <Pill tone="success">Newest version</Pill>}</span>
+                {local && (
+                  <span className="flex gap-2">
+                    {update && entry.scope.kind !== 'new_rigs' && <Button size="sm" variant="primary" aria-label={`Update ${pack.name}, ${scopeText(entry.scope)}`} onClick={() => onChange({ kind: 'update', row, used: entry })}>Update</Button>}
+                    <Button size="sm" aria-label={`Remove ${pack.name}, ${scopeText(entry.scope)}`} onClick={() => onChange({ kind: 'remove', row, used: entry })}>Remove</Button>
+                  </span>
+                )}
               </li>
             )
           })}
         </ul>
+        {local && freeScopes(row, local).length > 0 && lookup?.problem !== 'gone' && (
+          <div className="border-t border-(--color-border) px-4 py-3"><Button size="sm" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => onChange({ kind: 'add', row })}>Add somewhere else</Button></div>
+        )}
       </Panel>
     )
   }
   if (lookup?.problem === 'gone' || lookup?.contents?.hash_matches === false) return null
-  const args = ['import', 'add', pack.source, '--name', pack.import_name]
+  if (local) return <Button variant="primary" disabled={loading && !lookup} leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => onChange({ kind: 'add', row })}>Add to {local.name}</Button>
+  const args = commandArgs(addChange(pack, { kind: 'city' }, pack.releases[0].version))
   return (
     <CopyCommand
       className="max-w-3xl"
@@ -183,14 +198,8 @@ function PartList({ items, several }: { items: Part[]; several: string }) {
 
 // ── What runs ─────────────────────────────────────────────────────────────────
 
-/** The packs that this one brings in, which can run things too. */
-function useBroughtIn(imports: readonly PackImport[]) {
-  const { lookups } = useContents(imports.flatMap(({ source, commit }) => (commit ? [{ source, commit, hash: null }] : [])))
-  return imports.map(entry => ({ ...entry, contents: entry.commit ? lookups.get(packKey({ source: entry.source, commit: entry.commit }))?.contents ?? null : null }))
-}
-
 function WhatRuns({ contents, rows }: { contents: PackContents; rows: PackRow[] }) {
-  const broughtIn = useBroughtIn(contents.imports)
+  const { packs: broughtIn } = useBroughtIn(contents.imports)
   const groups = runGroups(contents.runs)
   const automatic = groups.filter(isAutomatic)
   const others = groups.filter(group => !isAutomatic(group))

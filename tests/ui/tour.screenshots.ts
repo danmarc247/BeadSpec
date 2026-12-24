@@ -657,6 +657,26 @@ const VIEWS: Stop[] = [
     },
   },
   {
+    name: 'city-pack-add',
+    prepare: async page => {
+      await openCityTab(page, 'Packs')
+      await page.getByRole('list', { name: 'Packs', exact: true }).getByRole('button', { name: 'slack-full', exact: true }).click()
+      await page.getByRole('button', { name: 'Add to port-city' }).click()
+      await page.getByRole('button', { name: 'Show what changes' }).click()
+      await expect(dialog(page).getByText('Starts without being asked')).toBeVisible()
+      await expect(dialog(page).getByText('The command that BeadSpec runs')).toBeVisible()
+    },
+  },
+  {
+    name: 'city-pack-refused',
+    query: { packs: 'refused' },
+    prepare: async page => {
+      await openCityTab(page, 'Packs')
+      await page.getByRole('button', { name: 'Update gascity, Whole city' }).click()
+      await expect(dialog(page).getByText('The city could not start with this change')).toBeVisible()
+    },
+  },
+  {
     name: 'city-packs-broken',
     query: { packs: 'broken' },
     prepare: async page => {

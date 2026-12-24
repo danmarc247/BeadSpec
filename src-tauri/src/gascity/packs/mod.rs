@@ -3,6 +3,9 @@
 //! Reading the registry and the public repositories sends nothing but the request, and only
 //! while the page is open. Nothing of a pack is run to look at it.
 mod catalogue;
+mod change;
+#[cfg(all(test, unix))]
+mod change_tests;
 mod city;
 mod git;
 mod inventory;
@@ -11,6 +14,7 @@ pub mod model;
 mod tests;
 
 use catalogue::Catalogue;
+pub use change::PackChanges;
 use git::{Failure, Files, Git, Place};
 use model::*;
 use std::collections::BTreeMap;

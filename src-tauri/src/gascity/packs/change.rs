@@ -314,7 +314,10 @@ fn add(wanted: &PackWanted) -> Result<Command, String> {
     let mut command = for_rig(scope)?;
     command.extend(["import", "add", source, "--name", plain(name, "name")?].map(str::to_owned));
     if let Some(version) = version {
-        command.extend(["--version".to_owned(), plain(version, "version")?.to_owned()]);
+        command.extend([
+            "--version".to_owned(),
+            plain(version, "version")?.to_owned(),
+        ]);
     }
     Ok(command)
 }
@@ -390,8 +393,9 @@ async fn try_in_copy(
     if !was_broken {
         if let Err(reason) = validate(city, folder).await {
             // The configuration reads something that is not in the copy.
-            return Ok(Trial::unchanged(commands, &before)
-                .refused(PackRefusalReason::NotTried, reason));
+            return Ok(
+                Trial::unchanged(commands, &before).refused(PackRefusalReason::NotTried, reason)
+            );
         }
     }
 
@@ -403,7 +407,9 @@ async fn try_in_copy(
     let reached = |after: &Texts| {
         let after = locked(after);
         wanted.is_none_or(|wanted| {
-            let commit = after.get(&wanted.source).and_then(|(_, commit)| commit.as_ref());
+            let commit = after
+                .get(&wanted.source)
+                .and_then(|(_, commit)| commit.as_ref());
             wanted.commit.is_none() || commit == wanted.commit.as_ref()
         })
     };
@@ -440,7 +446,9 @@ async fn try_in_copy(
 /// The files that Gas City reads for its configuration. Data of the city, hidden folders and
 /// other repositories stay out.
 fn copy_configuration(city: &Path) -> io::Result<tempfile::TempDir> {
-    let copy = tempfile::Builder::new().prefix("beadspec-city-").tempdir()?;
+    let copy = tempfile::Builder::new()
+        .prefix("beadspec-city-")
+        .tempdir()?;
     let mut left = (MAX_COPY_FILES, MAX_COPY_BYTES);
     for entry in std::fs::read_dir(city)? {
         let entry = entry?;

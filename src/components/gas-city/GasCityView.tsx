@@ -198,7 +198,7 @@ function Commands({ city }: { city: CitySummary }) {
         <Button size="sm" variant="ghost" data-tour="gas-city-commands" leadingIcon={<Icon name="Terminal" size="sm" />}>Commands</Button>
       </Popover.Trigger>
       <Popover.Content align="end" data-tour="gas-city-command-list" className="w-[min(30rem,90vw)] space-y-3 p-4">
-        <p className="text-sm text-(--color-fg-muted)">BeadSpec only reads this city. To change something, run a command in a terminal.</p>
+        <p className="text-sm text-(--color-fg-muted)">BeadSpec changes only the packs of a city and what you answer in Needs you. For the rest, run a command in a terminal.</p>
         <CopyCommand label="Hand a bead to an agent" command={gcCommand(city.path, 'sling', 'agent-name', 'bead-id')} />
         <CopyCommand label="Write to an agent" command={gcCommand(city.path, 'mail', 'send', 'agent-name', 'Your message')} />
         {running

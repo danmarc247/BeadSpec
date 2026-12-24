@@ -33,7 +33,26 @@ The packs of the open city are above the registry, with their version, the rigs 
 | Its downloaded files were changed | Somebody or a program wrote into them. Every city on this computer that uses the pack is affected. |
 | The list of exact versions is missing | `packs.lock` was deleted or never written. |
 
-`gc import install` repairs all three.
+**Repair** runs `gc import install`, which downloads the files again and writes the list of versions.
+
+## Add, update and remove
+
+BeadSpec changes packs in cities on this computer. For a city on another computer, the page shows the command to copy.
+
+1. When you add a pack, choose whether it applies to the whole city or to one rig, and the version. Packs with a background service are only possible for the whole city.
+2. BeadSpec copies the settings of the city to a temporary folder, runs the real command there and lets Gas City check the result. The city is not touched. Gas City may download the files of the pack into its own folder for this.
+3. You see the command, the differences in `pack.toml`, `city.toml` and `packs.lock`, other packs that change, and everything that starts without being asked. If the city could not start with the change, you see the reason, and the change is not offered.
+4. After you confirm, the same command runs in the city, and Gas City checks it again. If something fails, BeadSpec puts the three files back.
+
+A running city uses the change after some seconds. If the settings were changed between the preview and your confirmation, nothing runs.
+
+**Undo** puts the three files back as they were, including your comments, which Gas City drops when it writes a file. It is offered for the last change, also after a restart of BeadSpec, until the files are changed by something else.
+
+After you remove a pack with a background service, its data stays in `.gc/services` in the folder of the city. This can include access keys. Delete it there if you no longer need it.
+
+::: info What this is based on
+The commands were checked with Gas City 1.5.3 on Linux. BeadSpec's own changes were tested with a stand-in for `gc` that behaves as recorded, not with a real city.
+:::
 
 ## What BeadSpec requests
 

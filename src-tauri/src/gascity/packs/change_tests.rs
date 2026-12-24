@@ -32,7 +32,11 @@ impl Town {
         fs::write(town.city().join(".gc/site.toml"), "").unwrap();
         fs::write(town.city().join(".gc/secret"), "").unwrap();
         for file in ["pack.toml", "city.toml", "packs.lock"] {
-            fs::copy(Path::new(FILES).join(state).join(file), town.city().join(file)).unwrap();
+            fs::copy(
+                Path::new(FILES).join(state).join(file),
+                town.city().join(file),
+            )
+            .unwrap();
         }
         // The real gc drops comments, so the way back must not depend on it.
         let commented = format!("# Kept by hand\n{}", town.text("pack.toml"));
@@ -98,9 +102,14 @@ esac
         log.lines()
             .filter_map(|line| line.strip_prefix("1 "))
             .filter(|line| {
-                ["import add", "import remove", "import upgrade", "import install"]
-                    .iter()
-                    .any(|change| line.contains(change))
+                [
+                    "import add",
+                    "import remove",
+                    "import upgrade",
+                    "import install",
+                ]
+                .iter()
+                .any(|change| line.contains(change))
             })
             .map(str::to_owned)
             .collect()
@@ -180,7 +189,11 @@ async fn a_pack_is_tried_in_a_copy_then_added_then_undone() {
     assert_eq!(preview.commands[0].join(" "), add_command());
     let names: Vec<_> = preview.files.iter().map(|file| &file.name).collect();
     assert_eq!(names, ["pack.toml", "packs.lock"]);
-    assert!(preview.files[0].before.as_ref().unwrap().contains("# Kept by hand"));
+    assert!(preview.files[0]
+        .before
+        .as_ref()
+        .unwrap()
+        .contains("# Kept by hand"));
     assert_eq!(preview.packs.len(), 1);
     assert_eq!(preview.packs[0].from, None);
     assert_eq!(preview.packs[0].to_commit.as_deref(), Some(COMMIT));
@@ -189,7 +202,13 @@ async fn a_pack_is_tried_in_a_copy_then_added_then_undone() {
     assert!(town.done().is_empty(), "{:?}", town.done());
 
     let outcome = gas.apply_pack_change(&city, &preview.id, &changes).await;
-    assert_eq!(outcome.unwrap(), PackOutcome { undone: None, broken: None });
+    assert_eq!(
+        outcome.unwrap(),
+        PackOutcome {
+            undone: None,
+            broken: None
+        }
+    );
     assert_eq!(town.done(), [add_command()]);
     assert!(town.text("packs.lock").contains(COMMIT));
     // A preview is good for one change.
@@ -198,13 +217,21 @@ async fn a_pack_is_tried_in_a_copy_then_added_then_undone() {
 
     // Also after a restart of BeadSpec.
     let changes = town.changes();
-    let undo = gas.packs_and_undo(&city, &changes).await.unwrap().undo.unwrap();
+    let undo = gas
+        .packs_and_undo(&city, &changes)
+        .await
+        .unwrap()
+        .undo
+        .unwrap();
     assert_eq!(undo.change, PackChange::Add(wanted(COMMIT)));
     assert!(!undo.interrupted);
     gas.undo_pack_change(&city, &changes).await.unwrap();
     assert_eq!(town.texts(), before);
     assert_eq!(town.done().last().unwrap(), "import install");
-    assert_eq!(gas.packs_and_undo(&city, &changes).await.unwrap().undo, None);
+    assert_eq!(
+        gas.packs_and_undo(&city, &changes).await.unwrap().undo,
+        None
+    );
 }
 
 #[tokio::test]
@@ -233,21 +260,39 @@ async fn a_pack_that_the_city_cannot_start_with_is_refused_in_the_preview() {
 async fn a_change_that_fails_in_the_city_is_taken_back() {
     // It works in the copy only.
     for (rules, reason) in [
-        (r#"  "import add "*) use with-tide; [ $real = 0 ] || broken 'gc import add: disk full';;"#, "disk full"),
-        (r#"  "import add "*) use with-tide;;
-  "config show --validate") [ $real = 1 ] && grep -q tide "$city/pack.toml" && broken 'gc config show: no'; exit 0;;"#, "gc config show: no"),
-        (r#"  "import add "*) if [ $real = 1 ]; then use with-newer-tide; else use with-tide; fi;;"#, "other versions"),
+        (
+            r#"  "import add "*) use with-tide; [ $real = 0 ] || broken 'gc import add: disk full';;"#,
+            "disk full",
+        ),
+        (
+            r#"  "import add "*) use with-tide;;
+  "config show --validate") [ $real = 1 ] && grep -q tide "$city/pack.toml" && broken 'gc config show: no'; exit 0;;"#,
+            "gc config show: no",
+        ),
+        (
+            r#"  "import add "*) if [ $real = 1 ]; then use with-newer-tide; else use with-tide; fi;;"#,
+            "other versions",
+        ),
     ] {
         let town = Town::new("without-tide");
         let (gas, changes, city) = (town.gas_city(rules), town.changes(), town.address());
         let before = town.texts();
         let change = PackChange::Add(wanted(COMMIT));
-        let preview = gas.preview_pack_change(&city, change, &changes).await.unwrap();
+        let preview = gas
+            .preview_pack_change(&city, change, &changes)
+            .await
+            .unwrap();
         assert_eq!(preview.refused, None, "{reason}");
-        let outcome = gas.apply_pack_change(&city, &preview.id, &changes).await.unwrap();
+        let outcome = gas
+            .apply_pack_change(&city, &preview.id, &changes)
+            .await
+            .unwrap();
         assert!(outcome.undone.unwrap().contains(reason));
         assert_eq!(town.texts(), before);
-        assert_eq!(gas.packs_and_undo(&city, &changes).await.unwrap().undo, None);
+        assert_eq!(
+            gas.packs_and_undo(&city, &changes).await.unwrap().undo,
+            None
+        );
     }
 }
 
@@ -260,14 +305,23 @@ async fn an_update_outside_the_allowed_range_replaces_the_pack() {
   "import add "*) use with-newer-tide;;"#;
     let (gas, changes, city) = (town.gas_city(rules), town.changes(), town.address());
     let update = PackChange::Update(wanted(NEWER));
-    let preview = gas.preview_pack_change(&city, update, &changes).await.unwrap();
+    let preview = gas
+        .preview_pack_change(&city, update, &changes)
+        .await
+        .unwrap();
     assert_eq!(preview.refused, None);
-    let shown: Vec<_> = preview.commands.iter().map(|words| words.join(" ")).collect();
+    let shown: Vec<_> = preview
+        .commands
+        .iter()
+        .map(|words| words.join(" "))
+        .collect();
     assert_eq!(shown, ["import remove tide".to_owned(), add_command()]);
     let moved = &preview.packs[0];
     assert_eq!(moved.from_commit.as_deref(), Some(COMMIT));
     assert_eq!(moved.to_commit.as_deref(), Some(NEWER));
-    gas.apply_pack_change(&city, &preview.id, &changes).await.unwrap();
+    gas.apply_pack_change(&city, &preview.id, &changes)
+        .await
+        .unwrap();
     assert_eq!(town.done(), shown);
 }
 
@@ -277,7 +331,10 @@ async fn an_update_that_reaches_the_version_is_one_command() {
     let rules = r#"  "import upgrade tide") use with-newer-tide;;"#;
     let (gas, changes, city) = (town.gas_city(rules), town.changes(), town.address());
     let update = PackChange::Update(wanted(NEWER));
-    let preview = gas.preview_pack_change(&city, update, &changes).await.unwrap();
+    let preview = gas
+        .preview_pack_change(&city, update, &changes)
+        .await
+        .unwrap();
     assert_eq!(preview.commands, [["import", "upgrade", "tide"]]);
     assert_eq!(preview.refused, None);
 }
@@ -288,7 +345,10 @@ async fn another_version_than_the_one_on_the_page_is_refused() {
     let (gas, changes, city) = (town.gas_city(ADD), town.changes(), town.address());
     let add = PackChange::Add(wanted(NEWER));
     let preview = gas.preview_pack_change(&city, add, &changes).await.unwrap();
-    assert_eq!(preview.refused.unwrap().reason, PackRefusalReason::OtherVersion);
+    assert_eq!(
+        preview.refused.unwrap().reason,
+        PackRefusalReason::OtherVersion
+    );
 }
 
 #[tokio::test]
@@ -298,16 +358,27 @@ async fn files_that_changed_since_are_left_alone() {
     let add = || PackChange::Add(wanted(COMMIT));
     let edit = |text: &str| fs::write(town.city().join("city.toml"), text).unwrap();
 
-    let preview = gas.preview_pack_change(&city, add(), &changes).await.unwrap();
+    let preview = gas
+        .preview_pack_change(&city, add(), &changes)
+        .await
+        .unwrap();
     edit("# mine\n");
     let refused = gas.apply_pack_change(&city, &preview.id, &changes).await;
     assert!(refused.unwrap_err().contains("changed in the meantime"));
     assert!(town.done().is_empty());
 
-    let preview = gas.preview_pack_change(&city, add(), &changes).await.unwrap();
-    gas.apply_pack_change(&city, &preview.id, &changes).await.unwrap();
+    let preview = gas
+        .preview_pack_change(&city, add(), &changes)
+        .await
+        .unwrap();
+    gas.apply_pack_change(&city, &preview.id, &changes)
+        .await
+        .unwrap();
     edit("# mine again\n");
-    assert_eq!(gas.packs_and_undo(&city, &changes).await.unwrap().undo, None);
+    assert_eq!(
+        gas.packs_and_undo(&city, &changes).await.unwrap().undo,
+        None
+    );
     let refused = gas.undo_pack_change(&city, &changes).await;
     assert!(refused.unwrap_err().contains("no longer be undone"));
     assert_eq!(town.text("city.toml"), "# mine again\n");
@@ -334,18 +405,41 @@ async fn a_broken_city_can_be_repaired_and_can_lose_a_pack() {
         name: "tide".into(),
         scope: PackScope::City,
     };
-    let preview = gas.preview_pack_change(&city, remove, &changes).await.unwrap();
+    let preview = gas
+        .preview_pack_change(&city, remove, &changes)
+        .await
+        .unwrap();
     assert_eq!(preview.refused, None);
     assert!(preview.broken.unwrap().contains("cached pack was changed"));
-    let outcome = gas.apply_pack_change(&city, &preview.id, &changes).await.unwrap();
+    let outcome = gas
+        .apply_pack_change(&city, &preview.id, &changes)
+        .await
+        .unwrap();
     assert!(outcome.undone.is_none() && outcome.broken.is_some());
 
-    let preview = gas.preview_pack_change(&city, PackChange::Repair, &changes).await.unwrap();
+    let preview = gas
+        .preview_pack_change(&city, PackChange::Repair, &changes)
+        .await
+        .unwrap();
     assert!(preview.files.is_empty() && preview.refused.is_none());
-    let outcome = gas.apply_pack_change(&city, &preview.id, &changes).await.unwrap();
-    assert_eq!(outcome, PackOutcome { undone: None, broken: None });
+    let outcome = gas
+        .apply_pack_change(&city, &preview.id, &changes)
+        .await
+        .unwrap();
+    assert_eq!(
+        outcome,
+        PackOutcome {
+            undone: None,
+            broken: None
+        }
+    );
     // The repair changed no file, so the removal can still be undone.
-    let undo = gas.packs_and_undo(&city, &changes).await.unwrap().undo.unwrap();
+    let undo = gas
+        .packs_and_undo(&city, &changes)
+        .await
+        .unwrap()
+        .undo
+        .unwrap();
     assert!(matches!(undo.change, PackChange::Remove { .. }));
 }
 
@@ -372,7 +466,12 @@ async fn a_change_that_was_cut_off_can_be_taken_back() {
         }
     }
     let changes = town.changes();
-    let undo = gas.packs_and_undo(&city, &changes).await.unwrap().undo.unwrap();
+    let undo = gas
+        .packs_and_undo(&city, &changes)
+        .await
+        .unwrap()
+        .undo
+        .unwrap();
     assert!(undo.interrupted);
     gas.undo_pack_change(&city, &changes).await.unwrap();
     assert_eq!(town.texts(), before);

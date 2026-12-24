@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { CitySummary, PackCatalogue, PackLookup, PackRef } from '../../../bindings'
+import type { CitySummary, PackCatalogue, PackImport, PackLookup, PackRef } from '../../../bindings'
 import { useSetAppState } from '../../../contexts/HashStateContext'
 import { commands, unwrap } from '../../../ipc'
+import { errorMessage } from '../../../lib/errorMessage'
+import { useToast } from '../../ui/useToast'
 import { GAS_CITY_KEY } from '../useGasCity'
 import { newestRef, packKey } from './packModel'
 
@@ -40,6 +42,15 @@ export function useContents(refs: readonly PackRef[]) {
   return { lookups: query.data ?? NONE, loading: query.isLoading, failed: query.isError }
 }
 
+/** The packs that a pack brings in, which can run things too. */
+export function useBroughtIn(imports: readonly PackImport[]) {
+  const { lookups, loading } = useContents(imports.flatMap(({ source, commit }) => (commit ? [{ source, commit, hash: null }] : [])))
+  return {
+    packs: imports.map(entry => ({ ...entry, contents: entry.commit ? lookups.get(packKey({ source: entry.source, commit: entry.commit }))?.contents ?? null : null })),
+    loading,
+  }
+}
+
 export function useNewestContents(catalogue: PackCatalogue | undefined) {
   return useContents(useMemo(() => catalogue?.packs.map(newestRef) ?? [], [catalogue]))
 }
@@ -51,6 +62,18 @@ export function useCityPacks(city: CitySummary | null) {
     queryFn: () => unwrap(commands.listCityPacks(city!.path)),
     enabled: city !== null && city.state !== 'missing',
     retry: false,
+  })
+}
+
+/** Takes back the last change of the packs of a city. */
+export function useUndoPackChange(city: CitySummary) {
+  const client = useQueryClient()
+  const { toast } = useToast()
+  return useMutation({
+    mutationFn: () => unwrap(commands.undoPackChange(city.path)),
+    onSettled: () => client.invalidateQueries({ queryKey: [GAS_CITY_KEY] }),
+    onSuccess: ({ broken }) => toast(broken === null ? 'Change of the packs undone' : `Change undone. The city still has a problem: ${broken}`),
+    onError: error => toast(`Not undone: ${errorMessage(error)}`),
   })
 }
 

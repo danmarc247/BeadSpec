@@ -212,6 +212,8 @@ pub struct CityPacks {
     pub issues: Vec<PackIssue>,
     /// Whether `gc import check` answered.
     pub checked: bool,
+    /// `None` also when the files were changed since.
+    pub undo: Option<PackUndo>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -222,4 +224,99 @@ pub struct PackIssue {
     pub pack: Option<String>,
     pub scope: Option<PackScope>,
     pub text: String,
+}
+
+/// What to change about the packs of a city.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum PackChange {
+    Add(PackWanted),
+    Update(PackWanted),
+    Remove {
+        name: String,
+        scope: PackScope,
+    },
+    /// Downloads missing or changed files again.
+    Repair,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackWanted {
+    /// The name in the city.
+    pub name: String,
+    pub source: String,
+    pub scope: PackScope,
+    /// For `--version`: a version, a range or `sha:` and a commit. `None` takes the newest one.
+    pub version: Option<String>,
+    /// The commit that the page showed. With another one, the change is refused.
+    pub commit: Option<String>,
+}
+
+/// What a change does, tried in a copy of the configuration.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackPreview {
+    /// Names this preview when the change is made.
+    pub id: String,
+    /// The arguments of each `gc` command, without `--city`.
+    pub commands: Vec<Vec<String>>,
+    pub files: Vec<PackFileChange>,
+    pub packs: Vec<PackMove>,
+    /// Why the change cannot be made.
+    pub refused: Option<PackRefusal>,
+    /// Why the city does not work even without the change.
+    pub broken: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackFileChange {
+    pub name: String,
+    pub before: Option<String>,
+    pub after: Option<String>,
+}
+
+/// One source in `packs.lock` that comes, goes or changes its version.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackMove {
+    pub source: String,
+    pub from: Option<String>,
+    pub from_commit: Option<String>,
+    pub to: Option<String>,
+    pub to_commit: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackRefusal {
+    pub reason: PackRefusalReason,
+    /// The words of `gc`.
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum PackRefusalReason {
+    /// `gc` did not make the change.
+    Refused,
+    /// `gc` made it, but the city could not start with it.
+    Invalid,
+    /// `gc` took another version than the one on the page.
+    OtherVersion,
+    /// The configuration does not work in a copy, so nothing can be said about the change.
+    NotTried,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackOutcome {
+    /// Why the change was taken back. The files are then the same as before.
+    pub undone: Option<String>,
+    /// Why the city does not work, although the change was made.
+    pub broken: Option<String>,
+}
+
+/// The last change of a city, which can be taken back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct PackUndo {
+    pub change: PackChange,
+    pub at: String,
+    /// BeadSpec was ended during the change.
+    pub interrupted: bool,
 }

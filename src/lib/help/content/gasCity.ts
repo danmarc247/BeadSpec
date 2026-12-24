@@ -102,7 +102,7 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       title: 'What is a pack?',
       text: {
         manager: 'A pack is a ready-made addition to a city, for example a team of agents with a fixed way of working, or a connection to Slack. The Packs tab lists what there is, what each one adds and whether it starts something automatically. Agents of a pack use the same paid account as the others.',
-        developer: 'A pack is a folder with a pack.toml: agents, formulas, orders, commands, skills and background services. The city imports it from a Git repository at a fixed commit. Its scripts run with your rights, without a sandbox. The Packs tab reads the files at that commit and lists every command that can run, before you add it.',
+        developer: 'A pack is a folder with a pack.toml: agents, formulas, orders, commands, skills and background services. The city imports it from a Git repository at a fixed commit. Its scripts run with your rights, without a sandbox. The Packs tab reads the files at that commit and lists every command that can run, before you add it. Changes are tried in a copy of the city first and can be undone.',
       },
       keywords: ['pack', 'plugin', 'extension', 'registry', 'import', 'add', 'install', 'slack', 'discord', 'github'],
       related: ['gas-city.orders', 'gas-city.agents', 'gas-city.sandbox', 'gas-city.cost'],

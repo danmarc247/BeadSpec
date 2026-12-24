@@ -1,6 +1,6 @@
-import type { CataloguePack, CityPack, PackContents, PackIssue, PackLookup, PackRun, SectionInfo } from '../bindings'
+import type { CataloguePack, CityPack, PackChange, PackContents, PackFileChange, PackIssue, PackLookup, PackMove, PackRun, SectionInfo } from '../bindings'
 import { hoursAgo } from './data'
-import type { CommandHandlers } from './ipc'
+import { fail, type CommandHandlers } from './ipc'
 import type { DemoOptions } from './options'
 
 const commit = (text: string) => [...text].reduce((hash, letter) => `${hash}${letter.charCodeAt(0).toString(16)}`, '').padEnd(40, '4c1d9e07b3').slice(0, 40)
@@ -122,7 +122,7 @@ const EMPTY: PackContents = {
 }
 
 const CATALOGUE: CataloguePack[] = PACKS.map(({ name, description, versions, publisher, source, featured = false }) => ({
-  name, description, featured, source: source ?? `${REPOSITORY}${name}`, publisher: publisher ?? 'Gas City', maintained: !publisher, import_name: name === 'gascity' ? 'gc' : name.split('/').at(-1)!,
+  name, description, featured, source: source ?? `${REPOSITORY}${name}`, publisher: publisher ?? 'Gas City', maintained: !publisher, import_name: name === 'gascity' ? 'gc' : name.replace(/^.*\//, ''),
   releases: versions.map(([version, text]) => ({ version, commit: commit(`${name} ${version}`), hash: 'sha256:demo', description: text })),
 }))
 
@@ -135,14 +135,53 @@ const inCity = (name: string, version: string, scope: CityPack['scope'], constra
   return { name: pack.import_name, scope, source: pack.source, constraint, version, commit: commit(`${name} ${version}`), local: false, built_in: false }
 }
 
-type PackHandlers = Pick<CommandHandlers, 'getPackCatalogue' | 'readPackContents' | 'listCityPacks'>
+// ── Changes, like gc writes them ──────────────────────────────────────────────
+
+const sameScope = (a: CityPack['scope'], b: CityPack['scope']) => JSON.stringify(a) === JSON.stringify(b)
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+function changed(packs: CityPack[], change: PackChange): CityPack[] {
+  if (change.kind === 'repair') return packs
+  const others = packs.filter(pack => !(pack.name === change.name && sameScope(pack.scope, change.scope)))
+  if (change.kind === 'remove') return others
+  const release = CATALOGUE.find(pack => pack.source === change.source)?.releases.find(entry => entry.commit === change.commit)
+  const pack: CityPack = {
+    name: change.name, scope: change.scope, source: change.source, commit: change.commit, version: release?.version ?? null, local: false, built_in: false,
+    constraint: change.version ?? `^${release?.version.split('.').slice(0, 2).join('.')}`,
+  }
+  return change.kind === 'add' ? [...packs, pack] : packs.map(entry => (others.includes(entry) ? entry : pack))
+}
+
+function commandsOf(change: PackChange): string[][] {
+  if (change.kind === 'repair') return [['import', 'install']]
+  const rig = change.scope.kind === 'rig' ? ['--rig', change.scope.rig] : []
+  if (change.kind === 'add') return [[...rig, 'import', 'add', change.source, '--name', change.name, ...(change.version ? ['--version', change.version] : [])]]
+  return [[...(change.kind === 'remove' ? rig : []), 'import', change.kind === 'update' ? 'upgrade' : 'remove', change.name]]
+}
+
+function filesOf(before: CityPack[], after: CityPack[]): PackFileChange[] {
+  const entry = (pack: CityPack, key: string) => `  [${key}.${pack.name}]\n    source = "${pack.source}"\n    version = "${pack.constraint}"`
+  const texts = (packs: CityPack[]) => ({
+    'pack.toml': ['[pack]', '  name = "port-city"', '  schema = 2', '', '[imports]', ...packs.filter(({ scope }) => scope.kind === 'city').map(pack => entry(pack, 'imports'))].join('\n'),
+    'city.toml': ['[workspace]', '  provider = "claude"', '', '[[rigs]]', '  name = "harbor"', ...packs.filter(({ scope }) => scope.kind === 'rig').map(pack => entry(pack, 'rigs.imports'))].join('\n'),
+    'packs.lock': ['schema = 1', ...packs.map(pack => `\n[packs."${pack.source}"]\nversion = "${pack.version}"\ncommit = "${pack.commit}"`)].join('\n'),
+  })
+  const [old, now] = [texts(before), texts(after)]
+  return (['pack.toml', 'city.toml', 'packs.lock'] as const).filter(name => old[name] !== now[name]).map(name => ({ name, before: `${old[name]}\n`, after: `${now[name]}\n` }))
+}
+
+type PackHandlers = Pick<CommandHandlers, 'getPackCatalogue' | 'readPackContents' | 'listCityPacks' | 'previewPackChange' | 'applyPackChange' | 'undoPackChange'>
 
 /** The registry of packs and the packs of the invented city. */
 export function createPackHandlers(option: DemoOptions['packs'], info: (path: string) => SectionInfo): PackHandlers {
   const offline = 'There is no connection to the registry'
-  const packs: CityPack[] = [builtIn('bd', 'examples/bd'), builtIn('core', 'internal/bootstrap/packs/core')]
+  let packs: CityPack[] = [builtIn('bd', 'examples/bd'), builtIn('core', 'internal/bootstrap/packs/core')]
   if (option !== 'none') packs.push(inCity('gascity', '0.1.6', { kind: 'city' }, '^0.1'), inCity('superpowers', '0.1.1', { kind: 'rig', rig: 'harbor' }, '^0.1'))
-  const issues: PackIssue[] = option === 'broken' ? [{ code: 'cache-worktree-dirty', pack: 'gc', scope: { kind: 'city' }, text: 'cached repository has local worktree changes' }] : []
+  let issues: PackIssue[] = option === 'broken' ? [{ code: 'cache-worktree-dirty', pack: 'gc', scope: { kind: 'city' }, text: 'cached repository has local worktree changes' }] : []
+
+  let count = 0
+  let tried: { id: string; change: PackChange; after: CityPack[] } | null = null
+  let last: { change: PackChange; at: string; before: CityPack[] } | null = null
 
   const lookup = (source: string, wanted: string): PackLookup => {
     const at = CATALOGUE.findIndex(pack => pack.source === source)
@@ -160,6 +199,39 @@ export function createPackHandlers(option: DemoOptions['packs'], info: (path: st
       return { packs: CATALOGUE, read_at: hoursAgo(0.1), problem: null }
     },
     readPackContents: wanted => wanted.map(pack => lookup(pack.source, pack.commit)),
-    listCityPacks: path => ({ info: info(path), packs, issues, checked: true }),
+    listCityPacks: path => ({ info: info(path), packs, issues, checked: true, undo: last && { change: last.change, at: last.at, interrupted: false } }),
+    previewPackChange: async (_, asked) => {
+      const change = asked as PackChange
+      await wait(600)
+      const after = changed(packs, change)
+      const id = String(++count)
+      tried = { id, change, after }
+      const refused = option === 'refused' ? { reason: 'invalid' as const, detail: 'gc config show: pack requires city agent "harbourmaster" — include a pack that provides it' } : null
+      return {
+        id, commands: commandsOf(change), refused, broken: null,
+        files: refused || change.kind === 'repair' ? [] : filesOf(packs, after),
+        packs: refused ? [] : after.flatMap((pack): PackMove[] => {
+          const old = packs.find(entry => entry.source === pack.source)
+          return old?.commit === pack.commit ? [] : [{ source: pack.source, from: old?.version ?? null, from_commit: old?.commit ?? null, to: pack.version, to_commit: pack.commit }]
+        }).concat(packs.filter(pack => !after.some(entry => entry.source === pack.source)).map(pack => ({ source: pack.source, from: pack.version, from_commit: pack.commit, to: null, to_commit: null }))),
+      }
+    },
+    applyPackChange: async (_, id) => {
+      if (tried?.id !== id) return fail('This preview is no longer current. Look at the change again')
+      await wait(900)
+      if (option === 'taken-back') return { undone: 'gc import add: no space left on device', broken: null }
+      const { change, after } = tried
+      tried = null
+      issues = []
+      if (change.kind !== 'repair') last = { change, at: hoursAgo(0), before: packs }
+      packs = after
+      return { undone: null, broken: null }
+    },
+    undoPackChange: () => {
+      if (!last) return fail('The settings of the city were changed since then, so this can no longer be undone')
+      packs = last.before
+      last = null
+      return { undone: null, broken: null }
+    },
   }
 }

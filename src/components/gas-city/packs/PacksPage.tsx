@@ -9,6 +9,8 @@ import { Icon } from '../../ui/Icon'
 import { Skeleton } from '../../ui/Skeleton'
 import { Fold } from '../shared/Panel'
 import { InThisCity } from './InThisCity'
+import { canChange } from './packChange'
+import { PackChangeDialog, type PackRequest } from './PackChangeDialog'
 import { PackDetails } from './PackDetails'
 import { packRows } from './packModel'
 import { RegistryList } from './RegistryList'
@@ -18,6 +20,7 @@ const NO_PACKS: CityPack[] = []
 
 /** The packs of a city and the registry, or one pack. It also works without a city. */
 export function PacksPage({ city, gc }: { city: CitySummary | null; gc: GcInstall }) {
+  const [change, setChange] = useState<PackRequest | null>(null)
   const open = useAppStateValue(state => state.gasCityPack)
   const openPack = useOpenPack()
   const { query, refresh } = useCatalogue()
@@ -29,10 +32,12 @@ export function PacksPage({ city, gc }: { city: CitySummary | null; gc: GcInstal
   const [last, setLast] = useState<string | null>(null)
   if (open !== undefined && open !== last) setLast(open)
 
+  const dialog = change && city && canChange(city, gc) && <PackChangeDialog request={change} city={city} rows={rows} onClose={() => setChange(null)} />
+
   if (open !== undefined) {
     if (query.isPending) return <PageSkeleton label="Loading the pack" />
     const row = rows.find(({ pack }) => pack.name === open)
-    if (row) return <PackDetails key={open} row={row} rows={rows} city={city} gc={gc} loading={contents.loading} onBack={() => openPack(null)} />
+    if (row) return <><PackDetails key={open} row={row} rows={rows} city={city} gc={gc} loading={contents.loading} onBack={() => openPack(null)} onChange={setChange} />{dialog}</>
     return (
       <ErrorState
         title={`${open} is not in the list`}
@@ -45,7 +50,8 @@ export function PacksPage({ city, gc }: { city: CitySummary | null; gc: GcInstal
   return (
     <div className="space-y-5" data-tour="packs">
       <Introduction />
-      {city && <InThisCity city={city} gc={gc} query={cityPacks} rows={rows} onOpen={openPack} />}
+      {city && <InThisCity city={city} gc={gc} query={cityPacks} rows={rows} onOpen={openPack} onChange={setChange} />}
+      {dialog}
       {query.isPending ? <PageSkeleton label="Loading the registry" />
         : rows.length === 0 ? <NoRegistry reason={reasonOf(query.data, query.error)} busy={refresh.isPending} onRetry={() => refresh.mutate()} />
         : (

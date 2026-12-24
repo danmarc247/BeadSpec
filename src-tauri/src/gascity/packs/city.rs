@@ -33,6 +33,7 @@ impl GasCity {
             packs: packs.unwrap_or_default(),
             issues,
             checked,
+            undo: None,
         })
     }
 }

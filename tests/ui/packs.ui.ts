@@ -78,3 +78,57 @@ for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
     expect(await accessibilityProblems(page, '[role=tabpanel]')).toEqual([])
   })
 }
+
+const change = (page: Page) => page.getByRole('dialog')
+
+test('a pack is added with the keyboard, shown in the city, and taken out again with Undo', async ({ page, openDemo }) => {
+  await openPacks(page, openDemo)
+  await pack(page, 'oversight-rig').click()
+  await page.getByRole('button', { name: 'Add to port-city' }).focus()
+  await page.keyboard.press('Enter')
+  await change(page).getByRole('radio', { name: /^Only harbor/ }).focus()
+  await page.keyboard.press('Space')
+  await change(page).getByRole('button', { name: 'Show what changes' }).press('Enter')
+  await expect(change(page).getByText('--rig harbor import add').first()).toBeVisible()
+  await change(page).getByText('city.toml').click()
+  await expect(change(page).getByText('[rigs.imports.oversight-rig]')).toBeVisible()
+  const add = change(page).getByRole('button', { name: 'Add to port-city' })
+  await expect(add).toBeDisabled()
+  await change(page).getByRole('checkbox').press('Space')
+  await add.press('Enter')
+  await expect(change(page)).toHaveCount(0)
+  await expect(page.getByText('Newest version')).toBeVisible()
+  await page.getByRole('button', { name: 'All packs' }).click()
+  await expect(page.getByText(/^Last change: oversight-rig added/)).toBeVisible()
+  await page.getByRole('list', { name: 'Packs of this city' }).locator('xpath=..').getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText(/^Last change/)).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Packs of this city' })).not.toContainText('oversight-rig')
+})
+
+test('nothing runs before the question is answered', async ({ page, openDemo }) => {
+  const made = () => page.evaluate(() => window.__DEMO__!.calls.filter(call => call.command === 'apply_pack_change').length)
+  await openPacks(page, openDemo)
+  await page.getByRole('button', { name: 'Remove superpowers, Only harbor' }).click()
+  await expect(change(page).getByText('--rig harbor import remove superpowers')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(change(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Remove superpowers, Only harbor' })).toBeFocused()
+  expect(await made()).toBe(0)
+})
+
+for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
+  test(`a change is readable and fits in 520 pixels, ${theme} theme`, async ({ page, openDemo }) => {
+    await page.setViewportSize({ width: 520, height: 768 })
+    await openPacks(page, openDemo, { theme })
+    await page.getByRole('button', { name: 'Update gascity, Whole city' }).click()
+    await expect(change(page).getByRole('button', { name: 'Update to 0.1.7' })).toBeEnabled()
+    await change(page).getByText('pack.toml').first().click()
+    expect(await accessibilityProblems(page, '[role=dialog]')).toEqual([])
+    expect(await change(page).evaluate(el => [el, ...el.querySelectorAll('*')].filter(part => getComputedStyle(part).overflowY === 'auto').map(part => part.scrollWidth - part.clientWidth))).toEqual([0])
+    await page.keyboard.press('Escape')
+    await openPacks(page, openDemo, { theme, packs: 'refused' })
+    await page.getByRole('button', { name: 'Update gascity, Whole city' }).click()
+    await expect(change(page).getByText('The city could not start with this change')).toBeVisible()
+    expect(await accessibilityProblems(page, '[role=dialog]')).toEqual([])
+  })
+}

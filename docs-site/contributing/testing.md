@@ -97,6 +97,7 @@ Add options to the URL, for example `/demo.html?theme=light&scenario=error`:
 | `openspec` | `on`, `off` (OpenSpec CLI not installed) |
 | `leftovers` | `off`, `on` (finished OpenSpec changes and issues that look forgotten, for **Clean up**) |
 | `packs` | Packs of the city and the registry: `some`, `none` (only the built-in ones), `broken` (a changed download), `saved` (no connection, older list), `unreachable` (no connection and no list), `no-git` |
+| `packs` | Packs of the city and the registry: `some`, `none` (only the built-in ones), `broken` (a changed download), `saved` (no connection, older list), `unreachable` (no connection and no list), `no-git`, `refused` (a change does not fit the city), `taken-back` (a change fails and is undone) |
 | `gascity` | `running`, `starting`, `off` (installed, supervisor stopped), `none` (no city yet), `not-installed` |
 | `needs` | `default`, `none`, `failing`: what waits in **Needs you** |
 | `ruflo` | `on`, `off` |

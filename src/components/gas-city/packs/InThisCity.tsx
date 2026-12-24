@@ -1,6 +1,8 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { CityPack, CityPacks, CitySummary, GcInstall, PackIssue } from '../../../bindings'
 import { errorMessage } from '../../../lib/errorMessage'
+import { formatRelative } from '../../../lib/format/date'
+import { Button } from '../../ui/Button'
 import { ErrorState } from '../../ui/ErrorState'
 import { Icon } from '../../ui/Icon'
 import { Skeleton } from '../../ui/Skeleton'
@@ -11,8 +13,11 @@ import { Fold, Nothing, Panel } from '../shared/Panel'
 import { PlainButton } from '../shared/PlainButton'
 import { Problems } from '../shared/Problems'
 import { Pill } from '../shared/StatePill'
+import { canChange, doneText } from './packChange'
+import type { PackRequest } from './PackChangeDialog'
 import { samePack, scopeText, updateFor, versionOf, type PackRow } from './packModel'
 import { PackPicture, PartCounts } from './parts'
+import { useUndoPackChange } from './usePacks'
 
 const sameScope = (a: CityPack['scope'], b: PackIssue['scope']) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -27,16 +32,19 @@ const ISSUES: Record<string, string> = {
 export const issueText = ({ code, text }: PackIssue) => ISSUES[code] ?? text
 
 /** The packs that the city uses, with updates and problems. */
-export function InThisCity({ city, gc, query, rows, onOpen }: {
+export function InThisCity({ city, gc, query, rows, onOpen, onChange }: {
   city: CitySummary
   gc: GcInstall
   query: UseQueryResult<CityPacks>
   rows: PackRow[]
   onOpen: (name: string) => void
+  onChange: (request: PackRequest) => void
 }) {
+  const undo = useUndoPackChange(city)
   if (query.isPending) return <Panel title="In this city" icon="Building"><div role="status" aria-label="Loading the packs of the city" className="p-4"><Skeleton className="h-9 w-full" /></div></Panel>
   if (query.isError) return <ErrorState title="Could not read the packs of this city" description={errorMessage(query.error)} retry={() => void query.refetch()} />
-  const { packs, issues, checked, info } = query.data
+  const { packs, issues, checked, info, undo: last } = query.data
+  const change = canChange(city, gc)
   // The banner above says that gc is missing, and how to install it.
   if (needsMissingGc(city, gc)) return null
   if (packs.length === 0 && info.problems.length > 0) return <Problems title="Gas City could not list the packs of this city." problems={info.problems} />
@@ -54,7 +62,16 @@ export function InThisCity({ city, gc, query, rows, onOpen }: {
         <div className="space-y-2 border-b border-(--color-border) bg-(--color-warning)/10 px-4 py-3 text-sm">
           <p className="flex items-center gap-2 font-medium"><Icon name="TriangleAlert" size="sm" className="shrink-0 text-(--color-warning)" />Something is wrong with the packs of this city</p>
           {general.map(issue => <p key={issue.code} className="text-(--color-fg-muted)">{issueText(issue)}</p>)}
-          <CopyCommand label="This downloads the missing files again" command={gcCommand(city.path, 'import', 'install')} className="max-w-xl" />
+          {change
+            ? <Button size="sm" onClick={() => onChange({ kind: 'repair' })}>Repair</Button>
+            : <CopyCommand label="This downloads the missing files again" command={gcCommand(city.path, 'import', 'install')} className="max-w-xl" />}
+        </div>
+      )}
+      {last && change && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-(--color-border) px-4 py-2.5 text-sm text-(--color-fg-muted)">
+          <Icon name="History" size="sm" className="shrink-0" />
+          <span className="min-w-0 flex-1 basis-60">{last.interrupted ? `BeadSpec was closed during a change (${doneText(last.change)}), so the settings may be incomplete.` : `Last change: ${doneText(last.change)}, ${formatRelative(last.at)}.`}</span>
+          <Button size="sm" loading={undo.isPending} onClick={() => undo.mutate()}>{last.interrupted ? 'Put the settings back' : 'Undo'}</Button>
         </div>
       )}
       {own.length === 0
@@ -63,7 +80,7 @@ export function InThisCity({ city, gc, query, rows, onOpen }: {
           <ul className="divide-y divide-(--color-border)" aria-label="Packs of this city">
             {own.map(pack => (
               <CityPackRow
-                key={`${JSON.stringify(pack.scope)} ${pack.name}`} pack={pack} listed={rows.length > 0} row={rows.find(row => samePack(row.pack.source, pack.source))} onOpen={onOpen}
+                key={`${JSON.stringify(pack.scope)} ${pack.name}`} pack={pack} listed={rows.length > 0} row={rows.find(row => samePack(row.pack.source, pack.source))} onOpen={onOpen} onChange={change ? onChange : undefined}
                 issues={issues.filter(issue => issue.pack === pack.name && sameScope(pack.scope, issue.scope))}
               />
             ))}
@@ -84,7 +101,7 @@ export function InThisCity({ city, gc, query, rows, onOpen }: {
 }
 
 /** `listed` says whether the registry is known at all. */
-function CityPackRow({ pack, listed, row, issues, onOpen }: { pack: CityPack; listed: boolean; row: PackRow | undefined; issues: PackIssue[]; onOpen: (name: string) => void }) {
+function CityPackRow({ pack, listed, row, issues, onOpen, onChange }: { pack: CityPack; listed: boolean; row: PackRow | undefined; issues: PackIssue[]; onOpen: (name: string) => void; onChange?: (request: PackRequest) => void }) {
   const update = updateFor(pack, row?.pack)
   const version = pack.local ? 'a folder on the computer' : versionOf(pack, row?.pack)
   return (
@@ -104,7 +121,11 @@ function CityPackRow({ pack, listed, row, issues, onOpen }: { pack: CityPack; li
           : <p className="break-all text-xs text-(--color-fg-muted)">{listed ? 'Not from the registry: ' : 'From '}{pack.source}</p>}
         {issues.map(issue => <p key={issue.code} className="text-sm text-(--color-warning-fg)">{issueText(issue)}</p>)}
       </div>
-      {update && <Pill tone="info">Version {update} is available</Pill>}
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        {update && <Pill tone="info">Version {update} is available</Pill>}
+        {onChange && row && update && pack.scope.kind !== 'new_rigs' && <Button size="sm" aria-label={`Update ${row.pack.name}, ${scopeText(pack.scope)}`} onClick={() => onChange({ kind: 'update', row, used: pack })}>Update</Button>}
+        {onChange && <Button size="sm" variant="ghost" aria-label={`Remove ${row?.pack.name ?? pack.name}, ${scopeText(pack.scope)}`} onClick={() => onChange({ kind: 'remove', row, used: pack })}>Remove</Button>}
+      </div>
     </li>
   )
 }

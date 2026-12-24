@@ -3,11 +3,20 @@ import type {
 } from '../../../bindings'
 import { diffSequence } from '../../../lib/openspec/diff'
 import { hostOf } from '../shared/commands'
-import { isAutomatic, scopeText } from './packModel'
+import { isAutomatic, scopeText, type PackRow } from './packModel'
 
 /** BeadSpec runs `gc` for a change only on this computer. Elsewhere it shows the command. */
-export const canChange = (city: CitySummary | null, gc: GcInstall): city is CitySummary =>
+export const canChange = (city: CitySummary | null, gc: GcInstall): boolean =>
   city !== null && gc.found && city.state !== 'missing' && hostOf(city.path) === null
+
+/** Where the city does not have the pack yet. A background service is only allowed for the whole city. */
+export function freeScopes({ used, lookup }: PackRow, city: CitySummary): PackScope[] {
+  const has = (scope: PackScope) => used.some(entry => JSON.stringify(entry.scope) === JSON.stringify(scope))
+  const whole: PackScope = { kind: 'city' }
+  if (has(whole)) return []
+  if ((lookup?.contents?.services.length ?? 0) > 0) return [whole]
+  return [whole, ...city.rigs.map(({ name }): PackScope => ({ kind: 'rig', rig: name })).filter(scope => !has(scope))]
+}
 
 // ── What to ask for ───────────────────────────────────────────────────────────
 
@@ -21,13 +30,18 @@ function versionFor(pack: CataloguePack, version: string): Pick<PackWanted, 'ver
   return { version: release === pack.releases[0] ? null : release.version, commit: release.commit }
 }
 
-export const addChange = (pack: CataloguePack, scope: PackScope, version: string): PackChange =>
+export const addChange = (pack: CataloguePack, scope: PackScope, version: string): Extract<PackChange, { kind: 'add' }> =>
   ({ kind: 'add', name: pack.import_name, source: pack.source, scope, ...versionFor(pack, version) })
 
 export const updateChange = (used: CityPack, pack: CataloguePack): PackChange =>
   ({ kind: 'update', name: used.name, source: used.source, scope: used.scope, ...versionFor(pack, pack.releases[0].version) })
 
 export const removeChange = ({ name, scope }: CityPack): PackChange => ({ kind: 'remove', name, scope })
+
+/** For a city that BeadSpec does not change: the command to copy. */
+export function commandArgs(change: Extract<PackChange, { kind: 'add' }>): string[] {
+  return ['import', 'add', change.source, '--name', change.name, ...(change.version ? ['--version', change.version] : [])]
+}
 
 // ── Words ─────────────────────────────────────────────────────────────────────
 
@@ -84,7 +98,7 @@ export function fileHunks({ before, after }: Pick<PackFileChange, 'before' | 'af
   const changed = lines.flatMap((line, i) => (line.kind === 'context' || line.text.trim() === '' ? [] : [i]))
   const ranges: [number, number][] = []
   for (const at of changed) {
-    const last = ranges.at(-1)
+    const last = ranges[ranges.length - 1]
     const [from, to] = [Math.max(0, at - CONTEXT), Math.min(lines.length, at + CONTEXT + 1)]
     if (last && from <= last[1]) last[1] = to
     else ranges.push([from, to])

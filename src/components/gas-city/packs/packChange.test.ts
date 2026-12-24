@@ -63,7 +63,7 @@ describe('the differences of a file', () => {
     const hunks = fileHunks({ before: long.join('\n'), after: ['new', ...long.slice(0, 19)].join('\n') })
     expect(hunks.map(({ old_start, new_start }) => [old_start, new_start])).toEqual([[1, 1], [18, 19]])
     expect(hunks[0].lines[0]).toMatchObject({ kind: 'added', old_line: null, new_line: 1 })
-    expect(hunks[1].lines.at(-1)).toMatchObject({ kind: 'removed', old_line: 20, new_line: null })
+    expect(hunks[1].lines[hunks[1].lines.length - 1]).toMatchObject({ kind: 'removed', old_line: 20, new_line: null })
   })
 
   it('shows a new and a deleted file', () => {

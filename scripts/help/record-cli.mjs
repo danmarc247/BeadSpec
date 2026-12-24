@@ -20,7 +20,7 @@ const COMMANDS = {
   ],
   openspec: ['archive', 'init', 'list', 'new change', 'show', 'status', 'validate'],
   gc: [
-    'cities', 'convoy list', 'convoy status', 'costs', 'doctor', 'import list', 'init', 'mail inbox', 'mail send',
+    'cities', 'convoy list', 'convoy status', 'costs', 'doctor', 'import check', 'import list', 'import status', 'init', 'mail inbox', 'mail send',
     'order check', 'order list', 'register', 'resume', 'rig add', 'rig list', 'rig remove', 'session attach', 'session list', 'session peek',
     'sling', 'start', 'status', 'stop', 'supervisor start', 'supervisor status', 'supervisor uninstall', 'suspend',
   ],

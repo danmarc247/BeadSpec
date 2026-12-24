@@ -1,6 +1,7 @@
-//! Tauri commands for Gas City. All of them only read, except for the answers at the end.
+//! Tauri commands for Gas City. All of them only read, except for the answers at the end and
+//! `apply_pack_change` and `undo_pack_change`.
 use crate::gascity::model::*;
-use crate::gascity::packs::{model::*, Packs};
+use crate::gascity::packs::{model::*, PackChanges, Packs};
 use crate::gascity::GasCity;
 use std::sync::Arc;
 use tauri::State;
@@ -119,8 +120,44 @@ pub async fn list_city_runs(city_path: String, gas: Gas<'_>) -> Result<CityRuns,
 
 /// The packs a city uses and what is wrong with them. Starts nothing.
 #[tauri::command]
-pub async fn list_city_packs(city_path: String, gas: Gas<'_>) -> Result<CityPacks, String> {
-    gas.packs(&city_path).await
+pub async fn list_city_packs(
+    city_path: String,
+    gas: Gas<'_>,
+    changes: State<'_, PackChanges>,
+) -> Result<CityPacks, String> {
+    gas.packs_and_undo(&city_path, &changes).await
+}
+
+/// Tries a change in a copy of the configuration. The city is only read.
+#[tauri::command]
+pub async fn preview_pack_change(
+    city_path: String,
+    change: PackChange,
+    gas: Gas<'_>,
+    changes: State<'_, PackChanges>,
+) -> Result<PackPreview, String> {
+    gas.preview_pack_change(&city_path, change, &changes).await
+}
+
+/// Makes the change of a preview. It is taken back when the city could not start with it.
+#[tauri::command]
+pub async fn apply_pack_change(
+    city_path: String,
+    preview: String,
+    gas: Gas<'_>,
+    changes: State<'_, PackChanges>,
+) -> Result<PackOutcome, String> {
+    gas.apply_pack_change(&city_path, &preview, &changes).await
+}
+
+/// Puts the settings of the city back as they were before the last change of its packs.
+#[tauri::command]
+pub async fn undo_pack_change(
+    city_path: String,
+    gas: Gas<'_>,
+    changes: State<'_, PackChanges>,
+) -> Result<PackOutcome, String> {
+    gas.undo_pack_change(&city_path, &changes).await
 }
 
 /// The public registry of packs. It is asked at most once an hour, or now with `refresh`.

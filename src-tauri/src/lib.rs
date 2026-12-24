@@ -175,6 +175,9 @@ pub fn make_specta_builder() -> Builder<tauri::Wry> {
         commands::gascity::list_city_packs,
         commands::gascity::get_pack_catalogue,
         commands::gascity::read_pack_contents,
+        commands::gascity::preview_pack_change,
+        commands::gascity::apply_pack_change,
+        commands::gascity::undo_pack_change,
         commands::gascity::get_city_needs,
         commands::gascity::get_session_question,
         commands::gascity::answer_city_session,
@@ -273,6 +276,7 @@ pub fn run() {
             app.manage(needs_you::reminders::Reminders::new(data_dir.as_deref()));
             app.manage(seen::Seen::new(data_dir.as_deref()));
             app.manage(gascity::packs::Packs::new(app.path().app_cache_dir().ok()));
+            app.manage(gascity::packs::PackChanges::new(data_dir.clone()));
             app.manage(tools::latest::VersionBook::new(
                 data_dir,
                 tools::latest::Endpoints::default(),

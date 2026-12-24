@@ -1086,6 +1086,15 @@
         "--rig",
         "--verbose"
       ],
+      "import check": [
+        "--city",
+        "--city-name",
+        "--city-url",
+        "--context",
+        "--help",
+        "--json-schema",
+        "--rig"
+      ],
       "import list": [
         "--city",
         "--city-name",
@@ -1095,6 +1104,16 @@
         "--json-schema",
         "--rig",
         "--tree"
+      ],
+      "import status": [
+        "--city",
+        "--city-name",
+        "--city-url",
+        "--context",
+        "--help",
+        "--json",
+        "--json-schema",
+        "--rig"
       ],
       "init": [
         "--allow-supervisor-mismatch",
