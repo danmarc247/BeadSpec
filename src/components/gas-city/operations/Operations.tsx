@@ -3,10 +3,11 @@ import { useId, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CityOperation, CityReport, CityReportRow } from '../../../bindings'
 import { commands, unwrap } from '../../../ipc'
+import { CommandAction } from '../../cli/CommandAction'
 import { Button } from '../../ui/Button'
 import { Field, TextInput } from '../../ui/Field'
 import { CitySection } from '../shared/CitySection'
-import { useCity } from '../shared/cityContext'
+import { useCity, useCityPlace } from '../shared/cityContext'
 import { matches } from '../shared/matches'
 import { Nothing, Panel } from '../shared/Panel'
 import { SearchField } from '../shared/SearchField'
@@ -15,9 +16,9 @@ import { GAS_CITY_KEY } from '../useGasCity'
 
 const reports = {
   github: 'GitHub PR monitors', metrics: 'Usage metrics',
-  harnesses: 'Provider settings', stranded: 'Unassigned convoy issues',
+  harnesses: 'Provider settings',
   health: 'City health', readiness: 'Readiness', providers: 'Provider readiness', services: 'Services',
-  maintenance: 'Database maintenance', waits: 'Session waits', loops: 'Convergence loops',
+  maintenance: 'Database maintenance',
   history: 'Order history', thread: 'Mail thread', skills: 'Skills', mcp: 'MCP servers',
   trace: 'Trace · last hour', reliability: 'Session reliability', doctor: 'Doctor checks',
 } satisfies Record<CityReport, string>
@@ -28,8 +29,8 @@ const actions = {
   derive_provider: 'Create provider based on this one', rename_provider: 'Edit display name', remove_provider: 'Remove provider',
   create_agent: 'Create agent', change_provider: 'Change provider', delete_agent: 'Delete agent',
   add_rig: 'Register open project', remove_rig: 'Remove rig', change_branch: 'Change default branch',
-  delete_mail: 'Delete message permanently', approve_loop: 'Approve loop', iterate_loop: 'Run next iteration', stop_loop: 'Stop loop',
-  add_item: 'Add issue', remove_item: 'Remove issue', close_convoy: 'Close convoy', land: 'Land completed convoy',
+  delete_mail: 'Delete message permanently',
+  add_item: 'Add issue', remove_item: 'Remove issue', close_convoy: 'Close convoy',
   rename_session: 'Rename session', permission_mode: 'Change permission mode',
   pin: 'Keep session awake', unpin: 'Remove pin',
 } satisfies Record<CityOperation, string>
@@ -39,13 +40,13 @@ const fields: Partial<Record<CityOperation, string>> = {
   add_item: 'Issue ID', remove_item: 'Issue ID', rename_session: 'New title', permission_mode: 'Provider permission mode',
 }
 
-export function Operations({ id = '', options, rig = '' }: { id?: string; rig?: string; options: CityOperation[] }) {
+export function Operations({ id = '', options }: { id?: string; options: CityOperation[] }) {
   const { city } = useCity()
   if (city.state !== 'running') return null
-  return <ConfirmOperation key={JSON.stringify([city.path, id, rig])} rig={rig} path={city.path} name={city.name} id={id} options={options} />
+  return <ConfirmOperation key={JSON.stringify([city.path, id])} path={city.path} name={city.name} id={id} options={options} />
 }
 
-function ConfirmOperation({ path, name, id, options, rig }: { rig: string; path: string; name: string; id: string; options: CityOperation[] }) {
+function ConfirmOperation({ path, name, id, options }: { path: string; name: string; id: string; options: CityOperation[] }) {
   const [action, choose] = useState<CityOperation | null>(null)
   const agentId = useId()
   const fieldId = useId()
@@ -54,7 +55,7 @@ function ConfirmOperation({ path, name, id, options, rig }: { rig: string; path:
   const client = useQueryClient()
   const operation = useMutation({
     networkMode: 'always',
-    mutationFn: (selected: CityOperation) => unwrap(commands.runCityOperation(path, selected, selected === 'create_agent' ? agent.trim() : id, rig || value.trim())),
+    mutationFn: (selected: CityOperation) => unwrap(commands.runCityOperation(path, selected, selected === 'create_agent' ? agent.trim() : id, value.trim())),
     retry: false,
     onSuccess: () => {
       choose(null)
@@ -68,7 +69,7 @@ function ConfirmOperation({ path, name, id, options, rig }: { rig: string; path:
   const field = fields[action]
   return (
     <div className="space-y-2 rounded-md border border-(--color-border) p-3 text-sm">
-      <p className="break-words font-medium">{actions[action]}{id && <> · {id}</>} in {name}{rig && ' / ' + rig}?</p>
+      <p className="break-words font-medium">{actions[action]}{id && <> · {id}</>} in {name}?</p>
       {action === 'create_agent' && <Field id={agentId} label="Agent name"><TextInput id={agentId} value={agent} disabled={operation.isPending} onChange={event => setAgent(event.target.value)} /></Field>}
       {action === 'repair_monitor' && <p>Gas City will query this monitor again and create deduplicated repair beads for all actionable pull requests, including those outside the current search.</p>}
       {action === 'add_rig' && <p>This registers the folder with the city. Its agents can work on the project.</p>}
@@ -93,8 +94,7 @@ function ConfirmOperation({ path, name, id, options, rig }: { rig: string; path:
 
 function Row({ row, report }: { row: CityReportRow; report: CityReport }) {
   const [[label, first], ...facts] = row.cells
-  const title = ['stranded', 'enabled', 'sessions', 'state', 'status'].includes(label) ? label.replace(/_/g, ' ') + ' · ' + first : first
-  const id = row.cells.find(([key]) => key === 'id')?.[1]
+  const title = ['enabled', 'sessions', 'state', 'status'].includes(label) ? label.replace(/_/g, ' ') + ' · ' + first : first
   const state = row.cells.find(([key]) => key === 'state' || key === 'status')?.[1]
   return <li className="space-y-2 p-4 text-sm">
     <div className="flex flex-wrap items-center gap-2">
@@ -107,7 +107,6 @@ function Row({ row, report }: { row: CityReportRow; report: CityReport }) {
           <dd className="whitespace-pre-wrap break-words">{value}</dd></div>
       ))}
     </dl>
-    {report === 'loops' && id && <Operations id={id} rig={row.cells.find(([key]) => key === 'rig')?.[1]} options={state === 'waiting_manual' ? ['approve_loop', 'iterate_loop', 'stop_loop'] : ['stop_loop']} />}
     {report === 'harnesses' && label === 'name' && !facts.some(([k, v]) => k === 'builtin' && v === 'Yes') && <ProviderEditor key={first} provider={first} />}
     {report === 'harnesses' && label === 'name' && <Operations id={first} options={facts.some(([k, v]) => k === 'builtin' && v === 'Yes')
       ? ['derive_provider'] : ['derive_provider', 'rename_provider', 'remove_provider']} />}
@@ -117,12 +116,13 @@ function Row({ row, report }: { row: CityReportRow; report: CityReport }) {
 
 function Report({ report, subject }: { report: CityReport; subject: string }) {
   const { city } = useCity()
+  const place = useCityPlace()
   const [search, setSearch] = useState('')
   const query = useQuery({
     queryKey: [GAS_CITY_KEY, 'report', city.path, report, subject],
     queryFn: () => unwrap(commands.readCityReport(city.path, report, subject)),
     retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
-    refetchInterval: ['health', 'services', 'readiness', 'waits'].includes(report) ? 60_000 : false,
+    refetchInterval: ['health', 'services', 'readiness'].includes(report) ? 60_000 : false,
   })
   return <CitySection query={query} what={reports[report]}>
     {data => {
@@ -138,7 +138,17 @@ function Report({ report, subject }: { report: CityReport; subject: string }) {
             <div className="flex flex-wrap items-center gap-2" key={monitor}><strong>{monitor}</strong>
               <Operations id={monitor} options={['repair_monitor']} /></div>)}
         </div>}
-        {report === 'maintenance' && <div className="p-4"><Operations options={['maintain']} /></div>}
+        {report === 'maintenance' && (
+          <div className="flex flex-wrap items-start gap-2 p-4">
+            <Operations options={['maintain']} />
+            <CommandAction
+              program="gc" command="dolt-cleanup" place={place}
+              next={[{ label: 'Delete leftovers…', preset: { flags: { force: 'true' } }, intro: <p>The databases and processes that were found are removed for good. Gas City looks at all Dolt servers on this computer, also those of other cities.</p> }]}
+            >
+              Find leftover databases…
+            </CommandAction>
+          </div>
+        )}
       </Panel>
     }}
   </CitySection>
@@ -163,15 +173,10 @@ function ReportPicker({ choices }: { choices: CityReport[] }) {
       {choices.map(report => <Button size="sm" key={report} aria-pressed={selected === report} variant={selected === report ? 'secondary' : 'ghost'} onClick={() => select(report)}>{reports[report]}</Button>)}
     </div>
     {selected === 'harnesses' && <ProviderEditor key={city.path} />}
-    {selected === 'waits' && <p className="text-sm text-(--color-fg-muted)">Sessions resume when their dependencies are satisfied or a reminder is due.</p>}
-    {selected === 'loops' && <p className="text-sm text-(--color-fg-muted)">A loop repeats a formula until its gate passes or it reaches its iteration limit.</p>}
     <Report key={selected} report={selected} subject="" />
   </>
 }
 
 export function HealthTab() {
   return <ReportPicker choices={['health', 'readiness', 'providers', 'harnesses', 'services', 'maintenance', 'skills', 'reliability', 'trace', 'doctor', 'github', 'metrics']} />
-}
-export function WaitsTab() {
-  return <ReportPicker choices={['waits', 'loops']} />
 }

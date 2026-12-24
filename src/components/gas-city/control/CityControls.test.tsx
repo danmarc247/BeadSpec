@@ -240,16 +240,35 @@ describe('mail', () => {
 
 describe('orders', () => {
   const [hello] = running.list_city_orders.orders.filter(order => order.name === 'hello')
-  const withHello = (more: object) => ({ list_city_orders: { ...running.list_city_orders, orders: [{ ...hello, ...more }] } })
+  const withHello = (more: object) => ({ list_order_arguments: () => [], list_city_orders: { ...running.list_city_orders, orders: [{ ...hello, ...more }] } })
 
   it('run by hand after a question, and show what the script wrote', async () => {
     const calls = await showCity('orders', { ...withHello({ formula: null }), run_city_order: { output: 'tidied 3 days', run: null, agent: null } })
     await click(button('Run now… hello'))
     expect(calls('run_city_order')).toEqual([])
     await click(button('Run now'))
-    expect(calls('run_city_order')).toEqual([{ cityPath: CITY, name: 'hello', rig: null, isFormula: false }])
+    expect(calls('run_city_order')).toEqual([{ cityPath: CITY, name: 'hello', rig: null, isFormula: false, vars: {} }])
     expect(text()).toContain('hello has finished')
     expect(text()).toContain('tidied 3 days')
+  })
+
+  it('ask for their arguments and pass them on', async () => {
+    const calls = await showCity('orders', {
+      ...withHello({ formula: null }), run_city_order: { output: null, run: null, agent: null },
+      list_order_arguments: () => [{ name: 'who', description: 'Who is greeted', required: true }],
+    })
+    await click(button('Run now… hello'))
+    const dialog = document.querySelector('[role=dialog]')!
+    expect(dialog.textContent).toContain('Who is greeted')
+    expect(button('Run now')).toHaveProperty('disabled', true)
+    await type(dialog.querySelector('input')!, 'Ada')
+    await type(textarea(dialog), 'place')
+    expect(alert()).toContain('name=value')
+    expect(button('Run now')).toHaveProperty('disabled', true)
+    await type(textarea(dialog), 'place=the port')
+    expect(dialog.textContent).toContain('--var who=Ada')
+    await click(button('Run now'))
+    expect(calls('run_city_order')).toMatchObject([{ vars: { who: 'Ada', place: 'the port' } }])
   })
 
   it('show why a script failed', async () => {

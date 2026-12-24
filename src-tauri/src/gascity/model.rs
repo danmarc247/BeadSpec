@@ -348,7 +348,31 @@ pub struct ConvoyDetail {
     pub bead: BeadLink,
     pub closed: Option<u32>,
     pub total: Option<u32>,
+    pub owner: Option<String>,
+    /// The branch that the work of its issues goes to.
+    pub target: Option<String>,
+    /// `direct`, `mr` or `local`.
+    pub merge: Option<String>,
+    /// Who gets mail when it is done.
+    pub notify: Option<String>,
+    /// It stays open until a person finishes it.
+    pub owned: bool,
     pub members: Vec<ConvoyMember>,
+    pub truncated: bool,
+}
+
+/// An open issue of a convoy that was given to no agent.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct StrandedRow {
+    pub issue: BeadLink,
+    pub convoy: BeadLink,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityStranded {
+    pub info: SectionInfo,
+    pub issues: Vec<StrandedRow>,
+    pub total: u32,
     pub truncated: bool,
 }
 
@@ -443,6 +467,19 @@ pub struct CityUsage {
     pub available: bool,
     pub today: Option<UsageWindow>,
     pub last_24h: Option<UsageWindow>,
+}
+
+/// What one run has used so far.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct RunCost {
+    pub run_id: String,
+    pub usage: UsageWindow,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityRunCosts {
+    pub info: SectionInfo,
+    pub runs: Vec<RunCost>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -705,6 +742,13 @@ pub enum WriteOutcome {
     Closed,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct OrderArgument {
+    pub name: String,
+    pub description: Option<String>,
+    pub required: bool,
+}
+
 /// What came of an order that was run by hand.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct OrderRun {
@@ -729,18 +773,66 @@ pub struct RunLook {
     pub steps: Vec<RunStep>,
 }
 
+/// A loop repeats a formula until its check passes, its limit is reached or a person ends it.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct LoopRow {
+    pub bead: BeadLink,
+    /// `active`, `waiting_manual` or `terminated`.
+    pub state: String,
+    /// Rounds so far and the limit, such as `2/5`.
+    pub iteration: Option<String>,
+    /// Who decides after a round: `manual`, `condition` or `hybrid`.
+    pub gate: Option<String>,
+    pub formula: Option<String>,
+    pub target: Option<String>,
+    pub rig: Option<String>,
+    /// Why it ended, in the word of gc. Missing when it runs or gc has not reported it yet.
+    pub reason: Option<String>,
+    pub updated_at: Option<String>,
+    pub retry_of: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityLoops {
+    pub info: SectionInfo,
+    pub loops: Vec<LoopRow>,
+    pub total: u32,
+    pub truncated: bool,
+}
+
+/// A session that sleeps until issues are closed.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct WaitRow {
+    pub id: String,
+    pub session: Option<String>,
+    pub session_id: Option<String>,
+    /// `pending` or `ready`, else a word for an ended wait.
+    pub state: String,
+    pub issues: Vec<BeadLink>,
+    /// One closed issue is enough.
+    pub any: bool,
+    pub note: Option<String>,
+    pub created_at: Option<String>,
+    pub expires_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct CityWaits {
+    pub info: SectionInfo,
+    pub waits: Vec<WaitRow>,
+    pub total: u32,
+    pub truncated: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum CityReport {
     Health,
     Harnesses,
-    Stranded,
     Readiness,
     Providers,
     Services,
     Maintenance,
-    Waits,
-    Loops,
     History,
     Thread,
     Skills,
@@ -769,9 +861,6 @@ pub enum CityOperation {
     RemoveRig,
     ArchiveMail,
     DeleteMail,
-    ApproveLoop,
-    IterateLoop,
-    StopLoop,
     CloseConvoy,
     AddItem,
     RemoveItem,
@@ -779,7 +868,6 @@ pub enum CityOperation {
     PermissionMode,
     Pin,
     Unpin,
-    Land,
 }
 
 /// What a new session is started from.

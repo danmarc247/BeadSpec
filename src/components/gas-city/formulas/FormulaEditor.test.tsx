@@ -44,3 +44,23 @@ describe('editing a city-local formula', () => {
     expect(calls.filter(c => c.command === 'save_city_formula')).toHaveLength(1)
   })
 })
+
+describe('a new formula', () => {
+  it('is checked, and created without replacing an existing one', async () => {
+    let problems = ['formula has no steps']
+    const calls = mockCommands({ validate_city_formula: () => problems, save_city_formula: () => null })
+    await renderApp(<FormulaEditor path={path} name={null} onClose={() => {}} />)
+    expect(button('Check')).toHaveProperty('disabled', true)
+    await type(document.querySelector('input')!, 'tidy-up')
+    const field = document.querySelector('textarea')!
+    expect(field.value).toContain('formula = "tidy-up"')
+    await click(button('Check'))
+    expect(document.querySelector('[role=alert]')!.textContent).toBe('formula has no steps')
+    problems = []
+    await click(button('Check'))
+    expect(document.querySelector('[role=status]')!.textContent).toBe('No errors were found.')
+    await click(button('Review save…'))
+    await click(button('Confirm save'))
+    expect(calls.pop()!.args).toEqual({ cityPath: path, name: 'tidy-up', original: null, source: field.value })
+  })
+})

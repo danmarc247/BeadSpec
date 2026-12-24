@@ -29,6 +29,8 @@ All notable changes to BeadSpec+ are documented here. Format follows [Keep a Cha
 - **Start a session** in Gas City from an agent or a provider, with a title, a first message, the model and the permission mode. A session can start over with an empty conversation, and its terminal opens in your terminal program
 - **Control a city:** start, stop and pause a city, pause rigs and agents, put sessions to sleep or end them, and answer and write mail. What cannot be undone asks first
 - **Gas City orders and workflow runs:** a timetable of the next 24 hours, run an order now, turn it on or off, and the steps of a run with a way to cancel it
+- **Gas City work:** formulas can be created, checked, previewed, started and deleted, convoys can be created with a target branch and a merge method, orders take arguments, waits can be ended, and ended loops can be retried. Runs show their tokens and cost when Gas City reports them
+- **Clean up in a Gas City** first shows what would be removed from runs, convoys, orders and databases. Deleting is a second step
 - **All fields of an issue can be edited in the issue:** acceptance criteria, design, notes, due date, put off until, estimate, reference, parent and links. Empty fields are in the menu **Add a field**. Every change can be undone
 - **Due dates** are shown in the issue list, in amber when they have passed. There is a filter for them, Progress lists what is overdue or due in the next 7 days, and overdue issues are in Needs you, where they can get a new date
 - If somebody else changed the same field in the meantime, nothing is overwritten. Both versions are shown, and texts can be merged by hand

@@ -1,7 +1,7 @@
 use crate::db::pool::ProjectRegistry;
 use crate::gascity::dispatch::IssueRoute;
-use crate::gascity::formulas::{CityFormulaSelection, CityFormulas};
-use crate::gascity::model::SendResult;
+use crate::gascity::formulas::{CityFormulaPreview, CityFormulaSelection, CityFormulas};
+use crate::gascity::model::{CityRuns, SendResult};
 use crate::gascity::GasCity;
 use chrono::Utc;
 use std::sync::Arc;
@@ -56,11 +56,53 @@ pub async fn read_city_formula_source(
 pub async fn save_city_formula(
     city_path: String,
     name: String,
-    original: String,
+    original: Option<String>,
     source: String,
     gas: State<'_, Arc<GasCity>>,
 ) -> Result<(), String> {
-    gas.save_formula(&city_path, &name, &original, source).await
+    gas.save_formula(&city_path, &name, original.as_deref(), source)
+        .await
+}
+
+#[tauri::command]
+pub async fn validate_city_formula(
+    city_path: String,
+    name: String,
+    source: String,
+    gas: State<'_, Arc<GasCity>>,
+) -> Result<Vec<String>, String> {
+    gas.validate_formula(&city_path, &name, source).await
+}
+
+#[tauri::command]
+pub async fn delete_city_formula(
+    city_path: String,
+    name: String,
+    gas: State<'_, Arc<GasCity>>,
+) -> Result<(), String> {
+    gas.delete_formula(&city_path, &name).await
+}
+
+#[tauri::command]
+pub async fn preview_city_formula(
+    city_path: String,
+    rig: Option<String>,
+    target: String,
+    formula: CityFormulaSelection,
+    gas: State<'_, Arc<GasCity>>,
+) -> Result<CityFormulaPreview, String> {
+    gas.preview_formula(&city_path, rig.as_deref(), &target, &formula)
+        .await
+}
+
+#[tauri::command]
+pub async fn list_city_formula_runs(
+    city_path: String,
+    rig: Option<String>,
+    name: String,
+    gas: State<'_, Arc<GasCity>>,
+) -> Result<CityRuns, String> {
+    gas.formula_runs(&city_path, rig.as_deref(), &name).await
 }
 
 #[tauri::command]

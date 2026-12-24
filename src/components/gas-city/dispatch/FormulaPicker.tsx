@@ -1,14 +1,13 @@
 import { useId } from 'react'
 import type { CityFormula, CityFormulaSelection } from '../../../bindings'
-import { Field, TextInput } from '../../ui/Field'
+import { Field } from '../../ui/Field'
 import { selectClass } from '../formulas/useCityFormulas'
+import { missingValue, VariableFields } from '../formulas/VariableFields'
 
 export function missingInput(formula: CityFormula | undefined, selection: CityFormulaSelection | null) {
   if (!selection) return null
   if (!formula) return 'Choose an available formula or use the agent default.'
-  const missing = formula.variables.find(v => v.required && v.default_value === null &&
-    (!Object.prototype.hasOwnProperty.call(selection.vars, v.name) || !selection.vars[v.name]?.trim()))
-  return missing ? `Enter a value for ${missing.name}.` : null
+  return missingValue(formula.variables, selection.vars)
 }
 
 interface Props {
@@ -34,27 +33,7 @@ export function FormulaPicker({ formulas, selection, onChange, loop }: Props) {
       {formula && selection && (
         <fieldset className="space-y-2 rounded-lg border border-(--color-border) p-3">
           <legend className="px-1 text-xs">{loop ? `Inputs for ${formula.name}` : `Apply ${formula.name} to each selected issue`}</legend>
-          {formula.variables.map((v, index) => {
-            const fieldId = `${id}-var-${index}`
-            const required = v.required && v.default_value === null
-            const value = Object.prototype.hasOwnProperty.call(selection.vars, v.name) ? selection.vars[v.name] : ''
-            const placeholder = v.default_value === null ? (required ? 'Choose a value' : 'Optional') : `Default: ${v.default_value}`
-            const update = (next: string) => {
-              const vars = { ...selection.vars, [v.name]: next }
-              if (next === '') delete vars[v.name]
-              onChange({ ...selection, vars })
-            }
-            return (
-              <Field key={v.name} id={fieldId} label={v.name + (required ? ' (required)' : '')} helper={v.description ?? undefined}>
-                {v.choices.length > 0
-                  ? <select className={selectClass} id={fieldId} required={required} value={value} onChange={event => update(event.target.value)}>
-                      <option value="">{placeholder}</option>
-                      {v.choices.map(option => <option key={option} value={option}>{option}</option>)}
-                    </select>
-                  : <TextInput id={fieldId} required={required} maxLength={4096} value={value} placeholder={placeholder} onChange={event => update(event.target.value)} />}
-              </Field>
-            )
-          })}
+          <VariableFields variables={formula.variables} vars={selection.vars} onChange={vars => onChange({ ...selection, vars })} />
         </fieldset>
       )}
     </div>

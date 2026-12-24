@@ -40,7 +40,6 @@ fn project(report: CityReport, value: &Value) -> Result<(Vec<CityReportRow>, boo
     use CityReport::*;
     let (key, fields): (&str, &[&str]) = match report {
         Harnesses => ("items", &["name", "display_name", "builtin", "city_level"]),
-        Stranded => ("", &["stranded"]),
         Health => ("", &["city", "status", "version", "uptime_sec"]),
         Readiness => ("items", &["display_name", "status", "detail"]),
         Providers => ("providers", &["display_name", "status", "detail"]),
@@ -64,33 +63,6 @@ fn project(report: CityReport, value: &Value) -> Result<(Vec<CityReportRow>, boo
                 "next_scheduled",
                 "interval_seconds",
                 "last_run",
-            ],
-        ),
-        Waits => (
-            "waits",
-            &[
-                "session_name",
-                "session_id",
-                "state",
-                "kind",
-                "note",
-                "dep_mode",
-                "dep_ids",
-                "expires_at",
-                "id",
-            ],
-        ),
-        Loops => (
-            "entries",
-            &[
-                "title",
-                "state",
-                "iteration",
-                "gate",
-                "formula",
-                "target",
-                "rig",
-                "id",
             ],
         ),
         History => (
@@ -262,7 +234,6 @@ impl GasCity {
             Providers => city.api(&["provider-readiness"], &[]).await,
             Services => city.api(&["services"], &[]).await,
             Maintenance => city.api(&["maintenance", "status"], &[]).await,
-            Waits => city.api(&["waits"], &[]).await,
             History => {
                 city.api(
                     &["orders", "history"],
@@ -276,11 +247,6 @@ impl GasCity {
                     return Err("The city is no longer running.".into());
                 }
                 match report {
-                    Stranded => city.quiet(&["convoy", "stranded", "--json"]).await,
-                    Loops => {
-                        city.quiet(&["converge", "list", "--all-rigs", "--json"])
-                            .await
-                    }
                     Skills if subject.is_empty() => city.quiet(&["skill", "list", "--json"]).await,
                     Skills => {
                         city.quiet(&["skill", "list", "--agent", target(subject)?, "--json"])
@@ -514,26 +480,15 @@ impl GasCity {
                 vec!["session", id, "permission-mode"],
                 Some(json!({"permission_mode":target(value)?})),
             ),
-            Pin | Unpin | Land | ApproveLoop | IterateLoop | StopLoop => {
+            Pin | Unpin => {
                 if !city.still_runs().await {
                     return Err("The city is no longer running.".into());
                 }
                 let args = match action {
                     Pin => ["session", "pin"],
-                    Unpin => ["session", "unpin"],
-                    ApproveLoop => ["converge", "approve"],
-                    IterateLoop => ["converge", "iterate"],
-                    StopLoop => ["converge", "stop"],
-                    _ => ["convoy", "land"],
+                    _ => ["session", "unpin"],
                 };
-                let mut command = vec![args[0], args[1], id, "--json"];
-                if args[0] == "converge" && !value.is_empty() {
-                    let rig = target(value)?;
-                    if !city.files.rigs.iter().any(|r| r.name == rig) {
-                        return Err("This rig is no longer configured in the selected city.".into());
-                    }
-                    command.extend(["--rig", rig]);
-                }
+                let command = [args[0], args[1], id, "--json"];
                 return city
                     .host
                     .gc_json(city.gc.as_deref(), Some(&city.files.path), &command)
@@ -725,8 +680,8 @@ mod tests {
         assert_eq!(rows[0].cells.len(), 2);
         assert!(!cut);
         let (rows, cut) = project(
-            CityReport::Waits,
-            &json!({"capped":true,"waits":[{"dep_ids":["a","b"],"session_id":"x"}]}),
+            CityReport::Github,
+            &json!({"capped":true,"results":[{"title":"x","failed_checks":["a","b"]}]}),
         )
         .unwrap();
         assert_eq!(rows[0].cells[1].1, "a, b");

@@ -81,6 +81,11 @@ export const useMail = () => useCityQuery('mail', 'city', (path, load) => unwrap
 export const useActivity = (routine: boolean) => useCityQuery('activity', 'none', path => unwrap(commands.listCityActivity(path, routine)), String(routine))
 export const useUsage = () => useCityQuery('usage', 'none', path => unwrap(commands.getCityUsage(path)))
 export const useRuns = () => useCityQuery('runs', 'none', path => unwrap(commands.listCityRuns(path)))
+/** Only a running city counts. The numbers come from its log of model calls. */
+export const useRunCosts = () => useCityQuery('run-costs', 'none', path => unwrap(commands.listRunCosts(path)))
+export const useStranded = () => useCityQuery('stranded', 'none', path => unwrap(commands.listCityStranded(path)))
+export const useLoops = () => useCityQuery('loops', 'none', path => unwrap(commands.listCityLoops(path)))
+export const useWaits = () => useCityQuery('waits', 'none', path => unwrap(commands.listCityWaits(path)))
 
 const useOrderQuery = (results: boolean, enabled: boolean) =>
   useCityQuery('orders', 'none', path => unwrap(commands.listCityOrders(path, results)), String(results), enabled)

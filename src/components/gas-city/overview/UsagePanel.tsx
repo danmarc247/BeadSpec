@@ -2,11 +2,7 @@ import type { UsageWindow } from '../../../bindings'
 import { Nothing, Panel } from '../shared/Panel'
 import { useUsage } from '../useGasCity'
 import { uptimeText } from './cityMapModel'
-
-const compactFormat = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 })
-const moneyFormat = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' })
-const compact = (value: number | null) => value === null ? '?' : compactFormat.format(value)
-const money = (value: number | null) => value === null ? '?' : moneyFormat.format(value)
+import { compact, costText, tokenText } from './usageText'
 
 export function UsagePanel() {
   const { data, isError, isPending } = useUsage()
@@ -39,8 +35,8 @@ export function UsagePanel() {
 }
 
 const ROWS: [string, (usage: UsageWindow) => string][] = [
-  ['Cost', usage => usage.unpriced > 0 ? `${money(usage.cost_usd)} and ${usage.unpriced} calls without a price` : money(usage.cost_usd)],
-  ['Tokens in and out', usage => `${compact(usage.input_tokens)} / ${compact(usage.output_tokens)}`],
+  ['Cost', costText],
+  ['Tokens in and out', tokenText],
   ['Calls to a model', usage => compact(usage.model_calls)],
   ['Agent time', usage => usage.compute_seconds === null ? '?' : uptimeText(usage.compute_seconds)],
 ]

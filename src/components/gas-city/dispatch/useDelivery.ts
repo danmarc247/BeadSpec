@@ -13,6 +13,8 @@ export interface Shipment {
   title: string
   formula: CityFormulaSelection | null
   issues: readonly DispatchIssue[]
+  /** The convoy that they are in already. */
+  convoy?: string
 }
 
 export interface Delivery {
@@ -70,7 +72,7 @@ export function useDelivery() {
 
   return {
     delivery,
-    send: (shipment: Shipment) => void run(shipment, { convoy: null, results: new Map() }, shipment.issues),
+    send: (shipment: Shipment) => void run(shipment, { convoy: shipment.convoy ?? null, results: new Map() }, shipment.issues),
     stop: () => {
       isStopped.current = true
       setDelivery(current => current && { ...current, isStopping: true })

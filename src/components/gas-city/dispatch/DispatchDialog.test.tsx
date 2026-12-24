@@ -96,6 +96,19 @@ describe('sending work to a city', () => {
     expect(changes()).toEqual([])
   })
 
+  it('sends issues of a convoy without making another one, also for a project that is not open', async () => {
+    const { changes } = await open()
+    await act(async () => { closeCityDispatch(); useProjectStore.setState({ activeProject: '/work/other', activeProjectId: 'other' }) })
+    await act(async () => openCityDispatch({ project: PROJECT, change: null, issues: ['w-1'], title: 'Map', convoy: 'w-cv9' }))
+    await settle()
+    await choose('web/builder')
+    expect(text()).not.toContain('convoy create')
+    await click(findButton(/^Send \d/)!)
+    await settle()
+    expect(changes().map(({ command }) => command)).not.toContain('create_city_convoy')
+    expect(changes().length).toBeGreaterThan(0)
+  })
+
   it('confirms a rig formula and requires its inputs before sending anything', async () => {
     const { changes, calls } = await open()
     await choose('web/builder')

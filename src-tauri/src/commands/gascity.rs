@@ -5,6 +5,7 @@ use crate::gascity::model::*;
 use crate::gascity::packs::{model::*, PackChanges, Packs};
 use crate::gascity::GasCity;
 use chrono::Utc;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use tauri::State;
 
@@ -364,10 +365,41 @@ pub async fn run_city_order(
     name: String,
     rig: Option<String>,
     is_formula: bool,
+    vars: BTreeMap<String, String>,
     gas: Gas<'_>,
 ) -> Result<OrderRun, String> {
-    gas.run_order(&city_path, &name, rig.as_deref(), is_formula)
+    gas.run_order(&city_path, &name, rig.as_deref(), is_formula, &vars)
         .await
+}
+
+#[tauri::command]
+pub async fn list_order_arguments(
+    city_path: String,
+    name: String,
+    rig: Option<String>,
+    gas: Gas<'_>,
+) -> Result<Vec<OrderArgument>, String> {
+    gas.order_arguments(&city_path, &name, rig.as_deref()).await
+}
+
+#[tauri::command]
+pub async fn list_city_loops(city_path: String, gas: Gas<'_>) -> Result<CityLoops, String> {
+    gas.loops(&city_path).await
+}
+
+#[tauri::command]
+pub async fn list_city_waits(city_path: String, gas: Gas<'_>) -> Result<CityWaits, String> {
+    gas.waits(&city_path).await
+}
+
+#[tauri::command]
+pub async fn list_city_stranded(city_path: String, gas: Gas<'_>) -> Result<CityStranded, String> {
+    gas.stranded(&city_path).await
+}
+
+#[tauri::command]
+pub async fn list_run_costs(city_path: String, gas: Gas<'_>) -> Result<CityRunCosts, String> {
+    gas.run_costs(&city_path).await
 }
 
 #[tauri::command]

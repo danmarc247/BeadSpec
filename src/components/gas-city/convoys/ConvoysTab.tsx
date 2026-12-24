@@ -1,6 +1,10 @@
-import { Inspect, Operations } from '../operations/Operations'
 import { useId, useState } from 'react'
 import type { CityConvoys, ConvoyRow } from '../../../bindings'
+import { openConvoyRequest } from '../../../stores/cityDispatch'
+import { CommandAction } from '../../cli/CommandAction'
+import { Button } from '../../ui/Button'
+import { useCityControls } from '../control/controls'
+import { Operations } from '../operations/Operations'
 import { formatRelative } from '../../../lib/format/date'
 import { Card } from '../../ui/Card'
 import { Icon } from '../../ui/Icon'
@@ -10,14 +14,17 @@ import { CitySection, Truncated } from '../shared/CitySection'
 import { CopyCommand } from '../shared/CopyCommand'
 import { gcCommand } from '../shared/commands'
 import { matches } from '../shared/matches'
-import { Nothing } from '../shared/Panel'
+import { Fold, Nothing } from '../shared/Panel'
 import { SearchField } from '../shared/SearchField'
 import { Pill } from '../shared/StatePill'
 import { Term } from '../shared/Term'
 import type { Tone } from '../shared/tone'
-import { useCity } from '../shared/cityContext'
+import { useCity, useCityPlace } from '../shared/cityContext'
 import { useConvoy, useConvoys } from '../useGasCity'
+import { ConvoyCommands, ConvoyFacts } from './ConvoySettings'
 import { ConvoyTrack } from './ConvoyTrack'
+import { convoyTitle } from './convoyDraft'
+import { Unassigned } from './Unassigned'
 import { PlainButton } from '../shared/PlainButton'
 
 export function ConvoysTab() {
@@ -31,6 +38,10 @@ export function ConvoysTab() {
 }
 
 function ConvoyList({ data, search, onSearch }: { data: CityConvoys; search: string; onSearch: (value: string) => void }) {
+  const { city, project } = useCity()
+  const { canChange } = useCityControls()
+  const place = useCityPlace()
+  const isPart = project?.matches.some(({ city_path }) => city_path === city.path) ?? false
   const found = data.convoys.filter(convoy => matches(search, convoy.bead.title, convoy.bead.id, convoy.bead.rig))
   return (
     <>
@@ -40,13 +51,48 @@ function ConvoyList({ data, search, onSearch }: { data: CityConvoys; search: str
         </p>
         {data.convoys.length > 0 && <SearchField label="Search convoys" value={search} onChange={onSearch} />}
       </div>
-      <Inspect report="stranded" />
+      {canChange && (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="primary" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => openConvoyRequest({ project: isPart ? place.projectPath : null, city: city.path, issues: [] })}>Create convoy…</Button>
+          <CommandAction program="gc" command="convoy check" place={place} intro={<p>Gas City looks at all convoys and closes those whose issues are all done. Convoys that are kept open by hand stay open.</p>}>
+            Close finished convoys…
+          </CommandAction>
+        </div>
+      )}
+      {canChange && <Unassigned convoys={data.convoys} />}
       <Truncated shown={data.convoys.length} total={data.total} what="convoys" />
       {found.length > 0 && <ul className="space-y-2">{found.map(convoy => <Convoy key={convoy.bead.id} convoy={convoy} />)}</ul>}
       {found.length === 0 && !data.info.needs_details && (
         <Card><Nothing icon="Truck">{search ? 'No convoy matches your search.' : 'No open convoys.'}</Nothing></Card>
       )}
+      {canChange && <CleanUp />}
     </>
+  )
+}
+
+/** Leftovers of an issue that was sent to agents. The first step only shows them. */
+function CleanUp() {
+  const place = useCityPlace()
+  return (
+    <Fold summary="Clean up after an issue">
+      <div className="space-y-3 p-4 text-sm">
+        <p className="text-(--color-fg-muted)">When an issue was sent more than once, old runs can keep it from being sent again. They can be closed here, and the issue can be opened again afterwards.</p>
+        <div className="flex flex-wrap gap-2">
+          <CommandAction
+            program="gc" command="convoy delete-source" place={place} fields={['source-bead-id']} intro={<p>This shows which runs belong to an issue. Nothing is changed in this step.</p>}
+            next={[
+              { label: 'Close runs…', preset: { flags: { apply: 'true' } }, intro: <p>All runs that were found are closed, also unfinished ones.</p> },
+              { label: 'Delete runs…', preset: { flags: { apply: 'true', delete: 'true' } }, intro: <p>All runs that were found are closed and their steps are deleted from the database.</p> },
+            ]}
+          >
+            Find runs of an issue…
+          </CommandAction>
+          <CommandAction program="gc" command="convoy reopen-source" place={place} fields={['source-bead-id']} intro={<p>The issue becomes open work again after its runs were closed. An agent that looks for work can take it, which can cost money.</p>}>
+            Open an issue again…
+          </CommandAction>
+        </div>
+      </div>
+    </Fold>
   )
 }
 
@@ -54,9 +100,7 @@ function Convoy({ convoy }: { convoy: ConvoyRow }) {
   const [open, setOpen] = useState(false)
   const panel = useId()
   const { bead, closed, total } = convoy
-  // Slinging names a convoy after its bead, as in "sling-al-ss7".
-  const slung = /^sling-(.+)$/.exec(bead.title ?? '')?.[1]
-  const title = slung ? `Work on ${slung}` : bead.title ?? bead.id
+  const title = convoyTitle(bead)
   return (
     <li data-tour="gas-city-convoy" data-tour-item={bead.id} className="rounded-lg border border-(--color-border) bg-(--color-surface)">
       <PlainButton
@@ -90,12 +134,14 @@ const STATUS: Record<string, { tone: Tone; label: string }> = {
 
 function ConvoyBeads({ id, started }: { id: string; started: string | null }) {
   const { city } = useCity()
+  const { canChange } = useCityControls()
   const query = useConvoy(id)
   return (
     <div className="p-4">
       <CitySection query={query} needs="all" what="this convoy">
         {data => (
           <>
+            <ConvoyFacts convoy={data} />
             {data.members.length === 0
               ? <p className="text-sm text-(--color-fg-muted)">Its beads could not be listed.</p>
               : (
@@ -116,7 +162,8 @@ function ConvoyBeads({ id, started }: { id: string; started: string | null }) {
               )}
             {data.truncated && <p className="text-xs text-(--color-fg-muted)">Only the first {data.members.length} beads are shown.</p>}
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <Operations id={id} options={['add_item', 'remove_item', 'land', 'close_convoy']} />
+              <Operations id={id} options={['add_item', 'remove_item', 'close_convoy']} />
+              {canChange && <ConvoyCommands convoy={data} />}
               <CopyCommand label="The same in a terminal" command={gcCommand(city.path, 'convoy', 'status', id)} />
               {started && <p className="text-xs text-(--color-fg-muted)">Started {formatRelative(started)}</p>}
             </div>

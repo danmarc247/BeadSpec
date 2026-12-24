@@ -11,6 +11,7 @@ mod api;
 pub mod chat;
 pub mod contexts;
 mod control;
+mod costs;
 mod detect;
 pub mod dispatch;
 pub mod external_chat;
@@ -26,6 +27,7 @@ pub mod registry;
 mod schedule;
 mod sessions;
 mod stream;
+mod waiting;
 mod workers;
 
 pub use host::LocalTools;
@@ -895,7 +897,19 @@ impl GasCity {
         let reader = city.reader();
         let progress = detail.get("progress").cloned().unwrap_or_default();
         let (members, _, truncated) = bounded(reader.members(&detail), None, MAX_ROWS);
+        let convoy = detail.get("convoy").unwrap_or(&Value::Null);
+        // The service keeps these as metadata and a label, gc as fields of its own.
+        let setting = |own: &str, metadata: &str| {
+            let fields = convoy.get("fields").and_then(|fields| text(fields, own));
+            fields.or_else(|| text(convoy.get("metadata")?, metadata))
+        };
+        let has_label = |name: &str| list(convoy, "labels").iter().any(|label| label == name);
         Ok(ConvoyDetail {
+            owner: setting("owner", "convoy.owner"),
+            target: setting("target", "target"),
+            merge: setting("merge", "convoy.merge"),
+            notify: setting("notify", "convoy.notify"),
+            owned: flag(convoy, "owned") || has_label("owned"),
             bead: detail
                 .get("convoy")
                 .and_then(|convoy| reader.bead_from(convoy))
@@ -903,6 +917,34 @@ impl GasCity {
             closed: number(&progress, "closed"),
             total: number(&progress, "total"),
             members,
+            truncated,
+            info: gather.finish(&city),
+        })
+    }
+
+    /// gc writes only a number as JSON, so the issues come from its table.
+    pub async fn stranded(&self, city_path: &str) -> Result<CityStranded, String> {
+        let city = self.open(city_path).await?;
+        city.writable()?;
+        let mut gather = Gather::new(&city);
+        let rows = match city.gc_text(&["convoy", "stranded"]).await {
+            Ok(output) if output.exit_code == Some(0) => {
+                gather.source = CitySource::Cli;
+                read::stranded(&city.reader(), &String::from_utf8_lossy(&output.stdout))
+            }
+            Ok(output) => {
+                gather.fail(String::from_utf8_lossy(&output.stderr).trim().to_owned());
+                Vec::new()
+            }
+            Err(failure) => {
+                gather.fail(failure.message);
+                Vec::new()
+            }
+        };
+        let (issues, total, truncated) = bounded(rows, None, MAX_ROWS);
+        Ok(CityStranded {
+            issues,
+            total,
             truncated,
             info: gather.finish(&city),
         })

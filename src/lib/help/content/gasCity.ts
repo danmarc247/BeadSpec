@@ -75,8 +75,8 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       kind: 'explain',
       title: 'What is a convoy?',
       text: {
-        manager: 'A convoy is a group of issues that is followed together, such as “1 of 3 done”. Gas City makes one whenever work is handed to an agent. It usually closes when all its issues are closed.',
-        developer: 'A convoy is a group of issues whose progress is followed together. `gc sling` makes one for you. It usually closes when all its issues are closed.',
+        manager: 'A convoy is a group of issues that is followed together, such as “1 of 3 done”. Gas City makes one whenever work is handed to an agent. It usually closes when all its issues are closed. Create convoy makes one without starting an agent.',
+        developer: 'A convoy is a group of issues whose progress is followed together. `gc sling` makes one for you. It usually closes when all its issues are closed. Create convoy makes one without starting an agent.',
       },
       keywords: ['batch', 'group', 'progress'],
       related: ['gas-city.sling', 'gas-city.closed'],
@@ -88,15 +88,15 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
     {
       id: 'gas-city.formulas',
       kind: 'task',
-      title: 'Run a formula on an issue',
-      text: 'A formula is a set of steps an agent follows. Look in Formulas to see the inputs it needs. In the issue menu, choose Send to Gas City, select an agent and choose the formula. Check the inputs and the cost warning before sending.',
+      title: 'How is a formula started?',
+      text: 'A formula is a set of steps an agent follows. In the issue menu, choose Send to Gas City, select an agent and choose the formula. To start one without an issue, choose Preview and start in Formulas: the steps are shown before an agent gets them. Agents that work can cost money.',
       related: ['gas-city.sling', 'gas-city.cost'],
     },
     {
       id: 'gas-city.waits',
       kind: 'explain',
       title: 'Why is a session waiting?',
-      text: 'A session can wait for another issue or a reminder. Check the dependencies and expiry in Session waits. A convergence loop repeats a formula until a check passes. If the check needs your approval, you can accept the result or request another iteration.',
+      text: 'A session can wait for another issue or a reminder. Session waits shows what it waits for. Continue now ends the wait early, Cancel wait removes it. A loop repeats a formula until a check passes. If the check needs your approval, you can accept the result or request another iteration. An ended loop shows why it ended and can be retried.',
       related: ['gas-city.formulas'],
     },
     {
@@ -128,7 +128,7 @@ Adding one changes the project: it sets up Beads if needed, edits \`.gitignore\`
       title: 'What is an order?',
       text: {
         manager: 'An order starts work without a person: every few minutes, at a set time or when something happens. That is useful for routine checks. It also means that agents can work, and cost money, while they are not watched.',
-        developer: 'An order is a rule that starts work on a schedule or after an event. It either runs a formula, which agents carry out, or a plain script. An order with a formula can spend tokens while they are not watched.',
+        developer: 'An order is a rule that starts work on a schedule or after an event. It either runs a formula, which agents carry out, or a plain script. An order with a formula can spend tokens while they are not watched. Run now asks for the arguments that the order declares.',
       },
       keywords: ['schedule', 'cron', 'automation', 'trigger', 'timer', 'event'],
       related: ['gas-city.cost', 'beads.formulas'],

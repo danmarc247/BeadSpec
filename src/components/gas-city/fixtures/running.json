@@ -53,6 +53,11 @@
         }
       }
     ],
+    "merge": null,
+    "notify": null,
+    "owned": false,
+    "owner": null,
+    "target": null,
     "total": 3,
     "truncated": false
   },

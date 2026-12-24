@@ -1188,21 +1188,170 @@ async fn city_formula_sources_must_still_match_when_saved() {
     assert_eq!(read, source);
     let next = format!("{read}description = \"New draft\"\n");
     let conflict = gas
-        .save_formula(&city, "review", "stale", next.clone())
+        .save_formula(&city, "review", Some("stale"), next.clone())
         .await
         .unwrap_err();
     assert!(conflict.contains("changed"));
     assert!(gas
-        .save_formula(&city, "missing", "", next.clone())
+        .save_formula(&city, "missing", Some(""), next.clone())
         .await
         .is_err());
     assert!(server.changes.lock().unwrap().is_empty());
-    gas.save_formula(&city, "review", &read, next)
+    gas.save_formula(&city, "review", Some(&read), next)
         .await
         .unwrap();
     let changes = server.changes.lock().unwrap();
     assert_eq!(changes.len(), 1);
     assert_eq!(changes[0].0, "/v0/city/demo-city/formulas/review");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_formula_is_checked_created_tried_and_deleted() {
+    let formulas = "/v0/city/demo-city/formulas";
+    let list = r#"{"items":[{"name":"review"},{"name":"from-pack"}],"total":2}"#;
+    let mut routes = running_city();
+    routes.extend([
+        (formulas, 200, list.into()),
+        (
+            "/v0/city/demo-city/formulas/draft/validate",
+            200,
+            r#"{"valid":false,"errors":["no steps"]}"#.into(),
+        ),
+        (
+            "/v0/city/demo-city/formulas/draft",
+            200,
+            r#"{"status":"saved"}"#.into(),
+        ),
+        (
+            "/v0/city/demo-city/formulas/review/preview",
+            200,
+            r#"{"steps":[{"id":"r.a","title":"Read all"}]}"#.into(),
+        ),
+        (
+            "/v0/city/demo-city/formulas/from-pack/preview",
+            400,
+            r#"{"detail":"variable \"scope\" is required"}"#.into(),
+        ),
+        (
+            "/v0/city/demo-city/formulas/review/runs?scope_kind=rig&scope_ref=alpha",
+            200,
+            r#"{"run_count":4,"recent_runs":[{"workflow_id":"al-5","status":"pending","target":"alpha/worker"}]}"#.into(),
+        ),
+    ]);
+    let (machine, server) = live_machine(routes).await;
+    fs::create_dir_all(machine.path("town/formulas")).unwrap();
+    machine.write("town/formulas/review.toml", "formula = \"review\"\n");
+    write_program(
+        &machine.root.join("gc"),
+        r#"#!/bin/sh
+[ "$1" = version ] && { echo '{"version":"1.5.3"}'; exit 0; }
+echo '{"steps":[{"id":"review","type":"molecule","is_root":true},{"id":"review.a","type":"task"}]}'
+"#,
+    );
+    let (gas, city) = (machine.gas_city(), machine.city());
+
+    let local = |found: formulas::CityFormulas| -> Vec<bool> {
+        found.formulas.iter().map(|f| f.local).collect()
+    };
+    assert_eq!(
+        local(gas.formulas(&city, None).await.unwrap()),
+        [true, false]
+    );
+    let of_rig = gas.formulas(&city, Some("alpha")).await.unwrap();
+    assert_eq!(local(of_rig), [false, false]);
+
+    let source = "formula = \"draft\"\n".to_owned();
+    let errors = gas.validate_formula(&city, "draft", source.clone()).await;
+    assert_eq!(errors.unwrap(), ["no steps"]);
+    let taken = gas.save_formula(&city, "review", None, source.clone());
+    assert!(taken.await.unwrap_err().contains("already has"));
+    gas.save_formula(&city, "draft", None, source)
+        .await
+        .unwrap();
+
+    let selection = |name: &str| formulas::CityFormulaSelection {
+        name: name.into(),
+        vars: [("scope".to_owned(), "all".to_owned())].into(),
+    };
+    let preview = gas
+        .preview_formula(&city, None, "worker", &selection("review"))
+        .await
+        .unwrap();
+    assert_eq!(preview.steps[0].title, "Read all");
+    assert!(preview.is_old_format);
+    let problem = gas
+        .preview_formula(&city, None, "worker", &selection("from-pack"))
+        .await;
+    assert!(problem.unwrap_err().contains("is required"));
+
+    let runs = gas.formula_runs(&city, Some("alpha"), "review").await;
+    let runs = runs.unwrap();
+    assert_eq!((runs.total, runs.truncated), (4, true));
+    assert_eq!(runs.runs[0].bead.id, "al-5");
+    assert_eq!(runs.runs[0].formula.as_deref(), Some("review"));
+
+    gas.delete_formula(&city, "draft").await.unwrap();
+    assert!(gas.delete_formula(&city, "../city").await.is_err());
+    let changes = server.changes.lock().unwrap();
+    let last = &changes.last().unwrap().0;
+    assert_eq!(last, "/v0/city/demo-city/formulas/draft");
+    let tried = &changes[2].1;
+    assert_eq!(tried["scope_ref"], "demo-city");
+    assert_eq!(tried["vars"]["scope"], "all");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_convoy_shows_its_settings_and_its_unassigned_issues() {
+    let mut routes = running_city();
+    routes.push((
+        "/v0/city/demo-city/convoy/al-c1",
+        200,
+        r#"{"convoy":{"id":"al-c1","title":"Login","labels":["owned"],"metadata":{"convoy.owner":"mayor","convoy.merge":"mr","target":"feat/login"}},
+            "children":[],"progress":{"total":0,"closed":0}}"#
+            .into(),
+    ));
+    let (machine, _server) = live_machine(routes).await;
+    write_program(
+        &machine.root.join("gc"),
+        r#"#!/bin/sh
+[ "$1" = version ] && { echo '{"version":"1.5.3"}'; exit 0; }
+shift 2
+case "$*" in
+  "convoy stranded") printf 'CONVOY  ISSUE  TITLE\nal-c1   al-7   Fix  login\ndc-c2   dc-8\n';;
+  "costs") echo 'no usage file' >&2; exit 1;;
+  *) echo "unexpected: $*" >&2; exit 9;;
+esac
+"#,
+    );
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let convoy = gas.convoy(&city, "al-c1", false).await.unwrap();
+    assert!(convoy.owned);
+    assert_eq!(convoy.owner.as_deref(), Some("mayor"));
+    assert_eq!(convoy.merge.as_deref(), Some("mr"));
+    assert_eq!(convoy.target.as_deref(), Some("feat/login"));
+    assert_eq!(convoy.notify, None);
+
+    let stranded = gas.stranded(&city).await.unwrap().issues;
+    let short: Vec<_> = stranded
+        .iter()
+        .map(|row| {
+            let title = row.issue.title.as_deref();
+            (row.convoy.id.as_str(), row.issue.id.as_str(), title)
+        })
+        .collect();
+    assert_eq!(
+        short,
+        [
+            ("al-c1", "al-7", Some("Fix  login")),
+            ("dc-c2", "dc-8", None)
+        ]
+    );
+    assert_eq!(stranded[0].issue.rig.as_deref(), Some("alpha"));
+
+    let costs = gas.run_costs(&city).await.unwrap();
+    assert!(costs.info.partial && costs.runs.is_empty());
 }
 
 #[tokio::test]
@@ -1567,22 +1716,106 @@ shift 2
 case "$*" in
   "order run tidy") echo 'tidied 3 days';;
   "order run digest --rig alpha --json") echo '{"action":"formula","wisp_id":"al-1","routed_to":"alpha/worker"}';;
+  "order run greet --var place=the port --var who=Ada") echo 'hello Ada';;
+  "order show greet --json --rig alpha") echo '{"order":{"name":"greet","source":"'"$(dirname "$0")"'/town/orders/greet.toml"}}';;
+  "order show lost --json") echo '{"order":{"name":"lost","source":"/missing/lost.toml"}}';;
   "order run broken") echo 'gc order run: exec failed: exit status 3' >&2; echo 'cannot reach the depot' >&2; exit 1;;
   *) echo "unexpected: $*" >&2; exit 9;;
 esac
 "#,
     );
+    machine.write(
+        "town/orders/greet.toml",
+        "[order]\nexec = \"echo hello $who\"\n[order.params.place]\n[order.params.who]\nrequired = true\n",
+    );
     let (gas, city) = (machine.gas_city(), machine.city());
-    let script = gas.run_order(&city, "tidy", None, false).await.unwrap();
+    let none = std::collections::BTreeMap::new();
+    let script = gas.run_order(&city, "tidy", None, false, &none).await;
+    let script = script.unwrap();
     assert_eq!(script.output.as_deref(), Some("tidied 3 days"));
-    let formula = gas.run_order(&city, "digest", Some("alpha"), true).await;
+    let formula = gas
+        .run_order(&city, "digest", Some("alpha"), true, &none)
+        .await;
     let formula = formula.unwrap();
     assert_eq!(formula.run.unwrap().id, "al-1");
     assert_eq!(formula.agent.as_deref(), Some("alpha/worker"));
-    let failure = gas.run_order(&city, "broken", None, false).await;
+    let failure = gas.run_order(&city, "broken", None, false, &none).await;
     assert!(failure.unwrap_err().contains("cannot reach the depot"));
-    let option = gas.run_order(&city, "--help", None, false).await;
+    let option = gas.run_order(&city, "--help", None, false, &none).await;
     assert!(option.unwrap_err().contains("invalid name"));
+
+    let declared = gas.order_arguments(&city, "greet", Some("alpha")).await;
+    let declared: Vec<_> = declared
+        .unwrap()
+        .into_iter()
+        .map(|argument| (argument.name, argument.required))
+        .collect();
+    assert_eq!(declared, [("who".into(), true), ("place".into(), false)]);
+    let lost = gas.order_arguments(&city, "lost", None).await;
+    assert!(lost.unwrap_err().contains("not found"));
+    let given = [("who", "Ada"), ("place", "the port")];
+    let given = given.map(|(name, value)| (name.to_owned(), value.to_owned()));
+    let given = given.into();
+    let greeting = gas.run_order(&city, "greet", None, false, &given).await;
+    assert_eq!(greeting.unwrap().output.as_deref(), Some("hello Ada"));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn ended_loops_say_why_and_waits_name_their_issues() {
+    let mut routes = running_city();
+    routes.insert(
+        0,
+        (
+        "/v0/city/demo-city/beads?type=convergence&all=true&limit=200",
+        200,
+        r#"{"items":[
+            {"id":"dc-1","updated_at":"2026-12-24T10:00:00Z","metadata":{"convergence.terminal_reason":"no_convergence"}},
+            {"id":"al-2","updated_at":"2026-12-24T09:00:00Z","metadata":{"convergence.terminal_reason":"","convergence.retry_source":"dc-1"}}
+        ]}"#
+        .into(),
+    ));
+    let (machine, _server) = live_machine(routes).await;
+    write_program(
+        &machine.root.join("gc"),
+        r#"#!/bin/sh
+[ "$1" = version ] && { echo '{"version":"1.5.3"}'; exit 0; }
+shift 2
+case "$*" in
+  "converge list --all-rigs --all --json") echo '{"entries":[
+    {"id":"dc-1","state":"terminated","iteration":"5/5","gate":"condition","formula":"check","target":"worker","rig":"","title":"Tidy"},
+    {"id":"al-2","state":"active","iteration":"1/5","gate":"manual","formula":"check","target":"alpha/worker","rig":"alpha","title":"Retry of dc-1"},
+    {"id":"dc-3","state":"waiting_manual","iteration":"2/5","title":"Decide"}]}';;
+  "wait list --json") echo '{"waits":[
+    {"id":"w1","state":"canceled","session_name":"worker-1","dep_ids":["al-9"],"dep_mode":"all","created_at":"2026-12-24T11:00:00Z"},
+    {"id":"w2","state":"pending","session_id":"s2","dep_ids":["al-7","dc-8"],"dep_mode":"any","note":"go on","created_at":"2026-12-24T10:00:00Z"}]}';;
+  *) echo "unexpected: $*" >&2; exit 9;;
+esac
+"#,
+    );
+    let (gas, city) = (machine.gas_city(), machine.city());
+    let loops = gas.loops(&city).await.unwrap().loops;
+    let short: Vec<_> = loops
+        .iter()
+        .map(|row| (row.bead.id.as_str(), row.reason.as_deref()))
+        .collect();
+    assert_eq!(
+        short,
+        [
+            ("dc-3", None),
+            ("al-2", None),
+            ("dc-1", Some("no_convergence"))
+        ]
+    );
+    assert_eq!(loops[1].rig.as_deref(), Some("alpha"));
+    assert_eq!(loops[1].retry_of.as_deref(), Some("dc-1"));
+    assert_eq!(loops[1].bead.project_path, Some(machine.path("alpha")));
+
+    let waits = gas.waits(&city).await.unwrap().waits;
+    let issues: Vec<_> = waits[0].issues.iter().map(|bead| &bead.id).collect();
+    assert_eq!((waits[0].id.as_str(), waits[0].any), ("w2", true));
+    assert_eq!(issues, ["al-7", "dc-8"]);
+    assert_eq!(waits[1].state, "canceled");
 }
 
 #[tokio::test]
@@ -1626,13 +1859,13 @@ async fn a_run_shows_its_steps_and_can_be_cancelled_once() {
 async fn city_reports_are_scoped_and_changes_are_not_retried() {
     let (machine,server)=live_machine(vec![
         ("/health",200,api!("health.json")),
-        ("/v0/city/demo-city/waits",200,r#"{"waits":[{"id":"w1","state":"pending"}],"partial":true,"partial_errors":["one store offline"]}"#.into()),
+        ("/v0/city/demo-city/services",200,r#"{"items":[{"service_name":"chat","state":"ready"}],"partial":true,"partial_errors":["one store offline"]}"#.into()),
         ("/v0/city/demo-city/convoy/c1/add",200,"{}".into()),
         ("/v0/city/demo-city/service/chat/restart",500,"{}".into()),
     ]).await;
     let gas = machine.gas_city();
     let path = machine.city();
-    let report = gas.report(&path, CityReport::Waits, "").await.unwrap();
+    let report = gas.report(&path, CityReport::Services, "").await.unwrap();
     assert!(report.info.partial);
     assert_eq!(report.rows.len(), 1);
     assert!(gas.report(&path, CityReport::Providers, "").await.is_err());

@@ -1,20 +1,28 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import type { CityFormula } from '../../../bindings'
+import { commands, unwrap } from '../../../ipc'
 import { Button } from '../../ui/Button'
+import { Icon } from '../../ui/Icon'
+import { QuestionDialog } from '../control/QuestionDialog'
 import { CitySection, Truncated } from '../shared/CitySection'
-import { CopyCommand } from '../shared/CopyCommand'
 import { useCity } from '../shared/cityContext'
-import { gcCommand } from '../shared/commands'
 import { matches } from '../shared/matches'
 import { Fold, Nothing, Panel } from '../shared/Panel'
 import { SearchField } from '../shared/SearchField'
 import { Term } from '../shared/Term'
+import { GAS_CITY_KEY } from '../useGasCity'
 import { FormulaEditor } from './FormulaEditor'
+import { FormulaRuns } from './FormulaRuns'
+import { StartFormula } from './StartFormula'
 import { selectClass, useCityFormulas } from './useCityFormulas'
+
+type Open = { kind: 'edit' | 'delete'; path: string; name: string } | { kind: 'new'; path: string } | { kind: 'start'; path: string; formula: CityFormula }
 
 export function FormulasTab() {
   const { city } = useCity()
   const [scope, setScope] = useState('')
-  const [editing, setEditing] = useState<{ path: string; name: string } | null>(null)
+  const [open, setOpen] = useState<Open | null>(null)
   const [search, setSearch] = useState('')
   const rig = city.rigs.find(r => r.name === scope)?.name ?? null
   const query = useCityFormulas(city.state === 'running' ? city.path : null, rig)
@@ -24,14 +32,17 @@ export function FormulasTab() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-(--color-fg-muted)">
-        A <Term id="formula">formula</Term> tells agents how to complete a task. Open an issue and choose <strong>Send to Gas City</strong> to attach one.
+        A <Term id="formula">formula</Term> tells agents how to complete a task. It can be started here, or attached to an issue with <strong>Send to Gas City</strong>.
       </p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <select className={selectClass} aria-label="Formula scope" value={rig ?? ''} onChange={event => setScope(event.target.value)}>
           <option value="">City · {city.name}</option>
           {city.rigs.map(r => <option key={r.name} value={r.name}>Rig · {r.name}</option>)}
         </select>
-        <SearchField label="Search formulas" value={search} onChange={setSearch} />
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchField label="Search formulas" value={search} onChange={setSearch} />
+          {!rig && <Button size="sm" leadingIcon={<Icon name="Plus" size="sm" />} onClick={() => setOpen({ kind: 'new', path: city.path })}>New formula…</Button>}
+        </div>
       </div>
       <CitySection query={query} what="formulas">
         {({ formulas, info, total }) => {
@@ -54,8 +65,13 @@ export function FormulasTab() {
                         ))}
                       </dl>
                     )}
-                    {!rig && <Button size="sm" onClick={() => setEditing({ path: city.path, name: f.name })}>Edit city source…</Button>}
-                    <CopyCommand label="Inspect the compiled steps" command={gcCommand(city.path, ...(rig ? ['--rig', rig] : []), 'formula', 'show', f.name)} />
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="primary" aria-label={`Preview and start… ${f.name}`} onClick={() => setOpen({ kind: 'start', path: city.path, formula: f })}>Preview and start…</Button>
+                      {f.local && <Button size="sm" aria-label={`Edit… ${f.name}`} onClick={() => setOpen({ kind: 'edit', path: city.path, name: f.name })}>Edit…</Button>}
+                      {f.local && <Button size="sm" variant="ghost" aria-label={`Delete… ${f.name}`} onClick={() => setOpen({ kind: 'delete', path: city.path, name: f.name })}>Delete…</Button>}
+                    </div>
+                    {!f.local && !rig && <p className="text-xs text-(--color-fg-muted)">This formula comes from a pack and cannot be edited here.</p>}
+                    <Runs name={f.name} rig={rig} />
                   </div>
                 </Fold>
               ))}
@@ -63,7 +79,40 @@ export function FormulasTab() {
           )
         }}
       </CitySection>
-      {editing?.path === city.path && <FormulaEditor path={city.path} name={editing.name} onClose={() => setEditing(null)} />}
+      {open?.path === city.path && <Opened open={open} rig={rig} onClose={() => setOpen(null)} />}
     </div>
   )
+}
+
+function Runs({ name, rig }: { name: string; rig: string | null }) {
+  const [isOpen, setOpen] = useState(false)
+  return (
+    <div className="space-y-2">
+      <Button size="sm" variant="ghost" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} runs of ${name}`} onClick={() => setOpen(!isOpen)}>{isOpen ? 'Hide' : 'Show'} runs</Button>
+      {isOpen && <FormulaRuns name={name} rig={rig} />}
+    </div>
+  )
+}
+
+function Opened({ open, rig, onClose }: { open: Open; rig: string | null; onClose: () => void }) {
+  const client = useQueryClient()
+  switch (open.kind) {
+    case 'start': return <StartFormula formula={open.formula} rig={rig} onClose={onClose} />
+    case 'new': return <FormulaEditor path={open.path} name={null} onClose={onClose} />
+    case 'edit': return <FormulaEditor path={open.path} name={open.name} onClose={onClose} />
+    case 'delete': return (
+      <QuestionDialog
+        question={{
+          title: `Delete ${open.name}?`, button: 'Delete formula', isFinal: true,
+          text: 'The file of this formula is deleted from the city. Runs that have started keep their steps. If a pack has a formula with the same name, that one is used again.',
+        }}
+        command={null} onClose={onClose}
+        onConfirm={async () => {
+          await unwrap(commands.deleteCityFormula(open.path, open.name))
+          void client.invalidateQueries({ queryKey: [GAS_CITY_KEY, 'formulas'] })
+          onClose()
+        }}
+      />
+    )
+  }
 }

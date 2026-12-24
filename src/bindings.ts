@@ -218,7 +218,11 @@ export const commands = {
 	listCityFormulas: (cityPath: string, rig: string | null, options?: InvokeOptions) => typedError<CityFormulas, string>(__TAURI_INVOKE("list_city_formulas", { cityPath, rig }, options)),
 	startCityLoop: (cityPath: string, agent: string, rig: string | null, formula: CityFormulaSelection, options: LoopOptions | null, _options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("start_city_loop", { cityPath, agent, rig, formula, options }, _options)),
 	readCityFormulaSource: (cityPath: string, name: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("read_city_formula_source", { cityPath, name }, options)),
-	saveCityFormula: (cityPath: string, name: string, original: string, source: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("save_city_formula", { cityPath, name, original, source }, options)),
+	saveCityFormula: (cityPath: string, name: string, original: string | null, source: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("save_city_formula", { cityPath, name, original, source }, options)),
+	validateCityFormula: (cityPath: string, name: string, source: string, options?: InvokeOptions) => typedError<string[], string>(__TAURI_INVOKE("validate_city_formula", { cityPath, name, source }, options)),
+	deleteCityFormula: (cityPath: string, name: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("delete_city_formula", { cityPath, name }, options)),
+	previewCityFormula: (cityPath: string, rig: string | null, target: string, formula: CityFormulaSelection, options?: InvokeOptions) => typedError<CityFormulaPreview, string>(__TAURI_INVOKE("preview_city_formula", { cityPath, rig, target, formula }, options)),
+	listCityFormulaRuns: (cityPath: string, rig: string | null, name: string, options?: InvokeOptions) => typedError<CityRuns, string>(__TAURI_INVOKE("list_city_formula_runs", { cityPath, rig, name }, options)),
 	/** Attach a workflow to an existing issue, with the same checks as direct dispatch. */
 	sendCityFormula: (projectPath: string, cityPath: string, target: string, issueId: string, formula: CityFormulaSelection, options?: InvokeOptions) => typedError<SendResult, string>(__TAURI_INVOKE("send_city_formula", { projectPath, cityPath, target, issueId, formula }, options)),
 	readCityReport: (cityPath: string, report: CityReport, subject: string, options?: InvokeOptions) => typedError<CityReportData, string>(__TAURI_INVOKE("read_city_report", { cityPath, report, subject }, options)),
@@ -268,7 +272,12 @@ export const commands = {
 	/** Starts or stops a whole city. A start can take several minutes. */
 	powerCity: (cityPath: string, on: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("power_city", { cityPath, on }, options)),
 	/** Runs an order now. A script runs on this computer, a formula gives work to an agent. */
-	runCityOrder: (cityPath: string, name: string, rig: string | null, isFormula: boolean, options?: InvokeOptions) => typedError<OrderRun, string>(__TAURI_INVOKE("run_city_order", { cityPath, name, rig, isFormula }, options)),
+	runCityOrder: (cityPath: string, name: string, rig: string | null, isFormula: boolean, vars: { [key in string]: string }, options?: InvokeOptions) => typedError<OrderRun, string>(__TAURI_INVOKE("run_city_order", { cityPath, name, rig, isFormula, vars }, options)),
+	listOrderArguments: (cityPath: string, name: string, rig: string | null, options?: InvokeOptions) => typedError<OrderArgument[], string>(__TAURI_INVOKE("list_order_arguments", { cityPath, name, rig }, options)),
+	listCityLoops: (cityPath: string, options?: InvokeOptions) => typedError<CityLoops, string>(__TAURI_INVOKE("list_city_loops", { cityPath }, options)),
+	listCityWaits: (cityPath: string, options?: InvokeOptions) => typedError<CityWaits, string>(__TAURI_INVOKE("list_city_waits", { cityPath }, options)),
+	listCityStranded: (cityPath: string, options?: InvokeOptions) => typedError<CityStranded, string>(__TAURI_INVOKE("list_city_stranded", { cityPath }, options)),
+	listRunCosts: (cityPath: string, options?: InvokeOptions) => typedError<CityRunCosts, string>(__TAURI_INVOKE("list_run_costs", { cityPath }, options)),
 	lookAtRun: (cityPath: string, runId: string, options?: InvokeOptions) => typedError<RunLook, string>(__TAURI_INVOKE("look_at_run", { cityPath, runId }, options)),
 	getNeedsYou: (projectPath: string, options?: InvokeOptions) => typedError<NeedsYou, string>(__TAURI_INVOKE("get_needs_you", { projectPath }, options)),
 	listWaitingWork: (projectPath: string, options?: InvokeOptions) => typedError<WaitingItem[], string>(__TAURI_INVOKE("list_waiting_work", { projectPath }, options)),
@@ -1453,9 +1462,41 @@ export type CityEventRow = {
 	bead: BeadLink | null,
 };
 
+/**  The steps that a formula would create with the given values. */
+export type CityFormulaPreview_Deserialize = {
+	description?: string | null,
+	steps: CityFormulaStep_Deserialize[],
+	/**  Its first format. Gas City refuses to give such a formula to a pool of agents. */
+	is_old_format: boolean,
+};
+
+/**  The steps that a formula would create with the given values. */
+export type CityFormulaPreview = {
+	description: string | null,
+	steps: CityFormulaStep[],
+	/**  Its first format. Gas City refuses to give such a formula to a pool of agents. */
+	is_old_format: boolean,
+};
+
 export type CityFormulaSelection = {
 	name: string,
 	vars: { [key in string]: string },
+};
+
+export type CityFormulaStep_Deserialize = {
+	id: string,
+	title: string,
+	kind?: string | null,
+	/**  Titles of the steps that have to be done first. */
+	after: string[],
+};
+
+export type CityFormulaStep = {
+	id: string,
+	title: string,
+	kind: string | null,
+	/**  Titles of the steps that have to be done first. */
+	after: string[],
 };
 
 export type CityFormulaVariable_Deserialize = {
@@ -1478,12 +1519,16 @@ export type CityFormula_Deserialize = {
 	name: string,
 	description?: string | null,
 	variables: CityFormulaVariable_Deserialize[],
+	/**  A file of the city itself. Formulas of packs and rigs cannot be edited. */
+	local: boolean,
 };
 
 export type CityFormula = {
 	name: string,
 	description: string | null,
 	variables: CityFormulaVariable[],
+	/**  A file of the city itself. Formulas of packs and rigs cannot be edited. */
+	local: boolean,
 };
 
 export type CityFormulas_Deserialize = {
@@ -1496,6 +1541,20 @@ export type CityFormulas = {
 	info: SectionInfo,
 	total: number,
 	formulas: CityFormula[],
+};
+
+export type CityLoops_Deserialize = {
+	info: SectionInfo,
+	loops: LoopRow_Deserialize[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CityLoops = {
+	info: SectionInfo,
+	loops: LoopRow[],
+	total: number,
+	truncated: boolean,
 };
 
 export type CityMail_Deserialize = {
@@ -1570,7 +1629,7 @@ export type CityNeeds = {
 	truncated: boolean,
 };
 
-export type CityOperation = "maintain" | "restart_service" | "repair_monitor" | "create_agent" | "derive_provider" | "rename_provider" | "remove_provider" | "change_provider" | "delete_agent" | "add_rig" | "change_branch" | "remove_rig" | "archive_mail" | "delete_mail" | "approve_loop" | "iterate_loop" | "stop_loop" | "close_convoy" | "add_item" | "remove_item" | "rename_session" | "permission_mode" | "pin" | "unpin" | "land";
+export type CityOperation = "maintain" | "restart_service" | "repair_monitor" | "create_agent" | "derive_provider" | "rename_provider" | "remove_provider" | "change_provider" | "delete_agent" | "add_rig" | "change_branch" | "remove_rig" | "archive_mail" | "delete_mail" | "close_convoy" | "add_item" | "remove_item" | "rename_session" | "permission_mode" | "pin" | "unpin";
 
 export type CityOrders_Deserialize = {
 	info: SectionInfo,
@@ -1689,7 +1748,7 @@ export type CityProviders = {
 	providers: CityProvider[],
 };
 
-export type CityReport = "health" | "harnesses" | "stranded" | "readiness" | "providers" | "services" | "maintenance" | "waits" | "loops" | "history" | "thread" | "skills" | "mcp" | "trace" | "reliability" | "doctor" | "github" | "metrics";
+export type CityReport = "health" | "harnesses" | "readiness" | "providers" | "services" | "maintenance" | "history" | "thread" | "skills" | "mcp" | "trace" | "reliability" | "doctor" | "github" | "metrics";
 
 export type CityReportData = {
 	info: SectionInfo,
@@ -1731,6 +1790,11 @@ export type CityRigs = {
 	truncated: boolean,
 };
 
+export type CityRunCosts = {
+	info: SectionInfo,
+	runs: RunCost[],
+};
+
 export type CityRuns_Deserialize = {
 	info: SectionInfo,
 	available: boolean,
@@ -1770,6 +1834,20 @@ export type CityState =
 /**  The city folder, or its `city.toml`, no longer exists. */
 "missing";
 
+export type CityStranded_Deserialize = {
+	info: SectionInfo,
+	issues: StrandedRow_Deserialize[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CityStranded = {
+	info: SectionInfo,
+	issues: StrandedRow[],
+	total: number,
+	truncated: boolean,
+};
+
 export type CitySummary_Deserialize = {
 	name: string,
 	path: string,
@@ -1798,6 +1876,20 @@ export type CityUsage = {
 	available: boolean,
 	today: UsageWindow | null,
 	last_24h: UsageWindow | null,
+};
+
+export type CityWaits_Deserialize = {
+	info: SectionInfo,
+	waits: WaitRow_Deserialize[],
+	total: number,
+	truncated: boolean,
+};
+
+export type CityWaits = {
+	info: SectionInfo,
+	waits: WaitRow[],
+	total: number,
+	truncated: boolean,
 };
 
 export type CliArgument = {
@@ -2220,6 +2312,15 @@ export type ConvoyDetail_Deserialize = {
 	bead: BeadLink_Deserialize,
 	closed?: number | null,
 	total?: number | null,
+	owner?: string | null,
+	/**  The branch that the work of its issues goes to. */
+	target?: string | null,
+	/**  `direct`, `mr` or `local`. */
+	merge?: string | null,
+	/**  Who gets mail when it is done. */
+	notify?: string | null,
+	/**  It stays open until a person finishes it. */
+	owned: boolean,
 	members: ConvoyMember_Deserialize[],
 	truncated: boolean,
 };
@@ -2229,6 +2330,15 @@ export type ConvoyDetail = {
 	bead: BeadLink,
 	closed: number | null,
 	total: number | null,
+	owner: string | null,
+	/**  The branch that the work of its issues goes to. */
+	target: string | null,
+	/**  `direct`, `mr` or `local`. */
+	merge: string | null,
+	/**  Who gets mail when it is done. */
+	notify: string | null,
+	/**  It stays open until a person finishes it. */
+	owned: boolean,
 	members: ConvoyMember[],
 	truncated: boolean,
 };
@@ -3700,6 +3810,42 @@ export type LoopOptions = {
 	evaluate_prompt: string,
 };
 
+/**  A loop repeats a formula until its check passes, its limit is reached or a person ends it. */
+export type LoopRow_Deserialize = {
+	bead: BeadLink_Deserialize,
+	/**  `active`, `waiting_manual` or `terminated`. */
+	state: string,
+	/**  Rounds so far and the limit, such as `2/5`. */
+	iteration?: string | null,
+	/**  Who decides after a round: `manual`, `condition` or `hybrid`. */
+	gate?: string | null,
+	formula?: string | null,
+	target?: string | null,
+	rig?: string | null,
+	/**  Why it ended, in the word of gc. Missing when it runs or gc has not reported it yet. */
+	reason?: string | null,
+	updated_at?: string | null,
+	retry_of?: string | null,
+};
+
+/**  A loop repeats a formula until its check passes, its limit is reached or a person ends it. */
+export type LoopRow = {
+	bead: BeadLink,
+	/**  `active`, `waiting_manual` or `terminated`. */
+	state: string,
+	/**  Rounds so far and the limit, such as `2/5`. */
+	iteration: string | null,
+	/**  Who decides after a round: `manual`, `condition` or `hybrid`. */
+	gate: string | null,
+	formula: string | null,
+	target: string | null,
+	rig: string | null,
+	/**  Why it ended, in the word of gc. Missing when it runs or gc has not reported it yet. */
+	reason: string | null,
+	updated_at: string | null,
+	retry_of: string | null,
+};
+
 export type MailRow_Deserialize = {
 	bead: BeadLink_Deserialize,
 	from: string,
@@ -3904,6 +4050,18 @@ export type OpenSpecPlaces = {
 	tools: WorksetTool[],
 	/**  The programs in the OpenSpec settings cannot be read. The built-in ones are listed. */
 	tools_problem: string | null,
+};
+
+export type OrderArgument_Deserialize = {
+	name: string,
+	description?: string | null,
+	required: boolean,
+};
+
+export type OrderArgument = {
+	name: string,
+	description: string | null,
+	required: boolean,
 };
 
 export type OrderRow_Deserialize = {
@@ -5018,6 +5176,12 @@ export type Risk =
 /**  Destroys something for good. Always asks and says what is lost. */
 "destroys";
 
+/**  What one run has used so far. */
+export type RunCost = {
+	run_id: string,
+	usage: UsageWindow,
+};
+
 export type RunKind = "service" | "agent" | "order" | "all_agents" | "runtime" | "provider" | "mcp_server" | "hook" | "command" | "check";
 
 export type RunLook_Deserialize = {
@@ -5545,6 +5709,18 @@ export type StoredReview = {
 	review: SpecReview,
 	/**  Set when the stored file was damaged. It names the copy that was kept. */
 	damaged_copy: string | null,
+};
+
+/**  An open issue of a convoy that was given to no agent. */
+export type StrandedRow_Deserialize = {
+	issue: BeadLink_Deserialize,
+	convoy: BeadLink_Deserialize,
+};
+
+/**  An open issue of a convoy that was given to no agent. */
+export type StrandedRow = {
+	issue: BeadLink,
+	convoy: BeadLink,
 };
 
 export type StuckCause_Deserialize = {
@@ -6374,6 +6550,36 @@ export type ValidationResult = {
 export type VisitGroup = {
 	total: number,
 	items: ItemRef[],
+};
+
+/**  A session that sleeps until issues are closed. */
+export type WaitRow_Deserialize = {
+	id: string,
+	session?: string | null,
+	session_id?: string | null,
+	/**  `pending` or `ready`, else a word for an ended wait. */
+	state: string,
+	issues: BeadLink_Deserialize[],
+	/**  One closed issue is enough. */
+	any: boolean,
+	note?: string | null,
+	created_at?: string | null,
+	expires_at?: string | null,
+};
+
+/**  A session that sleeps until issues are closed. */
+export type WaitRow = {
+	id: string,
+	session: string | null,
+	session_id: string | null,
+	/**  `pending` or `ready`, else a word for an ended wait. */
+	state: string,
+	issues: BeadLink[],
+	/**  One closed issue is enough. */
+	any: boolean,
+	note: string | null,
+	created_at: string | null,
+	expires_at: string | null,
 };
 
 export type WaitingItem_Deserialize = {

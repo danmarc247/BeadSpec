@@ -175,6 +175,14 @@ const sendToCity: SimpleAction = {
   run: ({ issues, services }) => services.sendToCity(issues),
 }
 
+const createConvoy: SimpleAction = {
+  id: 'issue.createConvoy', group: 'issue', label: 'Create convoy…', icon: 'Truck', level: 'C', module: 'gascity',
+  undo: { none: 'The convoy can be closed in the Convoys tab.' },
+  keywords: 'gas city group follow target branch owner',
+  applies: some,
+  run: ({ issues, services }) => services.createConvoy(issues),
+}
+
 const flag: SimpleAction = {
   id: 'issue.flag', group: 'issue', label: 'Ask a person to decide', icon: 'CircleHelp', level: 'A', undo: 'real',
   keywords: 'human decision flag question needs you',
@@ -202,6 +210,7 @@ export const ISSUE_ACTIONS: readonly Action[] = [
   close,
   flag,
   sendToCity,
+  createConvoy,
   read('edit', 'Edit the description', 'Pencil', ({ issues: [issue], services }) => services.editDescription(issue), {
     shortcut: 'editDescription', undo: { none: 'The editor asks before it overwrites a newer version.' },
   }),

@@ -39,6 +39,8 @@ const ToolActionDialog = onDemand(async () => (await import('./components/action
   { useWanted: () => useToolActionDialog(state => state.request !== null) })
 const DispatchDialog = onDemand(async () => (await import('./components/gas-city/dispatch/DispatchDialog')).DispatchDialog,
   { useWanted: () => useCityDispatch(state => state.request !== null) })
+const CreateConvoyDialog = onDemand(async () => (await import('./components/gas-city/convoys/CreateConvoy')).CreateConvoyDialog,
+  { useWanted: () => useCityDispatch(state => state.convoy !== null) })
 const NewIssueDialog = onDemand(async () => (await import('./components/new-issue/NewIssueDialog')).NewIssueDialog,
   { useWanted: () => useNewIssue(state => state.openFor !== null) })
 const CodeScanDialog = onDemand(async () => (await import('./components/code-scan/CodeScanDialog')).CodeScanDialog,
@@ -93,6 +95,7 @@ export default function App() {
               <ChangeDialog />
               <ToolActionDialog />
               <DispatchDialog />
+              <CreateConvoyDialog />
               <NewIssueDialog />
               <ChangePromptDialog />
               <CodeScanDialog />

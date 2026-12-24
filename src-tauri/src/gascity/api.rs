@@ -94,7 +94,24 @@ impl Api {
         self.change(Method::POST, city, path, query, body).await
     }
 
-    /// The formula endpoint accepts raw TOML and validates it before writing.
+    /// The formula endpoints accept raw TOML. A save validates it before writing.
+    async fn send_formula_source(
+        &self,
+        method: Method,
+        path: &[&str],
+        source: String,
+    ) -> Result<Value, ApiError> {
+        let mut request = self
+            .request(method, path, &[], None)
+            .map_err(ApiError::from)?;
+        request.headers_mut().insert(
+            reqwest::header::CONTENT_TYPE,
+            reqwest::header::HeaderValue::from_static("application/toml"),
+        );
+        *request.body_mut() = Some(source.into());
+        self.send("formula", request).await
+    }
+
     pub(super) async fn save_formula_source(
         &self,
         city: &str,
@@ -102,26 +119,35 @@ impl Api {
         source: String,
     ) -> Result<(), String> {
         let path = ["v0", "city", city, "formulas", name];
-        let mut request = self.request(Method::PUT, &path, &[], None)?;
-        request.headers_mut().insert(
-            reqwest::header::CONTENT_TYPE,
-            reqwest::header::HeaderValue::from_static("application/toml"),
-        );
-        *request.body_mut() = Some(source.into());
-        let reply = self.send("formula", request).await.map_err(|error| {
-            if error.status.is_none() {
-                format!(
-                    "{}. Check the current formula before retrying.",
+        let reply = self
+            .send_formula_source(Method::PUT, &path, source)
+            .await
+            .map_err(|error| {
+                if error.status.is_none() {
+                    format!(
+                        "{}. Check the current formula before retrying.",
+                        error.message
+                    )
+                } else {
                     error.message
-                )
-            } else {
-                error.message
-            }
-        })?;
+                }
+            })?;
         if reply.get("status").and_then(Value::as_str) != Some("saved") {
             return Err("The supervisor did not confirm the save. Check the current formula before retrying.".into());
         }
         Ok(())
+    }
+
+    /// Checks a formula without writing it.
+    pub(super) async fn validate_formula_source(
+        &self,
+        city: &str,
+        name: &str,
+        source: String,
+    ) -> Result<Value, String> {
+        let path = ["v0", "city", city, "formulas", name, "validate"];
+        let reply = self.send_formula_source(Method::POST, &path, source);
+        reply.await.map_err(|error| error.message)
     }
 
     /// Changes a setting of the city itself.

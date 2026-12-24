@@ -63,12 +63,12 @@ export function permissionText({ permission_mode: mode, effort, unrestricted }: 
 }
 
 /** The same in a terminal. */
-export function dispatchCommands(city: string, target: string, title: string, issues: readonly string[], formula?: CityFormulaSelection | null): string[] {
+export function dispatchCommands(city: string, target: string, title: string, issues: readonly string[], formula?: CityFormulaSelection | null, convoy?: string): string[] {
   const attachment = formula
     ? ['--on', formula.name, ...Object.entries(formula.vars).flatMap(([key, value]) => ['--var', `${key}=${value}`])]
     : []
   return [
-    gcCommand(city, 'convoy', 'create', title, ...issues),
+    ...(convoy ? [] : [gcCommand(city, 'convoy', 'create', title, ...issues)]),
     ...issues.map(id => gcCommand(city, 'sling', target, id, '--no-convoy', ...attachment)),
   ]
 }

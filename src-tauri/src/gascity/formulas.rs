@@ -1,10 +1,13 @@
 //! Workflow formulas visible to one city or rig. The supervisor resolves pack overrides.
-use super::model::SectionInfo;
-use super::{count, flag, list, number, text, City, GasCity, Gather, MAX_ROWS};
+use super::model::{CityRuns, SectionInfo};
+use super::{
+    bounded, count, detect, flag, list, number, text, Answer, City, GasCity, Gather, MAX_ROWS,
+};
+use reqwest::Method;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{json, Value};
 use specta::Type;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 #[derive(Debug, Serialize, Type)]
 pub struct CityFormulas {
@@ -18,6 +21,8 @@ pub struct CityFormula {
     pub name: String,
     pub description: Option<String>,
     pub variables: Vec<CityFormulaVariable>,
+    /// A file of the city itself. Formulas of packs and rigs cannot be edited.
+    pub local: bool,
 }
 
 #[derive(Debug, Serialize, Type)]
@@ -27,6 +32,24 @@ pub struct CityFormulaVariable {
     pub required: bool,
     pub default_value: Option<String>,
     pub choices: Vec<String>,
+}
+
+/// The steps that a formula would create with the given values.
+#[derive(Debug, Serialize, Type)]
+pub struct CityFormulaPreview {
+    pub description: Option<String>,
+    pub steps: Vec<CityFormulaStep>,
+    /// Its first format. Gas City refuses to give such a formula to a pool of agents.
+    pub is_old_format: bool,
+}
+
+#[derive(Debug, Serialize, Type)]
+pub struct CityFormulaStep {
+    pub id: String,
+    pub title: String,
+    pub kind: Option<String>,
+    /// Titles of the steps that have to be done first.
+    pub after: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, Type)]
@@ -63,7 +86,41 @@ fn formula(value: &Value) -> Option<CityFormula> {
         name: text(value, "name")?,
         description: text(value, "description"),
         variables: vars.iter().map(variable).collect::<Option<_>>()?,
+        local: false,
     })
+}
+
+/// `recipe` is what `gc formula show` prints. Only there, the root of the steps has a type.
+fn preview(value: &Value, recipe: &Value) -> CityFormulaPreview {
+    let steps = list(value, "steps");
+    let title = |id: &str| {
+        let step = steps
+            .iter()
+            .find(|step| text(step, "id").as_deref() == Some(id));
+        step.and_then(|step| text(step, "title"))
+    };
+    CityFormulaPreview {
+        description: text(value, "description"),
+        steps: steps
+            .iter()
+            .filter_map(|step| {
+                let id = text(step, "id")?;
+                Some(CityFormulaStep {
+                    title: text(step, "title").unwrap_or_else(|| id.clone()),
+                    kind: text(step, "kind"),
+                    after: list(value, "deps")
+                        .iter()
+                        .filter(|dep| text(dep, "to").as_deref() == Some(&id))
+                        .filter_map(|dep| title(&text(dep, "from")?))
+                        .collect(),
+                    id,
+                })
+            })
+            .collect(),
+        is_old_format: list(recipe, "steps")
+            .iter()
+            .any(|step| flag(step, "is_root") && text(step, "type").as_deref() == Some("molecule")),
+    }
 }
 
 impl CityFormula {
@@ -95,18 +152,42 @@ impl CityFormula {
 }
 
 impl City {
-    pub(super) async fn formula_catalogue(
-        &self,
-        rig: Option<&str>,
-    ) -> Result<CityFormulas, String> {
+    fn formula_scope<'a>(
+        &'a self,
+        rig: Option<&'a str>,
+    ) -> Result<(&'static str, &'a str), String> {
         let (_, name) = self
             .api
             .as_ref()
             .ok_or("Formulas need a running local city.")?;
-        let (kind, reference) = match rig {
-            Some(rig) => ("rig", rig),
-            None => ("city", name.as_str()),
-        };
+        Ok(rig.map_or(("city", name.as_str()), |rig| ("rig", rig)))
+    }
+
+    /// Those of `names` that the city has a file of its own for.
+    async fn own_formulas(&self, names: &[String]) -> HashSet<String> {
+        let names: Vec<_> = names
+            .iter()
+            .filter(|name| check_local_name(name).is_ok())
+            .collect();
+        let files: Vec<_> = names
+            .iter()
+            .flat_map(|name| [format!("{name}.toml"), format!("{name}.formula.toml")])
+            .map(|file| detect::join(&self.files.path, &format!("formulas/{file}")))
+            .collect();
+        let found = self.host.read_files(&files).await.unwrap_or_default();
+        names
+            .into_iter()
+            .zip(found.chunks(2))
+            .filter(|(_, files)| files.iter().any(Option::is_some))
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
+    pub(super) async fn formula_catalogue(
+        &self,
+        rig: Option<&str>,
+    ) -> Result<CityFormulas, String> {
+        let (kind, reference) = self.formula_scope(rig)?;
         let mut gather = Gather::new(self);
         let answer = self
             .api(
@@ -122,9 +203,16 @@ impl City {
             .get("items")
             .and_then(Value::as_array)
             .ok_or("Invalid formula catalogue")?;
-        let formulas: Vec<_> = rows.iter().take(MAX_ROWS).filter_map(formula).collect();
+        let mut formulas: Vec<_> = rows.iter().take(MAX_ROWS).filter_map(formula).collect();
         if formulas.len() != rows.len().min(MAX_ROWS) {
             gather.fail("Some formula definitions could not be read.".into());
+        }
+        if rig.is_none() {
+            let names: Vec<_> = formulas.iter().map(|f| f.name.clone()).collect();
+            let own = self.own_formulas(&names).await;
+            for formula in &mut formulas {
+                formula.local = own.contains(&formula.name);
+            }
         }
         Ok(CityFormulas {
             info: gather.finish(self),
@@ -152,6 +240,13 @@ fn check_local_name(name: &str) -> Result<(), String> {
 
 const MAX_SOURCE: usize = 1024 * 1024;
 
+fn check_source(source: &str) -> Result<(), String> {
+    if source.trim().is_empty() || source.len() > MAX_SOURCE {
+        return Err("Provide a non-empty formula up to 1 MiB.".into());
+    }
+    Ok(())
+}
+
 impl City {
     async fn local_formula(&self, name: &str) -> Result<String, String> {
         check_local_name(name)?;
@@ -177,23 +272,131 @@ impl GasCity {
         self.open(path).await?.local_formula(name).await
     }
 
+    /// Creates a formula of the city when `original` is missing, else replaces that text.
     pub async fn save_formula(
         &self,
         path: &str,
         name: &str,
-        original: &str,
+        original: Option<&str>,
         source: String,
     ) -> Result<(), String> {
-        if source.trim().is_empty() || source.len() > MAX_SOURCE {
-            return Err("Provide a non-empty formula up to 1 MiB.".into());
-        }
+        check_source(&source)?;
+        check_local_name(name)?;
         let city = self.open(path).await?;
-        // PUT is an upsert. Require a matching existing city-local source before sending it.
-        if city.local_formula(name).await? != original {
-            return Err("The formula changed since you opened it. Copy your draft and reopen it to compare.".into());
-        }
         let (api, city_name) = city.writable()?;
+        // PUT also creates and replaces, so what is there has to be compared first.
+        if let Some(original) = original {
+            if city.local_formula(name).await? != original {
+                return Err("The formula changed since you opened it. Copy your draft and reopen it to compare.".into());
+            }
+        } else if !city.own_formulas(&[name.to_owned()]).await.is_empty() {
+            return Err(format!("The city already has a formula named {name}."));
+        }
         api.save_formula_source(city_name, name, source).await
+    }
+
+    /// The errors that gc finds in a formula. Nothing is written.
+    pub async fn validate_formula(
+        &self,
+        path: &str,
+        name: &str,
+        source: String,
+    ) -> Result<Vec<String>, String> {
+        check_source(&source)?;
+        check_local_name(name)?;
+        let city = self.open(path).await?;
+        let (api, city_name) = city.writable()?;
+        let reply = api.validate_formula_source(city_name, name, source).await?;
+        let errors: Vec<_> = list(&reply, "errors")
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect();
+        if errors.is_empty() && !flag(&reply, "valid") {
+            return Err("Gas City did not say whether the formula is valid.".into());
+        }
+        Ok(errors)
+    }
+
+    pub async fn delete_formula(&self, path: &str, name: &str) -> Result<(), String> {
+        check_local_name(name)?;
+        let city = self.open(path).await?;
+        let (api, city_name) = city.writable()?;
+        api.change(Method::DELETE, city_name, &["formulas", name], &[], None)
+            .await
+            .map(drop)
+            .map_err(|error| error.message)
+    }
+
+    /// The steps with these values filled in. Creates nothing.
+    pub async fn preview_formula(
+        &self,
+        path: &str,
+        rig: Option<&str>,
+        target: &str,
+        selection: &CityFormulaSelection,
+    ) -> Result<CityFormulaPreview, String> {
+        let city = self.open(path).await?;
+        let (api, city_name) = city.writable()?;
+        let (kind, reference) = city.formula_scope(rig)?;
+        let body = json!({"scope_kind": kind, "scope_ref": reference, "target": target, "vars": selection.vars});
+        let route = ["formulas", selection.name.as_str(), "preview"];
+        let mut show = vec!["formula", "show", "--json", selection.name.as_str()];
+        show.extend(rig.iter().flat_map(|rig| ["--rig", *rig]));
+        let (answer, recipe) = tokio::join!(
+            api.change(Method::POST, city_name, &route, &[], Some(&body)),
+            city.quiet(&show),
+        );
+        let answer = answer.map_err(|error| match error.status {
+            Some(_) => error.message,
+            None => "The supervisor did not answer.".into(),
+        })?;
+        // Without the recipe the preview is still complete, and gc says itself what it refuses.
+        let recipe = match recipe {
+            Answer::Cli(recipe) => recipe,
+            _ => Value::Null,
+        };
+        Ok(preview(&answer, &recipe))
+    }
+
+    /// The latest runs of one formula, as far as the service lists them.
+    pub async fn formula_runs(
+        &self,
+        path: &str,
+        rig: Option<&str>,
+        name: &str,
+    ) -> Result<CityRuns, String> {
+        let city = self.open(path).await?;
+        let (kind, reference) = city.formula_scope(rig)?;
+        let mut gather = Gather::new(&city);
+        let answer = city
+            .api(
+                &["formulas", name, "runs"],
+                &[("scope_kind", kind), ("scope_ref", reference)],
+            )
+            .await;
+        let answer = gather.take(answer);
+        let available = answer.is_some();
+        let answer = answer.unwrap_or_default();
+        let rows: Vec<_> = list(&answer, "recent_runs")
+            .iter()
+            .filter(|run| run.is_object())
+            .cloned()
+            .map(|mut run| {
+                run["run_id"] = run["workflow_id"].take();
+                run["formula"] = json!(name);
+                run
+            })
+            .collect();
+        let runs = city.reader().runs(&rows);
+        let (runs, total, truncated) = bounded(runs, number(&answer, "run_count"), MAX_ROWS);
+        Ok(CityRuns {
+            available,
+            runs,
+            total,
+            truncated,
+            info: gather.finish(&city),
+        })
     }
 
     pub async fn formulas(&self, path: &str, rig: Option<&str>) -> Result<CityFormulas, String> {
@@ -204,7 +407,16 @@ impl GasCity {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+
+    #[test]
+    fn a_preview_names_the_steps_before_each_step() {
+        let steps = preview(&json!({"description":"Check all","steps":[
+            {"id":"c.look","title":"Look","kind":"task"},{"id":"c.write","title":"Write","kind":"task"}],
+            "deps":[{"from":"c.look","to":"c.write","kind":"blocks"}]}), &Value::Null)
+        .steps;
+        assert_eq!(steps[1].after, ["Look"]);
+        assert!(steps[0].after.is_empty());
+    }
 
     #[test]
     fn only_flat_local_slugs_can_be_edited() {

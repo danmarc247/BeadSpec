@@ -15,7 +15,7 @@ export function BeadButton({ bead, label, className }: { bead: BeadLink; label?:
       <span className="shrink-0 font-mono text-2xs text-(--color-fg-muted)">{bead.id}</span>
     </>
   )
-  const shape = cn('inline-flex min-w-0 max-w-full items-baseline gap-1.5 text-left', className)
+  const shape = cn('inline-flex min-w-0 max-w-full shrink items-baseline gap-1.5 text-left', className)
   if (!bead.project_path) return <span className={shape}>{content}</span>
   const elsewhere = !isOpen(bead.project_path, bead.rig)
   const where = elsewhere ? ` in project ${bead.rig ?? bead.project_path}` : ''

@@ -2,6 +2,7 @@ import { Inspect } from '../operations/Operations'
 import { useState } from 'react'
 import type { CityOrders, OrderRow } from '../../../bindings'
 import { formatAbsolute, formatRelative } from '../../../lib/format/date'
+import { CommandAction } from '../../cli/CommandAction'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { ActionMenu } from '../control/ActionButtons'
@@ -15,7 +16,7 @@ import { Fold, Nothing, Panel } from '../shared/Panel'
 import { SearchField } from '../shared/SearchField'
 import { Pill } from '../shared/StatePill'
 import { Term } from '../shared/Term'
-import { useCity } from '../shared/cityContext'
+import { useCity, useCityPlace } from '../shared/cityContext'
 import { useOrders } from '../useGasCity'
 import { didFail, whenText } from './orderText'
 import { RunOrder } from './RunOrder'
@@ -37,6 +38,7 @@ function OrderList({ data, loadingResults, search, onSearch }: { data: CityOrder
   const own = found.filter(order => !order.from_pack)
   const builtIn = found.filter(order => order.from_pack)
   const failing = builtIn.filter(didFail).length
+  const { canChange } = useCityControls()
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -64,7 +66,32 @@ function OrderList({ data, loadingResults, search, onSearch }: { data: CityOrder
           <OrderRows orders={builtIn} />
         </Fold>
       )}
+      {canChange && <CleanUp />}
     </>
+  )
+}
+
+/** Each step first shows what it would remove. */
+function CleanUp() {
+  const place = useCityPlace()
+  const preview = { flags: { 'dry-run': 'true' } }
+  return (
+    <Fold summary="Clean up old records">
+      <div className="flex flex-wrap gap-2 p-4">
+        <CommandAction
+          program="gc" command="order sweep-tracking" place={place} preset={preview}
+          next={[{ label: 'Close records…', preset: { flags: { 'dry-run': '', confirm: 'true' } }, intro: <p>The records of order runs that did not end properly are closed.</p> }]}
+        >
+          Old order records…
+        </CommandAction>
+        <CommandAction
+          program="gc" command="order sweep-nudge-mail" place={place} preset={preview}
+          next={[{ label: 'Close reminders and mail…', preset: { flags: { 'dry-run': '' } }, intro: <p>Delivered reminders and mail that was read are closed when they are older than the city keeps them.</p> }]}
+        >
+          Old reminders and mail…
+        </CommandAction>
+      </div>
+    </Fold>
   )
 }
 

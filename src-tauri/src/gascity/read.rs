@@ -572,6 +572,30 @@ pub(crate) fn agent_counts(status: &Value) -> Option<AgentCounts> {
     })
 }
 
+/// The table of `gc convoy stranded`: a convoy, an issue and its title in each line.
+pub(crate) fn stranded(reader: &Reader<'_>, table: &str) -> Vec<StrandedRow> {
+    let mut lines = table.lines().skip_while(|line| {
+        let mut words = line.split_whitespace();
+        words.next() != Some("CONVOY") || words.next() != Some("ISSUE")
+    });
+    lines.next();
+    lines
+        .filter_map(|line| {
+            let (convoy, rest) = line.trim().split_once(char::is_whitespace)?;
+            let rest = rest.trim_start();
+            let (issue, title) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+            let title = Some(title.trim().to_owned()).filter(|title| !title.is_empty());
+            Some(StrandedRow {
+                convoy: reader.bead(convoy),
+                issue: BeadLink {
+                    title,
+                    ..reader.bead(issue)
+                },
+            })
+        })
+        .collect()
+}
+
 /// Agents from /config or `gc agent list`, without the entry gc derives per
 /// provider. /config gives the rig apart from the name.
 pub(crate) fn configured_agents(agents: &[Value]) -> Vec<Value> {

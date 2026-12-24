@@ -1,10 +1,11 @@
 import type {
   AgentRow, AgentState, AttentionItem, BeadLink, CityChange, CityEventRow, CityState, CitySummary, ConvoyRow, DispatchIssue, DispatchTarget,
   GasCityList, LeftOutReason, MailRow,
-  OrderRow, RigRow, SectionInfo, SessionRow, WorkingItem,
+  OrderRow, RigRow, RunRow, SectionInfo, SessionRow, WorkingItem,
 } from '../bindings'
 import { groupRepeated, timesText } from '../lib/gas-city/repeated'
 import { createSessions } from './citySessions'
+import { createCityWork } from './cityWork'
 import { PROJECTS, PROJECT_PATH, REMOTE_PROJECT, hoursAgo } from './data'
 import { createExternalChatHandlers } from './externalChat'
 import { fail, type CommandHandlers } from './ipc'
@@ -73,11 +74,11 @@ const EVENTS: Array<Pick<CityEventRow, 'kind' | 'actor' | 'subject' | 'detail'> 
 type GasCityHandlers = Pick<CommandHandlers,
   | 'getGasCityContext' | 'listGasCities' | 'getCityOverview' | 'listCityAgents' | 'listCityRigs' | 'listCityConvoys'
   | 'getCityConvoy' | 'listCityOrders' | 'listCityMail' | 'listCityActivity' | 'getCityUsage' | 'listCityRuns'
-  | 'listCityFormulas' | 'startCityLoop' | 'submitPackPublish' | 'accessRemoteCity' | 'configureCityProvider' | 'sendCityFormula' | 'readCityFormulaSource' | 'saveCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listPackRegistries' | 'changePackRegistry' | 'previewPackPublish' | 'listExternalChat' | 'readExternalMessages' | 'changeCityBinding' | 'changeExternalGroup' | 'readCityReport' | 'runCityOperation'
+  | 'startCityLoop' | 'submitPackPublish' | 'accessRemoteCity' | 'configureCityProvider' | 'sendCityFormula' | 'watchCityStream' | 'listRemoteCities' | 'readRemoteCity' | 'pauseRemoteCity' | 'listPackRegistries' | 'changePackRegistry' | 'previewPackPublish' | 'listExternalChat' | 'readExternalMessages' | 'changeCityBinding' | 'changeExternalGroup' | 'readCityReport' | 'runCityOperation'
   | 'planCityDispatch' | 'getDispatchTargets' | 'createCityConvoy' | 'sendIssueToCity'
   | 'startCitySession' | 'listCityProviders' | 'lookAtSession' | 'changeCity' | 'writeToSession' | 'sendCityMail' | 'replyToCityMail' | 'markCityMail' | 'powerCity'
   | 'runCityOrder' | 'lookAtRun'>
-  & ReturnType<typeof createPackHandlers>
+  & ReturnType<typeof createPackHandlers> & ReturnType<typeof createCityWork>
 
 /** Mirrors left_out() in src-tauri/src/gascity/dispatch.rs. */
 function leftOut(task: DemoTask | undefined, isGroup: boolean): LeftOutReason | null {
@@ -247,6 +248,9 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     kind: 'claim', worker: null, title: `${item.assignee} is not getting started`, at: minutesAgo(34), target: null, bead: item.bead,
     detail: 'It claimed this bead, then did nothing. Gas City restarts it.',
   }))]
+  const runs = (): RunRow[] => live
+    ? [{ bead: bead('harbor-t1a'), formula: 'fix-and-review', status: runStatus, target: 'harbor/coder-1', started_at: minutesAgo(41), updated_at: minutesAgo(2), error: null }]
+    : []
   const spent = (share: number) => ({
     model_calls: Math.round(412 * share), input_tokens: 2_140_000 * share, output_tokens: 186_000 * share,
     cache_tokens: 9_800_000 * share, cost_usd: 14.2 * share, unpriced: 0, compute_seconds: 21_600 * share,
@@ -254,6 +258,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
 
   const handlers: GasCityHandlers = {
     ...createPackHandlers(packs, path => info(path, 'files')),
+    ...createCityWork({ info: path => info(path, 'files'), bead, isLive: () => live, runs, spent }),
     getGasCityContext: path => {
       const rig = exists ? RIGS.find(({ path: folder }) => folder === path) : undefined
       const role = exists && path === CITY_PATH ? 'city' : rig ? 'rig' : 'none'
@@ -324,7 +329,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
       if (found.looks++ === 1 && first) Object.assign(project.get(first), { status: 'in_progress', assignee: 'harbor/coder-3' })
       const { bead: link, closed, total } = convoy(found)
       const members = found.members.map(member => ({ bead: bead(member), assignee: project.tasks.get(member)?.assignee ?? null }))
-      return { info: info(path, loadDetails), bead: link, closed, total, members, truncated: false }
+      return { info: info(path, loadDetails), bead: link, closed, total, owner: null, target: null, merge: null, notify: null, owned: false, members, truncated: false }
     },
     listCityOrders: (path, results) => ({ info: info(path, 'files'), orders: orders(results && live), ...all(orders(false)) }),
     listCityMail: (path, loadDetails) => {
@@ -353,27 +358,17 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     readRemoteCity: () => ({ paused: false, agents: 4, running: 1, rigs: 2, partial: false }),
     pauseRemoteCity: () => fail('Nothing runs in the sample project. Open your own project to use this.'),
     watchCityStream: () => null,
-    listCityFormulas: path => ({
-      info: info(path, 'files'), total: 1,
-      formulas: [{ name: 'fix-and-review', description: 'Fix an issue and ask another agent to review it.',
-        variables: [{ name: 'reviewer', description: 'Agent to review the fix', required: false, default_value: 'reviewer', choices: [] }] }],
-    }),
-    readCityFormulaSource: () => fail('Formula editing requires a running local city.'),
-    saveCityFormula: () => fail('Formula editing requires a running local city.'),
     sendCityFormula: (project, path, target, id) => handlers.sendIssueToCity(project, path, target, id),
     readCityReport: (path, report) => {
       const sample = {
         github: { title: 'Update berth availability', monitor: 'harbor', number: '42', state: 'open', actionable: 'Yes', failure_kind: 'failed checks' },
         metrics: { state: 'disabled', reason: 'Sample project' },
         harnesses: { name: 'claude', builtin: 'Yes' },
-        stranded: { stranded: '1' },
         health: { city: 'port-city', status: 'ok' },
         providers: { name: 'claude', display_name: 'Claude Code', status: 'configured' },
         readiness: { name: 'claude', display_name: 'Claude Code', status: 'configured' },
         services: { service_name: 'dashboard', state: 'running' },
         maintenance: { enabled: 'Yes', in_flight: 'No' },
-        waits: { session_name: 'harbor/coder-1', state: 'pending', dep_ids: 'harbor-t1a' },
-        loops: { title: 'Review the fix', state: 'active', iteration: '2', formula: 'fix-and-review' },
         history: { created_at: minutesAgo(12), exit_code: '0' },
         thread: { subject: 'Review the fix', from: 'harbor/coder-1' },
         skills: { name: 'review', source: 'city' },
@@ -389,11 +384,7 @@ export function createGasCityHandlers(option: DemoOptions['gascity'], packs: Dem
     accessRemoteCity: () => fail('No context of the sample has a helper.'),
     configureCityProvider: () => fail('Provider changes require a local city.'),
     runCityOperation: () => fail('These controls require a running local city. The sample is read-only here.'),
-    listCityRuns: path => {
-      const run = { bead: bead('harbor-t1a'), formula: 'fix-and-review', status: runStatus, target: 'harbor/coder-1', started_at: minutesAgo(41), updated_at: minutesAgo(2), error: null }
-      const runs = live ? [run] : []
-      return { info: info(path, 'files'), available: live, runs, ...all(runs) }
-    },
+    listCityRuns: path => ({ info: info(path, 'files'), available: live, runs: runs(), ...all(runs()) }),
     planCityDispatch: (_path, change, ids) => {
       const wanted = [...ids, ...(change ? project.labelled(`openspec:${change}`).map(({ id }) => id) : [])]
       const found = new Set<string>()

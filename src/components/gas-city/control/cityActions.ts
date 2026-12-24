@@ -124,8 +124,11 @@ type Order = Pick<OrderRow, 'name' | 'rig' | 'formula' | 'enabled' | 'from_pack'
 export const baseName = ({ name, rig }: Pick<OrderRow, 'name' | 'rig'>) =>
   rig !== null && name.endsWith(`:rig:${rig}`) ? name.slice(0, -`:rig:${rig}`.length) : name
 
-export const runCommand = (city: string, order: Order) =>
-  gcCommand(city, 'order', 'run', baseName(order), ...(order.rig === null ? [] : ['--rig', order.rig]))
+export const runCommand = (city: string, order: Order, vars: Record<string, string> = {}) =>
+  gcCommand(city, 'order', 'run', baseName(order), ...(order.rig === null ? [] : ['--rig', order.rig]), ...asVars(vars))
+
+/** Values as gc takes them. */
+export const asVars = (vars: Record<string, string>) => Object.entries(vars).flatMap(([name, value]) => ['--var', `${name}=${value}`])
 
 export function runQuestion({ name, formula }: Order): Question {
   return {

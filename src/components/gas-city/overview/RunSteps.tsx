@@ -3,12 +3,13 @@ import type { RunRow, RunStep } from '../../../bindings'
 import { commands, unwrap } from '../../../ipc'
 import { cn } from '../../../lib/cn'
 import { errorMessage } from '../../../lib/errorMessage'
+import { CommandAction } from '../../cli/CommandAction'
 import { Skeleton } from '../../ui/Skeleton'
 import { ActionButton } from '../control/ActionButtons'
 import { cancelRunAction } from '../control/cityActions'
 import { useCityControls } from '../control/controls'
 import { BeadButton } from '../shared/BeadButton'
-import { useCity } from '../shared/cityContext'
+import { useCity, useCityPlace } from '../shared/cityContext'
 import { PlainButton } from '../shared/PlainButton'
 import { Pill } from '../shared/StatePill'
 import { GAS_CITY_KEY, useAgents } from '../useGasCity'
@@ -25,6 +26,7 @@ const CELL: Record<string, string> = {
 /** The steps of one run: how far it is, who works on what, and a way to cancel it. */
 export function RunSteps({ run }: { run: RunRow }) {
   const { city } = useCity()
+  const place = useCityPlace()
   const { canChange } = useCityControls()
   const { data, error } = useQuery({
     queryKey: [GAS_CITY_KEY, 'run', city.path, run.bead.id],
@@ -35,6 +37,7 @@ export function RunSteps({ run }: { run: RunRow }) {
   if (error) return <p role="alert" className="mt-2 break-words text-xs text-(--color-danger-fg)">{errorMessage(error)}</p>
   if (!data) return <Skeleton className="mt-2 h-16 w-full" />
   const steps = inOrder(data.steps)
+  const name = run.bead.title ?? run.bead.id
   const done = steps.filter(({ status }) => status === 'completed').length
   return (
     <div className="mt-2 space-y-2">
@@ -46,7 +49,20 @@ export function RunSteps({ run }: { run: RunRow }) {
       {steps.length === 0
         ? <p className="text-xs text-(--color-fg-muted)">Gas City lists no steps for this run.</p>
         : <ul className="divide-y divide-(--color-border)">{steps.map(step => <Step key={step.bead.id} step={step} />)}</ul>}
-      {canChange && !isOver(data.run.status) && <ActionButton action={cancelRunAction(run)} size="sm" about={run.bead.title ?? run.bead.id} />}
+      {canChange && (
+        <div className="flex flex-wrap gap-2">
+          {!isOver(data.run.status) && <ActionButton action={cancelRunAction(run)} size="sm" about={name} />}
+          <CommandAction
+            program="gc" command="convoy delete" place={place} variant="ghost" preset={{ args: { 'convoy-id': run.bead.id } }} aria-label={`Clean up… ${name}`}
+            next={[
+              { label: 'Close steps…', preset: { flags: { force: 'true' } }, intro: <p>All steps of this run are closed, also unfinished ones.</p> },
+              { label: 'Delete steps…', preset: { flags: { force: 'true', delete: 'true' } }, intro: <p>All steps of this run are deleted from the database.</p> },
+            ]}
+          >
+            Clean up…
+          </CommandAction>
+        </div>
+      )}
     </div>
   )
 }

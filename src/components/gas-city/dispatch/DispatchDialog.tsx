@@ -33,8 +33,9 @@ export function DispatchDialog() {
 }
 
 function OpenDispatchDialog({ request }: { request: DispatchRequest }) {
-  const { project, change, issues, title } = request
+  const { project, change, issues, title, convoy } = request
   const active = useActiveProject()
+  const [openedIn] = useState(active)
   const setState = useSetAppState()
   const cancel = useRef<HTMLButtonElement>(null)
   const context = useProjectCity(project)
@@ -66,7 +67,7 @@ function OpenDispatchDialog({ request }: { request: DispatchRequest }) {
 
   // What was not confirmed yet must not follow the user into another project.
   const isWaiting = !delivery
-  const isHere = active === project
+  const isHere = active === openedIn
   useEffect(() => { if (isWaiting && !isHere) closeCityDispatch() }, [isWaiting, isHere])
 
   const missing = !target ? 'Choose an agent first.' : sending.length === 0 ? 'Choose at least one issue.' : missingInput(formulas.find(f => f.name === formula?.name), formula)
@@ -115,7 +116,7 @@ function OpenDispatchDialog({ request }: { request: DispatchRequest }) {
                         <p className="text-xs text-(--color-fg-muted)">
                           BeadSpec+ sends these requests to the Gas City service on this computer. In a terminal they are:
                         </p>
-                        <CopyCommand command={dispatchCommands(found.info.city_path, target.name, title, sending.map(issue => issue.id), formula).join('\n')} />
+                        <CopyCommand command={dispatchCommands(found.info.city_path, target.name, title, sending.map(issue => issue.id), formula, convoy).join('\n')} />
                       </div>
                     </Fold>
                   )}
@@ -132,7 +133,7 @@ function OpenDispatchDialog({ request }: { request: DispatchRequest }) {
               <Button
                 variant="primary"
                 disabled={missing !== null || !city}
-                onClick={() => send({ project, city: city!.city_path, target: target!.name, title, formula, issues: sending })}
+                onClick={() => send({ project, city: city!.city_path, target: target!.name, title, formula, issues: sending, convoy })}
               >
                 {sending.length > 0 ? `Send ${countIssues(sending.length)}` : 'Send'}{formula && ` with ${formula.name}`}
               </Button>

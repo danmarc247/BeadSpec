@@ -28,6 +28,8 @@ export interface ActionServices {
   claim: (issue: IssueInfo) => void
   /** Choose an agent of a Gas City for them. Sends nothing by itself. */
   sendToCity: (issues: readonly IssueInfo[]) => void
+  /** Opens the form for a convoy with them. */
+  createConvoy: (issues: readonly IssueInfo[]) => void
   undo: () => void
   markAllSeen: () => void
   /** Run an action from TOOL_ACTIONS; see useToolActions. */
