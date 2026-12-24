@@ -12,6 +12,12 @@ OpenSpec keeps written plans in the `openspec/` directory of the repository. A c
 - `design.md`: technical decisions
 - `tasks.md`: the list of implementation tasks
 
+## Installing OpenSpec
+
+The setup page and **Settings → Tools & Updates** show the command before it runs. **Install with** offers the ways that work on the computer of the project: npm, Homebrew, pnpm, Bun, Yarn, and the installer of OpenSpec. The installer needs no Node.js. It puts the program into `~/.local/bin`, or into `%LOCALAPPDATA%\Programs\openspec` on Windows. BeadSpec+ updates such a copy with `openspec install` and removes it by deleting the file. On Windows, delete the file yourself.
+
+OpenSpec can send anonymous usage statistics to its makers. BeadSpec+ always runs it with `DO_NOT_TRACK=1`, so these runs send nothing. Your own setting for the terminal stays as it is.
+
 ## Checking the workspace
 
 Choose **OpenSpec tools** above the change list. **Project health** shows which planning folder OpenSpec found and whether its links are healthy. If a change seems to be missing, compare that folder with the one you opened in BeadSpec+. A project can point to a separate store.
@@ -154,7 +160,7 @@ Checked against the [installation guide](https://openspec.dev/docs/installation)
 
 | Area | In BeadSpec+ | Requires a terminal, editor or agent |
 |---|---|---|
-| Installation and version | Tools & Updates checks the binary and supports recognized npm and Homebrew installs. OpenSpec tools shows install details and offers standalone installation and shell completion. | Standalone bootstrap without an installed CLI and other package managers |
+| Installation and version | Tools & Updates installs, updates and removes OpenSpec with npm, Homebrew, pnpm, Bun, Yarn or the standalone installer. OpenSpec tools shows install details and offers shell completion. | Installation with Deno or Nix |
 | Setup and profiles | Local setup, project skill installation, previewed updates, Copilot cloud, custom and core profiles, project YAML and selected global settings | Interactive updates and other global settings |
 | Browse and check | List, search, show, dashboard, per-change and all-change status, validation and history | Specialized CLI output formats, flags and deprecated noun aliases |
 | Changes | New change with workflow selection, local Markdown document editing, requirement editing, archive previews, single and batch archive | Creating arbitrary new documents, resolving conflicting spec updates and operations against an explicitly selected external store |

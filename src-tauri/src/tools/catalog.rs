@@ -167,7 +167,7 @@ const fn cask(name: &'static str) -> Brew {
     }
 }
 
-const fn github_releases(repo: &'static str) -> Source {
+pub(super) const fn github_releases(repo: &'static str) -> Source {
     Source::Github { repo, prefix: "v" }
 }
 
@@ -204,10 +204,14 @@ static OPENSPEC: Tool = Tool {
         "Keeps written plans for changes, and checks them. Needed to review and create plans.",
     homepage: "https://github.com/Fission-AI/OpenSpec",
     release_notes: "https://github.com/Fission-AI/OpenSpec/releases",
-    install_help: "https://github.com/Fission-AI/OpenSpec#readme",
+    install_help: "https://openspec.dev/docs/installation",
     npm: &["@fission-ai/openspec"],
     node: Some("22.20 or newer"),
     brew: &[formula("openspec")],
+    own: Some(Own {
+        marks: &["/.local/bin/openspec$", "/programs/openspec/openspec.exe$"],
+        args: &["install"],
+    }),
     latest: Some(Source::Npm("@fission-ai/openspec")),
     ..BASE
 };

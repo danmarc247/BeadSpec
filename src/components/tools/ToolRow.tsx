@@ -1,4 +1,5 @@
-import type { ToolActionKind, ToolActionResult, ToolStatus, ToolsEnvironmentReport } from '../../bindings'
+import { useId, useState } from 'react'
+import type { ToolActionKind, ToolActionPlan, ToolActionResult, ToolStatus, ToolsEnvironmentReport } from '../../bindings'
 import { hasUpdate, planFor } from '../../lib/toolUpdates'
 import { ExternalLink } from '../agent-environments/SupportTable'
 import { Badge } from '../ui/Badge'
@@ -19,7 +20,7 @@ interface Props {
   result?: ToolActionResult
   error?: string
   onOpen: (action: ToolActionKind | null) => void
-  onRun: (action: ToolActionKind) => void
+  onRun: (plan: ToolActionPlan) => void
   onStop: () => void
   onDismiss: () => void
 }
@@ -77,7 +78,7 @@ export function ToolRow({ tool, report, pending, running, stopping, busy, result
       {!pending && tool.installed && wantsUpdate && !update.supported && <ByHand tool={tool} plan={update} />}
 
       {pending && (
-        <Confirmation tool={tool} report={report} action={pending} running={running} stopping={stopping} busy={busy} onCancel={() => onOpen(null)} onRun={() => onRun(pending)} onStop={onStop} />
+        <Confirmation tool={tool} report={report} action={pending} running={running} stopping={stopping} busy={busy} onCancel={() => onOpen(null)} onRun={onRun} onStop={onStop} />
       )}
 
       {error && (
@@ -94,11 +95,14 @@ export function ToolRow({ tool, report, pending, running, stopping, busy, result
 interface ConfirmationProps extends Pick<Props, 'tool' | 'report' | 'running' | 'stopping' | 'busy' | 'onStop'> {
   action: ToolActionKind
   onCancel: () => void
-  onRun: () => void
+  onRun: (plan: ToolActionPlan) => void
 }
 
 function Confirmation({ tool, report, action, running, stopping, busy, onCancel, onRun, onStop }: ConfirmationProps) {
-  const plan = planFor(tool, action)
+  const ways = action === 'install' ? [tool.plans.install, ...tool.plans.other_installs] : [planFor(tool, action)]
+  const [chosen, setChosen] = useState(ways[0].command_preview)
+  const plan = ways.find(way => way.command_preview === chosen) ?? ways[0]
+  const wayId = useId()
   const title = action === 'restore' ? `Go back to ${tool.name} ${tool.previous_version}?` : `${ACTION_LABELS[action]} ${tool.name}?`
   return (
     <div data-testid={`tool-confirm-${tool.id}`} className="flex flex-col gap-2.5 rounded-md border border-(--color-border-strong) bg-(--color-bg) p-3">
@@ -112,6 +116,15 @@ function Confirmation({ tool, report, action, running, stopping, busy, onCancel,
           {plan.supported && <><span>·</span><span>With: {plan.method_label}</span></>}
         </div>
       </div>
+
+      {ways.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-(--color-fg)">
+          <label htmlFor={wayId}>Install with</label>
+          <select id={wayId} className="h-(--control-h) max-w-full rounded-md border border-(--color-border-control) bg-(--color-bg) px-2 text-xs text-(--color-fg)" value={plan.command_preview} disabled={running} onChange={event => setChosen(event.target.value)}>
+            {ways.map(way => <option key={way.command_preview} value={way.command_preview}>{way.method_label}</option>)}
+          </select>
+        </div>
+      )}
 
       {plan.supported ? (
         <>
@@ -134,7 +147,7 @@ function Confirmation({ tool, report, action, running, stopping, busy, onCancel,
           <Button variant="secondary" size="sm" onClick={onCancel}>{plan.supported ? 'Cancel' : 'Close'}</Button>
         )}
         {plan.supported && (
-          <Button variant={action === 'uninstall' ? 'danger' : 'primary'} size="sm" loading={running} disabled={report.read_only || busy} onClick={onRun}>
+          <Button variant={action === 'uninstall' ? 'danger' : 'primary'} size="sm" loading={running} disabled={report.read_only || busy} onClick={() => onRun(plan)}>
             Run this command
           </Button>
         )}

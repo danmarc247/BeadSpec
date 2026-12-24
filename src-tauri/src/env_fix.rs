@@ -184,7 +184,10 @@ fn install_dirs() -> Vec<PathBuf> {
     let programs = ["nodejs", r"Git\cmd", "GitHub CLI", r"Dolt\bin"];
     [
         below("APPDATA", &["npm"]),
-        below("LOCALAPPDATA", &[r"Microsoft\WinGet\Links"]),
+        below(
+            "LOCALAPPDATA",
+            &[r"Microsoft\WinGet\Links", r"Programs\openspec"],
+        ),
         below("ProgramFiles", &programs),
     ]
     .concat()

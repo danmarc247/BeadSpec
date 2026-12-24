@@ -262,7 +262,7 @@ async fn finish(
         &args,
         dir,
         Duration::from_secs(120),
-        &[("NO_COLOR", "1")],
+        &super::OPENSPEC_ENVIRONMENT,
         1024 * 1024,
     )
     .await

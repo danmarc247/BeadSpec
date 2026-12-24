@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ToolActionKind, ToolActionResult, ToolStatus, ToolsEnvironmentReport } from '../../bindings'
+import type { ToolActionKind, ToolActionPlan, ToolActionResult, ToolStatus, ToolsEnvironmentReport } from '../../bindings'
 import { errorMessage } from '../../lib/errorMessage'
 import { formatRelative } from '../../lib/format/date'
-import { hasUpdate, planFor, showsInterruption } from '../../lib/toolUpdates'
+import { hasUpdate, showsInterruption } from '../../lib/toolUpdates'
 import { useActiveProject } from '../../hooks/useProject'
 import { useRunToolAction, useToolsReport } from '../../hooks/useTools'
 import { cancelToolAction } from '../../ipc'
@@ -83,7 +83,7 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
     setErrors(old => without(old, toolId))
   }
 
-  const run = async (tool: ToolStatus, action: ToolActionKind) => {
+  const run = async (tool: ToolStatus, { action, command_preview }: ToolActionPlan) => {
     if (!report || report.read_only) return
     dismiss(tool.id)
     running.current = true
@@ -91,7 +91,7 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
       const result = await mutation.mutateAsync({
         tool_id: tool.id,
         action,
-        command: planFor(tool, action).command_preview,
+        command: command_preview,
         accepts_interruption: showsInterruption(tool),
       })
       setResults(old => ({ ...old, [tool.id]: result }))
@@ -162,7 +162,7 @@ function ToolList({ targetPath, only, start }: { targetPath: string | null } & P
           result={results[tool.id]}
           error={errors[tool.id]}
           onOpen={action => setPending(action && { toolId: tool.id, action })}
-          onRun={action => void run(tool, action)}
+          onRun={plan => void run(tool, plan)}
           onStop={stop}
           onDismiss={() => dismiss(tool.id)}
         />

@@ -19,7 +19,7 @@ use std::collections::HashSet;
 use self::catalog::{ToolGroup, TESTED_BEADS};
 use self::exec::{ActionSlot, ExecEnd};
 use self::latest::{LatestCheck, LatestLookup, VersionBook};
-use self::plan::{build_all_plans, build_plan, origin, ExecutablePlan};
+use self::plan::{build_all_plans, build_plan, install_plans, origin, ExecutablePlan};
 use self::probe::{
     probe_environment, EnvironmentProbe, TargetEnvironment, ThisComputer, ToolProbeResult,
 };
@@ -114,6 +114,8 @@ pub struct ToolActionPlan {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ToolActionPlans {
     pub install: ToolActionPlan,
+    /// More commands that install it here.
+    pub other_installs: Vec<ToolActionPlan>,
     pub update: ToolActionPlan,
     pub uninstall: ToolActionPlan,
     /// Only when the version before the last update can be installed again.
@@ -422,14 +424,23 @@ pub async fn run_action(
     let env = probe_environment(&target, here, &[tool]).await?;
     let before = env.tool(tool);
     let previous = version_to_restore(book, &env, tool, &before);
-    let built = build_plan(
-        tool,
-        action,
-        &env.platform,
-        &env.package_managers,
-        before.copy(),
-        previous.as_deref(),
-    );
+    let chosen_way = (action == ToolActionKind::Install)
+        .then(|| {
+            install_plans(tool, &env.platform, &env.package_managers)
+                .into_iter()
+                .find(|way| way.plan.command_preview == confirmed.command)
+        })
+        .flatten();
+    let built = chosen_way.unwrap_or_else(|| {
+        build_plan(
+            tool,
+            action,
+            &env.platform,
+            &env.package_managers,
+            before.copy(),
+            previous.as_deref(),
+        )
+    });
     if let ExecutablePlan::Unsupported { reason, .. } = built.executable {
         return Err(reason);
     }
@@ -886,6 +897,39 @@ mod tests {
             let result = setup.run(&update).await.unwrap();
             assert!(result.message.contains("already"), "{result:?}");
             assert_eq!(setup.calls(), "");
+        }
+
+        #[tokio::test]
+        async fn the_chosen_way_to_install_is_the_one_that_runs() {
+            let _turn = exec::tests::TURN.lock().await;
+            let setup = Setup::new("0.179.0").await;
+            let (calls, program) = (setup.home.at("calls"), setup.home.at("bin/openspec"));
+            setup.home.program("bin/pnpm", &format!(
+                "echo \"pnpm $*\" >>'{calls}'\nprintf '#!/bin/sh\\necho 2.4.2\\n' >'{program}'\nchmod +x '{program}'"
+            ));
+            let report = inspect(None, LatestCheck::Known, &setup.here, &setup.book).await;
+            let tools = report.unwrap().tools;
+            let openspec = tools
+                .into_iter()
+                .find(|tool| tool.id == "openspec")
+                .unwrap();
+            assert_eq!(openspec.plans.install.method, InstallMethod::Npm);
+            let others = &openspec.plans.other_installs;
+            let pnpm = others
+                .iter()
+                .find(|way| way.method == InstallMethod::Pnpm)
+                .unwrap();
+
+            let made_up = confirmed("openspec", ToolActionKind::Install, "pnpm add -g other");
+            run_action(None, &made_up, &setup.here, &setup.book)
+                .await
+                .unwrap_err();
+            let chosen = confirmed("openspec", ToolActionKind::Install, &pnpm.command_preview);
+            let result = run_action(None, &chosen, &setup.here, &setup.book)
+                .await
+                .unwrap();
+            assert_eq!(result.outcome, ToolActionOutcome::Succeeded, "{result:?}");
+            assert_eq!(setup.calls(), "pnpm add -g @fission-ai/openspec@latest\n");
         }
 
         #[tokio::test]

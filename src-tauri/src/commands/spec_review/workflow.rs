@@ -118,6 +118,28 @@ pub(crate) fn find_openspec(configured: &str) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
+/// OpenSpec can report its use to its makers. When BeadSpec+ runs it, it reports nothing.
+pub(crate) const OPENSPEC_ENVIRONMENT: [(&str, &str); 3] = [
+    ("NO_COLOR", "1"),
+    ("DO_NOT_TRACK", "1"),
+    ("GIT_TERMINAL_PROMPT", "0"),
+];
+
+/// The same command for another computer or for WSL.
+pub(crate) fn remote_openspec<'a>(args: &[&'a str]) -> Vec<&'a str> {
+    [
+        &[
+            "env",
+            "NO_COLOR=1",
+            "DO_NOT_TRACK=1",
+            "GIT_TERMINAL_PROMPT=0",
+            "openspec",
+        ],
+        args,
+    ]
+    .concat()
+}
+
 /// Where to run OpenSpec for a project.
 enum OpenSpec {
     Local { program: PathBuf, dir: PathBuf },
@@ -158,7 +180,7 @@ impl OpenSpec {
                 args,
                 dir,
                 Duration::from_secs(120),
-                &[("NO_COLOR", "1")],
+                &OPENSPEC_ENVIRONMENT,
                 OUTPUT_LIMIT,
             )
             .await
@@ -166,18 +188,8 @@ impl OpenSpec {
                 SpawnError::Timeout { .. } => "OpenSpec did not answer within two minutes".into(),
                 SpawnError::Io(error) => format!("OpenSpec could not start: {error}"),
             })?,
-            Self::Wsl(wsl) => {
-                let command: Vec<&str> = std::iter::once("openspec")
-                    .chain(args.iter().copied())
-                    .collect();
-                wsl.run(&command).await?
-            }
-            Self::Remote(remote) => {
-                let command: Vec<&str> = std::iter::once("openspec")
-                    .chain(args.iter().copied())
-                    .collect();
-                remote.run(&command).await?
-            }
+            Self::Wsl(wsl) => wsl.run(&remote_openspec(args)).await?,
+            Self::Remote(remote) => remote.run(&remote_openspec(args)).await?,
         };
         if output.truncated {
             return Err("OpenSpec returned more than 64 MB".into());
@@ -880,6 +892,51 @@ mod tests {
             let error = openspec.json(&["list", "--json"]).await.unwrap_err();
             assert!(error.contains(reason), "{error}");
         }
+    }
+
+    /// OpenSpec sends nothing when one of these is set to 1.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn every_run_asks_openspec_to_send_no_statistics() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::create_dir(folder.path().join("openspec")).unwrap();
+        let program = folder.path().join("fake");
+        let seen = folder.path().join("seen");
+        crate::test_programs::write_program(
+            &program,
+            format!(
+                "#!/bin/sh\necho \"$1 $DO_NOT_TRACK\" >>'{}'\necho '{{\"items\":[]}}'\n",
+                seen.display()
+            ),
+        );
+        let project = folder.path().to_string_lossy().into_owned();
+        let cli = OpenSpec::Local {
+            program: program.clone(),
+            dir: folder.path().into(),
+        };
+        cli.json(&["list"]).await.unwrap();
+        let preview = management::manage(&cli, "preview-schema", "team")
+            .await
+            .unwrap();
+        let preview: Value = serde_json::from_str(&preview).unwrap();
+        let confirmed = format!("team#{}", preview["token"].as_str().unwrap());
+        management::manage(&cli, "schema", &confirmed)
+            .await
+            .unwrap();
+        let _ = crate::commands::openspec::validate_open_spec_with_path(
+            &project,
+            "a-change",
+            &program.to_string_lossy(),
+        )
+        .await;
+        assert_eq!(
+            std::fs::read_to_string(seen).unwrap(),
+            "list 1\nschema 1\nvalidate 1\n"
+        );
+        assert_eq!(
+            remote_openspec(&["list"]).join(" "),
+            "env NO_COLOR=1 DO_NOT_TRACK=1 GIT_TERMINAL_PROMPT=0 openspec list"
+        );
     }
 
     #[test]

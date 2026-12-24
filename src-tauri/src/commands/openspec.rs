@@ -9,6 +9,9 @@ use crate::bd::api::BeadsDataSource;
 use crate::bd::snapshot::{IssueRow, IssueSnapshot};
 use crate::commands::read::string_field;
 use crate::commands::spec_review::check_change_name;
+use crate::commands::spec_review::workflow::{
+    find_openspec, remote_openspec, OPENSPEC_ENVIRONMENT,
+};
 use crate::db::pool::ProjectRegistry;
 use crate::openspec_tasks::{
     beads_by_change_from_snapshot, parse_tasks, plan_sync, replace_if_unchanged,
@@ -839,8 +842,7 @@ fn resolve_openspec_program(configured: &str) -> PathBuf {
     if !trimmed.is_empty() {
         PathBuf::from(trimmed)
     } else {
-        crate::commands::spec_review::workflow::find_openspec("")
-            .unwrap_or_else(|| PathBuf::from("openspec"))
+        find_openspec("").unwrap_or_else(|| PathBuf::from("openspec"))
     }
 }
 
@@ -882,18 +884,14 @@ pub(crate) async fn validate_open_spec_with_path(
         "--no-interactive",
     ];
     let output = if let Some(remote) = SshWorkspace::parse(project_path)? {
-        let mut command = vec!["openspec"];
-        command.extend_from_slice(&args);
-        let output = remote.run(&command).await?;
+        let output = remote.run(&remote_openspec(&args)).await?;
         crate::commands::external::CommandOutput {
             stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
             exit_code: output.exit_code.unwrap_or(-1),
         }
     } else if let Some(wsl) = WslWorkspace::parse(project_path)? {
-        let mut command = vec!["openspec"];
-        command.extend_from_slice(&args);
-        let output = wsl.run(&command).await?;
+        let output = wsl.run(&remote_openspec(&args)).await?;
         crate::commands::external::CommandOutput {
             stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
@@ -901,8 +899,13 @@ pub(crate) async fn validate_open_spec_with_path(
         }
     } else {
         let program = resolve_openspec_program(openspec_path);
-        crate::commands::external::run_subprocess(&program, &args.map(str::to_owned), project_path)
-            .await
+        crate::commands::external::run_subprocess(
+            &program,
+            &args.map(str::to_owned),
+            project_path,
+            &OPENSPEC_ENVIRONMENT,
+        )
+        .await
     };
 
     let report: Value = serde_json::from_str(&output.stdout)

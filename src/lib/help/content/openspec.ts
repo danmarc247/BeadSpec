@@ -189,12 +189,28 @@ Deferred issues and workflow steps are left out. Paused ones are listed only for
         developer: 'Choose **New change** in the OpenSpec view, or run the command. The name is lower case with hyphens, such as `add-berth-reservations`. In a project without OpenSpec, the view shows how to set it up. `openspec init` also offers to install instruction files for coding agents.',
       },
       keywords: ['create', 'proposal', 'init', 'propose'],
-      related: ['openspec.change', 'openspec.requirement'],
+      related: ['openspec.change', 'openspec.requirement', 'openspec.setup'],
       commands: [
         { command: 'openspec new change <name>', does: 'Starts a change.', changes: 'Adds a folder in `openspec/changes/`.' },
         { command: 'openspec init', does: 'Sets up OpenSpec here.', changes: 'Adds `openspec/` and the agent files you choose.' },
       ],
       source: { label: 'Getting started', url: `${DOCS}/getting-started.md` },
+    },
+    {
+      id: 'openspec.setup',
+      kind: 'task',
+      title: 'Install and set up OpenSpec',
+      text: {
+        manager: `**Settings → Tools & Updates** installs OpenSpec. If npm or Homebrew is missing, BeadSpec+ offers the installer of OpenSpec, which needs no other program.
+
+OpenSpec can report to its makers how often it is used. When BeadSpec+ runs it, nothing is reported.`,
+        developer: `**Settings → Tools & Updates** installs OpenSpec with npm, Homebrew, pnpm, Bun or Yarn, or with the installer of OpenSpec. That one needs no Node.js and puts the program into \`~/.local/bin\`, on Windows into \`%LOCALAPPDATA%\\Programs\\openspec\`. Choose the way under **Install with**.
+
+BeadSpec+ runs OpenSpec with \`DO_NOT_TRACK=1\`, so these runs send no usage statistics. The setting for your own terminal stays as it is.`,
+      },
+      keywords: ['install', 'npm', 'node', 'telemetry', 'statistics', 'privacy', 'init', 'tools'],
+      related: ['openspec.what', 'openspec.new'],
+      source: { label: 'Installation', url: 'https://openspec.dev/docs/installation' },
     },
     {
       id: 'openspec.invalid',

@@ -119,12 +119,13 @@ pub(crate) async fn run_subprocess(
     program: &std::path::Path,
     args: &[String],
     cwd: &str,
+    env: &[(&str, &str)],
 ) -> CommandOutput {
     let cmd = program.to_string_lossy();
     let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
     let cwd_path = std::path::Path::new(cwd);
 
-    match spawn_managed(&cmd, &arg_refs, cwd_path, Duration::from_secs(10), &[]).await {
+    match spawn_managed(&cmd, &arg_refs, cwd_path, Duration::from_secs(10), env).await {
         Ok(out) => CommandOutput {
             stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
             stderr: String::from_utf8_lossy(&out.stderr).into_owned(),

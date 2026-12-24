@@ -5377,6 +5377,8 @@ export type ToolActionPlan = {
 
 export type ToolActionPlans_Deserialize = {
 	install: ToolActionPlan_Deserialize,
+	/**  More commands that install it here. */
+	other_installs: ToolActionPlan_Deserialize[],
 	update: ToolActionPlan_Deserialize,
 	uninstall: ToolActionPlan_Deserialize,
 	/**  Only when the version before the last update can be installed again. */
@@ -5385,6 +5387,8 @@ export type ToolActionPlans_Deserialize = {
 
 export type ToolActionPlans = {
 	install: ToolActionPlan,
+	/**  More commands that install it here. */
+	other_installs: ToolActionPlan[],
 	update: ToolActionPlan,
 	uninstall: ToolActionPlan,
 	/**  Only when the version before the last update can be installed again. */

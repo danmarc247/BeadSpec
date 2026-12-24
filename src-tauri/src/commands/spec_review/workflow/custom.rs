@@ -265,7 +265,7 @@ pub(super) async fn customize(cli: &OpenSpec, action: &str, value: &str) -> Resu
             &args,
             dir,
             Duration::from_secs(120),
-            &[("NO_COLOR", "1"), ("GIT_TERMINAL_PROMPT", "0")],
+            &super::OPENSPEC_ENVIRONMENT,
             1024 * 1024,
         )
         .await

@@ -10,12 +10,16 @@
 //!
 //! The facts about each tool, with their sources, are in `catalog.rs`.
 
-use super::catalog::{Brew, ByHand, Tool};
+use super::catalog::{github_releases, Brew, ByHand, Tool};
 use super::latest::Source;
 use super::version::parse_version;
 use super::{InstallMethod, ToolActionKind, ToolActionPlan, ToolActionPlans, ToolId};
 
 pub const BEADS_INSTALL_SCRIPT: &str = "set -o pipefail; curl -fsSL https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh | bash";
+/// The commands of https://openspec.dev/docs/installation. They need no Node.js.
+pub const OPENSPEC_INSTALL_SCRIPT: &str =
+    "set -o pipefail; curl -fsSL https://openspec.dev/cli/install.sh | sh";
+const OPENSPEC_INSTALL_POWERSHELL: &str = "irm https://openspec.dev/cli/install.ps1 | iex";
 const NODE_URL: &str = "https://nodejs.org";
 const BREW_URL: &str = "https://brew.sh";
 
@@ -263,6 +267,7 @@ pub fn origin(id: ToolId, copy: Option<InstalledCopy>) -> Origin {
             (ToolId::Opencode, Some(version)) if version.major < 2 => {
                 Some(Source::Npm("opencode-ai"))
             }
+            (ToolId::Openspec, _) => Some(github_releases("Fission-AI/OpenSpec")),
             _ => tool.latest,
         };
         return Origin::new(InstallMethod::Own, None, latest);
@@ -381,8 +386,14 @@ pub fn build_all_plans(
     previous: Option<&str>,
 ) -> ToolActionPlans {
     let plan = |action| build_plan(tool, action, platform, package_managers, copy, previous).plan;
+    let mut installs = install_plans(tool, platform, package_managers)
+        .into_iter()
+        .map(|built| built.plan);
     ToolActionPlans {
-        install: plan(ToolActionKind::Install),
+        install: installs
+            .next()
+            .unwrap_or_else(|| plan(ToolActionKind::Install)),
+        other_installs: installs.collect(),
         update: plan(ToolActionKind::Update),
         uninstall: plan(ToolActionKind::Uninstall),
         restore: Some(plan(ToolActionKind::Restore)).filter(|plan| plan.supported),
@@ -399,7 +410,13 @@ pub fn build_plan(
     previous: Option<&str>,
 ) -> BuiltPlan {
     let (method, executable) = match (action, copy) {
-        (ToolActionKind::Install, _) => install(tool, platform, package_managers),
+        (ToolActionKind::Install, _) => install_ways(tool, platform, package_managers)
+            .into_iter()
+            .next()
+            .unwrap_or_else(|| {
+                let reason = no_way_to_install(tool, platform);
+                (InstallMethod::Unknown, unsupported(reason))
+            }),
         (_, None) => (
             InstallMethod::Unknown,
             unsupported(format!("{} is not installed here.", tool.tool().name)),
@@ -418,6 +435,31 @@ pub fn build_plan(
             (origin.method, change.build())
         }
     };
+    describe(tool, action, method, executable)
+}
+
+/// All commands that install the tool here, the usual one first.
+pub fn install_plans(
+    tool: ToolId,
+    platform: &TargetPlatform,
+    package_managers: &[String],
+) -> Vec<BuiltPlan> {
+    install_ways(tool, platform, package_managers)
+        .into_iter()
+        .map(|(method, command)| describe(tool, ToolActionKind::Install, method, command))
+        .collect()
+}
+
+fn describe(
+    tool: ToolId,
+    action: ToolActionKind,
+    method: InstallMethod,
+    executable: ExecutablePlan,
+) -> BuiltPlan {
+    let label = match (method, action) {
+        (InstallMethod::Own, ToolActionKind::Install) => "Its own installer",
+        _ => method_label(method),
+    };
     let (supported, manual_command, notes) = match &executable {
         ExecutablePlan::Unsupported { reason, command } => {
             (false, command.clone(), vec![reason.clone()])
@@ -429,7 +471,7 @@ pub fn build_plan(
             action,
             supported,
             method,
-            method_label: method_label(method).into(),
+            method_label: label.into(),
             command_preview: executable.preview(),
             manual_command,
             notes,
@@ -438,20 +480,23 @@ pub fn build_plan(
     }
 }
 
-fn install(
+fn install_ways(
     id: ToolId,
     platform: &TargetPlatform,
     package_managers: &[String],
-) -> (InstallMethod, ExecutablePlan) {
+) -> Vec<(InstallMethod, ExecutablePlan)> {
     let tool = id.tool();
     let has = |name| has_pm(package_managers, name);
     let windows = platform.os == TargetOs::Windows;
-    let nothing = |reason: String| (InstallMethod::Unknown, unsupported(reason));
-    let by_npm = || {
-        let package = tool.npm.first().filter(|_| has("npm"))?;
-        let command = javascript_command(tool, InstallMethod::Npm, package, Some("latest"));
-        Some((InstallMethod::Npm, command))
+    let by_javascript = |method| {
+        let package = tool
+            .npm
+            .first()
+            .filter(|_| manager_program(method).is_some_and(has))?;
+        let command = javascript_command(tool, method, package, Some("latest"));
+        Some((method, command))
     };
+    let by_npm = || by_javascript(InstallMethod::Npm);
     let by_brew = || {
         // Homebrew has casks for Linux only for some programs.
         let brew = tool.brew.iter().find(|brew| {
@@ -468,52 +513,69 @@ fn install(
         Some((InstallMethod::Scoop, argv("scoop", &["install", app])))
     };
 
-    let found = match id {
-        ToolId::Openspec | ToolId::Gitnexus => by_npm().or_else(by_brew),
-        ToolId::Bd if windows => by_winget().or_else(by_scoop),
-        ToolId::Bd => by_brew()
-            .or_else(|| {
-                has("curl").then_some((
-                    InstallMethod::Binary,
-                    ExecutablePlan::Bash {
-                        script: BEADS_INSTALL_SCRIPT,
-                    },
-                ))
-            })
-            .or_else(by_npm),
-        _ => by_winget()
-            .or_else(by_scoop)
-            .or_else(by_brew)
-            .or_else(by_npm),
+    let by_script = |method, script| {
+        let command = ExecutablePlan::Bash { script };
+        (!windows && has("curl")).then_some((method, command))
     };
-    if let Some(found) = found {
-        return found;
-    }
+
+    let ways = match id {
+        ToolId::Openspec => {
+            let by_powershell = || {
+                let flags = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"];
+                let args = [&flags[..], &[OPENSPEC_INSTALL_POWERSHELL]].concat();
+                (InstallMethod::Own, argv("powershell.exe", &args))
+            };
+            vec![
+                by_npm(),
+                by_brew(),
+                by_script(InstallMethod::Own, OPENSPEC_INSTALL_SCRIPT)
+                    .or_else(|| windows.then(by_powershell)),
+                // Without Node.js these install a program that does not start, so they come last.
+                by_javascript(InstallMethod::Pnpm),
+                by_javascript(InstallMethod::Bun),
+                by_javascript(InstallMethod::Yarn),
+            ]
+        }
+        ToolId::Gitnexus => vec![by_npm(), by_brew()],
+        ToolId::Bd if windows => vec![by_winget(), by_scoop()],
+        ToolId::Bd => vec![
+            by_brew(),
+            by_script(InstallMethod::Binary, BEADS_INSTALL_SCRIPT),
+            by_npm(),
+        ],
+        _ => vec![by_winget(), by_scoop(), by_brew(), by_npm()],
+    };
+    ways.into_iter().flatten().collect()
+}
+
+fn no_way_to_install(id: ToolId, platform: &TargetPlatform) -> String {
+    let tool = id.tool();
+    let windows = platform.os == TargetOs::Windows;
     match id {
-        ToolId::Bd if windows => nothing(format!(
+        ToolId::Bd if windows => format!(
             "Neither winget nor Scoop was found on this computer. See {} for other ways to install Beads.",
             tool.install_help
-        )),
-        ToolId::Bd => nothing(format!(
-            "None of Homebrew, curl and npm was found here. See {} for other ways to install Beads.",
-            tool.install_help
-        )),
-        ToolId::Gc if windows => nothing(
-            "Gas City has no Windows version. Open a project that is inside WSL to install it there."
-                .into(),
         ),
-        ToolId::Gc => nothing(format!(
+        ToolId::Bd | ToolId::Openspec => format!(
+            "None of Homebrew, curl and npm was found here. See {} for other ways to install {}.",
+            tool.install_help, tool.name
+        ),
+        ToolId::Gc if windows => {
+            "Gas City has no Windows version. Open a project that is inside WSL to install it there."
+                .into()
+        }
+        ToolId::Gc => format!(
             "BeadSpec+ installs Gas City with Homebrew, which also installs the programs it needs. Homebrew was not found here. Get it from {BREW_URL}, or follow {}.",
             tool.install_help
-        )),
-        _ if tool.node.is_some() => nothing(format!(
+        ),
+        _ if tool.node.is_some() => format!(
             "{} needs Node.js, which was not found here. Install Node.js from {NODE_URL}, then check again.",
             tool.name
-        )),
-        _ => nothing(format!(
+        ),
+        _ => format!(
             "BeadSpec+ has no command to install {} here. See {}.",
             tool.name, tool.install_help
-        )),
+        ),
     }
 }
 
@@ -609,6 +671,15 @@ impl Change<'_> {
                 None => self.unknown(),
             },
             InstallMethod::Apt | InstallMethod::Dnf => self.distribution(update),
+            // Its documentation says to delete the file. The path behind it shows that it is no link.
+            InstallMethod::Own
+                if !update
+                    && self.id == ToolId::Openspec
+                    && self.copy.real_path == Some(self.copy.path)
+                    && self.removable() =>
+            {
+                argv("rm", &["--", self.copy.path])
+            }
             InstallMethod::Own => match &tool.own {
                 // The file that was found, so that no other copy is changed.
                 Some(own) if update => argv(self.copy.path, own.args),
@@ -767,6 +838,10 @@ fn notes(id: ToolId, action: ToolActionKind, method: InstallMethod) -> Vec<Strin
         say("This downloads a script from the Beads project on GitHub and runs it straight away. The script checks the download before it installs it.");
         say("It installs to /usr/local/bin if you may write there, otherwise to .local/bin in your home folder. It asks for administrator rights (sudo) only if it cannot write to either.");
     }
+    if (id, method) == (ToolId::Openspec, InstallMethod::Own) && action != Uninstall {
+        say("This downloads the install script of OpenSpec and runs it straight away. The script checks the program that it downloads before it installs it.");
+        say("The program needs no Node.js and no administrator rights. A new copy goes to .local/bin in your home folder, on Windows to AppData\\Local\\Programs\\openspec.");
+    }
     if method == InstallMethod::Winget && action != Uninstall {
         say("This accepts the licence terms of winget and of the package for you.");
     }
@@ -895,6 +970,68 @@ mod tests {
     }
 
     #[test]
+    fn openspec_can_be_installed_without_node_and_in_every_documented_way() {
+        use TargetOs::{Linux, MacOs, Windows};
+        let ways = |os, managers: &[&str]| {
+            let managers: Vec<String> = managers.iter().map(|s| (*s).to_string()).collect();
+            let platform = TargetPlatform {
+                os,
+                arch: "x86_64".into(),
+            };
+            let plans = build_all_plans(T::Openspec, &platform, &managers, None, None);
+            std::iter::once(plans.install)
+                .chain(plans.other_installs)
+                .map(|plan| (plan.method, plan.command_preview, plan.notes.join(" ")))
+                .collect::<Vec<_>>()
+        };
+        let powershell = "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command 'irm https://openspec.dev/cli/install.ps1 | iex'";
+        for (os, script) in [
+            (Linux, OPENSPEC_INSTALL_SCRIPT),
+            (MacOs, OPENSPEC_INSTALL_SCRIPT),
+            (Windows, powershell),
+        ] {
+            let alone = ways(os, &["curl"]);
+            assert_eq!(alone.len(), 1);
+            assert_eq!((alone[0].0, &*alone[0].1), (M::Own, script));
+            assert!(alone[0].2.contains("needs no Node.js"), "{alone:?}");
+        }
+        let methods: Vec<_> = ways(Linux, &ALL).into_iter().map(|way| way.0).collect();
+        assert_eq!(
+            methods,
+            [M::Npm, M::Homebrew, M::Own, M::Pnpm, M::Bun, M::Yarn]
+        );
+        let none = ways(Linux, &[]);
+        assert!(none[0].1.is_empty() && none[0].2.contains("curl"));
+    }
+
+    #[test]
+    fn a_standalone_openspec_is_updated_by_itself_and_removed_as_a_file() {
+        let path = "/home/dev/.local/bin/openspec";
+        let change = |action, real| {
+            let copy = Some((path, Some(real)));
+            command(T::Openspec, action, TargetOs::Linux, &ALL, copy)
+        };
+        assert_eq!(change(A::Update, path).unwrap(), format!("{path} install"));
+        assert_eq!(change(A::Uninstall, path).unwrap(), format!("rm -- {path}"));
+        // npm with ~/.local as its folder puts a link at the same place.
+        let module = "/home/dev/.local/lib/node_modules/@fission-ai/openspec/bin/openspec.js";
+        assert_eq!(
+            change(A::Uninstall, module).unwrap(),
+            "npm uninstall -g @fission-ai/openspec"
+        );
+        let exe = r"C:\Users\dev\AppData\Local\Programs\openspec\openspec.exe";
+        let copy = Some((exe, Some(exe)));
+        assert_eq!(
+            command(T::Openspec, A::Update, TargetOs::Windows, &ALL, copy).unwrap(),
+            format!("{exe} install")
+        );
+        assert_eq!(
+            command(T::Openspec, A::Uninstall, TargetOs::Windows, &ALL, copy),
+            None
+        );
+    }
+
+    #[test]
     fn there_is_no_command_where_upstream_offers_none() {
         // Gas City publishes no Windows build and no install script.
         let gc = |os, managers: &[&str]| build(T::Gc, A::Install, os, managers, None).plan;
@@ -902,7 +1039,7 @@ mod tests {
         assert!(gc(TargetOs::Windows, &ALL).notes[0].contains("WSL"));
         assert!(!gc(TargetOs::Linux, &["curl", "npm", "go"]).supported);
         assert!(gc(TargetOs::Linux, &["curl"]).notes[0].contains("Homebrew"));
-        for tool in [T::Openspec, T::Gitnexus, T::Ruflo] {
+        for tool in [T::Gitnexus, T::Ruflo] {
             let plan = build(tool, A::Install, TargetOs::Linux, &["curl"], None).plan;
             assert!(!plan.supported);
             assert!(plan.notes[0].contains("needs Node.js"), "{plan:?}");
@@ -1095,16 +1232,18 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_failed_script_download_is_a_failure() {
-        let folder = tempfile::tempdir().unwrap();
-        let curl = folder.path().join("curl");
-        crate::test_programs::write_program(&curl, "#!/bin/sh\nexit 22\n");
-        let path = format!("{}:/usr/bin:/bin", folder.path().display());
-        let status = std::process::Command::new("bash")
-            .args(["-c", BEADS_INSTALL_SCRIPT])
-            .env("PATH", path)
-            .status()
-            .unwrap();
-        assert!(!status.success());
+        for script in [BEADS_INSTALL_SCRIPT, OPENSPEC_INSTALL_SCRIPT] {
+            let folder = tempfile::tempdir().unwrap();
+            let curl = folder.path().join("curl");
+            crate::test_programs::write_program(&curl, "#!/bin/sh\nexit 22\n");
+            let path = format!("{}:/usr/bin:/bin", folder.path().display());
+            let status = std::process::Command::new("bash")
+                .args(["-c", script])
+                .env("PATH", path)
+                .status()
+                .unwrap();
+            assert!(!status.success());
+        }
     }
 
     /// One row for each way a tool can be installed: path, resolved path, update, removal.

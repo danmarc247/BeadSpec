@@ -124,6 +124,28 @@ describe('ToolManager', () => {
     expect(argsOf('run_tool_action')).toEqual([])
   })
 
+  it('offers other ways to install and runs the chosen one', async () => {
+    const report = localReport()
+    const tools = report.tools.map(tool => tool.id === 'openspec' ? { ...tool, installed: false } : tool)
+    const { host, argsOf } = await renderApp(<ToolManager />, {
+      inspect_tools: () => ({ ...report, tools }),
+      run_tool_action: () => result({ action: 'install' }),
+    })
+    await click(button('Install OpenSpec'))
+    const ways = host.querySelector<HTMLSelectElement>('[data-testid="tool-confirm-openspec"] select')
+    expect([...ways?.options ?? []].map(way => way.text)).toEqual(['npm', 'Its own installer'])
+    const script = report.tools.find(tool => tool.id === 'openspec')?.plans.other_installs[0].command_preview ?? ''
+    await act(async () => {
+      if (!ways) return
+      ways.value = script
+      ways.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(host.querySelector('[data-testid="tool-command-preview-openspec"]')?.textContent).toBe(script)
+    expect(host.textContent).toContain('needs no Node.js')
+    await click(button('Run this command'))
+    expect(argsOf('run_tool_action')[0].confirmed).toMatchObject({ action: 'install', command: script })
+  })
+
   it('renders Demo mode as read-only preview and disables Confirm & Run', async () => {
     const demoReport = buildDemoToolsReport(PROJECT, 'now')
     const { host, argsOf } = await renderApp(<ToolManager />, {

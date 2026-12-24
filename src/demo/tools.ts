@@ -61,6 +61,12 @@ const npm = (name: string, previous?: string) => ({
   commands: { install: `npm install -g ${name}@latest`, update: `npm install -g ${name}@latest`, uninstall: `npm uninstall -g ${name}`, ...(previous && { restore: `npm install -g ${name}@${previous}` }) },
 })
 
+const OPENSPEC_ALONE: ToolActionPlan = {
+  action: 'install', supported: true, method: 'own', method_label: 'Its own installer', manual_command: null,
+  command_preview: 'set -o pipefail; curl -fsSL https://openspec.dev/cli/install.sh | sh',
+  notes: ['The program needs no Node.js and no administrator rights.'],
+}
+
 const TOOLS: readonly DemoTool[] = [
   {
     id: 'bd', name: 'Beads', binary: 'bd', group: 'core', home: 'gastownhall/beads', ...brew('beads'),
@@ -193,6 +199,7 @@ function statusOf(tool: DemoTool, check: LatestCheck): ToolStatus {
     previous_version: installed ? tool.previous ?? null : null,
     plans: {
       install: planOf(tool, 'install'),
+      other_installs: tool.id === 'openspec' ? [OPENSPEC_ALONE] : [],
       update: planOf(tool, 'update'),
       uninstall: planOf(tool, 'uninstall'),
       restore: installed && tool.previous ? planOf(tool, 'restore') : null,
