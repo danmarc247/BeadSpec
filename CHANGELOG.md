@@ -10,6 +10,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ### Changed
 - The setup page of a missing tool uses the same install commands as Tools & Updates. Ruflo can be installed from it
+- BeadSpec opens in a window of 1280 by 800 instead of 800 by 600, or smaller if the screen is smaller. A size you chose stays
 
 ### Fixed
 - **Quick Capture shortcut:** the old shortcut keeps working when the new one is invalid or used by another program

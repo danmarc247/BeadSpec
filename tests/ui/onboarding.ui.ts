@@ -189,3 +189,11 @@ for (const theme of ['dark', 'oled', 'light', 'cream'] as const) {
     }
   })
 }
+
+test('the pictures of the roles hold their content in a low window', async ({ page, openDemo }) => {
+  await page.setViewportSize({ width: 800, height: 600 })
+  await openDemo(FIRST)
+  const roles = page.getByRole('radiogroup', { name: 'How will you use BeadSpec?' })
+  await expect(roles).toBeVisible()
+  expect(await roles.locator('[aria-hidden]:has(> span)').evaluateAll(pictures => pictures.filter(picture => picture.scrollHeight > picture.clientHeight).length)).toBe(0)
+})

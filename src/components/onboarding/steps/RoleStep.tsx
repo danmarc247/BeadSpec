@@ -95,7 +95,7 @@ function WorkPicture() {
   return (
     <span className="flex h-full flex-col justify-between">
       {WORK.map(({ title, priority }, i) => (
-        <span key={title} className={cn('flex items-center gap-2 rounded-sm px-2 py-1.5 text-xs', i === 0 ? 'bg-(--color-accent-subtle) text-(--color-fg)' : 'text-(--color-fg-muted)')}>
+        <span key={title} className={cn('flex items-center gap-2 rounded-sm px-2 py-1.5 text-xs [@media(max-height:660px)]:py-0.5', i === 0 ? 'bg-(--color-accent-subtle) text-(--color-fg)' : 'text-(--color-fg-muted)')}>
           <Icon name={i === 0 ? 'CircleDot' : 'Circle'} size="sm" className={cn('shrink-0', i === 0 && 'text-(--color-info)')} />
           <span className="min-w-0 flex-1 truncate">{title}</span>
           <span className={cn('font-medium', i === 0 && 'text-(--color-danger-fg)')}>{priority}</span>
