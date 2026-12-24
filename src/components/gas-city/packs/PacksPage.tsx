@@ -69,7 +69,7 @@ const reasonOf = (catalogue: PackCatalogue | undefined, error: unknown) => `${ca
 function Introduction() {
   return (
     <div className="space-y-3">
-      <p className="max-w-3xl text-sm text-(--color-fg-muted)">
+      <p className="max-w-4xl text-pretty text-sm text-(--color-fg-muted)">
         A <strong className="font-medium text-(--color-fg)">pack</strong> is a ready-made addition to a city: agents, formulas, orders and commands that others wrote for a certain job.
       </p>
       <Fold summary="How packs work">

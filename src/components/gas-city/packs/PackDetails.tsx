@@ -34,7 +34,7 @@ export function PackDetails({ row, rows, city, gc, loading, onBack, onChange }: 
 
   return (
     <article aria-labelledby="pack-title" className="space-y-5" data-tour="pack">
-      <Button variant="link" size="sm" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={onBack}>All packs</Button>
+      <Button variant="link" size="xs" leadingIcon={<Icon name="ArrowLeft" size="sm" />} onClick={onBack}>All packs</Button>
       <header className="flex flex-wrap items-start gap-4">
         <PackPicture contents={contents} large />
         <div className="min-w-0 flex-1 basis-72 space-y-1.5">
@@ -190,7 +190,7 @@ function PartList({ items, several }: { items: Part[]; several: string }) {
         ))}
       </ul>
       {items.length > SHOWN + 1 && (
-        <Button variant="link" size="sm" className="mt-3" aria-expanded={all} onClick={() => setAll(value => !value)}>{all ? 'Show fewer' : `Show all ${items.length} ${several}`}</Button>
+        <Button variant="link" size="xs" className="mt-3" aria-expanded={all} onClick={() => setAll(value => !value)}>{all ? 'Show fewer' : `Show all ${items.length} ${several}`}</Button>
       )}
     </>
   )
@@ -304,7 +304,7 @@ function Versions({ releases }: { releases: PackRelease[] }) {
           </li>
         ))}
       </ol>
-      {releases.length > 3 && <Button variant="link" size="sm" className="px-4 pb-3" aria-expanded={all} onClick={() => setAll(value => !value)}>{all ? 'Show fewer' : `Show all ${releases.length} versions`}</Button>}
+      {releases.length > 3 && <Button variant="link" size="xs" className="px-4 pb-3" aria-expanded={all} onClick={() => setAll(value => !value)}>{all ? 'Show fewer' : `Show all ${releases.length} versions`}</Button>}
     </Panel>
   )
 }

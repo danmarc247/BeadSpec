@@ -54,7 +54,7 @@ describe('the list of packs', () => {
     expect(own.textContent).toContain('superpowers0.1.1Only harbor')
     expect(text()).toContain('2 packs come with Gas City')
     expect(text()).toContain('Checked, all files are complete')
-    const slack = document.querySelector('[data-pack="slack-full"]')!
+    const slack = document.querySelector('[data-pack="slack-full"]')!.closest('li')!
     expect(slack.textContent).toContain('8 commands')
     expect(slack.textContent).toContain('1 background service')
     expect(slack.textContent).toContain('Runs in the background')

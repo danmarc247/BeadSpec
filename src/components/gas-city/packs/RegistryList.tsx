@@ -4,6 +4,7 @@ import { NoMatches } from '../../filters/NoMatches'
 import { ViewFilterBar } from '../../filters/ViewFilterBar'
 import { Pill } from '../shared/StatePill'
 import { Panel } from '../shared/Panel'
+import { PlainButton } from '../shared/PlainButton'
 import { packFilters } from './packFilters'
 import { type PackRow } from './packModel'
 import { PackPicture, PartCounts } from './parts'
@@ -42,32 +43,31 @@ export function RegistryList({ rows, loading, hasCity, focus, onOpen, aside }: {
 }
 
 function PackCell({ row: { pack, lookup, used }, loading, hasCity, onOpen }: { row: PackRow; loading: boolean; hasCity: boolean; onOpen: (name: string) => void }) {
-  const id = `pack-${pack.name.replace(/\W/g, '-')}`
+  const id = `pack-${pack.name.replace(/\W/g, '-')}-text`
   return (
-    <li className="min-w-0 bg-(--color-surface)">
-      <button
-        type="button"
-        data-pack={pack.name}
-        aria-labelledby={`${id}-name`}
-        aria-describedby={`${id}-text`}
-        onClick={() => onOpen(pack.name)}
-        className="flex h-full w-full items-start gap-3 px-4 py-3.5 text-left -outline-offset-2 transition-colors duration-(--dur-1) hover:bg-(--color-surface-hi)"
-      >
-        <PackPicture contents={lookup?.contents} />
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="flex min-w-0 items-center gap-2">
-            <span id={`${id}-name`} className="truncate text-sm font-semibold text-(--color-fg)">{pack.name}</span>
-            <span className="shrink-0 text-xs text-(--color-fg-subtle)">{pack.releases[0].version}</span>
-            {hasCity && used.length > 0 && <Pill tone="success" className="ml-auto">In this city</Pill>}
-            {lookup?.problem === 'gone' && <Pill tone="neutral" className="ml-auto">Not available</Pill>}
-          </span>
-          <span id={`${id}-text`} className="flex flex-col gap-1.5">
-            <span className="line-clamp-2 text-sm text-(--color-fg-muted)">{pack.description}</span>
-            <PartCounts contents={lookup?.contents} loading={loading} />
-            {!pack.maintained && <span className="text-xs text-(--color-fg-subtle)">From the community{pack.publisher && `, by ${pack.publisher}`}</span>}
-          </span>
-        </span>
-      </button>
+    <li className="relative flex min-w-0 items-start gap-3 bg-(--color-surface) px-4 py-3.5 transition-colors duration-(--dur-1) hover:bg-(--color-surface-hi)">
+      <PackPicture contents={lookup?.contents} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          {/* The name opens the pack, and its area covers the whole entry. */}
+          <PlainButton
+            data-pack={pack.name}
+            aria-describedby={id}
+            onClick={() => onOpen(pack.name)}
+            className="static min-w-0 text-sm font-semibold text-(--color-fg) outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-(--color-accent-text)"
+          >
+            <span className="truncate">{pack.name}</span>
+          </PlainButton>
+          <span className="shrink-0 text-xs text-(--color-fg-subtle)">{pack.releases[0].version}</span>
+          {hasCity && used.length > 0 && <Pill tone="success" className="ml-auto">In this city</Pill>}
+          {lookup?.problem === 'gone' && <Pill tone="neutral" className="ml-auto">Not available</Pill>}
+        </div>
+        <div id={id} className="flex flex-col gap-1.5">
+          <p className="line-clamp-2 text-sm text-(--color-fg-muted)">{pack.description}</p>
+          <PartCounts contents={lookup?.contents} loading={loading} />
+          {!pack.maintained && <p className="text-xs text-(--color-fg-subtle)">From the community{pack.publisher && `, by ${pack.publisher}`}</p>}
+        </div>
+      </div>
     </li>
   )
 }
