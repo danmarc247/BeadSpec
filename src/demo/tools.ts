@@ -225,7 +225,7 @@ export function buildDemoToolsReport(
 export function buildDemoAppRelease(check: LatestCheck): AppRelease {
   const known = check !== 'known'
   return {
-    installed_version: '0.4.1',
+    installed_version: '0.4.2',
     latest_version: known ? '0.5.0' : null,
     update_available: known,
     notes: known ? '### New\n\n- Tools & Updates finds coding agents and agent environments, and can update several tools one after another\n\n### Fixed\n\n- The list of issues keeps its place after a change' : '',

@@ -4,7 +4,7 @@ All notable changes to BeadSpec are documented here. Format follows [Keep a Chan
 
 ## [Unreleased]
 
-## [0.4.1] - 2026-12-24
+## [0.4.2] - 2026-12-24
 
 ### Added
 - **Tools & Updates** also covers Dolt, Ruflo, GitHub CLI, the coding agents and the agent environments, including Orca. Several tools can be updated one after another, with a warning if a tool is running, a main version changes or the version of Beads was not tested. Copies from npm, Bun, pnpm and Yarn can be set back to the previous version. New versions can be checked once a day; this is off at first
@@ -177,6 +177,7 @@ See the [README of that version](https://github.com/danmarc247/BeadSpec/blob/v0.
 - Cross-platform installers — macOS (universal), Windows, Linux
 
 [Unreleased]: https://github.com/danmarc247/BeadSpec/commits/main
+[0.4.2]: https://github.com/danmarc247/BeadSpec/releases/tag/v0.4.2
 [0.4.0]: https://github.com/danmarc247/BeadSpec/releases/tag/v0.4.0
 [0.3.0]: https://github.com/danmarc247/BeadSpec/releases/tag/v0.3.0
 [0.2.0]: https://github.com/danmarc247/BeadSpec/releases/tag/v0.2.0
