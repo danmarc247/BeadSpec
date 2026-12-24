@@ -1,7 +1,7 @@
 # epic-progress-dashboard Specification
 
 ## Purpose
-TBD - created by archiving change beads-http-data-layer. Update Purpose after archive.
+Shows how far each epic and OpenSpec change is, from the state of its issues.
 ## Requirements
 ### Requirement: API-backed epic readiness
 The system SHALL derive existing label-based epic progress and readiness through API/native CLI issues and dependency reads, preserve claim/reread behavior and identify HTTP snapshots with an Http source value.

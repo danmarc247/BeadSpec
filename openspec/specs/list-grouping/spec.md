@@ -1,5 +1,10 @@
 # List Grouping Specification
 
+## Purpose
+Lets the user group the issue list by a field or by the prefix of a label, so that a long list can be read in parts.
+
+## Requirements
+
 ### Requirement: Group-by control on the task list
 The task list SHALL expose a group-by control that lets the user group visible tasks by any supported dimension. Supported dimensions are: `status`, `priority`, `assignee`, `task_type`, and any label prefix (e.g. `openspec:`, `branch:`). The selected dimension SHALL be persisted in `HashStateContext` so the URL reflects current grouping state. The default state is no grouping (flat list, current behavior).
 

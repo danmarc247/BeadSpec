@@ -1,5 +1,10 @@
 # Ruflo Memory Panel Specification
 
+## Purpose
+Shows notes from Ruflo memory that are related to an issue, when Ruflo is installed and switched on.
+
+## Requirements
+
 ### Requirement: Ruflo memory panel in task detail
 The task detail pane SHALL include a collapsible "Related memories" section that queries ruflo memory using the task title and labels as the search query. The query SHALL be triggered lazily when the section is first expanded, not on task open. The section SHALL only be rendered when **both** the Ruflo feature flag is enabled **and** `ruflo` is found on PATH. When either condition is false, the section is not rendered.
 

@@ -1,5 +1,10 @@
 # Velocity Burndown Specification
 
+## Purpose
+Shows how the work on a change or in a project progresses over time, in place of the plain counts of issues.
+
+## Requirements
+
 ### Requirement: KPI bar mode switcher
 The KPI bar SHALL expose a mode control allowing the user to switch between `counts` (current default — open/blocked/closed counts), `burndown` (per-change burndown chart), and `velocity` (project-wide throughput). The selected mode SHALL persist via Tauri store (`layout.json`).
 

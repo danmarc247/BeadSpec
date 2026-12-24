@@ -1,5 +1,10 @@
 # BD Health Panel Specification
 
+## Purpose
+Runs the checks of `bd` for the project and says what each one found, so that problems with the database, dependencies or old issues are noticed without a terminal.
+
+## Requirements
+
 ### Requirement: Project health view accessible from navigation
 The app SHALL provide a "Health" view accessible from the top navigation area. The view executes `bd preflight`, `bd doctor`, `bd lint`, `bd stale`, and `bd orphans` sequentially against the active project root and renders each result as a named section showing the command's stdout and stderr output.
 

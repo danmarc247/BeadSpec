@@ -1,5 +1,10 @@
 # Workspace Context Specification
 
+## Purpose
+Finds the branch, worktree and repository of the open project, and uses them to limit the issue list to the work that belongs there.
+
+## Requirements
+
 ### Requirement: Auto-detect workspace context on project open
 When a project is opened, the app SHALL run `get_workspace_context` (which shells `git rev-parse --abbrev-ref HEAD` in the project root) to determine the active branch. From the branch name and project path it SHALL derive the three mandatory beads labels: `branch:<HEAD>`, `worktree:<last-path-segment>`, `repo:<dir-name>`. If the project root is not a git repository, workspace context is unavailable and no auto-scope is applied.
 

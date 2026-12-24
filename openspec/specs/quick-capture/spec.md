@@ -1,5 +1,10 @@
 # Quick Capture Specification
 
+## Purpose
+Creates an issue from any application with a global keyboard shortcut, without opening the main window.
+
+## Requirements
+
 ### Requirement: Global shortcut opens quick-capture window
 The app SHALL register a system-wide keyboard shortcut that opens a minimal capture window regardless of which application has focus. The shortcut SHALL be registered via `tauri-plugin-global-shortcut` at app startup and unregistered on app exit. The shortcut is user-configurable via the Settings dialog (default: `CmdOrCtrl+Shift+N`). When the user changes the shortcut, the old shortcut is unregistered and the new one is registered immediately without restart.
 

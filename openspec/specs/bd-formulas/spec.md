@@ -1,5 +1,10 @@
 # BD Formulas Specification
 
+## Purpose
+Shows the workflow templates (formulas) that Beads has for the project, and starts one after a confirmation.
+
+## Requirements
+
 ### Requirement: Formulas browser lists available workflows
 The app SHALL provide a Formulas view (accessible from the navigation or within the Health view area) that runs `bd formula list --json` and displays each formula as a card with its name, description, and a "Pour" action button.
 

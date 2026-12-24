@@ -1,7 +1,7 @@
 # workflow-activity-feed Specification
 
 ## Purpose
-TBD - created by archiving change beads-http-data-layer. Update Purpose after archive.
+Lists what happened in the project, newest first, from the events that Beads records.
 ## Requirements
 ### Requirement: Project-scoped bounded Beads activity
 The system SHALL merge retained journal and available native history with stable identifiers in independent seven-day/5000-record project buffers. It SHALL display that activity may exclude pre-enable or pruned history and SHALL NOT imply complete historical backfill.

@@ -1,5 +1,10 @@
 # Git History Panel Specification
 
+## Purpose
+Shows which commits, pull requests and changed lines belong to an issue or an OpenSpec change, and why they are linked to it.
+
+## Requirements
+
 ### Requirement: Linked commits and pull requests
 The issue detail and the OpenSpec change view SHALL have a "Code changes" tab that lists linked commits and pull requests. Each entry SHALL state the fact that links it: the exact issue id or change name in its text, a `branch:` label, the external reference, changed files of the OpenSpec change, or a linked commit it contains. Data SHALL be read only when the tab is opened, and only by commands that do not change anything.
 
