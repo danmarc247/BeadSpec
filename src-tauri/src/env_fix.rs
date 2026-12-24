@@ -11,7 +11,8 @@
 //! prepends a curated list of fallback install dirs. Subsequent
 //! `Command::spawn` calls inherit the result for free.
 //!
-//! Windows is a no-op — there is no shell-rc divergence in the same way.
+//! On Windows there is no shell to ask. A running app also keeps the `PATH` it was started with,
+//! so the folders in which installers put tools are added on every system.
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -50,10 +51,17 @@ pub fn repair_path() {
 
     // 4. Dedupe while preserving order; drop entries that don't exist.
     let mut seen: HashSet<PathBuf> = HashSet::new();
-    let kept: Vec<PathBuf> = combined
+    let mut kept: Vec<PathBuf> = combined
         .into_iter()
         .filter(|p| !p.as_os_str().is_empty() && p.is_dir() && seen.insert(p.clone()))
         .collect();
+    // 5. Tools & Updates can create these while the app runs, so they count without existing.
+    //    At the end they never hide a program that was found before.
+    kept.extend(
+        install_dirs()
+            .into_iter()
+            .filter(|dir| seen.insert(dir.clone())),
+    );
 
     if kept.is_empty() {
         return;
@@ -153,6 +161,27 @@ fn fallback_dirs() -> Vec<&'static str> {
     }
 }
 
+/// Where the installers of Tools & Updates put programs.
+fn install_dirs() -> Vec<PathBuf> {
+    if !cfg!(windows) {
+        return vec![expand_tilde("~/.local/bin")];
+    }
+    let below = |variable: &str, folders: &[&str]| {
+        let root = std::env::var_os(variable).filter(|root| !root.is_empty());
+        root.map_or_else(Vec::new, |root| {
+            let root = PathBuf::from(root);
+            folders.iter().map(|folder| root.join(folder)).collect()
+        })
+    };
+    let programs = ["nodejs", r"Git\cmd", "GitHub CLI", r"Dolt\bin"];
+    [
+        below("APPDATA", &["npm"]),
+        below("LOCALAPPDATA", &[r"Microsoft\WinGet\Links"]),
+        below("ProgramFiles", &programs),
+    ]
+    .concat()
+}
+
 fn expand_tilde(raw: &str) -> PathBuf {
     let home = crate::paths::home_dir();
     expand_tilde_with_home(raw, home.as_deref().map(std::path::Path::as_os_str))
@@ -203,5 +232,8 @@ mod tests {
         let second = std::env::var("PATH").unwrap_or_default();
         assert!(!first.is_empty());
         assert_eq!(first, second, "second call must not drift");
+        // A tool that is installed later is found without a new start of BeadSpec.
+        let dirs: Vec<_> = std::env::split_paths(&second).collect();
+        assert!(install_dirs().iter().all(|dir| dirs.contains(dir)));
     }
 }

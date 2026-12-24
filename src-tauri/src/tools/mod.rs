@@ -158,6 +158,8 @@ pub struct ToolStatus {
     pub notes: Vec<String>,
     /// What the tool does about updates itself, or who else decides about them.
     pub self_update: Option<String>,
+    /// Nothing shows where this copy gets new versions. The install help then says more.
+    pub update_source_unknown: bool,
     /// Whether it runs now. `None` when that is not known.
     pub running: Option<bool>,
     /// What to say before an update.
@@ -286,9 +288,19 @@ fn build_tool_status(
         problem: latest_check_error,
     } = latest_lookup.cloned().unwrap_or_default();
     let origin = origin(id, probe.copy());
-    let by_distribution =
-        matches!(origin.method, InstallMethod::Apt | InstallMethod::Dnf) && origin.latest.is_none();
-    let self_update = if by_distribution {
+    // Where the maker names a newest version, but a package manager offers another one.
+    let by_package = matches!(origin.method, InstallMethod::Apt | InstallMethod::Dnf)
+        && origin.latest.is_none()
+        && tool.latest.is_some();
+    // Such as a package that was downloaded and installed by hand.
+    let update_source_unknown = by_package
+        && probe
+            .owner
+            .as_deref()
+            .is_none_or(|owner| owner.split_whitespace().nth(1).is_none());
+    let self_update = if update_source_unknown {
+        Some("BeadSpec+ does not know where this copy gets new versions.")
+    } else if by_package {
         Some("Your Linux distribution decides which version this copy gets.")
     } else {
         tool.self_update
@@ -326,6 +338,7 @@ fn build_tool_status(
         latest_check_error,
         notes: probe.note.iter().cloned().collect(),
         self_update: self_update.map(str::to_owned),
+        update_source_unknown,
         running: env.is_running(id),
         update_warnings: if probe.installed {
             update_warnings(id, env, installed_version, latest_version.as_deref())
@@ -691,6 +704,49 @@ mod tests {
             EnvironmentKind::Ssh,
             "box".into(),
         )
+    }
+
+    #[test]
+    fn a_package_says_who_decides_about_its_versions() {
+        const DISTRIBUTION: Option<&str> =
+            Some("Your Linux distribution decides which version this copy gets.");
+        const NOT_KNOWN: Option<&str> =
+            Some("BeadSpec+ does not know where this copy gets new versions.");
+        let rex = ToolId::Rex.tool().self_update;
+        for (id, owner, text, not_known) in [
+            // Its maker names no newest version, which says nothing about the distribution.
+            (ToolId::Rex, "apt:rex", rex, false),
+            (
+                ToolId::Rex,
+                "dnf:rex https://example.org/fedora",
+                rex,
+                false,
+            ),
+            (
+                ToolId::Gh,
+                "apt:gh http://archive.ubuntu.com/ubuntu",
+                DISTRIBUTION,
+                false,
+            ),
+            (
+                ToolId::Gh,
+                "apt:gh https://cli.github.com/packages",
+                None,
+                false,
+            ),
+            (ToolId::Gh, "apt:gh", NOT_KNOWN, true),
+            (ToolId::Gh, "dnf:gh", NOT_KNOWN, true),
+        ] {
+            let probe = ToolProbeResult {
+                installed: true,
+                resolved_path: Some(format!("/usr/bin/{}", id.tool().binary)),
+                owner: Some(owner.into()),
+                ..ToolProbeResult::default()
+            };
+            let status = build_tool_status(id, &probe_of(&[]), &probe, None, None);
+            assert_eq!(status.self_update.as_deref(), text, "{owner}");
+            assert_eq!(status.update_source_unknown, not_known, "{owner}");
+        }
     }
 
     #[test]

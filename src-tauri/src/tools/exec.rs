@@ -596,7 +596,8 @@ pub(super) mod tests {
         let launch = launch(&target, &plan).await.unwrap();
         assert_eq!(launch.program, "ssh");
         let end = &launch.args[launch.args.len() - 5..];
-        assert_eq!(end, ["-p", "2222", "--", "dev@box", "cd '/' && exec 'sh'"]);
+        assert_eq!(end[..4], ["-p", "2222", "--", "dev@box"]);
+        assert!(end[4].starts_with("cd '/' && exec ") && end[4].ends_with(" 'sh'"));
         assert!(launch
             .tether
             .unwrap()

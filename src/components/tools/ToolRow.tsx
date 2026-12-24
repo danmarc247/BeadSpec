@@ -46,7 +46,9 @@ export function ToolRow({ tool, report, pending, running, stopping, busy, result
             {tool.resolved_path && <span className="max-w-full truncate font-mono" title={tool.resolved_path}>{tool.resolved_path}</span>}
             <span><ExternalLink label="Release notes" url={tool.release_notes} /></span>
           </div>
-          {tool.installed && tool.self_update && <p className="text-2xs text-(--color-fg-subtle)">{tool.self_update}</p>}
+          {tool.installed && tool.self_update && (
+            <p className="text-2xs text-(--color-fg-subtle)">{tool.self_update}{tool.update_source_unknown && <> <ExternalLink label="Instructions" url={tool.install_help} /></>}</p>
+          )}
           {tool.latest_check_error && <p className="text-2xs text-(--color-fg-subtle)">{tool.latest_version ? 'This was the newest version at the last check.' : 'Newest version unknown:'} {tool.latest_check_error}</p>}
           {tool.notes.map(note => <p key={note} className="text-2xs text-(--color-warning-fg)">{note}</p>)}
         </div>

@@ -73,9 +73,10 @@ apt_repositories() {
     selected && $1 ~ /^-?[0-9]+$/ && $2 ~ /^[a-z+]+:/ { print $2 }'
 }
 dnf_repositories() {
-  (set +f; cat /etc/yum.repos.d/*.repo 2>/dev/null) | awk -F ' *= *' '
+  # openSUSE has the second folder. Fedora names a list of mirrors instead of an address.
+  (set +f; cat /etc/yum.repos.d/*.repo /etc/zypp/repos.d/*.repo 2>/dev/null) | awk -F ' *= *' '
     /^\[/ { if (on && url) print url; url = ""; on = 1 }
-    $1 == "baseurl" { url = $2 }
+    $1 == "baseurl" || $1 == "metalink" || $1 == "mirrorlist" { url = $2 }
     $1 == "enabled" && $2 == "0" { on = 0 }
     END { if (on && url) print url }'
 }
@@ -1497,7 +1498,9 @@ OTHER_gc=/usr/bin/gc
             std::os::unix::fs::symlink(real, home.at(&format!("bin/{name}"))).unwrap();
         }
         let owner = || {
-            let script = OWNER_SCRIPT.replace("/etc/yum.repos.d", &home.at("repos"));
+            let script = OWNER_SCRIPT
+                .replace("/etc/yum.repos.d", &home.at("repos"))
+                .replace("/etc/zypp/repos.d", &home.at("zypp"));
             let output = std::process::Command::new(home.at("bin/sh"))
                 .current_dir(home.at("."))
                 // As in the look at another computer.
@@ -1509,11 +1512,23 @@ OTHER_gc=/usr/bin/gc
             String::from_utf8(output.stdout).unwrap().trim().to_owned()
         };
         home.program("bin/rpm", "printf gh");
+        assert_eq!(owner(), "dnf:gh");
         home.write(
             "repos/gh-cli.repo",
             "[gh-cli]\nname=GitHub CLI\nbaseurl = https://cli.github.com/packages/rpm\nenabled=1\n\n[old]\nbaseurl=https://old.example\nenabled=0\n",
         );
         assert_eq!(owner(), "dnf:gh https://cli.github.com/packages/rpm");
+        home.write(
+            "repos/gh-cli.repo",
+            "[fedora]\n#baseurl=http://example.org\nmetalink=https://mirrors.example/metalink?repo=fedora\n",
+        );
+        assert_eq!(owner(), "dnf:gh https://mirrors.example/metalink?repo");
+        std::fs::remove_dir_all(home.at("repos")).unwrap();
+        home.write(
+            "zypp/oss.repo",
+            "[oss]\nenabled=1\nbaseurl=https://download.example/oss/\n",
+        );
+        assert_eq!(owner(), "dnf:gh https://download.example/oss/");
 
         home.program("bin/dpkg-query", "echo 'gh: /usr/bin/gh'");
         home.program("bin/apt-cache", "cat policy");

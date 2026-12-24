@@ -186,6 +186,7 @@ function statusOf(tool: DemoTool, check: LatestCheck): ToolStatus {
     latest_check_error: null,
     notes: [],
     self_update: tool.selfUpdate ?? null,
+    update_source_unknown: false,
     running: installed && tool.running !== undefined,
     update_warnings: installed ? warnings : [],
     previous_version: installed ? tool.previous ?? null : null,

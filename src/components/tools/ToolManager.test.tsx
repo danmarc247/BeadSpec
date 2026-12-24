@@ -222,6 +222,16 @@ describe('ToolManager', () => {
     expect(row('dolt')).toContain(`Newest version unknown: ${problem}`)
   })
 
+  it('links to the install help when it is not known where a copy gets new versions', async () => {
+    const report = localReport()
+    const text = 'BeadSpec+ does not know where this copy gets new versions.'
+    const tools = report.tools.map(tool => tool.id === 'gh' ? { ...tool, latest_version: null, self_update: text, update_source_unknown: true } : tool)
+    const { host } = await renderApp(<ToolManager />, { inspect_tools: () => ({ ...report, tools }) })
+    const row = host.querySelector('[data-testid="tool-row-gh"]')
+    expect(row?.textContent).toContain(`${text} Instructions`)
+    expect([...row?.querySelectorAll('a') ?? []].map(link => link.getAttribute('href'))).toContain(report.tools.find(tool => tool.id === 'gh')?.install_help)
+  })
+
   it('drops an open confirmation when another project becomes active', async () => {
     const { host, argsOf } = await renderApp(<ToolManager />, {
       inspect_tools: ({ targetPath }) => localReport({ environment_label: String(targetPath) }),

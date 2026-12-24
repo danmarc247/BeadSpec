@@ -54,4 +54,4 @@ BeadSpec+ runs the `ssh` program of your system with your own settings and keys.
 
 BeadSpec+ never accepts an unknown or changed host key for you.
 
-The tools run where the project is. `bd` has to be on the `PATH` of non-interactive SSH commands. On Ubuntu, set `PATH` on the first line of the remote `~/.bashrc`, because the default file stops early for such commands.
+The tools run where the project is. Over SSH, BeadSpec+ looks in the folders on the `PATH` of non-interactive commands, then in `~/.bd/bin`, `~/.local/bin`, `~/go/bin`, the folders of Homebrew and `/usr/local/bin`. For a tool in another folder, such as one from nvm, set `PATH` on the first line of the remote `~/.bashrc`. The default file of Ubuntu stops early for such commands.

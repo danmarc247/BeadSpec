@@ -270,6 +270,11 @@ fn normalize_path(path: &str) -> Result<String, String> {
     ))
 }
 
+/// Commands over SSH get a shorter `PATH` than a terminal there. These are the folders where
+/// installers put tools without an administrator, and the same ones as in `tools::probe`. The
+/// host's own `PATH` comes first. The outer shell can be fish or csh, so `sh` sets it.
+const WITH_USER_FOLDERS: &str = r#"PATH="$PATH:$HOME/.bd/bin:$HOME/.local/bin:$HOME/go/bin:/home/linuxbrew/.linuxbrew/bin:/opt/homebrew/bin:/usr/local/bin"; export PATH; exec "$@""#;
+
 pub(crate) fn remote_command(path: &str, args: &[&str]) -> Result<String, String> {
     if args.is_empty() || args.iter().any(|arg| arg.contains('\0')) {
         return Err("Invalid SSH command arguments".into());
@@ -280,7 +285,11 @@ pub(crate) fn remote_command(path: &str, args: &[&str]) -> Result<String, String
         .map(|arg| quote(arg))
         .collect::<Vec<_>>()
         .join(" ");
-    Ok(format!("cd {} && exec {arguments}", quote(path)))
+    Ok(format!(
+        "cd {} && exec sh -c {} sh {arguments}",
+        quote(path),
+        quote(WITH_USER_FOLDERS)
+    ))
 }
 
 #[cfg(test)]
@@ -342,6 +351,34 @@ mod tests {
         let start = std::time::Instant::now();
         assert!(!run(&["sleep", "300"]).status.success());
         assert!(start.elapsed() < Duration::from_secs(60));
+    }
+
+    /// The install scripts of Beads and Node.js write to `~/.local/bin`, which SSH hosts have on
+    /// `PATH` only in a terminal.
+    #[cfg(unix)]
+    #[test]
+    fn a_remote_command_finds_tools_that_need_no_administrator() {
+        let home = tempfile::tempdir().unwrap();
+        let place = |name: &str, folder: &str| {
+            let text = format!("#!/bin/sh\necho {folder}\n");
+            crate::test_programs::write_program(&home.path().join(folder).join(name), text);
+        };
+        place("bd", ".local/bin");
+        place("openspec", ".local/bin");
+        place("openspec", "own");
+        let run = |tool: &str| {
+            let command = remote_command("/", &[tool]).unwrap();
+            let own = home.path().join("own");
+            let output = std::process::Command::new("/bin/sh")
+                .args(["-c", &command])
+                .env("HOME", home.path())
+                .env("PATH", format!("{}:/usr/bin:/bin", own.display()))
+                .output();
+            String::from_utf8(output.unwrap().stdout).unwrap()
+        };
+        assert_eq!(run("bd"), ".local/bin\n");
+        // A copy that the host finds itself stays the one that is used.
+        assert_eq!(run("openspec"), "own\n");
     }
 
     #[cfg(unix)]

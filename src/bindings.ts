@@ -4842,6 +4842,8 @@ export type ToolStatus_Deserialize = {
 	notes: string[],
 	/**  What the tool does about updates itself, or who else decides about them. */
 	self_update?: string | null,
+	/**  Nothing shows where this copy gets new versions. The install help then says more. */
+	update_source_unknown: boolean,
 	/**  Whether it runs now. `None` when that is not known. */
 	running?: boolean | null,
 	/**  What to say before an update. */
@@ -4871,6 +4873,8 @@ export type ToolStatus = {
 	notes: string[],
 	/**  What the tool does about updates itself, or who else decides about them. */
 	self_update: string | null,
+	/**  Nothing shows where this copy gets new versions. The install help then says more. */
+	update_source_unknown: boolean,
 	/**  Whether it runs now. `None` when that is not known. */
 	running: boolean | null,
 	/**  What to say before an update. */
