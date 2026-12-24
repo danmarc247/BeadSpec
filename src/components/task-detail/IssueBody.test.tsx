@@ -62,7 +62,12 @@ async function add(name: string) {
   const entry = [...document.querySelectorAll('[role=menuitem]')].find(item => item.textContent === name)
   if (!entry) throw new Error(`No ${name} in ${entries().join(', ')}`)
   await click(entry)
-  await later()
+  // The menu gives the focus back to its button before the field takes it.
+  const isOpen = () => ![null, document.body, findButton('Add a field')].includes(document.activeElement as HTMLElement) && !document.querySelector('[role=menu]')
+  const end = Date.now() + 5000
+  do await later()
+  while (!isOpen() && Date.now() < end)
+  expect(isOpen()).toBe(true)
 }
 const facts = (host: Element) => [...host.querySelectorAll('dt')].map(term => term.textContent)
 const input = (name: string) => document.querySelector<HTMLInputElement>(`input[aria-label="${name}"]`)!
