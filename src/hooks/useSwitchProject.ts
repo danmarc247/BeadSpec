@@ -3,7 +3,7 @@ import { commands } from '../ipc'
 import type { ProjectMeta } from '../bindings'
 import { useSetAppState } from '../contexts/HashStateContext'
 import { whenProjectIsIdle } from '../lib/changeRunner'
-import { DEFAULT_FILTERS } from '../lib/hashState'
+import { NEW_PROJECT_STATE } from '../lib/hashState'
 import { hasUnsavedDescriptions } from '../stores/descriptionDrafts'
 import { useSelection } from '../stores/selection'
 import { useWorkspaceStore } from '../stores/workspace'
@@ -61,19 +61,7 @@ export function useSwitchProject() {
     setActiveProject(null)
     try {
       const meta = await connectProjectWithContext(path)
-      setState({
-        view: undefined,
-        processId: undefined,
-        symbolId: undefined,
-        impactSymbol: undefined,
-        filters: DEFAULT_FILTERS,
-        groupBy: null,
-        healthTab: undefined,
-        workspaceScope: undefined,
-        systemItems: undefined,
-        gasCity: undefined,
-        gasCityTab: undefined,
-      })
+      setState(NEW_PROJECT_STATE)
       useWorkspaceStore.getState().resetAll()
       useNavigationHistory.getState().clear()
       writeGroupBy(null)

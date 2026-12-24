@@ -38,6 +38,26 @@ export interface AppHashState {
 
 export const DEFAULT_FILTERS: Record<string, string[] | string> = { status: ['open', 'in_progress'] }
 
+/** The view state of a project that was just opened. A new field has to be listed here too. */
+export const NEW_PROJECT_STATE = {
+  view: undefined,
+  processId: undefined,
+  symbolId: undefined,
+  activityKinds: undefined,
+  activityRange: undefined,
+  memoryNamespace: undefined,
+  impactSymbol: undefined,
+  filters: DEFAULT_FILTERS,
+  groupBy: null,
+  healthTab: undefined,
+  openspec: undefined,
+  gasCity: undefined,
+  gasCityTab: undefined,
+  trackerRow: undefined,
+  workspaceScope: undefined,
+  systemItems: undefined,
+} satisfies Record<keyof AppHashState, unknown>
+
 export function isDefaultStatusFilter(filters: ActiveFilters): boolean {
   return JSON.stringify(filters.status) === JSON.stringify(DEFAULT_FILTERS.status)
 }
